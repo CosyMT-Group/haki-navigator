@@ -1,37 +1,51 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, Redirect } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
+import Navigate from "./pages/Navigate";
+import JourneyView from "./pages/JourneyView";
+import JourneyTemplatePreview from "./pages/JourneyTemplatePreview";
+import Opportunities from "./pages/Opportunities";
+import Profile from "./pages/Profile";
+import Household from "./pages/Household";
+import MyJourneys from "./pages/MyJourneys";
+import ResumeJourney from "./pages/ResumeJourney";
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
+      <Route path="/" component={Home} />
+      <Route path="/navigate" component={Navigate} />
+      {/* Active journey (by DB id) */}
+      <Route path="/journey/:id" component={JourneyView} />
+      {/* Template preview (public, no auth required) */}
+      <Route path="/journey/template/:id" component={JourneyTemplatePreview} />
+      {/* Resume by code */}
+      <Route path="/resume" component={ResumeJourney} />
+      <Route path="/resume/:code" component={ResumeJourney} />
+      <Route path="/opportunities" component={Opportunities} />
+      {/* /journeys and /my-journeys both work */}
+      <Route path="/journeys">
+        {() => <Redirect to="/my-journeys" />}
+      </Route>
+      <Route path="/my-journeys" component={MyJourneys} />
+      <Route path="/profile" component={Profile} />
+      <Route path="/household" component={Household} />
+      <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <Toaster />
+          <Toaster position="top-right" richColors />
           <Router />
         </TooltipProvider>
       </ThemeProvider>

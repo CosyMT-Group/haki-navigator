@@ -1,0 +1,64 @@
+# Haki Navigator — Project TODO
+
+## Phase 2: Foundation
+- [x] Design system: color tokens, typography, spacing in index.css
+- [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
+- [x] Seed data: Kenya domain knowledge base (11 journey templates across all 9 domains)
+- [x] tRPC routers: journey, situation, profile, household, opportunity, emergency, feedback
+
+## Phase 3: Landing Page & Layout
+- [x] Landing page with situation-first hero ("What's going on?")
+- [x] Global top navigation (logo, auth, emergency button)
+- [x] Authenticated app shell layout (AppLayout)
+- [x] Domain browse grid on landing page
+- [x] Footer with trust signals and emergency contacts
+
+## Phase 4: Situation Intake & AI Journey Engine
+- [x] Situation intake component (free-text, "What's going on?")
+- [x] AI orchestration: situation → journey matching with grounded LLM
+- [x] Disambiguation flow (one clarifying question at a time)
+- [x] No-coverage honest state with human handoff options
+- [x] Journey presented view with matched templates
+- [x] Provenance Chip component (source, verification tier, freshness date)
+- [x] Journey Resume Code generation and lookup
+- [x] Emergency detection and Kenya emergency contacts surfacing
+- [x] Quick situation shortcuts (8 common Kenya situations)
+
+## Phase 5: Journey Engine & Action Views
+- [x] Journey progress tracker (state machine S0–S8, visual stepper)
+- [x] Action detail card (institution, documents, fees, time, failure modes, last-verified)
+- [x] Action completion confirmation flow with optional notes
+- [x] Journey complete view with celebration state
+- [x] Journey template preview (public, no auth required)
+- [x] Domain knowledge base: Government & Civil Registration (birth, passport, death)
+- [x] Domain knowledge base: Legal & Justice (eviction challenge)
+- [x] Domain knowledge base: Healthcare (NHIF registration)
+- [x] Domain knowledge base: Education (HELB loan)
+- [x] Domain knowledge base: Employment & Labor (NSSF, unfair dismissal)
+- [x] Domain knowledge base: Business & Entrepreneurship (BRS registration)
+- [x] Domain knowledge base: Finance & Taxation (KRA PIN)
+- [x] Domain knowledge base: Immigration & Mobility (work permit)
+
+## Phase 6: Profile, Household & Opportunities
+- [x] User profile page (name, county, phone, language preference)
+- [x] Household/family layer (add members, relationships)
+- [x] Delegated access explanation and management
+- [x] Journey history / case tracker (My Journeys page)
+- [x] Opportunity discovery module (grants, scholarships, tenders, loans, fellowships)
+- [x] Opportunity search and type filtering
+- [x] 6 seeded Kenya opportunities (YEDF, WEF, Uwezo, HELB, KENIA, Ajira)
+
+## Phase 7: Emergency, Handoff & Polish
+- [x] Emergency override modal (interrupt any state, surface Kenya contacts)
+- [x] Kenya emergency contacts: 999, 112, NLAS 0800 720 434, Childline 116, GBV 1195, Mental Health 0800 723 253
+- [x] Feedback/correction submission flow
+- [x] Micro-interactions and animations throughout
+- [x] Mobile-responsive layout
+- [x] Empty states and loading skeletons
+- [x] Resume journey by code (cross-device continuity)
+
+## Phase 8: Final Integration & Delivery
+- [x] 23 vitest tests across all routers (auth, journey, opportunity, feedback, household, profile, emergency)
+- [x] TypeScript: 0 errors
+- [x] Final visual polish pass
+- [x] Checkpoint and delivery

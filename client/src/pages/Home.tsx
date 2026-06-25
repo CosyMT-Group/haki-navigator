@@ -1,31 +1,382 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { DomainBadge, type Domain } from "@/components/DomainBadge";
+import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { getLoginUrl } from "@/const";
-import { Streamdown } from 'streamdown';
+import {
+  ArrowRight,
+  Shield,
+  Compass,
+  BookOpen,
+  Users,
+  Zap,
+  ChevronRight,
+  MapPin,
+  Search,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
+const DOMAINS: Array<{ domain: Domain; label: string; description: string; example: string }> = [
+  { domain: "government", label: "Government", description: "IDs, passports, civil registration", example: "Register a birth" },
+  { domain: "legal", label: "Legal", description: "Courts, rights, disputes, contracts", example: "Challenge an eviction" },
+  { domain: "healthcare", label: "Healthcare", description: "NHIF, hospitals, insurance", example: "Register for NHIF" },
+  { domain: "education", label: "Education", description: "HELB, schools, scholarships", example: "Apply for HELB loan" },
+  { domain: "employment", label: "Employment", description: "NSSF, labour rights, contracts", example: "File unfair dismissal" },
+  { domain: "business", label: "Business", description: "Registration, permits, tax", example: "Register a company" },
+  { domain: "finance", label: "Finance", description: "KRA, banking, loans, tax", example: "Get a KRA PIN" },
+  { domain: "housing", label: "Housing", description: "Land, tenancy, title deeds", example: "Verify land ownership" },
+  { domain: "immigration", label: "Immigration", description: "Permits, visas, citizenship", example: "Apply for work permit" },
+];
+
+const EXAMPLE_SITUATIONS = [
+  "My landlord is trying to evict me without notice",
+  "I need to register my newborn's birth",
+  "I was fired without proper notice",
+  "I want to start a small business",
+  "I need to apply for a passport",
+  "I want to get health insurance",
+];
+
 export default function Home() {
-  // The userAuth hooks provides authentication state
-  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
-  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const [, navigate] = useLocation();
+  const [situationInput, setSituationInput] = useState("");
+  const [selectedExample, setSelectedExample] = useState<string | null>(null);
 
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
+
+  const handleNavigate = () => {
+    const text = situationInput.trim() || selectedExample;
+    if (text) {
+      navigate(`/navigate?q=${encodeURIComponent(text)}`);
+    } else {
+      navigate("/navigate");
+    }
+  };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
+    <div className="min-h-screen bg-background">
+      {/* ── Top Nav ── */}
+      <nav className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
+        <div className="container flex items-center justify-between h-14">
+          <button
+            onClick={() => navigate("/")}
+            className="flex items-center gap-2.5 font-display font-bold text-lg text-foreground"
+          >
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
+              <Compass className="h-4 w-4 text-primary-foreground" />
+            </div>
+            Haki Navigator
+          </button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/navigate")}>
+              Navigate
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/journeys")}>
+              My Journeys
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/opportunities")}>
+              Opportunities
+            </Button>
+            {isAuthenticated ? (
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={() => navigate("/navigate")}
+              >
+                Start a Journey
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={() => (window.location.href = getLoginUrl())}
+              >
+                Sign in
+              </Button>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* ── Hero ── */}
+      <section className="relative overflow-hidden">
+        {/* Background texture */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/4 via-background to-accent/4 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/8 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="container relative py-16 sm:py-24">
+          <div className="max-w-3xl">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary mb-6 animate-fade-in">
+              <MapPin className="h-3 w-3" />
+              Kenya's life-navigation platform
+            </div>
+
+            {/* Headline */}
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-4 animate-fade-in" style={{ animationDelay: "60ms" }}>
+              Navigate life's hardest
+              <br />
+              <span className="gradient-text">situations with clarity.</span>
+            </h1>
+
+            <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-xl animate-fade-in" style={{ animationDelay: "120ms" }}>
+              From government bureaucracy to legal disputes, healthcare access to business registration —
+              Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+            </p>
+
+            {/* Situation intake */}
+            <div className="bg-card rounded-2xl border border-border shadow-sm p-4 mb-4 animate-fade-in" style={{ animationDelay: "180ms" }}>
+              <p className="text-xs font-medium text-muted-foreground mb-2.5 flex items-center gap-1.5">
+                <Search className="h-3 w-3" />
+                What's your situation?
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={situationInput}
+                  onChange={(e) => { setSituationInput(e.target.value); setSelectedExample(null); }}
+                  onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
+                  placeholder="e.g. My landlord is trying to evict me without notice…"
+                  className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                />
+                <Button
+                  className="shrink-0 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+                  onClick={handleNavigate}
+                >
+                  Navigate
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Example situations */}
+            <div className="flex flex-wrap gap-2 animate-fade-in" style={{ animationDelay: "240ms" }}>
+              {EXAMPLE_SITUATIONS.slice(0, 4).map((ex) => (
+                <button
+                  key={ex}
+                  onClick={() => { setSelectedExample(ex); setSituationInput(""); navigate(`/navigate?q=${encodeURIComponent(ex)}`); }}
+                  className={cn(
+                    "text-xs px-3 py-1.5 rounded-full border transition-smooth",
+                    selectedExample === ex
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/30"
+                  )}
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Trust strip ── */}
+      <section className="border-y border-border/60 bg-muted/30 py-4">
+        <div className="container">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Shield className="h-3.5 w-3.5 text-primary" />
+              <span>Every step is source-verified</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Zap className="h-3.5 w-3.5 text-primary" />
+              <span>AI-powered situation matching</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <BookOpen className="h-3.5 w-3.5 text-primary" />
+              <span>Kenya-specific guidance</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-primary" />
+              <span>Household & delegated access</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Domain grid ── */}
+      <section className="container py-16">
+        <div className="text-center mb-10">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-2">
+            Navigate any domain of life
+          </h2>
+          <p className="text-muted-foreground max-w-md mx-auto text-sm">
+            Haki Navigator covers the full spectrum of institutional complexity in Kenya.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
+          {DOMAINS.map(({ domain, label, description, example }) => (
+            <button
+              key={domain}
+              onClick={() => navigate(`/navigate?domain=${domain}`)}
+              className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
+            >
+              <div className="mb-3">
+                <DomainBadge domain={domain} size="sm" />
+              </div>
+              <p className="font-semibold text-foreground text-sm mb-0.5">{label}</p>
+              <p className="text-xs text-muted-foreground mb-2">{description}</p>
+              <p className="text-xs text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
+                {example}
+                <ChevronRight className="h-3 w-3" />
+              </p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Featured journeys ── */}
+      <section className="bg-muted/30 border-y border-border/60 py-16">
+        <div className="container">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-foreground">Common journeys</h2>
+              <p className="text-sm text-muted-foreground mt-1">Verified, step-by-step guides for Kenya's most common situations.</p>
+            </div>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate("/navigate")}>
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {templatesQuery.isLoading
+              ? [1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-32 rounded-2xl skeleton" />)
+              : (templatesQuery.data ?? []).slice(0, 6).map((template: any) => (
+                  <button
+                    key={template.id}
+                    onClick={() => navigate(`/journey/template/${template.id}`)}
+                    className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <DomainBadge domain={template.domain as Domain} size="sm" />
+                      <span className="text-xs text-muted-foreground">
+                        ~{template.estimatedDays}d
+                      </span>
+                    </div>
+                    <h3 className="font-semibold text-foreground text-sm leading-tight mb-1">
+                      {template.title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      {template.description}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between">
+                      <ProvenanceChip tier="official" sourceName="Kenya Gov" compact />
+                      <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-smooth" />
+                    </div>
+                  </button>
+                ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Provenance section ── */}
+      <section className="container py-16">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary mb-4">
+              <Shield className="h-3 w-3" />
+              Trust by design
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-4">
+              Every step shows its source.
+              <br />
+              <span className="gradient-text">Not just instructions — evidence.</span>
+            </h2>
+            <p className="text-muted-foreground leading-relaxed mb-6">
+              Every piece of guidance in Haki Navigator carries a Provenance Chip — a visible indicator of the source,
+              verification tier, and freshness date. You can always inspect where the information came from and when it was last verified.
+            </p>
+            <div className="space-y-3">
+              {[
+                { tier: "official" as const, label: "Official", desc: "Sourced directly from Kenyan government portals, legislation, and official publications." },
+                { tier: "verified" as const, label: "Verified", desc: "Cross-checked by our legal and policy team against primary sources." },
+                { tier: "community" as const, label: "Community", desc: "Contributed by practitioners and verified against known standards." },
+              ].map(({ tier, label, desc }) => (
+                <div key={tier} className="flex items-start gap-3">
+                  <ProvenanceChip tier={tier} compact />
+                  <p className="text-sm text-muted-foreground">{desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Example Action Step</p>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</span>
+                <h3 className="font-semibold text-foreground text-sm">Visit the Sub-County Civil Registration Office</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed pl-8">
+                Visit the nearest Sub-County Civil Registration Office within 6 months of birth.
+                Bring both parents' National IDs and the hospital notification form.
+              </p>
+            </div>
+            <div className="pl-8 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">Fee:</span> Free within 6 months · KES 50 after
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">Where:</span> Huduma Centre or Sub-County Office
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">Hours:</span> Mon–Fri, 8:00 AM – 5:00 PM
+              </div>
+            </div>
+            <div className="pl-8 pt-1">
+              <ProvenanceChip
+                tier="official"
+                sourceName="Civil Registration Department Kenya"
+                lastVerifiedAt="2024-11-01"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section className="bg-primary/5 border-t border-primary/10 py-16">
+        <div className="container text-center max-w-xl mx-auto space-y-4">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+            Your situation, your rights, your next step.
+          </h2>
+          <p className="text-muted-foreground">
+            Start by describing what's happening. Haki Navigator will match you to the right journey and guide you through every step.
+          </p>
+          <Button
+            size="lg"
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 mt-2"
+            onClick={() => navigate("/navigate")}
+          >
+            <Compass className="h-5 w-5" />
+            Start navigating
+          </Button>
+        </div>
+      </section>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-border py-8">
+        <div className="container flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <div className="flex h-5 w-5 items-center justify-center rounded bg-primary">
+              <Compass className="h-3 w-3 text-primary-foreground" />
+            </div>
+            <span className="font-semibold text-foreground">Haki Navigator</span>
+            <span>· Kenya's life-navigation platform</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span>Jurisdiction: Kenya</span>
+            <span>·</span>
+            <span>All guidance is verified and source-attributed</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
