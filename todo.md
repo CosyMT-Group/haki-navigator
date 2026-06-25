@@ -103,3 +103,19 @@
 ## AI Feature Gaps to Close
 - [x] Add Vitest coverage for generateAIDraft (mocked invokeLLM, malformed JSON handling) and acceptAIDraft (field application, markVerified path)
 - [x] Render ProvenanceChip in AIDraftModal acceptance confirmation so admin sees the "AI Draft — Pending Verification" tier before applying
+
+## Institution Intelligence & Emergency Upgrade
+- [x] InstitutionCard component: open/closed status, traffic level, avg wait, service rate, directions, ride request
+- [x] Live signal-bar availability indicator (green/yellow/red/grey) on institution contacts
+- [x] Operational insights scrollable chip row: peak hours, best visit window, processing speed, capacity
+- [x] Directions actions: Offline Map (toast), Online Map (Google Maps deep link), Request Ride (Uber/Bolt/Taxi)
+- [x] Emergency page: full category grid (16 categories), escalation chain, life-saving guidance cards
+- [x] Emergency contacts with live status bars, toll-free indicator, WhatsApp button
+- [x] JourneyView action nodes: embed InstitutionCard for each step with institution data
+- [x] Home page: emergency section always first, notices/alerts, quick access, personalized actions
+- [x] Journey improvements: add more Kenya-specific steps, fees, documents, and failure modes
+
+## Gap Verification & Journey Enrichment
+- [x] Verify InstitutionCard direction actions (Offline Map toast, Google Maps deep link, Uber/Bolt ride link)
+- [x] Verify Emergency page: 16-category grid, escalation chain, life-saving guidance cards, WhatsApp buttons
+- [x] Enrich seed data: add more Kenya-specific steps, fees, required documents, and failure modes to existing journeys

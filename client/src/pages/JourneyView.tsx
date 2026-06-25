@@ -36,7 +36,12 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  Navigation,
+  ExternalLink,
+  Car,
+  MessageCircle,
 } from "lucide-react";
+import { InstitutionCard } from "@/components/InstitutionCard";
 import { cn } from "@/lib/utils";
 
 export default function JourneyView() {
@@ -566,42 +571,21 @@ function ActionNodeCard({
             </div>
           )}
 
-          {/* Office info */}
-          <div className="space-y-1.5">
-            {node.officeAddress && (
-              <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-                {node.officeAddress}
-              </div>
-            )}
-            {node.officeHours && (
-              <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                <Clock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-                {node.officeHours}
-              </div>
-            )}
-            {node.phoneNumber && (
-              <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                <Phone className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-                <a href={`tel:${node.phoneNumber}`} className="hover:text-foreground transition-smooth">
-                  {node.phoneNumber}
-                </a>
-              </div>
-            )}
-            {node.website && (
-              <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                <Globe className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-                <a
-                  href={node.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-foreground transition-smooth animated-underline"
-                >
-                  {node.website}
-                </a>
-              </div>
-            )}
-          </div>
+          {/* Institution card — rich operational intelligence */}
+          {(node.institution || node.officeAddress || node.phoneNumber) && (
+            <InstitutionCard
+              name={node.institution ?? ""}
+              location={node.officeAddress ?? undefined}
+              openHours={node.officeHours ?? undefined}
+              domain={node.domain ?? undefined}
+              contact={node.phoneNumber ? {
+                phone: node.phoneNumber,
+                website: node.website ?? undefined,
+                tollFree: false,
+              } : undefined}
+              services={node.requiredDocuments?.slice(0, 3) ?? []}
+            />
+          )}
 
           {/* Common failure modes */}
           {node.commonFailureModes?.length > 0 && (

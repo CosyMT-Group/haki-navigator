@@ -16,6 +16,11 @@ import {
   ChevronRight,
   MapPin,
   Search,
+  AlertTriangle,
+  Phone,
+  Clock,
+  Star,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -175,6 +180,39 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── Emergency Quick-Access Banner ── */}
+      <section className="border-b border-destructive/20 bg-destructive/4">
+        <div className="container py-3">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-destructive/10">
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-destructive">Emergency? Help is 2 taps away.</p>
+                <p className="text-xs text-muted-foreground">Police: 999 · Ambulance: 112 · GBV: 1195 · Childline: 116</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href="tel:999"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-destructive text-white text-xs font-bold hover:bg-destructive/90 transition-colors"
+              >
+                <Phone className="h-3 w-3" />
+                Call 999
+              </a>
+              <button
+                onClick={() => navigate("/emergency")}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/8 transition-colors"
+              >
+                All Contacts
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Trust strip ── */}
       <section className="border-y border-border/60 bg-muted/30 py-4">
         <div className="container">
@@ -273,6 +311,40 @@ export default function Home() {
                   </button>
                 ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── Quick Access ── */}
+      <section className="container py-10">
+        <h2 className="font-display text-xl font-bold text-foreground mb-5 flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-primary" />
+          Most searched situations in Kenya
+        </h2>
+        <div className="grid sm:grid-cols-2 gap-2">
+          {[
+            { q: "I lost my national ID and need a replacement", domain: "government" as Domain, time: "3–5 days" },
+            { q: "My employer hasn't paid my salary for 2 months", domain: "employment" as Domain, time: "7–14 days" },
+            { q: "I need to register my business in Kenya", domain: "business" as Domain, time: "5–10 days" },
+            { q: "I want to apply for a HELB student loan", domain: "education" as Domain, time: "14–21 days" },
+            { q: "My landlord is refusing to return my deposit", domain: "legal" as Domain, time: "14–30 days" },
+            { q: "I need to register for SHA health insurance", domain: "healthcare" as Domain, time: "1–3 days" },
+          ].map(({ q, domain, time }) => (
+            <button
+              key={q}
+              onClick={() => navigate(`/navigate?q=${encodeURIComponent(q)}`)}
+              className="group flex items-center gap-3 p-3.5 rounded-xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-smooth text-left"
+            >
+              <DomainBadge domain={domain} size="sm" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground leading-tight truncate">{q}</p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                  <Clock className="h-3 w-3" />
+                  ~{time}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-smooth shrink-0" />
+            </button>
+          ))}
         </div>
       </section>
 

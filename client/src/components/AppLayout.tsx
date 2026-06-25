@@ -25,6 +25,8 @@ import {
   ChevronRight,
   X,
   ShieldCheck,
+  Zap,
+  MapPin,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import EmergencyModal from "./EmergencyModal";
@@ -86,16 +88,17 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
 
           {/* Right side */}
           <div className="flex items-center gap-2">
-            {/* Emergency button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden sm:flex items-center gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/8 border border-destructive/20"
-              onClick={() => setEmergencyOpen(true)}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 animate-pulse-ring" />
-              <span className="text-xs font-semibold">Emergency</span>
-            </Button>
+            {/* Emergency button — routes to full emergency page */}
+            <Link href="/emergency">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden sm:flex items-center gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/8 border border-destructive/20"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 animate-pulse-ring" />
+                <span className="text-xs font-semibold">Emergency</span>
+              </Button>
+            </Link>
 
             {/* Auth */}
             {isAuthenticated && user ? (
@@ -199,13 +202,12 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     </Link>
                   ))}
                   <div className="pt-2 border-t mt-2">
-                    <button
-                      className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-destructive hover:bg-destructive/8 transition-smooth"
-                      onClick={() => { setMobileOpen(false); setEmergencyOpen(true); }}
-                    >
-                      <AlertTriangle className="h-4 w-4" />
-                      Emergency Help
-                    </button>
+                    <Link href="/emergency" onClick={() => setMobileOpen(false)}>
+                      <div className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-destructive hover:bg-destructive/8 transition-smooth cursor-pointer">
+                        <AlertTriangle className="h-4 w-4" />
+                        Emergency Help
+                      </div>
+                    </Link>
                   </div>
                 </nav>
               </SheetContent>
@@ -215,7 +217,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       </header>
 
       {/* ── Main Content ── */}
-      <main className={cn("flex-1", className)}>
+      <main className={cn("flex-1 pb-16 md:pb-0", className)}>
         {children}
       </main>
 
@@ -247,7 +249,44 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
         </div>
       </footer>
 
-      {/* Emergency Modal */}
+      {/* ── Persistent Mobile Bottom Nav ── */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60">
+        <div className="grid grid-cols-5 h-16">
+          {[
+            { href: "/", label: "Home", icon: Home },
+            { href: "/navigate", label: "Navigate", icon: Compass },
+            { href: "/my-journeys", label: "Journeys", icon: BookOpen },
+            { href: "/opportunities", label: "Grants", icon: Briefcase },
+          ].map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div className={cn(
+                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                location === href || (href !== "/" && location.startsWith(href))
+                  ? "text-primary"
+                  : "text-muted-foreground"
+              )}>
+                <Icon className="h-5 w-5" />
+                {label}
+              </div>
+            </Link>
+          ))}
+          {/* Emergency — always red, always prominent */}
+          <Link href="/emergency">
+            <div className={cn(
+              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors",
+              location === "/emergency" ? "text-destructive" : "text-destructive/70"
+            )}>
+              <div className="relative">
+                <AlertTriangle className="h-5 w-5" />
+                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-destructive animate-pulse" />
+              </div>
+              SOS
+            </div>
+          </Link>
+        </div>
+      </nav>
+
+      {/* Emergency Modal (legacy fallback) */}
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
     </div>
   );
