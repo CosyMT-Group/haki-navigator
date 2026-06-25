@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import { journeyNodes, journeyTemplates, verificationRequests, feedback, activeJourneys, users } from "../../drizzle/schema";
 import { eq, and, desc, asc, lt, gte, sql, isNull, or, inArray } from "drizzle-orm";
+import { invokeLLM } from "../_core/llm";
 
 // ─── Staleness thresholds (days) ──────────────────────────────────────────────
 export const STALENESS = {
@@ -391,6 +392,235 @@ export const adminRouter = router({
         : rows.filter(r => r.fb.status === input.status);
 
       return filtered.map(r => ({ ...r.fb, node: r.node }));
+    }),
+
+  // ── Generate AI draft for a stale/critical node ────────────────────────────
+  generateAIDraft: adminProcedure
+    .input(z.object({ nodeId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      // Fetch the node and its parent template
+      const nodeRows = await db
+        .select({ node: journeyNodes, template: journeyTemplates })
+        .from(journeyNodes)
+        .leftJoin(journeyTemplates, eq(journeyNodes.templateId, journeyTemplates.id))
+        .where(eq(journeyNodes.id, input.nodeId))
+        .limit(1);
+
+      if (!nodeRows.length || !nodeRows[0].node) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Journey node not found." });
+      }
+
+      const { node, template } = nodeRows[0];
+      const daysSince = getDaysSince(node.lastVerifiedAt);
+      const staleness = getStaleness(node.lastVerifiedAt);
+
+      // Build a grounded, structured prompt
+      const systemPrompt = `You are a Kenya legal and government guidance expert helping to update a life-navigation platform called Haki Navigator.
+Your task is to review an existing action step and draft updated content that reflects current Kenyan law, regulations, fees, and procedures.
+
+Rules you MUST follow:
+1. Ground every claim in verifiable Kenyan sources (Acts, government portals, official notices).
+2. If you are uncertain about a specific fee, deadline, or procedure, say so explicitly — do NOT fabricate.
+3. Preserve the step's core purpose; only update what may have changed.
+4. Keep language plain, direct, and actionable for a Kenyan citizen with no legal background.
+5. Return ONLY valid JSON matching the schema — no commentary, no markdown fences.`;
+
+      const userPrompt = `CONTEXT:
+- Journey: "${template?.title ?? "Unknown"}" (domain: ${template?.domain ?? "unknown"}, jurisdiction: Kenya)
+- Step #${node.stepNumber}: "${node.title}"
+- Institution: ${node.institution}
+- Last verified: ${daysSince} days ago (staleness: ${staleness})
+- Current description: ${node.description}
+- Current required documents: ${JSON.stringify(node.requiredDocuments)}
+- Current fees: ${JSON.stringify(node.fees)}
+- Current time estimate: ${node.estimatedDays ?? "unknown"} days
+- Current common failures: ${JSON.stringify(node.commonFailureModes)}
+- Current tips: ${JSON.stringify(node.tips)}
+- Current source: ${node.sourceName ?? "none"} (${node.sourceUrl ?? "none"})
+
+TASK:
+Draft updated content for this step. For any field you are confident about, provide the updated value.
+For any field where you are uncertain or cannot verify, return the original value unchanged and set a note in the "uncertainFields" array.
+
+Return this exact JSON structure:
+{
+  "title": "string — updated step title",
+  "description": "string — updated plain-language description (2-4 sentences)",
+  "institution": "string — current official institution name",
+  "requiredDocuments": ["string"],
+  "fees": [{"label": "string", "amount": "string", "currency": "KES"}],
+  "estimatedDays": number | null,
+  "commonFailureModes": ["string"],
+  "tips": ["string"],
+  "officialUrl": "string | null — most authoritative official URL for this step",
+  "sourceName": "string — name of the primary source (e.g. eCitizen Portal, Kenya Gazette)",
+  "uncertainFields": ["string — list of field names the AI is not confident about"],
+  "changesSummary": "string — 1-2 sentence plain-English summary of what changed and why"
+}`;
+
+      let raw: string;
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "ai_node_draft",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  description: { type: "string" },
+                  institution: { type: "string" },
+                  requiredDocuments: { type: "array", items: { type: "string" } },
+                  fees: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        label: { type: "string" },
+                        amount: { type: "string" },
+                        currency: { type: "string" },
+                      },
+                      required: ["label", "amount", "currency"],
+                      additionalProperties: false,
+                    },
+                  },
+                  estimatedDays: { type: ["number", "null"] },
+                  commonFailureModes: { type: "array", items: { type: "string" } },
+                  tips: { type: "array", items: { type: "string" } },
+                  officialUrl: { type: ["string", "null"] },
+                  sourceName: { type: "string" },
+                  uncertainFields: { type: "array", items: { type: "string" } },
+                  changesSummary: { type: "string" },
+                },
+                required: ["title", "description", "institution", "requiredDocuments", "fees",
+                  "estimatedDays", "commonFailureModes", "tips", "officialUrl",
+                  "sourceName", "uncertainFields", "changesSummary"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+        raw = response.choices[0].message.content as string;
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "AI draft generation failed. Please try again.",
+        });
+      }
+
+      let draft: Record<string, unknown>;
+      try {
+        draft = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "AI returned malformed JSON. Please try again.",
+        });
+      }
+
+      return {
+        nodeId: node.id,
+        originalNode: {
+          title: node.title,
+          description: node.description,
+          institution: node.institution,
+          requiredDocuments: node.requiredDocuments,
+          fees: node.fees,
+          estimatedDays: node.estimatedDays,
+          commonFailureModes: node.commonFailureModes,
+          tips: node.tips,
+          sourceUrl: node.sourceUrl,
+          sourceName: node.sourceName,
+          lastVerifiedAt: node.lastVerifiedAt,
+          daysSince,
+          staleness,
+        },
+        draft,
+        generatedAt: new Date(),
+      };
+    }),
+
+  // ── Accept an AI draft (apply to node) ──────────────────────────────────────
+  acceptAIDraft: adminProcedure
+    .input(z.object({
+      nodeId: z.number(),
+      // Accepted field values (admin may have edited them before accepting)
+      title: z.string().min(1),
+      description: z.string().min(1),
+      institution: z.string().min(1),
+      requiredDocuments: z.array(z.string()),
+      fees: z.array(z.object({
+        label: z.string(),
+        amount: z.string(),
+        currency: z.string(),
+      })).optional(),
+      estimatedDays: z.number().nullable().optional(),
+      commonFailureModes: z.array(z.string()).optional(),
+      tips: z.array(z.string()).optional(),
+      officialUrl: z.string().nullable().optional(),
+      sourceName: z.string().optional(),
+      // Provenance: mark as AI-drafted, pending human verification
+      markVerified: z.boolean().default(false),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const updatePayload: Record<string, unknown> = {
+        title: input.title,
+        description: input.description,
+        institution: input.institution,
+        requiredDocuments: input.requiredDocuments,
+        // Provenance: AI-drafted, pending verification
+        sourceName: input.sourceName ?? "AI Draft — Pending Verification",
+        verificationTier: "unverified" as const,
+      };
+
+      if (input.fees !== undefined) updatePayload.fees = input.fees;
+      if (input.estimatedDays !== undefined) updatePayload.estimatedDays = input.estimatedDays;
+      if (input.commonFailureModes !== undefined) updatePayload.commonFailureModes = input.commonFailureModes;
+      if (input.tips !== undefined) updatePayload.tips = input.tips;
+      if (input.officialUrl !== undefined) updatePayload.website = input.officialUrl;
+      if (input.officialUrl !== undefined) updatePayload.sourceUrl = input.officialUrl;
+
+      // If admin explicitly marks as verified after reviewing, bump lastVerifiedAt
+      if (input.markVerified) {
+        updatePayload.lastVerifiedAt = new Date();
+        updatePayload.verificationTier = "verified";
+      }
+
+      await db
+        .update(journeyNodes)
+        .set(updatePayload as any)
+        .where(eq(journeyNodes.id, input.nodeId));
+
+      // Auto-resolve any open verification requests for this node
+      if (input.markVerified) {
+        await db
+          .update(verificationRequests)
+          .set({
+            status: "resolved",
+            resolvedNotes: `AI draft accepted and verified by admin (user ID: ${ctx.user.id}).`,
+            resolvedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(verificationRequests.nodeId, input.nodeId),
+              inArray(verificationRequests.status, ["open", "in_review"])
+            )
+          );
+      }
+
+      return { success: true, nodeId: input.nodeId, verified: input.markVerified };
     }),
 
   // ── Update feedback status ───────────────────────────────────────────────────

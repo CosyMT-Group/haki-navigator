@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import AIDraftModal from "@/components/AIDraftModal";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -17,7 +18,7 @@ import {
   Search, Filter, RefreshCw, ChevronUp, ChevronDown, ChevronsUpDown,
   FileText, Building2, Calendar, MessageSquare, Users, BookOpen,
   TrendingDown, ArrowLeft, Eye, CheckCheck, X, Loader2, Flag,
-  BarChart3, Layers, ClipboardList,
+  BarChart3, Layers, ClipboardList, Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
@@ -146,6 +147,13 @@ export default function AdminDashboard() {
   const [requestStatusFilter, setRequestStatusFilter] = useState<"open" | "in_review" | "resolved" | "dismissed" | "all">("open");
 
   // Modals
+  const [aiDraftModal, setAiDraftModal] = useState<{
+    nodeId: number;
+    nodeTitle: string;
+    templateTitle: string;
+    staleness: string;
+    daysSince: number;
+  } | null>(null);
   const [requestModal, setRequestModal] = useState<{ nodeId: number; nodeTitle: string; templateId: number } | null>(null);
   const [resolveModal, setResolveModal] = useState<{ requestId: number; action: "resolved" | "dismissed" } | null>(null);
   const [requestNotes, setRequestNotes] = useState("");
@@ -690,6 +698,24 @@ export default function AdminDashboard() {
                             )}
                             Verify
                           </Button>
+                          {(node.staleness === "stale" || node.staleness === "critical") && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2.5 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/5"
+                              onClick={() => setAiDraftModal({
+                                nodeId: node.id,
+                                nodeTitle: node.title,
+                                templateTitle: node.templateTitle,
+                                staleness: node.staleness,
+                                daysSince: node.daysSince,
+                              })}
+                              title="Generate AI draft for this step"
+                            >
+                              <Sparkles className="h-3 w-3" />
+                              AI Draft
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -1062,6 +1088,24 @@ export default function AdminDashboard() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* AI Draft Modal */}
+      {aiDraftModal && (
+        <AIDraftModal
+          open={!!aiDraftModal}
+          onClose={() => setAiDraftModal(null)}
+          nodeId={aiDraftModal.nodeId}
+          nodeTitle={aiDraftModal.nodeTitle}
+          templateTitle={aiDraftModal.templateTitle}
+          staleness={aiDraftModal.staleness}
+          daysSince={aiDraftModal.daysSince}
+          onAccepted={() => {
+            utils.admin.listNodes.invalidate();
+            utils.admin.getStats.invalidate();
+            setAiDraftModal(null);
+          }}
+        />
+      )}
     </div>
   );
 }

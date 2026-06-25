@@ -79,3 +79,23 @@
 - [x] Add request status filter UI (open/in_review/resolved/dismissed)
 - [x] Add Vitest coverage for adminRouter (stats, listNodes, createRequest, resolveRequest, bulkMarkVerified)
 - [x] Add router-level Vitest tests for adminRouter procedures (getStats, listNodes, createRequest, resolveRequest, bulkMarkVerified) with mocked DB and admin auth context
+
+## AI-Powered Content Suggestion
+- [ ] Add `generateAIDraft` tRPC procedure in admin router — takes nodeId, returns structured JSON draft
+- [ ] Add `acceptAIDraft` tRPC procedure — applies accepted draft fields to the journey_node row
+- [ ] AI prompt: grounded in existing node content, Kenya jurisdiction context, honest about gaps
+- [ ] Structured output schema: title, description, institution, requiredDocuments, fees, timeEstimate, commonFailures, officialUrl, provenanceSource
+- [ ] AIDraftModal component: loading skeleton, field-by-field diff (original vs AI draft), editable fields, accept/reject per field
+- [ ] "AI Draft" button on Stale/Critical rows in AdminDashboard action steps table
+- [ ] Provenance chip on accepted draft shows source as "AI Draft — Pending Verification"
+- [ ] Vitest tests for AI draft procedure (mocked LLM, schema validation, accept flow)
+
+## AI Content Suggestion Feature — Completed
+- [x] `generateAIDraft` tRPC procedure with LLM grounding and structured JSON output schema
+- [x] `acceptAIDraft` tRPC procedure that applies accepted fields to the node
+- [x] AIDraftModal component with field-by-field diff, per-field accept/reject, inline editing
+- [x] Uncertainty warnings for fields the AI is not confident about
+- [x] Provenance toggle — "Mark as verified" vs "AI Draft — Pending Verification"
+- [x] AI Draft button wired to stale/critical rows in AdminDashboard
+- [x] Auto-invalidation of listNodes and getStats after accepting a draft
+- [x] 57/57 tests passing
