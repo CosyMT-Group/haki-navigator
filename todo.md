@@ -62,3 +62,20 @@
 - [x] TypeScript: 0 errors
 - [x] Final visual polish pass
 - [x] Checkpoint and delivery
+
+## Admin Dashboard — Knowledge Freshness
+- [x] Add `verification_requests` table to schema (nodeId, requestedBy, status, notes, resolvedAt)
+- [x] Admin router: list all nodes with freshness metadata, staleness scoring, domain/template filters
+- [x] Admin router: create/resolve re-verification requests
+- [x] Admin router: bulk mark-verified action
+- [x] AdminDashboard page: sortable freshness table with staleness badges
+- [x] Staleness tiers: Fresh (< 90 days), Aging (90–180 days), Stale (180–365 days), Critical (> 365 days)
+- [x] Filter by domain, staleness tier, template, and verification status
+- [x] Re-verification request modal with notes
+- [x] Admin-only route guard (role === "admin")
+- [x] Admin nav link in AppLayout for admin users
+- [x] Vitest tests for admin router
+- [x] Add template filter UI to AdminDashboard and wire to trpc.admin.listNodes templateId
+- [x] Add request status filter UI (open/in_review/resolved/dismissed)
+- [x] Add Vitest coverage for adminRouter (stats, listNodes, createRequest, resolveRequest, bulkMarkVerified)
+- [x] Add router-level Vitest tests for adminRouter procedures (getStats, listNodes, createRequest, resolveRequest, bulkMarkVerified) with mocked DB and admin auth context

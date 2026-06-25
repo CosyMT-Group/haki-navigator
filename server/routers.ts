@@ -9,6 +9,7 @@ import { householdRouter } from "./routers/household";
 import { opportunityRouter } from "./routers/opportunity";
 import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
+import { adminRouter } from "./routers/admin";
 
 export const appRouter = router({
   system: systemRouter,
@@ -27,6 +28,7 @@ export const appRouter = router({
   opportunity: opportunityRouter,
   feedback: feedbackRouter,
   emergency: emergencyRouter,
+  admin: adminRouter,
 });
 
 export type AppRouter = typeof appRouter;

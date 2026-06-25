@@ -210,6 +210,24 @@ export const feedback = mysqlTable("feedback", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+// ─── Verification Requests (Admin Knowledge Freshness) ───────────────────────
+export const verificationRequests = mysqlTable("verification_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  nodeId: int("nodeId"), // null = template-level
+  templateId: int("templateId"),
+  requestedBy: int("requestedBy").notNull(), // userId
+  assignedTo: int("assignedTo"), // userId of reviewer
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  status: mysqlEnum("status", ["open", "in_review", "resolved", "dismissed"]).default("open").notNull(),
+  notes: text("notes"), // what needs checking
+  resolvedNotes: text("resolvedNotes"),
+  resolvedAt: timestamp("resolvedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type VerificationRequest = typeof verificationRequests.$inferSelect;
+
 // ─── Emergency Contacts (Kenya-specific) ───────────────────────────────────────
 export const emergencyContacts = mysqlTable("emergency_contacts", {
   id: int("id").autoincrement().primaryKey(),

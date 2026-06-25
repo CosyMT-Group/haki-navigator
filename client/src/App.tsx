@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import Household from "./pages/Household";
 import MyJourneys from "./pages/MyJourneys";
 import ResumeJourney from "./pages/ResumeJourney";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function Router() {
   return (
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/my-journeys" component={MyJourneys} />
       <Route path="/profile" component={Profile} />
       <Route path="/household" component={Household} />
+      <Route path="/admin" component={AdminDashboard} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
