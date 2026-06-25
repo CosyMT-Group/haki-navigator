@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { ProvenanceChip } from "@/components/ProvenanceChip";
 import {
   Sparkles,
   AlertTriangle,
@@ -652,6 +653,15 @@ export default function AIDraftModal({
                     ) : (
                       <ShieldAlert className="h-4 w-4 text-amber-500 ml-auto" />
                     )}
+                  </div>
+                  {/* Live provenance preview */}
+                  <div className="pt-1">
+                    <p className="text-xs text-muted-foreground mb-1.5">Provenance after applying:</p>
+                    <ProvenanceChip
+                      sourceName={markVerified ? (draftData?.draft?.sourceName ?? "Official Source") : "AI Draft — Pending Verification"}
+                      tier={markVerified ? "official" : "unverified"}
+                      lastVerifiedAt={markVerified ? new Date().toISOString() : undefined}
+                    />
                   </div>
                 </div>
               </div>

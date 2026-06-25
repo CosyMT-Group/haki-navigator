@@ -341,3 +341,243 @@ describe("adminRouter.markNodeVerified", () => {
     expect(mockDb.update).toHaveBeenCalledTimes(2);
   });
 });
+
+// ─── AI Draft tests ───────────────────────────────────────────────────────────
+
+// Mock the LLM module so tests don't make real API calls
+vi.mock("./_core/llm", () => ({
+  invokeLLM: vi.fn(),
+}));
+
+import { invokeLLM } from "./_core/llm";
+
+const VALID_AI_DRAFT = {
+  title: "Register Birth at Huduma Centre",
+  description: "Visit any Huduma Centre with the required documents to register the birth.",
+  institution: "Huduma Centre",
+  requiredDocuments: ["Hospital notification letter", "Parent ID"],
+  fees: [{ label: "Registration fee", amount: "50", currency: "KES" }],
+  estimatedDays: 3,
+  commonFailureModes: ["Missing hospital letter"],
+  tips: ["Arrive early to avoid queues"],
+  officialUrl: "https://huduma.go.ke",
+  sourceName: "eCitizen Portal",
+  uncertainFields: [],
+  changesSummary: "Updated fee from KES 30 to KES 50 per 2024 gazette notice.",
+};
+
+describe("adminRouter.generateAIDraft", () => {
+  it("returns a structured draft when LLM responds with valid JSON", async () => {
+    // Mock DB to return a node + template
+    const mockDb = makeMockDb({
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([
+        {
+          node: {
+            id: 5,
+            templateId: 1,
+            stepNumber: 1,
+            title: "Register Birth",
+            description: "Old description",
+            institution: "Huduma Centre",
+            requiredDocuments: ["Hospital letter"],
+            fees: [],
+            estimatedDays: 5,
+            commonFailureModes: [],
+            tips: [],
+            sourceName: null,
+            sourceUrl: null,
+            lastVerifiedAt: new Date("2024-01-01"),
+          },
+          template: {
+            id: 1,
+            title: "Birth Registration",
+            domain: "government",
+            slug: "birth-registration",
+          },
+        },
+      ]),
+    });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(invokeLLM).mockResolvedValue({
+      choices: [{ message: { content: JSON.stringify(VALID_AI_DRAFT) } }],
+    } as any);
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    const result = await caller.generateAIDraft({ nodeId: 5 });
+
+    expect(result.nodeId).toBe(5);
+    expect(result.draft).toMatchObject({
+      title: VALID_AI_DRAFT.title,
+      changesSummary: VALID_AI_DRAFT.changesSummary,
+    });
+    expect(result.originalNode.title).toBe("Register Birth");
+    expect(invokeLLM).toHaveBeenCalledOnce();
+  });
+
+  it("throws NOT_FOUND when node does not exist", async () => {
+    const mockDb = makeMockDb({
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([]),
+    });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    await expect(caller.generateAIDraft({ nodeId: 9999 })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("throws INTERNAL_SERVER_ERROR when LLM call fails", async () => {
+    const mockDb = makeMockDb({
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([
+        {
+          node: {
+            id: 5,
+            templateId: 1,
+            stepNumber: 1,
+            title: "Register Birth",
+            description: "Old description",
+            institution: "Huduma Centre",
+            requiredDocuments: [],
+            fees: [],
+            estimatedDays: null,
+            commonFailureModes: [],
+            tips: [],
+            sourceName: null,
+            sourceUrl: null,
+            lastVerifiedAt: new Date("2024-01-01"),
+          },
+          template: { id: 1, title: "Birth Registration", domain: "government", slug: "birth-registration" },
+        },
+      ]),
+    });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(invokeLLM).mockRejectedValue(new Error("LLM timeout"));
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    await expect(caller.generateAIDraft({ nodeId: 5 })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  });
+
+  it("throws INTERNAL_SERVER_ERROR when LLM returns malformed JSON", async () => {
+    const mockDb = makeMockDb({
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([
+        {
+          node: {
+            id: 5,
+            templateId: 1,
+            stepNumber: 1,
+            title: "Register Birth",
+            description: "Old description",
+            institution: "Huduma Centre",
+            requiredDocuments: [],
+            fees: [],
+            estimatedDays: null,
+            commonFailureModes: [],
+            tips: [],
+            sourceName: null,
+            sourceUrl: null,
+            lastVerifiedAt: new Date("2024-01-01"),
+          },
+          template: { id: 1, title: "Birth Registration", domain: "government", slug: "birth-registration" },
+        },
+      ]),
+    });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(invokeLLM).mockResolvedValue({
+      choices: [{ message: { content: "NOT VALID JSON {{{{" } }],
+    } as any);
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    await expect(caller.generateAIDraft({ nodeId: 5 })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  });
+
+  it("blocks non-admin users", async () => {
+    const caller = adminRouter.createCaller(makeUserCtx());
+    await expect(caller.generateAIDraft({ nodeId: 1 })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+});
+
+describe("adminRouter.acceptAIDraft", () => {
+  it("updates the node with accepted fields and returns success", async () => {
+    const setMock = vi.fn().mockReturnThis();
+    const whereMock = vi.fn().mockResolvedValue(undefined);
+    const mockDb = {
+      update: vi.fn().mockReturnValue({ set: setMock }),
+    };
+    setMock.mockReturnValue({ where: whereMock });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    const result = await caller.acceptAIDraft({
+      nodeId: 5,
+      title: "Updated Title",
+      description: "Updated description.",
+      institution: "Huduma Centre",
+      requiredDocuments: ["ID", "Birth cert"],
+      markVerified: false,
+    });
+
+    expect(result).toEqual({ success: true, nodeId: 5, verified: false });
+    // Should call update once (node only, no request resolution since markVerified=false)
+    expect(mockDb.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates node and resolves open requests when markVerified=true", async () => {
+    const setMock = vi.fn().mockReturnThis();
+    const whereMock = vi.fn().mockResolvedValue(undefined);
+    const mockDb = {
+      update: vi.fn().mockReturnValue({ set: setMock }),
+    };
+    setMock.mockReturnValue({ where: whereMock });
+    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+
+    const caller = adminRouter.createCaller(makeAdminCtx());
+    const result = await caller.acceptAIDraft({
+      nodeId: 5,
+      title: "Updated Title",
+      description: "Updated description.",
+      institution: "Huduma Centre",
+      requiredDocuments: ["ID"],
+      markVerified: true,
+    });
+
+    expect(result).toEqual({ success: true, nodeId: 5, verified: true });
+    // Should call update twice: node + open requests
+    expect(mockDb.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("blocks non-admin users", async () => {
+    const caller = adminRouter.createCaller(makeUserCtx());
+    await expect(
+      caller.acceptAIDraft({
+        nodeId: 1,
+        title: "T",
+        description: "D",
+        institution: "I",
+        requiredDocuments: [],
+        markVerified: false,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
