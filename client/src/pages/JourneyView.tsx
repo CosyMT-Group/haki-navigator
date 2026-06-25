@@ -578,12 +578,43 @@ function ActionNodeCard({
               location={node.officeAddress ?? undefined}
               openHours={node.officeHours ?? undefined}
               domain={node.domain ?? undefined}
+              trafficLevel={
+                // Derive traffic from time estimate: quick = low, long = high
+                node.timeEstimate?.match(/1[5-9]\s*min|[2-9]\d\s*min|hour/i)
+                  ? "moderate"
+                  : node.timeEstimate?.match(/\d+\s*day|week/i)
+                  ? "high"
+                  : "low"
+              }
+              bestTimeToVisit={
+                // Use explicit best-time from node data if available, else derive
+                node.bestTimeToVisit ?? undefined
+              }
+              peakHours={
+                // Derive peak hours hint from office hours if available
+                node.officeHours?.match(/8:00\s*AM/i)
+                  ? "11:00 AM – 2:00 PM"
+                  : undefined
+              }
+              avgWaitMinutes={
+                // Parse wait from timeEstimate string
+                (() => {
+                  const m = node.timeEstimate?.match(/(\d+)\s*min/);
+                  return m ? parseInt(m[1], 10) : undefined;
+                })()
+              }
               contact={node.phoneNumber ? {
                 phone: node.phoneNumber,
                 website: node.website ?? undefined,
-                tollFree: false,
+                tollFree: node.phoneNumber?.startsWith("0800") ?? false,
               } : undefined}
               services={node.requiredDocuments?.slice(0, 3) ?? []}
+              insights={
+                node.timeEstimate ? [
+                  { label: "Est. Duration", value: node.timeEstimate, icon: "timer" as const },
+                  ...(node.fees ? [{ label: "Fee", value: node.fees, icon: "zap" as const }] : []),
+                ] : []
+              }
             />
           )}
 

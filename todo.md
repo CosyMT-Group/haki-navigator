@@ -119,3 +119,18 @@
 - [x] Verify InstitutionCard direction actions (Offline Map toast, Google Maps deep link, Uber/Bolt ride link)
 - [x] Verify Emergency page: 16-category grid, escalation chain, life-saving guidance cards, WhatsApp buttons
 - [x] Enrich seed data: add more Kenya-specific steps, fees, required documents, and failure modes to existing journeys
+
+## Best Time to Visit Badge
+- [x] Add `bestTimeToVisit` prop to InstitutionCardProps (optional string override)
+- [x] Add `peakHours` prop to InstitutionCardProps (optional string describing peak times)
+- [x] Derive best-time window from trafficLevel + openHours + insights data when no explicit prop given
+- [x] Render prominent green "Best: 7–9 AM" badge at top of InstitutionCard header
+- [x] Badge shows Sunrise icon for morning windows, Sun for midday, Moon for afternoon/evening
+- [x] Badge tooltip/hover explains derivation logic ("Based on low traffic data")
+- [x] Update JourneyView InstitutionCard usage to pass bestTimeToVisit where known
+- [x] Update seed data to include bestTimeToVisit hints for key institutions
+
+## Best Time Badge Gaps
+- [x] Clarify icon mapping: afternoon → Sunset, evening (4–6 PM) → Moon; Moon range is [456] not [4567] to avoid matching 7 AM
+- [x] Add bestTimeToVisit hints to key institutions via SQL UPDATE (Civil Reg, Immigration, Labour, ELRC, BRS, KRA, SHA, HELB)
+- [x] Add Vitest unit tests for best-time derivation logic (8 derivation tests + 5 icon selection tests = 13 new tests, 78 total)

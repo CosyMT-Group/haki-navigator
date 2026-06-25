@@ -13,7 +13,7 @@ import Profile from "./pages/Profile";
 import Household from "./pages/Household";
 import MyJourneys from "./pages/MyJourneys";
 import ResumeJourney from "./pages/ResumeJourney";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboard from "@/pages/AdminDashboard";
 import Emergency from "./pages/Emergency";
 
 function Router() {

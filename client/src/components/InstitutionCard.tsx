@@ -9,8 +9,9 @@ import {
   Navigation, Map, Car, Wifi, WifiOff, Shield,
   MessageCircle, Globe, Mail, TrendingUp, Users,
   Timer, Zap, Star, AlertCircle, CheckCircle2,
-  ExternalLink,
+  ExternalLink, Sunrise, Sun, Sunset, Moon, Sparkles,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -38,6 +39,8 @@ export interface InstitutionContact {
 }
 
 export interface InstitutionCardProps {
+  bestTimeToVisit?: string;  // e.g. "7:00 AM – 9:00 AM"
+  peakHours?: string;        // e.g. "11:00 AM – 2:00 PM" (to avoid)
   name: string;
   department?: string;
   domain?: string;
@@ -162,9 +165,58 @@ export function InstitutionCard({
   insights = [],
   fees = [],
   className,
+  bestTimeToVisit,
+  peakHours,
   compact = false,
 }: InstitutionCardProps) {
   const [insightPage, setInsightPage] = useState(0);
+
+  // ── Best-time derivation ──────────────────────────────────────────────────
+  // Priority: explicit prop → insight with label containing "best" → derive from traffic + hours
+  const derivedBestTime = (() => {
+    if (bestTimeToVisit) return { window: bestTimeToVisit, source: "Provided" };
+
+    // Check insights for a "best" or "peak" label
+    const bestInsight = insights.find((ins) =>
+      /best|ideal|recommended|visit/i.test(ins.label)
+    );
+    if (bestInsight) return { window: bestInsight.value, source: "Operational data" };
+
+    // Derive from traffic level + openHours heuristic
+    if (trafficLevel === "low") {
+      // If open hours start early, recommend first 2 hrs; else generic morning
+      const earlyMatch = openHours?.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|am)/i);
+      if (earlyMatch) {
+        const startHour = parseInt(earlyMatch[1], 10);
+        const endHour = startHour + 2;
+        const fmt = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? "PM" : "AM"}`;
+        return { window: `${fmt(startHour)} – ${fmt(endHour)}`, source: "Low traffic window" };
+      }
+      return { window: "Early morning", source: "Low traffic window" };
+    }
+    if (trafficLevel === "moderate") {
+      return { window: "Before 10:00 AM", source: "Avoid peak hours" };
+    }
+    if (trafficLevel === "high") {
+      return { window: "Early morning or late afternoon", source: "High traffic — plan ahead" };
+    }
+    // Unknown — use generic government office best-practice
+    return { window: "7:00 AM – 9:00 AM", source: "General guidance" };
+  })();
+
+  // Choose icon based on time window string:
+  // Morning (7–9 AM) → Sunrise | Midday (10 AM–12 PM) → Sun
+  // Afternoon (1–3 PM) → Sunset | Evening (4 PM+) → Moon | Unknown → Sparkles
+  const BestTimeIcon = (() => {
+    const w = derivedBestTime.window.toLowerCase();
+    // Check afternoon/evening FIRST to avoid false positives from digit patterns
+    // Moon = 4–6 PM (evening). Note: 7 is morning so excluded from Moon range.
+    if (/\b[456]\s*(pm|:00)|evening/.test(w)) return Moon;
+    if (/\b[123]\s*(pm|:00)|\bafternoon\b/.test(w)) return Sunset;
+    if (/\b[789]\b|early morning|sunrise/.test(w)) return Sunrise;
+    if (/\b1[012]\b|midday|noon/.test(w)) return Sun;
+    return Sparkles;
+  })();
   const insightsPerPage = 3;
   const totalInsightPages = Math.ceil(insights.length / insightsPerPage);
   const visibleInsights = insights.slice(insightPage * insightsPerPage, (insightPage + 1) * insightsPerPage);
@@ -232,6 +284,33 @@ export function InstitutionCard({
       "rounded-2xl border border-border bg-card shadow-sm overflow-hidden",
       className
     )}>
+      {/* Best Time to Visit — prominent badge pinned to top of card */}
+      <div className="px-4 pt-3 pb-0">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 cursor-default select-none w-full">
+              <BestTimeIcon className="h-4 w-4 text-emerald-600 shrink-0" />
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <span className="text-[10px] font-bold tracking-widest text-emerald-600 uppercase shrink-0">Best time to visit</span>
+                <span className="text-sm font-semibold text-emerald-900 truncate">{derivedBestTime.window}</span>
+              </div>
+              {peakHours && (
+                <span className="ml-auto shrink-0 text-[10px] text-emerald-600 font-medium whitespace-nowrap">
+                  Avoid {peakHours}
+                </span>
+              )}
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-xs">
+            <p className="text-xs">
+              <span className="font-semibold">Source:</span> {derivedBestTime.source}.
+              {peakHours && ` Peak congestion is typically around ${peakHours} — arriving before this window reduces wait times significantly.`}
+              {!peakHours && " Arriving at this time typically means shorter queues and faster service."}
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
       {/* Header row */}
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-start justify-between gap-2 mb-2">

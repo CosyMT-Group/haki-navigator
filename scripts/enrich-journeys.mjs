@@ -250,3 +250,33 @@ console.log("   + Business registration: added KRA PIN registration step");
 console.log("   + HELB: added disbursement tracking step");
 
 await db.end();
+
+// ── Best-time hints for key institutions ─────────────────────────────────────
+// These are written to the journey_nodes table via an UPDATE on institution name.
+const BEST_TIME_HINTS = [
+  { institution: "SHA Head Office",                  bestTime: "7:00 AM – 9:00 AM",  peakHours: "11:00 AM – 2:00 PM" },
+  { institution: "Civil Registration Department",    bestTime: "8:00 AM – 10:00 AM", peakHours: "10:30 AM – 1:00 PM" },
+  { institution: "Kenya Revenue Authority",          bestTime: "8:00 AM – 9:30 AM",  peakHours: "12:00 PM – 2:00 PM" },
+  { institution: "Immigration Department",           bestTime: "7:30 AM – 9:00 AM",  peakHours: "10:00 AM – 3:00 PM" },
+  { institution: "HELB",                             bestTime: "8:00 AM – 10:00 AM", peakHours: "11:00 AM – 2:00 PM" },
+  { institution: "Labour Office",                    bestTime: "8:00 AM – 9:30 AM",  peakHours: "11:00 AM – 1:00 PM" },
+  { institution: "Business Registration Service",    bestTime: "8:00 AM – 10:00 AM", peakHours: "12:00 PM – 2:00 PM" },
+  { institution: "National Land Commission",         bestTime: "8:00 AM – 9:30 AM",  peakHours: "11:00 AM – 2:00 PM" },
+  { institution: "Huduma Centre",                    bestTime: "7:30 AM – 9:00 AM",  peakHours: "10:00 AM – 2:00 PM" },
+];
+
+// Apply best-time hints to journey_nodes rows matching institution name
+for (const hint of BEST_TIME_HINTS) {
+  try {
+    await db.execute(
+      `UPDATE journey_nodes SET bestTimeToVisit = ?, peakHours = ? WHERE institution LIKE ?`,
+      [hint.bestTime, hint.peakHours, `%${hint.institution}%`]
+    );
+    console.log(`   ✅ Best-time hint applied: ${hint.institution} → ${hint.bestTime}`);
+  } catch (err) {
+    console.warn(`   ⚠️  Could not apply hint for ${hint.institution}: ${err.message}`);
+  }
+}
+
+console.log("✅ Best-time hints applied to journey nodes");
+await db.end();

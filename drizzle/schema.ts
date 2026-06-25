@@ -94,6 +94,8 @@ export const journeyNodes = mysqlTable("journey_nodes", {
   officeHours: text("officeHours"),
   phoneNumber: text("phoneNumber"),
   website: text("website"),
+  bestTimeToVisit: text("bestTimeToVisit"), // e.g. "7:00 AM – 9:00 AM"
+  peakHours: text("peakHours"),             // e.g. "11:00 AM – 2:00 PM" (to avoid)
   // Provenance
   sourceUrl: text("sourceUrl"),
   sourceName: text("sourceName"),
