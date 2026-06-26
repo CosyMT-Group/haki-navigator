@@ -13,6 +13,7 @@ import { adminRouter } from "./routers/admin";
 import { taxonomyRouter } from "./routers/taxonomy";
 import { ckmRouter } from "./routers/ckm";
 import { offlineRouter } from "./routers/offline";
+import { governanceRouter } from "./routers/governance";
 
 export const appRouter = router({
   system: systemRouter,
@@ -35,6 +36,7 @@ export const appRouter = router({
   taxonomy: taxonomyRouter,
   ckm: ckmRouter,
   offline: offlineRouter,
+  governance: governanceRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -21,6 +21,7 @@ import OrganisationDetail from "./pages/OrganisationDetail";
 import UniversalSearch from "./pages/UniversalSearch";
 import AdminCKM from "./pages/AdminCKM";
 import OfflinePacks from "./pages/OfflinePacks";
+import AdminGovernance from "./pages/AdminGovernance";
 
 function Router() {
   return (
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/knowledge/:section" component={KnowledgeBase} />
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />
+      <Route path="/admin/governance" component={AdminGovernance} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
