@@ -27,17 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const DOMAINS: Array<{ domain: Domain; label: string; description: string; example: string }> = [
-  { domain: "government", label: "Government", description: "IDs, passports, civil registration", example: "Register a birth" },
-  { domain: "legal", label: "Legal", description: "Courts, rights, disputes, contracts", example: "Challenge an eviction" },
-  { domain: "healthcare", label: "Healthcare", description: "NHIF, hospitals, insurance", example: "Register for NHIF" },
-  { domain: "education", label: "Education", description: "HELB, schools, scholarships", example: "Apply for HELB loan" },
-  { domain: "employment", label: "Employment", description: "NSSF, labour rights, contracts", example: "File unfair dismissal" },
-  { domain: "business", label: "Business", description: "Registration, permits, tax", example: "Register a company" },
-  { domain: "finance", label: "Finance", description: "KRA, banking, loans, tax", example: "Get a KRA PIN" },
-  { domain: "housing", label: "Housing", description: "Land, tenancy, title deeds", example: "Verify land ownership" },
-  { domain: "immigration", label: "Immigration", description: "Permits, visas, citizenship", example: "Apply for work permit" },
-];
+// DOMAINS is now loaded from the taxonomy API — see taxonomyQuery below
 
 const EXAMPLE_SITUATIONS = [
   "My landlord is trying to evict me without notice",
@@ -55,6 +45,13 @@ export default function Home() {
   const [selectedExample, setSelectedExample] = useState<string | null>(null);
 
   const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
+
+  // Taxonomy-driven domain grid (replaces hardcoded DOMAINS array)
+  const taxonomyQuery = trpc.taxonomy.list.useQuery(
+    { jurisdiction: "KE", parentSlug: null, includeChildren: false },
+    { staleTime: 5 * 60 * 1000 }
+  );
+  const taxonomyDomains = (taxonomyQuery.data ?? []).filter((c: any) => c.journeyDomain);
 
   // Fetch active (unfinished) journeys for the trail nudge banner
   const myJourneysQuery = trpc.journey.myJourneys.useQuery(undefined, {
@@ -330,23 +327,27 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
-          {DOMAINS.map(({ domain, label, description, example }) => (
-            <button
-              key={domain}
-              onClick={() => navigate(`/navigate?domain=${domain}`)}
-              className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
-            >
-              <div className="mb-3">
-                <DomainBadge domain={domain} size="sm" />
-              </div>
-              <p className="font-semibold text-foreground text-sm mb-0.5">{label}</p>
-              <p className="text-xs text-muted-foreground mb-2">{description}</p>
-              <p className="text-xs text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
-                {example}
-                <ChevronRight className="h-3 w-3" />
-              </p>
-            </button>
-          ))}
+          {taxonomyQuery.isLoading
+            ? Array.from({ length: 9 }).map((_, i) => (
+                <div key={i} className="h-24 rounded-2xl skeleton" />
+              ))
+            : taxonomyDomains.slice(0, 9).map((cat: any) => (
+                <button
+                  key={cat.slug}
+                  onClick={() => navigate(`/navigate?domain=${cat.journeyDomain}`)}
+                  className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
+                >
+                  <div className="mb-3">
+                    <DomainBadge domain={cat.journeyDomain} size="sm" />
+                  </div>
+                  <p className="font-semibold text-foreground text-sm mb-0.5">{cat.label}</p>
+                  <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{cat.description ?? ""}</p>
+                  <p className="text-xs text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
+                    {cat.exampleQuery ?? cat.label}
+                    <ChevronRight className="h-3 w-3" />
+                  </p>
+                </button>
+              ))}
         </div>
       </section>
 

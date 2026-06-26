@@ -242,3 +242,48 @@ export const emergencyContacts = mysqlTable("emergency_contacts", {
   isActive: boolean("isActive").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+// ─── Taxonomy: Hierarchical Navigation Categories ─────────────────────────────
+// Replaces all hardcoded domain/category arrays in the frontend.
+// New categories, workflows, countries, and organisations can be added via
+// admin UI or seed scripts without touching application code.
+export const taxonomyCategories = mysqlTable("taxonomy_categories", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  parentSlug: varchar("parentSlug", { length: 128 }), // NULL = top-level
+  jurisdiction: varchar("jurisdiction", { length: 8 }).notNull().default("KE"),
+  label: text("label").notNull(),
+  description: text("description"),
+  icon: varchar("icon", { length: 64 }).notNull().default("compass"),
+  colorToken: varchar("colorToken", { length: 64 }).notNull().default("blue"),
+  sortOrder: int("sortOrder").notNull().default(0),
+  isPinned: boolean("isPinned").notNull().default(false),
+  isActive: boolean("isActive").notNull().default(true),
+  exampleQuery: text("exampleQuery"), // example situation string for AI routing
+  journeyDomain: varchar("journeyDomain", { length: 64 }), // maps to journey_templates.domain
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TaxonomyCategory = typeof taxonomyCategories.$inferSelect;
+export type InsertTaxonomyCategory = typeof taxonomyCategories.$inferInsert;
+
+// ─── Taxonomy User Recents ────────────────────────────────────────────────────
+export const taxonomyUserRecents = mysqlTable("taxonomy_user_recents", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  categorySlug: varchar("categorySlug", { length: 128 }).notNull(),
+  accessedAt: timestamp("accessedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TaxonomyUserRecent = typeof taxonomyUserRecents.$inferSelect;
+
+// ─── Taxonomy User Pins ───────────────────────────────────────────────────────
+export const taxonomyUserPins = mysqlTable("taxonomy_user_pins", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  categorySlug: varchar("categorySlug", { length: 128 }).notNull(),
+  pinnedAt: timestamp("pinnedAt").defaultNow().notNull(),
+});
+
+export type TaxonomyUserPin = typeof taxonomyUserPins.$inferSelect;

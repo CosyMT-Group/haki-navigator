@@ -178,3 +178,75 @@
 
 ### 5. Profile County Default
 - [x] County selector in `Profile.tsx` now defaults to `"Nairobi"` for new users with no saved county (was empty string, causing a blank selector)
+
+## Phase 10: Data-Driven Hierarchical Taxonomy Navigation
+
+> **Principle:** No hardcoded categories, domains, workflows, countries, organisations, or services in application code. All navigation is driven by the `taxonomy_categories` database table. Adding a new country, category, workflow, or service requires only a database row — zero code changes.
+
+### 10.1 Database Schema
+- [x] New `taxonomy_categories` table — slug, parentSlug, jurisdiction, label, description, icon, colorToken, sortOrder, isPinned, exampleQuery, journeyDomain
+- [x] New `taxonomy_user_recents` table — per-user recently accessed categories (userId, categorySlug, accessedAt)
+- [x] New `taxonomy_user_pins` table — per-user pinned categories (userId, categorySlug, pinnedAt)
+- [x] Migration file `drizzle/0004_taxonomy.sql` written
+- [x] Schema types appended to `drizzle/schema.ts`
+
+### 10.2 Seed Data
+- [x] `scripts/seed-taxonomy.mjs` — 16 top-level categories, 130+ children
+- [x] All 16 top-level categories from Global Menu & Discovery Architecture spec seeded
+- [x] Every category has: slug, parentSlug, label, icon (lucide name), colorToken (tailwind colour), sortOrder, isPinned, exampleQuery, journeyDomain
+- [x] Seed uses `ON DUPLICATE KEY UPDATE` — safe to re-run without duplicates
+- [x] `jurisdiction` field (`KE`) enables future multi-country expansion without code changes
+
+### 10.3 tRPC Taxonomy Router
+- [x] `server/routers/taxonomy.ts` — new router registered in `routers.ts`
+- [x] `taxonomy.list` — list all active categories for a jurisdiction (flat, client builds tree)
+- [x] `taxonomy.search` — full-text search across label, exampleQuery, description
+- [x] `taxonomy.getBySlug` — single category lookup
+- [x] `taxonomy.recordAccess` — record user access for recents (authenticated)
+- [x] `taxonomy.getRecents` — get user's 6 most recently accessed categories
+- [x] `taxonomy.pin` / `taxonomy.unpin` — user-level category pinning
+- [x] `taxonomy.getPins` — get user's pinned categories
+
+### 10.4 TaxonomyNav Component
+- [x] `client/src/components/TaxonomyNav.tsx` — hierarchical accordion side-drawer
+- [x] Multi-level expandable accordion sections (depth-indented children)
+- [x] Fast debounced search within the menu (200ms)
+- [x] User-pinned categories section (authenticated users)
+- [x] Recently accessed categories section (authenticated users)
+- [x] System-pinned (frequently used) categories section
+- [x] All categories section with full tree
+- [x] Icon registry — 80+ lucide icon name → component mappings
+- [x] Colour token map — 16 tailwind colour tokens → CSS classes
+- [x] Mobile-first touch targets (min 44px)
+- [x] Smooth expand/collapse animation
+- [x] Categories ordered by sortOrder, not alphabetically
+
+### 10.5 AppLayout Integration
+- [x] Mobile hamburger menu now opens TaxonomyNav drawer (left side)
+- [x] Desktop "Browse" button added to nav bar — opens TaxonomyNav drawer
+- [x] Both drawers use `<Sheet>` component for smooth slide-in
+
+### 10.6 DomainBadge Refactor
+- [x] `DomainBadge.tsx` now resolves label and colour from `taxonomy.list` API
+- [x] Static fallback map retained for loading state / DB unavailable
+- [x] `DOMAIN_CONFIG` export retained for backward compatibility
+- [x] `Domain` type now `string` (open) instead of closed union — no code change needed to add new domains
+
+### 10.7 Home Page
+- [x] Hardcoded `DOMAINS` array removed
+- [x] Domain grid now renders from `taxonomy.list` API (top-level categories with journeyDomain)
+- [x] Skeleton loading state while taxonomy loads
+- [x] Category description and exampleQuery shown in card
+
+### 10.8 Navigate Page
+- [x] Hardcoded `QUICK_SITUATIONS` array removed
+- [x] Quick situation chips now loaded from `taxonomy.list` API (exampleQuery fields)
+- [x] Static fallback retained for loading state
+
+### 10.9 Extensibility Guarantee
+- [x] To add a new country: add rows with `jurisdiction = 'NG'` (or any ISO code) — no code change
+- [x] To add a new top-level category: add a row with `parentSlug = NULL` — no code change
+- [x] To add a new workflow under a category: add a row with `parentSlug = 'parent-slug'` — no code change
+- [x] To add a new organisation or service: add a child row — no code change
+- [x] To add a new icon: add one import + one line to `ICON_MAP` in `TaxonomyNav.tsx` — single file, single line
+- [x] To add a new colour: add one line to `COLOR_MAP` in `TaxonomyNav.tsx` and `COLOR_CLASSES` in `DomainBadge.tsx` — two files, one line each

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import TaxonomyNav from "./TaxonomyNav";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -48,6 +49,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const { user, isAuthenticated, logout } = useAuth();
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [taxonomyOpen, setTaxonomyOpen] = useState(false);
 
   const initials = user?.name
     ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -70,6 +72,16 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
 
           {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-1">
+            {/* Taxonomy discovery trigger */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-muted-foreground hover:text-foreground"
+              onClick={() => setTaxonomyOpen(true)}
+            >
+              <Menu className="h-4 w-4" />
+              <span className="text-sm font-medium">Browse</span>
+            </Button>
             {NAV_LINKS.map(({ href, label }) => (
               <Link key={href} href={href}>
                 <span
@@ -171,45 +183,22 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               </Button>
             )}
 
-            {/* Mobile menu */}
+            {/* Mobile menu — opens TaxonomyNav drawer */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden h-8 w-8">
                   <Menu className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-72 p-0">
-                <div className="flex items-center justify-between px-5 py-4 border-b">
-                  <span className="font-display font-semibold">Menu</span>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMobileOpen(false)}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-                <nav className="p-4 space-y-1">
-                  {NAV_LINKS.map(({ href, label, icon: Icon }) => (
-                    <Link key={href} href={href} onClick={() => setMobileOpen(false)}>
-                      <div
-                        className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-smooth cursor-pointer",
-                          location === href
-                            ? "bg-primary/8 text-primary"
-                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                        {label}
-                      </div>
-                    </Link>
-                  ))}
-                  <div className="pt-2 border-t mt-2">
-                    <Link href="/emergency" onClick={() => setMobileOpen(false)}>
-                      <div className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-destructive hover:bg-destructive/8 transition-smooth cursor-pointer">
-                        <AlertTriangle className="h-4 w-4" />
-                        Emergency Help
-                      </div>
-                    </Link>
-                  </div>
-                </nav>
+              <SheetContent side="left" className="w-80 p-0">
+                <TaxonomyNav onClose={() => setMobileOpen(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Desktop taxonomy drawer */}
+            <Sheet open={taxonomyOpen} onOpenChange={setTaxonomyOpen}>
+              <SheetContent side="left" className="w-80 p-0">
+                <TaxonomyNav onClose={() => setTaxonomyOpen(false)} />
               </SheetContent>
             </Sheet>
           </div>

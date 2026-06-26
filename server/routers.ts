@@ -10,6 +10,7 @@ import { opportunityRouter } from "./routers/opportunity";
 import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
 import { adminRouter } from "./routers/admin";
+import { taxonomyRouter } from "./routers/taxonomy";
 
 export const appRouter = router({
   system: systemRouter,
@@ -29,6 +30,7 @@ export const appRouter = router({
   feedback: feedbackRouter,
   emergency: emergencyRouter,
   admin: adminRouter,
+  taxonomy: taxonomyRouter,
 });
 
 export type AppRouter = typeof appRouter;
