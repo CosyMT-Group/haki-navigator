@@ -151,3 +151,153 @@ This document is version-controlled in the repository at `references/IMPLEMENTAT
 3. A compliance audit confirming the change does not break existing implementations.
 
 **This document supersedes all previous architecture decisions where conflicts arise.**
+
+---
+
+## Part VIII — Definition of Done (Mandatory Exit Criteria)
+
+Every feature, workflow, module, integration, knowledge package, and implementation within Haki Navigator must satisfy the following requirements before it is considered complete.
+
+Completion is measured by quality, compliance, and operational readiness—not by code written.
+
+### 1. Functional Completion
+
+The implementation must:
+
+* Work end-to-end.
+* Contain no placeholder functionality.
+* Contain no dead links.
+* Contain no empty screens unless intentionally designed.
+* Handle success, loading, offline, and error states.
+* Support the complete citizen journey.
+
+### 2. Architecture Compliance
+
+Every implementation must:
+
+* Reuse existing CKM entities.
+* Reuse the Taxonomy hierarchy.
+* Execute decisions through UDRE.
+* Respect Platform Control Plane (PCP) feature flags where applicable.
+* Reuse existing operational intelligence.
+* Reuse existing governance workflows.
+* Introduce no duplicate architecture.
+* Introduce no parallel data models.
+* Introduce no hardcoded civic knowledge.
+
+### 3. Knowledge Compliance
+
+Every fact displayed to a citizen must:
+
+* originate from CKM,
+* contain source attribution,
+* respect governance lifecycle,
+* support version history,
+* remain auditable.
+
+Official knowledge may never be embedded directly inside application code.
+
+### 4. User Experience
+
+Every implementation must be:
+
+* mobile-first,
+* Android-first,
+* low-bandwidth friendly,
+* accessible,
+* readable,
+* intuitive,
+* resilient on unstable networks.
+
+Offline behaviour must be explicitly defined as one of:
+
+* Fully Offline
+* Partially Offline
+* Online Only
+
+### 5. Operational Compliance
+
+Where applicable every implementation must:
+
+* emit analytics events,
+* contribute operational intelligence,
+* expose observability,
+* support monitoring,
+* generate audit records where appropriate.
+
+### 6. Security Compliance
+
+Every implementation must:
+
+* validate all inputs,
+* enforce authentication where required,
+* enforce authorization,
+* protect sensitive information,
+* prevent privilege escalation,
+* follow least-privilege principles.
+
+### 7. Performance Compliance
+
+Every implementation must:
+
+* minimize network requests,
+* minimize bandwidth usage,
+* minimize memory consumption,
+* support scalable pagination,
+* maintain fast startup time.
+
+No feature should significantly reduce application responsiveness.
+
+### 8. Production Compliance
+
+Before release every implementation must:
+
+* pass automated tests,
+* support feature flag rollout where appropriate,
+* include rollback capability,
+* update documentation where necessary,
+* integrate with existing administration interfaces if required.
+
+### 9. Universal Compliance Checklist
+
+Every implementation must explicitly declare:
+
+* CKM entities used
+* Taxonomy location
+* UDRE decision keys
+* PCP feature flags
+* Required permissions
+* Analytics events
+* Operational Intelligence integration
+* Offline behaviour
+* Search integration
+* AI retrieval compatibility
+* Map integration (where applicable)
+* Notification support (where applicable)
+
+No implementation may proceed until this declaration is complete.
+
+---
+
+## Part IX — Final Architecture Declaration
+
+The Haki Navigator Core Architecture established in Phases 1–25 is officially frozen.
+
+Phase 26 establishes the permanent implementation constitution governing all future engineering work.
+
+From Phase 27 onward, phase numbers no longer represent architectural maturity.
+
+They represent product delivery milestones built upon the frozen architecture.
+
+All future work shall belong to one of four categories only:
+
+1. Knowledge Population
+2. Feature Implementation
+3. UX Refinement
+4. Production Hardening
+
+No new foundational architecture shall be introduced unless a formal Architecture Review demonstrates that the existing pillars (CKM, Governance, OPS, UDRE, and PCP) cannot support the proposed capability.
+
+Until such a review succeeds, every enhancement must be implemented by extending the existing architecture—not by replacing or duplicating it.
+
+This declaration serves as the permanent engineering constitution for Haki Navigator.
