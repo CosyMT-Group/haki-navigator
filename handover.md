@@ -46,7 +46,9 @@ The PCP manages feature flags, remote configuration, A/B experiments, operationa
 
 ## 3. The Implementation Constitution
 
-You are legally bound by the **Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`).
+You are legally bound by two permanent governing documents:
+1. **The Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`) — Dictates what you can and cannot build.
+2. **The Knowledge Operations Manual** (`references/KNOWLEDGE-OPERATIONS-MANUAL.md`) — Dictates how trusted data enters and flows through the system.
 
 The architecture is **FROZEN**. You may not introduce new database tables, new tRPC routers, or new architectural layers without a formal architecture review.
 
