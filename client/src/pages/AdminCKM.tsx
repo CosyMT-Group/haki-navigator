@@ -1,0 +1,419 @@
+/**
+ * AdminCKM — Knowledge Population Framework admin panel.
+ * Allows admins to add, edit, and manage all CKM entity types.
+ * No hardcoded categories — all entity types are data-driven.
+ */
+import { useState } from "react";
+import { useLocation } from "wouter";
+import {
+  Building2, GitBranch, Scale, BookOpen, MapPin, Phone,
+  Briefcase, CalendarHeart, Globe, Plus, Search, Edit,
+  CheckCircle, AlertCircle, Clock, RefreshCw, Database,
+  Upload, Download, ArrowLeft,
+} from "lucide-react";
+import { trpc } from "../lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Badge } from "../components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Skeleton } from "../components/ui/skeleton";
+import { toast } from "sonner";
+
+// ─── Entity Stats Card ────────────────────────────────────────────────────────
+function EntityStatCard({
+  icon: Icon,
+  label,
+  count,
+  verified,
+  stale,
+  color,
+}: {
+  icon: React.ElementType;
+  label: string;
+  count: number;
+  verified?: number;
+  stale?: number;
+  color: string;
+}) {
+  return (
+    <Card>
+      <CardContent className="pt-4 pb-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className={`p-2 rounded-lg ${color}`}>
+            <Icon className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">{label}</p>
+            <p className="text-2xl font-bold text-gray-900">{count}</p>
+          </div>
+        </div>
+        {(verified !== undefined || stale !== undefined) && (
+          <div className="flex gap-3 text-xs">
+            {verified !== undefined && (
+              <span className="flex items-center gap-1 text-green-600">
+                <CheckCircle className="w-3 h-3" /> {verified} verified
+              </span>
+            )}
+            {stale !== undefined && stale > 0 && (
+              <span className="flex items-center gap-1 text-orange-500">
+                <AlertCircle className="w-3 h-3" /> {stale} stale
+              </span>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Organisations Panel ──────────────────────────────────────────────────────
+function OrganisationsPanel() {
+  const [search, setSearch] = useState("");
+  const { data, isLoading, refetch } = trpc.ckm.listOrganisations.useQuery({
+    jurisdictionCode: "KE",
+    search: search || undefined,
+    limit: 100,
+    offset: 0,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search organisations..." className="pl-8 h-9 text-sm" />
+        </div>
+        <Button size="sm" onClick={() => refetch()}>
+          <RefreshCw className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : (
+        <div className="space-y-2">
+          {(data ?? []).map(org => (
+            <div key={org.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white hover:bg-gray-50">
+              <div className="p-1.5 bg-indigo-100 rounded-md flex-shrink-0">
+                <Building2 className="w-3.5 h-3.5 text-indigo-700" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{org.name}</p>
+                <p className="text-xs text-gray-500">{org.orgType} · {org.jurisdictionCode}</p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {org.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
+                {org.verificationStatus === "stale" && <AlertCircle className="w-3.5 h-3.5 text-orange-500" />}
+                <Badge variant={org.isActive ? "secondary" : "destructive"} className="text-xs">
+                  {org.isActive ? "Active" : "Inactive"}
+                </Badge>
+              </div>
+            </div>
+          ))}
+          {data?.length === 0 && (
+            <div className="text-center py-8 text-gray-400 text-sm">
+              No organisations yet. Use the seed script to populate initial data.
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Workflows Panel ──────────────────────────────────────────────────────────
+function WorkflowsPanel() {
+  const [search, setSearch] = useState("");
+  const { data, isLoading, refetch } = trpc.ckm.listWorkflows.useQuery({
+    jurisdictionCode: "KE",
+    search: search || undefined,
+    limit: 100,
+    offset: 0,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workflows..." className="pl-8 h-9 text-sm" />
+        </div>
+        <Button size="sm" onClick={() => refetch()}>
+          <RefreshCw className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : (
+        <div className="space-y-2">
+          {(data ?? []).map(wf => (
+            <div key={wf.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white hover:bg-gray-50">
+              <div className="p-1.5 bg-orange-100 rounded-md flex-shrink-0">
+                <GitBranch className="w-3.5 h-3.5 text-orange-700" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{wf.title}</p>
+                <p className="text-xs text-gray-500 truncate">{wf.situation}</p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {wf.offlineAvailable && <Badge variant="outline" className="text-xs text-blue-600 border-blue-200">Offline</Badge>}
+                {wf.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
+              </div>
+            </div>
+          ))}
+          {data?.length === 0 && (
+            <div className="text-center py-8 text-gray-400 text-sm">
+              No workflows yet. Use the seed script to populate initial data.
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Laws Panel ───────────────────────────────────────────────────────────────
+function LawsPanel() {
+  const [search, setSearch] = useState("");
+  const { data, isLoading } = trpc.ckm.listLaws.useQuery({
+    jurisdictionCode: "KE",
+    search: search || undefined,
+    limit: 100,
+    offset: 0,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search laws..." className="pl-8 h-9 text-sm" />
+      </div>
+      {isLoading ? (
+        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : (
+        <div className="space-y-2">
+          {(data ?? []).map(law => (
+            <div key={law.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white">
+              <div className="p-1.5 bg-purple-100 rounded-md flex-shrink-0">
+                <Scale className="w-3.5 h-3.5 text-purple-700" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{law.title}</p>
+                <p className="text-xs text-gray-500">{law.citation} · {law.lawType}</p>
+              </div>
+              <Badge variant="outline" className="text-xs flex-shrink-0">{law.status}</Badge>
+            </div>
+          ))}
+          {data?.length === 0 && (
+            <div className="text-center py-8 text-gray-400 text-sm">No laws yet.</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Articles Panel ───────────────────────────────────────────────────────────
+function ArticlesPanel() {
+  const [search, setSearch] = useState("");
+  const { data, isLoading } = trpc.ckm.listArticles.useQuery({
+    jurisdictionCode: "KE",
+    search: search || undefined,
+    limit: 100,
+    offset: 0,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search articles..." className="pl-8 h-9 text-sm" />
+      </div>
+      {isLoading ? (
+        <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : (
+        <div className="space-y-2">
+          {(data ?? []).map(art => (
+            <div key={art.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white">
+              <div className="p-1.5 bg-slate-100 rounded-md flex-shrink-0">
+                <BookOpen className="w-3.5 h-3.5 text-slate-700" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{art.title}</p>
+                <p className="text-xs text-gray-500 truncate">{art.summary}</p>
+              </div>
+              {art.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />}
+            </div>
+          ))}
+          {data?.length === 0 && (
+            <div className="text-center py-8 text-gray-400 text-sm">No articles yet.</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Seed Instructions Panel ──────────────────────────────────────────────────
+function SeedPanel() {
+  const seedOfflinePacks = trpc.offline.seedDefaultPacks.useMutation({
+    onSuccess: (data) => toast.success(`Seeded ${data.seeded} offline packs`),
+    onError: (err) => toast.error(err.message),
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Database className="w-4 h-4" />
+            Knowledge Population
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm font-semibold text-blue-800 mb-2">Run Seed Scripts</p>
+            <p className="text-xs text-blue-700 mb-3">
+              Populate the CKM database with Kenya data by running these scripts from the project root:
+            </p>
+            <div className="space-y-2">
+              <div className="bg-white border rounded-md p-2 font-mono text-xs text-gray-800">
+                node scripts/seed-taxonomy.mjs
+              </div>
+              <div className="bg-white border rounded-md p-2 font-mono text-xs text-gray-800">
+                node scripts/seed-ckm-kenya.mjs
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-gray-700">Quick Actions</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => seedOfflinePacks.mutate()}
+              disabled={seedOfflinePacks.isPending}
+            >
+              <Download className="w-3.5 h-3.5 mr-2" />
+              Seed Default Offline Packs
+            </Button>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <p className="text-xs font-semibold text-amber-700 mb-2">Adding New Data</p>
+            <p className="text-xs text-amber-800">
+              To add a new country, organisation, workflow, law, or category — add a row to the corresponding CKM table.
+              No code changes required. The UI renders from data automatically.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+export default function AdminCKM() {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
+
+  if (user?.role !== "admin") {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <AlertCircle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
+        <h2 className="text-lg font-semibold text-gray-900 mb-2">Admin Access Required</h2>
+        <p className="text-sm text-gray-500">You need admin privileges to access the CKM panel.</p>
+      </div>
+    );
+  }
+
+  // Stats queries
+  const { data: orgs } = trpc.ckm.listOrganisations.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: workflows } = trpc.ckm.listWorkflows.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: laws } = trpc.ckm.listLaws.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: articles } = trpc.ckm.listArticles.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+      {/* Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <button
+            onClick={() => navigate("/admin")}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-3"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Admin Dashboard
+          </button>
+          <h1 className="text-2xl font-bold text-gray-900">CKM Knowledge Base</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Canonical Knowledge Model — all data-driven, no hardcoded content.
+          </p>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <EntityStatCard
+          icon={Building2}
+          label="Organisations"
+          count={orgs?.length ?? 0}
+          verified={orgs?.filter(o => o.verificationStatus === "verified").length}
+          color="bg-indigo-100 text-indigo-700"
+        />
+        <EntityStatCard
+          icon={GitBranch}
+          label="Workflows"
+          count={workflows?.length ?? 0}
+          verified={workflows?.filter(w => w.verificationStatus === "verified").length}
+          color="bg-orange-100 text-orange-700"
+        />
+        <EntityStatCard
+          icon={Scale}
+          label="Laws"
+          count={laws?.length ?? 0}
+          verified={laws?.filter(l => l.verificationStatus === "verified").length}
+          color="bg-purple-100 text-purple-700"
+        />
+        <EntityStatCard
+          icon={BookOpen}
+          label="Articles"
+          count={articles?.length ?? 0}
+          verified={articles?.filter(a => a.verificationStatus === "verified").length}
+          color="bg-slate-100 text-slate-700"
+        />
+      </div>
+
+      {/* Tabs */}
+      <Tabs defaultValue="organisations">
+        <TabsList className="flex-wrap h-auto gap-1 bg-gray-100 p-1">
+          <TabsTrigger value="organisations" className="text-xs">
+            <Building2 className="w-3.5 h-3.5 mr-1" /> Organisations
+          </TabsTrigger>
+          <TabsTrigger value="workflows" className="text-xs">
+            <GitBranch className="w-3.5 h-3.5 mr-1" /> Workflows
+          </TabsTrigger>
+          <TabsTrigger value="laws" className="text-xs">
+            <Scale className="w-3.5 h-3.5 mr-1" /> Laws
+          </TabsTrigger>
+          <TabsTrigger value="articles" className="text-xs">
+            <BookOpen className="w-3.5 h-3.5 mr-1" /> Articles
+          </TabsTrigger>
+          <TabsTrigger value="seed" className="text-xs">
+            <Database className="w-3.5 h-3.5 mr-1" /> Seed & Import
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="organisations" className="mt-6"><OrganisationsPanel /></TabsContent>
+        <TabsContent value="workflows" className="mt-6"><WorkflowsPanel /></TabsContent>
+        <TabsContent value="laws" className="mt-6"><LawsPanel /></TabsContent>
+        <TabsContent value="articles" className="mt-6"><ArticlesPanel /></TabsContent>
+        <TabsContent value="seed" className="mt-6"><SeedPanel /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}

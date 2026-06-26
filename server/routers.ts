@@ -11,6 +11,8 @@ import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
 import { adminRouter } from "./routers/admin";
 import { taxonomyRouter } from "./routers/taxonomy";
+import { ckmRouter } from "./routers/ckm";
+import { offlineRouter } from "./routers/offline";
 
 export const appRouter = router({
   system: systemRouter,
@@ -31,6 +33,8 @@ export const appRouter = router({
   emergency: emergencyRouter,
   admin: adminRouter,
   taxonomy: taxonomyRouter,
+  ckm: ckmRouter,
+  offline: offlineRouter,
 });
 
 export type AppRouter = typeof appRouter;

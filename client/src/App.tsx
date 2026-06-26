@@ -15,6 +15,12 @@ import MyJourneys from "./pages/MyJourneys";
 import ResumeJourney from "./pages/ResumeJourney";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Emergency from "./pages/Emergency";
+import KnowledgeBase from "./pages/KnowledgeBase";
+import WorkflowDetail from "./pages/WorkflowDetail";
+import OrganisationDetail from "./pages/OrganisationDetail";
+import UniversalSearch from "./pages/UniversalSearch";
+import AdminCKM from "./pages/AdminCKM";
+import OfflinePacks from "./pages/OfflinePacks";
 
 function Router() {
   return (
@@ -38,6 +44,13 @@ function Router() {
       <Route path="/household" component={Household} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/emergency" component={Emergency} />
+      <Route path="/knowledge" component={KnowledgeBase} />
+      <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
+      <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+      <Route path="/knowledge/:section" component={KnowledgeBase} />
+      <Route path="/search" component={UniversalSearch} />
+      <Route path="/admin/ckm" component={AdminCKM} />
+      <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

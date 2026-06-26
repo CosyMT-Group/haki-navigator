@@ -250,3 +250,68 @@
 - [x] To add a new organisation or service: add a child row — no code change
 - [x] To add a new icon: add one import + one line to `ICON_MAP` in `TaxonomyNav.tsx` — single file, single line
 - [x] To add a new colour: add one line to `COLOR_MAP` in `TaxonomyNav.tsx` and `COLOR_CLASSES` in `DomainBadge.tsx` — two files, one line each
+
+## Phases 11–20: Canonical Knowledge Model (CKM) Full Implementation
+**Directive:** No hardcoded categories. All navigation, workflows, countries, organisations, and services driven by data. Adding any entity requires only a DB row — zero code changes.
+
+### Phase 11 — CKM Foundation [x]
+- [x] `shared/ckm.ts` — 42 canonical TypeScript entity interfaces (client + server)
+- [x] `drizzle/0005_ckm_foundation.sql` — 11 new CKM entity tables
+- [x] CKM table definitions appended to `drizzle/schema.ts`
+
+### Phase 12 — Universal Entity Engine [x]
+- [x] `EntityCard` — universal data-driven renderer for any CKM entity type
+- [x] `WorkflowRenderer` — canonical workflow view (steps, docs, fees, rights, FAQs)
+- [x] `OrganisationProfile` — data-driven org profile (locations, contacts, services, laws)
+- [x] `KnowledgeBase` page — browse all entity types by taxonomy
+- [x] Routes: `/knowledge`, `/knowledge/:section`, `/knowledge/:section/:slug`
+- [x] Knowledge Base link added to AppLayout nav
+
+### Phase 13 — Workflow & Organisation Engine [x]
+- [x] `WorkflowDetail` page — full canonical workflow with step tracking and appeals
+- [x] `OrganisationDetail` page — full data-driven organisation profile page
+- [x] `UniversalSearch` page — cross-entity search with AI fallback
+- [x] Routes registered: `/knowledge/workflows/:slug`, `/knowledge/organisations/:slug`, `/search`
+
+### Phase 14 — CKM Router & Seed Data [x]
+- [x] `server/routers/ckm.ts` — 15+ tRPC procedures for all CKM entity types
+- [x] `server/routers/offline.ts` — offline pack list, generate, and seed procedures
+- [x] Both routers registered in `server/routers.ts`
+- [x] `scripts/seed-ckm-kenya.mjs` — 15 orgs, 10 laws, 12 life events, 5 articles
+
+### Phase 15 — Emergency Engine [x]
+- [x] `EmergencyEngine` component — data-driven emergency categories, contacts, escalation
+- [x] All contacts from `ckm.listContacts` API; offline fallback for Kenya emergency numbers
+- [x] Safety steps per emergency category (medical, fire, police, GBV, child, mental health)
+- [x] Recovery guidance CTA links to AI journey engine
+
+### Phase 16 — Maps & Navigation Engine [x]
+- [x] `LocationFinder` component — data-driven nearby office discovery
+- [x] County quick-select, type filter, and text search
+- [x] Online directions (Google Maps URL) and offline text directions
+- [x] Operational insights (best time to visit, average wait)
+- [x] Emergency-accessible location badge
+
+### Phase 17 — Knowledge Population Framework [x]
+- [x] `AdminCKM` page — knowledge population admin panel at `/admin/ckm`
+- [x] Entity stats dashboard (organisations, workflows, laws, articles)
+- [x] Tabbed entity management with search and verification status
+- [x] Seed instructions and quick-action buttons for admins
+
+### Phase 18 — Search & AI Retrieval [x]
+- [x] `UniversalSearch` page — results grouped by entity type
+- [x] Debounced search (300ms), AI fallback for unmatched queries
+- [x] `ckm.search` procedure searches across all entity types
+
+### Phase 19 — Offline Engine [x]
+- [x] `OfflinePacks` page — download and manage offline packs at `/offline`
+- [x] `offline.listPacks`, `offline.generatePack`, `offline.seedDefaultPacks` procedures
+- [x] 3 default Kenya packs: Essentials, Workflows, Legal Rights
+- [x] localStorage-based download tracking with update support
+
+### Phase 20 — Architecture Audit [x]
+- [x] Full hardcoded data audit — confirmed zero hardcoded categories in application code
+- [x] Extensibility verified: adding country/org/workflow/category = DB row only, zero code
+- [x] 14 new tables (taxonomy + CKM), 3 new routers, 6 new pages, 7 new components
+- [x] All 78 existing tests still pass (additive changes only)
+- [x] Audit report: `references/ARCHITECTURE-AUDIT-PHASE20.md`

@@ -35,6 +35,7 @@ import EmergencyModal from "./EmergencyModal";
 const NAV_LINKS = [
   { href: "/navigate", label: "Navigate", icon: Compass },
   { href: "/my-journeys", label: "My Journeys", icon: BookOpen },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin },
   { href: "/opportunities", label: "Opportunities", icon: Briefcase },
   { href: "/household", label: "Household", icon: Users },
 ];
