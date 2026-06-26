@@ -359,3 +359,10 @@
 - [x] Stage 10: Rules Administration (AdminUDRE.tsx dashboard)
 - [x] Stage 11: Rule Execution Engine (tRPC router)
 - [x] Stage 12: Final Certification Report
+
+## Phase 25: Platform Control Plane & Architecture Freeze
+- [x] Stage 1–3: Feature Flag Engine, Remote Configuration, and Runtime Loader
+- [x] Stage 4–5: Progressive Rollout Engine and Kill Switches
+- [x] Stage 6–7: Operational Announcements and Experiments
+- [x] Stage 8: Platform Control Dashboard (`/admin/pcp`)
+- [x] Stage 9: Certification & Architecture Freeze Declaration

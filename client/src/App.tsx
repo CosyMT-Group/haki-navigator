@@ -24,6 +24,7 @@ import OfflinePacks from "./pages/OfflinePacks";
 import AdminGovernance from "./pages/AdminGovernance";
 import AdminOps from "./pages/AdminOps";
 import AdminUDRE from "./pages/AdminUDRE";
+import AdminControlPlane from "./pages/AdminControlPlane";
 
 function Router() {
   return (

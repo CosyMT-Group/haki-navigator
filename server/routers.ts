@@ -16,6 +16,7 @@ import { offlineRouter } from "./routers/offline";
 import { governanceRouter } from "./routers/governance";
 import { opsRouter } from "./routers/ops";
 import { udreRouter } from "./routers/udre";
+import { pcpRouter } from "./routers/pcp";
 
 export const appRouter = router({
   system: systemRouter,
@@ -41,6 +42,7 @@ export const appRouter = router({
   governance: governanceRouter,
   ops: opsRouter,
   udre: udreRouter,
+  pcp: pcpRouter,
 });
 
 export type AppRouter = typeof appRouter;
