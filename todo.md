@@ -383,3 +383,9 @@
 - [x] Fix CKM router procedures (`listArticles`, `listOfflinePacks`)
 - [x] Stability audit (0 TS errors)
 - [x] Final Architecture Compliance & Delivery Report
+
+## Phase 28: Universal Vertical Validation
+- [x] Deep audit of 16 civic domains and 20 stress-test scenarios
+- [x] Validate Rendering Pipeline and Implementation Constitution
+- [x] Write Universal Vertical Validation Report (Architecture Certified)
+- [x] Write handover.md for future developers
