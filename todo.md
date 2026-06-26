@@ -366,3 +366,12 @@
 - [x] Stage 6–7: Operational Announcements and Experiments
 - [x] Stage 8: Platform Control Dashboard (`/admin/pcp`)
 - [x] Stage 9: Certification & Architecture Freeze Declaration
+
+## Phase 26: Implementation Constitution & Architecture Freeze
+- [x] Zero Hardcoding Rule documented and enforced
+- [x] Implementation Declaration template defined
+- [x] Four future development categories defined
+- [x] Pre-Implementation Compliance Audit checklist defined
+- [x] Full architecture reference table compiled (all 25 phases)
+- [x] Document governance rules defined
+- [x] IMPLEMENTATION-CONSTITUTION.md committed to repository
