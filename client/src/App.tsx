@@ -47,6 +47,10 @@ function Router() {
       <Route path="/knowledge" component={KnowledgeBase} />
       <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+      <Route path="/knowledge/workflows" component={KnowledgeBase} />
+      <Route path="/knowledge/organisations" component={KnowledgeBase} />
+      <Route path="/knowledge/laws" component={KnowledgeBase} />
+      <Route path="/knowledge/articles" component={KnowledgeBase} />
       <Route path="/knowledge/:section" component={KnowledgeBase} />
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />

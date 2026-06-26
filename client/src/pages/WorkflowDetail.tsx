@@ -10,6 +10,7 @@ import {
   Clock, Share2, Bookmark, Bell, BellOff, ChevronRight,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
+import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -80,14 +81,12 @@ export default function WorkflowDetail() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-      {/* Back */}
-      <button
-        onClick={() => navigate("/knowledge")}
-        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Knowledge Base
-      </button>
+      {/* Breadcrumb */}
+      <CKMBreadcrumb items={[
+        { label: "Knowledge Base", href: "/knowledge" },
+        { label: "Workflows", href: "/knowledge/workflows" },
+        { label: workflow.title },
+      ]} />
 
       {/* Action Bar */}
       <div className="flex items-center gap-2 flex-wrap">

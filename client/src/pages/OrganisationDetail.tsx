@@ -9,6 +9,7 @@ import { trpc } from "../lib/trpc";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { OrganisationProfile } from "../components/OrganisationProfile";
+import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
 
 export default function OrganisationDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -59,14 +60,12 @@ export default function OrganisationDetail() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-      {/* Back */}
-      <button
-        onClick={() => navigate("/knowledge")}
-        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Knowledge Base
-      </button>
+      {/* Breadcrumb */}
+      <CKMBreadcrumb items={[
+        { label: "Knowledge Base", href: "/knowledge" },
+        { label: "Organisations", href: "/knowledge/organisations" },
+        { label: org.name },
+      ]} />
 
       <OrganisationProfile
         org={org}

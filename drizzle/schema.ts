@@ -561,3 +561,132 @@ export const ckmOfflinePacks = mysqlTable("ckm_offline_packs", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type CKMOfflinePackRow = typeof ckmOfflinePacks.$inferSelect;
+
+// ─── CKM Administrative Areas ─────────────────────────────────────────────────
+export const ckmAdministrativeAreas = mysqlTable("ckm_administrative_areas", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  name: varchar("name", { length: 255 }).notNull(),
+  areaType: mysqlEnum("areaType", ["country", "county", "district", "ward", "constituency", "city", "town"]).notNull().default("county"),
+  parentSlug: varchar("parentSlug", { length: 128 }),
+  code: varchar("code", { length: 32 }),
+  population: int("population"),
+  lat: decimal("lat", { precision: 10, scale: 7 }),
+  lng: decimal("lng", { precision: 10, scale: 7 }),
+  translations: json("translations"),
+  schemaVersion: int("schemaVersion").notNull().default(1),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CKMAdministrativeAreaRow = typeof ckmAdministrativeAreas.$inferSelect;
+
+// ─── CKM Cases ────────────────────────────────────────────────────────────────
+export const ckmCases = mysqlTable("ckm_cases", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  workflowId: int("workflowId"),
+  workflowSlug: varchar("workflowSlug", { length: 128 }),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  status: mysqlEnum("status", ["not_started", "in_progress", "blocked", "completed", "abandoned"]).notNull().default("not_started"),
+  currentStepOrder: int("currentStepOrder").notNull().default(0),
+  blockReason: text("blockReason"),
+  completedAt: timestamp("completedAt"),
+  notes: text("notes"),
+  evidenceJson: json("evidenceJson"),
+  schemaVersion: int("schemaVersion").notNull().default(1),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CKMCaseRow = typeof ckmCases.$inferSelect;
+
+// ─── CKM Complaints ───────────────────────────────────────────────────────────
+export const ckmComplaints = mysqlTable("ckm_complaints", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  organisationId: int("organisationId"),
+  workflowId: int("workflowId"),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  subject: varchar("subject", { length: 512 }).notNull(),
+  description: text("description").notNull(),
+  status: mysqlEnum("status", ["draft", "submitted", "under_review", "resolved", "dismissed"]).notNull().default("draft"),
+  referenceNumber: varchar("referenceNumber", { length: 64 }),
+  resolutionNotes: text("resolutionNotes"),
+  resolvedAt: timestamp("resolvedAt"),
+  schemaVersion: int("schemaVersion").notNull().default(1),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CKMComplaintRow = typeof ckmComplaints.$inferSelect;
+
+// ─── CKM Appeals ─────────────────────────────────────────────────────────────
+export const ckmAppeals = mysqlTable("ckm_appeals", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  complaintId: int("complaintId"),
+  caseId: int("caseId"),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  groundsForAppeal: text("groundsForAppeal").notNull(),
+  status: mysqlEnum("status", ["draft", "filed", "under_review", "upheld", "dismissed"]).notNull().default("draft"),
+  filedAt: timestamp("filedAt"),
+  decidedAt: timestamp("decidedAt"),
+  decisionNotes: text("decisionNotes"),
+  schemaVersion: int("schemaVersion").notNull().default(1),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type CKMAppealRow = typeof ckmAppeals.$inferSelect;
+
+// ─── CKM Analytics Records (privacy-safe, no PII) ────────────────────────────
+export const ckmAnalyticsRecords = mysqlTable("ckm_analytics_records", {
+  id: int("id").autoincrement().primaryKey(),
+  eventType: mysqlEnum("eventType", [
+    "workflow_started", "step_blocked", "search_failed", "emergency_triggered",
+    "workflow_completed", "article_read", "opportunity_viewed", "organisation_viewed",
+  ]).notNull(),
+  entityType: varchar("entityType", { length: 64 }),
+  entityId: int("entityId"),
+  entitySlug: varchar("entitySlug", { length: 128 }),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  anonymisedRegion: varchar("anonymisedRegion", { length: 128 }),
+  sessionId: varchar("sessionId", { length: 64 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CKMAnalyticsRecordRow = typeof ckmAnalyticsRecords.$inferSelect;
+
+// ─── CKM Verification Records ─────────────────────────────────────────────────
+export const ckmVerificationRecords = mysqlTable("ckm_verification_records", {
+  id: int("id").autoincrement().primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: int("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 128 }),
+  status: mysqlEnum("status", ["pending", "in_review", "verified", "rejected"]).notNull().default("pending"),
+  verifiedBy: varchar("verifiedBy", { length: 255 }),
+  notes: text("notes"),
+  requestedAt: timestamp("requestedAt").defaultNow().notNull(),
+  resolvedAt: timestamp("resolvedAt"),
+});
+export type CKMVerificationRecordRow = typeof ckmVerificationRecords.$inferSelect;
+
+// ─── CKM Notifications ────────────────────────────────────────────────────────
+export const ckmNotifications = mysqlTable("ckm_notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  notificationType: mysqlEnum("notificationType", ["reminder", "alert", "opportunity_match", "system_update", "blocked_case"]).notNull().default("alert"),
+  title: varchar("title", { length: 255 }).notNull(),
+  body: text("body").notNull(),
+  deliveryChannel: mysqlEnum("deliveryChannel", ["in_app", "sms", "whatsapp", "email"]).notNull().default("in_app"),
+  isRead: boolean("isRead").notNull().default(false),
+  entityType: varchar("entityType", { length: 64 }),
+  entityId: int("entityId"),
+  actionUrl: varchar("actionUrl", { length: 512 }),
+  scheduledAt: timestamp("scheduledAt"),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CKMNotificationRow = typeof ckmNotifications.$inferSelect;

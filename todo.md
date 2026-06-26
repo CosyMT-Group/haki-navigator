@@ -315,3 +315,12 @@
 - [x] 14 new tables (taxonomy + CKM), 3 new routers, 6 new pages, 7 new components
 - [x] All 78 existing tests still pass (additive changes only)
 - [x] Audit report: `references/ARCHITECTURE-AUDIT-PHASE20.md`
+
+## Phase 21: Architecture Certification
+- [x] Stage 0: Deep codebase audit against CKM spec
+- [x] Stage 1-2: Implement missing CKM entities (Administrative Areas, Cases, Complaints, Appeals, Analytics)
+- [x] Stage 3-4: Navigation certification (Breadcrumbs, missing routes)
+- [x] Stage 5-6: Performance & Scalability (DB indexes for jurisdiction partitioning)
+- [x] Stage 7-8: Codebase health audit
+- [x] Stage 9: i18n foundation (translations JSON column, i18n.ts module for EN, SW, FR, SO)
+- [x] Final Certification: Write Architecture Certification Report
