@@ -375,3 +375,11 @@
 - [x] Full architecture reference table compiled (all 25 phases)
 - [x] Document governance rules defined
 - [x] IMPLEMENTATION-CONSTITUTION.md committed to repository
+
+## Phase 27: Golden Vertical Slice — Identity
+- [x] Compliance audit and schema verification
+- [x] Seed script for 4 complete Identity workflows (First ID, Replace ID, Birth Cert, KRA PIN)
+- [x] Build `IdentityDomain.tsx` citizen UI
+- [x] Fix CKM router procedures (`listArticles`, `listOfflinePacks`)
+- [x] Stability audit (0 TS errors)
+- [x] Final Architecture Compliance & Delivery Report
