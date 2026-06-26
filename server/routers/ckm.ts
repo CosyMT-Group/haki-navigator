@@ -17,6 +17,7 @@ import {
   ckmServices,
   ckmLifeEvents,
   ckmKnowledgeArticles,
+  ckmOfflinePacks,
 } from "../../drizzle/schema";
 import { eq, and, like, or, asc, desc } from "drizzle-orm";
 
@@ -477,6 +478,18 @@ export const ckmRouter = router({
         .values(input)
         .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } });
       return { ok: true };
+    }),
+
+  // ─── Offline Packs ───────────────────────────────────────────────────────────────
+  listOfflinePacks: publicProcedure
+    .input(z.object({ jurisdictionCode: z.string().default("KE") }))
+    .query(async ({ input }) => {
+      return db
+        .select()
+        .from(ckmOfflinePacks)
+        .where(and(eq(ckmOfflinePacks.jurisdictionCode, input.jurisdictionCode), eq(ckmOfflinePacks.isActive, true)))
+        .orderBy(desc(ckmOfflinePacks.generatedAt))
+        .limit(20);
     }),
 
   // ─── Universal Entity Search ────────────────────────────────────────────────

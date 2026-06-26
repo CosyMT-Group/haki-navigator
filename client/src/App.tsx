@@ -25,6 +25,7 @@ import AdminGovernance from "./pages/AdminGovernance";
 import AdminOps from "./pages/AdminOps";
 import AdminUDRE from "./pages/AdminUDRE";
 import AdminControlPlane from "./pages/AdminControlPlane";
+import IdentityDomain from "./pages/IdentityDomain";
 
 function Router() {
   return (
@@ -49,6 +50,7 @@ function Router() {
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/emergency" component={Emergency} />
       <Route path="/knowledge" component={KnowledgeBase} />
+      <Route path="/knowledge/identity" component={IdentityDomain} />
       <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
       <Route path="/knowledge/workflows" component={KnowledgeBase} />
@@ -60,6 +62,8 @@ function Router() {
       <Route path="/admin/ckm" component={AdminCKM} />
       <Route path="/admin/governance" component={AdminGovernance} />
         <Route path="/admin/ops" component={AdminOps} />
+      <Route path="/admin/udre" component={AdminUDRE} />
+      <Route path="/admin/pcp" component={AdminControlPlane} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
