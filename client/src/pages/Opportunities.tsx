@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import {
   Gift,
   GraduationCap,
@@ -18,6 +19,7 @@ import {
   ExternalLink,
   ArrowRight,
   Filter,
+  Share2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +59,7 @@ export default function Opportunities() {
     return (
       item.title?.toLowerCase().includes(q) ||
       item.description?.toLowerCase().includes(q) ||
-      item.providerName?.toLowerCase().includes(q)
+      item.provider?.toLowerCase().includes(q)
     );
   });
 
@@ -147,7 +149,7 @@ export default function Opportunities() {
 
                     <div>
                       <h3 className="font-semibold text-foreground text-sm leading-tight">{item.title}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.providerName}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{item.provider}</p>
                     </div>
 
                     <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
@@ -168,23 +170,37 @@ export default function Opportunities() {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <ProvenanceChip
                         tier="verified"
                         sourceName={item.sourceName ?? undefined}
                         compact
                       />
-                      {item.applicationUrl && (
-                        <a
-                          href={item.applicationUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-smooth"
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            const text = `${item.title} — ${item.provider ?? ""}${item.deadline ? ` (Deadline: ${item.deadline})` : ""}${item.applicationUrl ? `\nApply: ${item.applicationUrl}` : ""}\nvia Haki Navigator`;
+                            navigator.clipboard.writeText(text);
+                            toast.success("Opportunity details copied to clipboard!");
+                          }}
+                          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-smooth"
+                          title="Copy to share"
                         >
-                          Apply
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                          <Share2 className="h-3 w-3" />
+                          Share
+                        </button>
+                        {item.applicationUrl && (
+                          <a
+                            href={item.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-smooth"
+                          >
+                            Apply
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

@@ -145,3 +145,36 @@
 - [x] Verify `Select` county component in `Profile.tsx` renders `"Nairobi"` as the pre-selected value for new users with no saved county
 - [x] Confirm `preferredCounty` vs `county` naming is consistent — `county` is the canonical DB field name; no rename required (deliberate architectural choice)
 - [x] Confirm single global localStorage key for preferred county is correct — user has one preferred county across all institutions; per-institution key is not needed (deliberate architectural choice)
+
+## Phase 9: Human-Feel UX & Task Trail System
+
+> **Context:** Human walkthrough audit identified four workflow gaps where the app felt like a checklist tool rather than a human assistant. This phase makes the application feel like it is actively watching out for the user — nudging them back to unfinished work, never leaving them in a dead end, letting them record when they are blocked, and making it easy to share opportunities with others.
+
+### 1. Unfinished Task Trail — Home Page Nudge
+- [x] Fetch user's active journeys on `Home.tsx` (authenticated only)
+- [x] Render a "Pick up where you left off" banner between the Emergency strip and the Trust strip
+- [x] Banner shows journey title, most recent active journey, and a "Continue" CTA button
+- [x] If the journey state is `S3A_BLOCKED`, banner turns orange with "You have a blocked step — let's get you unstuck" and a "Retry Step" CTA
+- [x] If multiple active journeys exist, show "View all (N)" link to My Journeys page
+
+### 2. Journey Complete — "What's Next?" Block
+- [x] Replace the single "Start a new journey" button in the `S5_JOURNEY_COMPLETE` state with a rich "What's Next?" block
+- [x] Three action buttons: "Return to Dashboard", "Browse Opportunities", "Start a New Journey"
+- [x] Block shows total steps completed and uses a warm emerald design with dark mode support
+
+### 3. Blocked Step — Report & Retry Flow
+- [x] Add `reportBlocked` tRPC mutation to `journey.ts` router — records `wasBlocked=true` + `blockReason` in `action_completions`, sets journey state to `S3A_BLOCKED`
+- [x] Add `clearBlocked` tRPC mutation — resets journey state from `S3A_BLOCKED` back to `S3_ACTION_IN_PROGRESS`
+- [x] Add "Blocked?" secondary button next to "Mark complete" in every active `ActionNodeCard`
+- [x] "Blocked?" button opens a dialog to capture the block reason (e.g. "eCitizen portal was down")
+- [x] Show a persistent orange blocked banner at the top of `JourneyView` when `state === S3A_BLOCKED`, with the recorded reason and a "Retry Step" button
+- [x] "Retry Step" calls `clearBlocked` and shows `toast.success("Great — let's try again.")`
+
+### 4. Opportunity Sharing
+- [x] Add "Share" button to every Opportunity card in `Opportunities.tsx`
+- [x] Share copies a formatted text snippet (title, provider, deadline, apply link) to clipboard
+- [x] `toast.success("Opportunity details copied to clipboard!")` confirms the action
+- [x] Fix `item.providerName` → `item.provider` to match the actual DB schema field name
+
+### 5. Profile County Default
+- [x] County selector in `Profile.tsx` now defaults to `"Nairobi"` for new users with no saved county (was empty string, causing a blank selector)
