@@ -134,3 +134,14 @@
 - [x] Clarify icon mapping: afternoon → Sunset, evening (4–6 PM) → Moon; Moon range is [456] not [4567] to avoid matching 7 AM
 - [x] Add bestTimeToVisit hints to key institutions via SQL UPDATE (Civil Reg, Immigration, Labour, ELRC, BRS, KRA, SHA, HELB)
 - [x] Add Vitest unit tests for best-time derivation logic (8 derivation tests + 5 icon selection tests = 13 new tests, 78 total)
+
+## Implementation Gap Fixes — County Selector & JourneyView Mutation
+
+> **Context:** A system review flagged two implementation gaps requiring attention. The following items address those gaps. Architectural decisions around `preferredCounty` vs `county` field naming and the use of a single global localStorage key for preferred county are intentional — the county field represents the user's preferred county, and a global key is correct since a user has one preferred county across all institutions.
+
+- [x] Add Nairobi as the default fallback value in the county selector (`Profile.tsx`) — when `profileQuery.data.county` is empty or null, initialise `form.county` to `"Nairobi"` instead of `""`
+- [x] Add `onSuccess` toast confirmation to the county-save mutation in `JourneyView` — display a `toast.success("County preference saved.")` message after a successful `profile.update` call originating from JourneyView
+- [x] Add `onError` toast handler to the county-save mutation in `JourneyView` — display a `toast.error("Failed to save county preference. Please try again.")` on mutation failure
+- [x] Verify `Select` county component in `Profile.tsx` renders `"Nairobi"` as the pre-selected value for new users with no saved county
+- [x] Confirm `preferredCounty` vs `county` naming is consistent — `county` is the canonical DB field name; no rename required (deliberate architectural choice)
+- [x] Confirm single global localStorage key for preferred county is correct — user has one preferred county across all institutions; per-institution key is not needed (deliberate architectural choice)
