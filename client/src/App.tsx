@@ -23,6 +23,7 @@ import AdminCKM from "./pages/AdminCKM";
 import OfflinePacks from "./pages/OfflinePacks";
 import AdminGovernance from "./pages/AdminGovernance";
 import AdminOps from "./pages/AdminOps";
+import AdminUDRE from "./pages/AdminUDRE";
 
 function Router() {
   return (
