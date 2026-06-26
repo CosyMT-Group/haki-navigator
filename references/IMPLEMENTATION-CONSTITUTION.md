@@ -1,6 +1,8 @@
 # Haki Navigator — Implementation Constitution
 **Phase 26 | Architecture Freeze Enforcement**
 
+*Note: This document governs engineering. For data population rules, see the **Knowledge Operations Manual (KOM)**. For production operations, see the **Platform Operations Manual (POM)**.*
+
 > This document is the governing law for all future development on Haki Navigator. It introduces no new architecture. It certifies that all future work must operate within the boundaries established by Phases 1–25.
 
 ---

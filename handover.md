@@ -46,9 +46,10 @@ The PCP manages feature flags, remote configuration, A/B experiments, operationa
 
 ## 3. The Implementation Constitution
 
-You are legally bound by two permanent governing documents:
+You are legally bound by three permanent governing documents:
 1. **The Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`) — Dictates what you can and cannot build.
 2. **The Knowledge Operations Manual** (`references/KNOWLEDGE-OPERATIONS-MANUAL.md`) — Dictates how trusted data enters and flows through the system.
+3. **The Platform Operations Manual** (`references/PLATFORM-OPERATIONS-MANUAL.md`) — Dictates how the platform is monitored, secured, and operated in production.
 
 The architecture is **FROZEN**. You may not introduce new database tables, new tRPC routers, or new architectural layers without a formal architecture review.
 
