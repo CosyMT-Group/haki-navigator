@@ -600,3 +600,12 @@
 - [x] Offline pack: ke-public-finance-offline-pack (kp12.0.0)
 - [x] todo.md and NEXT_SESSION.md updated
 - [x] Next: Knowledge Population 13 — Utilities & Infrastructure
+
+## Knowledge Population 13: Utilities & Infrastructure
+- [x] Seed script `scripts/seed-kp13-utilities-infrastructure.mjs` written and audited
+- [x] Organisations: KPLC, KeNHA, CA, NHC, KPC, Posta Kenya
+- [x] Workflows: KPLC connection, KPLC billing dispute, CA telecoms complaint, SIM registration, Boma Yangu housing, KeNHA road complaint, NHC housing application (7 workflows, 27 steps)
+- [x] Laws: Energy Act 2019, KICA Cap. 411A, Housing Act Cap. 117, Kenya Roads Act 2007
+- [x] Offline pack: ke-utilities-offline-pack (kp13.0.0)
+- [x] todo.md and NEXT_SESSION.md updated
+- [x] Next: Knowledge Population 14 — Tourism, Culture & Heritage

@@ -1,11 +1,11 @@
-# Next Session — Knowledge Population 13: Utilities & Infrastructure
+# Next Session — Knowledge Population 14: Tourism, Culture & Heritage
 
 ## Architecture Freeze Notice
 The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is Knowledge Population governed by the frozen architecture. Do not redesign, extend, or modify any table, router, or UI component.
 
 ## Current Status
-- **Last completed:** Knowledge Population 12 — Public Finance & Revenue (`seed-kp12-public-finance-revenue.mjs`)
-- **Canonical reference pattern:** `scripts/seed-kp12-public-finance-revenue.mjs`
+- **Last completed:** Knowledge Population 13 — Utilities & Infrastructure (`seed-kp13-utilities-infrastructure.mjs`)
+- **Canonical reference pattern:** `scripts/seed-kp13-utilities-infrastructure.mjs`
 - **Commit:** pushed to `main`
 
 ## Knowledge Population Progress
@@ -23,69 +23,68 @@ The architectural phase sequence concluded with Phase 28 (Architecture Freeze). 
 | KP 09 | Social Protection | Complete |
 | KP 10 | Immigration & Foreign Affairs | Complete |
 | KP 11 | County Government | Complete |
-| KP 12 | Public Finance & Revenue | **Complete** |
-| **KP 13** | **Utilities & Infrastructure** | **Next** |
-| KP 14 | Tourism, Culture & Heritage | Queued |
+| KP 12 | Public Finance & Revenue | Complete |
+| KP 13 | Utilities & Infrastructure | **Complete** |
+| **KP 14** | **Tourism, Culture & Heritage** | **Next** |
 | KP 15 | Elections & Democracy | Queued |
 
-## Next Task: Knowledge Population 13 — Utilities & Infrastructure
+## Next Task: Knowledge Population 14 — Tourism, Culture & Heritage
 
 ### Script to create
-`scripts/seed-kp13-utilities-infrastructure.mjs`
+`scripts/seed-kp14-tourism-culture-heritage.mjs`
 
 ### Canonical reference
-`scripts/seed-kp12-public-finance-revenue.mjs`
+`scripts/seed-kp13-utilities-infrastructure.mjs`
 
 ### Scope
 
-**Taxonomy slug:** `utilities`
+**Taxonomy slug:** `tourism`
 
 **Sub-categories:**
-- `utilities.electricity` — KPLC new connection, billing dispute, power outage
-- `utilities.gas` — LPG safety, gas connection
-- `utilities.telecoms` — SIM registration, number portability, CA complaint
-- `utilities.roads` — KeNHA road complaint, road works permit
-- `utilities.housing` — NHC affordable housing, Boma Yangu registration
-- `utilities.postal` — Posta Kenya services
-- `utilities.broadband` — CA broadband complaint, fibre connection
+- `tourism.visa-tourist` — Tourist visa, e-visa application
+- `tourism.national-parks` — KWS park entry, wildlife permits
+- `tourism.cultural-sites` — NMK cultural site permits, heritage site visits
+- `tourism.tour-operator` — Tour operator licensing (TRA)
+- `tourism.hotel-licensing` — Hotel/restaurant licensing (TRA)
+- `tourism.arts-culture` — Kenya Film Classification Board, arts licensing
+- `tourism.sports` — Sports Kenya facility booking, sports federation registration
 
-**Organisations (6):**
-- Kenya Power & Lighting Company (KPLC)
-- Kenya National Highways Authority (KeNHA)
-- Communications Authority of Kenya (CA)
-- National Housing Corporation (NHC)
-- Kenya Pipeline Company (KPC)
-- Posta Kenya
+**Organisations (5):**
+- Tourism Regulatory Authority (TRA)
+- Kenya Wildlife Service (KWS)
+- National Museums of Kenya (NMK)
+- Kenya Tourism Board (KTB)
+- Kenya Film Classification Board (KFCB)
 
 **Workflows (7):**
-1. KPLC new electricity connection (4 steps)
-2. KPLC billing dispute (3 steps)
-3. CA consumer complaint — telecoms (4 steps)
-4. SIM card registration (3 steps)
-5. Boma Yangu affordable housing registration (4 steps)
-6. KeNHA road defect complaint (3 steps)
-7. NHC housing application (4 steps)
+1. Kenya e-Visa application (4 steps)
+2. KWS national park entry permit (3 steps)
+3. Tour operator licence application (4 steps)
+4. Hotel/restaurant classification (4 steps)
+5. NMK cultural site visit/research permit (3 steps)
+6. KFCB film classification certificate (4 steps)
+7. Tourist complaint to TRA (3 steps)
 
 **Laws (4):**
-- Energy Act 2019
-- Kenya Information and Communications Act 1998 (Cap. 411A)
-- Housing Act Cap. 117
-- Kenya Roads Act 2007
+- Tourism Act 2011
+- Wildlife Conservation & Management Act 2013
+- National Museums and Heritage Act 2006
+- Kenya Film and Stage Plays Act Cap. 222
 
 **Life events (4):**
-- Moving to new premises (electricity connection)
-- Overcharged on electricity bill
-- Mobile network/internet service complaint
-- Applying for affordable housing
+- Visiting Kenya as a tourist (visa, parks)
+- Starting a tour operator business
+- Filming in Kenya (documentary, commercial)
+- Reporting a tourism-related complaint
 
 **Articles (5):**
-- KPLC connection and billing rights guide
-- CA telecoms complaint guide
-- Boma Yangu affordable housing guide
-- SIM registration guide
-- KeNHA road complaint guide
+- Kenya e-Visa guide for tourists
+- KWS national parks entry guide
+- Tour operator licensing guide
+- KFCB film classification guide
+- Tourist rights and complaint guide
 
-**Offline pack:** `ke-utilities-offline-pack` (version kp13.0.0)
+**Offline pack:** `ke-tourism-offline-pack` (version kp14.0.0)
 
 ## Engineering Pre-Flight Checklist (mandatory before writing)
 1. Read `drizzle/schema.ts` — do not rely on memory
