@@ -43,6 +43,23 @@ The capability is frozen. Future work may only be:
 
 ---
 
+## Trust Infrastructure Foundational Programme
+
+The 8-document **Haki Navigator Trust Infrastructure** constitutional programme is complete and certified. All references to "Trust Intelligence Platform" have been officially renamed to **Haki Navigator Trust Infrastructure**.
+
+| Document | File | Status |
+|---|---|---|
+| 1: Trust Infrastructure Constitution | `TRUST-INFRASTRUCTURE-01-CONSTITUTION.md` | CERTIFIED & FROZEN |
+| 2: Universal Trust Model | `TRUST-INFRASTRUCTURE-02-UNIVERSAL-MODEL.md` | CERTIFIED & FROZEN |
+| 3: Global Trust Signal Framework | `TRUST-INFRASTRUCTURE-03-SIGNAL-FRAMEWORK.md` | CERTIFIED & FROZEN |
+| 4: Trust Lifecycle Framework | `TRUST-INFRASTRUCTURE-04-LIFECYCLE.md` | CERTIFIED & FROZEN |
+| 5: Global Trust Governance Framework | `TRUST-INFRASTRUCTURE-05-GOVERNANCE.md` | CERTIFIED & FROZEN |
+| 6: Organizational Trust Intelligence Framework | `TRUST-INFRASTRUCTURE-06-INTELLIGENCE.md` | CERTIFIED & FROZEN |
+| 7: Trust Infrastructure Global Vision | `TRUST-INFRASTRUCTURE-07-VISION.md` | CERTIFIED & FROZEN |
+| 8: Final Programme Certification | `TRUST-INFRASTRUCTURE-08-CERTIFICATION.md` | CERTIFIED & FROZEN |
+
+---
+
 ## Session Work Completed
 
 | Work Item | File | Status |
