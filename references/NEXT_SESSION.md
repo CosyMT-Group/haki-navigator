@@ -38,6 +38,7 @@ has been completed and saved. The next category of work per the Implementation C
 |---|---|---|
 | Implementation Declaration FI-01 | `references/IMPLEMENTATION-DECLARATION-FI-01.md` | Complete |
 | Stage 1 Global Trust Research | `references/STAGE-1-GLOBAL-TRUST-RESEARCH.md` | Complete |
+| Stage 2 Trust Infrastructure Research | `references/STAGE-2-GLOBAL-TRUST-INFRASTRUCTURE-REPORT.md` | Complete |
 | FI-01 Implementation Audit | Codebase audit | NOT STARTED — confirmed |
 | Machine Handover Package | `references/NEXT_SESSION.md` | Updated |
 
@@ -102,11 +103,18 @@ Before writing any Feature Implementation code, read and comply with:
 
 ## Strategic Research Context
 
-A Stage 1 Global Trust & Organizational Intelligence Research report has been completed and
-saved at `references/STAGE-1-GLOBAL-TRUST-RESEARCH.md`. This research explores the hypothesis
-that Haki Navigator can evolve into a universal infrastructure for organizational trust. This is
-**research only** — no implementation or architecture changes are proposed. The next session
-should focus exclusively on Feature Implementation 01.
+Two strategic research reports have been completed:
+
+- **Stage 1** (`references/STAGE-1-GLOBAL-TRUST-RESEARCH.md`): Global Trust & Organizational Intelligence — overview of the trust crisis, competitive landscape, and Haki's strategic fit.
+- **Stage 2** (`references/STAGE-2-GLOBAL-TRUST-INFRASTRUCTURE-REPORT.md`): Trust as Civilizational Infrastructure — deep analysis of the friction tax ($15T+/year), the structural failure of all existing reputation systems (provenance gap), the DPI model (India Stack, W3C Verifiable Credentials), and the precise architectural mapping of Haki's five pillars to the Global Trust Intelligence Platform (GTIP) blueprint.
+
+Key Stage 2 conclusions:
+1. The global friction tax exceeds $15 trillion/year across corruption, cybercrime, and fake review fraud.
+2. All existing platforms (Yelp, Glassdoor, Amazon, LinkedIn, Airbnb) share the same fatal flaw: behavioral inference without provenance.
+3. The 2026 Edelman Trust Barometer confirms the institutional trust crisis is accelerating globally.
+4. Haki Navigator's five-pillar architecture natively solves the provenance and verification failures of legacy platforms.
+
+This is **research only** — no implementation or architecture changes are proposed. The next session should focus exclusively on Feature Implementation 01.
 
 ---
 
@@ -122,3 +130,4 @@ should focus exclusively on Feature Implementation 01.
 | Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |
 | Implementation Declaration FI-01 | `references/IMPLEMENTATION-DECLARATION-FI-01.md` | New |
 | Stage 1 Trust Research | `references/STAGE-1-GLOBAL-TRUST-RESEARCH.md` | New |
+| Stage 2 Trust Infrastructure Report | `references/STAGE-2-GLOBAL-TRUST-INFRASTRUCTURE-REPORT.md` | New |
