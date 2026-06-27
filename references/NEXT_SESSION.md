@@ -1,8 +1,10 @@
 # NEXT_SESSION.md — Haki Navigator Developer Handover
 
-**Last completed phase:** Phase 30 — Transport & NTSA Vertical Slice  
+**Last completed implementation:** Knowledge Population 01 — Transport & NTSA (formerly Phase 30)  
 **Date:** June 2026  
 **Status:** Architecture frozen. Governance stack complete. All future work is Category 1 (Knowledge Population) only.
+
+> The architectural phase sequence concludes with the Architecture Freeze. All subsequent work is implementation governed by the frozen architecture. Future work is categorized according to the Implementation Constitution (Knowledge Population, Feature Implementation, UX Refinement, or Production Hardening) rather than architectural phases.
 
 ---
 
@@ -29,13 +31,13 @@
 | 28 | Universal Vertical Validation Report | — |
 | 29 | Healthcare & Business verticals | `seed-phase29-health-business.mjs` |
 | 29A | Engineering Standards governance document; Phase 27 seed script corrected | — |
-| 30 | Transport & NTSA vertical | `seed-phase30-transport-ntsa.mjs` |
+| KP 01 | Transport & NTSA vertical (formerly Phase 30) | `seed-phase30-transport-ntsa.mjs` |
 
 ---
 
-## What Was Done in Phase 30
+## What Was Done in Knowledge Population 01 (Transport & NTSA)
 
-Phase 30 populated the Transport & NTSA domain of the Canonical Knowledge Model with zero architecture changes.
+Knowledge Population 01 populated the Transport & NTSA domain of the Canonical Knowledge Model with zero architecture changes.
 
 ### Deliverables
 
@@ -63,15 +65,15 @@ Phase 30 populated the Transport & NTSA domain of the Canonical Knowledge Model 
 
 ---
 
-## Next Task: Phase 31 — Land & Housing Vertical Slice
+## Next Task: Knowledge Population 02 — Land & Housing
 
 **Priority:** High  
-**Effort:** Same as Phase 30 (one seed script, no code changes)  
+**Effort:** Same as KP 01 (one seed script, no code changes)  
 **Reference pattern:** `scripts/seed-phase30-transport-ntsa.mjs`
 
 ### Scope
 
-Create `scripts/seed-phase31-land-housing.mjs` following the exact Phase 30 pattern.
+Create `scripts/seed-kp02-land-housing.mjs` following the exact KP 01 pattern.
 
 | Layer | Land & Housing Content |
 |---|---|
@@ -94,7 +96,7 @@ Before writing a single line of the seed script:
 4. Verify every column name against the schema before use.
 5. Verify every enum value against the schema before use.
 6. Confirm all `notNull()` fields are present in every INSERT.
-7. Run `node --input-type=module --check < scripts/seed-phase31-land-housing.mjs` before committing.
+7. Run `node --input-type=module --check < scripts/seed-kp02-land-housing.mjs` before committing.
 8. Run the stale-field grep before committing.
 
 ### Canonical Pattern Rules
@@ -109,17 +111,23 @@ Before writing a single line of the seed script:
 
 ---
 
-## Remaining Domains After Phase 31
+## Remaining Domains After Knowledge Population 02
 
-| Phase | Domain | Key Workflows |
+| Implementation Track | Domain | Key Workflows |
 |---|---|---|
-| 32 | Employment & Labour | NSSF registration, unfair dismissal, ELRC, work permit |
-| 33 | Education | KCSE registration, HELB loan, university admission |
-| 34 | Legal Aid | Free legal aid, court filing, bail application, small claims |
-| 35 | Immigration | Work permit, alien ID, citizenship, refugee status |
-| 36 | Finance & Banking | Mobile money disputes, CRB clearance, SACCO |
-| 37 | Agriculture | Land registration, crop insurance, subsidies |
-| 38 | Social Protection | Inua Jamii, NHIF indigent, disability benefits |
+| Knowledge Population 03 | Education & Skills | KCSE registration, HELB loan, university admission |
+| Knowledge Population 04 | Employment & Labour | NSSF registration, unfair dismissal, ELRC, work permit |
+| Knowledge Population 05 | Justice & Legal Services | Free legal aid, court filing, bail application, small claims |
+| Knowledge Population 06 | Agriculture | Land registration, crop insurance, subsidies |
+| Knowledge Population 07 | Environment & Climate | NEMA permit, EIA, water permit |
+| Knowledge Population 08 | Water & Sanitation | Water connection, billing disputes |
+| Knowledge Population 09 | Social Protection | Inua Jamii, NHIF indigent, disability benefits |
+| Knowledge Population 10 | Immigration & Foreign Affairs | Work permit, alien ID, citizenship, refugee status |
+| Knowledge Population 11 | County Government | Single business permit, county rates |
+| Knowledge Population 12 | Public Finance & Revenue | KRA PIN, iTax filing, tax compliance |
+| Knowledge Population 13 | Utilities & Infrastructure | KPLC connection, token issues |
+| Knowledge Population 14 | Tourism, Culture & Heritage | Park fees, filming licenses |
+| Knowledge Population 15 | Elections & Democracy | Voter registration, IEBC search |
 
 ---
 

@@ -405,7 +405,7 @@
 - [x] 3 new knowledge articles (SHA citizen rights, maternal health guide, business compliance guide)
 - [x] 2 new offline packs (ke-health-offline-pack, ke-business-offline-pack)
 - [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
-- [x] Next: Phase 30 — Transport & NTSA vertical slice (driving licence renewal, vehicle transfer, logbook search)
+- [x] Next: Knowledge Population 01 — Transport & NTSA vertical slice (driving licence renewal, vehicle transfer, logbook search)
 
 ## Phase 29A: Engineering Standards & Governance Consolidation
 - [x] Root-cause forensic analysis: Phase 27 field names were an authoring error (schema was stable)
@@ -416,7 +416,7 @@
 - [x] Corrected `scripts/seed-phase27-identity.mjs` to use exact schema column names throughout
 - [x] Architecture: ZERO changes — documentation and seed script correction only
 
-## Phase 30: Horizontal Knowledge Expansion — Transport & NTSA
+## Knowledge Population 01: Horizontal Knowledge Expansion — Transport & NTSA
 - [x] Pre-flight: all column names verified against `drizzle/schema.ts` before writing
 - [x] Pre-flight: all enum values verified against schema (orgType, locationType, contactType, lawType, urgency, serviceType, actionType)
 - [x] Pre-flight: all notNull() fields confirmed present (version, expiresAt, sizeKb on offline pack)
@@ -433,4 +433,4 @@
 - [x] 1 offline pack (ke-transport-offline-pack, version 30.0.0)
 - [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED, notNull audit PASSED
 - [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
-- [x] Next: Phase 31 — Land & Housing vertical slice (land search, title deed, NLC complaints, eviction defence)
+- [x] Next: Knowledge Population 02 — Land & Housing vertical slice (land search, title deed, NLC complaints, eviction defence)

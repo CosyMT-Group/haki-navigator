@@ -6,6 +6,8 @@ Welcome to Haki Navigator. You are inheriting a **Universal Civic Operating Syst
 
 This document explains the architecture you are taking over, the rules you must follow, and how to operate the platform.
 
+> The architectural phase sequence concludes with the Architecture Freeze. All subsequent work is implementation governed by the frozen architecture. Future work is categorized according to the Implementation Constitution (Knowledge Population, Feature Implementation, UX Refinement, or Production Hardening) rather than architectural phases.
+
 ---
 
 ## 1. The Core Philosophy: "Zero Hardcoding"
@@ -119,7 +121,7 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ## 6. Your First Task
 
-Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase30-transport-ntsa.mjs` to see the canonical seed pattern. Replicate that pattern for Land & Housing, Education, Employment, or any other domain.
+Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase30-transport-ntsa.mjs` to see the canonical seed pattern. Replicate that pattern for Land & Housing (Knowledge Population 02), Education (Knowledge Population 03), Employment (Knowledge Population 04), or any other domain.
 
 > **Warning:** Do not copy `scripts/seed-phase27-identity.mjs` as a schema reference. It was an authoring error and has been corrected. The canonical reference is always the latest verified seed script — currently `scripts/seed-phase30-transport-ntsa.mjs`.
 
