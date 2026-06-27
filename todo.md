@@ -625,3 +625,17 @@
 - [x] Offline pack: `ke-tourism-offline-pack` (kp14.0.0)
 - [x] Engineering audit: PASSED (syntax, stale-field, enum, notNull)
 - [x] Next: Knowledge Population 15 — Elections & Democracy
+
+## Knowledge Population 15: Elections & Democracy (COMPLETE)
+- [x] Seed script `scripts/seed-kp15-elections-democracy.mjs` written and audited
+- [x] Enum fix: `orgType: "judicial"` → `"government"`; `locationType: "court"` → `"office"`
+- [x] Taxonomy: `elections` + 7 sub-categories (voter-registration, voter-transfer, party-registration, candidate-nomination, election-petition, ncic-complaint, observer-accreditation)
+- [x] Organisations: IEBC, ORPP, NCIC, Judiciary, DPP, KNCHR
+- [x] Locations: 6 (IEBC HQ, ORPP HQ, NCIC HQ, Milimani Law Courts, IEBC Mombasa, Huduma Centre)
+- [x] Contacts: 7 (IEBC toll-free 0800 724 250, IEBC portal, ORPP, NCIC, KNCHR, Judiciary eCourt, DPP)
+- [x] Laws: 5 (Elections Act 2011, IEBC Act 2011, Political Parties Act 2011, NCIC Act 2008, Constitution Chapter 7)
+- [x] Workflows: 7 (voter registration, voter transfer, party registration, candidate nomination, election petition, NCIC hate speech complaint, observer accreditation)
+- [x] Services: 7; Life events: 5; Knowledge articles: 5
+- [x] Offline pack: `ke-elections-offline-pack` (version kp15.0.0)
+- [x] All 15 Knowledge Population tracks complete
+- [x] Next category: Feature Implementation — UDRE citizen-facing query interface

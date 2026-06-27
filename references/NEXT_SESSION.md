@@ -1,8 +1,16 @@
-# Next Session: Knowledge Population 15 — Elections & Democracy
+# Next Session — Feature Implementation 01: UDRE Citizen-Facing Query Interface
 
-## Status at End of This Session
+## Status at Session End
 
-| Track | Domain | Script | Status |
+**All 15 Knowledge Population tracks are complete.** The Civic Knowledge Map (CKM) is fully
+populated. The architecture is frozen. The next category of work per the Implementation
+Constitution is **Feature Implementation**.
+
+---
+
+## Knowledge Population — Complete Summary
+
+| Track | Domain | Seed Script | Status |
 |---|---|---|---|
 | KP 01 | Transport & NTSA | `seed-phase30-transport-ntsa.mjs` | Complete |
 | KP 02 | Land & Housing | `seed-kp02-land-housing.mjs` | Complete |
@@ -18,79 +26,50 @@
 | KP 12 | Public Finance & Revenue | `seed-kp12-public-finance-revenue.mjs` | Complete |
 | KP 13 | Utilities & Infrastructure | `seed-kp13-utilities-infrastructure.mjs` | Complete |
 | KP 14 | Tourism, Culture & Heritage | `seed-kp14-tourism-culture-heritage.mjs` | Complete |
-| **KP 15** | **Elections & Democracy** | `seed-kp15-elections-democracy.mjs` | **Next** |
+| KP 15 | Elections & Democracy | `seed-kp15-elections-democracy.mjs` | Complete |
 
 ---
 
-## Transition Statement
+## Next Task: Feature Implementation 01 — UDRE Citizen-Facing Query Interface
 
-The architectural phase sequence concludes with the Architecture Freeze. All subsequent work is implementation governed by the frozen architecture. Future work is categorized according to the Implementation Constitution (Knowledge Population, Feature Implementation, UX Refinement, or Production Hardening) rather than architectural phases.
+### What Is the UDRE?
 
----
+The **Universal Digital Rights Engine (UDRE)** is the core citizen-facing interface of Haki
+Navigator. It allows citizens to describe their situation in plain language and receive a
+structured, step-by-step response drawn from the CKM.
 
-## Next Task: Knowledge Population 15 — Elections & Democracy
+### Scope of Feature Implementation 01
 
-### Script to Create
-`scripts/seed-kp15-elections-democracy.mjs`
+Per the Implementation Constitution (Category 2: Feature Implementation), the next task is to
+implement the UDRE query interface. This includes:
 
-### Canonical Reference Pattern
-`scripts/seed-kp14-tourism-culture-heritage.mjs`
+1. **UDRE Query API endpoint** — a new tRPC router procedure `udre.query` that accepts a plain
+   language query string, matches it against CKM workflows, and returns structured results.
+2. **UDRE Result Renderer** — a React component that renders the UDRE response as a citizen-
+   friendly step-by-step guide, using the existing `WorkflowRenderer` as the base.
+3. **Search integration** — the UDRE query must search across `ckmWorkflows`, `ckmLifeEvents`,
+   `ckmKnowledgeArticles`, and `ckmTaxonomy` to surface the most relevant content.
+4. **Offline support** — UDRE results must be cacheable via the existing offline pack system.
 
-### Pre-flight Checklist (Engineering Standards §VIII)
-1. Read `drizzle/schema.ts` — do NOT use any previous seed script as the schema reference
-2. Verify every column name, enum value, and notNull field against the live schema
-3. Run Node.js syntax check before committing
-4. Run stale-field grep before committing
-5. Run enum audit before committing
-6. Run notNull audit before committing
+### Implementation Rules (from Engineering Standards §V)
 
-### Domain Scope
+- An **Implementation Declaration** must be written before any code is committed.
+- The declaration must specify: feature name, affected tables (read-only), new router procedures,
+  new React components, and acceptance criteria.
+- No new tables may be created without an Architecture Constitution amendment.
+- The UDRE must not contain civic logic — all policy belongs in the CKM data layer.
 
-**Organisations**
-- IEBC (Independent Electoral and Boundaries Commission)
-- Office of the Registrar of Political Parties (ORPP)
-- National Cohesion and Integration Commission (NCIC)
-- Ethics and Anti-Corruption Commission (EACC)
-- Supreme Court of Kenya
+### Canonical Reference
 
-**Workflows to Cover**
-1. Voter registration (IEBC) — 3 steps
-2. Voter transfer (change of polling station) — 3 steps
-3. Political party registration (ORPP) — 5 steps
-4. Candidate nomination (IEBC) — 4 steps
-5. Election petition filing (courts) — 5 steps
-6. Hate speech complaint (NCIC) — 3 steps
-7. Civic education / observer accreditation (IEBC) — 3 steps
+The canonical seed script pattern is `scripts/seed-kp15-elections-democracy.mjs`. The canonical
+feature implementation pattern will be established by Feature Implementation 01.
 
-**Laws to Include**
-- Elections Act 2011 (No. 24)
-- Political Parties Act 2011 (No. 11)
-- IEBC Act 2011 (No. 9)
-- National Cohesion and Integration Act 2008 (No. 12)
-- Constitution of Kenya 2010 — Chapter 7 (Representation of the People)
+### Engineering Standards Pre-Flight Checklist
 
-**Knowledge Articles**
-- Voter registration complete guide
-- How to file an election petition
-- Political party registration guide
-- NCIC hate speech complaint guide
-- Your rights as a voter guide
-
-**Offline Pack**
-- Slug: `ke-elections-offline-pack`
-- Version: `kp15.0.0`
-- expiresAt: +1 year from seed date
-
-### Taxonomy Sub-categories
-`elections` + sub-categories: `voter-registration`, `voter-transfer`, `party-registration`, `candidate-nomination`, `election-petition`, `hate-speech`, `civic-education`
-
----
-
-## After KP 15 — All 15 Tracks Complete
-
-Once KP 15 is committed, the full 15-track Knowledge Population queue will be complete. The next category of work per the Implementation Constitution is:
-
-**Feature Implementation** — the first recommended feature is the **UDRE (Universal Decision & Routing Engine)** citizen-facing query interface, which allows citizens to describe their situation in plain language and receive a ranked list of relevant workflows. This is already scaffolded in the codebase.
+Before writing any Feature Implementation code, read and comply with:
+- `references/ENGINEERING-STANDARDS.md` — Part V (Feature Implementation Standards)
+- `references/IMPLEMENTATION-CONSTITUTION.md` — Category 2 rules
+- `handover.md` — Architecture overview and frozen component list
 
 ---
 
