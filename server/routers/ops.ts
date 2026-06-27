@@ -925,4 +925,234 @@ export const opsRouter = router({
         generatedAt: new Date().toISOString(),
       };
     }),
+
+  // ── Trust Intelligence Dashboard (Sprint 02) ─────────────────────────────────
+  // Answers: "What is happening inside this organisation over time?"
+  // Consumes: ops_service_performance, ops_entity_status, ops_signals,
+  //           ops_citizen_experiences, ops_quality_scores, ops_change_intelligence,
+  //           ops_status_history — zero schema changes.
+
+  getOrganisationTrustDashboard: publicProcedure
+    .input(z.object({
+      entityType:       z.string().min(1),
+      entityId:         z.number().int().positive(),
+      jurisdictionCode: z.string().default("KE"),
+      months:           z.number().int().min(1).max(24).default(12),
+    }))
+    .query(async ({ input }) => {
+      const { entityType, entityId, jurisdictionCode, months } = input;
+
+      // 1. Trust Trend — monthly performance over time
+      const [trendRows] = await db.execute(sql.raw(
+        `SELECT
+           DATE_FORMAT(periodStart, '%Y-%m') as period,
+           completionRatePct, actualMedianDays, slaCompliancePct,
+           totalRequests, totalCompleted, totalAbandoned, totalDelayed
+         FROM ops_service_performance
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND periodType = 'monthly'
+         AND periodStart >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         ORDER BY periodStart ASC`
+      ));
+      const trustTrend = trendRows as any[];
+
+      // 2. Current Operational Status
+      const [opsRows] = await db.execute(sql.raw(
+        `SELECT operationalStatus, availabilityScore, operationalConfidence,
+                estimatedWaitMinutes, statusMessage, lastVerifiedAt, updatedAt
+         FROM ops_entity_status
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         ORDER BY updatedAt DESC LIMIT 1`
+      ));
+      const currentOps = (opsRows as any[])[0] ?? null;
+
+      // 3. Disruption Events (emergency/critical/warning signals)
+      const [disruptionRows] = await db.execute(sql.raw(
+        `SELECT signalCategory, severity, signalTitle, observedAt, resolutionStatus, resolutionNotes
+         FROM ops_signals
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND severity IN ('emergency','critical','warning')
+         AND observedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         ORDER BY observedAt DESC LIMIT 20`
+      ));
+      const disruptions = disruptionRows as any[];
+
+      // 4. Citizen Intelligence — monthly satisfaction & effort trends
+      const [citizenTrendRows] = await db.execute(sql.raw(
+        `SELECT
+           DATE_FORMAT(experiencedAt, '%Y-%m') as period,
+           COUNT(*) as total,
+           AVG(satisfactionScore) as avgSatisfaction,
+           AVG(effortScore) as avgEffort,
+           SUM(CASE WHEN journeyCompleted = 1 THEN 1 ELSE 0 END) as completions,
+           SUM(CASE WHEN journeyAbandoned = 1 THEN 1 ELSE 0 END) as abandonments,
+           SUM(CASE WHEN integrityFlag = 1 THEN 1 ELSE 0 END) as integrityAlerts
+         FROM ops_citizen_experiences
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND experiencedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         GROUP BY DATE_FORMAT(experiencedAt, '%Y-%m')
+         ORDER BY period ASC`
+      ));
+      const citizenTrend = citizenTrendRows as any[];
+
+      // 5. Outcome Distribution
+      const [outcomeRows] = await db.execute(sql.raw(
+        `SELECT outcomeType, COUNT(*) as count
+         FROM ops_citizen_experiences
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND experiencedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         GROUP BY outcomeType ORDER BY count DESC`
+      ));
+      const outcomeDistribution = outcomeRows as any[];
+
+      // 6. Quality Score (latest)
+      const [qualityRows] = await db.execute(sql.raw(
+        `SELECT overallOpsScore, informationQuality, serviceQuality, timeliness,
+                responsiveness, accessibilityQuality, consistency, sampleSize, updatedAt
+         FROM ops_quality_scores
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         ORDER BY updatedAt DESC LIMIT 1`
+      ));
+      const qualityScore = (qualityRows as any[])[0] ?? null;
+
+      // 7. Sector Benchmark
+      const [sectorRows] = await db.execute(sql.raw(
+        `SELECT
+           AVG(overallOpsScore) as sectorAvgOpsScore,
+           AVG(informationQuality) as sectorAvgInfoQuality,
+           AVG(serviceQuality) as sectorAvgServiceQuality,
+           AVG(timeliness) as sectorAvgTimeliness,
+           AVG(responsiveness) as sectorAvgResponsiveness,
+           MIN(overallOpsScore) as sectorMinOpsScore,
+           MAX(overallOpsScore) as sectorMaxOpsScore,
+           STDDEV(overallOpsScore) as sectorStdDev,
+           COUNT(DISTINCT entityId) as sectorEntityCount
+         FROM ops_quality_scores
+         WHERE entityType = ${s(entityType)}
+         AND jurisdictionCode = ${s(jurisdictionCode)}`
+      ));
+      const sectorBenchmark = (sectorRows as any[])[0] ?? null;
+
+      // 8. Predictive Momentum (last 3 vs prior 3 months)
+      const [momentumRows] = await db.execute(sql.raw(
+        `SELECT
+           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               THEN completionRatePct END) as recent3MonthCompletion,
+           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+               THEN completionRatePct END) as prior3MonthCompletion,
+           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               THEN actualMedianDays END) as recent3MonthDays,
+           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+               THEN actualMedianDays END) as prior3MonthDays,
+           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               THEN slaCompliancePct END) as recent3MonthSla,
+           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
+               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+               THEN slaCompliancePct END) as prior3MonthSla
+         FROM ops_service_performance
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND periodType = 'monthly'`
+      ));
+      const momentum = (momentumRows as any[])[0] ?? null;
+
+      // 9. Change Intelligence
+      const [changeRows] = await db.execute(sql.raw(
+        `SELECT changeType, severity, description, detectedAt, reviewStatus,
+                confidenceScore, impactAssessment
+         FROM ops_change_intelligence
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND detectedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         ORDER BY detectedAt DESC LIMIT 15`
+      ));
+      const changeIntelligence = changeRows as any[];
+
+      // 10. Recovery Statistics
+      const [recoveryRows] = await db.execute(sql.raw(
+        `SELECT
+           COUNT(*) as totalSignals,
+           SUM(CASE WHEN resolutionStatus = 'resolved' THEN 1 ELSE 0 END) as resolvedSignals
+         FROM ops_signals
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND observedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)`
+      ));
+      const recoveryStats = (recoveryRows as any[])[0] ?? null;
+
+      // 11. Status History Timeline
+      const [historyRows] = await db.execute(sql.raw(
+        `SELECT previousStatus, newStatus, changedByType, reason, createdAt
+         FROM ops_status_history
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND createdAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         ORDER BY createdAt DESC LIMIT 20`
+      ));
+      const statusHistory = historyRows as any[];
+
+      // ── Compute Intelligence ──────────────────────────────────────────────────
+      const totalExperiences = citizenTrend.reduce(
+        (sum: number, m: any) => sum + parseInt(String(m.total ?? 0), 10), 0
+      );
+      const reliability = getStatisticalReliability(totalExperiences);
+
+      const recentCompletion = parseFloat(String(momentum?.recent3MonthCompletion ?? "0"));
+      const priorCompletion  = parseFloat(String(momentum?.prior3MonthCompletion ?? "0"));
+      const recentDays       = parseFloat(String(momentum?.recent3MonthDays ?? "0"));
+      const priorDays        = parseFloat(String(momentum?.prior3MonthDays ?? "0"));
+      const recentSla        = parseFloat(String(momentum?.recent3MonthSla ?? "0"));
+      const priorSla         = parseFloat(String(momentum?.prior3MonthSla ?? "0"));
+
+      const completionMomentum = priorCompletion > 0 ? recentCompletion - priorCompletion : null;
+      const daysMomentum       = priorDays > 0 ? priorDays - recentDays : null;
+      const slaMomentum        = priorSla > 0 ? recentSla - priorSla : null;
+
+      const overallTrend =
+        completionMomentum === null ? "insufficient_data"
+        : completionMomentum > 3   ? "improving"
+        : completionMomentum < -3  ? "declining"
+        : "stable";
+
+      const orgScore  = parseFloat(String(qualityScore?.overallOpsScore ?? "0"));
+      const sectorAvg = parseFloat(String(sectorBenchmark?.sectorAvgOpsScore ?? "0"));
+      const vsSector  = orgScore > sectorAvg + 5 ? "above_sector"
+                      : orgScore < sectorAvg - 5 ? "below_sector"
+                      : "in_line_with_sector";
+
+      const executiveSummary = {
+        overallScore: orgScore,
+        sectorAvg,
+        vsSector,
+        overallTrend,
+        totalExperiences,
+        statisticalReliability: reliability,
+        completionMomentum,
+        daysMomentum,
+        slaMomentum,
+        disruptionCount:  disruptions.length,
+        changeCount:      changeIntelligence.length,
+        resolvedSignals:  parseInt(String(recoveryStats?.resolvedSignals ?? "0"), 10),
+        totalSignals:     parseInt(String(recoveryStats?.totalSignals ?? "0"), 10),
+      };
+
+      return {
+        entityType,
+        entityId,
+        jurisdictionCode,
+        months,
+        executiveSummary,
+        currentOps,
+        trustTrend,
+        citizenTrend,
+        outcomeDistribution,
+        qualityScore,
+        sectorBenchmark,
+        momentum,
+        disruptions,
+        changeIntelligence,
+        recoveryStats,
+        statusHistory,
+        statisticalReliability: reliability,
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });

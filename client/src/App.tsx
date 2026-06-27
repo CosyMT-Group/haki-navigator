@@ -27,6 +27,7 @@ import AdminUDRE from "./pages/AdminUDRE";
 import AdminControlPlane from "./pages/AdminControlPlane";
 import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
+import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
 
 function Router() {
   return (
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/knowledge/identity" component={IdentityDomain} />
       <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+      <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
       <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
       <Route path="/knowledge/workflows" component={KnowledgeBase} />
       <Route path="/knowledge/organisations" component={KnowledgeBase} />

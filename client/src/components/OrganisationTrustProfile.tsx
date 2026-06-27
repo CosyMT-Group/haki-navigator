@@ -31,6 +31,7 @@ interface TrustProfileProps {
   entityId: number;
   entityName: string;
   jurisdictionCode?: string;
+  slug?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -205,7 +206,7 @@ const OUTCOME_LABELS: Record<string, { label: string; positive: boolean }> = {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function OrganisationTrustProfile({ entityType, entityId, entityName, jurisdictionCode = "KE" }: TrustProfileProps) {
+export function OrganisationTrustProfile({ entityType, entityId, entityName, jurisdictionCode = "KE", slug }: TrustProfileProps) {
   const { data, isLoading, error } = trpc.ops.getOrganisationTrustProfile.useQuery(
     { entityType, entityId, jurisdictionCode },
     { staleTime: 5 * 60 * 1000 }
@@ -501,6 +502,19 @@ export function OrganisationTrustProfile({ entityType, entityId, entityName, jur
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* ── Dashboard Link ────────────────────────────────────────────── */}
+      {slug && (
+        <div className="flex justify-center">
+          <a
+            href={`/trust/organisations/${slug}/dashboard`}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <BarChart2 className="w-4 h-4" />
+            View Full Trust Intelligence Dashboard
+          </a>
+        </div>
       )}
 
       {/* ── Footer ───────────────────────────────────────────────────────── */}

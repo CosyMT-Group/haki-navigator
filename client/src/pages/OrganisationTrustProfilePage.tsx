@@ -107,6 +107,7 @@ export default function OrganisationTrustProfilePage() {
         entityId={org.id}
         entityName={org.name}
         jurisdictionCode={org.jurisdictionCode ?? "KE"}
+        slug={slug}
       />
     </div>
   );

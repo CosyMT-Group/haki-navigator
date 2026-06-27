@@ -139,6 +139,12 @@ The 8-document **Haki Navigator Trust Infrastructure** constitutional programme 
 - Integration: Registered `/trust/organisations/:slug` route and added link from `OrganisationProfile`.
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
 
+**TII Implementation Sprint 02 (Trust Intelligence Dashboard) was successfully implemented and certified.**
+- Backend: Added `ops.getOrganisationTrustDashboard` tRPC procedure.
+- Frontend: Created `TrustIntelligenceDashboard` component and `TrustIntelligenceDashboardPage`.
+- Integration: Registered `/trust/organisations/:slug/dashboard` route and added link from `OrganisationTrustProfile`.
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
+
 **The next session must begin Feature Implementation 01 (FI-01).**
 
 Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md` before writing any code.
