@@ -486,3 +486,20 @@
 - [x] Offline pack: ke-employment-offline-pack (version kp04.0.0)
 - [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 05 — Justice & Legal Services
+
+## Knowledge Population 05: Justice & Legal Services
+
+- [x] Seed script `scripts/seed-kp05-justice-legal.mjs` written and audited
+- [x] 9 taxonomy categories (justice + 8 sub-categories)
+- [x] 6 organisations: Judiciary, ODPP, KNCHR, LASO, IPOA, CAK
+- [x] 7 locations: Milimani Law Courts, Mombasa courts, Kisumu courts, LASO HQ, IPOA HQ, KNCHR HQ, CAK HQ
+- [x] 8 contacts: IPOA toll-free, IPOA portal, Judiciary registry, eCourt, KNCHR email, KNCHR line, LASO portal, CAK portal
+- [x] 6 laws: Legal Aid Act 2016, Magistrates' Courts Act 2015, Small Claims Court Act 2016, Law of Succession Act, Consumer Protection Act 2012, IPOA Act 2011
+- [x] 7 workflows: legal aid, magistrate court filing, bail, police complaint/IPOA, small claims, succession cause, consumer complaint
+- [x] 22 workflow steps
+- [x] 7 services
+- [x] 6 life events
+- [x] 6 knowledge articles
+- [x] 1 offline pack (ke-justice-offline-pack, kp05.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 06 — Agriculture

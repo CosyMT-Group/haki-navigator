@@ -7,50 +7,49 @@
 
 ---
 
-## Last Completed: Knowledge Population 04 — Employment & Labour
+## Last Completed: Knowledge Population 05 — Justice & Legal Services
 
-**Script:** `scripts/seed-kp04-employment-labour.mjs`
-**Commit:** See git log
+**Script:** `scripts/seed-kp05-justice-legal.mjs`
 **Status:** Complete — audited and pushed
 
-### KP04 Summary
+### KP05 Summary
 
 | Layer | Count |
 |---|---|
 | Taxonomy categories | 9 |
-| Organisations | 5 (NSSF, SHA, MoL, NEA, ELRC) |
-| Locations | 6 |
-| Contacts | 7 |
-| Laws | 5 |
+| Organisations | 6 (Judiciary, ODPP, KNCHR, LASO, IPOA, CAK) |
+| Locations | 7 |
+| Contacts | 8 |
+| Laws | 6 |
 | Workflows | 7 |
-| Workflow steps | 28 |
+| Workflow steps | 22 |
 | Services | 7 |
-| Life events | 5 |
-| Knowledge articles | 5 |
-| Offline pack | 1 (ke-employment-offline-pack, kp04.0.0) |
+| Life events | 6 |
+| Knowledge articles | 6 |
+| Offline pack | 1 (ke-justice-offline-pack, kp05.0.0) |
 
 ---
 
-## Next Task: Knowledge Population 05 — Justice & Legal Services
+## Next Task: Knowledge Population 06 — Agriculture
 
-**Script to create:** `scripts/seed-kp05-justice-legal.mjs`
-**Canonical reference:** `scripts/seed-kp04-employment-labour.mjs`
+**Script to create:** `scripts/seed-kp06-agriculture.mjs`
+**Canonical reference:** `scripts/seed-kp05-justice-legal.mjs`
 
 ### Scope
 
 | Layer | Content |
 |---|---|
-| Taxonomy | `justice` + sub-categories: `legal-aid`, `court-filing`, `bail-bond`, `police-complaint`, `witness-protection`, `small-claims`, `succession-court`, `consumer-protection` |
-| Organisations | Judiciary of Kenya, Director of Public Prosecutions (DPP), Kenya National Human Rights Commission (KNCHR), Legal Aid Service (LASO), Law Society of Kenya (LSK), Consumer Federation of Kenya (COFEK) |
-| Laws | Legal Aid Act 2016, Magistrates' Courts Act 2015, Small Claims Court Act 2016, Victims Protection Act 2014, Consumer Protection Act 2012 |
-| Workflows | Legal aid application (LASO), filing a case in magistrate court, applying for bail, filing a police complaint (OB), small claims court filing, succession cause (High Court), consumer complaint (CAK/COFEK) |
-| Articles | Legal aid guide, how to file a court case, bail rights guide, police complaint guide, small claims guide, consumer rights guide |
+| Taxonomy | `agriculture` + sub-categories: `crop-insurance`, `fertiliser-subsidy`, `land-clearing`, `agri-loan`, `export-permit`, `livestock-registration`, `agri-extension`, `warehouse-receipt` |
+| Organisations | Ministry of Agriculture & Livestock, Kenya Agricultural & Livestock Research Organisation (KALRO), Agriculture Finance Corporation (AFC), Kenya Plant Health Inspectorate Service (KEPHIS), Kenya Veterinary Board, Kenya Farmers Association |
+| Laws | Agriculture Act Cap. 318, Crops Act 2013, Livestock Act 2012, KEPHIS Act, Agriculture Finance Corporation Act |
+| Workflows | Crop insurance registration (AFA/KLIP), fertiliser subsidy application, AFC agricultural loan, KEPHIS export permit, livestock registration, agri-extension services, warehouse receipt system |
+| Articles | Crop insurance guide, fertiliser subsidy guide, AFC loan guide, KEPHIS export guide, livestock registration guide |
 
 ### Engineering Pre-Flight Checklist (from ENGINEERING-STANDARDS.md)
 
 Before writing a single line of the seed script:
 1. Read `drizzle/schema.ts` — confirm all column names and enum values
-2. Use `seed-kp04-employment-labour.mjs` as the structural template
+2. Use `seed-kp05-justice-legal.mjs` as the structural template
 3. Resolve all FK references via `SELECT id ... WHERE slug = ?` after each INSERT
 4. Confirm `expiresAt` and `version` are proper columns in the offline pack INSERT
 5. Run `node --input-type=module --check < script.mjs` before committing
@@ -65,9 +64,9 @@ Before writing a single line of the seed script:
 | KP 01 | Transport & NTSA | Complete (`seed-phase30-transport-ntsa.mjs`) |
 | KP 02 | Land & Housing | Complete (`seed-kp02-land-housing.mjs`) |
 | KP 03 | Education & Skills | Complete (`seed-kp03-education-skills.mjs`) |
-| KP 04 | Employment & Labour | **Complete** (`seed-kp04-employment-labour.mjs`) |
-| KP 05 | Justice & Legal Services | **Next** |
-| KP 06 | Agriculture | Queued |
+| KP 04 | Employment & Labour | Complete (`seed-kp04-employment-labour.mjs`) |
+| KP 05 | Justice & Legal Services | **Complete** (`seed-kp05-justice-legal.mjs`) |
+| KP 06 | Agriculture | **Next** |
 | KP 07 | Environment & Climate | Queued |
 | KP 08 | Water & Sanitation | Queued |
 | KP 09 | Social Protection | Queued |
