@@ -226,6 +226,19 @@ Never copy historical implementations blindly. Never infer architecture. Never d
 
 ---
 
+## Part XIII — Trust Intelligence Infrastructure (TII)
+
+The Trust Intelligence Infrastructure (TII) is a fully certified, foundational capability operating within the frozen architecture.
+
+When implementing or extending TII features, engineers MUST:
+1. Consult the **TII Completion Constitution** (`references/TII-COMPLETION-01-CONSTITUTION.md`).
+2. Consult the **Institutional Knowledge Guide** (`references/TII-COMPLETION-14-INSTITUTIONAL-KNOWLEDGE.md`) to understand the underlying mathematics and anti-patterns (e.g., prohibiting subjective text in score calculations).
+3. Adhere to the blueprints established in `TII-ITERATION-01.md` through `TII-ITERATION-20.md`.
+4. Ensure all Trust Signals are ingested with a cryptographic `provenanceHash` via the OPS pillar.
+5. Ensure all scoring logic is executed asynchronously via the UDRE and never calculated on the fly in the React UI.
+
+---
+
 ## Final Declaration
 
 Haki Navigator is a permanent Civic Operating System.

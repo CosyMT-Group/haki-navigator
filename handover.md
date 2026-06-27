@@ -46,17 +46,33 @@ The PCP manages feature flags, remote configuration, A/B experiments, operationa
 
 ---
 
-## 3. The Implementation Constitution
+## 3. The Foundational Capabilities
 
-You are legally bound by four permanent governing documents:
+The platform provides two certified foundational capabilities built on top of the Five Pillars:
+
+### 1. The Knowledge Directory
+The original capability, providing a verified directory of civic truth (laws, workflows, organizations) to citizens.
+
+### 2. The Trust Intelligence Infrastructure (TII)
+A fully certified mathematical engine that measures organizational reliability based on verified operational telemetry.
+- **Rule:** Do not calculate trust scores on the fly in the UI. Always read from the UDRE materialized views.
+- **Rule:** Do not accept trust signals without a cryptographic `provenanceHash`.
+- **Rule:** Subjective text reviews are forbidden from influencing the mathematical trust score.
+
+---
+
+## 4. The Implementation Constitution
+
+You are legally bound by five permanent governing documents:
 1. **The Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`) — Dictates what you can and cannot build.
 2. **The Knowledge Operations Manual** (`references/KNOWLEDGE-OPERATIONS-MANUAL.md`) — Dictates how trusted data enters and flows through the system.
 3. **The Platform Operations Manual** (`references/PLATFORM-OPERATIONS-MANUAL.md`) — Dictates how the platform is monitored, secured, and operated in production.
 4. **The Engineering Standards** (`references/ENGINEERING-STANDARDS.md`) — Dictates how engineering is performed within the frozen architecture.
+5. **The Trust Intelligence Completion Constitution** (`references/TII-COMPLETION-01-CONSTITUTION.md`) — Dictates the strict operational rules for the TII capability.
 
 ---
 
-## 3A. Engineering Standards
+## 5. Engineering Standards
 
 All implementation work must comply with `references/ENGINEERING-STANDARDS.md`.
 
@@ -66,7 +82,7 @@ This document defines the mandatory engineering, database, implementation, testi
 - Knowledge Operations Manual
 - `drizzle/schema.ts`
 
-**Permanent Rule:** Developers must never use historical seed scripts as schema references. The canonical schema is always `drizzle/schema.ts`. The latest verified implementation patterns should be used as implementation references (currently `scripts/seed-phase30-transport-ntsa.mjs`).
+**Permanent Rule:** Developers must never use historical seed scripts as schema references. The canonical schema is always `drizzle/schema.ts`.
 
 The architecture is **FROZEN**. You may not introduce new database tables, new tRPC routers, or new architectural layers without a formal architecture review.
 
@@ -79,7 +95,7 @@ All your future work will fall into one of four categories:
 
 ---
 
-## 4. How to Run the Platform
+## 6. How to Run the Platform
 
 ### Tech Stack
 - **Frontend**: React, TailwindCSS, Vite, Lucide Icons
@@ -94,42 +110,33 @@ npm install
 # Push the database schema (Run this first!)
 npm run db:push
 
-# Seed the database (Taxonomy first, then CKM)
-node scripts/seed-taxonomy.mjs
-node scripts/seed-ckm-kenya.mjs
-node scripts/seed-phase27-identity.mjs
-node scripts/seed-phase29-health-business.mjs
-node scripts/seed-phase30-transport-ntsa.mjs
-
 # Start the development server
 npm run dev
 ```
 
 ---
 
-## 5. The Admin Dashboards
+## 7. The Admin Dashboards
 
 You have access to five powerful admin dashboards at `/admin/*`:
 
 1. `/admin/ckm` — Populate and manage the knowledge graph.
 2. `/admin/udre` — Build and simulate decision rules.
 3. `/admin/governance` — Manage the editorial workflow and verify data.
-4. `/admin/ops` — Monitor real-time civic intelligence.
+4. `/admin/ops` — Monitor real-time civic intelligence and Trust Signals.
 5. `/admin/pcp` — Toggle feature flags and broadcast announcements.
 
 ---
 
-## 6. Your First Task
+## 8. Your First Task
 
-Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase30-transport-ntsa.mjs` to see the canonical seed pattern. Replicate that pattern for Land & Housing (Knowledge Population 02), Education (Knowledge Population 03), Employment (Knowledge Population 04), or any other domain.
-
-> **Warning:** Do not copy `scripts/seed-phase27-identity.mjs` as a schema reference. It was an authoring error and has been corrected. The canonical reference is always the latest verified seed script — currently `scripts/seed-phase30-transport-ntsa.mjs`.
+Your first task is **Feature Implementation 01 (FI-01)**. Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md`. You will be building the citizen-facing Universal Data Rendering Engine (UDRE) Query Interface.
 
 Good luck. You are building the future of civic technology.
 
 ---
 
-## 7. Development Golden Rules
+## 9. Development Golden Rules
 
 Before writing any code, ask these questions in order. Stop at the first YES.
 
@@ -163,7 +170,7 @@ The answer should almost always be NO. If you believe the answer is YES: **STOP.
 
 ---
 
-## 8. The Order of Development
+## 10. The Order of Development
 
 Every feature must follow exactly this sequence. Never reverse it. Never build UI first.
 
@@ -193,7 +200,7 @@ Every feature must follow exactly this sequence. Never reverse it. Never build U
 
 ---
 
-## 9. Definition of Done
+## 11. Definition of Done
 
 A feature is **NOT** complete because the screen works. A feature is complete only when **ALL** of the following are true.
 
@@ -221,7 +228,7 @@ A feature is **NOT** complete because the screen works. A feature is complete on
 
 ---
 
-## 10. The Permanent Architectural Law
+## 12. The Permanent Architectural Law
 
 This law is permanent. Every future pull request must preserve it.
 
