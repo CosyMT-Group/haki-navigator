@@ -554,3 +554,20 @@
 - [x] 1 offline pack (ke-water-offline-pack, kp08.0.0)
 - [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 09 — Social Protection
+
+## Knowledge Population 09: Social Protection
+
+- [x] Seed script `scripts/seed-kp09-social-protection.mjs` written and audited
+- [x] 8 taxonomy categories (social-protection + 7 sub-categories)
+- [x] 6 organisations: MoLSP, NSPS, NCPWD, NDMA, Kenya Red Cross, UNHCR Kenya
+- [x] 6 locations: MoLSP HQ (Social Security House), NSPS HQ (Harambee Ave), NCPWD HQ (Waiyaki Way), NDMA HQ (Lenana Rd), KRCS HQ (Red Cross Rd), Huduma Centre Nairobi
+- [x] 8 contacts: MoLSP toll-free 0800 724 253, MoLSP website, NSPS portal, NSPS 020 3877777, NCPWD 020 3877200, NCPWD website, NDMA 020 2679860, NDMA website
+- [x] 4 laws: Social Assistance Act 2013, PWD Act 2003, Children Act 2022, Older Persons Act 2014
+- [x] 7 workflows: Inua Jamii registration (4 steps), PWD cash transfer (4 steps), OVC support (4 steps), elderly persons grant (3 steps), food assistance/HSNP (3 steps), social housing (4 steps), social protection complaint (3 steps)
+- [x] 28 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-social-protection-offline-pack, kp09.0.0)
+- [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 10 — Immigration & Foreign Affairs
