@@ -503,3 +503,20 @@
 - [x] 1 offline pack (ke-justice-offline-pack, kp05.0.0)
 - [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 06 — Agriculture
+
+## Knowledge Population 06: Agriculture
+
+- [x] Seed script `scripts/seed-kp06-agriculture.mjs` written and audited
+- [x] 8 taxonomy categories (agriculture + 7 sub-categories)
+- [x] 6 organisations: MoALD, KALRO, AFC, KEPHIS, DVS, NCPB
+- [x] 6 locations: MoALD HQ (Kilimo House), KALRO HQ, AFC HQ, KEPHIS HQ (Muguga), NCPB HQ, DVS HQ (Kabete)
+- [x] 8 contacts: MoALD toll-free, MoALD website, AFC loan enquiries, AFC portal, KEPHIS main line, KEPHIS portal, NCPB helpline, NCPB website
+- [x] 5 laws: Agriculture Act Cap. 318, Crops Act 2013, AFC Act Cap. 323, KEPHIS Act 2012, Livestock Act 2012
+- [x] 7 workflows: crop insurance (KLIP), fertiliser subsidy (NCPB), AFC loan, KEPHIS export permit, livestock registration (DVS), agri-extension (KALRO), warehouse receipt (EWR)
+- [x] 26 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-agriculture-offline-pack, kp06.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 07 — Environment & Climate

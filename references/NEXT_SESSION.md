@@ -7,49 +7,49 @@
 
 ---
 
-## Last Completed: Knowledge Population 05 — Justice & Legal Services
+## Last Completed: Knowledge Population 06 — Agriculture
 
-**Script:** `scripts/seed-kp05-justice-legal.mjs`
+**Script:** `scripts/seed-kp06-agriculture.mjs`
 **Status:** Complete — audited and pushed
 
-### KP05 Summary
+### KP06 Summary
 
 | Layer | Count |
 |---|---|
-| Taxonomy categories | 9 |
-| Organisations | 6 (Judiciary, ODPP, KNCHR, LASO, IPOA, CAK) |
-| Locations | 7 |
+| Taxonomy categories | 8 |
+| Organisations | 6 (MoALD, KALRO, AFC, KEPHIS, DVS, NCPB) |
+| Locations | 6 |
 | Contacts | 8 |
-| Laws | 6 |
+| Laws | 5 |
 | Workflows | 7 |
-| Workflow steps | 22 |
+| Workflow steps | 26 |
 | Services | 7 |
-| Life events | 6 |
-| Knowledge articles | 6 |
-| Offline pack | 1 (ke-justice-offline-pack, kp05.0.0) |
+| Life events | 5 |
+| Knowledge articles | 5 |
+| Offline pack | 1 (ke-agriculture-offline-pack, kp06.0.0) |
 
 ---
 
-## Next Task: Knowledge Population 06 — Agriculture
+## Next Task: Knowledge Population 07 — Environment & Climate
 
-**Script to create:** `scripts/seed-kp06-agriculture.mjs`
-**Canonical reference:** `scripts/seed-kp05-justice-legal.mjs`
+**Script to create:** `scripts/seed-kp07-environment-climate.mjs`
+**Canonical reference:** `scripts/seed-kp06-agriculture.mjs`
 
 ### Scope
 
 | Layer | Content |
 |---|---|
-| Taxonomy | `agriculture` + sub-categories: `crop-insurance`, `fertiliser-subsidy`, `land-clearing`, `agri-loan`, `export-permit`, `livestock-registration`, `agri-extension`, `warehouse-receipt` |
-| Organisations | Ministry of Agriculture & Livestock, Kenya Agricultural & Livestock Research Organisation (KALRO), Agriculture Finance Corporation (AFC), Kenya Plant Health Inspectorate Service (KEPHIS), Kenya Veterinary Board, Kenya Farmers Association |
-| Laws | Agriculture Act Cap. 318, Crops Act 2013, Livestock Act 2012, KEPHIS Act, Agriculture Finance Corporation Act |
-| Workflows | Crop insurance registration (AFA/KLIP), fertiliser subsidy application, AFC agricultural loan, KEPHIS export permit, livestock registration, agri-extension services, warehouse receipt system |
-| Articles | Crop insurance guide, fertiliser subsidy guide, AFC loan guide, KEPHIS export guide, livestock registration guide |
+| Taxonomy | `environment` + sub-categories: `nema-permit`, `eia`, `waste-management`, `water-permit`, `forest-permit`, `climate-finance`, `carbon-credits`, `wildlife-permit` |
+| Organisations | National Environment Management Authority (NEMA), Kenya Forest Service (KFS), Kenya Wildlife Service (KWS), Ministry of Environment & Forestry, Water Resources Authority (WRA), Kenya Meteorological Department |
+| Laws | Environmental Management & Coordination Act 1999 (EMCA), Forest Conservation & Management Act 2016, Wildlife Conservation & Management Act 2013, Water Act 2016, Climate Change Act 2016 |
+| Workflows | NEMA EIA licence (Environmental Impact Assessment), NEMA waste discharge permit, KFS forest utilisation permit, KWS wildlife damage compensation, WRA water abstraction permit, NEMA noise/air pollution complaint, climate finance application (KCCF) |
+| Articles | EIA guide for developers, waste management rights, forest permit guide, wildlife compensation guide, water permit guide |
 
 ### Engineering Pre-Flight Checklist (from ENGINEERING-STANDARDS.md)
 
 Before writing a single line of the seed script:
 1. Read `drizzle/schema.ts` — confirm all column names and enum values
-2. Use `seed-kp05-justice-legal.mjs` as the structural template
+2. Use `seed-kp06-agriculture.mjs` as the structural template
 3. Resolve all FK references via `SELECT id ... WHERE slug = ?` after each INSERT
 4. Confirm `expiresAt` and `version` are proper columns in the offline pack INSERT
 5. Run `node --input-type=module --check < script.mjs` before committing
@@ -65,9 +65,9 @@ Before writing a single line of the seed script:
 | KP 02 | Land & Housing | Complete (`seed-kp02-land-housing.mjs`) |
 | KP 03 | Education & Skills | Complete (`seed-kp03-education-skills.mjs`) |
 | KP 04 | Employment & Labour | Complete (`seed-kp04-employment-labour.mjs`) |
-| KP 05 | Justice & Legal Services | **Complete** (`seed-kp05-justice-legal.mjs`) |
-| KP 06 | Agriculture | **Next** |
-| KP 07 | Environment & Climate | Queued |
+| KP 05 | Justice & Legal Services | Complete (`seed-kp05-justice-legal.mjs`) |
+| KP 06 | Agriculture | **Complete** (`seed-kp06-agriculture.mjs`) |
+| KP 07 | Environment & Climate | **Next** |
 | KP 08 | Water & Sanitation | Queued |
 | KP 09 | Social Protection | Queued |
 | KP 10 | Immigration & Foreign Affairs | Queued |
