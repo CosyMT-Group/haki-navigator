@@ -228,7 +228,9 @@ Never copy historical implementations blindly. Never infer architecture. Never d
 
 ## Part XIII — Trust Intelligence Infrastructure (TII)
 
-The Trust Intelligence Infrastructure (TII) is a fully certified, foundational capability operating within the frozen architecture.
+**CAPABILITY STATUS: COMPLETE, CERTIFIED, AND FROZEN** *(EARB Certification: 2026-06-28)*
+
+The Trust Intelligence Infrastructure (TII) is a fully certified, permanently frozen foundational capability operating within the frozen architecture. The EARB Final Acceptance Report (`references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md`) granted certification on 2026-06-28 with an Overall Maturity Score of 4.4/5.0 and zero Critical or High severity gaps.
 
 When implementing or extending TII features, engineers MUST:
 1. Consult the **TII Completion Constitution** (`references/TII-COMPLETION-01-CONSTITUTION.md`).

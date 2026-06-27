@@ -32,6 +32,9 @@ The following documents constitute the certified Trust Intelligence Infrastructu
 ### Implementation Blueprints
 *   `TII-ITERATION-01.md` through `TII-ITERATION-20.md`
 
+### EARB Final Acceptance Report (Capability Freeze)
+*   `TII-EARB-FINAL-ACCEPTANCE-REPORT.md` — **CAPABILITY STATUS: COMPLETE, CERTIFIED, AND FROZEN**
+
 ### Final Certification & Completion (Stage 1 - 8)
 *   `TII-COMPLETION-01-CONSTITUTION.md`
 *   `TII-COMPLETION-02-FINAL-CERTIFICATION.md`

@@ -1,32 +1,58 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-06-28 | Session Status: TII CAPABILITY FULLY CERTIFIED AS DPI*
+*Last Updated: 2026-06-28 | Session Status: TII EARB CERTIFIED AND FROZEN*
 
 ---
 
 ## Current Platform State
 
-The Haki Navigator platform has successfully completed the **Trust Intelligence Infrastructure (TII) Foundational Capability Implementation Phase**. The TII is now formally certified as Digital Public Infrastructure (DPI) and enters its Operational Lifecycle.
+The Trust Intelligence Infrastructure (TII) has received its **Final Enterprise Architecture Review Board (EARB) Certification** and is permanently frozen. This is the highest governance status a capability can achieve on this platform.
 
 The architecture remains **FROZEN**. All future work must operate within the five pillars: CKM, UDRE, OPS, PCP, and AIE.
 
 ---
 
+## TII Capability Status
+
+**TRUST INTELLIGENCE INFRASTRUCTURE STATUS: COMPLETE, CERTIFIED, AND FROZEN**
+
+*   **EARB Certification Date:** 2026-06-28
+*   **Overall Maturity Score:** 4.4 / 5.0 (Managed/Optimizing)
+*   **Critical Gaps:** 0
+*   **High Gaps:** 0
+*   **Medium Gaps:** 1 (Cold Start — addressed via Iteration 17 roadmap)
+*   **Low Gaps:** 1 (Taxonomy Drift — addressed via AIE monitoring)
+*   **30-Area Audit:** 30 / 30 PASS
+*   **Architecture Compliance:** 100%
+*   **Ethics Compliance:** 100%
+
+---
+
+## Permitted Future TII Work Categories
+
+The capability is frozen. Future work may only be:
+1. Knowledge Population (new taxonomy entries, sector baselines)
+2. Feature Expansion (new UI consuming existing TII APIs)
+3. UX Refinement (accessibility, mobile layout improvements)
+4. Production Hardening (CI/CD, monitoring, security)
+5. Country Expansion (new jurisdictions via contextual normalization)
+6. AI Improvements within the approved AIE boundary
+
+**No new foundational architecture may be introduced.**
+
+---
+
 ## Session Work Completed
 
-| Work Item | File(s) | Status |
+| Work Item | File | Status |
 |---|---|---|
-| TII Completion Stage 1 | 20 Iterations | CERTIFIED (Prior Session) |
-| TII Completion Stage 2 | `TII-COMPLETION-04-ENTERPRISE-AUDIT.md` | PASS |
-| TII Completion Stage 3 | `TII-COMPLETION-03-MATURITY-ASSESSMENT.md` | Level 4.2 |
-| TII Completion Stage 4 | `TII-COMPLETION-02-FINAL-CERTIFICATION.md` | FULLY CERTIFIED |
-| TII Completion Stage 5 | `NEXT_SESSION.md`, `handover.md` | Updated |
-| TII Completion Stage 6 | `TII-COMPLETION-14-INSTITUTIONAL-KNOWLEDGE.md` | Complete |
-| TII Completion Stage 7 | `TII-COMPLETION-07-OPERATIONAL-READINESS.md` | READY |
-| TII Completion Stage 8 | `TII-COMPLETION-13-FUTURE-ROADMAP.md` | Complete |
-| TII Completion Constitution | `TII-COMPLETION-01-CONSTITUTION.md` | Active |
-| Implementation Reports | `TII-COMPLETION-05`, `06`, `08` | Complete |
+| EARB 30-Area Audit | `TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | 30/30 PASS |
+| Gap Analysis | Included in EARB report | 0 Critical, 0 High |
+| Maturity Assessment | Included in EARB report | 4.4/5.0 |
+| Final Certification | Included in EARB report | GRANTED |
+| Capability Freeze Declaration | Included in EARB report | FROZEN |
+| Documentation Sync | `handover.md`, `ENGINEERING-STANDARDS.md`, `PROJECT-DOCUMENTATION-INDEX.md` | Updated |
 
 ---
 
@@ -42,32 +68,13 @@ The architecture remains **FROZEN**. All future work must operate within the fiv
 
 ---
 
-## Governance Stack
-
-| Document | Location | Status |
-|---|---|---|
-| Implementation Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Active |
-| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Active |
-| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` | Active |
-| Engineering Standards | `references/ENGINEERING-STANDARDS.md` | Active |
-| TII Completion Constitution | `references/TII-COMPLETION-01-CONSTITUTION.md` | Active |
-| TII Final Certification | `references/TII-COMPLETION-02-FINAL-CERTIFICATION.md` | FULLY CERTIFIED |
-
----
-
-## Terminology Mandate (Effective Immediately)
-
-All future documents must use **Trust Intelligence Infrastructure (TII)** or **Global Trust Intelligence Infrastructure**. The terms "Trust Platform" and "Trust Intelligence Platform" are deprecated.
-
----
-
 ## Next Session Instructions
 
-**The TII Foundational Capability is fully certified and the Completion Constitution has been satisfied.**
+**The TII is frozen. The next session must begin Feature Implementation 01 (FI-01).**
 
-The next session must begin **Feature Implementation 01 — UDRE Citizen Query Interface** using the pre-written declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md`.
+Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md` before writing any code.
 
-This is the first concrete code implementation task. The implementation involves:
+The implementation requires:
 1. Creating the `udre.query` tRPC procedure in `server/routers/udre.ts`
 2. Building the `UDREResultRenderer` React component
 3. Registering the citizen-facing route in `App.tsx`
@@ -79,9 +86,10 @@ This is the first concrete code implementation task. The implementation involves
 | File | Purpose |
 |---|---|
 | `references/IMPLEMENTATION-DECLARATION-FI-01.md` | Pre-flight declaration for FI-01 |
-| `drizzle/schema.ts` | Canonical schema reference (NEVER use seed scripts as schema reference) |
+| `drizzle/schema.ts` | Canonical schema reference |
 | `server/routers/udre.ts` | Target router for FI-01 |
 | `client/src/App.tsx` | Target file for route registration |
+| `references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | EARB certification document |
 
 ---
 

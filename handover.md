@@ -54,7 +54,9 @@ The platform provides two certified foundational capabilities built on top of th
 The original capability, providing a verified directory of civic truth (laws, workflows, organizations) to citizens.
 
 ### 2. The Trust Intelligence Infrastructure (TII)
-A fully certified mathematical engine that measures organizational reliability based on verified operational telemetry.
+A **permanently frozen**, fully certified mathematical engine that measures organizational reliability based on verified operational telemetry. EARB Final Certification granted 2026-06-28. Maturity Score: 4.4/5.0. Zero Critical or High severity gaps.
+
+**CAPABILITY STATUS: COMPLETE, CERTIFIED, AND FROZEN**
 - **Rule:** Do not calculate trust scores on the fly in the UI. Always read from the UDRE materialized views.
 - **Rule:** Do not accept trust signals without a cryptographic `provenanceHash`.
 - **Rule:** Subjective text reviews are forbidden from influencing the mathematical trust score.
