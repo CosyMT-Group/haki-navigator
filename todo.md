@@ -469,3 +469,20 @@
 - [x] Offline pack: ke-education-offline-pack (version kp03.0.0)
 - [x] Engineering audit: syntax PASSED, enum PASSED, notNull PASSED, stale-field CLEAN
 - [x] Next: Knowledge Population 04 — Employment & Labour
+
+## Knowledge Population 04: Employment & Labour
+
+- [x] Seed script `scripts/seed-kp04-employment-labour.mjs` written and audited
+- [x] Taxonomy: 9 categories (employment + 8 sub-categories)
+- [x] Organisations: NSSF, SHA, Ministry of Labour, NEA, ELRC
+- [x] Locations: 6 (NSSF HQ, SHA HQ, MoL HQ, NEA HQ, ELRC Nairobi, ELRC Mombasa)
+- [x] Contacts: 7 (NSSF toll-free, NSSF portal, SHA toll-free, SHA portal, MoL main line, eCitizen, NEA main line)
+- [x] Laws: 5 (Employment Act 2007, Labour Relations Act 2007, Work Injury Benefits Act 2007, NSSF Act 2013, OSHA 2007)
+- [x] Workflows: 7 (NSSF registration, SHA registration, work permit Class G, redundancy rights, labour dispute ELRC, internship registration, NEA job placement)
+- [x] Workflow steps: 28
+- [x] Services: 7
+- [x] Life events: 5
+- [x] Knowledge articles: 5
+- [x] Offline pack: ke-employment-offline-pack (version kp04.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 05 — Justice & Legal Services
