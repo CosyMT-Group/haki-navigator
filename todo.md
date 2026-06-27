@@ -453,3 +453,19 @@
 - [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED (all 7 enum fields), notNull audit PASSED (expiresAt and version confirmed as proper columns)
 - [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
 - [x] Next: Knowledge Population 03 — Education & Skills vertical slice
+
+## Knowledge Population 03: Education & Skills
+- [x] Seed script `scripts/seed-kp03-education-skills.mjs` written and audited
+- [x] Taxonomy: 8 categories (education, helb, tvet, primary-secondary, university, adult-literacy, scholarships, recognition)
+- [x] Organisations: HELB, KUCCPS, TVETA, KNQA
+- [x] Locations: 6 (HELB HQ, KUCCPS HQ, TVETA HQ, KNQA HQ, HELB Mombasa, HELB Kisumu)
+- [x] Contacts: 6 (HELB toll-free, HELB portal, HELB email, KUCCPS portal, KUCCPS main line, TVETA helpline)
+- [x] Laws: 5 (HELB Act, Universities Act 2012, TVET Act 2013, Basic Education Act 2013, KNQF Act 2014)
+- [x] Workflows: 7 (HELB application, HELB repayment, KUCCPS placement, TVET registration, school enrolment, foreign qualifications, government scholarship)
+- [x] Workflow steps: 30 total
+- [x] Services: 7
+- [x] Life events: 4 (joining university, HELB loan, HELB repayment, TVET skills)
+- [x] Knowledge articles: 5 (HELB guide, KUCCPS guide, TVET guide, scholarships guide, foreign qualifications guide)
+- [x] Offline pack: ke-education-offline-pack (version kp03.0.0)
+- [x] Engineering audit: syntax PASSED, enum PASSED, notNull PASSED, stale-field CLEAN
+- [x] Next: Knowledge Population 04 — Employment & Labour
