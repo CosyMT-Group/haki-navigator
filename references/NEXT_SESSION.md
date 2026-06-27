@@ -7,49 +7,49 @@
 
 ---
 
-## Last Completed: Knowledge Population 06 — Agriculture
+## Last Completed: Knowledge Population 07 — Environment & Climate
 
-**Script:** `scripts/seed-kp06-agriculture.mjs`
+**Script:** `scripts/seed-kp07-environment-climate.mjs`
 **Status:** Complete — audited and pushed
 
-### KP06 Summary
+### KP07 Summary
 
 | Layer | Count |
 |---|---|
 | Taxonomy categories | 8 |
-| Organisations | 6 (MoALD, KALRO, AFC, KEPHIS, DVS, NCPB) |
+| Organisations | 6 (NEMA, KFS, KWS, WRA, Ministry of Environment, KCCF) |
 | Locations | 6 |
 | Contacts | 8 |
 | Laws | 5 |
 | Workflows | 7 |
-| Workflow steps | 26 |
+| Workflow steps | 28 |
 | Services | 7 |
 | Life events | 5 |
 | Knowledge articles | 5 |
-| Offline pack | 1 (ke-agriculture-offline-pack, kp06.0.0) |
+| Offline pack | 1 (ke-environment-offline-pack, kp07.0.0) |
 
 ---
 
-## Next Task: Knowledge Population 07 — Environment & Climate
+## Next Task: Knowledge Population 08 — Water & Sanitation
 
-**Script to create:** `scripts/seed-kp07-environment-climate.mjs`
-**Canonical reference:** `scripts/seed-kp06-agriculture.mjs`
+**Script to create:** `scripts/seed-kp08-water-sanitation.mjs`
+**Canonical reference:** `scripts/seed-kp07-environment-climate.mjs`
 
 ### Scope
 
 | Layer | Content |
 |---|---|
-| Taxonomy | `environment` + sub-categories: `nema-permit`, `eia`, `waste-management`, `water-permit`, `forest-permit`, `climate-finance`, `carbon-credits`, `wildlife-permit` |
-| Organisations | National Environment Management Authority (NEMA), Kenya Forest Service (KFS), Kenya Wildlife Service (KWS), Ministry of Environment & Forestry, Water Resources Authority (WRA), Kenya Meteorological Department |
-| Laws | Environmental Management & Coordination Act 1999 (EMCA), Forest Conservation & Management Act 2016, Wildlife Conservation & Management Act 2013, Water Act 2016, Climate Change Act 2016 |
-| Workflows | NEMA EIA licence (Environmental Impact Assessment), NEMA waste discharge permit, KFS forest utilisation permit, KWS wildlife damage compensation, WRA water abstraction permit, NEMA noise/air pollution complaint, climate finance application (KCCF) |
-| Articles | EIA guide for developers, waste management rights, forest permit guide, wildlife compensation guide, water permit guide |
+| Taxonomy | `water` + sub-categories: `water-connection`, `water-billing`, `sewerage`, `borehole`, `water-quality`, `sanitation`, `water-complaint` |
+| Organisations | Water Services Regulatory Board (WASREB), Nairobi City Water & Sewerage Company (NCWSC), Ministry of Water & Sanitation, Kenya Water Institute (KEWI), county water utilities |
+| Laws | Water Act 2016, Water Services Act 2016, Public Health Act Cap. 242 (sanitation provisions) |
+| Workflows | New water connection (NCWSC), water billing dispute, sewerage connection, borehole registration (WRA), water quality complaint, pit latrine/sanitation permit (county), WASREB consumer complaint |
+| Articles | Water connection guide, billing dispute guide, borehole registration guide, water quality rights guide, sanitation standards guide |
 
 ### Engineering Pre-Flight Checklist (from ENGINEERING-STANDARDS.md)
 
 Before writing a single line of the seed script:
 1. Read `drizzle/schema.ts` — confirm all column names and enum values
-2. Use `seed-kp06-agriculture.mjs` as the structural template
+2. Use `seed-kp07-environment-climate.mjs` as the structural template
 3. Resolve all FK references via `SELECT id ... WHERE slug = ?` after each INSERT
 4. Confirm `expiresAt` and `version` are proper columns in the offline pack INSERT
 5. Run `node --input-type=module --check < script.mjs` before committing
@@ -66,9 +66,9 @@ Before writing a single line of the seed script:
 | KP 03 | Education & Skills | Complete (`seed-kp03-education-skills.mjs`) |
 | KP 04 | Employment & Labour | Complete (`seed-kp04-employment-labour.mjs`) |
 | KP 05 | Justice & Legal Services | Complete (`seed-kp05-justice-legal.mjs`) |
-| KP 06 | Agriculture | **Complete** (`seed-kp06-agriculture.mjs`) |
-| KP 07 | Environment & Climate | **Next** |
-| KP 08 | Water & Sanitation | Queued |
+| KP 06 | Agriculture | Complete (`seed-kp06-agriculture.mjs`) |
+| KP 07 | Environment & Climate | **Complete** (`seed-kp07-environment-climate.mjs`) |
+| KP 08 | Water & Sanitation | **Next** |
 | KP 09 | Social Protection | Queued |
 | KP 10 | Immigration & Foreign Affairs | Queued |
 | KP 11 | County Government | Queued |

@@ -520,3 +520,20 @@
 - [x] 1 offline pack (ke-agriculture-offline-pack, kp06.0.0)
 - [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 07 — Environment & Climate
+
+## Knowledge Population 07: Environment & Climate
+
+- [x] Seed script `scripts/seed-kp07-environment-climate.mjs` written and audited
+- [x] 8 taxonomy categories (environment + 7 sub-categories)
+- [x] 6 organisations: NEMA, KFS, KWS, WRA, Ministry of Environment, KCCF
+- [x] 6 locations: NEMA HQ Nairobi, KFS HQ, KWS HQ, WRA HQ, NEMA Mombasa, Ministry of Environment HQ
+- [x] 8 contacts: NEMA toll-free 0800 720 999, NEMA website, KFS main line, KFS website, KWS main line, KWS website, WRA main line, WRA website
+- [x] 5 laws: EMCA 1999, Forest Conservation Act 2016, Wildlife Conservation Act 2013, Water Act 2016, Climate Change Act 2016
+- [x] 7 workflows: NEMA EIA licence (5 steps), NEMA waste discharge permit (4 steps), KFS forest utilisation permit (3 steps), KWS wildlife damage compensation (4 steps), WRA water abstraction permit (3 steps), NEMA pollution complaint (3 steps), KCCF climate finance (4 steps)
+- [x] 28 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-environment-offline-pack, kp07.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 08 — Water & Sanitation
