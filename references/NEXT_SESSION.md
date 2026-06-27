@@ -1,106 +1,106 @@
-# Next Session — Knowledge Population 14: Tourism, Culture & Heritage
+# Next Session: Knowledge Population 15 — Elections & Democracy
 
-## Architecture Freeze Notice
-The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is Knowledge Population governed by the frozen architecture. Do not redesign, extend, or modify any table, router, or UI component.
+## Status at End of This Session
 
-## Current Status
-- **Last completed:** Knowledge Population 13 — Utilities & Infrastructure (`seed-kp13-utilities-infrastructure.mjs`)
-- **Canonical reference pattern:** `scripts/seed-kp13-utilities-infrastructure.mjs`
-- **Commit:** pushed to `main`
+| Track | Domain | Script | Status |
+|---|---|---|---|
+| KP 01 | Transport & NTSA | `seed-phase30-transport-ntsa.mjs` | Complete |
+| KP 02 | Land & Housing | `seed-kp02-land-housing.mjs` | Complete |
+| KP 03 | Education & Skills | `seed-kp03-education-skills.mjs` | Complete |
+| KP 04 | Employment & Labour | `seed-kp04-employment-labour.mjs` | Complete |
+| KP 05 | Justice & Legal Services | `seed-kp05-justice-legal.mjs` | Complete |
+| KP 06 | Agriculture | `seed-kp06-agriculture.mjs` | Complete |
+| KP 07 | Environment & Climate | `seed-kp07-environment-climate.mjs` | Complete |
+| KP 08 | Water & Sanitation | `seed-kp08-water-sanitation.mjs` | Complete |
+| KP 09 | Social Protection | `seed-kp09-social-protection.mjs` | Complete |
+| KP 10 | Immigration & Foreign Affairs | `seed-kp10-immigration-foreign-affairs.mjs` | Complete |
+| KP 11 | County Government | `seed-kp11-county-government.mjs` | Complete |
+| KP 12 | Public Finance & Revenue | `seed-kp12-public-finance-revenue.mjs` | Complete |
+| KP 13 | Utilities & Infrastructure | `seed-kp13-utilities-infrastructure.mjs` | Complete |
+| KP 14 | Tourism, Culture & Heritage | `seed-kp14-tourism-culture-heritage.mjs` | Complete |
+| **KP 15** | **Elections & Democracy** | `seed-kp15-elections-democracy.mjs` | **Next** |
 
-## Knowledge Population Progress
+---
 
-| Track | Domain | Status |
-|---|---|---|
-| KP 01 | Transport & NTSA | Complete |
-| KP 02 | Land & Housing | Complete |
-| KP 03 | Education & Skills | Complete |
-| KP 04 | Employment & Labour | Complete |
-| KP 05 | Justice & Legal Services | Complete |
-| KP 06 | Agriculture | Complete |
-| KP 07 | Environment & Climate | Complete |
-| KP 08 | Water & Sanitation | Complete |
-| KP 09 | Social Protection | Complete |
-| KP 10 | Immigration & Foreign Affairs | Complete |
-| KP 11 | County Government | Complete |
-| KP 12 | Public Finance & Revenue | Complete |
-| KP 13 | Utilities & Infrastructure | **Complete** |
-| **KP 14** | **Tourism, Culture & Heritage** | **Next** |
-| KP 15 | Elections & Democracy | Queued |
+## Transition Statement
 
-## Next Task: Knowledge Population 14 — Tourism, Culture & Heritage
+The architectural phase sequence concludes with the Architecture Freeze. All subsequent work is implementation governed by the frozen architecture. Future work is categorized according to the Implementation Constitution (Knowledge Population, Feature Implementation, UX Refinement, or Production Hardening) rather than architectural phases.
 
-### Script to create
+---
+
+## Next Task: Knowledge Population 15 — Elections & Democracy
+
+### Script to Create
+`scripts/seed-kp15-elections-democracy.mjs`
+
+### Canonical Reference Pattern
 `scripts/seed-kp14-tourism-culture-heritage.mjs`
 
-### Canonical reference
-`scripts/seed-kp13-utilities-infrastructure.mjs`
+### Pre-flight Checklist (Engineering Standards §VIII)
+1. Read `drizzle/schema.ts` — do NOT use any previous seed script as the schema reference
+2. Verify every column name, enum value, and notNull field against the live schema
+3. Run Node.js syntax check before committing
+4. Run stale-field grep before committing
+5. Run enum audit before committing
+6. Run notNull audit before committing
 
-### Scope
+### Domain Scope
 
-**Taxonomy slug:** `tourism`
+**Organisations**
+- IEBC (Independent Electoral and Boundaries Commission)
+- Office of the Registrar of Political Parties (ORPP)
+- National Cohesion and Integration Commission (NCIC)
+- Ethics and Anti-Corruption Commission (EACC)
+- Supreme Court of Kenya
 
-**Sub-categories:**
-- `tourism.visa-tourist` — Tourist visa, e-visa application
-- `tourism.national-parks` — KWS park entry, wildlife permits
-- `tourism.cultural-sites` — NMK cultural site permits, heritage site visits
-- `tourism.tour-operator` — Tour operator licensing (TRA)
-- `tourism.hotel-licensing` — Hotel/restaurant licensing (TRA)
-- `tourism.arts-culture` — Kenya Film Classification Board, arts licensing
-- `tourism.sports` — Sports Kenya facility booking, sports federation registration
+**Workflows to Cover**
+1. Voter registration (IEBC) — 3 steps
+2. Voter transfer (change of polling station) — 3 steps
+3. Political party registration (ORPP) — 5 steps
+4. Candidate nomination (IEBC) — 4 steps
+5. Election petition filing (courts) — 5 steps
+6. Hate speech complaint (NCIC) — 3 steps
+7. Civic education / observer accreditation (IEBC) — 3 steps
 
-**Organisations (5):**
-- Tourism Regulatory Authority (TRA)
-- Kenya Wildlife Service (KWS)
-- National Museums of Kenya (NMK)
-- Kenya Tourism Board (KTB)
-- Kenya Film Classification Board (KFCB)
+**Laws to Include**
+- Elections Act 2011 (No. 24)
+- Political Parties Act 2011 (No. 11)
+- IEBC Act 2011 (No. 9)
+- National Cohesion and Integration Act 2008 (No. 12)
+- Constitution of Kenya 2010 — Chapter 7 (Representation of the People)
 
-**Workflows (7):**
-1. Kenya e-Visa application (4 steps)
-2. KWS national park entry permit (3 steps)
-3. Tour operator licence application (4 steps)
-4. Hotel/restaurant classification (4 steps)
-5. NMK cultural site visit/research permit (3 steps)
-6. KFCB film classification certificate (4 steps)
-7. Tourist complaint to TRA (3 steps)
+**Knowledge Articles**
+- Voter registration complete guide
+- How to file an election petition
+- Political party registration guide
+- NCIC hate speech complaint guide
+- Your rights as a voter guide
 
-**Laws (4):**
-- Tourism Act 2011
-- Wildlife Conservation & Management Act 2013
-- National Museums and Heritage Act 2006
-- Kenya Film and Stage Plays Act Cap. 222
+**Offline Pack**
+- Slug: `ke-elections-offline-pack`
+- Version: `kp15.0.0`
+- expiresAt: +1 year from seed date
 
-**Life events (4):**
-- Visiting Kenya as a tourist (visa, parks)
-- Starting a tour operator business
-- Filming in Kenya (documentary, commercial)
-- Reporting a tourism-related complaint
+### Taxonomy Sub-categories
+`elections` + sub-categories: `voter-registration`, `voter-transfer`, `party-registration`, `candidate-nomination`, `election-petition`, `hate-speech`, `civic-education`
 
-**Articles (5):**
-- Kenya e-Visa guide for tourists
-- KWS national parks entry guide
-- Tour operator licensing guide
-- KFCB film classification guide
-- Tourist rights and complaint guide
+---
 
-**Offline pack:** `ke-tourism-offline-pack` (version kp14.0.0)
+## After KP 15 — All 15 Tracks Complete
 
-## Engineering Pre-Flight Checklist (mandatory before writing)
-1. Read `drizzle/schema.ts` — do not rely on memory
-2. Verify all `orgType`, `locationType`, `contactType`, `lawType`, `actionType`, `serviceType`, `urgency` enum values
-3. Resolve all FK integers via `SELECT id FROM ... WHERE slug = ?` — never use slug strings as FK values
-4. Confirm `version` and `expiresAt` are proper columns in offline pack INSERT (both `notNull()`)
-5. Run Node.js syntax check before committing
-6. Run stale-field grep before committing
-7. Run enum audit before committing
+Once KP 15 is committed, the full 15-track Knowledge Population queue will be complete. The next category of work per the Implementation Constitution is:
+
+**Feature Implementation** — the first recommended feature is the **UDRE (Universal Decision & Routing Engine)** citizen-facing query interface, which allows citizens to describe their situation in plain language and receive a ranked list of relevant workflows. This is already scaffolded in the codebase.
+
+---
 
 ## Governance Stack
-| Document | File |
-|---|---|
-| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` |
-| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` |
-| Developer Handover | `handover.md` |
-| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` |
-| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` |
-| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` |
+
+| Document | File | Status |
+|---|---|---|
+| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Frozen |
+| Developer Handover | `handover.md` | Current |
+| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Current |
+| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` | Current |
+| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` | Current |
+| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |

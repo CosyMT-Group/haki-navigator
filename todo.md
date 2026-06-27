@@ -609,3 +609,19 @@
 - [x] Offline pack: ke-utilities-offline-pack (kp13.0.0)
 - [x] todo.md and NEXT_SESSION.md updated
 - [x] Next: Knowledge Population 14 — Tourism, Culture & Heritage
+
+## Knowledge Population 14: Tourism, Culture & Heritage
+- [x] Seed script `scripts/seed-kp14-tourism-culture-heritage.mjs` written and audited
+- [x] Taxonomy: `tourism` + 7 sub-categories (evisa, park-entry, tour-operator, hotel-classification, cultural-permit, film-classification, tourist-complaint)
+- [x] Organisations: TRA, KWS, NMK, KTB, KFCB
+- [x] Locations: 6 (TRA HQ, KWS HQ, NMK HQ, KTB HQ, KFCB HQ, Huduma Centre)
+- [x] Contacts: 7 (TRA, KWS, NMK, KTB, KFCB, eCitizen, tourism helpline)
+- [x] Laws: 5 (Tourism Act 2011, Wildlife Conservation Act 2013, National Museums Act Cap. 216, Films & Stage Plays Act Cap. 222, Kenya Tourist Development Corporation Act)
+- [x] Workflows: 7 (Kenya e-Visa, KWS park entry, tour operator licence, hotel classification, NMK research permit, KFCB film classification, tourist complaint)
+- [x] Workflow steps: 29
+- [x] Services: 7
+- [x] Life events: 5
+- [x] Knowledge articles: 5
+- [x] Offline pack: `ke-tourism-offline-pack` (kp14.0.0)
+- [x] Engineering audit: PASSED (syntax, stale-field, enum, notNull)
+- [x] Next: Knowledge Population 15 — Elections & Democracy
