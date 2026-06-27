@@ -537,3 +537,20 @@
 - [x] 1 offline pack (ke-environment-offline-pack, kp07.0.0)
 - [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 08 — Water & Sanitation
+
+## Knowledge Population 08: Water & Sanitation
+
+- [x] Seed script `scripts/seed-kp08-water-sanitation.mjs` written and audited
+- [x] 8 taxonomy categories (water + 7 sub-categories)
+- [x] 5 organisations: WASREB, NCWSC, Ministry of Water & Sanitation, WRA, NWSC
+- [x] 6 locations: WASREB HQ, NCWSC HQ, MoWS HQ (Maji House), WRA HQ, NCWSC Mombasa Road, NWSC HQ
+- [x] 8 contacts: WASREB toll-free 0800 724 466, WASREB portal, NCWSC 020 3906000, NCWSC website, MoWS 020 2716103, MoWS website, WRA 020 2716103, WRA website
+- [x] 4 laws: Water Act 2016, Water Services Act 2016, Public Health Act Cap. 242, Constitution Art. 43
+- [x] 7 workflows: New water connection (4 steps), billing dispute (3 steps), sewerage connection (4 steps), borehole registration (3 steps), water quality complaint (3 steps), WASREB complaint (3 steps), sanitation permit (3 steps)
+- [x] 27 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-water-offline-pack, kp08.0.0)
+- [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 09 — Social Protection

@@ -7,53 +7,55 @@
 
 ---
 
-## Last Completed: Knowledge Population 07 — Environment & Climate
+## Last Completed: Knowledge Population 08 — Water & Sanitation
 
-**Script:** `scripts/seed-kp07-environment-climate.mjs`
+**Script:** `scripts/seed-kp08-water-sanitation.mjs`
 **Status:** Complete — audited and pushed
 
-### KP07 Summary
+### KP08 Summary
 
 | Layer | Count |
 |---|---|
 | Taxonomy categories | 8 |
-| Organisations | 6 (NEMA, KFS, KWS, WRA, Ministry of Environment, KCCF) |
+| Organisations | 5 (WASREB, NCWSC, MoWS, WRA, NWSC) |
 | Locations | 6 |
 | Contacts | 8 |
-| Laws | 5 |
+| Laws | 4 |
 | Workflows | 7 |
-| Workflow steps | 28 |
+| Workflow steps | 27 |
 | Services | 7 |
 | Life events | 5 |
 | Knowledge articles | 5 |
-| Offline pack | 1 (ke-environment-offline-pack, kp07.0.0) |
+| Offline pack | 1 (ke-water-offline-pack, kp08.0.0) |
+
+**Engineering audit:** Syntax OK · Stale-field CLEAN (zero hits) · All enums valid · notNull confirmed
 
 ---
 
-## Next Task: Knowledge Population 08 — Water & Sanitation
+## Next Task: Knowledge Population 09 — Social Protection
 
-**Script to create:** `scripts/seed-kp08-water-sanitation.mjs`
-**Canonical reference:** `scripts/seed-kp07-environment-climate.mjs`
+**Script to create:** `scripts/seed-kp09-social-protection.mjs`
+**Canonical reference:** `scripts/seed-kp08-water-sanitation.mjs`
 
 ### Scope
 
 | Layer | Content |
 |---|---|
-| Taxonomy | `water` + sub-categories: `water-connection`, `water-billing`, `sewerage`, `borehole`, `water-quality`, `sanitation`, `water-complaint` |
-| Organisations | Water Services Regulatory Board (WASREB), Nairobi City Water & Sewerage Company (NCWSC), Ministry of Water & Sanitation, Kenya Water Institute (KEWI), county water utilities |
-| Laws | Water Act 2016, Water Services Act 2016, Public Health Act Cap. 242 (sanitation provisions) |
-| Workflows | New water connection (NCWSC), water billing dispute, sewerage connection, borehole registration (WRA), water quality complaint, pit latrine/sanitation permit (county), WASREB consumer complaint |
-| Articles | Water connection guide, billing dispute guide, borehole registration guide, water quality rights guide, sanitation standards guide |
+| Taxonomy | `social-protection` + sub-categories: `cash-transfer`, `disability-benefits`, `orphan-support`, `elderly-support`, `food-assistance`, `social-housing`, `social-complaint` |
+| Organisations | Ministry of Labour & Social Protection, National Social Protection Secretariat (NSPS), Inua Jamii Programme, Persons with Disabilities (PWD) Fund, Kenya Red Cross, UNHCR Kenya |
+| Laws | Social Assistance Act 2013, Persons with Disabilities Act 2003, Children Act 2022, Older Persons Act 2014 |
+| Workflows | Inua Jamii cash transfer registration, PWD cash transfer, orphan/vulnerable children (OVC) support, elderly persons grant, food assistance (NDMA), social housing application, social protection complaint |
+| Articles | Inua Jamii guide, PWD benefits guide, OVC support guide, elderly persons grant guide, social protection rights guide |
 
 ### Engineering Pre-Flight Checklist (from ENGINEERING-STANDARDS.md)
 
 Before writing a single line of the seed script:
 1. Read `drizzle/schema.ts` — confirm all column names and enum values
-2. Use `seed-kp07-environment-climate.mjs` as the structural template
+2. Use `seed-kp08-water-sanitation.mjs` as the structural template
 3. Resolve all FK references via `SELECT id ... WHERE slug = ?` after each INSERT
 4. Confirm `expiresAt` and `version` are proper columns in the offline pack INSERT
 5. Run `node --input-type=module --check < script.mjs` before committing
-6. Run stale-field grep and enum audit before committing
+6. Run stale-field grep (zero hits expected) and enum audit before committing
 
 ---
 
@@ -67,9 +69,9 @@ Before writing a single line of the seed script:
 | KP 04 | Employment & Labour | Complete (`seed-kp04-employment-labour.mjs`) |
 | KP 05 | Justice & Legal Services | Complete (`seed-kp05-justice-legal.mjs`) |
 | KP 06 | Agriculture | Complete (`seed-kp06-agriculture.mjs`) |
-| KP 07 | Environment & Climate | **Complete** (`seed-kp07-environment-climate.mjs`) |
-| KP 08 | Water & Sanitation | **Next** |
-| KP 09 | Social Protection | Queued |
+| KP 07 | Environment & Climate | Complete (`seed-kp07-environment-climate.mjs`) |
+| KP 08 | Water & Sanitation | **Complete** (`seed-kp08-water-sanitation.mjs`) |
+| KP 09 | Social Protection | **Next** |
 | KP 10 | Immigration & Foreign Affairs | Queued |
 | KP 11 | County Government | Queued |
 | KP 12 | Public Finance & Revenue | Queued |
