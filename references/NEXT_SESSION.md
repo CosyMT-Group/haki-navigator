@@ -1,46 +1,14 @@
-# NEXT_SESSION.md — Haki Navigator
+# Next Session — Knowledge Population 13: Utilities & Infrastructure
 
-> The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is Knowledge Population governed by the frozen architecture and the Engineering Standards (HES).
+## Architecture Freeze Notice
+The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is Knowledge Population governed by the frozen architecture. Do not redesign, extend, or modify any table, router, or UI component.
 
-## Session Status
+## Current Status
+- **Last completed:** Knowledge Population 12 — Public Finance & Revenue (`seed-kp12-public-finance-revenue.mjs`)
+- **Canonical reference pattern:** `scripts/seed-kp12-public-finance-revenue.mjs`
+- **Commit:** pushed to `main`
 
-| Item | Value |
-|---|---|
-| Last completed | Knowledge Population 11 — County Government |
-| Seed script | `scripts/seed-kp11-county-government.mjs` |
-| Commit | latest on `main` |
-| Canonical reference | `scripts/seed-kp11-county-government.mjs` |
-
-## Next Task: Knowledge Population 12 — Public Finance & Revenue
-
-**Script to create:** `scripts/seed-kp12-public-finance-revenue.mjs`
-
-**Canonical reference pattern:** `scripts/seed-kp11-county-government.mjs`
-
-### Scope
-
-| Layer | Content |
-|---|---|
-| Taxonomy | `public-finance` + sub-categories: `kra-pin`, `income-tax`, `vat`, `customs`, `excise`, `tax-dispute`, `government-procurement` |
-| Organisations | Kenya Revenue Authority (KRA), National Treasury, Public Procurement Regulatory Authority (PPRA), Auditor General, Controller of Budget |
-| Locations | KRA Times Tower HQ, KRA Mombasa, KRA Kisumu, National Treasury HQ (Treasury Building), PPRA HQ |
-| Contacts | KRA Contact Centre 020 4999999, iTax portal, KRA toll-free 0800 720 469, National Treasury website, PPRA website |
-| Laws | Kenya Revenue Authority Act 1995, Income Tax Act Cap. 470, VAT Act 2013, Tax Procedures Act 2015, Public Procurement and Asset Disposal Act 2015 |
-| Workflows | KRA PIN registration (3 steps), income tax return filing (4 steps), VAT registration (3 steps), customs import declaration (4 steps), tax dispute/objection (4 steps), government tender application (5 steps), tax compliance certificate (3 steps) |
-| Articles | KRA PIN guide, income tax guide, VAT guide, tax dispute rights guide, government procurement guide |
-| Offline pack | `ke-public-finance-offline-pack` (version kp12.0.0) |
-
-### Pre-flight Checklist (Engineering Standards §VIII)
-- [ ] Read `drizzle/schema.ts` — do not rely on memory
-- [ ] Use only confirmed column names as Drizzle insert keys
-- [ ] Resolve all FK integers via `SELECT id FROM ... WHERE slug = ?`
-- [ ] Verify all enum values against schema before writing
-- [ ] Confirm `version` and `expiresAt` as proper columns in offline pack INSERT
-- [ ] Run Node.js syntax check before committing
-- [ ] Run stale-field grep before committing
-- [ ] Run enum audit before committing
-
-## Knowledge Population Queue
+## Knowledge Population Progress
 
 | Track | Domain | Status |
 |---|---|---|
@@ -55,18 +23,85 @@
 | KP 09 | Social Protection | Complete |
 | KP 10 | Immigration & Foreign Affairs | Complete |
 | KP 11 | County Government | Complete |
-| **KP 12** | **Public Finance & Revenue** | **Next** |
-| KP 13 | Utilities & Infrastructure | Queued |
+| KP 12 | Public Finance & Revenue | **Complete** |
+| **KP 13** | **Utilities & Infrastructure** | **Next** |
 | KP 14 | Tourism, Culture & Heritage | Queued |
 | KP 15 | Elections & Democracy | Queued |
 
-## Governance Stack
+## Next Task: Knowledge Population 13 — Utilities & Infrastructure
 
-| Document | File | Status |
-|---|---|---|
-| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Frozen |
-| Developer Handover | `handover.md` | Current |
-| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Current |
-| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` | Current |
-| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |
-| This file | `references/NEXT_SESSION.md` | Current |
+### Script to create
+`scripts/seed-kp13-utilities-infrastructure.mjs`
+
+### Canonical reference
+`scripts/seed-kp12-public-finance-revenue.mjs`
+
+### Scope
+
+**Taxonomy slug:** `utilities`
+
+**Sub-categories:**
+- `utilities.electricity` — KPLC new connection, billing dispute, power outage
+- `utilities.gas` — LPG safety, gas connection
+- `utilities.telecoms` — SIM registration, number portability, CA complaint
+- `utilities.roads` — KeNHA road complaint, road works permit
+- `utilities.housing` — NHC affordable housing, Boma Yangu registration
+- `utilities.postal` — Posta Kenya services
+- `utilities.broadband` — CA broadband complaint, fibre connection
+
+**Organisations (6):**
+- Kenya Power & Lighting Company (KPLC)
+- Kenya National Highways Authority (KeNHA)
+- Communications Authority of Kenya (CA)
+- National Housing Corporation (NHC)
+- Kenya Pipeline Company (KPC)
+- Posta Kenya
+
+**Workflows (7):**
+1. KPLC new electricity connection (4 steps)
+2. KPLC billing dispute (3 steps)
+3. CA consumer complaint — telecoms (4 steps)
+4. SIM card registration (3 steps)
+5. Boma Yangu affordable housing registration (4 steps)
+6. KeNHA road defect complaint (3 steps)
+7. NHC housing application (4 steps)
+
+**Laws (4):**
+- Energy Act 2019
+- Kenya Information and Communications Act 1998 (Cap. 411A)
+- Housing Act Cap. 117
+- Kenya Roads Act 2007
+
+**Life events (4):**
+- Moving to new premises (electricity connection)
+- Overcharged on electricity bill
+- Mobile network/internet service complaint
+- Applying for affordable housing
+
+**Articles (5):**
+- KPLC connection and billing rights guide
+- CA telecoms complaint guide
+- Boma Yangu affordable housing guide
+- SIM registration guide
+- KeNHA road complaint guide
+
+**Offline pack:** `ke-utilities-offline-pack` (version kp13.0.0)
+
+## Engineering Pre-Flight Checklist (mandatory before writing)
+1. Read `drizzle/schema.ts` — do not rely on memory
+2. Verify all `orgType`, `locationType`, `contactType`, `lawType`, `actionType`, `serviceType`, `urgency` enum values
+3. Resolve all FK integers via `SELECT id FROM ... WHERE slug = ?` — never use slug strings as FK values
+4. Confirm `version` and `expiresAt` are proper columns in offline pack INSERT (both `notNull()`)
+5. Run Node.js syntax check before committing
+6. Run stale-field grep before committing
+7. Run enum audit before committing
+
+## Governance Stack
+| Document | File |
+|---|---|
+| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` |
+| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` |
+| Developer Handover | `handover.md` |
+| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` |
+| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` |
+| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` |

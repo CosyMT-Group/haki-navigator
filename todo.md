@@ -591,3 +591,12 @@
 - [x] Workflows: SBP renewal, land rates payment, health facility registration, development permit, service complaint, ward fund, budget participation (7 workflows, 28 steps)
 - [x] Services, life events, knowledge articles, offline pack: ke-county-govt-offline-pack (kp11.0.0)
 - [x] Next: Knowledge Population 12 — Public Finance & Revenue
+
+## Knowledge Population 12: Public Finance & Revenue
+- [x] Seed script `scripts/seed-kp12-public-finance-revenue.mjs` written and audited
+- [x] Organisations: KRA, PPRA, National Treasury, ICPAK, KRA iTax
+- [x] Workflows: KRA PIN registration, income tax return, VAT registration, customs declaration, tax dispute, tender application, tax compliance certificate (7 workflows, 28 steps)
+- [x] Laws: Tax Procedures Act 2015, Income Tax Act Cap. 470, VAT Act 2013, EAC Customs Management Act 2004, PPRA Act 2015
+- [x] Offline pack: ke-public-finance-offline-pack (kp12.0.0)
+- [x] todo.md and NEXT_SESSION.md updated
+- [x] Next: Knowledge Population 13 — Utilities & Infrastructure
