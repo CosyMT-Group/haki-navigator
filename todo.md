@@ -434,3 +434,22 @@
 - [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED, notNull audit PASSED
 - [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
 - [x] Next: Knowledge Population 02 — Land & Housing vertical slice (land search, title deed, NLC complaints, eviction defence)
+
+## Knowledge Population 02: Horizontal Knowledge Expansion — Land & Housing
+- [x] Pre-flight: all column names verified against `drizzle/schema.ts` before writing
+- [x] Pre-flight: all enum values verified against schema (orgType, locationType, contactType, lawType, urgency, serviceType, actionType)
+- [x] Pre-flight: all notNull() fields confirmed present (version, expiresAt, sizeKb on offline pack)
+- [x] Seed script `scripts/seed-kp02-land-housing.mjs` written and audited
+- [x] Land domain: 8 workflows (title search, title deed application/replacement, NLC complaint, eviction defence, land rates payment, succession/inheritance, land subdivision/mutation, land caution registration)
+- [x] 8 taxonomy categories (land tree: title-search, title-deed, nlc-complaint, eviction, land-rates, succession, mutation)
+- [x] 3 organisations (Ministry of Lands and Physical Planning, National Land Commission, Kenya Revenue Authority)
+- [x] 6 locations (Ardhi House Nairobi, NLC HQ Nairobi, Mombasa Land Registry, Kisumu Land Registry, Nakuru Land Registry, Huduma Centre Nairobi)
+- [x] 6 contacts (Ministry of Lands toll-free 0800 723 225, Ardhisasa portal, eCitizen portal, NLC main line, NLC email, NLC website)
+- [x] 5 laws (Land Registration Act 2012, Land Act 2012, NLC Act 2012, Community Land Act 2016, Constitution Art 60-68)
+- [x] 8 services (one per workflow, all linked to correct org and workflow FK)
+- [x] 4 life events (buying land, facing eviction, inheriting land, land dispute)
+- [x] 5 knowledge articles (title search guide, eviction rights guide, NLC complaint guide, land succession guide, land fraud prevention guide)
+- [x] 1 offline pack (ke-land-offline-pack, version kp02.0.0)
+- [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED (all 7 enum fields), notNull audit PASSED (expiresAt and version confirmed as proper columns)
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Knowledge Population 03 — Education & Skills vertical slice
