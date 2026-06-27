@@ -46,10 +46,25 @@ The PCP manages feature flags, remote configuration, A/B experiments, operationa
 
 ## 3. The Implementation Constitution
 
-You are legally bound by three permanent governing documents:
+You are legally bound by four permanent governing documents:
 1. **The Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`) — Dictates what you can and cannot build.
 2. **The Knowledge Operations Manual** (`references/KNOWLEDGE-OPERATIONS-MANUAL.md`) — Dictates how trusted data enters and flows through the system.
 3. **The Platform Operations Manual** (`references/PLATFORM-OPERATIONS-MANUAL.md`) — Dictates how the platform is monitored, secured, and operated in production.
+4. **The Engineering Standards** (`references/ENGINEERING-STANDARDS.md`) — Dictates how engineering is performed within the frozen architecture.
+
+---
+
+## 3A. Engineering Standards
+
+All implementation work must comply with `references/ENGINEERING-STANDARDS.md`.
+
+This document defines the mandatory engineering, database, implementation, testing, documentation, and pull request standards for the platform. It is the authoritative implementation guide and must be consulted alongside:
+- Architecture Constitution
+- Implementation Constitution
+- Knowledge Operations Manual
+- `drizzle/schema.ts`
+
+**Permanent Rule:** Developers must never use historical seed scripts as schema references. The canonical schema is always `drizzle/schema.ts`. The latest verified implementation patterns should be used as implementation references (currently `scripts/seed-phase29-health-business.mjs`).
 
 The architecture is **FROZEN**. You may not introduce new database tables, new tRPC routers, or new architectural layers without a formal architecture review.
 
@@ -102,7 +117,9 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ## 6. Your First Task
 
-Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase27-identity.mjs` to see how the Identity domain was seeded. Replicate that pattern for Health, Business, or Transport.
+Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase29-health-business.mjs` to see the canonical seed pattern. Replicate that pattern for Transport, Land, Education, or any other domain.
+
+> **Warning:** Do not copy `scripts/seed-phase27-identity.mjs` as a schema reference. It was an authoring error and has been corrected. The canonical reference is always the latest verified seed script.
 
 Good luck. You are building the future of civic technology.
 
