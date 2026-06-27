@@ -571,3 +571,13 @@
 - [x] 1 offline pack (ke-social-protection-offline-pack, kp09.0.0)
 - [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
 - [x] Next: Knowledge Population 10 — Immigration & Foreign Affairs
+
+## Knowledge Population 10: Immigration & Foreign Affairs
+- [x] Seed script `scripts/seed-kp10-immigration-foreign-affairs.mjs` written and audited
+- [x] Organisations: Immigration Dept, DCI, UNHCR Kenya, MoFA, Kenya High Commission London, Kenya Embassy Washington
+- [x] Locations: Immigration HQ (Nyayo House), DCI HQ (Kiambu Rd), UNHCR Kenya HQ, MoFA HQ (Old Treasury), Huduma Centre Nairobi
+- [x] Contacts: Immigration toll-free 0800 722 203, eCitizen portal, UNHCR Kenya helpline, MoFA main line
+- [x] Laws: Kenya Citizenship & Immigration Act 2011, Refugees Act 2021, Kenya Citizenship Act Cap. 170, Passports Act Cap. 53, Constitution Art. 12-18
+- [x] Workflows: Passport application, passport renewal, visa application, work permit Class G, refugee registration, citizenship by registration, emergency travel document (7 workflows)
+- [x] Services, life events, knowledge articles, offline pack: ke-immigration-offline-pack (kp10.0.0)
+- [x] Next: Knowledge Population 11 — County Government

@@ -1,85 +1,64 @@
 # NEXT_SESSION.md — Haki Navigator
-<!-- Auto-updated by seed script workflow. Do not edit manually. -->
 
-## Architecture Status: FROZEN
+> The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is Knowledge Population governed by the frozen architecture and the Engineering Standards (HES).
 
-> The architectural phase sequence concluded with Phase 28 (Architecture Freeze). All subsequent work is implementation governed by the frozen architecture. Future work is categorised as Knowledge Population, Feature Implementation, UX Refinement, or Production Hardening — not architectural phases.
+## Session Status
 
----
-
-## Last Completed: Knowledge Population 09 — Social Protection
-
-**Script:** `scripts/seed-kp09-social-protection.mjs`
-**Status:** Complete — audited and pushed
-
-### KP09 Summary
-
-| Layer | Count |
+| Item | Value |
 |---|---|
-| Taxonomy categories | 8 |
-| Organisations | 6 (MoLSP, NSPS, NCPWD, NDMA, Kenya Red Cross, UNHCR Kenya) |
-| Locations | 6 |
-| Contacts | 8 |
-| Laws | 4 |
-| Workflows | 7 |
-| Workflow steps | 28 |
-| Services | 7 |
-| Life events | 5 |
-| Knowledge articles | 5 |
-| Offline pack | 1 (ke-social-protection-offline-pack, kp09.0.0) |
+| Last completed | Knowledge Population 10 — Immigration & Foreign Affairs |
+| Seed script | `scripts/seed-kp10-immigration-foreign-affairs.mjs` |
+| Commit | latest on `main` |
+| Canonical reference | `scripts/seed-kp10-immigration-foreign-affairs.mjs` |
 
-**Engineering audit:** Syntax OK · Stale-field CLEAN (zero hits) · All enums valid · notNull confirmed
+## Next Task: Knowledge Population 11 — County Government
 
----
+**Script to create:** `scripts/seed-kp11-county-government.mjs`
 
-## Next Task: Knowledge Population 10 — Immigration & Foreign Affairs
-
-**Script to create:** `scripts/seed-kp10-immigration-foreign-affairs.mjs`
-**Canonical reference:** `scripts/seed-kp09-social-protection.mjs`
+**Canonical reference pattern:** `scripts/seed-kp10-immigration-foreign-affairs.mjs`
 
 ### Scope
 
 | Layer | Content |
 |---|---|
-| Taxonomy | `immigration` + sub-categories: `passport`, `visa`, `work-permit`, `refugee`, `citizenship`, `foreign-travel`, `consular` |
-| Organisations | Department of Immigration Services (DIS), Ministry of Foreign & Diaspora Affairs, UNHCR Kenya, Kenya Citizens & Foreign Nationals Management Service (KCFNMS) |
-| Laws | Kenya Citizenship and Immigration Act 2011, Refugees Act 2021, Foreign Nationals Act 2011 |
-| Workflows | Passport application (new/renewal), visa application, Class G work permit, refugee registration (UNHCR), citizenship by registration, emergency travel document, consular services |
-| Articles | Passport guide, visa guide, refugee rights guide, citizenship guide, work permit guide |
+| Taxonomy | `county-govt` + sub-categories: `single-business-permit`, `county-rates`, `county-health`, `county-planning`, `county-complaint`, `devolution`, `ward-fund` |
+| Organisations | Council of Governors (CoG), Commission on Revenue Allocation (CRA), Controller of Budget (CoB), Nairobi City County, Mombasa County, Kisumu County |
+| Locations | CoG HQ (Nairobi), CRA HQ, CoB HQ, Nairobi City Hall, Mombasa County HQ, Kisumu County HQ |
+| Contacts | CoG main line, CRA toll-free, CoB website, Nairobi County 020 2222111, eCitizen county portal |
+| Laws | County Governments Act 2012, Urban Areas and Cities Act 2011, Public Finance Management Act 2012, Intergovernmental Relations Act 2012, Constitution Chapter 11 |
+| Workflows | Single business permit renewal (4 steps), county land rates payment (3 steps), county health facility registration (4 steps), county planning permit (5 steps), county service complaint (3 steps), ward development fund application (4 steps), county budget participation (3 steps) |
+| Articles | County services guide, single business permit guide, county rates guide, county complaint guide, devolution rights guide |
+| Offline pack | `ke-county-govt-offline-pack` (version kp11.0.0) |
 
-### Engineering Pre-Flight Checklist (from ENGINEERING-STANDARDS.md)
-
-Before writing a single line of the seed script:
-1. Read `drizzle/schema.ts` — confirm all column names and enum values
-2. Use `seed-kp09-social-protection.mjs` as the structural template
-3. Resolve all FK references via `SELECT id ... WHERE slug = ?` after each INSERT
-4. Confirm `expiresAt` and `version` are proper columns in the offline pack INSERT
-5. Run `node --input-type=module --check < script.mjs` before committing
-6. Run stale-field grep (zero hits expected) and enum audit before committing
-
----
+### Pre-flight Checklist (Engineering Standards §VIII)
+- [ ] Read `drizzle/schema.ts` — do not rely on memory
+- [ ] Use only confirmed column names as Drizzle insert keys
+- [ ] Resolve all FK integers via `SELECT id FROM ... WHERE slug = ?`
+- [ ] Verify all enum values against schema before writing
+- [ ] Confirm `version` and `expiresAt` as proper columns in offline pack INSERT
+- [ ] Run Node.js syntax check before committing
+- [ ] Run stale-field grep before committing
+- [ ] Run enum audit before committing
 
 ## Knowledge Population Queue
 
 | Track | Domain | Status |
 |---|---|---|
-| KP 01 | Transport & NTSA | Complete (`seed-phase30-transport-ntsa.mjs`) |
-| KP 02 | Land & Housing | Complete (`seed-kp02-land-housing.mjs`) |
-| KP 03 | Education & Skills | Complete (`seed-kp03-education-skills.mjs`) |
-| KP 04 | Employment & Labour | Complete (`seed-kp04-employment-labour.mjs`) |
-| KP 05 | Justice & Legal Services | Complete (`seed-kp05-justice-legal.mjs`) |
-| KP 06 | Agriculture | Complete (`seed-kp06-agriculture.mjs`) |
-| KP 07 | Environment & Climate | Complete (`seed-kp07-environment-climate.mjs`) |
-| KP 08 | Water & Sanitation | Complete (`seed-kp08-water-sanitation.mjs`) |
-| KP 09 | Social Protection | **Complete** (`seed-kp09-social-protection.mjs`) |
-| KP 10 | Immigration & Foreign Affairs | **Next** |
-| KP 11 | County Government | Queued |
+| KP 01 | Transport & NTSA | Complete |
+| KP 02 | Land & Housing | Complete |
+| KP 03 | Education & Skills | Complete |
+| KP 04 | Employment & Labour | Complete |
+| KP 05 | Justice & Legal Services | Complete |
+| KP 06 | Agriculture | Complete |
+| KP 07 | Environment & Climate | Complete |
+| KP 08 | Water & Sanitation | Complete |
+| KP 09 | Social Protection | Complete |
+| KP 10 | Immigration & Foreign Affairs | Complete |
+| **KP 11** | **County Government** | **Next** |
 | KP 12 | Public Finance & Revenue | Queued |
 | KP 13 | Utilities & Infrastructure | Queued |
 | KP 14 | Tourism, Culture & Heritage | Queued |
 | KP 15 | Elections & Democracy | Queued |
-
----
 
 ## Governance Stack
 
@@ -90,4 +69,4 @@ Before writing a single line of the seed script:
 | Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Current |
 | Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` | Current |
 | Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |
-| **This file** | `references/NEXT_SESSION.md` | **Current** |
+| This file | `references/NEXT_SESSION.md` | Current |
