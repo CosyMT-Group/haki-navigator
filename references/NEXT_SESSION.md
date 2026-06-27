@@ -43,6 +43,18 @@ The capability is frozen. Future work may only be:
 
 ---
 
+## Architecture Mapping & Compliance Certification
+
+The **Haki Navigator Trust Infrastructure Architecture Mapping & Compliance Certification** is complete.
+
+**File:** `references/TRUST-INFRASTRUCTURE-09-ARCHITECTURE-COMPLIANCE.md`
+
+**Verdict:** The Trust Infrastructure requires zero new architectural pillars. Every capability is expressible through the existing five frozen pillars. The Architecture Freeze remains valid and unchanged.
+
+**Compliance Scores:** Architecture 100% | Reuse 100% | CKM 100% | OPS 100% | UDRE 100% | PCP 100% | Governance 100%
+
+---
+
 ## Trust Infrastructure Foundational Programme
 
 The 8-document **Haki Navigator Trust Infrastructure** constitutional programme is complete and certified. All references to "Trust Intelligence Platform" have been officially renamed to **Haki Navigator Trust Infrastructure**.
