@@ -40,6 +40,7 @@ has been completed and saved. The next category of work per the Implementation C
 | Stage 1 Global Trust Research | `references/STAGE-1-GLOBAL-TRUST-RESEARCH.md` | Complete |
 | Stage 2 Trust Infrastructure Research | `references/STAGE-2-GLOBAL-TRUST-INFRASTRUCTURE-REPORT.md` | Complete |
 | GTI 13-Stage Research Programme | `references/GTI-STAGE-01` through `GTI-STAGE-13` + `GTI-FINAL-VALIDATION.md` | Complete — All 13 Stages ACCEPTED |
+| CDF 14-Gate Capability Programme | `references/CDF-GATE-01` through `CDF-GATE-14` | Complete — FULLY CERTIFIED |
 | FI-01 Implementation Audit | Codebase audit | NOT STARTED — confirmed |
 | Machine Handover Package | `references/NEXT_SESSION.md` | Updated |
 
@@ -150,3 +151,17 @@ A complete 13-stage foundational research programme has been executed and valida
 | GTI Stage 12: 30-Year Future | `references/GTI-STAGE-12-30-YEAR-FUTURE.md` | New |
 | GTI Stage 13: Founding Manifesto | `references/GTI-STAGE-13-FOUNDING-MANIFESTO.md` | New |
 | GTI Final Validation | `references/GTI-FINAL-VALIDATION.md` | New |
+| CDF Gate 01: Discovery | `references/CDF-GATE-01-DISCOVERY.md` | New |
+| CDF Gate 02: Vision | `references/CDF-GATE-02-VISION.md` | New |
+| CDF Gate 03: Global Landscape | `references/CDF-GATE-03-GLOBAL-LANDSCAPE.md` | New |
+| CDF Gate 04: First Principles | `references/CDF-GATE-04-FIRST-PRINCIPLES.md` | New |
+| CDF Gate 05: Capability Model | `references/CDF-GATE-05-CAPABILITY-MODEL.md` | New |
+| CDF Gate 06: Measurement Framework | `references/CDF-GATE-06-MEASUREMENT-FRAMEWORK.md` | New |
+| CDF Gate 07: Abuse Analysis | `references/CDF-GATE-07-ABUSE-ANALYSIS.md` | New |
+| CDF Gate 08: Ethics Charter | `references/CDF-GATE-08-ETHICS-CHARTER.md` | New |
+| CDF Gate 09: Global Readiness | `references/CDF-GATE-09-GLOBAL-READINESS.md` | New |
+| CDF Gate 10: Long-Term Evolution | `references/CDF-GATE-10-LONG-TERM-EVOLUTION.md` | New |
+| CDF Gate 11: Architecture Compatibility | `references/CDF-GATE-11-ARCHITECTURE-COMPATIBILITY.md` | New |
+| CDF Gate 12: Implementation Readiness | `references/CDF-GATE-12-IMPLEMENTATION-READINESS.md` | New |
+| CDF Gate 13: Final Acceptance | `references/CDF-GATE-13-FINAL-ACCEPTANCE.md` | New |
+| CDF Gate 14: Certification | `references/CDF-GATE-14-CERTIFICATION.md` | FULLY CERTIFIED |
