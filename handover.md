@@ -64,7 +64,7 @@ This document defines the mandatory engineering, database, implementation, testi
 - Knowledge Operations Manual
 - `drizzle/schema.ts`
 
-**Permanent Rule:** Developers must never use historical seed scripts as schema references. The canonical schema is always `drizzle/schema.ts`. The latest verified implementation patterns should be used as implementation references (currently `scripts/seed-phase29-health-business.mjs`).
+**Permanent Rule:** Developers must never use historical seed scripts as schema references. The canonical schema is always `drizzle/schema.ts`. The latest verified implementation patterns should be used as implementation references (currently `scripts/seed-phase30-transport-ntsa.mjs`).
 
 The architecture is **FROZEN**. You may not introduce new database tables, new tRPC routers, or new architectural layers without a formal architecture review.
 
@@ -96,6 +96,8 @@ npm run db:push
 node scripts/seed-taxonomy.mjs
 node scripts/seed-ckm-kenya.mjs
 node scripts/seed-phase27-identity.mjs
+node scripts/seed-phase29-health-business.mjs
+node scripts/seed-phase30-transport-ntsa.mjs
 
 # Start the development server
 npm run dev
@@ -117,9 +119,9 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ## 6. Your First Task
 
-Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase29-health-business.mjs` to see the canonical seed pattern. Replicate that pattern for Transport, Land, Education, or any other domain.
+Your first task is **Knowledge Population**. The architecture is perfect, but the database needs more data. Look at `scripts/seed-phase30-transport-ntsa.mjs` to see the canonical seed pattern. Replicate that pattern for Land & Housing, Education, Employment, or any other domain.
 
-> **Warning:** Do not copy `scripts/seed-phase27-identity.mjs` as a schema reference. It was an authoring error and has been corrected. The canonical reference is always the latest verified seed script.
+> **Warning:** Do not copy `scripts/seed-phase27-identity.mjs` as a schema reference. It was an authoring error and has been corrected. The canonical reference is always the latest verified seed script — currently `scripts/seed-phase30-transport-ntsa.mjs`.
 
 Good luck. You are building the future of civic technology.
 

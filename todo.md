@@ -406,3 +406,31 @@
 - [x] 2 new offline packs (ke-health-offline-pack, ke-business-offline-pack)
 - [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
 - [x] Next: Phase 30 — Transport & NTSA vertical slice (driving licence renewal, vehicle transfer, logbook search)
+
+## Phase 29A: Engineering Standards & Governance Consolidation
+- [x] Root-cause forensic analysis: Phase 27 field names were an authoring error (schema was stable)
+- [x] Created `references/ENGINEERING-STANDARDS.md` — 12-part permanent governance document (HES)
+- [x] Updated `handover.md` with §3A Engineering Standards reference and Phase 27 warning
+- [x] Updated `references/NEXT_SESSION.md` to reflect Phase 29A completion
+- [x] Updated `references/PROJECT-DOCUMENTATION-INDEX.md` (6 governance documents now)
+- [x] Corrected `scripts/seed-phase27-identity.mjs` to use exact schema column names throughout
+- [x] Architecture: ZERO changes — documentation and seed script correction only
+
+## Phase 30: Horizontal Knowledge Expansion — Transport & NTSA
+- [x] Pre-flight: all column names verified against `drizzle/schema.ts` before writing
+- [x] Pre-flight: all enum values verified against schema (orgType, locationType, contactType, lawType, urgency, serviceType, actionType)
+- [x] Pre-flight: all notNull() fields confirmed present (version, expiresAt, sizeKb on offline pack)
+- [x] Seed script `scripts/seed-phase30-transport-ntsa.mjs` written and audited
+- [x] Transport domain: 14 workflows (driving licence application, renewal, duplicate, smart upgrade, vehicle registration, transfer, logbook search, logbook replacement, vehicle inspection, number plate replacement, PSV licensing, driving test booking, vehicle ownership search, TIMS account registration)
+- [x] 8 taxonomy categories (transport tree: driving-licence, vehicle-registration, vehicle-transfer, logbook, vehicle-inspection, psv-licence, tims)
+- [x] 3 organisations (NTSA, Ministry of Roads and Transport, KRA)
+- [x] 6 locations (NTSA HQ Nairobi, NTSA Mombasa, NTSA Kisumu, NTSA Nakuru, NTSA Eldoret, Huduma Centre Nairobi)
+- [x] 6 contacts (NTSA toll-free 0800 723 723, TIMS portal, eCitizen portal, NTSA email, Kenya Police 999, NTSA road safety hotline)
+- [x] 4 laws (Traffic Act Cap. 403, NTSA Act 2012, Traffic Amendment Regulations 2012, Road Transport Safety Regulations)
+- [x] 14 services (one per workflow, all linked to NTSA org and workflow FK)
+- [x] 4 life events (driving licence expiring, buying second-hand vehicle, vehicle inspection due, first driving licence)
+- [x] 6 knowledge articles (licence renewal guide, buying used vehicle safely, understanding TIMS, vehicle transfer fraud guide, road safety rights, lost logbook guidance)
+- [x] 1 offline pack (ke-transport-offline-pack, version 30.0.0)
+- [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED, notNull audit PASSED
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Phase 31 — Land & Housing vertical slice (land search, title deed, NLC complaints, eviction defence)

@@ -1,144 +1,122 @@
-# NEXT_SESSION.md — Phase 30 Handover
+# NEXT_SESSION.md — Haki Navigator Developer Handover
 
-**Last completed phase:** Phase 29A — Engineering Standards & Governance Consolidation
-**Date:** June 2026
-**Status:** Architecture frozen. Governance stack complete. All future work is Category 1 (Knowledge Population), Category 2 (Feature Implementation), Category 3 (UX Refinement), or Category 4 (Production Hardening).
-
----
-
-## What Was Done in Phase 29A
-
-Phase 29A is a documentation-only phase. It introduces zero architecture changes, zero new tables, zero new routers, and zero new UI pages.
-
-### Deliverables
-
-| File | Action | Description |
-|---|---|---|
-| `references/ENGINEERING-STANDARDS.md` | **Created** | Permanent 12-part engineering governance document (HES) |
-| `handover.md` | **Updated** | Added Engineering Standards section (§3A) and updated §6 to reference the correct canonical seed script |
-| `references/NEXT_SESSION.md` | **Updated** | This file |
-
-### What the Engineering Standards Document Contains
-
-The Haki Navigator Engineering Standards (HES) is a 12-part permanent governance document:
-
-| Part | Title | Key Rule |
-|---|---|---|
-| I | Engineering Constitution | Architecture is frozen; five principles govern all work |
-| II | Canonical Source Rule | `drizzle/schema.ts` is the only authoritative schema reference |
-| III | Database Standards | Never invent columns or enums; resolve FKs; idempotent seeds |
-| IV | Knowledge Standards | Research → Editorial → Legal → Verification → Publication |
-| V | Feature Implementation Standards | Implementation Declaration required before any feature |
-| VI | UI Standards | React renders; React never contains civic logic |
-| VII | API Standards | Routers expose data; policy belongs in UDRE |
-| VIII | Seed Script Standards | Lessons from Phase 27 forensic analysis codified permanently |
-| IX | Testing Standards | 8 verification gates before merge |
-| X | Pull Request Standards | 8 mandatory PR questions |
-| XI | Documentation Standards | Documentation is part of every deliverable |
-| XII | Golden Rule | Consult the 6-document hierarchy when uncertain |
-
-### Why This Phase Was Necessary
-
-The Phase 27 forensic analysis (completed in the same session as Phase 29) proved that historical seed scripts can contain authoring errors — field names that never existed in the schema. The Engineering Standards document permanently codifies the lessons learned so that no future contributor repeats the same mistakes.
+**Last completed phase:** Phase 30 — Transport & NTSA Vertical Slice  
+**Date:** June 2026  
+**Status:** Architecture frozen. Governance stack complete. All future work is Category 1 (Knowledge Population) only.
 
 ---
 
-## Governance Stack Status
-
-The Haki Navigator governance stack is now **complete**. All six permanent documents are in place:
+## Governance Stack: Complete (6 Documents)
 
 | Document | File | Status |
 |---|---|---|
-| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Complete |
-| Developer Handover | `handover.md` | Updated (Phase 29A) |
-| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Complete |
-| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` | Complete |
-| **Engineering Standards** | `references/ENGINEERING-STANDARDS.md` | **New (Phase 29A)** |
-| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Requires update (see below) |
+| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Frozen |
+| Developer Handover | `handover.md` | Current |
+| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Current |
+| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` | Current |
+| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` | Current |
+| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |
+
+**Mandatory pre-flight for every new session:** Read all six documents before writing a single line of code or seed script.
 
 ---
 
-## Next Task: Phase 30 — Transport & NTSA Vertical Slice
+## Completed Phases Summary
 
-**Priority:** High
-**Effort:** Same as Phase 29 (one seed script, no code changes)
-**Reference pattern:** `scripts/seed-phase29-health-business.mjs`
+| Phase | Deliverable | Seed Script |
+|---|---|---|
+| 27 | Identity vertical (ID, Birth Cert, KRA PIN) | `seed-phase27-identity.mjs` (corrected Phase 29A) |
+| 28 | Universal Vertical Validation Report | — |
+| 29 | Healthcare & Business verticals | `seed-phase29-health-business.mjs` |
+| 29A | Engineering Standards governance document; Phase 27 seed script corrected | — |
+| 30 | Transport & NTSA vertical | `seed-phase30-transport-ntsa.mjs` |
+
+---
+
+## What Was Done in Phase 30
+
+Phase 30 populated the Transport & NTSA domain of the Canonical Knowledge Model with zero architecture changes.
+
+### Deliverables
+
+| Layer | Count | Detail |
+|---|---|---|
+| Taxonomy categories | 8 | `transport` + 7 sub-categories |
+| Organisations | 3 | NTSA, Ministry of Roads and Transport, KRA |
+| Locations | 6 | NTSA HQ Nairobi, NTSA Mombasa, Kisumu, Nakuru, Eldoret, Huduma Centre Nairobi |
+| Contacts | 6 | NTSA toll-free 0800 723 723, TIMS portal, eCitizen, NTSA email, Kenya Police 999, road safety hotline |
+| Laws | 4 | Traffic Act Cap. 403, NTSA Act 2012, Traffic Regulations 2012, Road Transport Safety Regulations |
+| Workflows | 14 | Driving licence application, renewal, duplicate, smart upgrade, vehicle registration, transfer, logbook search, logbook replacement, vehicle inspection, number plate replacement, PSV licensing, driving test booking, vehicle ownership search, TIMS account registration |
+| Services | 14 | One per workflow, all linked to NTSA org and workflow FK |
+| Life events | 4 | Driving licence expiring, buying second-hand vehicle, vehicle inspection due, first driving licence |
+| Knowledge articles | 6 | Licence renewal guide, buying used vehicle safely, understanding TIMS, vehicle transfer fraud guide, road safety rights, lost logbook guidance |
+| Offline pack | 1 | `ke-transport-offline-pack` (version 30.0.0) |
+
+### Engineering Audit Results
+
+| Check | Result |
+|---|---|
+| Node.js syntax check | PASSED |
+| Stale-field grep | CLEAN |
+| Enum audit (all tables) | PASSED |
+| notNull() field audit | PASSED (expiresAt fixed during audit) |
+
+---
+
+## Next Task: Phase 31 — Land & Housing Vertical Slice
+
+**Priority:** High  
+**Effort:** Same as Phase 30 (one seed script, no code changes)  
+**Reference pattern:** `scripts/seed-phase30-transport-ntsa.mjs`
 
 ### Scope
 
-Create `scripts/seed-phase30-transport-ntsa.mjs` following the exact same pattern as Phase 29.
+Create `scripts/seed-phase31-land-housing.mjs` following the exact Phase 30 pattern.
 
-#### Taxonomy Categories to Add
-- `transport` (top-level)
-- `transport.driving-licence` — Driving licence application and renewal
-- `transport.vehicle-transfer` — Motor vehicle ownership transfer
-- `transport.logbook` — Logbook search and replacement
-- `transport.ntsa-inspection` — Motor vehicle inspection (MVIL)
-- `transport.psv-licence` — PSV licence for commercial drivers
+| Layer | Land & Housing Content |
+|---|---|
+| **Taxonomy** | `land`, `land.title-search`, `land.title-deed`, `land.nlc-complaint`, `land.eviction`, `land.land-rates`, `land.succession` |
+| **Organisations** | Ministry of Lands & Physical Planning, National Land Commission (NLC), Kenya Revenue Authority (already exists) |
+| **Locations** | Ardhi House Nairobi, NLC HQ Nairobi, County Land Registries (Mombasa, Kisumu, Nakuru) |
+| **Contacts** | Ardhi House helpline, NLC toll-free, eCitizen portal (land services) |
+| **Laws** | Land Registration Act 2012, Land Act 2012, National Land Commission Act 2012, Community Land Act 2016 |
+| **Workflows** | Land Title Search (3 steps), Title Deed Application (5 steps), NLC Complaint (4 steps), Eviction Defence (5 steps), Land Rates Payment (3 steps), Succession/Inheritance (5 steps) |
+| **Articles** | Land title search guide, eviction rights guide, NLC complaint guide, land succession guide |
+| **Offline Pack** | `ke-land-offline-pack` |
 
-#### Organisations to Add
-- `ntsa-kenya` — National Transport and Safety Authority (NTSA)
-- `kra-customs` — KRA Customs (for vehicle importation) — check if `kra-kenya` already covers this
+### Mandatory Pre-Flight Checklist (Engineering Standards Part VIII)
 
-#### Key Workflows to Implement
+Before writing a single line of the seed script:
 
-1. **Driving Licence Renewal** (`ke-driving-licence-renewal`)
-   - Steps: Check expiry on NTSA portal → Book appointment → Attend NTSA office → Pay fee → Collect licence
-   - Fee: KES 3,000 (3-year licence)
-   - Official URL: https://ntsa.go.ke
+1. Read `drizzle/schema.ts` — the authoritative schema source.
+2. Read `scripts/seed-phase30-transport-ntsa.mjs` — the canonical reference pattern.
+3. Read `references/ENGINEERING-STANDARDS.md` — the 12-part governance document.
+4. Verify every column name against the schema before use.
+5. Verify every enum value against the schema before use.
+6. Confirm all `notNull()` fields are present in every INSERT.
+7. Run `node --input-type=module --check < scripts/seed-phase31-land-housing.mjs` before committing.
+8. Run the stale-field grep before committing.
 
-2. **Motor Vehicle Transfer** (`ke-vehicle-transfer`)
-   - Steps: Agree on sale → Obtain logbook → Conduct NTSA search → Sign transfer forms → Pay transfer fee → Collect new logbook
-   - Fee: KES 3,000 (transfer fee)
-   - Official URL: https://ntsa.go.ke
+### Canonical Pattern Rules
 
-3. **Logbook Search** (`ke-logbook-search`)
-   - Steps: Visit NTSA portal or office → Pay search fee → Receive vehicle history report
-   - Fee: KES 300
-   - Official URL: https://ntsa.go.ke
-
-#### Laws to Add
-- `traffic-act-cap-403` — Traffic Act, Cap. 403 (driving licences, vehicle registration)
-- `ntsa-act-2012` — National Transport and Safety Authority Act, 2012
-
-#### Contacts to Add
-- NTSA toll-free: 0800 723 723
-- NTSA portal: https://ntsa.go.ke
-
-#### Articles to Add
-- `ntsa-citizen-rights-guide` — Your rights when dealing with NTSA
-- `vehicle-transfer-fraud-guide` — How to avoid vehicle transfer fraud in Kenya
-
-### Implementation Rules (Mandatory — from Engineering Standards)
-
-1. Use ONLY column names from `drizzle/schema.ts` — verify before writing
-2. Use `ON DUPLICATE KEY UPDATE` on all inserts — safe to re-run
-3. Use `INSERT IGNORE` for workflow steps (no unique slug column)
-4. Fetch workflow IDs with raw SQL `SELECT` after insert — do not assume auto-increment values
-5. Zero new tables, zero new routers, zero new UI pages
-6. All JSON fields must be serialisable arrays or objects
-7. Store human-readable metadata (name, label, description) inside the `metadata` JSON column for tables that do not have those columns
-8. Valid `orgType` enum values: `"government"` | `"private"` | `"ngo"` | `"healthcare"` | `"judicial"` | `"educational"` | `"financial"` | `"utility"` | `"police"` | `"huduma"` | `"professional"`
-
-### Files to Create
-- `scripts/seed-phase30-transport-ntsa.mjs`
-
-### Files to Update
-- `todo.md` — add Phase 30 section
-- `references/NEXT_SESSION.md` — update to Phase 31 after completion
-- `references/PROJECT-DOCUMENTATION-INDEX.md` — add Engineering Standards row
+- **FK resolution:** `SELECT id FROM ckm_organisations WHERE slug = ?` after every org insert. Never assume auto-increment IDs.
+- **Workflow steps:** `INSERT IGNORE` with numeric `workflowId` FK.
+- **Offline pack:** Always include `expiresAt` as a proper column (not just in metadata). It is `notNull()`.
+- **Metadata:** All human-readable labels, descriptions, tags go in the `metadata` JSON column.
+- **orgType enum:** `"government"` | `"private"` | `"ngo"` | `"healthcare"` | `"judicial"` | `"educational"` | `"financial"` | `"utility"` | `"police"` | `"huduma"` | `"professional"`.
+- **locationType enum:** `"office"` | `"hospital"` | `"court"` | `"police_station"` | `"school"` | `"bank"` | `"utility"` | `"huduma_centre"` | `"ngo"` | `"other"`.
+- **urgency enum:** `"immediate"` | `"within_30_days"` | `"within_90_days"` | `"anytime"`.
 
 ---
 
-## Remaining Domains After Phase 30
+## Remaining Domains After Phase 31
 
 | Phase | Domain | Key Workflows |
 |---|---|---|
-| 31 | Land & Property | Title deed search, land rates, mutation |
-| 32 | Education | KCSE registration, HELB loan, university admission |
-| 33 | Employment & Labour | NSSF registration, unfair dismissal, ELRC |
-| 34 | Legal Aid | Free legal aid, court filing, bail application |
-| 35 | Immigration | Work permit, alien ID, citizenship |
+| 32 | Employment & Labour | NSSF registration, unfair dismissal, ELRC, work permit |
+| 33 | Education | KCSE registration, HELB loan, university admission |
+| 34 | Legal Aid | Free legal aid, court filing, bail application, small claims |
+| 35 | Immigration | Work permit, alien ID, citizenship, refugee status |
 | 36 | Finance & Banking | Mobile money disputes, CRB clearance, SACCO |
 | 37 | Agriculture | Land registration, crop insurance, subsidies |
 | 38 | Social Protection | Inua Jamii, NHIF indigent, disability benefits |
@@ -147,8 +125,14 @@ Create `scripts/seed-phase30-transport-ntsa.mjs` following the exact same patter
 
 ## Architecture Constraints (Non-Negotiable)
 
-- **Architecture is frozen.** Do not add new tables, routers, or UI pages.
-- **All content is rendered by existing components:** `WorkflowRenderer`, `KnowledgeBase`, `WorkflowDetail`, `OrganisationDetail`, `LocationFinder`, `EmergencyEngine`.
-- **Column names must match `drizzle/schema.ts` exactly.** The canonical reference is `scripts/seed-phase29-health-business.mjs`. Do NOT copy from `seed-phase27-identity.mjs` (it was an authoring error, now corrected, but Phase 29 remains the cleaner reference).
-- **No hardcoded data in application code.** All navigation, workflows, and organisations are driven by database rows.
-- **Consult the Engineering Standards** (`references/ENGINEERING-STANDARDS.md`) before writing any seed script, router, or UI component.
+The architecture is frozen. The following are permanently prohibited:
+
+- New database tables
+- New tRPC routers
+- New UI pages or components
+- Changes to `drizzle/schema.ts`
+- Changes to existing routers or UI components
+
+All work is Category 1 (Knowledge Population) only. The existing `WorkflowRenderer`, `KnowledgeBase`, and `WorkflowDetail` components render all new content automatically.
+
+The canonical seed script reference is `scripts/seed-phase30-transport-ntsa.mjs`. Do not copy from `seed-phase27-identity.mjs` (it was an authoring error, now corrected, but Phase 30 is the most recent and cleanest reference).
