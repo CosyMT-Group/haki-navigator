@@ -389,3 +389,20 @@
 - [x] Validate Rendering Pipeline and Implementation Constitution
 - [x] Write Universal Vertical Validation Report (Architecture Certified)
 - [x] Write handover.md for future developers
+
+## Phase 29: Horizontal Knowledge Expansion — Healthcare & Business
+- [x] Compliance audit: verified all column names against `drizzle/schema.ts` before writing
+- [x] Seed script `scripts/seed-phase29-health-business.mjs` written
+- [x] Healthcare domain: SHA Registration workflow (4 steps), SHA Claims workflow (3 steps), Maternal Health workflow (4 steps)
+- [x] Business domain: Business Name Registration workflow (5 steps), Single Business Permit workflow (4 steps)
+- [x] 8 new taxonomy categories (health tree + business tree)
+- [x] 3 new organisations (Social Health Authority, Ministry of Health, KEMSA)
+- [x] 5 new locations (SHA HQ Nairobi, SHA Mombasa, SHA Kisumu, BRS Nairobi HQ, Kenyatta National Hospital)
+- [x] 6 new contacts (SHA toll-free, SHA portal, SHA M-Pesa Paybill, BRS helpline, eCitizen portal, MOH)
+- [x] 4 new laws (Social Health Insurance Act 2023, Public Health Act, Business Registration Service Act 2015, County Governments Act 2012)
+- [x] 2 new services (SHA self-service portal, BRS eCitizen registration)
+- [x] 2 new life events (Expecting a Baby, Health Emergency)
+- [x] 3 new knowledge articles (SHA citizen rights, maternal health guide, business compliance guide)
+- [x] 2 new offline packs (ke-health-offline-pack, ke-business-offline-pack)
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Phase 30 — Transport & NTSA vertical slice (driving licence renewal, vehicle transfer, logbook search)
