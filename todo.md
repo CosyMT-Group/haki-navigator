@@ -581,3 +581,13 @@
 - [x] Workflows: Passport application, passport renewal, visa application, work permit Class G, refugee registration, citizenship by registration, emergency travel document (7 workflows)
 - [x] Services, life events, knowledge articles, offline pack: ke-immigration-offline-pack (kp10.0.0)
 - [x] Next: Knowledge Population 11 — County Government
+
+## Knowledge Population 11: County Government
+- [x] Seed script `scripts/seed-kp11-county-government.mjs` written and audited
+- [x] Organisations: Council of Governors, CRA, Controller of Budget, Nairobi City County, Mombasa County, Kisumu County
+- [x] Locations: CoG HQ, CRA HQ, CoB HQ, Nairobi City Hall, Mombasa County HQ, Kisumu County HQ
+- [x] Contacts: CoG 020 2715000, CRA 020 2240149, CoB 020 2213106, Nairobi County 020 2222111, eCitizen portal
+- [x] Laws: County Governments Act 2012, Urban Areas and Cities Act 2011, PFM Act 2012, Intergovernmental Relations Act 2012, Constitution Chapter 11
+- [x] Workflows: SBP renewal, land rates payment, health facility registration, development permit, service complaint, ward fund, budget participation (7 workflows, 28 steps)
+- [x] Services, life events, knowledge articles, offline pack: ke-county-govt-offline-pack (kp11.0.0)
+- [x] Next: Knowledge Population 12 — Public Finance & Revenue
