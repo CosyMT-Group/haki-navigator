@@ -769,4 +769,160 @@ export const opsRouter = router({
         aiLearningEvents: aiEvents,
       };
     }),
+
+  // ── Trust Infrastructure: Organisation Trust Profile ─────────────────────────
+  // Aggregates all OPS intelligence for a single organisation into a unified
+  // Trust Profile. Reads from existing OPS tables only. No schema changes.
+  getOrganisationTrustProfile: publicProcedure
+    .input(z.object({
+      entityType:       z.string().default("organisation"),
+      entityId:         z.number().int().positive(),
+      jurisdictionCode: z.string().default("KE"),
+    }))
+    .query(async ({ input }) => {
+      const { entityType, entityId, jurisdictionCode } = input;
+
+      // 1. Operational Status
+      const [statusRows] = await db.execute(sql.raw(
+        `SELECT * FROM ops_entity_status
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId} LIMIT 1`
+      ));
+      const status = (statusRows as any[])[0] ?? null;
+
+      // 2. Service Performance — last 12 monthly periods
+      const [perfRows] = await db.execute(sql.raw(
+        `SELECT * FROM ops_service_performance
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND periodType = 'monthly'
+         ORDER BY periodStart DESC LIMIT 12`
+      ));
+      const performanceHistory = perfRows as any[];
+
+      // 3. Quality Scores — most recent
+      const [qualityRows] = await db.execute(sql.raw(
+        `SELECT * FROM ops_quality_scores
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         ORDER BY scoredAt DESC LIMIT 1`
+      ));
+      const qualityScore = (qualityRows as any[])[0] ?? null;
+
+      // 4. Citizen Experience Aggregates
+      const [expAggRows] = await db.execute(sql.raw(
+        `SELECT
+           COUNT(*) as totalExperiences,
+           AVG(satisfactionScore) as avgSatisfaction,
+           AVG(effortScore) as avgEffort,
+           AVG(completionTimeMinutes) as avgCompletionMins,
+           SUM(CASE WHEN outcomeType = 'journey_completed' THEN 1 ELSE 0 END) as completions,
+           SUM(CASE WHEN outcomeType = 'journey_abandoned' THEN 1 ELSE 0 END) as abandonments,
+           SUM(CASE WHEN outcomeType IN ('broker_pressure','unofficial_payment_request') THEN 1 ELSE 0 END) as integrityAlerts,
+           SUM(CASE WHEN outcomeType = 'positive_experience' THEN 1 ELSE 0 END) as positiveOutcomes,
+           SUM(CASE WHEN outcomeType = 'exceptional_service' THEN 1 ELSE 0 END) as exceptionalOutcomes,
+           SUM(CASE WHEN outcomeType = 'delay_encountered' THEN 1 ELSE 0 END) as delayOutcomes
+         FROM ops_citizen_experiences
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND jurisdictionCode = ${s(jurisdictionCode)}`
+      ));
+      const experienceAggregates = (expAggRows as any[])[0] ?? null;
+
+      // 5. Outcome distribution (last 90 days)
+      const [outcomeRows] = await db.execute(sql.raw(
+        `SELECT outcomeType, COUNT(*) as count
+         FROM ops_citizen_experiences
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND observedAt >= DATE_SUB(NOW(), INTERVAL 90 DAY)
+         GROUP BY outcomeType ORDER BY count DESC`
+      ));
+      const outcomeDistribution = outcomeRows as any[];
+
+      // 6. Recent Signals (last 30 days)
+      const [signalRows] = await db.execute(sql.raw(
+        `SELECT id, signalCategory, signalTitle, severity, confidenceScore,
+                reviewStatus, resolutionStatus, observedAt
+         FROM ops_signals
+         WHERE JSON_CONTAINS(affectedEntities, JSON_OBJECT('entityType', ${s(entityType)}, 'entityId', ${entityId}))
+         AND jurisdictionCode = ${s(jurisdictionCode)}
+         AND observedAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+         ORDER BY observedAt DESC LIMIT 10`
+      ));
+      const recentSignals = signalRows as any[];
+
+      // 7. Change Intelligence (last 6 months)
+      const [changeRows] = await db.execute(sql.raw(
+        `SELECT changeType, severity, description, detectedAt, reviewStatus, confidenceScore
+         FROM ops_change_intelligence
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND detectedAt >= DATE_SUB(NOW(), INTERVAL 180 DAY)
+         ORDER BY detectedAt DESC LIMIT 10`
+      ));
+      const changeIntelligence = changeRows as any[];
+
+      // 8. Status History (last 10 changes)
+      const [historyRows] = await db.execute(sql.raw(
+        `SELECT previousStatus, newStatus, changedByType, reason, createdAt
+         FROM ops_status_history
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         ORDER BY createdAt DESC LIMIT 10`
+      ));
+      const statusHistory = historyRows as any[];
+
+      // 9. Sector Benchmark
+      const [benchmarkRows] = await db.execute(sql.raw(
+        `SELECT
+           AVG(overallOpsScore) as sectorAvgOpsScore,
+           AVG(informationQuality) as sectorAvgInfoQuality,
+           AVG(serviceQuality) as sectorAvgServiceQuality,
+           AVG(timeliness) as sectorAvgTimeliness,
+           AVG(responsiveness) as sectorAvgResponsiveness,
+           COUNT(DISTINCT entityId) as sectorEntityCount
+         FROM ops_quality_scores
+         WHERE entityType = ${s(entityType)}
+         AND jurisdictionCode = ${s(jurisdictionCode)}`
+      ));
+      const sectorBenchmark = (benchmarkRows as any[])[0] ?? null;
+
+      // 10. Trend: last 3 vs previous 3 months
+      const [trendRows] = await db.execute(sql.raw(
+        `SELECT
+           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH) THEN completionRatePct END) as recentCompletionRate,
+           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH) AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH) THEN completionRatePct END) as previousCompletionRate,
+           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH) THEN actualMedianDays END) as recentMedianDays,
+           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH) AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH) THEN actualMedianDays END) as previousMedianDays
+         FROM ops_service_performance
+         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+         AND periodType = 'monthly'`
+      ));
+      const trend = (trendRows as any[])[0] ?? null;
+
+      // Compute statistical reliability
+      const totalExp = parseInt(String(experienceAggregates?.totalExperiences ?? "0"), 10);
+      const reliability = getStatisticalReliability(totalExp);
+
+      // Compute trend direction
+      const recentRate = parseFloat(String(trend?.recentCompletionRate ?? "0"));
+      const prevRate   = parseFloat(String(trend?.previousCompletionRate ?? "0"));
+      const trendDirection =
+        !trend || (!recentRate && !prevRate) ? "insufficient_data"
+        : recentRate > prevRate + 2  ? "improving"
+        : recentRate < prevRate - 2  ? "declining"
+        : "stable";
+
+      return {
+        entityType,
+        entityId,
+        jurisdictionCode,
+        status,
+        qualityScore,
+        sectorBenchmark,
+        performanceHistory,
+        trend: { ...trend, direction: trendDirection },
+        experienceAggregates,
+        outcomeDistribution,
+        recentSignals,
+        changeIntelligence,
+        statusHistory,
+        statisticalReliability: reliability,
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });

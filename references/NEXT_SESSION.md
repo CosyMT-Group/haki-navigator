@@ -133,7 +133,13 @@ The 8-document **Haki Navigator Trust Infrastructure** constitutional programme 
 
 ## Next Session Instructions
 
-**The TII is frozen. The next session must begin Feature Implementation 01 (FI-01).**
+**TII Implementation Sprint 01 (Organizational Trust Profile) was successfully implemented and certified.**
+- Backend: Added `ops.getOrganisationTrustProfile` tRPC procedure.
+- Frontend: Created `OrganisationTrustProfile` component and `OrganisationTrustProfilePage`.
+- Integration: Registered `/trust/organisations/:slug` route and added link from `OrganisationProfile`.
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
+
+**The next session must begin Feature Implementation 01 (FI-01).**
 
 Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md` before writing any code.
 

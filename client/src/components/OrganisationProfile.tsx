@@ -8,6 +8,7 @@ import {
   Clock, CheckCircle, AlertCircle, ExternalLink, ChevronRight,
   ShieldCheck, Users, Wifi, WifiOff,
 } from "lucide-react";
+import { useLocation } from "wouter";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -198,6 +199,7 @@ export interface OrganisationProfileProps {
 }
 
 export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfileProps) {
+  const [, navigate] = useLocation();
   const ORG_TYPE_LABELS: Record<string, string> = {
     government: "Government",
     private: "Private",
@@ -250,13 +252,22 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
       )}
 
       {/* Quick Actions */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         {onStartWorkflow && (
           <Button size="sm" onClick={() => onStartWorkflow(org.slug)} className="flex-1">
             Start a Process
             <ChevronRight className="w-3 h-3 ml-1" />
           </Button>
         )}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => navigate(`/trust/organisations/${org.slug}`)}
+          className="flex-shrink-0"
+        >
+          <ShieldCheck className="w-3 h-3 mr-1 text-blue-600" />
+          Trust Profile
+        </Button>
         {org.website && (
           <Button size="sm" variant="outline" asChild>
             <a href={org.website} target="_blank" rel="noopener noreferrer">
