@@ -49,3 +49,15 @@ When adding new dimensions or metrics in the future:
 2.  Update the UDRE ruleset to recognize the new taxonomy tag.
 3.  Ensure the external API gateway is updated to accept the new payload structure.
 4.  Do not alter the underlying `opsTelemetry` database schema.
+
+## 6. Full Certification Suite
+
+The complete 15-document TII Completion Constitution is available in `references/`. The master certification document, which consolidates all compliance domains, is `TII-COMPLETION-15-FINAL-DECLARATION.md`.
+
+| # | Document | Domain |
+|---|---|---|
+| 09 | `TII-COMPLETION-09-SECURITY-AUDIT.md` | Security |
+| 10 | `TII-COMPLETION-10-PRIVACY-IMPACT.md` | Privacy |
+| 11 | `TII-COMPLETION-11-ETHICS-COMPLIANCE.md` | Ethics |
+| 12 | `TII-COMPLETION-12-GLOBAL-READINESS.md` | Global Readiness |
+| 15 | `TII-COMPLETION-15-FINAL-DECLARATION.md` | Master Certification |

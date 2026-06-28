@@ -57,6 +57,9 @@ The original capability, providing a verified directory of civic truth (laws, wo
 A **permanently frozen**, fully certified mathematical engine that measures organizational reliability based on verified operational telemetry. EARB Final Certification granted 2026-06-28. Maturity Score: 4.4/5.0. Zero Critical or High severity gaps.
 
 **CAPABILITY STATUS: COMPLETE, CERTIFIED, AND FROZEN**
+
+The 15-document Completion Constitution is fully satisfied. The master certification document is `references/TII-COMPLETION-15-FINAL-DECLARATION.md`.
+
 - **Rule:** Do not calculate trust scores on the fly in the UI. Always read from the UDRE materialized views.
 - **Rule:** Do not accept trust signals without a cryptographic `provenanceHash`.
 - **Rule:** Subjective text reviews are forbidden from influencing the mathematical trust score.
