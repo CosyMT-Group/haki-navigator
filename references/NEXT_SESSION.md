@@ -30,6 +30,16 @@ The architecture remains **FROZEN**. All future work must operate within the fiv
 
 ---
 
+## Engineering Rules & Zero Hardcoding
+
+1. **Architecture is Frozen:** No new architectural layers or database models.
+2. **Canonical Source Rule:** Always refer to `drizzle/schema.ts`. Never use old seed scripts as schema documentation.
+3. **Zero Hardcoding Rule:** Nothing civic may be hardcoded. Everything must originate from CKM, UDRE, PCP, OPS, or Governance.
+4. **Data First:** Knowledge → Rules → Rendering → Experience. Never UI → Business Logic → Database.
+5. **Explainability:** Every citizen-visible decision must be explainable via the UDRE and AIE.
+
+---
+
 ## Permitted Future TII Work Categories
 
 The capability is frozen. Future work may only be:
@@ -59,6 +69,26 @@ The 12-stage **Technical Architecture Review Board (TARB) Implementation Readine
 **Final Verdict: READY FOR IMPLEMENTATION**
 
 Engineering may begin immediately. No further conceptual or architectural documents should be produced.
+
+---
+
+## Repository Structure & Documentation Hierarchy
+
+The repository follows a strict structure separating logic, rendering, and governance:
+*   `client/`: React frontend application (Rendering Engine)
+*   `server/`: Node.js backend and tRPC routers (API Layer)
+*   `shared/`: Shared types and logic definitions
+*   `drizzle/`: Database schema and migrations (Canonical Source of Truth)
+*   `scripts/`: Seed scripts for knowledge population
+*   `references/`: Comprehensive governance, blueprint, and certification documents
+
+**Documentation Hierarchy:**
+1.  **Architecture Constitution:** The fundamental system design (Frozen).
+2.  **Implementation Constitution:** Rules governing what can and cannot be built.
+3.  **Engineering Standards:** How engineering is performed within the frozen architecture.
+4.  **Knowledge Operations Manual:** How trusted data enters the system.
+5.  **Platform Operations Manual:** How the platform is monitored and secured.
+6.  **Machine Handover Package:** (`NEXT_SESSION.md`) The entry point for continuity.
 
 ---
 
@@ -176,6 +206,16 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Frontend: Created `TrustIntelligenceDashboard` component and `TrustIntelligenceDashboardPage`.
 - Integration: Registered `/trust/organisations/:slug/dashboard` route and added link from `OrganisationTrustProfile`.
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
+
+---
+
+## Repository Conventions & Definition of Done
+
+*   **Commit Conventions:** Use Conventional Commits (e.g., `feat(tii): ...`, `docs(tarb): ...`).
+*   **Documentation Update Requirements:** Every completed phase or sprint MUST review and update `NEXT_SESSION.md`, `handover.md`, `PROJECT-DOCUMENTATION-INDEX.md`, and any relevant operations manuals.
+
+**Definition of Done:**
+A feature is only complete when: Taxonomy exists, CKM is populated, Governance metadata is set, UDRE rules are implemented, Feature Flags are configured, offline packs are updated, accessibility is verified, zero civic knowledge is hardcoded, and the Pre-Implementation Compliance Audit passes.
 
 ---
 

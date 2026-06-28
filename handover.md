@@ -68,7 +68,7 @@ The 15-document Completion Constitution is fully satisfied. The master certifica
 
 ## 4. The Implementation Constitution
 
-You are legally bound by five permanent governing documents:
+You are legally bound by five permanent governing documents (in addition to the project `README.md` and `references/NEXT_SESSION.md` handover package):
 1. **The Implementation Constitution** (`references/IMPLEMENTATION-CONSTITUTION.md`) — Dictates what you can and cannot build.
 2. **The Knowledge Operations Manual** (`references/KNOWLEDGE-OPERATIONS-MANUAL.md`) — Dictates how trusted data enters and flows through the system.
 3. **The Platform Operations Manual** (`references/PLATFORM-OPERATIONS-MANUAL.md`) — Dictates how the platform is monitored, secured, and operated in production.

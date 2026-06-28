@@ -4,6 +4,8 @@ This index lists the permanent governance documents that control the Haki Naviga
 
 | Document | File Path | Purpose | Primary Audience | Maintenance Responsibility |
 |---|---|---|---|---|
+| **Project Overview** | `README.md` | High-level project vision, architecture overview, tech stack, and setup instructions. | Everyone | Engineering Lead |
+| **Machine Handover Package** | `references/NEXT_SESSION.md` | The entry point for any LLM or developer starting a new session. Contains the current state, frozen architecture statement, and exact next steps. | LLMs, Developers | Architecture Team |
 | **Architecture Constitution** | `references/IMPLEMENTATION-CONSTITUTION.md` | Freezes the core architecture and dictates what code may and may not be written. | Software Engineers, Architects | Principal Architect |
 | **Developer Handover** | `handover.md` | Provides the technical operating manual for developers, explaining the five pillars and the 11-step development sequence. | Software Engineers, QA | Engineering Lead |
 | **Knowledge Operations Manual (KOM)** | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Dictates how trusted data enters, evolves, and is verified within the frozen architecture. | Researchers, Editors, Legal Reviewers | Knowledge Manager |
