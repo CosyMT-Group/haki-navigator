@@ -1,6 +1,6 @@
 # Haki Navigator
 
-**Haki Navigator** is a universal Civic Operating System whose purpose is to help every person complete any civic, public, business, emergency, legal, health, education, financial, or government journey through trusted knowledge, deterministic rules, operational intelligence, and human-centered guidance.
+**Haki Navigator** is a universal Civic Operating System and Trust Infrastructure for humanity. It serves as the foundational Digital Public Infrastructure for trusted knowledge, trusted decisions, trusted services, and trusted organizations, enabling people, organizations, businesses, governments, regulators, and communities to discover trusted information, make deterministic and explainable decisions, deliver high-quality services, build measurable trust, and continuously improve civic and economic life. By combining trusted knowledge, operational intelligence, deterministic rules, explainable intelligence, and human-centered guidance, Haki Navigator empowers everyone to confidently navigate, deliver, evaluate, and transform every civic, public, business, legal, health, education, financial, emergency, and regulatory journey.
 
 ## Project Overview
 
