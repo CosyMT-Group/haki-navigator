@@ -4,8 +4,8 @@
  * No hardcoded content — all data comes from CKM tables.
  */
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "../trpc";
-import { db } from "../db";
+import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { getDb } from "../db";
 import {
   ckmOfflinePacks,
   ckmJurisdictions,

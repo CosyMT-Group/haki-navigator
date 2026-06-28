@@ -4,7 +4,7 @@
  * All data comes from the CKM API.
  */
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import {
   Search, Building2, MapPin, Scale, GitBranch, BookOpen,
   Briefcase, CalendarHeart, Filter, X, ChevronRight,
@@ -48,7 +48,7 @@ function CardSkeleton() {
 
 // ─── Organisations Tab ────────────────────────────────────────────────────────
 function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const [orgType, setOrgType] = useState<string | undefined>();
 
   const { data, isLoading } = trpc.ckm.listOrganisations.useQuery({
@@ -118,7 +118,7 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
 
 // ─── Workflows Tab ────────────────────────────────────────────────────────────
 function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const [domain, setDomain] = useState<string | undefined>();
 
   const { data, isLoading } = trpc.ckm.listWorkflows.useQuery({
@@ -215,7 +215,7 @@ function LawsTab({ search, jurisdiction }: { search: string; jurisdiction: strin
 
 // ─── Articles Tab ─────────────────────────────────────────────────────────────
 function ArticlesTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { data, isLoading } = trpc.ckm.listArticles.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
@@ -246,7 +246,7 @@ function ArticlesTab({ search, jurisdiction }: { search: string; jurisdiction: s
 
 // ─── Life Events Tab ──────────────────────────────────────────────────────────
 function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { data, isLoading } = trpc.ckm.listLifeEvents.useQuery({
     jurisdictionCode: jurisdiction,
     limit: 50,

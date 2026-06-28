@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { AppLayout } from "@/components/AppLayout";
+import AppLayout from "@/components/AppLayout";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { LocationFinder } from "@/components/LocationFinder";
 import {
@@ -102,7 +102,7 @@ const QUICK_CONTACTS = [
 ];
 
 export default function IdentityDomain() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("workflows");
 
   // Fetch workflows from CKM

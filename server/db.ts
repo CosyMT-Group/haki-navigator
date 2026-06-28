@@ -18,13 +18,30 @@ export async function getDb() {
   return _db;
 }
 
+// Export db as a proxy to maintain compatibility with routers that import { db }
+// while still allowing lazy initialization via getDb()
+export const db = new Proxy({} as ReturnType<typeof drizzle>, {
+  get(_, prop) {
+    if (!_db) {
+      if (process.env.DATABASE_URL) {
+        _db = drizzle(process.env.DATABASE_URL);
+      } else {
+        // Fallback for build time or when URL is missing but proxy is accessed
+        // Return a dummy object to prevent crash during static analysis/bundling
+        return () => ({});
+      }
+    }
+    return (_db as any)[prop];
+  }
+});
+
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
     throw new Error("User openId is required for upsert");
   }
 
-  const db = await getDb();
-  if (!db) {
+  const dbInstance = await getDb();
+  if (!dbInstance) {
     console.warn("[Database] Cannot upsert user: database not available");
     return;
   }
@@ -68,7 +85,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet.lastSignedIn = new Date();
     }
 
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
+    await dbInstance.insert(users).values(values).onDuplicateKeyUpdate({
       set: updateSet,
     });
   } catch (error) {
@@ -78,15 +95,13 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 }
 
 export async function getUserByOpenId(openId: string) {
-  const db = await getDb();
-  if (!db) {
+  const dbInstance = await getDb();
+  if (!dbInstance) {
     console.warn("[Database] Cannot get user: database not available");
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await dbInstance.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
-
-// TODO: add feature queries here as your schema grows.
