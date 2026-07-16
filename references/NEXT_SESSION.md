@@ -2,9 +2,9 @@
 
 ## Status at Session End
 
-**All 15 Knowledge Population tracks are complete.** The Civic Knowledge Map (CKM) is fully
-populated. The architecture is frozen. The next category of work per the Implementation
-Constitution is **Feature Implementation**.
+**All 15 Knowledge Population tracks are complete.** The Civic Knowledge Map (CKM) is fully populated. The architecture is frozen. The next category of work per the Implementation Constitution is **Feature Implementation**.
+
+We have completed the **Implementation Declaration** for Feature Implementation 01 (UDRE) and the **Stage 1 Research Report** on the Global Trust Economy.
 
 ---
 
@@ -34,42 +34,32 @@ Constitution is **Feature Implementation**.
 
 ### What Is the UDRE?
 
-The **Universal Digital Rights Engine (UDRE)** is the core citizen-facing interface of Haki
-Navigator. It allows citizens to describe their situation in plain language and receive a
-structured, step-by-step response drawn from the CKM.
+The **Universal Data Resolution Engine (UDRE)** is the core citizen-facing interface of Haki Navigator. It allows citizens to describe their situation in plain language and receive a structured, step-by-step response drawn from the CKM.
 
 ### Scope of Feature Implementation 01
 
-Per the Implementation Constitution (Category 2: Feature Implementation), the next task is to
-implement the UDRE query interface. This includes:
+Per the Implementation Constitution (Category 2: Feature Implementation), the next task is to implement the UDRE query interface. This includes:
 
-1. **UDRE Query API endpoint** — a new tRPC router procedure `udre.query` that accepts a plain
-   language query string, matches it against CKM workflows, and returns structured results.
-2. **UDRE Result Renderer** — a React component that renders the UDRE response as a citizen-
-   friendly step-by-step guide, using the existing `WorkflowRenderer` as the base.
-3. **Search integration** — the UDRE query must search across `ckmWorkflows`, `ckmLifeEvents`,
-   `ckmKnowledgeArticles`, and `ckmTaxonomy` to surface the most relevant content.
+1. **UDRE Query API endpoint** — a new tRPC router procedure `udre.query` that accepts a plain language query string, matches it against CKM workflows, and returns structured results.
+2. **UDRE Result Renderer** — a React component that renders the UDRE response as a citizen-friendly step-by-step guide, using the existing `WorkflowRenderer` as the base.
+3. **Search integration** — the UDRE query must search across `ckmWorkflows`, `ckmLifeEvents`, `ckmKnowledgeArticles`, and `ckmTaxonomy` to surface the most relevant content.
 4. **Offline support** — UDRE results must be cacheable via the existing offline pack system.
 
 ### Implementation Rules (from Engineering Standards §V)
 
-- An **Implementation Declaration** must be written before any code is committed.
-- The declaration must specify: feature name, affected tables (read-only), new router procedures,
-  new React components, and acceptance criteria.
+- An **Implementation Declaration** must be written before any code is committed. (Completed in `references/FEATURE-IMPLEMENTATION-01-UDRE-DECLARATION.md`)
 - No new tables may be created without an Architecture Constitution amendment.
 - The UDRE must not contain civic logic — all policy belongs in the CKM data layer.
+- The query is read-only — no mutations.
 
-### Canonical Reference
+### Pre-Flight Checklist for Next Agent
 
-The canonical seed script pattern is `scripts/seed-kp15-elections-democracy.mjs`. The canonical
-feature implementation pattern will be established by Feature Implementation 01.
-
-### Engineering Standards Pre-Flight Checklist
-
-Before writing any Feature Implementation code, read and comply with:
-- `references/ENGINEERING-STANDARDS.md` — Part V (Feature Implementation Standards)
-- `references/IMPLEMENTATION-CONSTITUTION.md` — Category 2 rules
-- `handover.md` — Architecture overview and frozen component list
+Before writing any Feature Implementation code, the next agent MUST read and comply with:
+1. `references/FEATURE-IMPLEMENTATION-01-UDRE-DECLARATION.md` (The Implementation Declaration)
+2. `references/ENGINEERING-STANDARDS.md` — Part V (Feature Implementation Standards)
+3. `references/RESEARCH-STAGE1-TRUST-ECONOMY.md` (Stage 1 Research Report - for strategic context)
+4. `references/IMPLEMENTATION-CONSTITUTION.md` — Category 2 rules
+5. `handover.md` — Architecture overview and frozen component list
 
 ---
 
