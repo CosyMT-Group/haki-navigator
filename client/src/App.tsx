@@ -29,6 +29,7 @@ import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
 import OrchestratorPage from "./pages/OrchestratorPage";
+import ContextIntakePage from "./pages/ContextIntakePage";
 
 function Router() {
   return (
@@ -60,6 +61,8 @@ function Router() {
       <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
       {/* FI-02: Citizen Journey Orchestrator — UDRE-driven workflow guidance */}
       <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
+      {/* FI-03: Citizen Context Intake — collects persona/county/documents before orchestrating */}
+      <Route path="/intake/:workflowSlug" component={ContextIntakePage} />
       <Route path="/knowledge/workflows" component={KnowledgeBase} />
       <Route path="/knowledge/organisations" component={KnowledgeBase} />
       <Route path="/knowledge/laws" component={KnowledgeBase} />

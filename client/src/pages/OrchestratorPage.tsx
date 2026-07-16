@@ -43,7 +43,8 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
-import type { AlternativePath } from "../../../shared/udre";
+import type { AlternativePath, UDREExecutionContext } from "../../../shared/udre";
+import { INTAKE_CONTEXT_KEY } from "./ContextIntakePage";
 
 // ─── Confidence Bar ───────────────────────────────────────────────────────────
 
@@ -196,6 +197,25 @@ export default function OrchestratorPage() {
   );
 
   // 2. Execute UDRE decision (same slug as workflow by convention)
+  //    FI-03: read citizen context from sessionStorage (written by ContextIntakePage)
+  const citizenContext = (() => {
+    try {
+      const raw = sessionStorage.getItem(INTAKE_CONTEXT_KEY(workflowSlug!));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as UDREExecutionContext;
+      // Ensure journeyState always has the current workflow slug
+      return {
+        ...parsed,
+        journeyState: {
+          ...(parsed.journeyState ?? {}),
+          currentWorkflowSlug: workflowSlug,
+        },
+      } as UDREExecutionContext;
+    } catch {
+      return null;
+    }
+  })();
+
   const executeMutation = trpc.udre.execute.useMutation();
   const [decisionOutput, setDecisionOutput] = useState<{
     explanation: string;
@@ -209,12 +229,14 @@ export default function OrchestratorPage() {
   useEffect(() => {
     if (!workflow) return;
     setDecisionLoading(true);
+    // Use citizen context from intake if available, otherwise use minimal context
+    const context: UDREExecutionContext = citizenContext ?? {
+      journeyState: { currentWorkflowSlug: workflowSlug },
+    };
     executeMutation
       .mutateAsync({
         decisionSlug: workflowSlug!,
-        context: {
-          journeyState: { currentWorkflowSlug: workflowSlug },
-        },
+        context,
         jurisdictionCode: "KE",
       })
       .then((result) => {
@@ -290,6 +312,33 @@ export default function OrchestratorPage() {
         <ChevronLeft className="w-4 h-4" />
         Back to search
       </button>
+
+      {/* FI-03: citizen context badge — shown when intake context is present */}
+      {citizenContext?.citizenProfile && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {citizenContext.citizenProfile.personaType && (
+            <Badge variant="outline" className="text-xs capitalize bg-blue-50 text-blue-700 border-blue-200">
+              {citizenContext.citizenProfile.personaType}
+            </Badge>
+          )}
+          {citizenContext.citizenProfile.county && (
+            <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+              📍 {citizenContext.citizenProfile.county}
+            </Badge>
+          )}
+          {citizenContext.citizenProfile.documents && citizenContext.citizenProfile.documents.length > 0 && (
+            <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+              {citizenContext.citizenProfile.documents.length} document{citizenContext.citizenProfile.documents.length !== 1 ? "s" : ""} held
+            </Badge>
+          )}
+          <button
+            onClick={() => navigate(`/intake/${workflowSlug}`)}
+            className="text-xs text-gray-400 hover:text-gray-600 underline ml-auto"
+          >
+            Update profile
+          </button>
+        </div>
+      )}
 
       {/* UDRE decision evaluating indicator */}
       {decisionLoading && (
