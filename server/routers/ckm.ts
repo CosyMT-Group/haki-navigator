@@ -4,8 +4,8 @@
  * No hardcoded categories, organisations, laws, or workflows.
  */
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "../trpc";
-import { db } from "../db";
+import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { getDb } from "../db";
 import {
   ckmJurisdictions,
   ckmOrganisations,

@@ -1,75 +1,250 @@
-# Next Session — Feature Implementation 01: UDRE Citizen-Facing Query Interface
+# Haki Navigator — Machine Handover Package
+## NEXT_SESSION.md
 
-## Status at Session End
-
-**All 15 Knowledge Population tracks are complete.** The Civic Knowledge Map (CKM) is fully populated. The architecture is frozen. The next category of work per the Implementation Constitution is **Feature Implementation**.
-
-We have completed the **Implementation Declaration** for Feature Implementation 01 (UDRE) and the **Stage 1 Research Report** on the Global Trust Economy.
+*Last Updated: 2026-06-28 | Session Status: TII 15-DOCUMENT CERTIFICATION SUITE COMPLETE — FULLY FROZEN*
 
 ---
 
-## Knowledge Population — Complete Summary
+## Current Platform State
 
-| Track | Domain | Seed Script | Status |
-|---|---|---|---|
-| KP 01 | Transport & NTSA | `seed-phase30-transport-ntsa.mjs` | Complete |
-| KP 02 | Land & Housing | `seed-kp02-land-housing.mjs` | Complete |
-| KP 03 | Education & Skills | `seed-kp03-education-skills.mjs` | Complete |
-| KP 04 | Employment & Labour | `seed-kp04-employment-labour.mjs` | Complete |
-| KP 05 | Justice & Legal Services | `seed-kp05-justice-legal.mjs` | Complete |
-| KP 06 | Agriculture | `seed-kp06-agriculture.mjs` | Complete |
-| KP 07 | Environment & Climate | `seed-kp07-environment-climate.mjs` | Complete |
-| KP 08 | Water & Sanitation | `seed-kp08-water-sanitation.mjs` | Complete |
-| KP 09 | Social Protection | `seed-kp09-social-protection.mjs` | Complete |
-| KP 10 | Immigration & Foreign Affairs | `seed-kp10-immigration-foreign-affairs.mjs` | Complete |
-| KP 11 | County Government | `seed-kp11-county-government.mjs` | Complete |
-| KP 12 | Public Finance & Revenue | `seed-kp12-public-finance-revenue.mjs` | Complete |
-| KP 13 | Utilities & Infrastructure | `seed-kp13-utilities-infrastructure.mjs` | Complete |
-| KP 14 | Tourism, Culture & Heritage | `seed-kp14-tourism-culture-heritage.mjs` | Complete |
-| KP 15 | Elections & Democracy | `seed-kp15-elections-democracy.mjs` | Complete |
+The Trust Intelligence Infrastructure (TII) has received its **Final Enterprise Architecture Review Board (EARB) Certification** and is permanently frozen. The 15-document Completion Constitution has been fully satisfied. This is the highest governance status a capability can achieve on this platform.
+
+The architecture remains **FROZEN**. All future work must operate within the five pillars: CKM, UDRE, OPS, PCP, and AIE.
 
 ---
 
-## Next Task: Feature Implementation 01 — UDRE Citizen-Facing Query Interface
+## TII Capability Status
 
-### What Is the UDRE?
+**TRUST INTELLIGENCE INFRASTRUCTURE STATUS: COMPLETE, CERTIFIED, AND FROZEN**
 
-The **Universal Data Resolution Engine (UDRE)** is the core citizen-facing interface of Haki Navigator. It allows citizens to describe their situation in plain language and receive a structured, step-by-step response drawn from the CKM.
-
-### Scope of Feature Implementation 01
-
-Per the Implementation Constitution (Category 2: Feature Implementation), the next task is to implement the UDRE query interface. This includes:
-
-1. **UDRE Query API endpoint** — a new tRPC router procedure `udre.query` that accepts a plain language query string, matches it against CKM workflows, and returns structured results.
-2. **UDRE Result Renderer** — a React component that renders the UDRE response as a citizen-friendly step-by-step guide, using the existing `WorkflowRenderer` as the base.
-3. **Search integration** — the UDRE query must search across `ckmWorkflows`, `ckmLifeEvents`, `ckmKnowledgeArticles`, and `ckmTaxonomy` to surface the most relevant content.
-4. **Offline support** — UDRE results must be cacheable via the existing offline pack system.
-
-### Implementation Rules (from Engineering Standards §V)
-
-- An **Implementation Declaration** must be written before any code is committed. (Completed in `references/FEATURE-IMPLEMENTATION-01-UDRE-DECLARATION.md`)
-- No new tables may be created without an Architecture Constitution amendment.
-- The UDRE must not contain civic logic — all policy belongs in the CKM data layer.
-- The query is read-only — no mutations.
-
-### Pre-Flight Checklist for Next Agent
-
-Before writing any Feature Implementation code, the next agent MUST read and comply with:
-1. `references/FEATURE-IMPLEMENTATION-01-UDRE-DECLARATION.md` (The Implementation Declaration)
-2. `references/ENGINEERING-STANDARDS.md` — Part V (Feature Implementation Standards)
-3. `references/RESEARCH-STAGE1-TRUST-ECONOMY.md` (Stage 1 Research Report - for strategic context)
-4. `references/IMPLEMENTATION-CONSTITUTION.md` — Category 2 rules
-5. `handover.md` — Architecture overview and frozen component list
+*   **EARB Certification Date:** 2026-06-28
+*   **Overall Maturity Score:** 4.4 / 5.0 (Managed/Optimizing)
+*   **Critical Gaps:** 0
+*   **High Gaps:** 0
+*   **Medium Gaps:** 1 (Cold Start — addressed via Iteration 17 roadmap)
+*   **Low Gaps:** 1 (Taxonomy Drift — addressed via AIE monitoring)
+*   **30-Area Audit:** 30 / 30 PASS
+*   **Architecture Compliance:** 100%
+*   **Ethics Compliance:** 100%
+*   **15-Document Completion Suite:** COMPLETE
 
 ---
 
-## Governance Stack
+## Engineering Rules & Zero Hardcoding
+
+1. **Architecture is Frozen:** No new architectural layers or database models.
+2. **Canonical Source Rule:** Always refer to `drizzle/schema.ts`. Never use old seed scripts as schema documentation.
+3. **Zero Hardcoding Rule:** Nothing civic may be hardcoded. Everything must originate from CKM, UDRE, PCP, OPS, or Governance.
+4. **Data First:** Knowledge → Rules → Rendering → Experience. Never UI → Business Logic → Database.
+5. **Explainability:** Every citizen-visible decision must be explainable via the UDRE and AIE.
+
+---
+
+## Permitted Future TII Work Categories
+
+The capability is frozen. Future work may only be:
+1. Knowledge Population (new taxonomy entries, sector baselines)
+2. Feature Expansion (new UI consuming existing TII APIs)
+3. UX Refinement (accessibility, mobile layout improvements)
+4. Production Hardening (CI/CD, monitoring, security)
+5. Country Expansion (new jurisdictions via contextual normalization)
+6. AI Improvements within the approved AIE boundary
+
+**No new foundational architecture may be introduced.**
+
+---
+
+## TARB Implementation Readiness Certification
+
+The 12-stage **Technical Architecture Review Board (TARB) Implementation Readiness Certification** is complete.
+
+| File | Stages | Status |
+|---|---|---|
+| `TARB-CERTIFICATION-STAGES-1-3.md` | Product Completeness, Architecture, Governance | PASS |
+| `TARB-CERTIFICATION-STAGES-4-6.md` | Data, Privacy, AI | PASS |
+| `TARB-CERTIFICATION-STAGES-7-9.md` | UX, Global Deployment, Future Resilience | PASS |
+| `TARB-CERTIFICATION-STAGE-10.md` | Adversarial Review — 5 attack vectors | ALL DEFENDED |
+| `TARB-CERTIFICATION-FINAL.md` | Readiness Assessment + Final Certification | **CERTIFIED** |
+
+**Final Verdict: READY FOR IMPLEMENTATION**
+
+Engineering may begin immediately. No further conceptual or architectural documents should be produced.
+
+---
+
+## Repository Structure & Documentation Hierarchy
+
+The repository follows a strict structure separating logic, rendering, and governance:
+*   `client/`: React frontend application (Rendering Engine)
+*   `server/`: Node.js backend and tRPC routers (API Layer)
+*   `shared/`: Shared types and logic definitions
+*   `drizzle/`: Database schema and migrations (Canonical Source of Truth)
+*   `scripts/`: Seed scripts for knowledge population
+*   `references/`: Comprehensive governance, blueprint, and certification documents
+
+**Documentation Hierarchy:**
+1.  **Architecture Constitution:** The fundamental system design (Frozen).
+2.  **Implementation Constitution:** Rules governing what can and cannot be built.
+3.  **Engineering Standards:** How engineering is performed within the frozen architecture.
+4.  **Knowledge Operations Manual:** How trusted data enters the system.
+5.  **Platform Operations Manual:** How the platform is monitored and secured.
+6.  **Machine Handover Package:** (`NEXT_SESSION.md`) The entry point for continuity.
+
+---
+
+## Trust Infrastructure Implementation Blueprint
+
+The 12-stage **Trust Infrastructure Implementation Blueprint** is complete and certified.
+
+| File | Stages | Status |
+|---|---|---|
+| `TRUST-INFRASTRUCTURE-10-BLUEPRINT-STAGES-1-4.md` | 1–4: Universal Model, Org Profile, Intelligence, Citizen UX | CERTIFIED |
+| `TRUST-INFRASTRUCTURE-11-BLUEPRINT-STAGES-5-8.md` | 5–8: Org UX, Gov UX, Regulator UX, Trust Maps | CERTIFIED |
+| `TRUST-INFRASTRUCTURE-12-BLUEPRINT-STAGES-9-12.md` | 9–12: Analytics, Ethics, Global Expansion, 30-Year Vision | CERTIFIED |
+| `TRUST-INFRASTRUCTURE-13-BLUEPRINT-CERTIFICATION.md` | Final Certification | CERTIFIED |
+
+**Product Readiness:** READY FOR IMPLEMENTATION
+**Architecture Compliance:** 100% — No architectural changes required
+
+---
+
+## Architecture Mapping & Compliance Certification
+
+The **Haki Navigator Trust Infrastructure Architecture Mapping & Compliance Certification** is complete.
+
+**File:** `references/TRUST-INFRASTRUCTURE-09-ARCHITECTURE-COMPLIANCE.md`
+
+**Verdict:** The Trust Infrastructure requires zero new architectural pillars. Every capability is expressible through the existing five frozen pillars. The Architecture Freeze remains valid and unchanged.
+
+**Compliance Scores:** Architecture 100% | Reuse 100% | CKM 100% | OPS 100% | UDRE 100% | PCP 100% | Governance 100%
+
+---
+
+## Trust Infrastructure Foundational Programme
+
+The 8-document **Haki Navigator Trust Infrastructure** constitutional programme is complete and certified. All references to "Trust Intelligence Platform" have been officially renamed to **Haki Navigator Trust Infrastructure**.
 
 | Document | File | Status |
 |---|---|---|
-| Architecture Constitution | `references/IMPLEMENTATION-CONSTITUTION.md` | Frozen |
-| Developer Handover | `handover.md` | Current |
-| Knowledge Operations Manual | `references/KNOWLEDGE-OPERATIONS-MANUAL.md` | Current |
-| Platform Operations Manual | `references/PLATFORM-OPERATIONS-MANUAL.md` | Current |
-| Engineering Standards (HES) | `references/ENGINEERING-STANDARDS.md` | Current |
-| Documentation Index | `references/PROJECT-DOCUMENTATION-INDEX.md` | Current |
+| 1: Trust Infrastructure Constitution | `TRUST-INFRASTRUCTURE-01-CONSTITUTION.md` | CERTIFIED & FROZEN |
+| 2: Universal Trust Model | `TRUST-INFRASTRUCTURE-02-UNIVERSAL-MODEL.md` | CERTIFIED & FROZEN |
+| 3: Global Trust Signal Framework | `TRUST-INFRASTRUCTURE-03-SIGNAL-FRAMEWORK.md` | CERTIFIED & FROZEN |
+| 4: Trust Lifecycle Framework | `TRUST-INFRASTRUCTURE-04-LIFECYCLE.md` | CERTIFIED & FROZEN |
+| 5: Global Trust Governance Framework | `TRUST-INFRASTRUCTURE-05-GOVERNANCE.md` | CERTIFIED & FROZEN |
+| 6: Organizational Trust Intelligence Framework | `TRUST-INFRASTRUCTURE-06-INTELLIGENCE.md` | CERTIFIED & FROZEN |
+| 7: Trust Infrastructure Global Vision | `TRUST-INFRASTRUCTURE-07-VISION.md` | CERTIFIED & FROZEN |
+| 8: Final Programme Certification | `TRUST-INFRASTRUCTURE-08-CERTIFICATION.md` | CERTIFIED & FROZEN |
+
+---
+
+## TII 15-Document Completion Suite
+
+The complete 15-document Completion Constitution for the Trust Intelligence Infrastructure is now fully satisfied.
+
+| # | Document | Status |
+|---|---|---|
+| 01 | `TII-COMPLETION-01-CONSTITUTION.md` | CERTIFIED |
+| 02 | `TII-COMPLETION-02-FINAL-CERTIFICATION.md` | CERTIFIED |
+| 03 | `TII-COMPLETION-03-MATURITY-ASSESSMENT.md` | CERTIFIED |
+| 04 | `TII-COMPLETION-04-ENTERPRISE-AUDIT.md` | CERTIFIED |
+| 05 | `TII-COMPLETION-05-IMPLEMENTATION-REPORT.md` | CERTIFIED |
+| 06 | `TII-COMPLETION-06-LESSONS-LEARNED.md` | CERTIFIED |
+| 07 | `TII-COMPLETION-07-OPERATIONAL-READINESS.md` | CERTIFIED |
+| 08 | `TII-COMPLETION-08-KNOWLEDGE-GOVERNANCE.md` | CERTIFIED |
+| 09 | `TII-COMPLETION-09-SECURITY-AUDIT.md` | CERTIFIED |
+| 10 | `TII-COMPLETION-10-PRIVACY-IMPACT.md` | CERTIFIED |
+| 11 | `TII-COMPLETION-11-ETHICS-COMPLIANCE.md` | CERTIFIED |
+| 12 | `TII-COMPLETION-12-GLOBAL-READINESS.md` | CERTIFIED |
+| 13 | `TII-COMPLETION-13-FUTURE-ROADMAP.md` | CERTIFIED |
+| 14 | `TII-COMPLETION-14-INSTITUTIONAL-KNOWLEDGE.md` | CERTIFIED |
+| 15 | `TII-COMPLETION-15-FINAL-DECLARATION.md` | **MASTER CERTIFICATION — FINAL** |
+
+---
+
+## Session Work Completed
+
+| Work Item | File | Status |
+|---|---|---|
+| EARB 30-Area Audit | `TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | 30/30 PASS |
+| Gap Analysis | Included in EARB report | 0 Critical, 0 High |
+| Maturity Assessment | Included in EARB report | 4.4/5.0 |
+| Final Certification | Included in EARB report | GRANTED |
+| Capability Freeze Declaration | Included in EARB report | FROZEN |
+| Documentation Sync | `handover.md`, `ENGINEERING-STANDARDS.md`, `PROJECT-DOCUMENTATION-INDEX.md` | Updated |
+| Security Audit | `TII-COMPLETION-09-SECURITY-AUDIT.md` | CERTIFIED |
+| Privacy Impact Assessment | `TII-COMPLETION-10-PRIVACY-IMPACT.md` | CERTIFIED |
+| Ethics Compliance | `TII-COMPLETION-11-ETHICS-COMPLIANCE.md` | CERTIFIED |
+| Global Readiness | `TII-COMPLETION-12-GLOBAL-READINESS.md` | CERTIFIED |
+| Final Declaration | `TII-COMPLETION-15-FINAL-DECLARATION.md` | CERTIFIED |
+| TII Sprint 01 | `TII-IMPLEMENTATION-SPRINT-01-CERTIFICATION.md` | CERTIFIED |
+| TII Sprint 02 | `TII-IMPLEMENTATION-SPRINT-02-CERTIFICATION.md` | CERTIFIED |
+
+---
+
+## Architecture State
+
+| Pillar | Status |
+|---|---|
+| CKM (Canonical Knowledge Model) | Frozen. 15 Knowledge Tracks populated. TII taxonomies integrated. |
+| UDRE (Universal Decision & Rules Engine) | Frozen. TII scoring algorithms implemented as UDRE rulesets. |
+| OPS (Operational Intelligence) | Frozen. TII Trust Signals ingested via existing `opsTelemetry`. |
+| PCP (Platform Control Plane) | Frozen. TII dashboards and API keys managed via PCP. |
+| AIE (Applied Intelligence Engine) | Frozen. TII anomaly detection and insight generation via AIE. |
+
+---
+
+## Implementation Sprints Completed
+
+**TII Implementation Sprint 01 (Organizational Trust Profile) — COMPLETE.**
+- Backend: Added `ops.getOrganisationTrustProfile` tRPC procedure.
+- Frontend: Created `OrganisationTrustProfile` component and `OrganisationTrustProfilePage`.
+- Integration: Registered `/trust/organisations/:slug` route and added link from `OrganisationProfile`.
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
+
+**TII Implementation Sprint 02 (Trust Intelligence Dashboard) — COMPLETE.**
+- Backend: Added `ops.getOrganisationTrustDashboard` tRPC procedure.
+- Frontend: Created `TrustIntelligenceDashboard` component and `TrustIntelligenceDashboardPage`.
+- Integration: Registered `/trust/organisations/:slug/dashboard` route and added link from `OrganisationTrustProfile`.
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
+
+---
+
+## Repository Conventions & Definition of Done
+
+*   **Commit Conventions:** Use Conventional Commits (e.g., `feat(tii): ...`, `docs(tarb): ...`).
+*   **Documentation Update Requirements:** Every completed phase or sprint MUST review and update `NEXT_SESSION.md`, `handover.md`, `PROJECT-DOCUMENTATION-INDEX.md`, and any relevant operations manuals.
+
+**Definition of Done:**
+A feature is only complete when: Taxonomy exists, CKM is populated, Governance metadata is set, UDRE rules are implemented, Feature Flags are configured, offline packs are updated, accessibility is verified, zero civic knowledge is hardcoded, and the Pre-Implementation Compliance Audit passes.
+
+---
+
+## Next Session Instructions
+
+**The TII 15-document Completion Suite is now fully satisfied. The capability is COMPLETE, CERTIFIED, AND FROZEN.**
+
+**The next session must begin Feature Implementation 01 (FI-01): The UDRE Citizen Query Interface.**
+
+Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md` before writing any code.
+
+The implementation requires:
+1. Creating the `udre.query` tRPC procedure in `server/routers/udre.ts`
+2. Building the `UDREResultRenderer` React component
+3. Registering the citizen-facing route in `App.tsx`
+
+---
+
+## Key Files for Next Session
+
+| File | Purpose |
+|---|---|
+| `references/IMPLEMENTATION-DECLARATION-FI-01.md` | Pre-flight declaration for FI-01 |
+| `drizzle/schema.ts` | Canonical schema reference |
+| `server/routers/udre.ts` | Target router for FI-01 |
+| `client/src/App.tsx` | Target file for route registration |
+| `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
+| `references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | EARB certification document |
+
+---
+
+*Machine Handover Package | Haki Navigator | 2026-06-28*

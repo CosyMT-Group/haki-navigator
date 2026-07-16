@@ -226,6 +226,24 @@ Never copy historical implementations blindly. Never infer architecture. Never d
 
 ---
 
+## Part XIII — Trust Intelligence Infrastructure (TII)
+
+**CAPABILITY STATUS: COMPLETE, CERTIFIED, AND FROZEN** *(EARB Certification: 2026-06-28)*
+
+The Trust Intelligence Infrastructure (TII) is a fully certified, permanently frozen foundational capability operating within the frozen architecture. The EARB Final Acceptance Report (`references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md`) granted certification on 2026-06-28 with an Overall Maturity Score of 4.4/5.0 and zero Critical or High severity gaps.
+
+The 15-document Completion Constitution is fully satisfied. The master certification document is `references/TII-COMPLETION-15-FINAL-DECLARATION.md`.
+
+When implementing or extending TII features, engineers MUST:
+1. Consult the **Master Certification** (`references/TII-COMPLETION-15-FINAL-DECLARATION.md`) for a comprehensive overview of all certified compliance domains.
+2. Consult the **TII Completion Constitution** (`references/TII-COMPLETION-01-CONSTITUTION.md`) for the governance lifecycle.
+3. Consult the **Institutional Knowledge Guide** (`references/TII-COMPLETION-14-INSTITUTIONAL-KNOWLEDGE.md`) to understand the underlying mathematics and anti-patterns (e.g., prohibiting subjective text in score calculations).
+4. Adhere to the blueprints established in `TII-ITERATION-01.md` through `TII-ITERATION-20.md`.
+5. Ensure all Trust Signals are ingested with a cryptographic `provenanceHash` via the OPS pillar.
+6. Ensure all scoring logic is executed asynchronously via the UDRE and never calculated on the fly in the React UI.
+
+---
+
 ## Final Declaration
 
 Haki Navigator is a permanent Civic Operating System.

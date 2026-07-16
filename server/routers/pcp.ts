@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, adminProcedure, router } from "../_core/trpc";
-import { db } from "../db";
+import { getDb } from "../db";
 import type { PCPFlagEvaluationContext, PCPCapability } from "../../shared/pcp";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

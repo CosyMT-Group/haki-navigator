@@ -9,7 +9,7 @@
 
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
-import { db } from "../_core/db";
+import { getDb } from "../db";
 import { sql } from "drizzle-orm";
 
 // ─── Input Schemas ────────────────────────────────────────────────────────────
