@@ -10,7 +10,14 @@
 
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
-import { getDb } from "../db";
+import { getDb, db } from "../db";
+import {
+  ckmWorkflows,
+  ckmLifeEvents,
+  ckmKnowledgeArticles,
+  taxonomyCategories,
+} from "../../drizzle/schema";
+import { eq, and, like, or, asc } from "drizzle-orm";
 import type {
   UDREExecutionContext,
   UDREDecisionOutput,
@@ -617,6 +624,211 @@ export const udreRouter = router({
       sql += ` ORDER BY priority ASC, name ASC LIMIT ? OFFSET ?`;
       params.push(input.limit, input.offset);
       return await (db as any).all?.(sql, params) ?? [];
+    }),
+
+  // ── UDRE Citizen-Facing Cross-Entity Query ─────────────────────────────────
+  /**
+   * udre.query — Feature Implementation 01 (FI-01)
+   *
+   * Read-only, public, cross-entity search across the four citizen-facing
+   * knowledge domains: CKM Workflows, CKM Life Events, CKM Knowledge Articles,
+   * and Taxonomy Categories. Results are normalised into a uniform shape so the
+   * frontend UDRE-ResultRenderer can display them without entity-specific logic.
+   *
+   * Design constraints (from FEATURE-IMPLEMENTATION-01-UDRE-DECLARATION.md):
+   * - No AI inference in this procedure; pure deterministic DB search.
+   * - All four entity types are always queried in parallel (Promise.all).
+   * - Results are ranked by entity-type priority: workflow > life_event > article > taxonomy.
+   * - Caller may restrict entity types via the optional `entityTypes` filter.
+   * - Gracefully returns empty arrays when the DB is unavailable.
+   */
+  query: publicProcedure
+    .input(z.object({
+      query:            z.string().min(1).max(300),
+      jurisdictionCode: z.string().default("KE"),
+      entityTypes:      z.array(
+        z.enum(["workflow", "life_event", "knowledge_article", "taxonomy"])
+      ).optional(),
+      limit:            z.number().min(1).max(50).default(15),
+    }))
+    .query(async ({ input }) => {
+      const q = `%${input.query}%`;
+      const jc = input.jurisdictionCode;
+      const types = input.entityTypes ?? ["workflow", "life_event", "knowledge_article", "taxonomy"];
+
+      type UDREQueryResult = {
+        entityType: "workflow" | "life_event" | "knowledge_article" | "taxonomy";
+        id: number;
+        slug: string | null;
+        title: string;
+        summary: string | null;
+        urgency?: string | null;
+        domainTag?: string | null;
+        verificationStatus?: string | null;
+        estimatedDays?: number | null;
+        icon?: string | null;
+        colorToken?: string | null;
+      };
+
+      const results: UDREQueryResult[] = [];
+
+      try {
+        const [workflows, lifeEvents, articles, taxonomy] = await Promise.all([
+          // ── Workflows ────────────────────────────────────────────────────────
+          types.includes("workflow")
+            ? db
+                .select({
+                  id:                 ckmWorkflows.id,
+                  slug:               ckmWorkflows.slug,
+                  title:              ckmWorkflows.title,
+                  situation:          ckmWorkflows.situation,
+                  domainTag:          ckmWorkflows.domainTag,
+                  verificationStatus: ckmWorkflows.verificationStatus,
+                  estimatedDays:      ckmWorkflows.estimatedDays,
+                })
+                .from(ckmWorkflows)
+                .where(
+                  and(
+                    eq(ckmWorkflows.jurisdictionCode, jc),
+                    eq(ckmWorkflows.isActive, true),
+                    or(
+                      like(ckmWorkflows.title, q),
+                      like(ckmWorkflows.situation, q),
+                      like(ckmWorkflows.purpose, q)
+                    ) as any
+                  )
+                )
+                .orderBy(asc(ckmWorkflows.title))
+                .limit(input.limit)
+            : Promise.resolve([]),
+
+          // ── Life Events ──────────────────────────────────────────────────────
+          types.includes("life_event")
+            ? db
+                .select({
+                  id:          ckmLifeEvents.id,
+                  slug:        ckmLifeEvents.slug,
+                  name:        ckmLifeEvents.name,
+                  description: ckmLifeEvents.description,
+                  urgency:     ckmLifeEvents.urgency,
+                  icon:        ckmLifeEvents.icon,
+                })
+                .from(ckmLifeEvents)
+                .where(
+                  and(
+                    eq(ckmLifeEvents.jurisdictionCode, jc),
+                    eq(ckmLifeEvents.isActive, true),
+                    or(
+                      like(ckmLifeEvents.name, q),
+                      like(ckmLifeEvents.description, q)
+                    ) as any
+                  )
+                )
+                .orderBy(asc(ckmLifeEvents.name))
+                .limit(input.limit)
+            : Promise.resolve([]),
+
+          // ── Knowledge Articles ───────────────────────────────────────────────
+          types.includes("knowledge_article")
+            ? db
+                .select({
+                  id:                 ckmKnowledgeArticles.id,
+                  slug:               ckmKnowledgeArticles.slug,
+                  title:              ckmKnowledgeArticles.title,
+                  summary:            ckmKnowledgeArticles.summary,
+                  verificationStatus: ckmKnowledgeArticles.verificationStatus,
+                })
+                .from(ckmKnowledgeArticles)
+                .where(
+                  and(
+                    eq(ckmKnowledgeArticles.jurisdictionCode, jc),
+                    eq(ckmKnowledgeArticles.isActive, true),
+                    or(
+                      like(ckmKnowledgeArticles.title, q),
+                      like(ckmKnowledgeArticles.summary, q)
+                    ) as any
+                  )
+                )
+                .orderBy(asc(ckmKnowledgeArticles.title))
+                .limit(input.limit)
+            : Promise.resolve([]),
+
+          // ── Taxonomy Categories ──────────────────────────────────────────────
+          types.includes("taxonomy")
+            ? db
+                .select({
+                  id:          taxonomyCategories.id,
+                  slug:        taxonomyCategories.slug,
+                  label:       taxonomyCategories.label,
+                  description: taxonomyCategories.description,
+                  icon:        taxonomyCategories.icon,
+                  colorToken:  taxonomyCategories.colorToken,
+                })
+                .from(taxonomyCategories)
+                .where(
+                  and(
+                    eq(taxonomyCategories.jurisdiction, jc),
+                    eq(taxonomyCategories.isActive, true),
+                    or(
+                      like(taxonomyCategories.label, q),
+                      like(taxonomyCategories.description, q),
+                      like(taxonomyCategories.exampleQuery, q)
+                    ) as any
+                  )
+                )
+                .orderBy(asc(taxonomyCategories.sortOrder))
+                .limit(input.limit)
+            : Promise.resolve([]),
+        ]);
+
+        // Normalise and rank: workflow > life_event > article > taxonomy
+        results.push(
+          ...(workflows as any[]).map((w) => ({
+            entityType: "workflow" as const,
+            id:                 w.id,
+            slug:               w.slug,
+            title:              w.title,
+            summary:            w.situation ?? null,
+            domainTag:          w.domainTag ?? null,
+            verificationStatus: w.verificationStatus ?? null,
+            estimatedDays:      w.estimatedDays ?? null,
+          })),
+          ...(lifeEvents as any[]).map((e) => ({
+            entityType: "life_event" as const,
+            id:      e.id,
+            slug:    e.slug,
+            title:   e.name,
+            summary: e.description ?? null,
+            urgency: e.urgency ?? null,
+            icon:    e.icon ?? null,
+          })),
+          ...(articles as any[]).map((a) => ({
+            entityType: "knowledge_article" as const,
+            id:                 a.id,
+            slug:               a.slug,
+            title:              a.title,
+            summary:            a.summary ?? null,
+            verificationStatus: a.verificationStatus ?? null,
+          })),
+          ...(taxonomy as any[]).map((t) => ({
+            entityType: "taxonomy" as const,
+            id:         t.id,
+            slug:       t.slug,
+            title:      t.label,
+            summary:    t.description ?? null,
+            icon:       t.icon ?? null,
+            colorToken: t.colorToken ?? null,
+          }))
+        );
+      } catch {
+        // DB unavailable — return empty gracefully
+      }
+
+      return {
+        query:   input.query,
+        results: results.slice(0, input.limit),
+        total:   results.length,
+      };
     }),
 
   // ── Get decision with rules ─────────────────────────────────────────────────
