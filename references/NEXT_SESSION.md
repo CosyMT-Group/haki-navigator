@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-06-28 | Session Status: TII 15-DOCUMENT CERTIFICATION SUITE COMPLETE — FULLY FROZEN*
+*Last Updated: 2026-07-16 | Session Status: FI-01 COMPLETE — UDRE Citizen Query Interface Shipped*
 
 ---
 
@@ -178,6 +178,7 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 | Final Declaration | `TII-COMPLETION-15-FINAL-DECLARATION.md` | CERTIFIED |
 | TII Sprint 01 | `TII-IMPLEMENTATION-SPRINT-01-CERTIFICATION.md` | CERTIFIED |
 | TII Sprint 02 | `TII-IMPLEMENTATION-SPRINT-02-CERTIFICATION.md` | CERTIFIED |
+| **FI-01: UDRE Citizen Query Interface** | `server/routers/udre.ts`, `client/src/components/UDREResultRenderer.tsx`, `client/src/pages/UniversalSearch.tsx` | **COMPLETE — 2026-07-16** |
 
 ---
 
@@ -207,6 +208,13 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Integration: Registered `/trust/organisations/:slug/dashboard` route and added link from `OrganisationTrustProfile`.
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes).
 
+**Feature Implementation 01 (UDRE Citizen-Facing Query Interface) — COMPLETE.**
+- Backend: Added `udre.query` publicProcedure to `server/routers/udre.ts`. Deterministic, read-only cross-entity search across CKM Workflows, Life Events, Knowledge Articles, and Taxonomy Categories via `Promise.all`. Results normalised into uniform shape with entity-specific metadata (urgency, domainTag, verificationStatus, estimatedDays, icon, colorToken). Ranked by entity-type priority: workflow > life_event > knowledge_article > taxonomy. Also resolved 36 pre-existing `Cannot find name 'db'` errors by adding the missing `db` proxy import and drizzle-orm helpers.
+- Frontend: Created `client/src/components/UDREResultRenderer.tsx` — stateless presentational component with per-entity-type visual treatment, UrgencyBadge, VerificationBadge, estimatedDays, domainTag metadata, and empty-state with AI guidance fallback.
+- Integration: Updated `client/src/pages/UniversalSearch.tsx` to call `trpc.udre.query` instead of `trpc.ckm.search`. Removed pre-existing broken `shared/ckm` import. Integrated `UDREResultRenderer`. AI guidance prompt always visible.
+- Commit: `4208c06` — `feat(FI-01): implement udre.query cross-entity search + UDREResultRenderer`
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors).
+
 ---
 
 ## Repository Conventions & Definition of Done
@@ -221,16 +229,17 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ## Next Session Instructions
 
-**The TII 15-document Completion Suite is now fully satisfied. The capability is COMPLETE, CERTIFIED, AND FROZEN.**
+**FI-01 is COMPLETE. The UDRE Citizen Query Interface is shipped and pushed to `main` (commit `4208c06`).**
 
-**The next session must begin Feature Implementation 01 (FI-01): The UDRE Citizen Query Interface.**
+The next session should begin **Feature Implementation 02 (FI-02)**: the Citizen Journey Orchestrator — connecting the UDRE decision engine to the citizen-facing workflow renderer so that `udre.execute` results drive step-by-step journey guidance.
 
-Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md` before writing any code.
+Suggested FI-02 scope:
+1. Create a `JourneyOrchestrator` page that accepts a `decisionSlug` and `context` from the URL/session.
+2. Call `trpc.udre.execute` and render the `outputSummary` via the existing `WorkflowRenderer` component.
+3. Surface `alternativePaths` and `explanation` in a collapsible "Why this result?" panel.
+4. Link from `UDREResultRenderer` workflow cards to the orchestrator.
 
-The implementation requires:
-1. Creating the `udre.query` tRPC procedure in `server/routers/udre.ts`
-2. Building the `UDREResultRenderer` React component
-3. Registering the citizen-facing route in `App.tsx`
+Before writing any code, re-read `NEXT_SESSION.md` (this file) and `references/IMPLEMENTATION-DECLARATION-FI-01.md` for context on the architecture constraints.
 
 ---
 
@@ -238,13 +247,15 @@ The implementation requires:
 
 | File | Purpose |
 |---|---|
-| `references/IMPLEMENTATION-DECLARATION-FI-01.md` | Pre-flight declaration for FI-01 |
+| `server/routers/udre.ts` | UDRE router — `udre.execute` is the target for FI-02 |
+| `client/src/components/UDREResultRenderer.tsx` | FI-01 result renderer — link source for FI-02 |
+| `client/src/components/WorkflowRenderer.tsx` | Existing workflow renderer to reuse in FI-02 |
+| `client/src/components/JourneyOrchestrator.tsx` | Target component for FI-02 (does not yet exist) |
+| `client/src/App.tsx` | Route registration for FI-02 |
 | `drizzle/schema.ts` | Canonical schema reference |
-| `server/routers/udre.ts` | Target router for FI-01 |
-| `client/src/App.tsx` | Target file for route registration |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 | `references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | EARB certification document |
 
 ---
 
-*Machine Handover Package | Haki Navigator | 2026-06-28*
+*Machine Handover Package | Haki Navigator | 2026-07-16*
