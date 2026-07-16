@@ -28,6 +28,7 @@ import AdminControlPlane from "./pages/AdminControlPlane";
 import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
+import OrchestratorPage from "./pages/OrchestratorPage";
 
 function Router() {
   return (
@@ -57,6 +58,8 @@ function Router() {
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
       <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
       <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
+      {/* FI-02: Citizen Journey Orchestrator — UDRE-driven workflow guidance */}
+      <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
       <Route path="/knowledge/workflows" component={KnowledgeBase} />
       <Route path="/knowledge/organisations" component={KnowledgeBase} />
       <Route path="/knowledge/laws" component={KnowledgeBase} />

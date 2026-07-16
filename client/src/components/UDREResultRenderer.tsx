@@ -46,7 +46,8 @@ const ENTITY_CONFIG = {
     color: "text-orange-600 bg-orange-50 border-orange-100",
     badgeColor: "bg-orange-100 text-orange-700",
     label: "Workflow",
-    route: "/knowledge/workflows",
+    // FI-02: workflow cards route to the Citizen Journey Orchestrator
+    route: "/orchestrate",
   },
   life_event: {
     icon: CalendarHeart,
