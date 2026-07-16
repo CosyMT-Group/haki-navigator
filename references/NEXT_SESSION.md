@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-07-16 | Session Status: FI-04 COMPLETE — Universal Location Finder Shipped*
+*Last Updated: 2026-07-16 | Session Status: FI-05 COMPLETE — Offline Pack Generator Shipped*
 
 ---
 
@@ -182,6 +182,7 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 | **FI-02: Citizen Journey Orchestrator** | `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx`, `client/src/components/UDREResultRenderer.tsx` | **COMPLETE — 2026-07-16** |
 | **FI-03: Citizen Context Intake** | `client/src/pages/ContextIntakePage.tsx`, `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx` | **COMPLETE — 2026-07-16** |
 | **FI-04: Universal Location Finder** | `client/src/pages/OrchestratorPage.tsx`, `client/src/components/LocationFinder.tsx` | **COMPLETE — 2026-07-16** |
+| **FI-05: Offline Pack Generator** | `client/src/pages/OrchestratorPage.tsx` | **COMPLETE — 2026-07-16** |
 
 ---
 
@@ -252,6 +253,14 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Commit: `3239732` — `feat(FI-04): embed Universal Location Finder in Citizen Journey Orchestrator`
 - Status: Fully compliant with the Architecture Freeze (zero new files created, zero new tRPC procedures, zero new DB tables, zero new TypeScript errors — baseline 260, after 260).
 
+**Feature Implementation 05 (Offline Pack Generator) — COMPLETE.**
+- Hook: Added `useOfflinePack()` hook to `OrchestratorPage` that assembles a citizen-specific JSON pack using data already in scope (workflow + steps, UDRE decision output, citizen context from FI-03 intake, and a schema version).
+- Download: Triggers a native browser file download (`haki-pack-<workflowSlug>-<date>.json`) with a sonner toast notification on success/failure.
+- UI: Added a 'Save offline' button to the progress summary row (next to Reset), which is disabled and shows a spinner while generating.
+- Architecture: Zero new tRPC procedures required — all data is already on the client from the existing `ckm.getWorkflow` and `udre.execute` calls.
+- Commit: `68627eb` — `feat(FI-05): implement Offline Pack Generator in Citizen Journey Orchestrator`
+- Status: Fully compliant with the Architecture Freeze (zero new files created, zero new tRPC procedures, zero new DB tables, zero new TypeScript errors — baseline 260, after 260).
+
 ---
 
 ## Repository Conventions & Definition of Done
@@ -266,21 +275,23 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ## Next Session Instructions
 
-**FI-01, FI-02, FI-03, and FI-04 are COMPLETE.**
+**FI-01, FI-02, FI-03, FI-04, and FI-05 are COMPLETE.**
 - FI-01 commit: `4208c06` — UDRE Citizen Query Interface
 - FI-02 commit: `39e30ef` — Citizen Journey Orchestrator
 - FI-03 commit: `9ce15f2` — Citizen Context Intake
 - FI-04 commit: `3239732` — Universal Location Finder
+- FI-05 commit: `68627eb` — Offline Pack Generator
 
-The next session should begin **Feature Implementation 05 (FI-05)**: The Offline Pack Generator — allowing citizens to download a workflow, its required documents checklist, and location directions as a compressed offline-first bundle (PDF or JSON).
+The next session should begin **Feature Implementation 06 (FI-06)**: Emergency Fast-Path. 
+When a citizen searches for highly urgent terms (e.g., "arrest", "domestic violence", "medical emergency"), the UDRE should immediately intercept the query and route them to a dedicated Emergency page with one-tap dial buttons, bypassing the standard search results and orchestrator entirely.
 
-Suggested FI-05 scope:
-1. Add a "Download Offline Pack" button to the `OrchestratorPage` header.
-2. Implement a new tRPC procedure `ckm.generateOfflinePack` (or use the existing `OfflinePacks` page logic if it exists).
-3. The pack should include: Workflow steps, UDRE decision explanation, location directions for the citizen's county, and emergency contact numbers.
-4. Ensure the feature works even on low-bandwidth connections (keep the payload small).
+Suggested FI-06 scope:
+1. Update `udre.query` to detect emergency keywords (or use an existing `isEmergency` flag on life events/workflows).
+2. If an emergency is detected, return a special `emergencyRedirect` payload instead of standard search results.
+3. Update `UniversalSearch.tsx` to handle the `emergencyRedirect` payload by automatically navigating to `/emergency`.
+4. Ensure the `/emergency` page (which already exists) clearly displays the matched emergency context.
 
-Before writing any code, check `client/src/pages/OfflinePacks.tsx` to understand the existing offline capabilities.
+Before writing any code, check `server/routers/udre.ts` and `client/src/pages/Emergency.tsx` to understand the existing emergency capabilities.
 
 ---
 
@@ -288,9 +299,9 @@ Before writing any code, check `client/src/pages/OfflinePacks.tsx` to understand
 
 | File | Purpose |
 |---|
-| `client/src/pages/OrchestratorPage.tsx` | Target for the download button |
-| `client/src/pages/OfflinePacks.tsx` | Existing offline pack logic reference |
-| `server/routers/ckm.ts` | Backend generator procedure location |
+| `server/routers/udre.ts` | Target for emergency detection logic |
+| `client/src/pages/UniversalSearch.tsx` | Target for emergency redirect handling |
+| `client/src/pages/Emergency.tsx` | Existing emergency page reference |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 
 ---
