@@ -1,5 +1,5 @@
 /**
- * OrchestratorPage — Feature Implementation 02 (FI-02)
+ * OrchestratorPage — Feature Implementation 02/03/04 (FI-02/03/04)
  *
  * Citizen Journey Orchestrator: connects the UDRE decision engine to the
  * citizen-facing WorkflowRenderer so that `udre.execute` results drive
@@ -16,6 +16,8 @@
  *   4. Shows a collapsible "Why this result?" panel (UDRE explanation,
  *      confidence score, alternative paths)
  *   5. Links to related workflows surfaced by the UDRE decision output
+ *   6. FI-04: Embeds LocationFinder for attend/submit steps, pre-filtered by
+ *      the citizen's FI-03 intake county
  *
  * Architecture constraints (Architecture Freeze):
  *   - No new DB tables, schema changes, or tRPC routers.
@@ -39,6 +41,7 @@ import {
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { WorkflowRenderer } from "../components/WorkflowRenderer";
+import { LocationFinder } from "../components/LocationFinder";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -392,6 +395,30 @@ export default function OrchestratorPage() {
         onMarkStepComplete={handleMarkStepComplete}
         showFull
       />
+
+      {/* FI-04: Location Finder — shown when any step requires an in-person visit */}
+      {workflow.steps.some(
+        (s: { actionType: string }) =>
+          s.actionType === "attend" || s.actionType === "submit"
+      ) && (
+        <div className="border rounded-xl p-4 bg-green-50/50 border-green-200 space-y-1">
+          <p className="text-xs font-semibold text-green-800 uppercase tracking-wide mb-3">
+            📍 Find a Service Centre
+          </p>
+          <p className="text-xs text-green-700 mb-3">
+            This workflow requires an in-person visit. Use the finder below to
+            locate the nearest office.
+            {citizenContext?.citizenProfile?.county
+              ? ` Showing results for ${citizenContext.citizenProfile.county}.`
+              : " Select your county to filter results."}
+          </p>
+          <LocationFinder
+            jurisdictionCode="KE"
+            defaultCounty={citizenContext?.citizenProfile?.county}
+            title="Nearby Service Offices"
+          />
+        </div>
+      )}
 
       {/* UDRE "Why this result?" panel */}
       {decisionOutput && (
