@@ -135,10 +135,10 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ## 8. Your Next Task
 
-**Feature Implementation 01 (FI-01), FI-02, and FI-03 are COMPLETE.**
-You are now inheriting a system that has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, and a Citizen Journey Orchestrator.
+**Feature Implementation 01 (FI-01), FI-02, FI-03, and FI-04 are COMPLETE.**
+You are now inheriting a system that has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, a Citizen Journey Orchestrator, and a Universal Location Finder.
 
-Your next task is **Feature Implementation 04 (FI-04)**: The Universal Location Finder. Check `references/NEXT_SESSION.md` for the exact instructions.
+Your next task is **Feature Implementation 05 (FI-05)**: The Offline Pack Generator. Check `references/NEXT_SESSION.md` for the exact instructions.
 
 Good luck. You are building the future of civic technology.
 

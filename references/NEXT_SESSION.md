@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-07-16 | Session Status: FI-03 COMPLETE — Citizen Context Intake Shipped*
+*Last Updated: 2026-07-16 | Session Status: FI-04 COMPLETE — Universal Location Finder Shipped*
 
 ---
 
@@ -181,6 +181,7 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 | **FI-01: UDRE Citizen Query Interface** | `server/routers/udre.ts`, `client/src/components/UDREResultRenderer.tsx`, `client/src/pages/UniversalSearch.tsx` | **COMPLETE — 2026-07-16** |
 | **FI-02: Citizen Journey Orchestrator** | `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx`, `client/src/components/UDREResultRenderer.tsx` | **COMPLETE — 2026-07-16** |
 | **FI-03: Citizen Context Intake** | `client/src/pages/ContextIntakePage.tsx`, `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx` | **COMPLETE — 2026-07-16** |
+| **FI-04: Universal Location Finder** | `client/src/pages/OrchestratorPage.tsx`, `client/src/components/LocationFinder.tsx` | **COMPLETE — 2026-07-16** |
 
 ---
 
@@ -243,6 +244,14 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Commit: `9ce15f2` — `feat(FI-03): implement Citizen Context Intake wizard`
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors — baseline 260, after 260). No hardcoded civic knowledge (counties are geography, not civic data).
 
+**Feature Implementation 04 (Universal Location Finder) — COMPLETE.**
+- Integration: Embedded the existing `LocationFinder` component into `OrchestratorPage`.
+- Logic: The location panel is conditionally rendered only when a workflow contains steps with `actionType === "attend"` or `"submit"` (indicating an in-person visit is required).
+- Context wiring: Pre-filters the location results by the citizen's county from the FI-03 Context Intake (`citizenContext.citizenProfile.county`). Falls back to an unfiltered view with a county selector if no intake context is present.
+- UI: Renders open/closed status, operational insights (best time to visit, average wait time), Google Maps directions, and offline text directions sourced directly from the CKM `locations` table.
+- Commit: `3239732` — `feat(FI-04): embed Universal Location Finder in Citizen Journey Orchestrator`
+- Status: Fully compliant with the Architecture Freeze (zero new files created, zero new tRPC procedures, zero new DB tables, zero new TypeScript errors — baseline 260, after 260).
+
 ---
 
 ## Repository Conventions & Definition of Done
@@ -257,20 +266,21 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ## Next Session Instructions
 
-**FI-01, FI-02, and FI-03 are COMPLETE.**
+**FI-01, FI-02, FI-03, and FI-04 are COMPLETE.**
 - FI-01 commit: `4208c06` — UDRE Citizen Query Interface
 - FI-02 commit: `39e30ef` — Citizen Journey Orchestrator
 - FI-03 commit: `9ce15f2` — Citizen Context Intake
+- FI-04 commit: `3239732` — Universal Location Finder
 
-The next session should begin **Feature Implementation 04 (FI-04)**: The Universal Location Finder — connecting the CKM `locations` table to the `OrchestratorPage` so citizens can find the nearest service center for their selected county.
+The next session should begin **Feature Implementation 05 (FI-05)**: The Offline Pack Generator — allowing citizens to download a workflow, its required documents checklist, and location directions as a compressed offline-first bundle (PDF or JSON).
 
-Suggested FI-04 scope:
-1. Create a `LocationFinder` component that queries `trpc.ckm.searchLocations` by county and service type.
-2. Embed the `LocationFinder` inside the `OrchestratorPage` or `WorkflowRenderer` for steps that require an in-person visit (e.g., `actionType === "attend"` or `"submit"`).
-3. If the citizen selected a county during the FI-03 Context Intake, automatically pre-filter the locations to that county.
-4. Render the locations using a card layout with distance, opening hours, and a "Get Directions" link.
+Suggested FI-05 scope:
+1. Add a "Download Offline Pack" button to the `OrchestratorPage` header.
+2. Implement a new tRPC procedure `ckm.generateOfflinePack` (or use the existing `OfflinePacks` page logic if it exists).
+3. The pack should include: Workflow steps, UDRE decision explanation, location directions for the citizen's county, and emergency contact numbers.
+4. Ensure the feature works even on low-bandwidth connections (keep the payload small).
 
-Before writing any code, check `shared/ckm.ts` and `server/routers/ckm.ts` to ensure the location query procedures exist and match the frozen architecture.
+Before writing any code, check `client/src/pages/OfflinePacks.tsx` to understand the existing offline capabilities.
 
 ---
 
@@ -278,10 +288,9 @@ Before writing any code, check `shared/ckm.ts` and `server/routers/ckm.ts` to en
 
 | File | Purpose |
 |---|
-| `server/routers/ckm.ts` | CKM router — `searchLocations` procedure |
-| `client/src/pages/OrchestratorPage.tsx` | FI-02 orchestrator — target for the location finder integration |
-| `client/src/components/LocationFinder.tsx` | Target component for FI-04 (may not exist yet) |
-| `drizzle/schema.ts` | Canonical schema reference (`ckmLocations` table) |
+| `client/src/pages/OrchestratorPage.tsx` | Target for the download button |
+| `client/src/pages/OfflinePacks.tsx` | Existing offline pack logic reference |
+| `server/routers/ckm.ts` | Backend generator procedure location |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 
 ---
