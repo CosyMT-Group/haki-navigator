@@ -38,6 +38,8 @@ import {
   ArrowRight,
   Scale,
   RotateCcw,
+  Download,
+  PackageOpen,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { WorkflowRenderer } from "../components/WorkflowRenderer";
@@ -48,6 +50,62 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Skeleton } from "../components/ui/skeleton";
 import type { AlternativePath, UDREExecutionContext } from "../../../shared/udre";
 import { INTAKE_CONTEXT_KEY } from "./ContextIntakePage";
+import { toast } from "sonner";
+
+// ─── FI-05: Offline Pack Generator ───────────────────────────────────────────
+
+function useOfflinePack() {
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  function generateAndDownload(data: {
+    workflowSlug: string;
+    workflow: Record<string, unknown>;
+    decisionOutput: Record<string, unknown> | null;
+    citizenContext: Record<string, unknown> | null;
+    generatedAt: string;
+  }) {
+    setIsGenerating(true);
+    try {
+      const pack = {
+        schemaVersion: "1.0",
+        packType: "citizen-journey",
+        generatedAt: data.generatedAt,
+        citizenContext: data.citizenContext ?? null,
+        workflow: data.workflow,
+        udreDecision: data.decisionOutput
+          ? {
+              explanation: (data.decisionOutput as any).explanation,
+              confidenceScore: (data.decisionOutput as any).confidenceScore,
+              applicableLaws: (data.decisionOutput as any).applicableLaws ?? [],
+              alternativePaths: (data.decisionOutput as any).alternativePaths ?? [],
+            }
+          : null,
+        offlineNote:
+          "This pack was generated for offline use. Verify information with official sources before acting.",
+      };
+      const blob = new Blob([JSON.stringify(pack, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `haki-pack-${data.workflowSlug}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("Offline pack downloaded", {
+        description: `${data.workflowSlug} — saved to your device`,
+      });
+    } catch {
+      toast.error("Download failed. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  return { isGenerating, generateAndDownload };
+}
 
 // ─── Confidence Bar ───────────────────────────────────────────────────────────
 
@@ -171,6 +229,8 @@ function OrchestratorSkeleton() {
 export default function OrchestratorPage() {
   const { workflowSlug } = useParams<{ workflowSlug: string }>();
   const [, navigate] = useLocation();
+  // FI-05: Offline Pack Generator hook
+  const offlinePack = useOfflinePack();
 
   // Persist step-completion state per workflow in localStorage
   const storageKey = `haki_orchestrator_${workflowSlug}`;
@@ -351,7 +411,7 @@ export default function OrchestratorPage() {
         </div>
       )}
 
-      {/* Progress summary */}
+      {/* Progress summary + FI-05 Download Offline Pack */}
       {workflow.steps.length > 0 && (
         <div className="flex items-center justify-between text-sm text-gray-500">
           <span>
@@ -367,6 +427,28 @@ export default function OrchestratorPage() {
                 Reset
               </button>
             )}
+            {/* FI-05: Download Offline Pack */}
+            <button
+              onClick={() =>
+                offlinePack.generateAndDownload({
+                  workflowSlug: workflowSlug!,
+                  workflow: workflow as unknown as Record<string, unknown>,
+                  decisionOutput: decisionOutput as Record<string, unknown> | null,
+                  citizenContext: citizenContext as Record<string, unknown> | null,
+                  generatedAt: new Date().toISOString(),
+                })
+              }
+              disabled={offlinePack.isGenerating}
+              className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 transition-colors disabled:opacity-50"
+              title="Download this journey as an offline pack"
+            >
+              {offlinePack.isGenerating ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Download className="w-3 h-3" />
+              )}
+              Save offline
+            </button>
           </div>
         </div>
       )}
