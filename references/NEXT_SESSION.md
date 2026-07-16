@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-07-16 | Session Status: FI-02 COMPLETE — Citizen Journey Orchestrator Shipped*
+*Last Updated: 2026-07-16 | Session Status: FI-03 COMPLETE — Citizen Context Intake Shipped*
 
 ---
 
@@ -180,6 +180,7 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 | TII Sprint 02 | `TII-IMPLEMENTATION-SPRINT-02-CERTIFICATION.md` | CERTIFIED |
 | **FI-01: UDRE Citizen Query Interface** | `server/routers/udre.ts`, `client/src/components/UDREResultRenderer.tsx`, `client/src/pages/UniversalSearch.tsx` | **COMPLETE — 2026-07-16** |
 | **FI-02: Citizen Journey Orchestrator** | `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx`, `client/src/components/UDREResultRenderer.tsx` | **COMPLETE — 2026-07-16** |
+| **FI-03: Citizen Context Intake** | `client/src/pages/ContextIntakePage.tsx`, `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx` | **COMPLETE — 2026-07-16** |
 
 ---
 
@@ -229,6 +230,19 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Commit: `39e30ef` — `feat(FI-02): implement Citizen Journey Orchestrator`
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors — baseline 260, after 260).
 
+**Feature Implementation 03 (Citizen Context Intake) — COMPLETE.**
+- New Page: Created `client/src/pages/ContextIntakePage.tsx` — route `/intake/:workflowSlug`.
+  * Step 1: Who are you? (persona type selection: citizen / business / ngo / government / visitor).
+  * Step 2: Where are you? (Kenya county picker with search filter).
+  * Step 3: What do you have? (document checklist for 12 common civic documents).
+  * Skip intake links on every step for returning citizens.
+  * Writes structured `UDREExecutionContext` to `sessionStorage` on completion and navigates to `/orchestrate/:workflowSlug`.
+- Integration: Updated `OrchestratorPage` to read `sessionStorage` context on mount and pass it to `udre.execute`, enabling personalised UDRE decision logic. Added context badges (persona, county, docs held) to the orchestrator header with an "Update profile" link.
+- Integration: Updated `UDREResultRenderer` workflow cards to route to `/intake/:slug` instead of `/orchestrate/:slug` to enforce the intake-first journey pattern.
+- Route: Registered `/intake/:workflowSlug` in `App.tsx`.
+- Commit: `9ce15f2` — `feat(FI-03): implement Citizen Context Intake wizard`
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors — baseline 260, after 260). No hardcoded civic knowledge (counties are geography, not civic data).
+
 ---
 
 ## Repository Conventions & Definition of Done
@@ -243,20 +257,20 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ## Next Session Instructions
 
-**FI-01 and FI-02 are COMPLETE.**
+**FI-01, FI-02, and FI-03 are COMPLETE.**
 - FI-01 commit: `4208c06` — UDRE Citizen Query Interface
 - FI-02 commit: `39e30ef` — Citizen Journey Orchestrator
+- FI-03 commit: `9ce15f2` — Citizen Context Intake
 
-The next session should begin **Feature Implementation 03 (FI-03)**: the Citizen Context Intake — a lightweight pre-journey questionnaire that collects citizen context (county, persona type, documents held) and passes it as a structured `UDREExecutionContext` to the `OrchestratorPage`, enabling the UDRE decision engine to produce personalised, context-aware results.
+The next session should begin **Feature Implementation 04 (FI-04)**: The Universal Location Finder — connecting the CKM `locations` table to the `OrchestratorPage` so citizens can find the nearest service center for their selected county.
 
-Suggested FI-03 scope:
-1. Create a `ContextIntakePage` at `/intake/:workflowSlug` — a 3–5 step wizard collecting: persona type (citizen/business/ngo/visitor), county, key documents held, and optional disability flag.
-2. On completion, navigate to `/orchestrate/:workflowSlug` with the context encoded as URL search params or stored in `sessionStorage`.
-3. Update `OrchestratorPage` to read context from `sessionStorage` and pass it to `udre.execute` instead of the current minimal context.
-4. Update `UDREResultRenderer` — workflow cards should route to `/intake/:slug` (not directly to `/orchestrate/:slug`) so citizens always go through the intake first.
-5. Add a "Skip intake" link on the intake page for returning citizens.
+Suggested FI-04 scope:
+1. Create a `LocationFinder` component that queries `trpc.ckm.searchLocations` by county and service type.
+2. Embed the `LocationFinder` inside the `OrchestratorPage` or `WorkflowRenderer` for steps that require an in-person visit (e.g., `actionType === "attend"` or `"submit"`).
+3. If the citizen selected a county during the FI-03 Context Intake, automatically pre-filter the locations to that county.
+4. Render the locations using a card layout with distance, opening hours, and a "Get Directions" link.
 
-Before writing any code, re-read `NEXT_SESSION.md` (this file) for context on the architecture constraints. The `ExecutionContextSchema` in `server/routers/udre.ts` (lines 33–82) is the canonical definition of all accepted context fields.
+Before writing any code, check `shared/ckm.ts` and `server/routers/ckm.ts` to ensure the location query procedures exist and match the frozen architecture.
 
 ---
 
@@ -264,14 +278,11 @@ Before writing any code, re-read `NEXT_SESSION.md` (this file) for context on th
 
 | File | Purpose |
 |---|
-| `server/routers/udre.ts` | UDRE router — `ExecutionContextSchema` (lines 33–82) defines all intake fields |
-| `client/src/pages/OrchestratorPage.tsx` | FI-02 orchestrator — reads context and passes to `udre.execute` |
-| `client/src/components/UDREResultRenderer.tsx` | FI-01/FI-02 result renderer — workflow cards link source |
-| `client/src/components/WorkflowRenderer.tsx` | Existing workflow renderer (do not modify) |
-| `client/src/App.tsx` | Route registration for FI-03 |
-| `drizzle/schema.ts` | Canonical schema reference |
+| `server/routers/ckm.ts` | CKM router — `searchLocations` procedure |
+| `client/src/pages/OrchestratorPage.tsx` | FI-02 orchestrator — target for the location finder integration |
+| `client/src/components/LocationFinder.tsx` | Target component for FI-04 (may not exist yet) |
+| `drizzle/schema.ts` | Canonical schema reference (`ckmLocations` table) |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
-| `references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | EARB certification document |
 
 ---
 

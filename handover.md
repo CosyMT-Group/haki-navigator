@@ -133,9 +133,12 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ---
 
-## 8. Your First Task
+## 8. Your Next Task
 
-Your first task is **Feature Implementation 01 (FI-01)**. Read the pre-flight declaration at `references/IMPLEMENTATION-DECLARATION-FI-01.md`. You will be building the citizen-facing Universal Data Rendering Engine (UDRE) Query Interface.
+**Feature Implementation 01 (FI-01), FI-02, and FI-03 are COMPLETE.**
+You are now inheriting a system that has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, and a Citizen Journey Orchestrator.
+
+Your next task is **Feature Implementation 04 (FI-04)**: The Universal Location Finder. Check `references/NEXT_SESSION.md` for the exact instructions.
 
 Good luck. You are building the future of civic technology.
 
