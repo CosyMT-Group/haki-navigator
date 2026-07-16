@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-07-16 | Session Status: FI-01 COMPLETE — UDRE Citizen Query Interface Shipped*
+*Last Updated: 2026-07-16 | Session Status: FI-02 COMPLETE — Citizen Journey Orchestrator Shipped*
 
 ---
 
@@ -179,6 +179,7 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 | TII Sprint 01 | `TII-IMPLEMENTATION-SPRINT-01-CERTIFICATION.md` | CERTIFIED |
 | TII Sprint 02 | `TII-IMPLEMENTATION-SPRINT-02-CERTIFICATION.md` | CERTIFIED |
 | **FI-01: UDRE Citizen Query Interface** | `server/routers/udre.ts`, `client/src/components/UDREResultRenderer.tsx`, `client/src/pages/UniversalSearch.tsx` | **COMPLETE — 2026-07-16** |
+| **FI-02: Citizen Journey Orchestrator** | `client/src/pages/OrchestratorPage.tsx`, `client/src/App.tsx`, `client/src/components/UDREResultRenderer.tsx` | **COMPLETE — 2026-07-16** |
 
 ---
 
@@ -215,6 +216,19 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Commit: `4208c06` — `feat(FI-01): implement udre.query cross-entity search + UDREResultRenderer`
 - Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors).
 
+**Feature Implementation 02 (Citizen Journey Orchestrator) — COMPLETE.**
+- New Page: Created `client/src/pages/OrchestratorPage.tsx` — route `/orchestrate/:workflowSlug`.
+  * Fetches full workflow + steps via `ckm.getWorkflow`.
+  * Fires `udre.execute` (same slug convention) to get decision output, explanation, confidence score, and alternative paths.
+  * Renders workflow via `WorkflowRenderer` with step-completion state persisted in `localStorage` (resume-safe).
+  * Shows collapsible "Why this result?" panel: `ConfidenceBar`, UDRE explanation, and alternative paths.
+  * Surfaces applicable laws (purple badges) and related workflows (UDRE-driven) with navigation links.
+  * Completion banner when all steps are marked done; reset button to clear progress.
+- Integration: Updated `UDREResultRenderer` — workflow cards now route to `/orchestrate/:slug` instead of `/knowledge/workflows/:slug`.
+- Route: Registered `/orchestrate/:workflowSlug` in `App.tsx`.
+- Commit: `39e30ef` — `feat(FI-02): implement Citizen Journey Orchestrator`
+- Status: Fully compliant with the Architecture Freeze (zero new pillars, zero schema changes, zero new TypeScript errors — baseline 260, after 260).
+
 ---
 
 ## Repository Conventions & Definition of Done
@@ -229,29 +243,32 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ## Next Session Instructions
 
-**FI-01 is COMPLETE. The UDRE Citizen Query Interface is shipped and pushed to `main` (commit `4208c06`).**
+**FI-01 and FI-02 are COMPLETE.**
+- FI-01 commit: `4208c06` — UDRE Citizen Query Interface
+- FI-02 commit: `39e30ef` — Citizen Journey Orchestrator
 
-The next session should begin **Feature Implementation 02 (FI-02)**: the Citizen Journey Orchestrator — connecting the UDRE decision engine to the citizen-facing workflow renderer so that `udre.execute` results drive step-by-step journey guidance.
+The next session should begin **Feature Implementation 03 (FI-03)**: the Citizen Context Intake — a lightweight pre-journey questionnaire that collects citizen context (county, persona type, documents held) and passes it as a structured `UDREExecutionContext` to the `OrchestratorPage`, enabling the UDRE decision engine to produce personalised, context-aware results.
 
-Suggested FI-02 scope:
-1. Create a `JourneyOrchestrator` page that accepts a `decisionSlug` and `context` from the URL/session.
-2. Call `trpc.udre.execute` and render the `outputSummary` via the existing `WorkflowRenderer` component.
-3. Surface `alternativePaths` and `explanation` in a collapsible "Why this result?" panel.
-4. Link from `UDREResultRenderer` workflow cards to the orchestrator.
+Suggested FI-03 scope:
+1. Create a `ContextIntakePage` at `/intake/:workflowSlug` — a 3–5 step wizard collecting: persona type (citizen/business/ngo/visitor), county, key documents held, and optional disability flag.
+2. On completion, navigate to `/orchestrate/:workflowSlug` with the context encoded as URL search params or stored in `sessionStorage`.
+3. Update `OrchestratorPage` to read context from `sessionStorage` and pass it to `udre.execute` instead of the current minimal context.
+4. Update `UDREResultRenderer` — workflow cards should route to `/intake/:slug` (not directly to `/orchestrate/:slug`) so citizens always go through the intake first.
+5. Add a "Skip intake" link on the intake page for returning citizens.
 
-Before writing any code, re-read `NEXT_SESSION.md` (this file) and `references/IMPLEMENTATION-DECLARATION-FI-01.md` for context on the architecture constraints.
+Before writing any code, re-read `NEXT_SESSION.md` (this file) for context on the architecture constraints. The `ExecutionContextSchema` in `server/routers/udre.ts` (lines 33–82) is the canonical definition of all accepted context fields.
 
 ---
 
 ## Key Files for Next Session
 
 | File | Purpose |
-|---|---|
-| `server/routers/udre.ts` | UDRE router — `udre.execute` is the target for FI-02 |
-| `client/src/components/UDREResultRenderer.tsx` | FI-01 result renderer — link source for FI-02 |
-| `client/src/components/WorkflowRenderer.tsx` | Existing workflow renderer to reuse in FI-02 |
-| `client/src/components/JourneyOrchestrator.tsx` | Target component for FI-02 (does not yet exist) |
-| `client/src/App.tsx` | Route registration for FI-02 |
+|---|
+| `server/routers/udre.ts` | UDRE router — `ExecutionContextSchema` (lines 33–82) defines all intake fields |
+| `client/src/pages/OrchestratorPage.tsx` | FI-02 orchestrator — reads context and passes to `udre.execute` |
+| `client/src/components/UDREResultRenderer.tsx` | FI-01/FI-02 result renderer — workflow cards link source |
+| `client/src/components/WorkflowRenderer.tsx` | Existing workflow renderer (do not modify) |
+| `client/src/App.tsx` | Route registration for FI-03 |
 | `drizzle/schema.ts` | Canonical schema reference |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 | `references/TII-EARB-FINAL-ACCEPTANCE-REPORT.md` | EARB certification document |
