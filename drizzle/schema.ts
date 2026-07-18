@@ -828,3 +828,90 @@ export const workspaceAuditEvents = mysqlTable("workspace_audit_events", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type WorkspaceAuditEvent = typeof workspaceAuditEvents.$inferSelect;
+
+// ─── Trusted Notice Board ──────────────────────────────────────────────────────
+export const noticeSources = mysqlTable("notice_sources", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  shortName: varchar("shortName", { length: 64 }),
+  authorityType: mysqlEnum("authorityType", ["government", "regulatory", "judicial", "county", "other"]).notNull().default("government"),
+  websiteUrl: varchar("websiteUrl", { length: 512 }),
+  logoUrl: varchar("logoUrl", { length: 512 }),
+  isVerified: boolean("isVerified").notNull().default(false),
+  verifiedAt: timestamp("verifiedAt"),
+  verifiedBy: int("verifiedBy"), // FK users.id
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const notices = mysqlTable("notices", {
+  id: int("id").autoincrement().primaryKey(),
+  sourceId: int("sourceId").notNull(), // FK notice_sources.id
+  title: varchar("title", { length: 512 }).notNull(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  category: mysqlEnum("category", ["levy", "regulation", "gazette", "tender", "policy", "court_order", "county", "other"]).notNull().default("other"),
+  headline: text("headline").notNull(),
+  plainLanguageSummary: text("plainLanguageSummary"),
+  bodyHtml: text("bodyHtml"),
+  originalUrl: varchar("originalUrl", { length: 512 }),
+  publicationDate: date("publicationDate"),
+  effectiveDate: date("effectiveDate"),
+  deadlineDate: date("deadlineDate"),
+  affectedGroups: text("affectedGroups"),
+  whatChanged: text("whatChanged"),
+  previousPosition: text("previousPosition"),
+  whatToDoNext: text("whatToDoNext"),
+  verificationStatus: mysqlEnum("verificationStatus", ["unverified", "editor_reviewed", "source_confirmed", "superseded", "retracted"]).notNull().default("unverified"),
+  reviewedBy: int("reviewedBy"), // FK users.id
+  reviewedAt: timestamp("reviewedAt"),
+  supersededById: int("supersededById"), // FK notices.id (self-ref)
+  isPublished: boolean("isPublished").notNull().default(false),
+  publishedAt: timestamp("publishedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const noticeVersions = mysqlTable("notice_versions", {
+  id: int("id").autoincrement().primaryKey(),
+  noticeId: int("noticeId").notNull(), // FK notices.id
+  versionNumber: int("versionNumber").notNull().default(1),
+  changeDescription: text("changeDescription"),
+  snapshotJson: json("snapshotJson"),
+  createdBy: int("createdBy"), // FK users.id
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const noticeTags = mysqlTable("notice_tags", {
+  id: int("id").autoincrement().primaryKey(),
+  noticeId: int("noticeId").notNull(),
+  tag: varchar("tag", { length: 128 }).notNull(),
+});
+
+export const noticeReads = mysqlTable("notice_reads", {
+  id: int("id").autoincrement().primaryKey(),
+  noticeId: int("noticeId").notNull(),
+  userId: int("userId").notNull(),
+  readAt: timestamp("readAt").defaultNow(),
+});
+
+export const noticeSaves = mysqlTable("notice_saves", {
+  id: int("id").autoincrement().primaryKey(),
+  noticeId: int("noticeId").notNull(),
+  userId: int("userId").notNull(),
+  savedAt: timestamp("savedAt").defaultNow(),
+});
+
+export const noticeReviewEvents = mysqlTable("notice_review_events", {
+  id: int("id").autoincrement().primaryKey(),
+  noticeId: int("noticeId").notNull(),
+  reviewerId: int("reviewerId").notNull(),
+  action: mysqlEnum("action", ["submitted", "approved", "rejected", "correction_requested", "superseded", "retracted"]).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type NoticeSource = typeof noticeSources.$inferSelect;
+export type Notice = typeof notices.$inferSelect;
+export type NoticeRead = typeof noticeReads.$inferSelect;
+export type NoticeSave = typeof noticeSaves.$inferSelect;

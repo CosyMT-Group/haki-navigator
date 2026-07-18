@@ -29,6 +29,7 @@ import {
   Flag,
   BarChart3,
 } from "lucide-react";
+import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { cn } from "@/lib/utils";
 
 // DOMAINS is now loaded from the taxonomy API — see taxonomyQuery below
@@ -344,7 +345,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Domain grid ── */}
+      {/* ── Trusted Notice Board ── */}
+      <section className="container py-6">
+        <HomeNoticePanel />
+      </section>
+
+      {/* ── Taxonomy Domain Grid ── */}
       <section className="container py-16">
         <div className="text-center mb-10">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-2">
