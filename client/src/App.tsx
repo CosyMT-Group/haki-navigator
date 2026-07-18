@@ -35,6 +35,8 @@ import AdminFounderRoadmap from "./pages/AdminFounderRoadmap";
 import NoticeInbox from "./pages/NoticeInbox";
 import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
+import ParticipationHub from "./pages/ParticipationHub";
+import ParticipationDetail from "./pages/ParticipationDetail";
 
 function Router() {
   return (
@@ -85,7 +87,9 @@ function Router() {
       <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/notices" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
-      <Route path="/admin/notices" component={AdminNotices} />
+        <Route path="/admin/notices" component={AdminNotices} />
+        <Route path="/participation" component={ParticipationHub} />
+        <Route path="/participation/:slug" component={ParticipationDetail} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

@@ -1,0 +1,245 @@
+import { z } from "zod";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
+import { getDb } from "../db";
+import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports } from "../../drizzle/schema";
+import { eq, and, desc, count, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { v4 as uuidv4 } from "uuid";
+
+export const participationRouter = router({
+  listOpenPulses: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    
+    const results = await db
+      .select({
+        consultation: consultations,
+        responseCount: count(participationResponses.id)
+      })
+      .from(consultations)
+      .leftJoin(participationResponses, eq(participationResponses.consultationId, consultations.id))
+      .where(and(eq(consultations.mode, "community_pulse"), eq(consultations.status, "open")))
+      .groupBy(consultations.id)
+      .orderBy(desc(consultations.createdAt));
+
+    return results.map(r => ({
+      ...r.consultation,
+      responseCount: r.responseCount
+    }));
+  }),
+
+  getPulse: publicProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [consultation] = await db
+        .select()
+        .from(consultations)
+        .where(eq(consultations.slug, input.slug))
+        .limit(1);
+
+      if (!consultation) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const questions = await db
+        .select()
+        .from(consultationQuestions)
+        .where(eq(consultationQuestions.consultationId, consultation.id))
+        .orderBy(desc(consultationQuestions.questionNumber));
+
+      return { consultation, questions };
+    }),
+
+  submitResponse: publicProcedure
+    .input(z.object({
+      consultationId: z.number(),
+      isAnonymous: z.boolean(),
+      consentGiven: z.boolean(),
+      answers: z.array(z.object({
+        questionId: z.number(),
+        answerText: z.string().optional(),
+        answerChoicesJson: z.any().optional()
+      }))
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      if (!input.consentGiven) throw new TRPCError({ code: "BAD_REQUEST", message: "Consent required" });
+
+      const [consultation] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+      if (!consultation || consultation.status !== "open") throw new TRPCError({ code: "BAD_REQUEST", message: "Consultation not open" });
+
+      const responseId = await db.transaction(async (tx) => {
+        const [resp] = await tx.insert(participationResponses).values({
+          consultationId: input.consultationId,
+          respondentId: ctx.user?.id || null,
+          isAnonymous: input.isAnonymous,
+          consentGiven: true,
+          submittedAt: new Date()
+        });
+
+        for (const ans of input.answers) {
+          await tx.insert(responseAnswers).values({
+            responseId: resp.insertId,
+            questionId: ans.questionId,
+            answerText: ans.answerText,
+            answerChoicesJson: ans.answerChoicesJson
+          });
+        }
+
+        const receiptCode = `HAKI-${uuidv4().substring(0, 8).toUpperCase()}`;
+        await tx.insert(responseReceipts).values({
+          responseId: resp.insertId,
+          receiptCode,
+          issuedAt: new Date()
+        });
+
+        return { id: resp.insertId, receiptCode };
+      });
+
+      return responseId;
+    }),
+
+  getMyReceipt: protectedProcedure
+    .input(z.object({ responseId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [response] = await db
+        .select()
+        .from(participationResponses)
+        .where(and(eq(participationResponses.id, input.responseId), eq(participationResponses.respondentId, ctx.user.id)))
+        .limit(1);
+
+      if (!response) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const [receipt] = await db.select().from(responseReceipts).where(eq(responseReceipts.responseId, response.id)).limit(1);
+      return receipt;
+    }),
+
+  createPulse: protectedProcedure
+    .input(z.object({
+      title: z.string(),
+      slug: z.string(),
+      description: z.string().optional(),
+      collectionWindowEnd: z.string().optional(),
+      isAnonymousAllowed: z.boolean().default(true),
+      privacyNoticeText: z.string().optional()
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [result] = await db.insert(consultations).values({
+        ...input,
+        creatorId: ctx.user.id,
+        mode: "community_pulse",
+        status: "draft",
+        collectionWindowEnd: input.collectionWindowEnd ? new Date(input.collectionWindowEnd) : null
+      });
+
+      return { id: result.insertId };
+    }),
+
+  updatePulse: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      data: z.any()
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [existing] = await db.select().from(consultations).where(eq(consultations.id, input.id)).limit(1);
+      if (!existing || existing.creatorId !== ctx.user.id || existing.status !== "draft") {
+        throw new TRPCError({ code: "FORBIDDEN" });
+      }
+
+      await db.update(consultations).set(input.data).where(eq(consultations.id, input.id));
+      return { success: true };
+    }),
+
+  openPulse: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      await db.update(consultations).set({ 
+        status: "open",
+        collectionWindowStart: new Date()
+      }).where(and(eq(consultations.id, input.id), eq(consultations.creatorId, ctx.user.id)));
+      
+      return { success: true };
+    }),
+
+  closePulse: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      await db.update(consultations).set({ status: "closed" }).where(and(eq(consultations.id, input.id), eq(consultations.creatorId, ctx.user.id)));
+      return { success: true };
+    }),
+
+  getAggregateResults: publicProcedure
+    .input(z.object({ consultationId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [publication] = await db
+        .select()
+        .from(aggregatePublications)
+        .where(eq(aggregatePublications.consultationId, input.consultationId))
+        .limit(1);
+
+      return publication || null;
+    }),
+
+  adminPublishAggregate: adminProcedure
+    .input(z.object({ consultationId: z.number(), aggregateJson: z.any(), methodologyNotes: z.string().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [respCount] = await db.select({ value: count() }).from(participationResponses).where(eq(participationResponses.consultationId, input.consultationId));
+
+      await db.insert(aggregatePublications).values({
+        consultationId: input.consultationId,
+        aggregateJson: input.aggregateJson,
+        responseCount: respCount?.value || 0,
+        methodologyNotes: input.methodologyNotes,
+        publishedBy: ctx.user.id
+      });
+
+      return { success: true };
+    }),
+
+  reportContent: protectedProcedure
+    .input(z.object({ consultationId: z.number(), reportType: z.string(), description: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      await db.insert(moderationReports).values({
+        consultationId: input.consultationId,
+        reportedBy: ctx.user.id,
+        reportType: input.reportType as any,
+        description: input.description,
+        status: "open"
+      });
+
+      return { success: true };
+    }),
+
+  adminModerationQueue: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(moderationReports).where(eq(moderationReports.status, "open")).orderBy(desc(moderationReports.createdAt));
+  }),
+});

@@ -915,3 +915,88 @@ export type NoticeSource = typeof noticeSources.$inferSelect;
 export type Notice = typeof notices.$inferSelect;
 export type NoticeRead = typeof noticeReads.$inferSelect;
 export type NoticeSave = typeof noticeSaves.$inferSelect;
+
+// ─── Community Pulse & Participation ──────────────────────────────────────────
+export const consultations = mysqlTable("consultations", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creatorId").notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  description: text("description"),
+  mode: mysqlEnum("mode", ["community_pulse", "official_consultation"]).notNull().default("community_pulse"),
+  status: mysqlEnum("status", ["draft", "open", "closed", "archived"]).notNull().default("draft"),
+  collectionWindowStart: timestamp("collectionWindowStart"),
+  collectionWindowEnd: timestamp("collectionWindowEnd"),
+  minimumAggregationThreshold: int("minimumAggregationThreshold").notNull().default(10),
+  isAnonymousAllowed: boolean("isAnonymousAllowed").notNull().default(true),
+  privacyNoticeText: text("privacyNoticeText"),
+  methodologyNotes: text("methodologyNotes"),
+  verifiedIssuerId: int("verifiedIssuerId"),
+  verifiedIssuerName: varchar("verifiedIssuerName", { length: 255 }),
+  mandateSource: varchar("mandateSource", { length: 512 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const consultationQuestions = mysqlTable("consultation_questions", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  questionNumber: int("questionNumber").notNull(),
+  questionText: text("questionText").notNull(),
+  questionType: mysqlEnum("questionType", ["text", "single_choice", "multiple_choice", "rating_1_5", "yes_no"]).notNull().default("text"),
+  optionsJson: json("optionsJson"),
+  isRequired: boolean("isRequired").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const participationResponses = mysqlTable("participation_responses", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  respondentId: int("respondentId"),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  isAnonymous: boolean("isAnonymous").notNull().default(false),
+  submittedAt: timestamp("submittedAt").defaultNow(),
+  ipHash: varchar("ipHash", { length: 64 }),
+  consentGiven: boolean("consentGiven").notNull().default(false),
+});
+
+export const responseAnswers = mysqlTable("response_answers", {
+  id: int("id").autoincrement().primaryKey(),
+  responseId: int("responseId").notNull(),
+  questionId: int("questionId").notNull(),
+  answerText: text("answerText"),
+  answerChoicesJson: json("answerChoicesJson"),
+});
+
+export const responseReceipts = mysqlTable("response_receipts", {
+  id: int("id").autoincrement().primaryKey(),
+  responseId: int("responseId").notNull().unique(),
+  receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
+  issuedAt: timestamp("issuedAt").defaultNow(),
+});
+
+export const moderationReports = mysqlTable("moderation_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  reportedBy: int("reportedBy"),
+  reportType: mysqlEnum("reportType", ["spam", "abusive", "misinformation", "other"]).notNull().default("other"),
+  description: text("description"),
+  status: mysqlEnum("status", ["open", "reviewed", "dismissed", "actioned"]).notNull().default("open"),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const aggregatePublications = mysqlTable("aggregate_publications", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  publishedAt: timestamp("publishedAt").defaultNow(),
+  aggregateJson: json("aggregateJson").notNull(),
+  responseCount: int("responseCount").notNull(),
+  methodologyNotes: text("methodologyNotes"),
+  publishedBy: int("publishedBy"),
+});
+
+export type Consultation = typeof consultations.$inferSelect;
+export type ConsultationQuestion = typeof consultationQuestions.$inferSelect;
+export type ParticipationResponse = typeof participationResponses.$inferSelect;
