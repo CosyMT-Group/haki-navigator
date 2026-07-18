@@ -1,0 +1,172 @@
+import React, { useState } from "react";
+import AppLayout from "@/components/AppLayout";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Link } from "wouter";
+import { 
+  Search, 
+  MapPin, 
+  ShieldCheck, 
+  Star, 
+  ArrowRight, 
+  Building2, 
+  Filter,
+  Phone,
+  Clock
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const partnerTypes = [
+  { value: "all", label: "All Partners" },
+  { value: "legal_aid", label: "Legal Aid" },
+  { value: "medical", label: "Medical" },
+  { value: "government_agency", label: "Government" },
+  { value: "ngo", label: "NGO" },
+];
+
+export default function PartnerDirectory() {
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("all");
+  const [county, setCounty] = useState("all");
+
+  const { data: partners, isLoading } = trpc.partners.listPartners.useQuery({
+    search: search || undefined,
+    partnerType: type === "all" ? undefined : type,
+    county: county === "all" ? undefined : county
+  });
+
+  return (
+    <AppLayout>
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+        <header className="space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-600 uppercase tracking-wider">
+            <Building2 className="w-3 h-3" />
+            Verified Support Network
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-4xl font-black uppercase tracking-tight">Service Partner Directory</h1>
+            <p className="text-slate-500 text-lg max-w-2xl">
+              Connect with verified legal, medical, and administrative partners across Kenya.
+            </p>
+          </div>
+        </header>
+
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input 
+              placeholder="Search by partner name or service..." 
+              className="pl-10 h-12"
+              value={search}
+              onChange={(e: any) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2">
+            <select 
+              className="h-12 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500/20"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
+              {partnerTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+            <Button variant="outline" className="h-12 gap-2">
+              <Filter className="w-4 h-4" />
+              More Filters
+            </Button>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="h-64 bg-slate-100 animate-pulse rounded-2xl"></div>
+            ))}
+          </div>
+        ) : !partners || partners.length === 0 ? (
+          <div className="py-20 text-center space-y-4">
+            <Building2 className="w-16 h-16 text-slate-200 mx-auto" />
+            <h3 className="text-xl font-bold text-slate-700">No partners found</h3>
+            <p className="text-slate-500">Try adjusting your search or filters.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {partners.map((item) => (
+              <PartnerCard key={item.partner.id} item={item as any} />
+            ))}
+          </div>
+        )}
+      </div>
+    </AppLayout>
+  );
+}
+
+function PartnerCard({ item }: { item: any }) {
+  const { partner, primaryLocation, avgRating } = item;
+  
+  return (
+    <Card className="group hover:border-emerald-200 transition-all shadow-none overflow-hidden border-slate-200 flex flex-col">
+      <CardHeader className="p-5 space-y-4 flex-1">
+        <div className="flex justify-between items-start">
+          <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden">
+            {partner.logoUrl ? (
+              <img src={partner.logoUrl} alt={partner.name} className="w-full h-full object-cover" />
+            ) : (
+              <Building2 className="w-6 h-6 text-slate-300" />
+            )}
+          </div>
+          {partner.isVerified && (
+            <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none gap-1 py-0.5">
+              <ShieldCheck className="w-3 h-3" />
+              Verified
+            </Badge>
+          )}
+        </div>
+        
+        <div className="space-y-1">
+          <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-slate-400">
+            {partner.partnerType.replace("_", " ")}
+          </Badge>
+          <h3 className="text-lg font-black uppercase tracking-tight line-clamp-2 group-hover:text-emerald-700 transition-colors">
+            {partner.name}
+          </h3>
+        </div>
+
+        <div className="space-y-2">
+          {primaryLocation && (
+            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              {primaryLocation.county}, {primaryLocation.address}
+            </div>
+          )}
+          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            {avgRating ? parseFloat(avgRating).toFixed(1) : "No reviews"}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-5 pt-0">
+        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+          <div className="flex gap-2">
+            {primaryLocation?.phone && (
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600">
+                <Phone className="w-4 h-4" />
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600">
+              <Clock className="w-4 h-4" />
+            </Button>
+          </div>
+          <Link href={`/partners/${partner.slug}`}>
+            <Button size="sm" variant="ghost" className="text-xs font-bold uppercase tracking-wider gap-1 hover:bg-emerald-50 hover:text-emerald-700">
+              View Profile
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

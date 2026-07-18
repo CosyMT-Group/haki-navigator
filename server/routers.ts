@@ -20,6 +20,7 @@ import { pcpRouter } from "./routers/pcp";
 import { founderRouter } from "./routers/founder";
 import { noticesRouter } from "./routers/notices";
 import { participationRouter } from "./routers/participation";
+import { partnersRouter } from "./routers/partners";
 
 export const appRouter = router({
   system: systemRouter,
@@ -49,6 +50,7 @@ export const appRouter = router({
   founder: founderRouter,
   notices: noticesRouter,
   participation: participationRouter,
+  partners: partnersRouter,
 });
 
 export type AppRouter = typeof appRouter;

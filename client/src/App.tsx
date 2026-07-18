@@ -37,6 +37,8 @@ import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
 import ParticipationHub from "./pages/ParticipationHub";
 import ParticipationDetail from "./pages/ParticipationDetail";
+import PartnerDirectory from "./pages/PartnerDirectory";
+import PartnerDetail from "./pages/PartnerDetail";
 
 function Router() {
   return (
@@ -90,6 +92,8 @@ function Router() {
         <Route path="/admin/notices" component={AdminNotices} />
         <Route path="/participation" component={ParticipationHub} />
         <Route path="/participation/:slug" component={ParticipationDetail} />
+        <Route path="/partners" component={PartnerDirectory} />
+        <Route path="/partners/:slug" component={PartnerDetail} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

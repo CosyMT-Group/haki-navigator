@@ -1000,3 +1000,62 @@ export const aggregatePublications = mysqlTable("aggregate_publications", {
 export type Consultation = typeof consultations.$inferSelect;
 export type ConsultationQuestion = typeof consultationQuestions.$inferSelect;
 export type ParticipationResponse = typeof participationResponses.$inferSelect;
+
+// ─── Service Partner Directory ───────────────────────────────────────────────
+export const servicePartners = mysqlTable("service_partners", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  partnerType: mysqlEnum("partnerType", ["legal_aid", "medical", "counseling", "government_agency", "ngo", "other"]).notNull().default("other"),
+  description: text("description"),
+  websiteUrl: varchar("websiteUrl", { length: 512 }),
+  logoUrl: varchar("logoUrl", { length: 512 }),
+  isVerified: boolean("isVerified").notNull().default(false),
+  verificationDate: timestamp("verificationDate"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const partnerLocations = mysqlTable("partner_locations", {
+  id: int("id").autoincrement().primaryKey(),
+  partnerId: int("partnerId").notNull(),
+  name: varchar("name", { length: 255 }),
+  address: text("address").notNull(),
+  county: varchar("county", { length: 100 }).notNull(),
+  subCounty: varchar("subCounty", { length: 100 }),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+  phone: varchar("phone", { length: 50 }),
+  email: varchar("email", { length: 255 }),
+  operatingHours: json("operatingHours"),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const partnerServices = mysqlTable("partner_services", {
+  id: int("id").autoincrement().primaryKey(),
+  partnerId: int("partnerId").notNull(),
+  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+  serviceDescription: text("serviceDescription"),
+  costType: mysqlEnum("costType", ["free", "sliding_scale", "fixed_fee", "variable"]).notNull().default("free"),
+  costAmount: decimal("costAmount", { precision: 15, scale: 2 }),
+  costNotes: text("costNotes"),
+  timelineEstimate: varchar("timelineEstimate", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const partnerReviews = mysqlTable("partner_reviews", {
+  id: int("id").autoincrement().primaryKey(),
+  partnerId: int("partnerId").notNull(),
+  userId: int("userId").notNull(),
+  rating: int("rating").notNull(),
+  comment: text("comment"),
+  isVerifiedStay: boolean("isVerifiedStay").notNull().default(false),
+  status: mysqlEnum("status", ["pending", "published", "flagged", "removed"]).notNull().default("pending"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type ServicePartner = typeof servicePartners.$inferSelect;
+export type PartnerLocation = typeof partnerLocations.$inferSelect;
+export type PartnerService = typeof partnerServices.$inferSelect;
+export type PartnerReview = typeof partnerReviews.$inferSelect;
