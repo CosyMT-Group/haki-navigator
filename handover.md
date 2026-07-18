@@ -144,6 +144,85 @@ Good luck. You are building the future of civic technology.
 
 ---
 
+## 13. Freeze Point & Preview Account Protocol
+
+### Current Freeze Point
+
+| Field | Value |
+|---|---|
+| **Freeze commit** | `4d2a744ddee322eb50895d330a95d442d2c400ef` |
+| **Date frozen** | 2026-07-18 |
+| **Last confirmed working page** | `/journey/60001` — Register a Birth in Kenya |
+| **Next planned feature** | FI-06: Emergency Fast-Path |
+
+**This is the stable baseline.** Any new commit from the implementation account must be explicitly approved before the preview account advances past this point.
+
+### Preview Account Rules (Permanent)
+
+This repository is operated by two accounts:
+
+1. **Implementation Account** — The single source of truth. All development, coding, feature implementation, and commits happen here.
+2. **Preview Account** — Read-only mirror. Its sole job is to display the latest approved commit. It must never become a development account.
+
+**Preview account must:**
+- Always pull the latest approved commit from the remote repository.
+- Keep the local project synchronized with the newest approved version.
+- Preview and verify the latest state of the application.
+- **NOT** create new features, modify code, refactor files, or make independent implementation decisions.
+- **NOT** create commits or push changes unless fixing a preview-breaking issue (broken deps, env config, build failure, runtime error preventing preview).
+
+**If a preview-breaking fix is made:**
+1. Make the smallest possible change.
+2. Document exactly what was changed in a comment or message.
+3. Notify the implementation account so it can decide whether to incorporate the fix permanently.
+4. Do not introduce new features or unrelated improvements.
+
+### Database Migration Protocol (CRITICAL — Read Before Every Clone)
+
+The migration SQL files in `drizzle/` are the schema source of truth. When cloning or setting up a new environment, **all migration files must be applied in order**.
+
+**Known issue:** Migration files `0009_udre.sql` and `0010_platform_control_plane.sql` were written in SQLite syntax and will fail on MySQL/TiDB. Apply the MySQL-compatible versions below instead.
+
+#### Step-by-step setup after clone
+
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Apply migrations 0000–0008 (these are valid MySQL)
+# Run via the Manus Database panel or pnpm drizzle-kit migrate
+
+# 3. For migrations 0009 and 0010, use the MySQL-compatible SQL
+# stored in references/migrations-mysql-compat/
+# (see section below)
+
+# 4. Start the development server
+pnpm dev
+```
+
+#### Tables that must exist for the app to function
+
+All tables below must be present. If any are missing, the corresponding page will throw a tRPC query error.
+
+| Migration | Tables |
+|---|---|
+| 0000–0003 | `users`, `journey_templates`, `journey_nodes`, `active_journeys`, `action_completions`, `conversation_messages`, `opportunities`, `household_members`, `delegations`, `emergency_contacts`, `feedback`, `verification_requests` |
+| 0004 | `taxonomy_categories`, `taxonomy_user_recents`, `taxonomy_user_pins` |
+| 0005 | `ckm_jurisdictions`, `ckm_organisations`, `ckm_workflows`, `ckm_workflow_steps`, `ckm_workflow_organisations`, `ckm_workflow_laws`, `ckm_workflow_locations` |
+| 0006 | `ckm_laws`, `ckm_life_events`, `ckm_services`, `ckm_contacts`, `ckm_locations`, `ckm_administrative_areas`, `ckm_cases`, `ckm_appeals`, `ckm_complaints`, `ckm_knowledge_articles`, `ckm_analytics_records`, `ckm_notifications`, `ckm_verification_records`, `ckm_offline_packs` |
+| 0007 | `gov_sources`, `gov_evidence`, `gov_verification_metadata`, `gov_verification_history`, `gov_quality_scores`, `gov_change_flags`, `gov_editorial_tasks`, `gov_import_jobs`, `gov_knowledge_edges`, `gov_audit_trail` |
+| 0008 | `ops_entity_status`, `ops_status_events`, `ops_status_history`, `ops_service_performance`, `ops_quality_scores`, `ops_analytics_snapshots`, `ops_recommendations`, `ops_ai_model_performance`, `ops_ai_learning_events`, `ops_change_intelligence`, `ops_intelligence_summary`, `institution_county_offices` |
+| 0009 (MySQL compat) | `udre_decisions`, `udre_rules`, `udre_conditions`, `udre_actions`, `udre_executions`, `udre_emergency_rules`, `udre_execution_cache` |
+| 0010 (MySQL compat) | `pcp_feature_flags`, `pcp_config`, `pcp_announcements`, `pcp_experiments`, `pcp_kill_switches` |
+
+#### MySQL-compatible SQL for migrations 0009 and 0010
+
+See `references/migrations-mysql-compat/0009_udre_mysql.sql` and `references/migrations-mysql-compat/0010_pcp_mysql.sql`. These files contain the corrected MySQL syntax and must be used instead of the originals when setting up a new environment.
+
+**Implementation account action required:** Rewrite `drizzle/0009_udre.sql` and `drizzle/0010_platform_control_plane.sql` in proper MySQL syntax so future `pnpm drizzle-kit migrate` runs work cleanly.
+
+---
+
 ## 9. Development Golden Rules
 
 Before writing any code, ask these questions in order. Stop at the first YES.
