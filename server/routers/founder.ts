@@ -6,7 +6,7 @@
  * A user can never read or mutate another user's workspace data.
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   founderWorkspaces,
@@ -708,21 +708,114 @@ export const founderRouter = router({
   /**
    * Get a lightweight progress summary for the Home page panel.
    */
-  getHomeSummary: protectedProcedure.query(async ({ ctx }) => {
+    getHomeSummary: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return null;
     const userId = ctx.user.id;
+
     const [ws] = await db
       .select()
       .from(founderWorkspaces)
       .where(and(eq(founderWorkspaces.ownerId, userId), eq(founderWorkspaces.isArchived, false)))
       .limit(1);
+
     if (!ws) return null;
+
     const tasks = await db
       .select({ status: roadmapTasks.status, isRequired: roadmapTasks.isRequired })
       .from(roadmapTasks)
       .where(eq(roadmapTasks.workspaceId, ws.id));
+
     const progress = calcProgress(tasks);
     return { workspace: ws, progress };
   }),
+
+  /**
+   * Admin: Get all founder workspaces with owner info and progress.
+   */
+  adminGetAllWorkspaces: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+
+    const workspaces = await db
+      .select({
+        id: founderWorkspaces.id,
+        slug: founderWorkspaces.slug,
+        title: founderWorkspaces.title,
+        ownerId: founderWorkspaces.ownerId,
+        isArchived: founderWorkspaces.isArchived,
+        createdAt: founderWorkspaces.createdAt,
+        ownerName: users.name,
+        ownerEmail: users.email,
+      })
+      .from(founderWorkspaces)
+      .leftJoin(users, eq(users.id, founderWorkspaces.ownerId))
+      .where(eq(founderWorkspaces.isArchived, false))
+      .orderBy(desc(founderWorkspaces.createdAt));
+
+    // Calculate progress for each workspace
+    const workspacesWithProgress = await Promise.all(
+      workspaces.map(async (ws) => {
+        const tasks = await db
+          .select({ status: roadmapTasks.status, isRequired: roadmapTasks.isRequired })
+          .from(roadmapTasks)
+          .where(eq(roadmapTasks.workspaceId, ws.id));
+        
+        return {
+          ...ws,
+          progress: calcProgress(tasks),
+        };
+      })
+    );
+
+    return workspacesWithProgress;
+  }),
+
+  /**
+   * Admin: Get full workspace detail (stages + tasks) for any workspace ID.
+   */
+  adminGetWorkspace: adminProcedure
+    .input(z.object({ workspaceId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+
+      const [ws] = await db
+        .select({
+          id: founderWorkspaces.id,
+          slug: founderWorkspaces.slug,
+          title: founderWorkspaces.title,
+          ownerId: founderWorkspaces.ownerId,
+          createdAt: founderWorkspaces.createdAt,
+          ownerName: users.name,
+          ownerEmail: users.email,
+        })
+        .from(founderWorkspaces)
+        .leftJoin(users, eq(users.id, founderWorkspaces.ownerId))
+        .where(eq(founderWorkspaces.id, input.workspaceId))
+        .limit(1);
+
+      if (!ws) throw new TRPCError({ code: "NOT_FOUND", message: "Workspace not found." });
+
+      const stages = await db
+        .select()
+        .from(roadmapStages)
+        .where(eq(roadmapStages.workspaceId, ws.id))
+        .orderBy(asc(roadmapStages.stageNumber));
+
+      const tasks = await db
+        .select()
+        .from(roadmapTasks)
+        .where(eq(roadmapTasks.workspaceId, ws.id))
+        .orderBy(asc(roadmapTasks.stageId), asc(roadmapTasks.taskOrder));
+
+      return {
+        workspace: ws,
+        stages: stages.map(s => ({
+          ...s,
+          tasks: tasks.filter(t => t.stageId === s.id),
+        })),
+        progress: calcProgress(tasks),
+      };
+    }),
 });

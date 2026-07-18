@@ -31,6 +31,7 @@ import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPa
 import OrchestratorPage from "./pages/OrchestratorPage";
 import ContextIntakePage from "./pages/ContextIntakePage";
 import FounderRoadmap from "./pages/FounderRoadmap";
+import AdminFounderRoadmap from "./pages/AdminFounderRoadmap";
 
 function Router() {
   return (
@@ -78,6 +79,7 @@ function Router() {
         <Route path="/admin/ops" component={AdminOps} />
       <Route path="/admin/udre" component={AdminUDRE} />
       <Route path="/admin/pcp" component={AdminControlPlane} />
+      <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
