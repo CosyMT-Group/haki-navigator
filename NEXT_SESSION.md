@@ -39,45 +39,39 @@
 
 ---
 
-## Phase 3 — What to implement next
+### Founder Roadmap — Phase 3 (completed 2026-07-18)
 
-> **Instruction:** Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
-
-### Phase 3: Collaborators & Sharing
-
-**Goal:** Allow the founder to invite collaborators (by email), assign roles, and view an audit trail timeline.
-
-**Sub-tasks:**
-1. **InviteCollaborator component** (`client/src/components/InviteCollaborator.tsx`)
-   - Form: email input + role selector (collaborator/advisor/reviewer)
-   - Calls a new `trpc.founder.inviteCollaborator` mutation
-   - Shows current members list (from `workspace_members` table — already exists)
-   - Remove member button (owner only)
-
-2. **founderRouter additions** (`server/routers/founder.ts`)
-   - `inviteCollaborator`: looks up user by email, inserts into `workspace_members`, writes audit event
-   - `removeCollaborator`: removes member, writes audit event
-   - `getWorkspaceMembers`: returns members list with role + joinedAt
-
-3. **WorkspaceAuditTrail component** (`client/src/components/WorkspaceAuditTrail.tsx`)
-   - Timeline of `workspace_audit_events` records
-   - Calls `trpc.founder.getAuditTrail.useQuery(...)` (already exists in router)
-   - Shows event type, actor, target, timestamp
-   - Owner-only (gate with `useAuth`)
-
-4. **Wire into FounderRoadmap.tsx**
-   - Add a "Team" tab or section at the bottom of the roadmap page
-   - Show InviteCollaborator + WorkspaceAuditTrail
-
-5. **TypeScript check** — zero new errors
-6. **Commit + push** with message `feat(founder-roadmap): Phase 3 — Collaborators & Sharing`
+- **founderRouter**: `getWorkspaceMembers`, `inviteCollaborator`, `removeCollaborator` added
+- **InviteCollaborator** (`client/src/components/InviteCollaborator.tsx`): members list with role badges + remove button; invite-by-email form with role dropdown; owner-only gating
+- **WorkspaceAuditTrail** (`client/src/components/WorkspaceAuditTrail.tsx`): vertical timeline of audit events; 8 event types with colour-coded icons; relative timestamps; load-more pagination; owner-only
+- **FounderRoadmap.tsx**: Team & Activity section wired in below stage cards
 
 ---
 
-## Phase 4 — Roadmap Admin View (planned, after Phase 3)
+## Phase 4 — What to implement next
 
-- Admin-only view at `/admin/founder-roadmap` showing all workspaces + aggregate progress
-- Uses `adminProcedure` — only accessible to `role: 'admin'` users
+> **Instruction:** Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
+
+### Phase 4: Roadmap Admin View
+
+**Goal:** An admin-only dashboard at `/admin/founder-roadmap` showing all founder workspaces, aggregate progress, and the ability to view any workspace's stages and tasks.
+
+**Sub-tasks:**
+1. **founderRouter additions** (`server/routers/founder.ts`)
+   - `adminGetAllWorkspaces` (adminProcedure): returns all workspaces with owner info, task counts, and progress percentage
+   - `adminGetWorkspace` (adminProcedure): returns full workspace detail (stages + tasks) for any workspace ID
+
+2. **AdminFounderRoadmap page** (`client/src/pages/AdminFounderRoadmap.tsx`)
+   - Route: `/admin/founder-roadmap`
+   - Table of all workspaces: owner name/email, slug, created date, overall progress bar
+   - Click row to expand and view stages + tasks (read-only)
+   - Uses `adminProcedure` — only accessible to `role: 'admin'` users
+   - Gate: redirect to `/` if not admin
+
+3. **App.tsx**: add `/admin/founder-roadmap` route
+
+4. **TypeScript check** — zero new errors
+5. **Commit + push** with message `feat(founder-roadmap): Phase 4 — Admin View`
 
 ---
 
