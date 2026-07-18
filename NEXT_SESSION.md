@@ -6,7 +6,7 @@
 
 ---
 
-## What was completed in this session
+## What was completed (Phase 1 + Phase 2)
 
 ### UX/Navigation Overhaul (all phases done)
 - Phase A: Unified AppLayout shell with NAV_CONFIG, BrowseMenu, GlobalSearchTrigger
@@ -15,7 +15,7 @@
 - Phase D: ContextualBackButton component; back navigation in detail pages
 - Phase F: Skip-to-content link, overflow-x-hidden on body, mobile touch targets
 
-### Founder Roadmap — Phase 1 (completed this session)
+### Founder Roadmap — Phase 1 (completed 2026-07-18)
 - **DB:** `drizzle/0011_founder_roadmap.sql` — 6 new tables: `founder_workspaces`, `workspace_members`, `roadmap_stages`, `roadmap_tasks`, `task_evidence`, `stage_gates`, `workspace_audit_events`
 - **Schema:** All 6 tables defined in `drizzle/schema.ts` with Drizzle ORM + inferred types
 - **tRPC router:** `server/routers/founder.ts` — `founderRouter` registered at `trpc.founder.*`
@@ -30,46 +30,51 @@
 
 ---
 
-## Phase 2 — What to implement next
+### Founder Roadmap — Phase 2 (completed 2026-07-18)
 
-> **Instruction:** Read the full spec in `pasted_content_15.txt` (or the attached instructions) before starting Phase 2. Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
+- **EvidencePanel** (`client/src/components/EvidencePanel.tsx`): inline evidence viewer + add-form; 5 types (note, link, decision_log, document, external_ref); confidentiality toggle; error handling; loading skeletons
+- **FounderRoadmap.tsx**: EvidencePanel wired into task cards; `awaiting_evidence` added to status cycle (not_started → in_progress → awaiting_evidence → completed); amber Paperclip icon + badge; per-task panel open/close state
+- **server/routers/founder.ts**: `updateTaskStatus` enum updated to include `awaiting_evidence`
+- **drizzle/schema.ts**: `roadmapTasks.status` enum updated to include `awaiting_evidence`
 
-### Phase 2: Evidence & Notes System (per the spec)
+---
 
-**Goal:** Allow founders to attach evidence to tasks directly from the FounderRoadmap page, view attached evidence per task, and mark tasks as "awaiting evidence" or "evidence attached".
+## Phase 3 — What to implement next
+
+> **Instruction:** Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
+
+### Phase 3: Collaborators & Sharing
+
+**Goal:** Allow the founder to invite collaborators (by email), assign roles, and view an audit trail timeline.
 
 **Sub-tasks:**
-1. **EvidencePanel component** (`client/src/components/EvidencePanel.tsx`)
-   - Inline expandable panel within each task card
-   - Shows existing evidence items (title, type badge, date, content preview)
-   - "Add note" form: title + textarea, type selector (note/link/decision_log)
-   - Calls `trpc.founder.addEvidence.mutate(...)` on submit
-   - Calls `trpc.founder.getTaskEvidence.useQuery(...)` to list items
-   - Confidentiality toggle (default: true)
+1. **InviteCollaborator component** (`client/src/components/InviteCollaborator.tsx`)
+   - Form: email input + role selector (collaborator/advisor/reviewer)
+   - Calls a new `trpc.founder.inviteCollaborator` mutation
+   - Shows current members list (from `workspace_members` table — already exists)
+   - Remove member button (owner only)
 
-2. **Wire EvidencePanel into StageCard** in `FounderRoadmap.tsx`
-   - Show "Add evidence" button on tasks that are `in_progress` or `completed`
-   - Toggle EvidencePanel open/closed per task
+2. **founderRouter additions** (`server/routers/founder.ts`)
+   - `inviteCollaborator`: looks up user by email, inserts into `workspace_members`, writes audit event
+   - `removeCollaborator`: removes member, writes audit event
+   - `getWorkspaceMembers`: returns members list with role + joinedAt
 
-3. **Task status: `awaiting_evidence`** — add to the task status cycle:
-   - `not_started` → `in_progress` → `awaiting_evidence` → `completed`
-   - Update `updateTaskStatus` mutation input enum in router (already supports it via stage status)
-   - Update `taskStatusIcon` in FounderRoadmap to show a document icon for `awaiting_evidence`
+3. **WorkspaceAuditTrail component** (`client/src/components/WorkspaceAuditTrail.tsx`)
+   - Timeline of `workspace_audit_events` records
+   - Calls `trpc.founder.getAuditTrail.useQuery(...)` (already exists in router)
+   - Shows event type, actor, target, timestamp
+   - Owner-only (gate with `useAuth`)
 
-4. **TypeScript check** — zero new errors
-5. **Commit + push** with message `feat(founder-roadmap): Phase 2 — Evidence & Notes System`
+4. **Wire into FounderRoadmap.tsx**
+   - Add a "Team" tab or section at the bottom of the roadmap page
+   - Show InviteCollaborator + WorkspaceAuditTrail
 
----
-
-## Phase 3 — Collaborators & Sharing (planned, not started)
-
-- `InviteCollaborator` component: invite by email, assign role (collaborator/advisor/reviewer)
-- `workspace_members` table already exists — just needs the invite flow + email notification
-- `WorkspaceAuditTrail` component: show audit events in a timeline
+5. **TypeScript check** — zero new errors
+6. **Commit + push** with message `feat(founder-roadmap): Phase 3 — Collaborators & Sharing`
 
 ---
 
-## Phase 4 — Roadmap Admin View (planned, not started)
+## Phase 4 — Roadmap Admin View (planned, after Phase 3)
 
 - Admin-only view at `/admin/founder-roadmap` showing all workspaces + aggregate progress
 - Uses `adminProcedure` — only accessible to `role: 'admin'` users
