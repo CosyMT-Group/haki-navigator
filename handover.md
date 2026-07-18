@@ -330,3 +330,58 @@ This law is permanent. Every future pull request must preserve it.
 > **AI explains.**
 >
 > Nothing else may assume those responsibilities.
+
+---
+
+## 14. Founder Roadmap — Phase 1 (2026-07-18)
+
+> **Note:** The Founder Roadmap is a private planning tool for the founder of Haki Navigator. It is NOT a civic service for citizens. It operates outside the CKM/UDRE/Governance pillars and has its own dedicated tables and router. It is private by default and scoped to the authenticated owner.
+
+### What was built
+
+| Artifact | Location | Purpose |
+|----------|---------|---------|
+| DB migration | `drizzle/0011_founder_roadmap.sql` | 6 new tables for the roadmap |
+| Schema | `drizzle/schema.ts` (lines 724+) | Drizzle ORM definitions + inferred types |
+| tRPC router | `server/routers/founder.ts` | All roadmap procedures |
+| Router registry | `server/routers.ts` | `founder: founderRouter` registered |
+| Home panel | `client/src/pages/Home.tsx` | BUILDING HAKI NAVIGATOR entry panel |
+| Roadmap page | `client/src/pages/FounderRoadmap.tsx` | Full 8-stage roadmap page |
+| Routes | `client/src/App.tsx` | `/roadmap/building-haki-navigator`, `/roadmap/:slug` |
+
+### DB tables
+
+- `founder_workspaces` — one workspace per owner, with slug and template ID
+- `workspace_members` — role-based access (owner/collaborator/advisor/reviewer)
+- `roadmap_stages` — 8 stages per workspace, with status (`not_started`/`in_progress`/`awaiting_evidence`/`review_needed`/`completed`) and `unlockedAt`
+- `roadmap_tasks` — tasks within each stage, with status and completion tracking
+- `task_evidence` — evidence items (notes, links, documents, decision logs); confidential by default
+- `stage_gates` — auto-satisfied when all required tasks in a stage are complete; unlocks next stage
+- `workspace_audit_events` — immutable audit trail
+
+### tRPC procedures (`trpc.founder.*`)
+
+| Procedure | Type | Description |
+|-----------|------|-------------|
+| `getOrCreateMyWorkspace` | query | Auto-seeds 8 stages + 48 tasks on first call |
+| `getHomeSummary` | query | Lightweight progress for Home panel |
+| `getNextAction` | query | Next incomplete task across unlocked stages |
+| `updateTaskStatus` | mutation | Updates task, recalculates stage, unlocks next stage |
+| `addEvidence` | mutation | Attach evidence to a task |
+| `getTaskEvidence` | query | List evidence for a task |
+| `getAuditTrail` | query | Owner-only audit trail |
+
+### Constraints (always enforce)
+
+1. **Private by default** — all queries are scoped to `ownerId`. Never expose one user's data to another.
+2. **No legal advice** — always use disclaimers. The platform must never claim to provide legal, IP, or professional advice.
+3. **Costs are estimates** — label all financial figures as "planning estimates only, to verify".
+4. **Zero new TS errors** — run `pnpm check` before every commit.
+
+### Next: Phase 2 — Evidence & Notes System
+
+See `NEXT_SESSION.md` for the full Phase 2 brief. In summary:
+- `EvidencePanel` component inline in task cards
+- `addEvidence` / `getTaskEvidence` wired up in the UI
+- `awaiting_evidence` task status added to the status cycle
+- TypeScript check, commit + push, then stop and ask the user
