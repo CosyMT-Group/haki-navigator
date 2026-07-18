@@ -22,6 +22,7 @@ import { noticesRouter } from "./routers/notices";
 import { participationRouter } from "./routers/participation";
 import { partnersRouter } from "./routers/partners";
 import { resourcesRouter } from "./routers/resources";
+import { supportRouter } from "./routers/support";
 
 export const appRouter = router({
   system: systemRouter,
@@ -53,6 +54,7 @@ export const appRouter = router({
   participation: participationRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
+  support: supportRouter,
 });
 
 export type AppRouter = typeof appRouter;

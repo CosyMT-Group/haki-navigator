@@ -1104,3 +1104,38 @@ export const resourcesToTags = mysqlTable("resources_to_tags", {
 export type ResourceCategory = typeof resourceCategories.$inferSelect;
 export type Resource = typeof resources.$inferSelect;
 export type ResourceTag = typeof resourceTags.$inferSelect;
+
+// ─── Feedback & Support System ───────────────────────────────────────────────
+export const supportTickets = mysqlTable("support_tickets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  category: mysqlEnum("category", ["technical", "legal_content", "roadmap_help", "partnership", "other"]).notNull().default("other"),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "urgent"]).notNull().default("medium"),
+  status: mysqlEnum("status", ["open", "in_progress", "resolved", "closed"]).notNull().default("open"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const ticketMessages = mysqlTable("ticket_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  ticketId: int("ticketId").notNull(),
+  senderId: int("senderId").notNull(),
+  message: text("message").notNull(),
+  isAdminMessage: boolean("isAdminMessage").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const platformFeedback = mysqlTable("platform_feedback", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  rating: int("rating").notNull(),
+  category: varchar("category", { length: 100 }),
+  comment: text("comment"),
+  isPublic: boolean("isPublic").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type SupportTicket = typeof supportTickets.$inferSelect;
+export type TicketMessage = typeof ticketMessages.$inferSelect;
+export type PlatformFeedback = typeof platformFeedback.$inferSelect;

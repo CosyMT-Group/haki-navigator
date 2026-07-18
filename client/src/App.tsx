@@ -41,6 +41,8 @@ import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
 import ResourceHub from "./pages/ResourceHub";
 import ResourceDetail from "./pages/ResourceDetail";
+import SupportCenter from "./pages/SupportCenter";
+import TicketDetail from "./pages/TicketDetail";
 
 function Router() {
   return (
@@ -98,6 +100,8 @@ function Router() {
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />
         <Route path="/resources/:slug" component={ResourceDetail} />
+        <Route path="/support" component={SupportCenter} />
+        <Route path="/support/tickets/:id" component={TicketDetail} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
