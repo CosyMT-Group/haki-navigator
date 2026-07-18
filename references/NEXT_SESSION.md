@@ -293,25 +293,98 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 
 ---
 
+## FI-07 End-to-End Test Results
+
+**Code Audit: PASS.** The following was verified:
+
+| Check | Result |
+|---|---|
+| `EMERGENCY_KEYWORDS` array in `udre.query` | 30 keywords covering medical, safety, GBV, disaster, Kenyan numbers (999, 112) |
+| Early-return before DB query | Confirmed — zero DB round-trip on emergency match |
+| `emergencyRedirect` payload shape | `{ matched, keyword, route, message }` |
+| `EmergencyBanner` component in `UniversalSearch.tsx` | Renders full-width red alert with `role="alert"` and `aria-live="assertive"` |
+| Standard results suppressed on emergency | Confirmed — conditional render on `!isEmergency` |
+| AI guidance prompt suppressed on emergency | Confirmed |
+| Navigation to `/emergency` on CTA click | Confirmed via `onNavigate` prop |
+| TypeScript errors introduced | **0** |
+
+**Note on live database testing:** No `DATABASE_URL` is configured in the sandbox environment. The seed script `scripts/seed-emergency-rules.mjs` has been written and committed. Run it in the deployment environment with a valid `DATABASE_URL` to populate the `udre_emergency_rules` table.
+
+## Emergency Rules Seed Script
+
+**File:** `scripts/seed-emergency-rules.mjs`
+
+Seeds 10 Kenyan emergency types into `udre_emergency_rules`:
+
+| Emergency Type | Priority | Primary Contact | Recovery Workflow |
+|---|---|---|---|
+| `medical` | 1 | 999 / Kenya Red Cross 0800 720 999 | `hospital-admission-kenya` |
+| `road_accident` | 1 | 999 / NTSA 0722 207 767 | `road-accident-report-kenya` |
+| `gbv` | 1 | GBV Hotline 1195 (free, 24/7) | `gbv-report-and-support-kenya` |
+| `fire` | 1 | 999 / Nairobi Fire Brigade | `fire-incident-report-kenya` |
+| `crime` | 1 | 999 / DCI 0800 722 203 | `crime-report-kenya` |
+| `flood` | 1 | 999 / Kenya Red Cross | `flood-relief-kenya` |
+| `mental_health` | 1 | Befrienders Kenya 0722 178 177 | `mental-health-support-kenya` |
+| `lost_child` | 1 | Child Helpline 116 (free, 24/7) | `missing-child-report-kenya` |
+| `civil_unrest` | 1 | 999 / NCIC | `civil-unrest-support-kenya` |
+| `poisoning` | 1 | 999 / KNH Poison Control | `poisoning-treatment-kenya` |
+
+Each rule includes: `immediateActions`, `primaryContacts`, `escalationPath`, `safetyProtocol`, `evidenceGuidance`, `recoveryWorkflowSlug`, and offline availability.
+
+**To run:** `node scripts/seed-emergency-rules.mjs` (requires `DATABASE_URL` in `.env`)
+
+---
+
 ## Next Session Instructions
 
 The next session should begin **Feature Implementation 08 (FI-08)**: Trust Score Governance Dashboard.
 
-### FI-08 Implementation Scope:
-1. Implement the `ops.getTrustGovernanceDashboard` tRPC procedure to aggregate organizational trust scores and SLA compliance.
-2. Build the `TrustGovernanceDashboard.tsx` component to visualize system-wide trust intelligence.
-3. Register the route and ensure it adheres to the Architecture Freeze (zero new tables, zero new pillars).
+### FI-08 Pre-Implementation Checklist
+Before writing any code, complete this checklist:
+- [ ] Read `references/IMPLEMENTATION-CONSTITUTION.md` — confirm Category 2 (Feature Implementation)
+- [ ] Read `server/routers/ops.ts` — understand existing `getOrganisationTrustProfile` and `getOrganisationTrustDashboard` procedures
+- [ ] Read `drizzle/schema.ts` — confirm available OPS tables (`ops_entity_status`, `ops_quality_scores`, `ops_service_performance`, `ops_signals`)
+- [ ] Confirm zero new database tables are required
 
-Before writing any code, audit the existing OPS router and `ops_entity_status` schema to understand the available trust data.
+### FI-08 Implementation Scope
 
----
+**Backend — `ops.getTrustGovernanceDashboard` tRPC procedure:**
+1. Accept optional `sector` and `jurisdictionCode` filters
+2. Aggregate across all `ops_entity_status` records to compute:
+   - Platform-wide average trust score
+   - Trust score distribution by sector (histogram)
+   - Top 10 most trusted organisations
+   - Bottom 10 lowest-trust organisations (flagged for review)
+   - Count of organisations by trust tier (Excellent / Good / Fair / Poor / Critical)
+   - Trend: trust score change over last 30 days
+3. Return a single aggregated payload — no PII, no individual citizen data
 
-## Key Files for Next Session
+**Frontend — `TrustGovernanceDashboard.tsx` component:**
+1. Platform-wide trust score ring (large, prominent)
+2. Trust tier distribution bar chart (5 tiers)
+3. Sector breakdown table (sortable by average score)
+4. Top 10 / Bottom 10 organisation lists with score badges
+5. 30-day trend sparkline
+6. Filter controls: sector selector, jurisdiction selector
+
+**Routing:**
+- Register `/admin/trust-governance` route in `App.tsx`
+- Add link from existing `/admin/ops` dashboard
+
+**Architecture Compliance:**
+- Zero new database tables
+- Zero new tRPC routers (add procedure to existing `ops` router)
+- Zero hardcoded civic data
+- All data sourced from existing OPS tables
+
+### Key Files for FI-08
 
 | File | Purpose |
 |---|---|
-| `server/routers/ops.ts` | Target for governance dashboard data aggregation |
-| `client/src/pages/TrustGovernanceDashboard.tsx` | Target for the new governance UI |
+| `server/routers/ops.ts` | Add `getTrustGovernanceDashboard` procedure here |
+| `client/src/pages/TrustGovernanceDashboard.tsx` | New page to create |
+| `client/src/App.tsx` | Register new route |
+| `drizzle/schema.ts` | Canonical schema reference — read before coding |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 
 ---
