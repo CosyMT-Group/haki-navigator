@@ -1302,3 +1302,39 @@ export type BusinessProfile = typeof businessProfiles.$inferSelect;
 export type BusinessClaim = typeof businessClaims.$inferSelect;
 export type BusinessServiceOffering = typeof businessServiceOfferings.$inferSelect;
 export type BusinessFeedback = typeof businessFeedback.$inferSelect;
+
+// ─── Accessibility & Inclusion ───────────────────────────────────────────────
+export const accessibilityReports = mysqlTable("accessibility_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  targetType: mysqlEnum("targetType", ["physical_location", "digital_service", "journey_step", "other"]).notNull(),
+  targetId: int("targetId").notNull(),
+  accessibilityType: mysqlEnum("accessibilityType", ["mobility", "visual", "hearing", "cognitive", "other"]).notNull(),
+  issueDescription: text("issueDescription").notNull(),
+  suggestedImprovement: text("suggestedImprovement"),
+  status: mysqlEnum("status", ["reported", "under_review", "action_taken", "dismissed"]).notNull().default("reported"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const inclusionProfiles = mysqlTable("inclusion_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  preferredLanguage: varchar("preferredLanguage", { length: 10 }).default("sw"),
+  readingLevel: mysqlEnum("readingLevel", ["basic", "intermediate", "advanced"]).default("intermediate"),
+  assistiveTechUsed: text("assistiveTechUsed"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const inclusiveContentVariants = mysqlTable("inclusive_content_variants", {
+  id: int("id").autoincrement().primaryKey(),
+  originalContentType: varchar("originalContentType", { length: 64 }).notNull(),
+  originalContentId: int("originalContentId").notNull(),
+  variantType: mysqlEnum("variantType", ["simplified_text", "audio_transcript", "braille_ready", "sign_language_video"]).notNull(),
+  variantContent: text("variantContent").notNull(),
+  language: varchar("language", { length: 10 }).default("sw"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type AccessibilityReport = typeof accessibilityReports.$inferSelect;
+export type InclusionProfile = typeof inclusionProfiles.$inferSelect;
+export type InclusiveContentVariant = typeof inclusiveContentVariants.$inferSelect;

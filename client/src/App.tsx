@@ -47,6 +47,7 @@ import InstitutionDashboard from "./pages/InstitutionDashboard";
 import AdminInstitutions from "./pages/AdminInstitutions";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessProfile from "./pages/BusinessProfile";
+import AccessibilityHub from "./pages/AccessibilityHub";
 
 function Router() {
   return (
@@ -110,6 +111,7 @@ function Router() {
         <Route path="/admin/institutions" component={AdminInstitutions} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/:slug" component={BusinessProfile} />
+        <Route path="/accessibility" component={AccessibilityHub} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
