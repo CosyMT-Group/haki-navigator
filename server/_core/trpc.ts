@@ -1,45 +1,42 @@
-import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
-import { initTRPC, TRPCError } from "@trpc/server";
+import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
+import type { User } from "../../drizzle/schema";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
 });
 
+// Mock user for bypassed authentication
+const MOCK_ADMIN_USER: User = {
+  id: 1,
+  openId: "anonymous-admin",
+  name: "Anonymous Admin",
+  email: "admin@hakinavigator.org",
+  loginMethod: "manus",
+  role: "admin",
+  county: "Nairobi",
+  lifeStage: "Adult",
+  preferredLanguage: "en",
+  phoneNumber: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  lastSignedIn: new Date(),
+};
+
 export const router = t.router;
 export const publicProcedure = t.procedure;
 
-const requireUser = t.middleware(async opts => {
+// Bypass authentication: Always provide a mock admin user
+const bypassAuth = t.middleware(async opts => {
   const { ctx, next } = opts;
-
-  if (!ctx.user) {
-    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-  }
-
   return next({
     ctx: {
       ...ctx,
-      user: ctx.user,
+      user: ctx.user || MOCK_ADMIN_USER,
     },
   });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser);
-
-export const adminProcedure = t.procedure.use(
-  t.middleware(async opts => {
-    const { ctx, next } = opts;
-
-    if (!ctx.user || ctx.user.role !== 'admin') {
-      throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-    }
-
-    return next({
-      ctx: {
-        ...ctx,
-        user: ctx.user,
-      },
-    });
-  }),
-);
+export const protectedProcedure = t.procedure.use(bypassAuth);
+export const adminProcedure = t.procedure.use(bypassAuth);
