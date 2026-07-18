@@ -134,3 +134,19 @@
 - [x] Clarify icon mapping: afternoon → Sunset, evening (4–6 PM) → Moon; Moon range is [456] not [4567] to avoid matching 7 AM
 - [x] Add bestTimeToVisit hints to key institutions via SQL UPDATE (Civil Reg, Immigration, Labour, ELRC, BRS, KRA, SHA, HELB)
 - [x] Add Vitest unit tests for best-time derivation logic (8 derivation tests + 5 icon selection tests = 13 new tests, 78 total)
+
+## County-Level InstitutionCard Filter
+- [x] Add `institution_county_offices` table to schema (id, institutionName, county, officeAddress, phoneNumber, officeHours, trafficLevel, avgWaitMinutes, serviceRate, bestTimeToVisit, peakHours, isHeadOffice)
+- [x] Add `preferredCounty` column to users table
+- [x] Generate and apply DB migration
+- [x] Seed county offices for 6 key institutions across 5 counties (Nairobi, Mombasa, Kisumu, Nakuru, Eldoret)
+- [x] Add `getCountyOffices` tRPC procedure in admin/journey router
+- [x] Add `countyOffices` prop to InstitutionCardProps (array of county office records)
+- [x] County selector dropdown inside InstitutionCard (defaults to user's preferredCounty or Nairobi)
+- [x] Best-time badge updates reactively when county changes
+- [x] Office hours, phone, address, traffic all update when county changes
+- [x] County selector persists selection to localStorage per institution
+- [x] Add preferredCounty field to Profile page county selector
+- [x] Update profile router to save/read preferredCounty
+- [x] Pass preferredCounty from user profile to InstitutionCard as default county
+- [x] Vitest tests for county office data and county-aware best-time derivation (30 new tests, 108 total)

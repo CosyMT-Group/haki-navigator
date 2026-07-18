@@ -230,6 +230,32 @@ export const verificationRequests = mysqlTable("verification_requests", {
 
 export type VerificationRequest = typeof verificationRequests.$inferSelect;
 
+// ─── Institution County Offices ─────────────────────────────────────────────────
+export const institutionCountyOffices = mysqlTable("institution_county_offices", {
+  id: int("id").autoincrement().primaryKey(),
+  // Link to a canonical institution name (matches journeyNodes.institution)
+  institutionKey: varchar("institutionKey", { length: 128 }).notNull(), // e.g. "sha", "kra", "civil_registration"
+  institutionName: text("institutionName").notNull(),                   // display name
+  county: varchar("county", { length: 100 }).notNull(),                 // e.g. "Nairobi", "Mombasa"
+  officeAddress: text("officeAddress"),
+  phoneNumber: text("phoneNumber"),
+  altPhoneNumber: text("altPhoneNumber"),
+  officeHours: text("officeHours"),                                      // e.g. "8:00 AM – 5:00 PM"
+  trafficLevel: mysqlEnum("trafficLevel", ["low", "moderate", "high", "very_high"]).default("moderate"),
+  avgWaitMinutes: int("avgWaitMinutes"),
+  serviceRate: int("serviceRate"),                                       // percentage 0-100
+  bestTimeToVisit: text("bestTimeToVisit"),
+  peakHours: text("peakHours"),
+  isHeadOffice: boolean("isHeadOffice").default(false).notNull(),
+  website: text("website"),
+  notes: text("notes"),
+  lastVerifiedAt: timestamp("lastVerifiedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type InstitutionCountyOffice = typeof institutionCountyOffices.$inferSelect;
+
 // ─── Emergency Contacts (Kenya-specific) ───────────────────────────────────────
 export const emergencyContacts = mysqlTable("emergency_contacts", {
   id: int("id").autoincrement().primaryKey(),

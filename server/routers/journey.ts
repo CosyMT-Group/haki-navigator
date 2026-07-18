@@ -6,6 +6,7 @@ import {
   journeyNodes,
   activeJourneys,
   actionCompletions,
+  institutionCountyOffices,
 } from "../../drizzle/schema";
 import { eq, and, desc, like, or, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -317,5 +318,33 @@ export const journeyRouter = router({
         .set({ isActive: false })
         .where(and(eq(activeJourneys.id, input.journeyId), eq(activeJourneys.userId, ctx.user.id)));
       return { success: true };
+    }),
+
+  // Get county offices for a given institution key
+  getCountyOffices: publicProcedure
+    .input(z.object({
+      institutionKey: z.string(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const offices = await db
+        .select()
+        .from(institutionCountyOffices)
+        .where(eq(institutionCountyOffices.institutionKey, input.institutionKey))
+        .orderBy(institutionCountyOffices.county);
+      return offices;
+    }),
+
+  // Get all distinct counties that have office data
+  getAvailableCounties: publicProcedure
+    .query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const rows = await db
+        .selectDistinct({ county: institutionCountyOffices.county })
+        .from(institutionCountyOffices)
+        .orderBy(institutionCountyOffices.county);
+      return rows.map(r => r.county);
     }),
 });

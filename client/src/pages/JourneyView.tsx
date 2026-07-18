@@ -49,8 +49,42 @@ export default function JourneyView() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const isPreview = params.get("preview") === "1";
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [, navigate] = useLocation();
+
+  // County preference — read from user profile, persist changes back to DB
+  const updateProfileMutation = trpc.profile.update.useMutation();
+  const handleCountyChange = (county: string) => {
+    if (isAuthenticated) {
+      updateProfileMutation.mutate({ county });
+    }
+  };
+
+  // Institution name → DB key mapping for county-aware InstitutionCard
+  const INSTITUTION_KEY_MAP: Record<string, string> = {
+    "civil registration department": "civil_registration",
+    "civil registration": "civil_registration",
+    "department of immigration": "immigration",
+    "immigration": "immigration",
+    "ministry of labour and social protection": "labour",
+    "ministry of labour": "labour",
+    "labour": "labour",
+    "employment and labour relations court (elrc)": "elrc",
+    "elrc": "elrc",
+    "kenya revenue authority (kra)": "kra",
+    "kenya revenue authority": "kra",
+    "kra": "kra",
+    "social health authority (sha)": "sha",
+    "social health authority": "sha",
+    "sha": "sha",
+    "higher education loans board (helb)": "helb",
+    "higher education loans board": "helb",
+    "helb": "helb",
+  };
+  function getInstitutionKey(institutionName: string | null | undefined): string | undefined {
+    if (!institutionName) return undefined;
+    return INSTITUTION_KEY_MAP[institutionName.toLowerCase().trim()];
+  }
 
   const numId = parseInt(id ?? "0");
 
@@ -289,6 +323,9 @@ export default function JourneyView() {
                 onToggleExpand={() => setExpandedNode(isExpanded ? null : node.id)}
                 onComplete={() => handleCompleteAction(node.id)}
                 onFeedback={() => handleFeedback(node.id)}
+                institutionKey={getInstitutionKey(node.institution)}
+                preferredCounty={(user as any)?.county ?? undefined}
+                onCountyChange={handleCountyChange}
               />
             );
           })}
@@ -438,6 +475,9 @@ function ActionNodeCard({
   onToggleExpand,
   onComplete,
   onFeedback,
+  institutionKey,
+  preferredCounty,
+  onCountyChange,
 }: {
   node: any;
   index: number;
@@ -449,6 +489,9 @@ function ActionNodeCard({
   onToggleExpand: () => void;
   onComplete: () => void;
   onFeedback: () => void;
+  institutionKey?: string;
+  preferredCounty?: string;
+  onCountyChange?: (county: string) => void;
 }) {
   return (
     <div
@@ -574,6 +617,9 @@ function ActionNodeCard({
           {/* Institution card — rich operational intelligence */}
           {(node.institution || node.officeAddress || node.phoneNumber) && (
             <InstitutionCard
+              institutionKey={institutionKey}
+              preferredCounty={preferredCounty}
+              onCountyChange={onCountyChange}
               name={node.institution ?? ""}
               location={node.officeAddress ?? undefined}
               openHours={node.officeHours ?? undefined}

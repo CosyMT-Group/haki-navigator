@@ -1,21 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   MapPin, Phone, Clock, ChevronLeft, ChevronRight,
-  Navigation, Map, Car, Wifi, WifiOff, Shield,
-  MessageCircle, Globe, Mail, TrendingUp, Users,
+  Navigation, Map, Car, WifiOff, Shield,
+  MessageCircle, Globe, TrendingUp, Users,
   Timer, Zap, Star, AlertCircle, CheckCircle2,
-  ExternalLink, Sunrise, Sun, Sunset, Moon, Sparkles,
+  Sunrise, Sun, Sunset, Moon, Sparkles, Building2,
+  ChevronDown,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { trpc } from "@/lib/trpc";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type TrafficLevel = "low" | "moderate" | "high" | "unknown";
+export type TrafficLevel = "low" | "moderate" | "high" | "very_high" | "unknown";
 export type OpenStatus = "open" | "closed" | "unknown";
 
 export interface InstitutionFee {
@@ -39,8 +48,11 @@ export interface InstitutionContact {
 }
 
 export interface InstitutionCardProps {
-  bestTimeToVisit?: string;  // e.g. "7:00 AM – 9:00 AM"
-  peakHours?: string;        // e.g. "11:00 AM – 2:00 PM" (to avoid)
+  // County-aware lookup key — if provided, a county selector is rendered
+  institutionKey?: string;
+  // Fallback / default data (used when no county is selected or no DB match)
+  bestTimeToVisit?: string;
+  peakHours?: string;
   name: string;
   department?: string;
   domain?: string;
@@ -50,29 +62,67 @@ export interface InstitutionCardProps {
   openStatus?: OpenStatus;
   trafficLevel?: TrafficLevel;
   avgWaitMinutes?: number;
-  serviceRate?: number; // 0-100 %
+  serviceRate?: number;
   services?: string[];
   contact?: InstitutionContact;
   insights?: OperationalInsight[];
   fees?: InstitutionFee[];
   className?: string;
   compact?: boolean;
+  // Preferred county — if provided, pre-selects this county
+  preferredCounty?: string;
+  // Called when the user changes county so parent can persist the preference
+  onCountyChange?: (county: string) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+const COUNTY_STORAGE_KEY = "haki_preferred_county";
+
+function getStoredCounty(): string | null {
+  try { return localStorage.getItem(COUNTY_STORAGE_KEY); } catch { return null; }
+}
+function setStoredCounty(county: string) {
+  try { localStorage.setItem(COUNTY_STORAGE_KEY, county); } catch { /* noop */ }
+}
+
+function deriveOpenStatus(officeHours?: string): OpenStatus {
+  if (!officeHours) return "unknown";
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun, 6=Sat
+  if (day === 0 || day === 6) return "closed"; // Weekend
+  const hour = now.getHours();
+  const match = officeHours.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/gi);
+  if (!match || match.length < 2) return "unknown";
+  const parseTime = (s: string) => {
+    const m = s.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+    if (!m) return 0;
+    let h = parseInt(m[1], 10);
+    const pm = m[3].toUpperCase() === "PM";
+    if (pm && h !== 12) h += 12;
+    if (!pm && h === 12) h = 0;
+    return h;
+  };
+  const open = parseTime(match[0]);
+  const close = parseTime(match[1]);
+  return (hour >= open && hour < close) ? "open" : "closed";
+}
+
 function SignalBars({ level }: { level: TrafficLevel }) {
-  // Signal bars like phone coverage — green=available, yellow=moderate, red=busy, grey=unknown
-  const bars = [1, 2, 3, 4];
-  const filledCount = level === "low" ? 4 : level === "moderate" ? 2 : level === "high" ? 1 : 0;
+  const filledCount =
+    level === "low" ? 4 :
+    level === "moderate" ? 3 :
+    level === "high" ? 2 :
+    level === "very_high" ? 1 : 0;
   const color =
     level === "low" ? "bg-emerald-500" :
     level === "moderate" ? "bg-amber-400" :
-    level === "high" ? "bg-red-500" : "bg-muted-foreground/30";
+    level === "high" ? "bg-red-500" :
+    level === "very_high" ? "bg-red-700" : "bg-muted-foreground/30";
 
   return (
     <span className="flex items-end gap-[2px] h-4">
-      {bars.map((b) => (
+      {[1, 2, 3, 4].map((b) => (
         <span
           key={b}
           className={cn(
@@ -87,21 +137,17 @@ function SignalBars({ level }: { level: TrafficLevel }) {
 }
 
 function TrafficBadge({ level }: { level: TrafficLevel }) {
-  const map: Record<TrafficLevel, { label: string; cls: string }> = {
-    low: { label: "Low Traffic", cls: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-    moderate: { label: "Moderate Traffic", cls: "bg-amber-100 text-amber-700 border-amber-200" },
-    high: { label: "High Traffic", cls: "bg-red-100 text-red-700 border-red-200" },
-    unknown: { label: "Status Unknown", cls: "bg-muted text-muted-foreground border-border" },
+  const map: Record<TrafficLevel, { label: string; cls: string; dot: string }> = {
+    low: { label: "Low Traffic", cls: "bg-emerald-100 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
+    moderate: { label: "Moderate Traffic", cls: "bg-amber-100 text-amber-700 border-amber-200", dot: "bg-amber-400" },
+    high: { label: "High Traffic", cls: "bg-red-100 text-red-700 border-red-200", dot: "bg-red-500" },
+    very_high: { label: "Very Busy", cls: "bg-red-200 text-red-800 border-red-300", dot: "bg-red-700" },
+    unknown: { label: "Status Unknown", cls: "bg-muted text-muted-foreground border-border", dot: "bg-muted-foreground/40" },
   };
-  const { label, cls } = map[level];
+  const { label, cls, dot } = map[level];
   return (
     <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border", cls)}>
-      <span className={cn(
-        "w-2 h-2 rounded-full",
-        level === "low" ? "bg-emerald-500" :
-        level === "moderate" ? "bg-amber-400" :
-        level === "high" ? "bg-red-500" : "bg-muted-foreground/40"
-      )} />
+      <span className={cn("w-2 h-2 rounded-full", dot)} />
       {label}
     </span>
   );
@@ -147,17 +193,52 @@ const insightIcons: Record<string, React.ReactNode> = {
   trending: <TrendingUp className="h-3.5 w-3.5" />,
 };
 
+function deriveBestTime(
+  bestTimeToVisit: string | undefined,
+  insights: OperationalInsight[],
+  trafficLevel: TrafficLevel,
+  openHours: string | undefined
+): { window: string; source: string } {
+  if (bestTimeToVisit) return { window: bestTimeToVisit, source: "Provided" };
+  const bestInsight = insights.find((ins) => /best|ideal|recommended|visit/i.test(ins.label));
+  if (bestInsight) return { window: bestInsight.value, source: "Operational data" };
+  if (trafficLevel === "low") {
+    const earlyMatch = openHours?.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|am)/i);
+    if (earlyMatch) {
+      const startHour = parseInt(earlyMatch[1], 10);
+      const endHour = startHour + 2;
+      const fmt = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? "PM" : "AM"}`;
+      return { window: `${fmt(startHour)} – ${fmt(endHour)}`, source: "Low traffic window" };
+    }
+    return { window: "Early morning", source: "Low traffic window" };
+  }
+  if (trafficLevel === "moderate") return { window: "Before 10:00 AM", source: "Avoid peak hours" };
+  if (trafficLevel === "high") return { window: "7:00 AM – 9:00 AM", source: "High traffic — arrive early" };
+  if (trafficLevel === "very_high") return { window: "Before 7:30 AM", source: "Very busy — arrive very early" };
+  return { window: "7:00 AM – 9:00 AM", source: "General guidance" };
+}
+
+function selectBestTimeIcon(window: string) {
+  const w = window.toLowerCase();
+  if (/\b[456]\s*(pm|:00)|evening/.test(w)) return Moon;
+  if (/\b[123]\s*(pm|:00)|\bafternoon\b/.test(w)) return Sunset;
+  if (/\b[789]\b|early morning|sunrise/.test(w)) return Sunrise;
+  if (/\b1[012]\b|midday|noon/.test(w)) return Sun;
+  return Sparkles;
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function InstitutionCard({
+  institutionKey,
   name,
   department,
   domain,
   location,
-  county,
+  county: countyProp,
   openHours,
-  openStatus = "unknown",
-  trafficLevel = "unknown",
+  openStatus: openStatusProp,
+  trafficLevel: trafficLevelProp = "unknown",
   avgWaitMinutes,
   serviceRate,
   services = [],
@@ -168,75 +249,84 @@ export function InstitutionCard({
   bestTimeToVisit,
   peakHours,
   compact = false,
+  preferredCounty,
+  onCountyChange,
 }: InstitutionCardProps) {
   const [insightPage, setInsightPage] = useState(0);
 
-  // ── Best-time derivation ──────────────────────────────────────────────────
-  // Priority: explicit prop → insight with label containing "best" → derive from traffic + hours
-  const derivedBestTime = (() => {
-    if (bestTimeToVisit) return { window: bestTimeToVisit, source: "Provided" };
+  // County selection — initialise from prop → localStorage → Nairobi (head office default)
+  const [selectedCounty, setSelectedCounty] = useState<string>(() => {
+    if (preferredCounty) return preferredCounty;
+    return getStoredCounty() ?? "Nairobi";
+  });
 
-    // Check insights for a "best" or "peak" label
-    const bestInsight = insights.find((ins) =>
-      /best|ideal|recommended|visit/i.test(ins.label)
-    );
-    if (bestInsight) return { window: bestInsight.value, source: "Operational data" };
+  // Fetch county offices if institutionKey is provided
+  const { data: countyOffices = [] } = trpc.journey.getCountyOffices.useQuery(
+    { institutionKey: institutionKey! },
+    { enabled: !!institutionKey }
+  );
 
-    // Derive from traffic level + openHours heuristic
-    if (trafficLevel === "low") {
-      // If open hours start early, recommend first 2 hrs; else generic morning
-      const earlyMatch = openHours?.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|am)/i);
-      if (earlyMatch) {
-        const startHour = parseInt(earlyMatch[1], 10);
-        const endHour = startHour + 2;
-        const fmt = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? "PM" : "AM"}`;
-        return { window: `${fmt(startHour)} – ${fmt(endHour)}`, source: "Low traffic window" };
-      }
-      return { window: "Early morning", source: "Low traffic window" };
-    }
-    if (trafficLevel === "moderate") {
-      return { window: "Before 10:00 AM", source: "Avoid peak hours" };
-    }
-    if (trafficLevel === "high") {
-      return { window: "Early morning or late afternoon", source: "High traffic — plan ahead" };
-    }
-    // Unknown — use generic government office best-practice
-    return { window: "7:00 AM – 9:00 AM", source: "General guidance" };
-  })();
+  // Derive the active office data — county-specific if selected, else fallback to props
+  const activeOffice = countyOffices.find(
+    (o) => o.county.toLowerCase() === selectedCounty.toLowerCase()
+  ) ?? null;
 
-  // Choose icon based on time window string:
-  // Morning (7–9 AM) → Sunrise | Midday (10 AM–12 PM) → Sun
-  // Afternoon (1–3 PM) → Sunset | Evening (4 PM+) → Moon | Unknown → Sparkles
-  const BestTimeIcon = (() => {
-    const w = derivedBestTime.window.toLowerCase();
-    // Check afternoon/evening FIRST to avoid false positives from digit patterns
-    // Moon = 4–6 PM (evening). Note: 7 is morning so excluded from Moon range.
-    if (/\b[456]\s*(pm|:00)|evening/.test(w)) return Moon;
-    if (/\b[123]\s*(pm|:00)|\bafternoon\b/.test(w)) return Sunset;
-    if (/\b[789]\b|early morning|sunrise/.test(w)) return Sunrise;
-    if (/\b1[012]\b|midday|noon/.test(w)) return Sun;
-    return Sparkles;
-  })();
+  // Resolved display values — county office overrides prop defaults
+  const displayName = activeOffice?.institutionName ?? name;
+  const displayLocation = activeOffice?.officeAddress ?? location;
+  const displayCounty = activeOffice?.county ?? countyProp;
+  const displayOpenHours = activeOffice?.officeHours ?? openHours;
+  const displayTrafficLevel = (activeOffice?.trafficLevel ?? trafficLevelProp) as TrafficLevel;
+  const displayAvgWait = activeOffice?.avgWaitMinutes ?? avgWaitMinutes;
+  const displayServiceRate = activeOffice?.serviceRate ?? serviceRate;
+  const displayBestTime = activeOffice?.bestTimeToVisit ?? bestTimeToVisit;
+  const displayPeakHours = activeOffice?.peakHours ?? peakHours;
+  const displayPhone = activeOffice?.phoneNumber ?? contact?.phone;
+  const displayWebsite = activeOffice?.website ?? contact?.website;
+  const displayNotes = activeOffice?.notes;
+  const isHeadOffice = activeOffice?.isHeadOffice ?? false;
+
+  // Derive open status from hours if not explicitly provided
+  const displayOpenStatus: OpenStatus =
+    openStatusProp !== undefined && openStatusProp !== "unknown"
+      ? openStatusProp
+      : deriveOpenStatus(displayOpenHours);
+
+  // Best-time derivation
+  const derivedBestTime = deriveBestTime(displayBestTime, insights, displayTrafficLevel, displayOpenHours);
+  const BestTimeIcon = selectBestTimeIcon(derivedBestTime.window);
+
+  // Build insights from structured props
+  const allInsights: OperationalInsight[] = insights.length > 0 ? insights : [
+    ...(displayAvgWait !== undefined ? [{ label: "Avg Wait", value: `${displayAvgWait} mins`, icon: "timer" as const }] : []),
+    ...(displayServiceRate !== undefined ? [{ label: "Service Rate", value: `${displayServiceRate}% Served`, icon: "zap" as const }] : []),
+  ];
+
   const insightsPerPage = 3;
-  const totalInsightPages = Math.ceil(insights.length / insightsPerPage);
-  const visibleInsights = insights.slice(insightPage * insightsPerPage, (insightPage + 1) * insightsPerPage);
+  const totalInsightPages = Math.ceil(allInsights.length / insightsPerPage);
+  const visibleInsights = allInsights.slice(insightPage * insightsPerPage, (insightPage + 1) * insightsPerPage);
 
   const domainKey = (domain ?? "").toLowerCase();
   const domainColorCls = domainColors[domainKey] ?? "bg-muted text-muted-foreground";
+  const displayedServices = compact ? services.slice(0, 3) : services;
+  const extraServices = services.length - 3;
 
-  // Build default insights from structured props if none provided
-  const allInsights: OperationalInsight[] = insights.length > 0 ? insights : [
-    ...(avgWaitMinutes !== undefined ? [{ label: "Avg Wait", value: `${avgWaitMinutes} mins`, icon: "timer" as const }] : []),
-    ...(serviceRate !== undefined ? [{ label: "Service Rate", value: `${serviceRate}% Served`, icon: "zap" as const }] : []),
-  ];
+  function handleCountyChange(county: string) {
+    setSelectedCounty(county);
+    setStoredCounty(county);
+    onCountyChange?.(county);
+    const office = countyOffices.find((o) => o.county.toLowerCase() === county.toLowerCase());
+    if (office) {
+      toast.success(`Switched to ${office.institutionName}`, {
+        description: office.officeAddress ?? undefined,
+        duration: 3000,
+      });
+    }
+  }
 
   function handleOnlineMap() {
-    if (location) {
-      const query = encodeURIComponent(`${name} ${location} Kenya`);
-      window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, "_blank");
-    } else {
-      toast.info("Opening Google Maps for directions");
-    }
+    const query = encodeURIComponent(`${displayName} ${displayLocation ?? ""} Kenya`);
+    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, "_blank");
   }
 
   function handleOfflineMap() {
@@ -246,8 +336,7 @@ export function InstitutionCard({
   }
 
   function handleRequestRide() {
-    const dest = encodeURIComponent(`${name}${location ? `, ${location}` : ""}, Kenya`);
-    // Show ride options
+    const dest = encodeURIComponent(`${displayName}${displayLocation ? `, ${displayLocation}` : ""}, Kenya`);
     toast(
       <div className="space-y-2">
         <p className="font-medium text-sm">Choose your ride provider</p>
@@ -255,36 +344,27 @@ export function InstitutionCard({
           <button
             onClick={() => window.open(`https://m.uber.com/ul/?action=setPickup&dropoff[formatted_address]=${dest}`, "_blank")}
             className="px-3 py-1.5 bg-black text-white text-xs rounded-lg font-medium"
-          >
-            Uber
-          </button>
+          >Uber</button>
           <button
             onClick={() => window.open(`https://bolt.eu/`, "_blank")}
             className="px-3 py-1.5 bg-[#34D186] text-white text-xs rounded-lg font-medium"
-          >
-            Bolt
-          </button>
+          >Bolt</button>
           <button
             onClick={() => toast.info("Searching for nearby taxis...")}
             className="px-3 py-1.5 bg-amber-500 text-white text-xs rounded-lg font-medium"
-          >
-            Taxi
-          </button>
+          >Taxi</button>
         </div>
       </div>,
       { duration: 8000 }
     );
   }
 
-  const displayedServices = compact ? services.slice(0, 3) : services;
-  const extraServices = services.length - 3;
-
   return (
     <div className={cn(
       "rounded-2xl border border-border bg-card shadow-sm overflow-hidden",
       className
     )}>
-      {/* Best Time to Visit — prominent badge pinned to top of card */}
+      {/* Best Time to Visit — prominent badge */}
       <div className="px-4 pt-3 pb-0">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -294,9 +374,9 @@ export function InstitutionCard({
                 <span className="text-[10px] font-bold tracking-widest text-emerald-600 uppercase shrink-0">Best time to visit</span>
                 <span className="text-sm font-semibold text-emerald-900 truncate">{derivedBestTime.window}</span>
               </div>
-              {peakHours && (
+              {displayPeakHours && (
                 <span className="ml-auto shrink-0 text-[10px] text-emerald-600 font-medium whitespace-nowrap">
-                  Avoid {peakHours}
+                  Avoid {displayPeakHours}
                 </span>
               )}
             </div>
@@ -304,12 +384,67 @@ export function InstitutionCard({
           <TooltipContent side="bottom" className="max-w-xs">
             <p className="text-xs">
               <span className="font-semibold">Source:</span> {derivedBestTime.source}.
-              {peakHours && ` Peak congestion is typically around ${peakHours} — arriving before this window reduces wait times significantly.`}
-              {!peakHours && " Arriving at this time typically means shorter queues and faster service."}
+              {displayPeakHours && ` Peak congestion is typically around ${displayPeakHours}.`}
+              {!displayPeakHours && " Arriving at this time typically means shorter queues and faster service."}
             </p>
           </TooltipContent>
         </Tooltip>
       </div>
+
+      {/* County Selector — only shown when county offices data is available */}
+      {countyOffices.length > 0 && (
+        <div className="px-4 pt-3 pb-0">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <span className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
+              County Office
+            </span>
+            {isHeadOffice && (
+              <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                Head Office
+              </span>
+            )}
+          </div>
+          <Select
+            value={selectedCounty}
+            onValueChange={handleCountyChange}
+          >
+            <SelectTrigger className="mt-1.5 h-9 text-sm rounded-xl border-border bg-background">
+              <SelectValue placeholder="Select your county…" />
+            </SelectTrigger>
+            <SelectContent>
+              {countyOffices.map((office) => (
+                <SelectItem key={office.id} value={office.county}>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>{office.county}</span>
+                    {office.isHeadOffice && (
+                      <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary font-semibold ml-1">HQ</span>
+                    )}
+                    {office.trafficLevel && (
+                      <span className={cn(
+                        "ml-auto text-[10px] px-1.5 py-0.5 rounded-full font-medium",
+                        office.trafficLevel === "low" ? "bg-emerald-100 text-emerald-700" :
+                        office.trafficLevel === "moderate" ? "bg-amber-100 text-amber-700" :
+                        "bg-red-100 text-red-700"
+                      )}>
+                        {office.trafficLevel === "low" ? "Quiet" :
+                         office.trafficLevel === "moderate" ? "Moderate" :
+                         office.trafficLevel === "very_high" ? "Very Busy" : "Busy"}
+                      </span>
+                    )}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {displayNotes && (
+            <p className="mt-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              {displayNotes}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Header row */}
       <div className="px-4 pt-4 pb-3">
@@ -320,16 +455,16 @@ export function InstitutionCard({
                 {domain}
               </span>
             )}
-            {county && (
+            {displayCounty && (
               <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                {county}
+                {displayCounty}
               </span>
             )}
           </div>
-          {openHours && (
+          {displayOpenHours && (
             <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
               <Clock className="h-3.5 w-3.5" />
-              <span>{openHours}</span>
+              <span>{displayOpenHours}</span>
             </div>
           )}
         </div>
@@ -340,12 +475,12 @@ export function InstitutionCard({
             <Shield className="h-5 w-5 text-primary" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-bold text-foreground text-base leading-tight">{name}</h3>
+            <h3 className="font-bold text-foreground text-base leading-tight">{displayName}</h3>
             {department && <p className="text-xs text-muted-foreground mt-0.5">{department}</p>}
-            {location && (
+            {displayLocation && (
               <div className="flex items-center gap-1 mt-1">
                 <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
-                <span className="text-xs text-muted-foreground">{location}</span>
+                <span className="text-xs text-muted-foreground">{displayLocation}</span>
               </div>
             )}
           </div>
@@ -371,23 +506,23 @@ export function InstitutionCard({
       <Separator />
 
       {/* Contact row */}
-      {contact && (
+      {(displayPhone || contact?.tollFree || contact?.whatsapp || displayWebsite) && (
         <div className="px-4 py-3 flex flex-wrap items-center gap-2">
-          {contact.phone && (
+          {displayPhone && (
             <a
-              href={`tel:${contact.phone}`}
+              href={`tel:${displayPhone}`}
               className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-background hover:bg-muted transition-colors text-sm font-medium text-primary"
             >
               <Phone className="h-4 w-4" />
-              {contact.phone}
+              {displayPhone}
             </a>
           )}
-          {contact.tollFree && (
+          {contact?.tollFree && (
             <span className="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200">
               Toll Free
             </span>
           )}
-          {contact.whatsapp && (
+          {contact?.whatsapp && (
             <a
               href={`https://wa.me/${contact.whatsapp.replace(/\D/g, "")}`}
               target="_blank"
@@ -398,9 +533,9 @@ export function InstitutionCard({
               WhatsApp
             </a>
           )}
-          {contact.website && (
+          {displayWebsite && (
             <a
-              href={contact.website}
+              href={displayWebsite}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background hover:bg-muted transition-colors text-xs font-medium text-muted-foreground"
@@ -409,9 +544,8 @@ export function InstitutionCard({
               Website
             </a>
           )}
-          {/* Open status */}
           <div className="ml-auto">
-            <OpenStatusBadge status={openStatus} />
+            <OpenStatusBadge status={displayOpenStatus} />
           </div>
         </div>
       )}
@@ -448,9 +582,7 @@ export function InstitutionCard({
               )}
             </div>
             <div className="flex gap-2 flex-wrap">
-              {/* Traffic badge */}
-              <TrafficBadge level={trafficLevel} />
-              {/* Dynamic insights */}
+              <TrafficBadge level={displayTrafficLevel} />
               {visibleInsights.map((ins, i) => (
                 <span
                   key={i}
