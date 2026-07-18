@@ -716,3 +716,115 @@ export const ckmNotifications = mysqlTable("ckm_notifications", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type CKMNotificationRow = typeof ckmNotifications.$inferSelect;
+
+// ─── Founder Roadmap — Phase 1 ────────────────────────────────────────────────
+// Private-by-default workspace for a founder building a project on Haki Navigator.
+// Every entity is scoped to a workspace owner; collaborators require explicit invite.
+
+export const founderWorkspaces = mysqlTable("founder_workspaces", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(), // FK → users.id
+  slug: varchar("slug", { length: 128 }).notNull().unique(), // e.g. "building-haki-navigator"
+  title: varchar("title", { length: 255 }).notNull(),
+  subtitle: varchar("subtitle", { length: 512 }),
+  templateId: varchar("templateId", { length: 64 }).default("haki-navigator-v1").notNull(),
+  isArchived: boolean("isArchived").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type FounderWorkspace = typeof founderWorkspaces.$inferSelect;
+export type InsertFounderWorkspace = typeof founderWorkspaces.$inferInsert;
+
+export const workspaceMembers = mysqlTable("workspace_members", {
+  id: int("id").autoincrement().primaryKey(),
+  workspaceId: int("workspaceId").notNull(), // FK → founder_workspaces.id
+  userId: int("userId").notNull(),           // FK → users.id
+  role: mysqlEnum("role", ["owner", "collaborator", "advisor", "reviewer"]).notNull().default("collaborator"),
+  invitedBy: int("invitedBy"),               // FK → users.id
+  acceptedAt: timestamp("acceptedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type WorkspaceMember = typeof workspaceMembers.$inferSelect;
+
+// Roadmap stages are defined per workspace (cloned from template on workspace creation).
+export const roadmapStages = mysqlTable("roadmap_stages", {
+  id: int("id").autoincrement().primaryKey(),
+  workspaceId: int("workspaceId").notNull(), // FK → founder_workspaces.id
+  stageNumber: int("stageNumber").notNull(), // 1–8
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description").notNull(),
+  objective: text("objective"),
+  estimatedTimelineLabel: varchar("estimatedTimelineLabel", { length: 128 }).default("Planning estimate: to verify"),
+  costStatusLabel: varchar("costStatusLabel", { length: 128 }).default("KSh — to verify"),
+  status: mysqlEnum("status", ["not_started", "in_progress", "awaiting_evidence", "review_needed", "completed"]).notNull().default("not_started"),
+  unlockedAt: timestamp("unlockedAt"), // null = locked; set when preceding stage gate passes
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RoadmapStage = typeof roadmapStages.$inferSelect;
+export type InsertRoadmapStage = typeof roadmapStages.$inferInsert;
+
+export const roadmapTasks = mysqlTable("roadmap_tasks", {
+  id: int("id").autoincrement().primaryKey(),
+  stageId: int("stageId").notNull(), // FK → roadmap_stages.id
+  workspaceId: int("workspaceId").notNull(),
+  taskOrder: int("taskOrder").notNull().default(0),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  evidencePrompt: text("evidencePrompt"), // what evidence is expected
+  isRequired: boolean("isRequired").default(true).notNull(),
+  status: mysqlEnum("status", ["not_started", "in_progress", "completed", "skipped"]).notNull().default("not_started"),
+  completedAt: timestamp("completedAt"),
+  completedBy: int("completedBy"), // FK → users.id
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RoadmapTask = typeof roadmapTasks.$inferSelect;
+export type InsertRoadmapTask = typeof roadmapTasks.$inferInsert;
+
+export const taskEvidence = mysqlTable("task_evidence", {
+  id: int("id").autoincrement().primaryKey(),
+  taskId: int("taskId").notNull(),       // FK → roadmap_tasks.id
+  workspaceId: int("workspaceId").notNull(),
+  uploadedBy: int("uploadedBy").notNull(), // FK → users.id
+  evidenceType: mysqlEnum("evidenceType", ["document", "note", "link", "decision_log", "external_ref"]).notNull().default("note"),
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content"), // text note or URL
+  storageKey: varchar("storageKey", { length: 512 }), // managed object storage key for files
+  mimeType: varchar("mimeType", { length: 128 }),
+  isConfidential: boolean("isConfidential").default(true).notNull(),
+  isSuperseded: boolean("isSuperseded").default(false).notNull(),
+  supersededBy: int("supersededBy"), // FK → task_evidence.id
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type TaskEvidence = typeof taskEvidence.$inferSelect;
+export type InsertTaskEvidence = typeof taskEvidence.$inferInsert;
+
+// Stage gates define what must be true before the next stage unlocks.
+export const stageGates = mysqlTable("stage_gates", {
+  id: int("id").autoincrement().primaryKey(),
+  workspaceId: int("workspaceId").notNull(),
+  fromStageNumber: int("fromStageNumber").notNull(),
+  toStageNumber: int("toStageNumber").notNull(),
+  gateType: mysqlEnum("gateType", ["all_required_tasks", "evidence_attached", "manual_review", "self_confirm"]).notNull().default("all_required_tasks"),
+  isSatisfied: boolean("isSatisfied").default(false).notNull(),
+  satisfiedAt: timestamp("satisfiedAt"),
+  satisfiedBy: int("satisfiedBy"), // FK → users.id
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type StageGate = typeof stageGates.$inferSelect;
+
+export const workspaceAuditEvents = mysqlTable("workspace_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  workspaceId: int("workspaceId").notNull(),
+  actorId: int("actorId").notNull(), // FK → users.id
+  eventType: varchar("eventType", { length: 64 }).notNull(), // e.g. "task_completed", "stage_unlocked", "evidence_added"
+  entityType: varchar("entityType", { length: 64 }), // "task", "stage", "evidence", "gate"
+  entityId: int("entityId"),
+  metadata: json("metadata").$type<Record<string, unknown>>(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type WorkspaceAuditEvent = typeof workspaceAuditEvents.$inferSelect;

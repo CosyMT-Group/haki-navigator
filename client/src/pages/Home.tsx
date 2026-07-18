@@ -25,6 +25,9 @@ import {
   TrendingUp,
   PlayCircle,
   AlertCircle,
+  Rocket,
+  Flag,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +68,13 @@ export default function Home() {
   const inProgressJourneys = activeJourneys.filter((j: any) => j.state !== "S3A_BLOCKED");
   // Most recent in-progress journey to nudge
   const nudgeJourney = inProgressJourneys[0] ?? blockedJourneys[0] ?? null;
+
+  // Founder roadmap home summary
+  const founderSummaryQuery = trpc.founder.getHomeSummary.useQuery(undefined, {
+    enabled: isAuthenticated,
+    staleTime: 60 * 1000,
+  });
+  const founderSummary = founderSummaryQuery.data;
 
   const handleNavigate = () => {
     const text = situationInput.trim() || selectedExample;
@@ -269,6 +279,66 @@ export default function Home() {
             <div className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
               <span>Household & delegated access</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BUILDING HAKI NAVIGATOR — Founder Roadmap Entry Panel ── */}
+      <section className="container py-6">
+        <div
+          className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-primary/3 p-5 sm:p-6 cursor-pointer group transition-all hover:border-primary/40 hover:shadow-md"
+          onClick={() => navigate("/roadmap/building-haki-navigator")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e: React.KeyboardEvent) => e.key === "Enter" && navigate("/roadmap/building-haki-navigator")}
+          aria-label="Open Building Haki Navigator founder roadmap"
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/3 to-transparent pointer-events-none" />
+          <div className="relative">
+            <div className="flex items-start justify-between gap-4 mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-primary">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                Live Roadmap
+              </span>
+              <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+                <span className="text-2xl font-bold text-primary leading-none">
+                  {founderSummary ? `${founderSummary.progress.percent}%` : "0%"}
+                </span>
+                <span className="text-[10px] text-muted-foreground">complete</span>
+              </div>
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-black text-foreground tracking-tight mb-0.5">
+              BUILDING HAKI NAVIGATOR
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">From idea to national project</p>
+            <div className="h-1.5 w-full rounded-full bg-border/60 mb-4 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-700"
+                style={{ width: `${founderSummary?.progress.percent ?? 0}%` }}
+              />
+            </div>
+            <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
+              <div className="flex items-center gap-1">
+                <BarChart3 className="h-3 w-3 text-primary" />
+                <span><span className="font-semibold text-foreground">{founderSummary?.progress.completedTasks ?? 0}</span> completed</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Flag className="h-3 w-3 text-amber-500" />
+                <span><span className="font-semibold text-foreground">{founderSummary?.progress.inProgressTasks ?? 0}</span> in progress</span>
+              </div>
+              <span><span className="font-semibold text-foreground">{founderSummary?.progress.notStartedTasks ?? 0}</span> not started</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <Button
+                size="sm"
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={(e) => { e.stopPropagation(); navigate("/roadmap/building-haki-navigator"); }}
+              >
+                <Rocket className="h-3.5 w-3.5" />
+                {founderSummary && founderSummary.progress.completedTasks > 0 ? "Continue roadmap" : "Start roadmap"}
+              </Button>
+              <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
             </div>
           </div>
         </div>

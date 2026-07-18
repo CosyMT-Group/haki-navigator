@@ -30,6 +30,7 @@ import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
 import OrchestratorPage from "./pages/OrchestratorPage";
 import ContextIntakePage from "./pages/ContextIntakePage";
+import FounderRoadmap from "./pages/FounderRoadmap";
 
 function Router() {
   return (
@@ -63,6 +64,9 @@ function Router() {
       <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
       {/* FI-03: Citizen Context Intake — collects persona/county/documents before orchestrating */}
       <Route path="/intake/:workflowSlug" component={ContextIntakePage} />
+      {/* Phase 1: Founder Roadmap */}
+      <Route path="/roadmap/building-haki-navigator" component={FounderRoadmap} />
+      <Route path="/roadmap/:slug" component={FounderRoadmap} />
       <Route path="/knowledge/workflows" component={KnowledgeBase} />
       <Route path="/knowledge/organisations" component={KnowledgeBase} />
       <Route path="/knowledge/laws" component={KnowledgeBase} />
