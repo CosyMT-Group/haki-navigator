@@ -1,15 +1,17 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let _pool: Pool | null = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      _pool = new Pool({ connectionString: process.env.DATABASE_URL });
+      _db = drizzle(_pool);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
@@ -24,10 +26,10 @@ export const db = new Proxy({} as ReturnType<typeof drizzle>, {
   get(_, prop) {
     if (!_db) {
       if (process.env.DATABASE_URL) {
-        _db = drizzle(process.env.DATABASE_URL);
+        _pool = new Pool({ connectionString: process.env.DATABASE_URL });
+        _db = drizzle(_pool);
       } else {
         // Fallback for build time or when URL is missing but proxy is accessed
-        // Return a dummy object to prevent crash during static analysis/bundling
         return () => ({});
       }
     }
@@ -58,9 +60,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     const assignNullable = (field: TextField) => {
       const value = user[field];
       if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
+      (values as any)[field] = value;
+      updateSet[field] = value;
     };
 
     textFields.forEach(assignNullable);
@@ -69,39 +70,16 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.lastSignedIn = user.lastSignedIn;
       updateSet.lastSignedIn = user.lastSignedIn;
     }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
 
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await dbInstance.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
+    await dbInstance
+      .insert(users)
+      .values(values)
+      .onConflictDoUpdate({
+        target: users.openId,
+        set: updateSet,
+      });
   } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
+    console.error("[Database] upsertUser failed:", error);
     throw error;
   }
-}
-
-export async function getUserByOpenId(openId: string) {
-  const dbInstance = await getDb();
-  if (!dbInstance) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
-  const result = await dbInstance.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
 }

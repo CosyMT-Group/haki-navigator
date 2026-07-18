@@ -1,0 +1,2 @@
+- [MySQL to PostgreSQL migration](mysql-to-pg.md) — project was originally MySQL (Manus platform); converted to Replit PostgreSQL with text columns instead of pgEnum
+- [Manus platform env vars](manus-env-vars.md) — app has Manus-specific env vars that are optional on Replit; SESSION_SECRET covers JWT cookie signing
