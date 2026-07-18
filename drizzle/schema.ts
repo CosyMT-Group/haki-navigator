@@ -1139,3 +1139,89 @@ export const platformFeedback = mysqlTable("platform_feedback", {
 export type SupportTicket = typeof supportTickets.$inferSelect;
 export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type PlatformFeedback = typeof platformFeedback.$inferSelect;
+
+// ─── Institutional Service Intelligence ──────────────────────────────────────
+export const institutions = mysqlTable("institutions", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  institutionType: mysqlEnum("institutionType", ["ministry", "state_agency", "regulatory_body", "county_government", "judiciary", "other"]).notNull().default("other"),
+  description: text("description"),
+  websiteUrl: varchar("websiteUrl", { length: 512 }),
+  logoUrl: varchar("logoUrl", { length: 512 }),
+  adminUserId: int("adminUserId"),
+  isVerified: boolean("isVerified").notNull().default(false),
+  verifiedAt: timestamp("verifiedAt"),
+  verifiedBy: int("verifiedBy"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const serviceCatalogue = mysqlTable("service_catalogue", {
+  id: int("id").autoincrement().primaryKey(),
+  institutionId: int("institutionId").notNull(),
+  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+  serviceDescription: text("serviceDescription"),
+  serviceCategory: varchar("serviceCategory", { length: 128 }),
+  statedDeliveryTimeLabel: varchar("statedDeliveryTimeLabel", { length: 128 }),
+  operatingHours: varchar("operatingHours", { length: 255 }),
+  serviceChannel: mysqlEnum("serviceChannel", ["in_person", "online", "phone", "hybrid", "other"]).notNull().default("in_person"),
+  officialSourceUrl: varchar("officialSourceUrl", { length: 512 }),
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const serviceMetricDefinitions = mysqlTable("service_metric_definitions", {
+  id: int("id").autoincrement().primaryKey(),
+  institutionId: int("institutionId").notNull(),
+  metricName: varchar("metricName", { length: 255 }).notNull(),
+  metricDescription: text("metricDescription"),
+  unit: varchar("unit", { length: 64 }),
+  collectionMethod: mysqlEnum("collectionMethod", ["self_reported", "citizen_reported", "operational_data", "survey", "other"]).notNull().default("self_reported"),
+  methodology: text("methodology"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const metricObservations = mysqlTable("metric_observations", {
+  id: int("id").autoincrement().primaryKey(),
+  metricDefinitionId: int("metricDefinitionId").notNull(),
+  observedValue: decimal("observedValue", { precision: 12, scale: 4 }).notNull(),
+  observationDate: date("observationDate").notNull(),
+  collectionPeriodStart: date("collectionPeriodStart"),
+  collectionPeriodEnd: date("collectionPeriodEnd"),
+  sampleSize: int("sampleSize"),
+  dataQualityState: mysqlEnum("dataQualityState", ["raw", "reviewed", "verified", "disputed"]).notNull().default("raw"),
+  sourceNote: text("sourceNote"),
+  recordedBy: int("recordedBy"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const institutionResponses = mysqlTable("institution_responses", {
+  id: int("id").autoincrement().primaryKey(),
+  institutionId: int("institutionId").notNull(),
+  relatedEntityType: mysqlEnum("relatedEntityType", ["metric_observation", "moderation_report", "notice", "other"]).notNull().default("other"),
+  relatedEntityId: int("relatedEntityId"),
+  responseText: text("responseText").notNull(),
+  respondedBy: int("respondedBy"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const correctionRequests = mysqlTable("correction_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  institutionId: int("institutionId").notNull(),
+  relatedEntityType: varchar("relatedEntityType", { length: 64 }),
+  relatedEntityId: int("relatedEntityId"),
+  requestDescription: text("requestDescription").notNull(),
+  status: mysqlEnum("status", ["open", "under_review", "resolved", "dismissed"]).notNull().default("open"),
+  requestedBy: int("requestedBy"),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type Institution = typeof institutions.$inferSelect;
+export type ServiceCatalogueItem = typeof serviceCatalogue.$inferSelect;
+export type ServiceMetricDefinition = typeof serviceMetricDefinitions.$inferSelect;
+export type MetricObservation = typeof metricObservations.$inferSelect;
