@@ -7,53 +7,63 @@ import { TRPCError } from "@trpc/server";
 
 export const noticesRouter = router({
   getHomeNotices: publicProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    
-    const results = await db
-      .select()
-      .from(notices)
-      .where(eq(notices.isPublished, true))
-      .orderBy(desc(notices.publishedAt))
-      .limit(3);
+    try {
+      const db = await getDb();
+      if (!db) return [];
 
-    if (!ctx.user) return results.map(n => ({ ...n, isRead: false, isSaved: false }));
+      const results = await db
+        .select()
+        .from(notices)
+        .where(eq(notices.isPublished, true))
+        .orderBy(desc(notices.publishedAt))
+        .limit(3);
 
-    const readIds = await db
-      .select({ noticeId: noticeReads.noticeId })
-      .from(noticeReads)
-      .where(eq(noticeReads.userId, ctx.user.id));
-    
-    const savedIds = await db
-      .select({ noticeId: noticeSaves.noticeId })
-      .from(noticeSaves)
-      .where(eq(noticeSaves.userId, ctx.user.id));
+      if (!ctx.user) return results.map(n => ({ ...n, isRead: false, isSaved: false }));
 
-    const readSet = new Set(readIds.map(r => r.noticeId));
-    const savedSet = new Set(savedIds.map(s => s.noticeId));
+      const readIds = await db
+        .select({ noticeId: noticeReads.noticeId })
+        .from(noticeReads)
+        .where(eq(noticeReads.userId, ctx.user.id));
 
-    return results.map(n => ({
-      ...n,
-      isRead: readSet.has(n.id),
-      isSaved: savedSet.has(n.id)
-    }));
+      const savedIds = await db
+        .select({ noticeId: noticeSaves.noticeId })
+        .from(noticeSaves)
+        .where(eq(noticeSaves.userId, ctx.user.id));
+
+      const readSet = new Set(readIds.map(r => r.noticeId));
+      const savedSet = new Set(savedIds.map(s => s.noticeId));
+
+      return results.map(n => ({
+        ...n,
+        isRead: readSet.has(n.id),
+        isSaved: savedSet.has(n.id)
+      }));
+    } catch (err) {
+      console.warn("[notices.getHomeNotices] DB error, returning empty:", (err as Error).message);
+      return [];
+    }
   }),
 
   getUnreadCount: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return 0;
+    try {
+      const db = await getDb();
+      if (!db) return 0;
 
-    const [totalPublished] = await db
-      .select({ value: count() })
-      .from(notices)
-      .where(eq(notices.isPublished, true));
+      const [totalPublished] = await db
+        .select({ value: count() })
+        .from(notices)
+        .where(eq(notices.isPublished, true));
 
-    const [totalRead] = await db
-      .select({ value: count() })
-      .from(noticeReads)
-      .where(eq(noticeReads.userId, ctx.user.id));
+      const [totalRead] = await db
+        .select({ value: count() })
+        .from(noticeReads)
+        .where(eq(noticeReads.userId, ctx.user.id));
 
-    return Math.max(0, (totalPublished?.value || 0) - (totalRead?.value || 0));
+      return Math.max(0, (totalPublished?.value || 0) - (totalRead?.value || 0));
+    } catch (err) {
+      console.warn("[notices.getUnreadCount] DB error, returning 0:", (err as Error).message);
+      return 0;
+    }
   }),
 
   listNotices: publicProcedure
@@ -65,124 +75,148 @@ export const noticesRouter = router({
       limit: z.number().default(20)
     }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return { items: [], total: 0 };
+      try {
+        const db = await getDb();
+        if (!db) return { items: [], total: 0 };
 
-      const offset = (input.page - 1) * input.limit;
-      const conditions = [eq(notices.isPublished, true)];
-      
-      if (input.sourceId) conditions.push(eq(notices.sourceId, input.sourceId));
-      if (input.category) conditions.push(eq(notices.category, input.category as any));
-      if (input.search) conditions.push(sql`${notices.title} LIKE ${`%${input.search}%`}`);
+        const offset = (input.page - 1) * input.limit;
+        const conditions = [eq(notices.isPublished, true)];
 
-      const [total] = await db
-        .select({ value: count() })
-        .from(notices)
-        .where(and(...conditions));
+        if (input.sourceId) conditions.push(eq(notices.sourceId, input.sourceId));
+        if (input.category) conditions.push(eq(notices.category, input.category as any));
+        if (input.search) conditions.push(sql`${notices.title} LIKE ${`%${input.search}%`}`);
 
-      const results = await db
-        .select()
-        .from(notices)
-        .where(and(...conditions))
-        .orderBy(desc(notices.publishedAt))
-        .limit(input.limit)
-        .offset(offset);
+        const [total] = await db
+          .select({ value: count() })
+          .from(notices)
+          .where(and(...conditions));
 
-      if (!ctx.user) return { items: results.map(n => ({ ...n, isRead: false, isSaved: false })), total: total?.value || 0 };
+        const results = await db
+          .select()
+          .from(notices)
+          .where(and(...conditions))
+          .orderBy(desc(notices.publishedAt))
+          .limit(input.limit)
+          .offset(offset);
 
-      const readIds = await db
-        .select({ noticeId: noticeReads.noticeId })
-        .from(noticeReads)
-        .where(eq(noticeReads.userId, ctx.user.id));
-      
-      const savedIds = await db
-        .select({ noticeId: noticeSaves.noticeId })
-        .from(noticeSaves)
-        .where(eq(noticeSaves.userId, ctx.user.id));
+        if (!ctx.user) return { items: results.map(n => ({ ...n, isRead: false, isSaved: false })), total: total?.value || 0 };
 
-      const readSet = new Set(readIds.map(r => r.noticeId));
-      const savedSet = new Set(savedIds.map(s => s.noticeId));
+        const readIds = await db
+          .select({ noticeId: noticeReads.noticeId })
+          .from(noticeReads)
+          .where(eq(noticeReads.userId, ctx.user.id));
 
-      return {
-        items: results.map(n => ({
-          ...n,
-          isRead: readSet.has(n.id),
-          isSaved: savedSet.has(n.id)
-        })),
-        total: total?.value || 0
-      };
+        const savedIds = await db
+          .select({ noticeId: noticeSaves.noticeId })
+          .from(noticeSaves)
+          .where(eq(noticeSaves.userId, ctx.user.id));
+
+        const readSet = new Set(readIds.map(r => r.noticeId));
+        const savedSet = new Set(savedIds.map(s => s.noticeId));
+
+        return {
+          items: results.map(n => ({
+            ...n,
+            isRead: readSet.has(n.id),
+            isSaved: savedSet.has(n.id)
+          })),
+          total: total?.value || 0
+        };
+      } catch (err) {
+        console.warn("[notices.listNotices] DB error, returning empty:", (err as Error).message);
+        return { items: [], total: 0 };
+      }
     }),
 
   getNotice: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      try {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
-      const [notice] = await db
-        .select()
-        .from(notices)
-        .where(eq(notices.slug, input.slug))
-        .limit(1);
+        const [notice] = await db
+          .select()
+          .from(notices)
+          .where(eq(notices.slug, input.slug))
+          .limit(1);
 
-      if (!notice) throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
+        if (!notice) throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
 
-      if (ctx.user) {
-        // Mark as read
-        await db.insert(noticeReads).values({
-          noticeId: notice.id,
-          userId: ctx.user.id,
-          readAt: new Date()
-        }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
+        if (ctx.user) {
+          await db.insert(noticeReads).values({
+            noticeId: notice.id,
+            userId: ctx.user.id,
+            readAt: new Date()
+          }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
+        }
+
+        return notice;
+      } catch (err) {
+        if (err instanceof TRPCError) throw err;
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to load notice" });
       }
-
-      return notice;
     }),
 
   markRead: protectedProcedure
     .input(z.object({ noticeId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return { success: false };
+      try {
+        const db = await getDb();
+        if (!db) return { success: false };
 
-      await db.insert(noticeReads).values({
-        noticeId: input.noticeId,
-        userId: ctx.user.id,
-        readAt: new Date()
-      }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
+        await db.insert(noticeReads).values({
+          noticeId: input.noticeId,
+          userId: ctx.user.id,
+          readAt: new Date()
+        }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
 
-      return { success: true };
+        return { success: true };
+      } catch (err) {
+        console.warn("[notices.markRead] DB error:", (err as Error).message);
+        return { success: false };
+      }
     }),
 
   toggleSave: protectedProcedure
     .input(z.object({ noticeId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return { success: false };
+      try {
+        const db = await getDb();
+        if (!db) return { success: false };
 
-      const [existing] = await db
-        .select()
-        .from(noticeSaves)
-        .where(and(eq(noticeSaves.noticeId, input.noticeId), eq(noticeSaves.userId, ctx.user.id)))
-        .limit(1);
+        const [existing] = await db
+          .select()
+          .from(noticeSaves)
+          .where(and(eq(noticeSaves.noticeId, input.noticeId), eq(noticeSaves.userId, ctx.user.id)))
+          .limit(1);
 
-      if (existing) {
-        await db.delete(noticeSaves).where(eq(noticeSaves.id, existing.id));
-        return { saved: false };
-      } else {
-        await db.insert(noticeSaves).values({
-          noticeId: input.noticeId,
-          userId: ctx.user.id,
-          savedAt: new Date()
-        });
-        return { saved: true };
+        if (existing) {
+          await db.delete(noticeSaves).where(eq(noticeSaves.id, existing.id));
+          return { saved: false };
+        } else {
+          await db.insert(noticeSaves).values({
+            noticeId: input.noticeId,
+            userId: ctx.user.id,
+            savedAt: new Date()
+          });
+          return { saved: true };
+        }
+      } catch (err) {
+        console.warn("[notices.toggleSave] DB error:", (err as Error).message);
+        return { success: false };
       }
     }),
 
   getSourceList: publicProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    return db.select().from(noticeSources).where(eq(noticeSources.isVerified, true));
+    try {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(noticeSources).where(eq(noticeSources.isVerified, true));
+    } catch (err) {
+      console.warn("[notices.getSourceList] DB error:", (err as Error).message);
+      return [];
+    }
   }),
 
   adminCreateNotice: adminProcedure
@@ -232,7 +266,6 @@ export const noticesRouter = router({
       const [existing] = await db.select().from(notices).where(eq(notices.id, input.id)).limit(1);
       if (!existing) throw new TRPCError({ code: "NOT_FOUND" });
 
-      // Create version snapshot
       const [lastVersion] = await db.select({ max: sql<number>`MAX(versionNumber)` }).from(noticeVersions).where(eq(noticeVersions.noticeId, input.id));
       await db.insert(noticeVersions).values({
         noticeId: input.id,
@@ -290,8 +323,13 @@ export const noticesRouter = router({
     }),
 
   adminListNotices: adminProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    return db.select().from(notices).orderBy(desc(notices.createdAt));
+    try {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(notices).orderBy(desc(notices.createdAt));
+    } catch (err) {
+      console.warn("[notices.adminListNotices] DB error:", (err as Error).message);
+      return [];
+    }
   }),
 });

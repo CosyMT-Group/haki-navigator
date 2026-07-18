@@ -490,25 +490,13 @@ export default function Emergency() {
           /* ── HOME VIEW ── */
           <div className="space-y-6">
 
-            {/* Top 2 priority contacts always visible */}
+            {/* All emergency contacts */}
             <div>
               <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
-                Priority Contacts
+                Emergency Contacts
               </h2>
               <div className="space-y-2">
-                {EMERGENCY_CONTACTS.slice(0, 2).map((c) => <ContactCard key={c.number} contact={c} />)}
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* All contacts expandable */}
-            <div>
-              <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
-                All Emergency Contacts
-              </h2>
-              <div className="space-y-2">
-                {EMERGENCY_CONTACTS.map((c) => <ContactCard key={c.number + c.name} contact={c} />)}
+                {EMERGENCY_CONTACTS.map((c) => <ContactCard key={`ec-${c.number}`} contact={c} />)}
               </div>
             </div>
 

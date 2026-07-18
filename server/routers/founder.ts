@@ -151,6 +151,7 @@ export const founderRouter = router({
    * On first call this creates the workspace, seeds all 8 stages and their tasks.
    */
   getOrCreateMyWorkspace: protectedProcedure.query(async ({ ctx }) => {
+    try {
     const db = await getDb();
     if (!db) return null;
     const userId = ctx.user.id;
@@ -406,6 +407,10 @@ export const founderRouter = router({
       gate: gates.find((g) => g.fromStageNumber === stage.stageNumber) ?? null,
     }));
     return { workspace: ws, stages: stagesWithTasks, progress };
+    } catch (err) {
+      console.warn("[founder.getOrCreateMyWorkspace] DB error, returning null:", (err as Error).message);
+      return null;
+    }
   }),
 
   /**
@@ -709,25 +714,30 @@ export const founderRouter = router({
    * Get a lightweight progress summary for the Home page panel.
    */
     getHomeSummary: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return null;
-    const userId = ctx.user.id;
+    try {
+      const db = await getDb();
+      if (!db) return null;
+      const userId = ctx.user.id;
 
-    const [ws] = await db
-      .select()
-      .from(founderWorkspaces)
-      .where(and(eq(founderWorkspaces.ownerId, userId), eq(founderWorkspaces.isArchived, false)))
-      .limit(1);
+      const [ws] = await db
+        .select()
+        .from(founderWorkspaces)
+        .where(and(eq(founderWorkspaces.ownerId, userId), eq(founderWorkspaces.isArchived, false)))
+        .limit(1);
 
-    if (!ws) return null;
+      if (!ws) return null;
 
-    const tasks = await db
-      .select({ status: roadmapTasks.status, isRequired: roadmapTasks.isRequired })
-      .from(roadmapTasks)
-      .where(eq(roadmapTasks.workspaceId, ws.id));
+      const tasks = await db
+        .select({ status: roadmapTasks.status, isRequired: roadmapTasks.isRequired })
+        .from(roadmapTasks)
+        .where(eq(roadmapTasks.workspaceId, ws.id));
 
-    const progress = calcProgress(tasks);
-    return { workspace: ws, progress };
+      const progress = calcProgress(tasks);
+      return { workspace: ws, progress };
+    } catch (err) {
+      console.warn("[founder.getHomeSummary] DB error, returning null:", (err as Error).message);
+      return null;
+    }
   }),
 
   /**
