@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
   ArrowLeft, Play, CheckCircle, AlertTriangle, Scale,

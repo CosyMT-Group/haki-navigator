@@ -5,6 +5,7 @@
  */
 import { useParams, useLocation } from "wouter";
 import AppLayout from "@/components/AppLayout";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Button } from "../components/ui/button";

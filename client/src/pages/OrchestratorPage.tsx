@@ -26,6 +26,7 @@
  */
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/AppLayout";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
   ChevronLeft,
@@ -372,13 +373,7 @@ export default function OrchestratorPage() {
     <AppLayout>
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       {/* Back navigation */}
-      <button
-        onClick={() => navigate("/search")}
-        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        Back to search
-      </button>
+      <ContextualBackButton fallbackHref="/search" label="Back to search" />
 
       {/* FI-03: citizen context badge — shown when intake context is present */}
       {citizenContext?.citizenProfile && (
