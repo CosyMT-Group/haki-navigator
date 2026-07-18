@@ -660,6 +660,49 @@ export const udreRouter = router({
       limit:            z.number().min(1).max(50).default(15),
     }))
     .query(async ({ input }) => {
+      // ── FI-07: Emergency Fast-Path ──────────────────────────────────────────
+      // Detect emergency keywords BEFORE any DB query. If matched, return an
+      // emergencyRedirect payload immediately so the client can navigate to
+      // /emergency without waiting for search results.
+      // Keyword list is deterministic — no AI inference, pure string matching.
+      const EMERGENCY_KEYWORDS: readonly string[] = [
+        // Physical safety
+        "arrest", "arrested", "detained", "detention", "police brutality",
+        "abduction", "kidnapped", "kidnapping", "missing person",
+        "domestic violence", "gender violence", "gbv", "sexual assault",
+        "rape", "femicide", "assault", "attacked", "threatened",
+        // Medical
+        "medical emergency", "ambulance", "heart attack", "stroke",
+        "unconscious", "overdose", "poisoning", "suicide", "self harm",
+        "mental health crisis", "psychiatric emergency",
+        // Disaster
+        "fire", "flood", "building collapse", "gas leak", "explosion",
+        "earthquake", "landslide", "road accident",
+        // Children & vulnerable persons
+        "child abuse", "child labour", "trafficking", "fgm",
+        // Rights violations
+        "torture", "enforced disappearance", "extrajudicial",
+        // Kenyan emergency numbers (citizen typing a number)
+        "999", "112",
+      ] as const;
+      const queryLower = input.query.toLowerCase().trim();
+      const matchedKeyword = EMERGENCY_KEYWORDS.find((kw) =>
+        queryLower.includes(kw)
+      );
+      if (matchedKeyword) {
+        return {
+          query:             input.query,
+          results:           [] as any[],
+          total:             0,
+          emergencyRedirect: {
+            matched:  true,
+            keyword:  matchedKeyword,
+            route:    "/emergency",
+            message:  "We detected an urgent situation. Connecting you to emergency services now.",
+          } as const,
+        };
+      }
+      // ── Standard search ─────────────────────────────────────────────────────
       const db = await getDb();
       if (!db) return [] as any;
       const q = `%${input.query}%`;
