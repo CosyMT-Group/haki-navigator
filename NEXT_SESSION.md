@@ -56,12 +56,21 @@
 
 ---
 
-## Phase 5 — What to implement next
+### Founder Roadmap — Phase 5 (completed 2026-07-18)
+- **founderRouter**: `getExportData` added (protectedProcedure) to fetch all workspace data including stages, tasks, and evidence
+- **ExportRoadmap** (`client/src/components/ExportRoadmap.tsx`): new component providing CSV and JSON export functionality
+- **CSV Report**: Flattened report including stage numbers, titles, task statuses, notes, and evidence summary
+- **JSON Data**: Full data dump for backup or external processing
+- **FounderRoadmap.tsx**: ExportRoadmap integrated into the overview panel next to the title
+
+---
+
+## Phase 6 — What to implement next
 
 > **Instruction:** Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
 
-### Phase 5: Export & Reports (Placeholder)
-**Goal:** Allow founders to export their roadmap progress and evidence as a PDF or CSV report.
+### Phase 6: Public Shareable Roadmap (Optional/Draft)
+**Goal:** Allow founders to generate a public, read-only link to their roadmap for sharing with investors or partners.
 
 ---
 
