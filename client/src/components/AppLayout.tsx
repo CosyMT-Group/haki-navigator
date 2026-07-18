@@ -1,6 +1,5 @@
 /**
  * AppLayout — Single Persistent Application Shell
- * Phase B: Navigation, Discovery, Search, Data Coverage, and Responsive UX
  *
  * All authenticated and public application routes render within this shell.
  * It owns: header, primary navigation, Browse control, search entry point,
@@ -42,6 +41,11 @@ import {
   Grid3X3,
   MapPin,
   ShieldCheck,
+  Phone,
+  Shield,
+  Heart,
+  Scale,
+  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import EmergencyModal from "./EmergencyModal";
@@ -55,6 +59,174 @@ export const NAV_CONFIG = [
   { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 4, showInHeader: true },
   { href: "/household", label: "Household", icon: Users, mobilePriority: 5, showInHeader: false },
 ] as const;
+
+// ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
+export const KENYA_EMERGENCY_CONTACTS = [
+  {
+    name: "Police Emergency",
+    number: "999",
+    dialNumber: "999",
+    description: "National Police Service — any emergency",
+    icon: Shield,
+    color: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800",
+    priority: 1,
+  },
+  {
+    name: "General Emergency",
+    number: "112",
+    dialNumber: "112",
+    description: "Universal emergency number — all networks",
+    icon: AlertTriangle,
+    color: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
+    priority: 2,
+  },
+  {
+    name: "Ambulance / Kenya Red Cross",
+    number: "1199",
+    dialNumber: "1199",
+    description: "Kenya Red Cross emergency medical & ambulance services",
+    icon: Heart,
+    color: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800",
+    priority: 3,
+  },
+  {
+    name: "Child Helpline",
+    number: "116",
+    dialNumber: "116",
+    description: "Childline Kenya — child abuse & protection (free, 24/7)",
+    icon: Shield,
+    color: "bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950 dark:text-pink-300 dark:border-pink-800",
+    priority: 4,
+  },
+  {
+    name: "Gender Violence Hotline",
+    number: "1195",
+    dialNumber: "1195",
+    description: "Domestic violence & gender-based violence support (24/7, free)",
+    icon: Users,
+    color: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800",
+    priority: 5,
+  },
+  {
+    name: "Legal Aid Hotline",
+    number: "0800 720 434",
+    dialNumber: "0800720434",
+    description: "National Legal Aid Service — free legal advice",
+    icon: Scale,
+    color: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800",
+    priority: 6,
+  },
+  {
+    name: "Mental Health Crisis",
+    number: "0800 723 253",
+    dialNumber: "0800723253",
+    description: "Befrienders Kenya — suicide prevention & mental health crisis (free)",
+    icon: Heart,
+    color: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800",
+    priority: 7,
+  },
+  {
+    name: "Fire Brigade",
+    number: "020 222 2181",
+    dialNumber: "0202222181",
+    description: "Nairobi City County Fire Department",
+    icon: Flame,
+    color: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800",
+    priority: 8,
+  },
+  {
+    name: "National Disaster Centre",
+    number: "0800 723 225",
+    dialNumber: "0800723225",
+    description: "National Disaster Operations Centre — floods, landslides, mass emergencies",
+    icon: AlertTriangle,
+    color: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800",
+    priority: 9,
+  },
+  {
+    name: "DCI — Criminal Investigations",
+    number: "0800 722 203",
+    dialNumber: "0800722203",
+    description: "Directorate of Criminal Investigations — serious crimes (free)",
+    icon: Shield,
+    color: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700",
+    priority: 10,
+  },
+] as const;
+
+// ─── Mobile Emergency Section (inline in 3-bar menu) ─────────────────────────
+function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="border-t border-destructive/20 bg-destructive/3">
+      {/* Section header — always visible, tap to expand */}
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 text-left"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-controls="mobile-emergency-contacts"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10">
+            <AlertTriangle className="h-4 w-4 text-destructive animate-pulse" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-destructive leading-tight">Emergency Contacts</p>
+            <p className="text-xs text-muted-foreground leading-tight">999 · 112 · 1199 · 1195 · 116</p>
+          </div>
+        </div>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 text-destructive transition-transform duration-200 flex-shrink-0",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* Expanded contact list */}
+      {expanded && (
+        <div id="mobile-emergency-contacts" className="px-3 pb-3 space-y-1.5">
+          <p className="px-1 pb-1 text-xs text-muted-foreground">
+            Tap a number to call immediately. All free unless noted.
+          </p>
+          {KENYA_EMERGENCY_CONTACTS.map((contact) => {
+            const { icon: Icon } = contact;
+            return (
+              <a
+                key={contact.dialNumber}
+                href={`tel:${contact.dialNumber}`}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-xl border p-3 transition-all active:scale-[0.98] min-h-[52px]",
+                  contact.color
+                )}
+                onClick={onCallMade}
+                aria-label={`Call ${contact.name} on ${contact.number}`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-white/60 dark:bg-black/20">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold leading-tight truncate">{contact.name}</p>
+                    <p className="text-[11px] opacity-70 leading-tight mt-0.5 line-clamp-1">{contact.description}</p>
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center gap-1 bg-white/70 dark:bg-black/20 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold">
+                  <Phone className="h-3 w-3" />
+                  {contact.number}
+                </div>
+              </a>
+            );
+          })}
+          <p className="px-1 pt-1 text-[11px] text-muted-foreground">
+            Haki Navigator is not an emergency service. Always call 999 or 112 first in life-threatening situations.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Browse Menu (database-backed) ───────────────────────────────────────────
 interface BrowseMenuProps {
@@ -284,6 +456,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       >
         Skip to main content
       </a>
+
       {/* ── Header ── */}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
         <div className="container flex h-14 items-center gap-2 sm:gap-3">
@@ -335,16 +508,16 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           {/* Global Search */}
           <GlobalSearchTrigger />
 
-          {/* Emergency */}
+          {/* Emergency button — desktop header */}
           <Button
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
             onClick={() => setEmergencyOpen(true)}
-            aria-label="Emergency services"
+            aria-label="Emergency contacts"
           >
             <AlertTriangle className="h-4 w-4" />
-            <span className="hidden lg:inline text-xs font-semibold">SOS</span>
+            <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
           </Button>
 
           {/* Account */}
@@ -407,7 +580,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
         </div>
       </header>
 
-      {/* ── Mobile Navigation Sheet ── */}
+      {/* ── Mobile Navigation Sheet (3-bar menu) ── */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetContent side="left" className="w-[85vw] max-w-sm p-0 flex flex-col">
           <SheetHeader className="px-4 pt-4 pb-3 border-b flex-row items-center justify-between space-y-0">
@@ -423,6 +596,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto">
+            {/* Primary navigation links */}
             <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
               {NAV_CONFIG.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href}>
@@ -439,20 +613,19 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                 </Link>
               ))}
             </nav>
+
             <div className="border-t mx-3 my-1" />
+
+            {/* Browse categories */}
             <BrowseMenu onClose={() => setMobileMenuOpen(false)} isMobile />
+
             <div className="border-t mx-3 my-1" />
-            <div className="p-3">
-              <button
-                className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-destructive hover:bg-destructive/10 transition-colors min-h-[44px]"
-                onClick={() => { setMobileMenuOpen(false); setEmergencyOpen(true); }}
-              >
-                <AlertTriangle className="h-5 w-5 flex-shrink-0" />
-                Emergency: 999 / 112
-              </button>
-            </div>
+
+            {/* ── Emergency Section — full contact list, tap to call ── */}
+            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
           </div>
 
+          {/* Account footer */}
           {isAuthenticated && (
             <div className="border-t p-3">
               <div className="flex items-center gap-3 px-3 py-2">
@@ -495,7 +668,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
               <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
               <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
-              <span className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors" onClick={() => setEmergencyOpen(true)}>
+              <span
+                className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
+                onClick={() => setEmergencyOpen(true)}
+              >
                 Emergency: 999 / 112
               </span>
             </div>
@@ -505,7 +681,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       </footer>
 
       {/* ── Persistent Mobile Bottom Nav ── */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60" aria-label="Mobile bottom navigation">
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60"
+        aria-label="Mobile bottom navigation"
+      >
         <div className="grid grid-cols-5 h-16">
           {[
             { href: "/", label: "Home", icon: Home },
@@ -523,21 +702,24 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               </div>
             </Link>
           ))}
-          <Link href="/emergency">
-            <div className={cn(
-              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors",
-              location === "/emergency" ? "text-destructive" : "text-destructive/70"
-            )}>
-              <div className="relative">
-                <AlertTriangle className="h-5 w-5" />
-                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-destructive animate-pulse" />
-              </div>
-              SOS
+          {/* Emergency tab — opens modal, not a page navigation */}
+          <button
+            className={cn(
+              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors text-destructive/80 hover:text-destructive active:scale-95"
+            )}
+            onClick={() => setEmergencyOpen(true)}
+            aria-label="Open emergency contacts"
+          >
+            <div className="relative">
+              <AlertTriangle className="h-5 w-5" />
+              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-destructive animate-pulse" />
             </div>
-          </Link>
+            Emergency
+          </button>
         </div>
       </nav>
 
+      {/* ── Emergency Modal (global) ── */}
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
     </div>
   );

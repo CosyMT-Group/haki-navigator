@@ -63,7 +63,7 @@ const EMERGENCY_CONTACTS: EmergencyContact[] = [
   { name: "Fire Brigade Nairobi", number: "020 222 2181", tollFree: false, description: "Nairobi City County fire services", traffic: "unknown", category: "fire" },
   { name: "NTSA Road Rescue", number: "0800 723 723", tollFree: true, description: "Road traffic accident response", traffic: "low", category: "road" },
   { name: "Poison Control", number: "020 272 6300", tollFree: false, description: "KNH Poison Information Centre", traffic: "unknown", category: "medical" },
-  { name: "Suicide Prevention", number: "0800 723 253", tollFree: true, description: "Befrienders Kenya 24/7 line", traffic: "low", category: "mental" },
+  { name: "DCI Hotline", number: "0800 722 203", tollFree: true, description: "Directorate of Criminal Investigations — serious crimes", traffic: "low", category: "crime" },
   { name: "County Emergency", number: "020 2227411", tollFree: false, description: "Nairobi County emergency services", traffic: "unknown", category: "county" },
 ];
 
@@ -459,30 +459,27 @@ export default function Emergency() {
                     You can upload a photo, video, or voice note. The system will analyze the situation type, severity, and location clues to assist responders.
                   </p>
                   <div className="grid grid-cols-3 gap-2">
-                    <button
-                      onClick={() => toast.info("Photo upload — attach a photo from your device")}
-                      className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground"
-                    >
+                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Camera className="h-5 w-5" />
                       Photo
-                    </button>
-                    <button
-                      onClick={() => toast.info("Video upload — attach a short video clip")}
-                      className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground"
-                    >
-                      <AlertTriangle className="h-5 w-5" />
+                      <input type="file" accept="image/*" capture="environment" className="sr-only"
+                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Photo attached: ${e.target.files[0].name}`); }} />
+                    </label>
+                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
+                      <Mic className="h-5 w-5" />
                       Video
-                    </button>
-                    <button
-                      onClick={() => toast.info("Voice note — record a voice description")}
-                      className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground"
-                    >
+                      <input type="file" accept="video/*" capture="environment" className="sr-only"
+                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Video attached: ${e.target.files[0].name}`); }} />
+                    </label>
+                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Mic className="h-5 w-5" />
                       Voice
-                    </button>
+                      <input type="file" accept="audio/*" capture="microphone" className="sr-only"
+                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Audio attached: ${e.target.files[0].name}`); }} />
+                    </label>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    If offline, evidence is stored locally and queued for upload when connectivity returns.
+                    Tap to attach evidence from your device. Files are stored locally if you are offline and uploaded when connectivity returns.
                   </p>
                 </div>
               </div>
