@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessResponses } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessResponses, businessModerationEvents } from "../../drizzle/schema";
 import { eq, and, desc, like, or } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
@@ -193,4 +193,44 @@ export const businessesRouter = router({
 
       return { success: true };
     }),
+
+  adminVerifyBusiness: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(businessProfiles).set({
+        claimStatus: "verified",
+        // verifiedAt: new Date(), // verifiedAt is missing in schema, using updatedAt instead
+        updatedAt: new Date(),
+        // verifiedBy: ctx.user.id // verifiedBy is missing in schema
+      } as any).where(eq(businessProfiles.id, input.id));
+      return { success: true };
+    }),
+
+  adminModerateFeedback: adminProcedure
+    .input(z.object({ id: z.number(), action: z.enum(['approved', 'rejected']) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(businessFeedback).set({ moderationStatus: input.action }).where(eq(businessFeedback.id, input.id));
+      await db.insert(businessModerationEvents).values({
+        feedbackId: input.id,
+        moderatorId: ctx.user.id,
+        action: input.action === 'approved' ? 'approved' : 'rejected'
+      } as any);
+      return { success: true };
+    }),
+
+  adminListClaims: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(businessClaims).orderBy(desc(businessClaims.createdAt));
+  }),
+
+  adminListFeedback: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(businessFeedback).orderBy(desc(businessFeedback.submittedAt));
+  }),
 });

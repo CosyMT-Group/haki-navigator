@@ -119,7 +119,7 @@ export default function OfflinePacks() {
         </div>
       ) : (
         <div className="space-y-4">
-          {packs.map(pack => {
+          {packs.map((pack: any) => {
             const entityTypes = (pack.entityTypes as string[]) ?? [];
             const downloaded = isDownloaded(pack.slug ?? "");
             const isDownloading = downloadingPack === pack.slug;

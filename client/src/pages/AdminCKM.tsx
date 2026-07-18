@@ -94,7 +94,7 @@ function OrganisationsPanel() {
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
       ) : (
         <div className="space-y-2">
-          {(data ?? []).map(org => (
+          {(data ?? []).map((org: any) => (
             <div key={org.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white hover:bg-gray-50">
               <div className="p-1.5 bg-indigo-100 rounded-md flex-shrink-0">
                 <Building2 className="w-3.5 h-3.5 text-indigo-700" />
@@ -149,7 +149,7 @@ function WorkflowsPanel() {
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
       ) : (
         <div className="space-y-2">
-          {(data ?? []).map(wf => (
+          {(data ?? []).map((wf: any) => (
             <div key={wf.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white hover:bg-gray-50">
               <div className="p-1.5 bg-orange-100 rounded-md flex-shrink-0">
                 <GitBranch className="w-3.5 h-3.5 text-orange-700" />
@@ -195,7 +195,7 @@ function LawsPanel() {
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
       ) : (
         <div className="space-y-2">
-          {(data ?? []).map(law => (
+          {(data ?? []).map((law: any) => (
             <div key={law.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white">
               <div className="p-1.5 bg-purple-100 rounded-md flex-shrink-0">
                 <Scale className="w-3.5 h-3.5 text-purple-700" />
@@ -236,7 +236,7 @@ function ArticlesPanel() {
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
       ) : (
         <div className="space-y-2">
-          {(data ?? []).map(art => (
+          {(data ?? []).map((art: any) => (
             <div key={art.id} className="flex items-center gap-3 p-3 border rounded-lg bg-white">
               <div className="p-1.5 bg-slate-100 rounded-md flex-shrink-0">
                 <BookOpen className="w-3.5 h-3.5 text-slate-700" />
@@ -362,28 +362,28 @@ export default function AdminCKM() {
           icon={Building2}
           label="Organisations"
           count={orgs?.length ?? 0}
-          verified={orgs?.filter(o => o.verificationStatus === "verified").length}
+          verified={orgs?.filter((o: any) => o.verificationStatus === "verified").length}
           color="bg-indigo-100 text-indigo-700"
         />
         <EntityStatCard
           icon={GitBranch}
           label="Workflows"
           count={workflows?.length ?? 0}
-          verified={workflows?.filter(w => w.verificationStatus === "verified").length}
+          verified={workflows?.filter((w: any) => w.verificationStatus === "verified").length}
           color="bg-orange-100 text-orange-700"
         />
         <EntityStatCard
           icon={Scale}
           label="Laws"
           count={laws?.length ?? 0}
-          verified={laws?.filter(l => l.verificationStatus === "verified").length}
+          verified={laws?.filter((l: any) => l.verificationStatus === "verified").length}
           color="bg-purple-100 text-purple-700"
         />
         <EntityStatCard
           icon={BookOpen}
           label="Articles"
           count={articles?.length ?? 0}
-          verified={articles?.filter(a => a.verificationStatus === "verified").length}
+          verified={articles?.filter((a: any) => a.verificationStatus === "verified").length}
           color="bg-slate-100 text-slate-700"
         />
       </div>

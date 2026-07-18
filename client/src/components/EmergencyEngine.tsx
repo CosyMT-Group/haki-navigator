@@ -174,9 +174,9 @@ export function EmergencyEngine({
   ];
 
   // Filter contacts by selected category
-  const filteredContacts = contacts?.filter(c =>
-    !selectedCategory || c.label?.toLowerCase().includes(selectedCategory) || c.contactType === selectedCategory
-  ) ?? [];
+  const filteredContacts = (contacts ?? []).filter((c: any) =>
+    !selectedCategory || (c.label && c.label.toLowerCase().includes(selectedCategory)) || c.contactType === selectedCategory
+  );
 
   // Use offline fallback if no API contacts
   const displayContacts = filteredContacts.length > 0
@@ -280,7 +280,7 @@ export function EmergencyEngine({
           </div>
         ) : (
           <div className="space-y-2">
-            {displayContacts.map((c, i) => (
+            {displayContacts.map((c: any, i: number) => (
               <EmergencyContactButton
                 key={i}
                 label={c.label ?? "Emergency"}

@@ -302,7 +302,7 @@ export function LocationFinder({
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-gray-500">{locations.length} location{locations.length !== 1 ? "s" : ""} found</p>
-          {locations.map(loc => (
+          {(locations ?? []).map((loc: any) => (
             <LocationCard key={loc.id} location={loc} />
           ))}
         </div>

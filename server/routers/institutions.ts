@@ -185,4 +185,25 @@ export const institutionsRouter = router({
       await db.update(institutions).set({ adminUserId: input.adminUserId }).where(eq(institutions.id, input.id));
       return { success: true };
     }),
+
+  adminUpdateMetric: adminProcedure
+    .input(z.object({
+      id: z.number(),
+      data: z.any()
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(serviceMetricDefinitions).set(input.data).where(eq(serviceMetricDefinitions.id, input.id));
+      return { success: true };
+    }),
+
+  adminModerateMetric: adminProcedure
+    .input(z.object({ id: z.number(), action: z.enum(['reviewed', 'verified', 'disputed']) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(metricObservations).set({ dataQualityState: input.action }).where(eq(metricObservations.id, input.id));
+      return { success: true };
+    }),
 });

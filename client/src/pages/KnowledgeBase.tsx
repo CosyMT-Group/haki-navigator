@@ -96,7 +96,7 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
         </div>
       ) : (
         <EntityList
-          items={(data ?? []).map(org => ({
+          items={(data ?? []).map((org: any) => ({
             entityType: "organisation" as CKMEntityType,
             id: org.id,
             slug: org.slug,
@@ -161,7 +161,7 @@ function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: 
         </div>
       ) : (
         <EntityList
-          items={(data ?? []).map(wf => ({
+          items={(data ?? []).map((wf: any) => ({
             entityType: "workflow" as CKMEntityType,
             id: wf.id,
             slug: wf.slug,
@@ -197,7 +197,7 @@ function LawsTab({ search, jurisdiction }: { search: string; jurisdiction: strin
     </div>
   ) : (
     <EntityList
-      items={(data ?? []).map(law => ({
+      items={(data ?? []).map((law: any) => ({
         entityType: "law" as CKMEntityType,
         id: law.id,
         slug: law.slug,
@@ -230,7 +230,7 @@ function ArticlesTab({ search, jurisdiction }: { search: string; jurisdiction: s
     </div>
   ) : (
     <EntityList
-      items={(data ?? []).map(art => ({
+      items={(data ?? []).map((art: any) => ({
         entityType: "knowledge_article" as CKMEntityType,
         id: art.id,
         slug: art.slug,
@@ -267,7 +267,7 @@ function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
     </div>
   ) : (
     <EntityList
-      items={(data ?? []).map(le => ({
+      items={(data ?? []).map((le: any) => ({
         entityType: "life_event" as CKMEntityType,
         id: le.id,
         slug: le.slug,

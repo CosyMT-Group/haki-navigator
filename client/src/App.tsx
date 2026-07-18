@@ -45,10 +45,13 @@ import SupportCenter from "./pages/SupportCenter";
 import TicketDetail from "./pages/TicketDetail";
 import InstitutionDashboard from "./pages/InstitutionDashboard";
 import AdminInstitutions from "./pages/AdminInstitutions";
+import AdminBusinesses from "./pages/AdminBusinesses";
+import BusinessDashboard from "./pages/BusinessDashboard";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
+import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
 
 function Router() {
   return (
@@ -110,10 +113,13 @@ function Router() {
         <Route path="/support/tickets/:id" component={TicketDetail} />
         <Route path="/institution/dashboard" component={InstitutionDashboard} />
         <Route path="/admin/institutions" component={AdminInstitutions} />
+        <Route path="/admin/businesses" component={AdminBusinesses} />
+        <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
+        <Route path="/admin/consultations" component={AdminOfficialConsultations} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
