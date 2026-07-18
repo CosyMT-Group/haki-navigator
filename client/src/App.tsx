@@ -28,6 +28,7 @@ import AdminControlPlane from "./pages/AdminControlPlane";
 import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
+import TrustGovernanceDashboardPage from "./pages/TrustGovernanceDashboardPage";
 import OrchestratorPage from "./pages/OrchestratorPage";
 import ContextIntakePage from "./pages/ContextIntakePage";
 
@@ -74,6 +75,7 @@ function Router() {
         <Route path="/admin/ops" component={AdminOps} />
       <Route path="/admin/udre" component={AdminUDRE} />
       <Route path="/admin/pcp" component={AdminControlPlane} />
+      <Route path="/admin/trust-governance" component={TrustGovernanceDashboardPage} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

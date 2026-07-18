@@ -1203,4 +1203,178 @@ export const opsRouter = router({
         generatedAt: new Date().toISOString(),
       };
     }),
+
+  // ── FI-08: Platform-Wide Trust Governance Dashboard ─────────────────────────
+  // Aggregates trust intelligence across ALL organisations for governance review.
+  // Returns NO PII — only aggregate statistics and named entities.
+  getTrustGovernanceDashboard: publicProcedure
+    .input(z.object({
+      jurisdictionCode: z.string().default("KE"),
+      sector: z.string().optional(),
+      limit: z.number().int().min(1).max(50).default(10),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const { jurisdictionCode, sector, limit } = input;
+
+      // 1. Platform-wide aggregate stats
+      const [platformRows]: any = await db.execute(sql.raw(
+        `SELECT
+           COUNT(*)                                                AS totalEntities,
+           ROUND(AVG(availabilityScore), 1)                       AS avgAvailability,
+           ROUND(AVG(operationalConfidence), 1)                   AS avgConfidence,
+           ROUND(AVG(citizenSatisfaction), 2)                     AS avgSatisfaction,
+           SUM(CASE WHEN operationalStatus = 'open'               THEN 1 ELSE 0 END) AS countOpen,
+           SUM(CASE WHEN operationalStatus = 'closed'             THEN 1 ELSE 0 END) AS countClosed,
+           SUM(CASE WHEN operationalStatus = 'limited_service'    THEN 1 ELSE 0 END) AS countLimited,
+           SUM(CASE WHEN operationalStatus IN ('emergency_mode','strike','system_unavailable') THEN 1 ELSE 0 END) AS countCritical,
+           SUM(CASE WHEN availabilityScore >= 80                  THEN 1 ELSE 0 END) AS tierExcellent,
+           SUM(CASE WHEN availabilityScore >= 60 AND availabilityScore < 80 THEN 1 ELSE 0 END) AS tierGood,
+           SUM(CASE WHEN availabilityScore >= 40 AND availabilityScore < 60 THEN 1 ELSE 0 END) AS tierFair,
+           SUM(CASE WHEN availabilityScore >= 20 AND availabilityScore < 40 THEN 1 ELSE 0 END) AS tierPoor,
+           SUM(CASE WHEN availabilityScore < 20                   THEN 1 ELSE 0 END) AS tierCritical
+         FROM ops_entity_status
+         WHERE jurisdictionCode = ${s(jurisdictionCode)} AND entityType = 'ckm_organisations'`
+      ));
+      const platform = (platformRows as any[])[0] ?? {};
+
+      // 2. Sector breakdown
+      const sectorFilter = sector ? `AND o.orgType = ${s(sector)}` : "";
+      const [sectorRows]: any = await db.execute(sql.raw(
+        `SELECT
+           o.orgType                                              AS sector,
+           COUNT(*)                                               AS entityCount,
+           ROUND(AVG(es.availabilityScore), 1)                   AS avgScore,
+           ROUND(AVG(es.operationalConfidence), 1)               AS avgConfidence,
+           ROUND(AVG(es.citizenSatisfaction), 2)                 AS avgSatisfaction,
+           SUM(CASE WHEN es.operationalStatus = 'open'           THEN 1 ELSE 0 END) AS countOpen
+         FROM ops_entity_status es
+         JOIN ckm_organisations o ON o.id = es.entityId
+         WHERE es.jurisdictionCode = ${s(jurisdictionCode)}
+           AND es.entityType = 'ckm_organisations'
+           ${sectorFilter}
+         GROUP BY o.orgType
+         ORDER BY avgScore DESC`
+      ));
+
+      // 3. Top N organisations by availability score
+      const topFilter = sector ? `AND o.orgType = ${s(sector)}` : "";
+      const [topRows]: any = await db.execute(sql.raw(
+        `SELECT es.entityId, es.entitySlug, o.name AS entityName, o.orgType AS sector,
+                es.availabilityScore, es.operationalConfidence, es.citizenSatisfaction,
+                es.operationalStatus, es.updatedAt
+         FROM ops_entity_status es
+         JOIN ckm_organisations o ON o.id = es.entityId
+         WHERE es.jurisdictionCode = ${s(jurisdictionCode)}
+           AND es.entityType = 'ckm_organisations' ${topFilter}
+         ORDER BY es.availabilityScore DESC, es.operationalConfidence DESC
+         LIMIT ${limit}`
+      ));
+
+      // 4. Bottom N organisations (flagged for governance review)
+      const [bottomRows]: any = await db.execute(sql.raw(
+        `SELECT es.entityId, es.entitySlug, o.name AS entityName, o.orgType AS sector,
+                es.availabilityScore, es.operationalConfidence, es.citizenSatisfaction,
+                es.operationalStatus, es.updatedAt
+         FROM ops_entity_status es
+         JOIN ckm_organisations o ON o.id = es.entityId
+         WHERE es.jurisdictionCode = ${s(jurisdictionCode)}
+           AND es.entityType = 'ckm_organisations' ${topFilter}
+         ORDER BY es.availabilityScore ASC, es.operationalConfidence ASC
+         LIMIT ${limit}`
+      ));
+
+      // 5. 30-day trend from status history
+      const [trendRows]: any = await db.execute(sql.raw(
+        `SELECT DATE(sh.createdAt) AS day,
+                ROUND(AVG(CASE sh.newStatus
+                  WHEN 'open'            THEN 100
+                  WHEN 'limited_service' THEN 60
+                  WHEN 'busy'            THEN 70
+                  WHEN 'closed'          THEN 0
+                  WHEN 'emergency_mode'  THEN 10
+                  WHEN 'strike'          THEN 5
+                  ELSE 50 END), 1)       AS avgScore
+         FROM ops_status_history sh
+         WHERE sh.jurisdictionCode = ${s(jurisdictionCode)}
+           AND sh.entityType = 'ckm_organisations'
+           AND sh.createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+         GROUP BY DATE(sh.createdAt)
+         ORDER BY day ASC`
+      ));
+
+      // 6. Recent critical signals (last 7 days)
+      const [signalRows]: any = await db.execute(sql.raw(
+        `SELECT sig.entitySlug, sig.signalType, sig.severity, sig.summary, sig.createdAt,
+                o.name AS entityName
+         FROM ops_signals sig
+         LEFT JOIN ckm_organisations o ON o.id = sig.entityId
+           AND sig.entityType = 'ckm_organisations'
+         WHERE sig.jurisdictionCode = ${s(jurisdictionCode)}
+           AND sig.severity IN ('critical','high')
+           AND sig.createdAt >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+         ORDER BY sig.createdAt DESC
+         LIMIT 20`
+      ));
+
+      const mapOrg = (r: any) => ({
+        entityId:          Number(r.entityId),
+        entitySlug:        r.entitySlug,
+        entityName:        r.entityName,
+        sector:            r.sector,
+        availabilityScore: Number(r.availabilityScore ?? 0),
+        confidence:        Number(r.operationalConfidence ?? 0),
+        satisfaction:      r.citizenSatisfaction != null ? Number(r.citizenSatisfaction) : null,
+        status:            r.operationalStatus,
+        updatedAt:         r.updatedAt,
+      });
+
+      return {
+        jurisdictionCode,
+        sector: sector ?? null,
+        platform: {
+          totalEntities:   Number(platform.totalEntities ?? 0),
+          avgAvailability: Number(platform.avgAvailability ?? 0),
+          avgConfidence:   Number(platform.avgConfidence ?? 0),
+          avgSatisfaction: platform.avgSatisfaction != null ? Number(platform.avgSatisfaction) : null,
+          statusBreakdown: {
+            open:     Number(platform.countOpen ?? 0),
+            closed:   Number(platform.countClosed ?? 0),
+            limited:  Number(platform.countLimited ?? 0),
+            critical: Number(platform.countCritical ?? 0),
+          },
+          tierDistribution: {
+            excellent: Number(platform.tierExcellent ?? 0),
+            good:      Number(platform.tierGood ?? 0),
+            fair:      Number(platform.tierFair ?? 0),
+            poor:      Number(platform.tierPoor ?? 0),
+            critical:  Number(platform.tierCritical ?? 0),
+          },
+        },
+        sectorBreakdown: (sectorRows as any[]).map((r: any) => ({
+          sector:          r.sector,
+          entityCount:     Number(r.entityCount),
+          avgScore:        Number(r.avgScore ?? 0),
+          avgConfidence:   Number(r.avgConfidence ?? 0),
+          avgSatisfaction: r.avgSatisfaction != null ? Number(r.avgSatisfaction) : null,
+          countOpen:       Number(r.countOpen ?? 0),
+        })),
+        topOrganisations:    (topRows as any[]).map(mapOrg),
+        bottomOrganisations: (bottomRows as any[]).map(mapOrg),
+        trend30Days: (trendRows as any[]).map((r: any) => ({
+          day:      r.day,
+          avgScore: Number(r.avgScore ?? 0),
+        })),
+        recentCriticalSignals: (signalRows as any[]).map((r: any) => ({
+          entitySlug: r.entitySlug,
+          entityName: r.entityName ?? r.entitySlug,
+          signalType: r.signalType,
+          severity:   r.severity,
+          summary:    r.summary,
+          createdAt:  r.createdAt,
+        })),
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });
