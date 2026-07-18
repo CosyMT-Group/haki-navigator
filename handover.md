@@ -138,7 +138,9 @@ You have access to five powerful admin dashboards at `/admin/*`:
 **Feature Implementation 01 (FI-01), FI-02, FI-03, FI-04, and FI-05 are COMPLETE.**
 You are now inheriting a system that has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, a Citizen Journey Orchestrator, a Universal Location Finder, and an Offline Pack Generator.
 
-Your next task is **Feature Implementation 06 (FI-06)**: Emergency Fast-Path. Check `references/NEXT_SESSION.md` for the exact instructions.
+Your next task is **Feature Implementation 08 (FI-08)**: Trust Score Governance Dashboard. Check `references/NEXT_SESSION.md` for the exact instructions.
+
+*Note: FI-06 (County-Level InstitutionCard filter) and FI-07 (Emergency Fast-Path) are complete and merged into main.*
 
 Good luck. You are building the future of civic technology.
 
@@ -153,7 +155,7 @@ Good luck. You are building the future of civic technology.
 | **Freeze commit** | `4d2a744ddee322eb50895d330a95d442d2c400ef` |
 | **Date frozen** | 2026-07-18 |
 | **Last confirmed working page** | `/journey/60001` — Register a Birth in Kenya |
-| **Next planned feature** | FI-06: Emergency Fast-Path |
+| **Next planned feature** | FI-08: Trust Score Governance Dashboard |
 
 **This is the stable baseline.** Any new commit from the implementation account must be explicitly approved before the preview account advances past this point.
 

@@ -282,26 +282,36 @@ A feature is only complete when: Taxonomy exists, CKM is populated, Governance m
 - FI-04 commit: `3239732` — Universal Location Finder
 - FI-05 commit: `68627eb` — Offline Pack Generator
 
-The next session should begin **Feature Implementation 06 (FI-06)**: Emergency Fast-Path. 
-When a citizen searches for highly urgent terms (e.g., "arrest", "domestic violence", "medical emergency"), the UDRE should immediately intercept the query and route them to a dedicated Emergency page with one-tap dial buttons, bypassing the standard search results and orchestrator entirely.
+**Feature Implementation 06 (County-Level InstitutionCard filter) — COMPLETE.**
+- Commit: `8095beb` — Completed by a collaborator.
 
-Suggested FI-06 scope:
-1. Update `udre.query` to detect emergency keywords (or use an existing `isEmergency` flag on life events/workflows).
-2. If an emergency is detected, return a special `emergencyRedirect` payload instead of standard search results.
-3. Update `UniversalSearch.tsx` to handle the `emergencyRedirect` payload by automatically navigating to `/emergency`.
-4. Ensure the `/emergency` page (which already exists) clearly displays the matched emergency context.
+**Feature Implementation 07 (Emergency Fast-Path) — COMPLETE.**
+- Backend: Injected `EMERGENCY_KEYWORDS` early-return in `udre.query` tRPC procedure before any DB query. Returns `emergencyRedirect` payload on match, empty results otherwise.
+- Frontend: Added `EmergencyBanner` component to `UniversalSearch.tsx` which renders a full-width red alert with the matched keyword and a one-tap `/emergency` CTA. Standard search results are suppressed.
+- Commit: `abe4510` — `feat(fi-07): merge Emergency Fast-Path into main`
+- Status: Fully compliant with the Architecture Freeze (zero new tables, zero schema changes, zero new routers).
 
-Before writing any code, check `server/routers/udre.ts` and `client/src/pages/Emergency.tsx` to understand the existing emergency capabilities.
+---
+
+## Next Session Instructions
+
+The next session should begin **Feature Implementation 08 (FI-08)**: Trust Score Governance Dashboard.
+
+### FI-08 Implementation Scope:
+1. Implement the `ops.getTrustGovernanceDashboard` tRPC procedure to aggregate organizational trust scores and SLA compliance.
+2. Build the `TrustGovernanceDashboard.tsx` component to visualize system-wide trust intelligence.
+3. Register the route and ensure it adheres to the Architecture Freeze (zero new tables, zero new pillars).
+
+Before writing any code, audit the existing OPS router and `ops_entity_status` schema to understand the available trust data.
 
 ---
 
 ## Key Files for Next Session
 
 | File | Purpose |
-|---|
-| `server/routers/udre.ts` | Target for emergency detection logic |
-| `client/src/pages/UniversalSearch.tsx` | Target for emergency redirect handling |
-| `client/src/pages/Emergency.tsx` | Existing emergency page reference |
+|---|---|
+| `server/routers/ops.ts` | Target for governance dashboard data aggregation |
+| `client/src/pages/TrustGovernanceDashboard.tsx` | Target for the new governance UI |
 | `references/TII-COMPLETION-15-FINAL-DECLARATION.md` | Master certification document |
 
 ---
