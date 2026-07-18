@@ -818,4 +818,48 @@ export const founderRouter = router({
         progress: calcProgress(tasks),
       };
     }),
+
+  /**
+   * Get all data for a workspace to be exported.
+   * Scoped to the requesting user.
+   */
+  getExportData: protectedProcedure
+    .input(z.object({ workspaceId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+      const userId = ctx.user.id;
+
+      const ws = await assertWorkspaceAccess(db, input.workspaceId, userId);
+
+      const stages = await db
+        .select()
+        .from(roadmapStages)
+        .where(eq(roadmapStages.workspaceId, ws.id))
+        .orderBy(asc(roadmapStages.stageNumber));
+
+      const tasks = await db
+        .select()
+        .from(roadmapTasks)
+        .where(eq(roadmapTasks.workspaceId, ws.id))
+        .orderBy(asc(roadmapTasks.stageId), asc(roadmapTasks.taskOrder));
+
+      const evidence = await db
+        .select()
+        .from(taskEvidence)
+        .where(eq(taskEvidence.workspaceId, ws.id))
+        .orderBy(desc(taskEvidence.createdAt));
+
+      return {
+        workspace: ws,
+        stages: stages.map(s => ({
+          ...s,
+          tasks: tasks.filter(t => t.stageId === s.id).map(t => ({
+            ...t,
+            evidence: evidence.filter(e => e.taskId === t.id),
+          })),
+        })),
+        progress: calcProgress(tasks),
+      };
+    }),
 });

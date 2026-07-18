@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import EvidencePanel from "@/components/EvidencePanel";
 import InviteCollaborator from "@/components/InviteCollaborator";
 import WorkspaceAuditTrail from "@/components/WorkspaceAuditTrail";
+import ExportRoadmap from "@/components/ExportRoadmap";
 import {
   ChevronDown,
   ChevronRight,
@@ -477,9 +478,12 @@ export default function FounderRoadmap() {
 
           {/* Heading + progress */}
           <div className="flex items-start justify-between gap-4 mb-1">
-            <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-tight">
-              BUILDING HAKI NAVIGATOR
-            </h1>
+            <div className="space-y-1">
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-tight">
+                BUILDING HAKI NAVIGATOR
+              </h1>
+              <ExportRoadmap workspaceId={workspace.id} title={workspace.title} />
+            </div>
             <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
               <span className="text-3xl font-bold text-primary leading-none">{progress.percent}%</span>
               <span className="text-[10px] text-muted-foreground">complete</span>
