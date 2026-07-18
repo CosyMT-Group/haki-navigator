@@ -39,6 +39,8 @@ import ParticipationHub from "./pages/ParticipationHub";
 import ParticipationDetail from "./pages/ParticipationDetail";
 import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
+import ResourceHub from "./pages/ResourceHub";
+import ResourceDetail from "./pages/ResourceDetail";
 
 function Router() {
   return (
@@ -94,6 +96,8 @@ function Router() {
         <Route path="/participation/:slug" component={ParticipationDetail} />
         <Route path="/partners" component={PartnerDirectory} />
         <Route path="/partners/:slug" component={PartnerDetail} />
+        <Route path="/resources" component={ResourceHub} />
+        <Route path="/resources/:slug" component={ResourceDetail} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

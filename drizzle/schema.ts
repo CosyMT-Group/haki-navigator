@@ -10,6 +10,7 @@ import {
   float,
   decimal,
   date,
+  primaryKey,
 } from "drizzle-orm/mysql-core";
 
 // ─── Core Users ────────────────────────────────────────────────────────────────
@@ -1059,3 +1060,47 @@ export type ServicePartner = typeof servicePartners.$inferSelect;
 export type PartnerLocation = typeof partnerLocations.$inferSelect;
 export type PartnerService = typeof partnerServices.$inferSelect;
 export type PartnerReview = typeof partnerReviews.$inferSelect;
+
+// ─── Resource Hub & Document Library ─────────────────────────────────────────
+export const resourceCategories = mysqlTable("resource_categories", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  description: text("description"),
+  iconName: varchar("iconName", { length: 50 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const resources = mysqlTable("resources", {
+  id: int("id").autoincrement().primaryKey(),
+  categoryId: int("categoryId").notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  description: text("description"),
+  resourceType: mysqlEnum("resourceType", ["guide", "template", "form", "checklist", "law_summary"]).notNull().default("guide"),
+  content: text("content"),
+  fileUrl: varchar("fileUrl", { length: 512 }),
+  fileSize: int("fileSize"),
+  fileFormat: varchar("fileFormat", { length: 10 }),
+  isFeatured: boolean("isFeatured").notNull().default(false),
+  viewCount: int("viewCount").notNull().default(0),
+  downloadCount: int("downloadCount").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const resourceTags = mysqlTable("resource_tags", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
+});
+
+export const resourcesToTags = mysqlTable("resources_to_tags", {
+  resourceId: int("resourceId").notNull(),
+  tagId: int("tagId").notNull(),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.resourceId, t.tagId] }),
+}));
+
+export type ResourceCategory = typeof resourceCategories.$inferSelect;
+export type Resource = typeof resources.$inferSelect;
+export type ResourceTag = typeof resourceTags.$inferSelect;

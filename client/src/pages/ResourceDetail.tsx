@@ -1,0 +1,186 @@
+import React from "react";
+import { useRoute } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { 
+  FileText, 
+  Download, 
+  Eye, 
+  Clock, 
+  Calendar,
+  Share2,
+  Bookmark,
+  ExternalLink,
+  Info,
+  ShieldCheck,
+  Star,
+  ChevronRight
+} from "lucide-react";
+import { format } from "date-fns";
+import ReactMarkdown from "react-markdown";
+
+export default function ResourceDetail() {
+  const [, params] = useRoute("/resources/:slug");
+  const slug = params?.slug;
+
+  const { data: resource, isLoading } = trpc.resources.getResource.useQuery(
+    { slug: slug || "" },
+    { enabled: !!slug }
+  );
+
+  const downloadMutation = trpc.resources.trackDownload.useMutation();
+
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (!resource) return <AppLayout><div className="p-8 text-center">Resource not found</div></AppLayout>;
+
+  const handleDownload = () => {
+    if (resource.fileUrl) {
+      downloadMutation.mutate({ id: resource.id });
+      window.open(resource.fileUrl, "_blank");
+    }
+  };
+
+  const fileSizeMB = resource.fileSize ? (resource.fileSize / (1024 * 1024)).toFixed(2) : null;
+
+  return (
+    <AppLayout>
+      <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
+        <div className="flex items-center justify-between">
+          <ContextualBackButton fallbackHref="/resources" />
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
+              <Bookmark className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
+              <Share2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            <header className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Badge variant="secondary" className="uppercase text-[10px] tracking-widest font-bold px-2">
+                  {resource.resourceType.replace("_", " ")}
+                </Badge>
+                {resource.isFeatured && (
+                  <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none gap-1 py-0.5 text-[10px] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-amber-500" />
+                    Featured
+                  </Badge>
+                )}
+              </div>
+              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight leading-tight">
+                {resource.title}
+              </h1>
+              <p className="text-slate-500 text-lg leading-relaxed">
+                {resource.description}
+              </p>
+            </header>
+
+            <Card className="border-slate-200 shadow-none overflow-hidden">
+              <CardContent className="p-8 prose prose-slate max-w-none prose-headings:uppercase prose-headings:tracking-tight prose-headings:font-black">
+                {resource.content ? (
+                  <ReactMarkdown>{resource.content}</ReactMarkdown>
+                ) : (
+                  <div className="py-20 text-center space-y-4">
+                    <Info className="w-12 h-12 text-slate-200 mx-auto" />
+                    <p className="text-slate-400 font-medium italic">
+                      This resource is a downloadable file. Use the download button in the sidebar to access it.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <aside className="space-y-6">
+            {/* Action Card */}
+            <Card className="bg-slate-900 text-white border-none shadow-xl shadow-slate-200">
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-2">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Resource Access</h3>
+                  <div className="flex items-center justify-between text-sm font-bold">
+                    <span>Format</span>
+                    <span className="uppercase text-indigo-400">{resource.fileFormat || "Web"}</span>
+                  </div>
+                  {fileSizeMB && (
+                    <div className="flex items-center justify-between text-sm font-bold">
+                      <span>Size</span>
+                      <span className="text-slate-400">{fileSizeMB} MB</span>
+                    </div>
+                  )}
+                </div>
+
+                <Button 
+                  onClick={handleDownload}
+                  disabled={!resource.fileUrl}
+                  className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-wider gap-3"
+                >
+                  {resource.fileUrl ? (
+                    <>
+                      <Download className="w-5 h-5" />
+                      Download Now
+                    </>
+                  ) : (
+                    "View Online Only"
+                  )}
+                </Button>
+
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div className="bg-white/5 rounded-xl p-3 text-center">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Views</p>
+                    <p className="text-xl font-black">{resource.viewCount}</p>
+                  </div>
+                  <div className="bg-white/5 rounded-xl p-3 text-center">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Downloads</p>
+                    <p className="text-xl font-black">{resource.downloadCount}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Info Card */}
+            <Card className="border-slate-200 shadow-none">
+              <CardContent className="p-5 space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Metadata</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
+                    <Calendar className="w-4 h-4 text-slate-400" />
+                    Published: {format(new Date(resource.createdAt!), "MMM d, yyyy")}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
+                    <Clock className="w-4 h-4 text-slate-400" />
+                    Updated: {format(new Date(resource.updatedAt!), "MMM d, yyyy")}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    Verified by Haki Team
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Disclaimer */}
+            <div className="p-5 bg-amber-50 border border-amber-100 rounded-2xl space-y-2">
+              <div className="flex items-center gap-2">
+                <Info className="w-4 h-4 text-amber-600" />
+                <h4 className="text-[10px] font-black uppercase text-amber-900 tracking-wider">Legal Disclaimer</h4>
+              </div>
+              <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
+                Resources are provided for informational purposes only and do not constitute legal advice. Always consult with a qualified professional for specific legal or administrative matters.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
