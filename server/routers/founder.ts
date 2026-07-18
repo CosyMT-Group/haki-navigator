@@ -16,6 +16,7 @@ import {
   taskEvidence,
   stageGates,
   workspaceAuditEvents,
+  users,
 } from "../../drizzle/schema";
 import { eq, and, asc, desc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -580,6 +581,128 @@ export const founderRouter = router({
         .where(eq(workspaceAuditEvents.workspaceId, input.workspaceId))
         .orderBy(desc(workspaceAuditEvents.createdAt))
         .limit(input.limit);
+    }),
+
+    /**
+   * Get all members of a workspace (owner + collaborators).
+   * Accessible to the workspace owner and all members.
+   */
+  getWorkspaceMembers: protectedProcedure
+    .input(z.object({ workspaceId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+      const userId = ctx.user.id;
+      await assertWorkspaceAccess(db, input.workspaceId, userId);
+      // Fetch members joined with user display info
+      const members = await db
+        .select({
+          id: workspaceMembers.id,
+          userId: workspaceMembers.userId,
+          role: workspaceMembers.role,
+          invitedBy: workspaceMembers.invitedBy,
+          acceptedAt: workspaceMembers.acceptedAt,
+          createdAt: workspaceMembers.createdAt,
+          userName: users.name,
+          userEmail: users.email,
+        })
+        .from(workspaceMembers)
+        .leftJoin(users, eq(users.id, workspaceMembers.userId))
+        .where(eq(workspaceMembers.workspaceId, input.workspaceId))
+        .orderBy(asc(workspaceMembers.createdAt));
+      return members;
+    }),
+
+  /**
+   * Invite a collaborator by email.
+   * Looks up the user by email, then inserts a workspace_members record.
+   * Owner-only action.
+   */
+  inviteCollaborator: protectedProcedure
+    .input(z.object({
+      workspaceId: z.number(),
+      email: z.string().email(),
+      role: z.enum(["collaborator", "advisor", "reviewer"]).default("collaborator"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+      const userId = ctx.user.id;
+      await assertWorkspaceAccess(db, input.workspaceId, userId, true);
+      // Look up the invitee by email
+      const [invitee] = await db
+        .select({ id: users.id, name: users.name, email: users.email })
+        .from(users)
+        .where(eq(users.email, input.email))
+        .limit(1);
+      if (!invitee) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: `No Haki Navigator account found for ${input.email}. They must sign up first.`,
+        });
+      }
+      if (invitee.id === userId) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot invite yourself." });
+      }
+      // Check if already a member
+      const [existing] = await db
+        .select({ id: workspaceMembers.id })
+        .from(workspaceMembers)
+        .where(and(
+          eq(workspaceMembers.workspaceId, input.workspaceId),
+          eq(workspaceMembers.userId, invitee.id),
+        ))
+        .limit(1);
+      if (existing) {
+        throw new TRPCError({ code: "CONFLICT", message: `${input.email} is already a member of this workspace.` });
+      }
+      await db.insert(workspaceMembers).values({
+        workspaceId: input.workspaceId,
+        userId: invitee.id,
+        role: input.role,
+        invitedBy: userId,
+        acceptedAt: new Date(), // auto-accept (no email flow yet)
+      });
+      await audit(db, input.workspaceId, userId, "collaborator_invited", "user", invitee.id, {
+        email: input.email,
+        role: input.role,
+      });
+      return { success: true, invitee: { id: invitee.id, name: invitee.name, email: invitee.email } };
+    }),
+
+  /**
+   * Remove a collaborator from the workspace.
+   * Owner-only. Cannot remove the owner themselves.
+   */
+  removeCollaborator: protectedProcedure
+    .input(z.object({
+      workspaceId: z.number(),
+      memberId: z.number(), // workspaceMembers.id (not userId)
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable." });
+      const userId = ctx.user.id;
+      await assertWorkspaceAccess(db, input.workspaceId, userId, true);
+      const [member] = await db
+        .select()
+        .from(workspaceMembers)
+        .where(and(
+          eq(workspaceMembers.id, input.memberId),
+          eq(workspaceMembers.workspaceId, input.workspaceId),
+        ))
+        .limit(1);
+      if (!member) throw new TRPCError({ code: "NOT_FOUND", message: "Member not found." });
+      if (member.role === "owner") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The workspace owner cannot be removed." });
+      }
+      await db
+        .delete(workspaceMembers)
+        .where(eq(workspaceMembers.id, input.memberId));
+      await audit(db, input.workspaceId, userId, "collaborator_removed", "user", member.userId, {
+        role: member.role,
+      });
+      return { success: true };
     }),
 
   /**

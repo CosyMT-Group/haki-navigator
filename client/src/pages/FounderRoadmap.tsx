@@ -14,6 +14,8 @@ import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import EvidencePanel from "@/components/EvidencePanel";
+import InviteCollaborator from "@/components/InviteCollaborator";
+import WorkspaceAuditTrail from "@/components/WorkspaceAuditTrail";
 import {
   ChevronDown,
   ChevronRight,
@@ -373,7 +375,7 @@ function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMut
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function FounderRoadmap() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
   const workspaceQuery = trpc.founder.getOrCreateMyWorkspace.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 30 * 1000,
@@ -452,6 +454,7 @@ export default function FounderRoadmap() {
   }
 
   const { workspace, stages, progress } = data;
+  const isOwner = !!user && workspace.ownerId === user.id;
   const nextAction = nextActionQuery.data;
 
   return (
@@ -562,6 +565,32 @@ export default function FounderRoadmap() {
               />
             </div>
           ))}
+        </div>
+
+        {/* ── Team & Activity ── */}
+        <div className="mt-10 space-y-8">
+          {/* Divider */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-border/60" />
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Team & Activity</span>
+            <div className="flex-1 h-px bg-border/60" />
+          </div>
+
+          {/* Team management */}
+          <div className="rounded-2xl border border-border/60 bg-card p-5">
+            <InviteCollaborator
+              workspaceId={workspace.id}
+              isOwner={isOwner}
+              currentUserId={user?.id}
+            />
+          </div>
+
+          {/* Audit trail — owner only */}
+          {isOwner && (
+            <div className="rounded-2xl border border-border/60 bg-card p-5">
+              <WorkspaceAuditTrail workspaceId={workspace.id} />
+            </div>
+          )}
         </div>
 
         {/* ── Footer note ── */}
