@@ -40,7 +40,6 @@
 ---
 
 ### Founder Roadmap — Phase 3 (completed 2026-07-18)
-
 - **founderRouter**: `getWorkspaceMembers`, `inviteCollaborator`, `removeCollaborator` added
 - **InviteCollaborator** (`client/src/components/InviteCollaborator.tsx`): members list with role badges + remove button; invite-by-email form with role dropdown; owner-only gating
 - **WorkspaceAuditTrail** (`client/src/components/WorkspaceAuditTrail.tsx`): vertical timeline of audit events; 8 event types with colour-coded icons; relative timestamps; load-more pagination; owner-only
@@ -48,30 +47,21 @@
 
 ---
 
-## Phase 4 — What to implement next
+### Founder Roadmap — Phase 4 (completed 2026-07-18)
+- **founderRouter**: `adminGetAllWorkspaces` and `adminGetWorkspace` added (adminProcedure)
+- **AdminFounderRoadmap** (`client/src/pages/AdminFounderRoadmap.tsx`): dashboard at `/admin/founder-roadmap` for administrators
+- **Workspace Table**: List of all workspaces with owner info, progress bars, and creation dates
+- **Drill-down View**: Expandable rows showing stage-by-stage progress and task status visualization
+- **App.tsx**: Route `/admin/founder-roadmap` registered
+
+---
+
+## Phase 5 — What to implement next
 
 > **Instruction:** Implement one phase at a time, commit + push after each, then stop and ask the user before proceeding.
 
-### Phase 4: Roadmap Admin View
-
-**Goal:** An admin-only dashboard at `/admin/founder-roadmap` showing all founder workspaces, aggregate progress, and the ability to view any workspace's stages and tasks.
-
-**Sub-tasks:**
-1. **founderRouter additions** (`server/routers/founder.ts`)
-   - `adminGetAllWorkspaces` (adminProcedure): returns all workspaces with owner info, task counts, and progress percentage
-   - `adminGetWorkspace` (adminProcedure): returns full workspace detail (stages + tasks) for any workspace ID
-
-2. **AdminFounderRoadmap page** (`client/src/pages/AdminFounderRoadmap.tsx`)
-   - Route: `/admin/founder-roadmap`
-   - Table of all workspaces: owner name/email, slug, created date, overall progress bar
-   - Click row to expand and view stages + tasks (read-only)
-   - Uses `adminProcedure` — only accessible to `role: 'admin'` users
-   - Gate: redirect to `/` if not admin
-
-3. **App.tsx**: add `/admin/founder-roadmap` route
-
-4. **TypeScript check** — zero new errors
-5. **Commit + push** with message `feat(founder-roadmap): Phase 4 — Admin View`
+### Phase 5: Export & Reports (Placeholder)
+**Goal:** Allow founders to export their roadmap progress and evidence as a PDF or CSV report.
 
 ---
 
