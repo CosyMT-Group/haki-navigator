@@ -136,9 +136,10 @@ interface ResultCardProps {
   onNavigate: (href: string) => void;
 }
 function ResultCard({ result, query, onNavigate }: ResultCardProps) {
-  const href = getEntityHref(result.entityType, result.slug);
-  const label = getEntityLabel(result.entityType);
-  const colorClass = getEntityColor(result.entityType);
+  const r = result as any;
+  const href = getEntityHref(r.entityType, r.slug);
+  const label = getEntityLabel(r.entityType);
+  const colorClass = getEntityColor(r.entityType);
 
   // Highlight matching text
   const highlightText = (text: string, q: string) => {
@@ -165,21 +166,21 @@ function ResultCard({ result, query, onNavigate }: ResultCardProps) {
             <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", colorClass)}>
               {label}
             </span>
-            {result.urgency && result.urgency !== "normal" && (
+            {r.urgency && r.urgency !== "normal" && (
               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                {result.urgency}
+                {r.urgency}
               </span>
             )}
-            {result.domainTag && (
-              <span className="text-xs text-muted-foreground">{result.domainTag}</span>
+            {r.domainTag && (
+              <span className="text-xs text-muted-foreground">{r.domainTag}</span>
             )}
           </div>
           <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-snug">
-            {highlightText(result.title, query)}
+            {highlightText(r.title, query)}
           </p>
-          {result.summary && (
+          {r.summary && (
             <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-              {result.summary}
+              {r.summary}
             </p>
           )}
         </div>
