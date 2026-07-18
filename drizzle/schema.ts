@@ -774,7 +774,7 @@ export const roadmapTasks = mysqlTable("roadmap_tasks", {
   description: text("description"),
   evidencePrompt: text("evidencePrompt"), // what evidence is expected
   isRequired: boolean("isRequired").default(true).notNull(),
-  status: mysqlEnum("status", ["not_started", "in_progress", "completed", "skipped"]).notNull().default("not_started"),
+  status: mysqlEnum("status", ["not_started", "in_progress", "awaiting_evidence", "completed", "skipped"]).notNull().default("not_started"),
   completedAt: timestamp("completedAt"),
   completedBy: int("completedBy"), // FK → users.id
   notes: text("notes"),

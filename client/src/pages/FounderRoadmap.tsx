@@ -13,6 +13,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import EvidencePanel from "@/components/EvidencePanel";
 import {
   ChevronDown,
   ChevronRight,
@@ -30,12 +31,13 @@ import {
   Plus,
   ArrowRight,
   Info,
+  Paperclip,
 } from "lucide-react";
 
 // ─── Status helpers ────────────────────────────────────────────────────────────
 
 type StageStatus = "not_started" | "in_progress" | "awaiting_evidence" | "review_needed" | "completed";
-type TaskStatus = "not_started" | "in_progress" | "completed" | "skipped";
+type TaskStatus = "not_started" | "in_progress" | "awaiting_evidence" | "completed" | "skipped";
 
 function stageStatusLabel(status: StageStatus, isLocked: boolean): string {
   if (isLocked) return "Locked";
@@ -63,6 +65,7 @@ function taskStatusIcon(status: TaskStatus) {
   switch (status) {
     case "completed": return <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />;
     case "in_progress": return <PlayCircle className="h-4 w-4 text-primary flex-shrink-0" />;
+    case "awaiting_evidence": return <Paperclip className="h-4 w-4 text-amber-500 flex-shrink-0" />;
     case "skipped": return <Circle className="h-4 w-4 text-muted-foreground flex-shrink-0" />;
     default: return <Circle className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />;
   }
@@ -107,9 +110,17 @@ interface StageCardProps {
   isMutating: boolean;
 }
 
+// Track which task has evidence panel open
+type EvidencePanelState = Record<number, boolean>;
+
 function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMutating }: StageCardProps) {
   const isLocked = !stage.unlockedAt;
   const [expanded, setExpanded] = useState(isNextAction || stage.status === "in_progress");
+  const [evidencePanels, setEvidencePanels] = useState<EvidencePanelState>({});
+
+  const toggleEvidencePanel = (taskId: number) => {
+    setEvidencePanels((prev) => ({ ...prev, [taskId]: !prev[taskId] }));
+  };
 
   const completedCount = stage.tasks.filter((t) => t.status === "completed" || t.status === "skipped").length;
   const totalRequired = stage.tasks.filter((t) => t.isRequired).length;
@@ -247,6 +258,8 @@ function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMut
                     ? "border-emerald-200/60 bg-emerald-50/30 dark:border-emerald-800/40 dark:bg-emerald-950/10"
                     : task.status === "in_progress"
                     ? "border-primary/20 bg-primary/3"
+                    : task.status === "awaiting_evidence"
+                    ? "border-amber-200/60 bg-amber-50/20 dark:border-amber-800/40 dark:bg-amber-950/10"
                     : "border-border/60 bg-background"
                 )}
               >
@@ -257,12 +270,19 @@ function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMut
                     onClick={() => {
                       const next: TaskStatus =
                         task.status === "not_started" ? "in_progress"
-                        : task.status === "in_progress" ? "completed"
+                        : task.status === "in_progress" ? "awaiting_evidence"
+                        : task.status === "awaiting_evidence" ? "completed"
                         : "not_started";
                       onTaskStatusChange(task.id, next);
                     }}
                     disabled={isMutating}
-                    aria-label={`Mark task "${task.title}" as ${task.status === "completed" ? "not started" : task.status === "in_progress" ? "completed" : "in progress"}`}
+                    aria-label={`Cycle status for task "${task.title}"`}
+                    title={
+                      task.status === "not_started" ? "Click to start"
+                      : task.status === "in_progress" ? "Click to mark as awaiting evidence"
+                      : task.status === "awaiting_evidence" ? "Click to mark as completed"
+                      : "Click to reset to not started"
+                    }
                   >
                     {taskStatusIcon(task.status)}
                   </button>
@@ -290,7 +310,7 @@ function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMut
                     )}
                   </div>
 
-                  {/* Quick status cycle */}
+                  {/* Quick status label */}
                   {task.status === "not_started" && (
                     <button
                       className="flex-shrink-0 text-[10px] text-primary hover:underline font-medium"
@@ -300,7 +320,37 @@ function StageCard({ stage, workspaceId, isNextAction, onTaskStatusChange, isMut
                       Start
                     </button>
                   )}
+                  {task.status === "awaiting_evidence" && (
+                    <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800">
+                      <Paperclip className="h-2.5 w-2.5" />
+                      Awaiting evidence
+                    </span>
+                  )}
                 </div>
+
+                {/* Evidence toggle — shown for in_progress, awaiting_evidence, completed */}
+                {(task.status === "in_progress" || task.status === "awaiting_evidence" || task.status === "completed") && (
+                  <div className="mt-2 pt-2 border-t border-border/30">
+                    <button
+                      onClick={() => toggleEvidencePanel(task.id)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors"
+                      aria-expanded={!!evidencePanels[task.id]}
+                    >
+                      <Paperclip className="h-3 w-3" />
+                      {evidencePanels[task.id] ? "Hide evidence" : "Evidence & notes"}
+                      {evidencePanels[task.id]
+                        ? <ChevronDown className="h-3 w-3" />
+                        : <ChevronRight className="h-3 w-3" />
+                      }
+                    </button>
+                    {evidencePanels[task.id] && (
+                      <EvidencePanel
+                        taskId={task.id}
+                        workspaceId={workspaceId}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -342,7 +392,7 @@ export default function FounderRoadmap() {
     },
   });
 
-  const handleTaskStatusChange = (taskId: number, status: "not_started" | "in_progress" | "completed" | "skipped") => {
+  const handleTaskStatusChange = (taskId: number, status: "not_started" | "in_progress" | "awaiting_evidence" | "completed" | "skipped") => {
     if (!workspaceQuery.data?.workspace?.id) return;
     updateTaskMutation.mutate({
       taskId,

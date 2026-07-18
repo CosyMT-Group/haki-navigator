@@ -415,7 +415,7 @@ export const founderRouter = router({
     .input(z.object({
       taskId: z.number(),
       workspaceId: z.number(),
-      status: z.enum(["not_started", "in_progress", "completed", "skipped"]),
+      status: z.enum(["not_started", "in_progress", "awaiting_evidence", "completed", "skipped"]),
       notes: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
