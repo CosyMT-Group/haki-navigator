@@ -1,9 +1,10 @@
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { JourneyStateChip } from "@/components/JourneyStateChip";
@@ -28,6 +29,7 @@ import {
   Rocket,
   Flag,
   BarChart3,
+  Store,
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { cn } from "@/lib/utils";
@@ -362,6 +364,20 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
+          {/* Business Directory Entry */}
+          <Link href="/directory">
+            <Card className="hover:border-indigo-600 hover:shadow-md transition-all cursor-pointer h-full group">
+              <CardContent className="p-6 flex flex-col items-center text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                  <Store className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-black uppercase tracking-tight text-sm group-hover:text-indigo-600 transition-colors">Business Directory</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Verified Services</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
           {taxonomyQuery.isLoading
             ? Array.from({ length: 9 }).map((_, i) => (
                 <div key={i} className="h-24 rounded-2xl skeleton" />

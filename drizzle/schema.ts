@@ -1225,3 +1225,80 @@ export type Institution = typeof institutions.$inferSelect;
 export type ServiceCatalogueItem = typeof serviceCatalogue.$inferSelect;
 export type ServiceMetricDefinition = typeof serviceMetricDefinitions.$inferSelect;
 export type MetricObservation = typeof metricObservations.$inferSelect;
+
+// ─── Verified Business Directory ─────────────────────────────────────────────
+export const businessProfiles = mysqlTable("business_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  tradingName: varchar("tradingName", { length: 255 }),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  category: varchar("category", { length: 128 }).notNull(),
+  area: varchar("area", { length: 128 }).notNull(),
+  description: text("description"),
+  operatingHours: varchar("operatingHours", { length: 255 }),
+  contactEmail: varchar("contactEmail", { length: 320 }),
+  contactPhone: varchar("contactPhone", { length: 32 }),
+  websiteUrl: varchar("websiteUrl", { length: 512 }),
+  accessibilityInfo: text("accessibilityInfo"),
+  claimedByUserId: int("claimedByUserId"),
+  claimStatus: mysqlEnum("claimStatus", ["unclaimed", "pending", "claimed", "verified"]).notNull().default("unclaimed"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const businessClaims = mysqlTable("business_claims", {
+  id: int("id").autoincrement().primaryKey(),
+  businessProfileId: int("businessProfileId").notNull(),
+  userId: int("userId").notNull(),
+  claimDescription: text("claimDescription"),
+  evidenceUrl: varchar("evidenceUrl", { length: 512 }),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).notNull().default("pending"),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const businessServiceOfferings = mysqlTable("business_service_offerings", {
+  id: int("id").autoincrement().primaryKey(),
+  businessProfileId: int("businessProfileId").notNull(),
+  offeringName: varchar("offeringName", { length: 255 }).notNull(),
+  description: text("description"),
+  priceRangeLabel: varchar("priceRangeLabel", { length: 128 }),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const businessFeedback = mysqlTable("business_feedback", {
+  id: int("id").autoincrement().primaryKey(),
+  businessProfileId: int("businessProfileId").notNull(),
+  submittedByUserId: int("submittedByUserId"),
+  experienceType: mysqlEnum("experienceType", ["positive", "neutral", "negative", "question"]).notNull().default("neutral"),
+  feedbackText: text("feedbackText").notNull(),
+  isPrivateToBusinessOnly: boolean("isPrivateToBusinessOnly").notNull().default(true),
+  isAnonymous: boolean("isAnonymous").notNull().default(false),
+  moderationStatus: mysqlEnum("moderationStatus", ["pending", "approved", "rejected"]).notNull().default("pending"),
+  submittedAt: timestamp("submittedAt").defaultNow(),
+});
+
+export const businessResponses = mysqlTable("business_responses", {
+  id: int("id").autoincrement().primaryKey(),
+  feedbackId: int("feedbackId").notNull(),
+  respondedByUserId: int("respondedByUserId").notNull(),
+  responseText: text("responseText").notNull(),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const businessModerationEvents = mysqlTable("business_moderation_events", {
+  id: int("id").autoincrement().primaryKey(),
+  businessProfileId: int("businessProfileId"),
+  feedbackId: int("feedbackId"),
+  moderatorId: int("moderatorId").notNull(),
+  action: mysqlEnum("action", ["approved", "rejected", "flagged", "removed"]).notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type BusinessProfile = typeof businessProfiles.$inferSelect;
+export type BusinessClaim = typeof businessClaims.$inferSelect;
+export type BusinessServiceOffering = typeof businessServiceOfferings.$inferSelect;
+export type BusinessFeedback = typeof businessFeedback.$inferSelect;

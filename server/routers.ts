@@ -24,6 +24,7 @@ import { partnersRouter } from "./routers/partners";
 import { resourcesRouter } from "./routers/resources";
 import { supportRouter } from "./routers/support";
 import { institutionsRouter } from "./routers/institutions";
+import { businessesRouter } from "./routers/businesses";
 
 export const appRouter = router({
   system: systemRouter,
@@ -57,6 +58,7 @@ export const appRouter = router({
   resources: resourcesRouter,
   support: supportRouter,
   institutions: institutionsRouter,
+  businesses: businessesRouter,
 });
 
 export type AppRouter = typeof appRouter;
