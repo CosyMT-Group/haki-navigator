@@ -25,6 +25,7 @@
  *   - Uses existing ckm.getWorkflow and udre.execute procedures.
  */
 import { useState, useEffect } from "react";
+import AppLayout from "@/components/AppLayout";
 import { useParams, useLocation } from "wouter";
 import {
   ChevronLeft,
@@ -337,11 +338,12 @@ export default function OrchestratorPage() {
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────────
-  if (workflowLoading) return <OrchestratorSkeleton />;
+  if (workflowLoading) return <AppLayout><OrchestratorSkeleton /></AppLayout>;
 
   // ── Error ────────────────────────────────────────────────────────────────────
   if (workflowError || !workflow) {
     return (
+      <AppLayout>
       <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
         <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
         <p className="text-gray-700 font-medium">Workflow not found</p>
@@ -353,6 +355,7 @@ export default function OrchestratorPage() {
           Back to search
         </Button>
       </div>
+      </AppLayout>
     );
   }
 
@@ -366,6 +369,7 @@ export default function OrchestratorPage() {
   ).length;
 
   return (
+    <AppLayout>
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       {/* Back navigation */}
       <button
@@ -555,5 +559,6 @@ export default function OrchestratorPage() {
           </div>
         )}
     </div>
+    </AppLayout>
   );
 }

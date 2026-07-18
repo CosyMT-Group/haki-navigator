@@ -14,6 +14,7 @@
  */
 
 import { useParams, useLocation } from "wouter";
+import AppLayout from "@/components/AppLayout";
 import { ArrowLeft, AlertTriangle, ShieldCheck } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Button } from "../components/ui/button";
@@ -33,6 +34,7 @@ export default function OrganisationTrustProfilePage() {
 
   if (isLoading) {
     return (
+      <AppLayout>
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         <Skeleton className="h-5 w-48 rounded" />
         <div className="flex items-center gap-3">
@@ -46,11 +48,13 @@ export default function OrganisationTrustProfilePage() {
         <Skeleton className="h-48 w-full rounded-xl" />
         <Skeleton className="h-40 w-full rounded-xl" />
       </div>
+      </AppLayout>
     );
   }
 
   if (error || !org) {
     return (
+      <AppLayout>
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
         <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
@@ -62,10 +66,12 @@ export default function OrganisationTrustProfilePage() {
           Back to Organisations
         </Button>
       </div>
+      </AppLayout>
     );
   }
 
   return (
+    <AppLayout>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
@@ -110,5 +116,6 @@ export default function OrganisationTrustProfilePage() {
         slug={slug}
       />
     </div>
+    </AppLayout>
   );
 }

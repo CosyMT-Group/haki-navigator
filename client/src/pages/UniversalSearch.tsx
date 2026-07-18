@@ -13,6 +13,7 @@
  * Design: deterministic DB search first; AI guidance fallback always visible.
  */
 import { useState, useEffect } from "react";
+import AppLayout from "@/components/AppLayout";
 import { useLocation } from "wouter";
 import { Search, X, Loader2, ChevronRight, Sparkles, AlertTriangle, Phone } from "lucide-react";
 import { trpc } from "../lib/trpc";
@@ -106,6 +107,7 @@ export default function UniversalSearch() {
   const isEmergency = emergencyRedirect?.matched === true;
 
   return (
+    <AppLayout>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       {/* Header */}
       <div>
@@ -192,5 +194,6 @@ export default function UniversalSearch() {
         </div>
       )}
     </div>
+    </AppLayout>
   );
 }

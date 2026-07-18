@@ -14,6 +14,7 @@
  */
 
 import React from "react";
+import AppLayout from "@/components/AppLayout";
 import { useParams } from "wouter";
 import { trpc } from "../lib/trpc";
 import { TrustIntelligenceDashboard } from "../components/TrustIntelligenceDashboard";
@@ -28,18 +29,21 @@ export function TrustIntelligenceDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Loading trust intelligence…</p>
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-muted-foreground text-sm">Loading trust intelligence…</p>
+          </div>
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
   if (isError || !org) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center max-w-sm mx-auto px-4">
           <div className="text-5xl mb-4">⚠</div>
           <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
@@ -54,11 +58,12 @@ export function TrustIntelligenceDashboardPage() {
           </a>
         </div>
       </div>
+      </AppLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <AppLayout>
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-200 px-4 py-3">
         <nav className="max-w-4xl mx-auto flex items-center gap-2 text-sm text-gray-500" aria-label="Breadcrumb">
@@ -118,7 +123,7 @@ export function TrustIntelligenceDashboardPage() {
           </p>
         </div>
       </div>
-    </div>
+    </AppLayout>
   );
 }
 

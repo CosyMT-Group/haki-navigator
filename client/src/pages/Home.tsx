@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppLayout from "@/components/AppLayout";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -75,49 +76,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* ── Top Nav ── */}
-      <nav className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
-        <div className="container flex items-center justify-between h-14">
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2.5 font-display font-bold text-lg text-foreground"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
-              <Compass className="h-4 w-4 text-primary-foreground" />
-            </div>
-            Haki Navigator
-          </button>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/navigate")}>
-              Navigate
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/journeys")}>
-              My Journeys
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/opportunities")}>
-              Opportunities
-            </Button>
-            {isAuthenticated ? (
-              <Button
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                onClick={() => navigate("/navigate")}
-              >
-                Start a Journey
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                onClick={() => (window.location.href = getLoginUrl())}
-              >
-                Sign in
-              </Button>
-            )}
-          </div>
-        </div>
-      </nav>
+    <AppLayout>
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden">
@@ -513,24 +472,6 @@ export default function Home() {
           </Button>
         </div>
       </section>
-
-      {/* ── Footer ── */}
-      <footer className="border-t border-border py-8">
-        <div className="container flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <div className="flex h-5 w-5 items-center justify-center rounded bg-primary">
-              <Compass className="h-3 w-3 text-primary-foreground" />
-            </div>
-            <span className="font-semibold text-foreground">Haki Navigator</span>
-            <span>· Kenya's life-navigation platform</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span>Jurisdiction: Kenya</span>
-            <span>·</span>
-            <span>All guidance is verified and source-attributed</span>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </AppLayout>
   );
 }

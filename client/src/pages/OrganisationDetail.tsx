@@ -4,6 +4,7 @@
  * No hardcoded institution logic.
  */
 import { useParams, useLocation } from "wouter";
+import AppLayout from "@/components/AppLayout";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Button } from "../components/ui/button";
@@ -22,7 +23,8 @@ export default function OrganisationDetail() {
 
   if (isLoading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+      <AppLayout>
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
         <Skeleton className="h-6 w-32 rounded" />
         <div className="flex gap-4">
           <Skeleton className="w-14 h-14 rounded-xl" />
@@ -39,11 +41,13 @@ export default function OrganisationDetail() {
           ))}
         </div>
       </div>
+      </AppLayout>
     );
   }
 
   if (error || !org) {
     return (
+      <AppLayout>
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
         <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
@@ -55,10 +59,12 @@ export default function OrganisationDetail() {
           Back to Knowledge Base
         </Button>
       </div>
+    </AppLayout>
     );
   }
 
   return (
+    <AppLayout>
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
@@ -74,5 +80,6 @@ export default function OrganisationDetail() {
         }
       />
     </div>
+    </AppLayout>
   );
 }
