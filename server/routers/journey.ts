@@ -307,6 +307,52 @@ export const journeyRouter = router({
       return { success: true };
     }),
 
+  // Report a blocked step — user hit a wall and cannot proceed
+  reportBlocked: protectedProcedure
+    .input(z.object({
+      journeyId: z.number(),
+      nodeId: z.number(),
+      blockReason: z.string().min(1).max(500),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      // Verify ownership
+      const [journey] = await db
+        .select()
+        .from(activeJourneys)
+        .where(and(eq(activeJourneys.id, input.journeyId), eq(activeJourneys.userId, ctx.user.id)))
+        .limit(1);
+      if (!journey) throw new Error("Journey not found");
+      // Record as a blocked completion entry
+      await db.insert(actionCompletions).values({
+        journeyId: input.journeyId,
+        nodeId: input.nodeId,
+        userId: ctx.user.id,
+        wasBlocked: true,
+        blockReason: input.blockReason,
+      });
+      // Update journey state to blocked
+      await db
+        .update(activeJourneys)
+        .set({ state: "S3A_BLOCKED", notes: input.blockReason })
+        .where(eq(activeJourneys.id, input.journeyId));
+      return { success: true };
+    }),
+
+  // Clear a blocked state — user is ready to retry
+  clearBlocked: protectedProcedure
+    .input(z.object({ journeyId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      await db
+        .update(activeJourneys)
+        .set({ state: "S3_ACTION_IN_PROGRESS", notes: null })
+        .where(and(eq(activeJourneys.id, input.journeyId), eq(activeJourneys.userId, ctx.user.id)));
+      return { success: true };
+    }),
+
   // Archive / close a journey
   archiveJourney: protectedProcedure
     .input(z.object({ journeyId: z.number() }))

@@ -40,6 +40,9 @@ import {
   ExternalLink,
   Car,
   MessageCircle,
+  Compass,
+  Star,
+  XCircle,
 } from "lucide-react";
 import { InstitutionCard } from "@/components/InstitutionCard";
 import { cn } from "@/lib/utils";
@@ -101,6 +104,8 @@ export default function JourneyView() {
   );
 
   const completeActionMutation = trpc.journey.completeAction.useMutation();
+  const reportBlockedMutation = trpc.journey.reportBlocked.useMutation();
+  const clearBlockedMutation = trpc.journey.clearBlocked.useMutation();
 
   const [expandedNode, setExpandedNode] = useState<number | null>(null);
   const [completingNode, setCompletingNode] = useState<number | null>(null);
@@ -111,6 +116,10 @@ export default function JourneyView() {
   const [feedbackNodeId, setFeedbackNodeId] = useState<number | null>(null);
   const [feedbackText, setFeedbackText] = useState("");
   const feedbackMutation = trpc.feedback.submit.useMutation();
+  // Blocked state
+  const [showBlockedDialog, setShowBlockedDialog] = useState(false);
+  const [blockedNodeId, setBlockedNodeId] = useState<number | null>(null);
+  const [blockReason, setBlockReason] = useState("");
 
   const handleFeedback = (nodeId: number) => {
     setFeedbackNodeId(nodeId);
@@ -194,6 +203,40 @@ export default function JourneyView() {
     }
   };
 
+  const handleReportBlocked = (nodeId: number) => {
+    setBlockedNodeId(nodeId);
+    setShowBlockedDialog(true);
+  };
+
+  const confirmBlocked = async () => {
+    if (!blockedNodeId || !activeJourneyQuery.data || !blockReason.trim()) return;
+    try {
+      await reportBlockedMutation.mutateAsync({
+        journeyId: activeJourneyQuery.data.id,
+        nodeId: blockedNodeId,
+        blockReason: blockReason.trim(),
+      });
+      await activeJourneyQuery.refetch();
+      setShowBlockedDialog(false);
+      setBlockReason("");
+      setBlockedNodeId(null);
+      toast.warning("Step marked as blocked. We've noted the issue — try again when you're ready.");
+    } catch {
+      toast.error("Failed to record blocked step. Please try again.");
+    }
+  };
+
+  const handleClearBlocked = async () => {
+    if (!activeJourneyQuery.data) return;
+    try {
+      await clearBlockedMutation.mutateAsync({ journeyId: activeJourneyQuery.data.id });
+      await activeJourneyQuery.refetch();
+      toast.success("Great — let's try again. Step is ready to retry.");
+    } catch {
+      toast.error("Failed to clear blocked state. Please try again.");
+    }
+  };
+
   if (isLoading) {
     return (
       <AppLayout>
@@ -267,6 +310,31 @@ export default function JourneyView() {
             />
           </div>
 
+          {/* Blocked state banner */}
+          {journeyState === "S3A_BLOCKED" && (
+            <div className="rounded-xl bg-orange-50 border border-orange-200 dark:bg-orange-950/20 dark:border-orange-900/40 px-4 py-3 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-semibold text-orange-700 dark:text-orange-400">This step is blocked</p>
+                  {activeJourneyQuery.data?.notes && (
+                    <p className="text-xs text-orange-600 mt-0.5">{activeJourneyQuery.data.notes}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-0.5">Ready to try again? Clear the block and retry.</p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs h-7 border-orange-300 text-orange-700 hover:bg-orange-100 shrink-0"
+                onClick={handleClearBlocked}
+                disabled={clearBlockedMutation.isPending}
+              >
+                {clearBlockedMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Retry Step"}
+              </Button>
+            </div>
+          )}
+
           {/* Progress bar (active journeys only) */}
           {!isPreview && totalCount > 0 && (
             <div className="space-y-1.5">
@@ -326,30 +394,58 @@ export default function JourneyView() {
                 institutionKey={getInstitutionKey(node.institution)}
                 preferredCounty={(user as any)?.county ?? undefined}
                 onCountyChange={handleCountyChange}
+                onReportBlocked={() => handleReportBlocked(node.id)}
               />
             );
           })}
         </div>
 
-        {/* Journey complete state */}
+        {/* Journey complete state — What's Next block */}
         {journeyState === "S5_JOURNEY_COMPLETE" && (
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-3">
-            <div className="flex justify-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
-                <CheckCheck className="h-7 w-7 text-emerald-600" />
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/40 p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 shrink-0">
+                <CheckCheck className="h-6 w-6 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="font-display font-semibold text-emerald-800 dark:text-emerald-300 text-base">Journey Complete!</h3>
+                <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                  You've completed all {totalCount} steps. Well done.
+                </p>
               </div>
             </div>
-            <h3 className="font-display font-semibold text-emerald-800 text-lg">Journey Complete!</h3>
-            <p className="text-sm text-emerald-700">
-              You've completed all steps in this journey. Well done.
-            </p>
-            <Button
-              variant="outline"
-              className="border-emerald-300 text-emerald-700 hover:bg-emerald-100"
-              onClick={() => navigate("/navigate")}
-            >
-              Start a new journey
-            </Button>
+            <div className="border-t border-emerald-200 dark:border-emerald-900/40 pt-4">
+              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mb-3">What would you like to do next?</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-100 justify-start"
+                  onClick={() => navigate("/")}
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  Return to Dashboard
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-100 justify-start"
+                  onClick={() => navigate("/opportunities")}
+                >
+                  <Star className="h-3.5 w-3.5" />
+                  Browse Opportunities
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-100 justify-start"
+                  onClick={() => navigate("/navigate")}
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                  Start a New Journey
+                </Button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -410,6 +506,51 @@ export default function JourneyView() {
                   <Share2 className="h-3.5 w-3.5" />
                 )}
                 Submit correction
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Blocked step dialog */}
+      <Dialog open={showBlockedDialog} onOpenChange={(v) => !v && setShowBlockedDialog(false)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-orange-500" />
+              Report a blocked step
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Tell us what happened. This helps us track issues and improve guidance for others in the same situation.
+            </p>
+            <Textarea
+              value={blockReason}
+              onChange={(e) => setBlockReason(e.target.value)}
+              placeholder="e.g. The eCitizen portal was down. The office said to come back next week."
+              className="text-sm"
+              rows={3}
+            />
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowBlockedDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1 gap-1.5 bg-orange-600 text-white hover:bg-orange-700"
+                onClick={confirmBlocked}
+                disabled={!blockReason.trim() || reportBlockedMutation.isPending}
+              >
+                {reportBlockedMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <XCircle className="h-3.5 w-3.5" />
+                )}
+                Mark as blocked
               </Button>
             </div>
           </div>
@@ -478,6 +619,7 @@ function ActionNodeCard({
   institutionKey,
   preferredCounty,
   onCountyChange,
+  onReportBlocked,
 }: {
   node: any;
   index: number;
@@ -492,6 +634,7 @@ function ActionNodeCard({
   institutionKey?: string;
   preferredCounty?: string;
   onCountyChange?: (county: string) => void;
+  onReportBlocked: () => void;
 }) {
   return (
     <div
@@ -710,20 +853,31 @@ function ActionNodeCard({
             />
           </div>
 
-          {/* Complete action button */}
+          {/* Complete action button + Report Blocked */}
           {!isPreview && !isCompleted && (
-            <Button
-              className="w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl"
-              onClick={onComplete}
-              disabled={isCompletingThis}
-            >
-              {isCompletingThis ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              Mark this step complete
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl"
+                onClick={onComplete}
+                disabled={isCompletingThis}
+              >
+                {isCompletingThis ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                Mark complete
+              </Button>
+              <Button
+                variant="outline"
+                className="gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50 rounded-xl text-xs px-3"
+                onClick={onReportBlocked}
+                title="I tried but got blocked"
+              >
+                <XCircle className="h-4 w-4" />
+                Blocked?
+              </Button>
+            </div>
           )}
 
           {/* Report / feedback */}

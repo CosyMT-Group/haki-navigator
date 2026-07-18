@@ -10,6 +10,13 @@ import { opportunityRouter } from "./routers/opportunity";
 import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
 import { adminRouter } from "./routers/admin";
+import { taxonomyRouter } from "./routers/taxonomy";
+import { ckmRouter } from "./routers/ckm";
+import { offlineRouter } from "./routers/offline";
+import { governanceRouter } from "./routers/governance";
+import { opsRouter } from "./routers/ops";
+import { udreRouter } from "./routers/udre";
+import { pcpRouter } from "./routers/pcp";
 
 export const appRouter = router({
   system: systemRouter,
@@ -29,6 +36,13 @@ export const appRouter = router({
   feedback: feedbackRouter,
   emergency: emergencyRouter,
   admin: adminRouter,
+  taxonomy: taxonomyRouter,
+  ckm: ckmRouter,
+  offline: offlineRouter,
+  governance: governanceRouter,
+  ops: opsRouter,
+  udre: udreRouter,
+  pcp: pcpRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -5,6 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
+import { JourneyStateChip } from "@/components/JourneyStateChip";
 import { getLoginUrl } from "@/const";
 import {
   ArrowRight,
@@ -21,20 +22,12 @@ import {
   Clock,
   Star,
   TrendingUp,
+  PlayCircle,
+  AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const DOMAINS: Array<{ domain: Domain; label: string; description: string; example: string }> = [
-  { domain: "government", label: "Government", description: "IDs, passports, civil registration", example: "Register a birth" },
-  { domain: "legal", label: "Legal", description: "Courts, rights, disputes, contracts", example: "Challenge an eviction" },
-  { domain: "healthcare", label: "Healthcare", description: "NHIF, hospitals, insurance", example: "Register for NHIF" },
-  { domain: "education", label: "Education", description: "HELB, schools, scholarships", example: "Apply for HELB loan" },
-  { domain: "employment", label: "Employment", description: "NSSF, labour rights, contracts", example: "File unfair dismissal" },
-  { domain: "business", label: "Business", description: "Registration, permits, tax", example: "Register a company" },
-  { domain: "finance", label: "Finance", description: "KRA, banking, loans, tax", example: "Get a KRA PIN" },
-  { domain: "housing", label: "Housing", description: "Land, tenancy, title deeds", example: "Verify land ownership" },
-  { domain: "immigration", label: "Immigration", description: "Permits, visas, citizenship", example: "Apply for work permit" },
-];
+// DOMAINS is now loaded from the taxonomy API — see taxonomyQuery below
 
 const EXAMPLE_SITUATIONS = [
   "My landlord is trying to evict me without notice",
@@ -52,6 +45,25 @@ export default function Home() {
   const [selectedExample, setSelectedExample] = useState<string | null>(null);
 
   const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
+
+  // Taxonomy-driven domain grid (replaces hardcoded DOMAINS array)
+  const taxonomyQuery = trpc.taxonomy.list.useQuery(
+    { jurisdiction: "KE", parentSlug: null, includeChildren: false },
+    { staleTime: 5 * 60 * 1000 }
+  );
+  const taxonomyDomains = (taxonomyQuery.data ?? []).filter((c: any) => c.journeyDomain);
+
+  // Fetch active (unfinished) journeys for the trail nudge banner
+  const myJourneysQuery = trpc.journey.myJourneys.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const activeJourneys = (myJourneysQuery.data ?? []).filter(
+    (j: any) => j.state !== "S5_JOURNEY_COMPLETE" && j.isActive
+  );
+  const blockedJourneys = activeJourneys.filter((j: any) => j.state === "S3A_BLOCKED");
+  const inProgressJourneys = activeJourneys.filter((j: any) => j.state !== "S3A_BLOCKED");
+  // Most recent in-progress journey to nudge
+  const nudgeJourney = inProgressJourneys[0] ?? blockedJourneys[0] ?? null;
 
   const handleNavigate = () => {
     const text = situationInput.trim() || selectedExample;
@@ -213,6 +225,72 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── Unfinished Task Trail Banner ── */}
+      {isAuthenticated && nudgeJourney && (
+        <section className={cn(
+          "border-b py-3",
+          nudgeJourney.state === "S3A_BLOCKED"
+            ? "border-orange-200 bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20"
+            : "border-primary/20 bg-primary/5"
+        )}>
+          <div className="container">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "flex h-7 w-7 items-center justify-center rounded-lg shrink-0",
+                  nudgeJourney.state === "S3A_BLOCKED"
+                    ? "bg-orange-100 dark:bg-orange-900/30"
+                    : "bg-primary/10"
+                )}>
+                  {nudgeJourney.state === "S3A_BLOCKED" ? (
+                    <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  ) : (
+                    <PlayCircle className="h-4 w-4 text-primary" />
+                  )}
+                </div>
+                <div>
+                  <p className={cn(
+                    "text-xs font-semibold",
+                    nudgeJourney.state === "S3A_BLOCKED" ? "text-orange-700 dark:text-orange-400" : "text-primary"
+                  )}>
+                    {nudgeJourney.state === "S3A_BLOCKED"
+                      ? "You have a blocked step — let's get you unstuck."
+                      : "Pick up where you left off."}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {nudgeJourney.template?.title ?? "Journey"}
+                    {activeJourneys.length > 1 && ` · and ${activeJourneys.length - 1} more active`}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {activeJourneys.length > 1 && (
+                  <button
+                    onClick={() => navigate("/my-journeys")}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-smooth px-2 py-1"
+                  >
+                    View all ({activeJourneys.length})
+                  </button>
+                )}
+                <Button
+                  size="sm"
+                  className={cn(
+                    "gap-1.5 text-xs h-7",
+                    nudgeJourney.state === "S3A_BLOCKED"
+                      ? "bg-orange-600 hover:bg-orange-700 text-white"
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"
+                  )}
+                  onClick={() => navigate(`/journey/${nudgeJourney.id}`)}
+                >
+                  {nudgeJourney.state === "S3A_BLOCKED" ? "Retry Step" : "Continue"}
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ── Trust strip ── */}
       <section className="border-y border-border/60 bg-muted/30 py-4">
         <div className="container">
@@ -249,23 +327,27 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
-          {DOMAINS.map(({ domain, label, description, example }) => (
-            <button
-              key={domain}
-              onClick={() => navigate(`/navigate?domain=${domain}`)}
-              className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
-            >
-              <div className="mb-3">
-                <DomainBadge domain={domain} size="sm" />
-              </div>
-              <p className="font-semibold text-foreground text-sm mb-0.5">{label}</p>
-              <p className="text-xs text-muted-foreground mb-2">{description}</p>
-              <p className="text-xs text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
-                {example}
-                <ChevronRight className="h-3 w-3" />
-              </p>
-            </button>
-          ))}
+          {taxonomyQuery.isLoading
+            ? Array.from({ length: 9 }).map((_, i) => (
+                <div key={i} className="h-24 rounded-2xl skeleton" />
+              ))
+            : taxonomyDomains.slice(0, 9).map((cat: any) => (
+                <button
+                  key={cat.slug}
+                  onClick={() => navigate(`/navigate?domain=${cat.journeyDomain}`)}
+                  className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-md transition-smooth"
+                >
+                  <div className="mb-3">
+                    <DomainBadge domain={cat.journeyDomain} size="sm" />
+                  </div>
+                  <p className="font-semibold text-foreground text-sm mb-0.5">{cat.label}</p>
+                  <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{cat.description ?? ""}</p>
+                  <p className="text-xs text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
+                    {cat.exampleQuery ?? cat.label}
+                    <ChevronRight className="h-3 w-3" />
+                  </p>
+                </button>
+              ))}
         </div>
       </section>
 

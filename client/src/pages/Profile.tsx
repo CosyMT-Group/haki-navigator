@@ -44,7 +44,7 @@ export default function Profile() {
     if (profileQuery.data) {
       setForm({
         name: profileQuery.data.name ?? "",
-        county: (profileQuery.data as any).county ?? "",
+        county: (profileQuery.data as any).county || "Nairobi",
         phoneNumber: (profileQuery.data as any).phoneNumber ?? "",
         preferredLanguage: (profileQuery.data as any).preferredLanguage ?? "en",
       });

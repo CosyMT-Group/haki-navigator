@@ -15,6 +15,21 @@ import MyJourneys from "./pages/MyJourneys";
 import ResumeJourney from "./pages/ResumeJourney";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Emergency from "./pages/Emergency";
+import KnowledgeBase from "./pages/KnowledgeBase";
+import WorkflowDetail from "./pages/WorkflowDetail";
+import OrganisationDetail from "./pages/OrganisationDetail";
+import UniversalSearch from "./pages/UniversalSearch";
+import AdminCKM from "./pages/AdminCKM";
+import OfflinePacks from "./pages/OfflinePacks";
+import AdminGovernance from "./pages/AdminGovernance";
+import AdminOps from "./pages/AdminOps";
+import AdminUDRE from "./pages/AdminUDRE";
+import AdminControlPlane from "./pages/AdminControlPlane";
+import IdentityDomain from "./pages/IdentityDomain";
+import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
+import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
+import OrchestratorPage from "./pages/OrchestratorPage";
+import ContextIntakePage from "./pages/ContextIntakePage";
 
 function Router() {
   return (
@@ -38,6 +53,28 @@ function Router() {
       <Route path="/household" component={Household} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/emergency" component={Emergency} />
+      <Route path="/knowledge" component={KnowledgeBase} />
+      <Route path="/knowledge/identity" component={IdentityDomain} />
+      <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
+      <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+      <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
+      <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
+      {/* FI-02: Citizen Journey Orchestrator — UDRE-driven workflow guidance */}
+      <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
+      {/* FI-03: Citizen Context Intake — collects persona/county/documents before orchestrating */}
+      <Route path="/intake/:workflowSlug" component={ContextIntakePage} />
+      <Route path="/knowledge/workflows" component={KnowledgeBase} />
+      <Route path="/knowledge/organisations" component={KnowledgeBase} />
+      <Route path="/knowledge/laws" component={KnowledgeBase} />
+      <Route path="/knowledge/articles" component={KnowledgeBase} />
+      <Route path="/knowledge/:section" component={KnowledgeBase} />
+      <Route path="/search" component={UniversalSearch} />
+      <Route path="/admin/ckm" component={AdminCKM} />
+      <Route path="/admin/governance" component={AdminGovernance} />
+        <Route path="/admin/ops" component={AdminOps} />
+      <Route path="/admin/udre" component={AdminUDRE} />
+      <Route path="/admin/pcp" component={AdminControlPlane} />
+      <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

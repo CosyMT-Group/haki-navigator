@@ -39,16 +39,7 @@ interface ConversationTurn {
   disambiguationQuestion?: string | null;
 }
 
-const QUICK_SITUATIONS = [
-  "My child was just born",
-  "I was fired from my job",
-  "I want to start a business",
-  "My landlord wants to evict me",
-  "I need a Kenyan passport",
-  "I was arrested",
-  "I need to register a death",
-  "I want to apply for HELB",
-];
+// QUICK_SITUATIONS is now loaded from the taxonomy API — see quickSituations below
 
 export default function Navigate() {
   const searchString = useSearch();
@@ -63,6 +54,27 @@ export default function Navigate() {
   const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+
+  // Taxonomy-driven quick situations (replaces hardcoded QUICK_SITUATIONS)
+  const { data: taxonomyCategories = [] } = trpc.taxonomy.list.useQuery(
+    { jurisdiction: "KE", parentSlug: null, includeChildren: false },
+    { staleTime: 5 * 60 * 1000 }
+  );
+  const quickSituations: string[] = taxonomyCategories.length > 0
+    ? taxonomyCategories
+        .filter((c: any) => c.exampleQuery)
+        .slice(0, 8)
+        .map((c: any) => c.exampleQuery as string)
+    : [
+        "My child was just born",
+        "I was fired from my job",
+        "I want to start a business",
+        "My landlord wants to evict me",
+        "I need a Kenyan passport",
+        "I was arrested",
+        "I need to register a death",
+        "I want to apply for HELB",
+      ];
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -182,7 +194,7 @@ export default function Navigate() {
         {!hasStarted && (
           <div className="space-y-6 animate-fade-in">
             <div className="grid grid-cols-2 gap-2">
-              {QUICK_SITUATIONS.map((s) => (
+              {quickSituations.map((s) => (
                 <button
                   key={s}
                   onClick={() => handleSend(s)}
