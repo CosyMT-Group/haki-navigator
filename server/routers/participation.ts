@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports } from "../../drizzle/schema";
+import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents } from "../../drizzle/schema";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
@@ -242,4 +242,89 @@ export const participationRouter = router({
     if (!db) return [];
     return db.select().from(moderationReports).where(eq(moderationReports.status, "open")).orderBy(desc(moderationReports.createdAt));
   }),
+
+  adminCreateOfficialConsultation: adminProcedure
+    .input(z.object({
+      title: z.string(),
+      description: z.string().optional(),
+      verifiedIssuerId: z.number(),
+      verifiedIssuerName: z.string(),
+      mandateSource: z.string(),
+      officialMandateUrl: z.string().optional(),
+      governanceApprovalRef: z.string()
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const slug = input.title.toLowerCase().replace(/ /g, "-") + "-" + Date.now();
+      const [result] = await db.insert(consultations).values({
+        ...input,
+        slug,
+        creatorId: ctx.user.id,
+        mode: "official_consultation",
+        status: "draft"
+      } as any);
+      return { id: (result as any).insertId };
+    }),
+
+  adminOpenOfficialConsultation: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(consultations).set({
+        status: "open",
+        collectionWindowStart: new Date()
+      }).where(eq(consultations.id, input.id));
+      
+      await db.insert(consultationAuditEvents).values({
+        consultationId: input.id,
+        actorId: ctx.user.id,
+        eventType: "open_official_consultation"
+      } as any);
+      
+      return { success: true };
+    }),
+
+  submitOfficialResponse: protectedProcedure
+    .input(z.object({
+      consultationId: z.number(),
+      consentGiven: z.boolean(),
+      answers: z.array(z.object({
+        questionId: z.number(),
+        answerText: z.string().optional(),
+        answerChoicesJson: z.any().optional()
+      }))
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      if (!input.consentGiven) throw new TRPCError({ code: "BAD_REQUEST", message: "Consent required" });
+
+      const [result] = await db.insert(participationResponses).values({
+        consultationId: input.consultationId,
+        respondentId: ctx.user.id,
+        consentGiven: true,
+        isAnonymous: false
+      } as any);
+      
+      const responseId = (result as any).insertId;
+      for (const ans of input.answers) {
+        await db.insert(responseAnswers).values({
+          responseId,
+          questionId: ans.questionId,
+          answerText: ans.answerText,
+          answerChoicesJson: ans.answerChoicesJson
+        } as any);
+      }
+      
+      const receiptCode = `OFFICIAL-${responseId}-${Math.random().toString(36).substring(7).toUpperCase()}`;
+      await db.insert(responseReceipts).values({
+        responseId,
+        receiptCode,
+        issuedAt: new Date()
+      } as any);
+      
+      return { receiptCode };
+    }),
 });

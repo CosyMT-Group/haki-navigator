@@ -935,8 +935,33 @@ export const consultations = mysqlTable("consultations", {
   verifiedIssuerId: int("verifiedIssuerId"),
   verifiedIssuerName: varchar("verifiedIssuerName", { length: 255 }),
   mandateSource: varchar("mandateSource", { length: 512 }),
+  officialMandateUrl: varchar("officialMandateUrl", { length: 512 }),
+  officialDeadlineTimezone: varchar("officialDeadlineTimezone", { length: 64 }),
+  accessibilityPlan: text("accessibilityPlan"),
+  offlineEntryAllowed: boolean("offlineEntryAllowed").notNull().default(false),
+  governanceApprovalRef: varchar("governanceApprovalRef", { length: 255 }),
+  dataGovernanceApprovedAt: timestamp("dataGovernanceApprovedAt"),
+  dataGovernanceApprovedBy: int("dataGovernanceApprovedBy"),
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow(),
+});
+
+export const consultationAuditEvents = mysqlTable("consultation_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  actorId: int("actorId").notNull(),
+  eventType: varchar("eventType", { length: 128 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const offlineResponseRecords = mysqlTable("offline_response_records", {
+  id: int("id").autoincrement().primaryKey(),
+  consultationId: int("consultationId").notNull(),
+  enteredByUserId: int("enteredByUserId").notNull(),
+  respondentReference: varchar("respondentReference", { length: 128 }),
+  provenanceNote: text("provenanceNote"),
+  submittedAt: timestamp("submittedAt").defaultNow(),
 });
 
 export const consultationQuestions = mysqlTable("consultation_questions", {
