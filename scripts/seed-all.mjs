@@ -1,21 +1,29 @@
 import { execSync } from "child_process";
-import fs from "fs";
-import path from "path";
 
-const scriptsDir = "scripts";
-const files = fs.readdirSync(scriptsDir)
-  .filter(f => f.startsWith("seed-") && f.endsWith(".mjs") && f !== "seed-all.mjs")
-  .sort();
+const scripts = [
+  "scripts/seed-taxonomy.mjs",
+  "scripts/seed-ckm-kenya.mjs",
+  "scripts/seed-state-corps.mjs",
+  "scripts/seed-health-facilities.mjs",
+  "scripts/seed-schools.mjs",
+  "scripts/seed-emergency-rules.mjs",
+  "scripts/seed-notices.ts"
+];
 
-console.log(`Found ${files.length} seed scripts. Starting population...`);
+console.log("Starting full database seeding...");
 
-for (const file of files) {
-  console.log(`Running ${file}...`);
+for (const script of scripts) {
+  console.log(`\nRunning ${script}...`);
   try {
-    execSync(`node ${path.join(scriptsDir, file)}`, { stdio: "inherit" });
+    if (script.endsWith(".ts")) {
+      execSync(`pnpm tsx ${script}`, { stdio: "inherit" });
+    } else {
+      execSync(`node ${script}`, { stdio: "inherit" });
+    }
+    console.log(`✓ ${script} completed`);
   } catch (error) {
-    console.error(`Failed to run ${file}: ${error.message}`);
+    console.error(`✗ Error running ${script}. Continuing with next script...`);
   }
 }
 
-console.log("All seeds completed.");
+console.log("\nAll seeding operations completed!");
