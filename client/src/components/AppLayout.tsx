@@ -8,7 +8,7 @@
  * Navigation source of truth: NAV_CONFIG below.
  * Browse menu is database-backed via taxonomy.list tRPC procedure.
  */
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -48,6 +48,7 @@ import {
   Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import TaxonomyNav from "@/components/TaxonomyNav";
 import EmergencyModal from "./EmergencyModal";
 
 // ─── Navigation Configuration (single source of truth) ───────────────────────
@@ -418,23 +419,6 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
-  const browseRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!browseOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (browseRef.current && !browseRef.current.contains(e.target as Node)) setBrowseOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [browseOpen]);
-
-  useEffect(() => {
-    if (!browseOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") setBrowseOpen(false); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [browseOpen]);
 
   const initials = user?.name
     ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -468,26 +452,29 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
             <span className="font-semibold text-sm hidden sm:inline font-display">Haki Navigator</span>
           </Link>
 
-          {/* Browse — desktop popover */}
-          <div className="relative hidden md:block" ref={browseRef}>
+          {/* Browse — opens TaxonomyNav drawer */}
+          <div className="hidden md:block">
             <Button
               variant="ghost"
               size="sm"
               className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
-              onClick={() => setBrowseOpen((v) => !v)}
+              onClick={() => setBrowseOpen(true)}
               aria-expanded={browseOpen}
-              aria-haspopup="true"
+              aria-haspopup="dialog"
               aria-label="Browse categories"
             >
               <Menu className="h-4 w-4" />
               <span>Browse</span>
             </Button>
-            {browseOpen && (
-              <div className="absolute top-full left-0 mt-1 z-50 rounded-xl border border-border bg-background shadow-lg overflow-hidden">
-                <BrowseMenu onClose={() => setBrowseOpen(false)} />
-              </div>
-            )}
           </div>
+
+          {/* Browse drawer (desktop + any trigger) */}
+          <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+            <SheetContent side="left" className="w-80 p-0 flex flex-col">
+              <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+              <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+            </SheetContent>
+          </Sheet>
 
           {/* Primary nav — desktop */}
           <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
@@ -617,7 +604,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
             <div className="border-t mx-3 my-1" />
 
             {/* Browse categories */}
-            <BrowseMenu onClose={() => setMobileMenuOpen(false)} isMobile />
+            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
 
             <div className="border-t mx-3 my-1" />
 
