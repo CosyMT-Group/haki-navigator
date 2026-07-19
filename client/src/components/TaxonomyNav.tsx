@@ -12,7 +12,7 @@
  *  - Smooth expand/collapse with mobile-first touch targets
  *  - Categories ordered by sortOrder, not alphabetically
  */
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -243,7 +243,7 @@ function getIcon(name: string): React.ComponentType<{ className?: string }> {
   return ICON_MAP[name] ?? Compass;
 }
 
-// ─── Types ────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────
 interface Category {
   id: number;
   slug: string;
@@ -374,11 +374,18 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  // Debounce search
+  // Debounce search with useEffect
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Simplified handler
   const handleSearchChange = useCallback((val: string) => {
     setSearchQuery(val);
-    const t = setTimeout(() => setDebouncedQuery(val), 200);
-    return () => clearTimeout(t);
   }, []);
 
   // ── Data fetching ────────────────────────────────────────────────────────
@@ -430,7 +437,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
     [userPins]
   );
 
-  // ── Handlers ────────────────────────────────────────────────────────────
+  // ── Handlers ───────────────────────────────────────────────────────────
   const handleSelect = useCallback(
     (cat: Category) => {
       if (isAuthenticated) {
