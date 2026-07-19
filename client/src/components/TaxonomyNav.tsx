@@ -117,7 +117,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// ─── Icon registry ─────────────────────────────────────────────────────────────
+// ─── Icon registry ────────────────────────────────────────────────────────
 // Maps the string icon names stored in the DB to Lucide components.
 // To add a new icon: import it above and add the mapping here.
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -243,7 +243,7 @@ function getIcon(name: string): React.ComponentType<{ className?: string }> {
   return ICON_MAP[name] ?? Compass;
 }
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────
 interface Category {
   id: number;
   slug: string;
@@ -260,9 +260,10 @@ interface Category {
 
 interface TaxonomyNavProps {
   onClose?: () => void;
+  variant?: "full" | "inline";
 }
 
-// ─── Category Item ─────────────────────────────────────────────────────────────
+// ─── Category Item ────────────────────────────────────────────────────────
 function CategoryItem({
   category,
   children,
@@ -366,8 +367,8 @@ function CategoryItem({
   );
 }
 
-// ─── Main TaxonomyNav ─────────────────────────────────────────────────────────
-export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
+// ─── Main TaxonomyNav ───────────────────────────────────────────────────────
+export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavProps) {
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
@@ -380,7 +381,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
     return () => clearTimeout(t);
   }, []);
 
-  // ── Data fetching ──────────────────────────────────────────────────────────
+  // ── Data fetching ────────────────────────────────────────────────────────
   const { data: allCategories = [], isLoading } = trpc.taxonomy.list.useQuery(
     { jurisdiction: "KE", includeChildren: true },
     { staleTime: 5 * 60 * 1000 }
@@ -401,7 +402,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
     staleTime: 60_000,
   });
 
-  // ── Mutations ──────────────────────────────────────────────────────────────
+  // ── Mutations ──────────────────────────────────────────────────────────
   const utils = trpc.useUtils();
   const recordAccess = trpc.taxonomy.recordAccess.useMutation();
   const pinMutation = trpc.taxonomy.pin.useMutation({
@@ -411,7 +412,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
     onSuccess: () => utils.taxonomy.getPins.invalidate(),
   });
 
-  // ── Build tree ─────────────────────────────────────────────────────────────
+  // ── Build tree ──────────────────────────────────────────────────────────
   const { topLevel, childrenMap } = useMemo(() => {
     const top = allCategories.filter((c) => !c.parentSlug);
     const map: Record<string, Category[]> = {};
@@ -429,7 +430,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
     [userPins]
   );
 
-  // ── Handlers ───────────────────────────────────────────────────────────────
+  // ── Handlers ────────────────────────────────────────────────────────────
   const handleSelect = useCallback(
     (cat: Category) => {
       if (isAuthenticated) {
@@ -459,7 +460,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
     [unpinMutation]
   );
 
-  // ── Pinned categories from global isPinned flag (system defaults) ──────────
+  // ── Pinned categories from global isPinned flag (system defaults) ────────
   const systemPinned = useMemo(
     () => topLevel.filter((c) => c.isPinned),
     [topLevel]
@@ -467,6 +468,180 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
 
   const isSearching = debouncedQuery.length >= 2;
 
+  // ── Render content (reusable for both full and inline variants) ──────────
+  const renderContent = () => (
+    <div className="px-3 py-2 space-y-4">
+
+      {/* ── Search Results ── */}
+      {isSearching && (
+        <section>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5">
+            Search Results
+          </p>
+          {searchResults.length === 0 ? (
+            <p className="text-xs text-muted-foreground px-3 py-2">
+              No results for "{debouncedQuery}"
+            </p>
+          ) : (
+            <div className="space-y-0.5">
+              {(searchResults as Category[]).map((cat) => {
+                const Icon = getIcon(cat.icon);
+                const colors = getColor(cat.colorToken);
+                return (
+                  <button
+                    key={cat.slug}
+                    onClick={() => handleSelect(cat)}
+                    className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
+                  >
+                    <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
+                      <Icon className="h-3 w-3" />
+                    </span>
+                    <span className="flex-1 leading-tight font-medium">{cat.label}</span>
+                    {cat.parentSlug && (
+                      <Badge variant="outline" className="text-[9px] shrink-0">
+                        {cat.parentSlug.replace(/-/g, " ")}
+                      </Badge>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!isSearching && (
+        <>
+          {/* ── User Pins ── */}
+          {isAuthenticated && (userPins as Category[]).length > 0 && (
+            <section>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
+                <Pin className="h-2.5 w-2.5" /> Pinned
+              </p>
+              <div className="space-y-0.5">
+                {(userPins as Category[]).map((cat) => {
+                  const Icon = getIcon(cat.icon);
+                  const colors = getColor(cat.colorToken);
+                  return (
+                    <button
+                      key={cat.slug}
+                      onClick={() => handleSelect(cat)}
+                      className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
+                    >
+                      <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
+                        <Icon className="h-3 w-3" />
+                      </span>
+                      <span className="flex-1 font-medium">{cat.label}</span>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleUnpin(cat.slug); }}
+                        className="p-1 rounded hover:bg-muted"
+                      >
+                        <PinOff className="h-3 w-3 text-muted-foreground" />
+                      </button>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ── Recently Accessed ── */}
+          {isAuthenticated && (recents as Category[]).length > 0 && (
+            <section>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
+                <Clock className="h-2.5 w-2.5" /> Recently Used
+              </p>
+              <div className="flex flex-wrap gap-1.5 px-1">
+                {(recents as Category[]).map((cat) => {
+                  const colors = getColor(cat.colorToken);
+                  return (
+                    <button
+                      key={cat.slug}
+                      onClick={() => handleSelect(cat)}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium border transition-colors",
+                        colors.bg, colors.text, colors.border, colors.hover
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ── System-Pinned (Frequently Used) ── */}
+          {systemPinned.length > 0 && (
+            <section>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
+                <Star className="h-2.5 w-2.5" /> Frequently Used
+              </p>
+              <div className="space-y-0.5">
+                {systemPinned.map((cat) => (
+                  <CategoryItem
+                    key={cat.slug}
+                    category={cat as Category}
+                    children={(childrenMap[cat.slug] ?? []) as Category[]}
+                    onSelect={handleSelect}
+                    onPin={handlePin}
+                    onUnpin={handleUnpin}
+                    isPinned={pinnedSlugs.has(cat.slug)}
+                    isAuthenticated={isAuthenticated}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── All Categories ── */}
+          <section>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5">
+              All Categories
+            </p>
+            {isLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {topLevel.map((cat) => (
+                  <CategoryItem
+                    key={cat.slug}
+                    category={cat as Category}
+                    children={(childrenMap[cat.slug] ?? []) as Category[]}
+                    onSelect={handleSelect}
+                    onPin={handlePin}
+                    onUnpin={handleUnpin}
+                    isPinned={pinnedSlugs.has(cat.slug)}
+                    isAuthenticated={isAuthenticated}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+
+  // ── Inline variant (for mobile menu) ────────────────────────────────────
+  if (variant === "inline") {
+    return (
+      <div className="flex flex-col w-full">
+        <div className="px-4 py-2 border-b">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Browse Categories</p>
+        </div>
+        <ScrollArea className="flex-1 w-full">
+          {renderContent()}
+        </ScrollArea>
+      </div>
+    );
+  }
+
+  // ── Full variant (for drawer) ──────────────────────────────────────────
   return (
     <div className="flex flex-col h-full">
       {/* ── Header ── */}
@@ -509,161 +684,7 @@ export default function TaxonomyNav({ onClose }: TaxonomyNavProps) {
       </div>
 
       <ScrollArea className="flex-1">
-        <div className="px-3 py-2 space-y-4">
-
-          {/* ── Search Results ── */}
-          {isSearching && (
-            <section>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5">
-                Search Results
-              </p>
-              {searchResults.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-3 py-2">
-                  No results for "{debouncedQuery}"
-                </p>
-              ) : (
-                <div className="space-y-0.5">
-                  {(searchResults as Category[]).map((cat) => {
-                    const Icon = getIcon(cat.icon);
-                    const colors = getColor(cat.colorToken);
-                    return (
-                      <button
-                        key={cat.slug}
-                        onClick={() => handleSelect(cat)}
-                        className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
-                      >
-                        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
-                          <Icon className="h-3 w-3" />
-                        </span>
-                        <span className="flex-1 leading-tight font-medium">{cat.label}</span>
-                        {cat.parentSlug && (
-                          <Badge variant="outline" className="text-[9px] shrink-0">
-                            {cat.parentSlug.replace(/-/g, " ")}
-                          </Badge>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
-
-          {!isSearching && (
-            <>
-              {/* ── User Pins ── */}
-              {isAuthenticated && (userPins as Category[]).length > 0 && (
-                <section>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                    <Pin className="h-2.5 w-2.5" /> Pinned
-                  </p>
-                  <div className="space-y-0.5">
-                    {(userPins as Category[]).map((cat) => {
-                      const Icon = getIcon(cat.icon);
-                      const colors = getColor(cat.colorToken);
-                      return (
-                        <button
-                          key={cat.slug}
-                          onClick={() => handleSelect(cat)}
-                          className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
-                        >
-                          <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
-                            <Icon className="h-3 w-3" />
-                          </span>
-                          <span className="flex-1 font-medium">{cat.label}</span>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleUnpin(cat.slug); }}
-                            className="p-1 rounded hover:bg-muted"
-                          >
-                            <PinOff className="h-3 w-3 text-muted-foreground" />
-                          </button>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-
-              {/* ── Recently Accessed ── */}
-              {isAuthenticated && (recents as Category[]).length > 0 && (
-                <section>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                    <Clock className="h-2.5 w-2.5" /> Recently Used
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 px-1">
-                    {(recents as Category[]).map((cat) => {
-                      const colors = getColor(cat.colorToken);
-                      return (
-                        <button
-                          key={cat.slug}
-                          onClick={() => handleSelect(cat)}
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium border transition-colors",
-                            colors.bg, colors.text, colors.border, colors.hover
-                          )}
-                        >
-                          {cat.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-
-              {/* ── System-Pinned (Frequently Used) ── */}
-              {systemPinned.length > 0 && (
-                <section>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                    <Star className="h-2.5 w-2.5" /> Frequently Used
-                  </p>
-                  <div className="space-y-0.5">
-                    {systemPinned.map((cat) => (
-                      <CategoryItem
-                        key={cat.slug}
-                        category={cat as Category}
-                        children={(childrenMap[cat.slug] ?? []) as Category[]}
-                        onSelect={handleSelect}
-                        onPin={handlePin}
-                        onUnpin={handleUnpin}
-                        isPinned={pinnedSlugs.has(cat.slug)}
-                        isAuthenticated={isAuthenticated}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* ── All Categories ── */}
-              <section>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5">
-                  All Categories
-                </p>
-                {isLoading ? (
-                  <div className="space-y-2">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-0.5">
-                    {topLevel.map((cat) => (
-                      <CategoryItem
-                        key={cat.slug}
-                        category={cat as Category}
-                        children={(childrenMap[cat.slug] ?? []) as Category[]}
-                        onSelect={handleSelect}
-                        onPin={handlePin}
-                        onUnpin={handleUnpin}
-                        isPinned={pinnedSlugs.has(cat.slug)}
-                        isAuthenticated={isAuthenticated}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-        </div>
+        {renderContent()}
       </ScrollArea>
 
       {/* ── Footer ── */}
