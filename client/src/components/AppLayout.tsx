@@ -38,7 +38,6 @@ import {
   ChevronDown,
   X,
   Search,
-  Grid3X3,
   MapPin,
   ShieldCheck,
   Phone,
@@ -229,169 +228,6 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
   );
 }
 
-// ─── Browse Menu (database-backed) ───────────────────────────────────────────
-interface BrowseMenuProps {
-  onClose?: () => void;
-  isMobile?: boolean;
-}
-
-function BrowseMenu({ onClose, isMobile = false }: BrowseMenuProps) {
-  const [, navigate] = useLocation();
-  const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
-
-  const { data: allCategories = [], isLoading } = trpc.taxonomy.list.useQuery({
-    jurisdiction: "KE",
-    includeChildren: true,
-  });
-
-  const topLevel = allCategories.filter((c: any) => !c.parentSlug);
-  const getChildren = (slug: string) => allCategories.filter((c: any) => c.parentSlug === slug);
-
-  const handleCategoryClick = (slug: string) => {
-    if (getChildren(slug).length > 0) {
-      setExpandedSlug(expandedSlug === slug ? null : slug);
-    } else {
-      navigate(`/knowledge?category=${slug}`);
-      onClose?.();
-    }
-  };
-
-  const handleSubcategoryClick = (slug: string) => {
-    navigate(`/knowledge?category=${slug}`);
-    onClose?.();
-  };
-
-  if (isLoading) {
-    return (
-      <div className="p-4 space-y-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full rounded-lg" />
-        ))}
-      </div>
-    );
-  }
-
-  if (isMobile) {
-    return (
-      <div className="flex flex-col">
-        <div className="px-4 py-2 border-b">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Browse Categories</p>
-        </div>
-        <div className="p-3 space-y-0.5">
-          <button
-            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-primary hover:bg-primary/10 transition-colors flex items-center gap-2 min-h-[44px]"
-            onClick={() => { navigate("/knowledge"); onClose?.(); }}
-          >
-            <Grid3X3 className="h-4 w-4 flex-shrink-0" />
-            View all categories
-          </button>
-          {topLevel.map((cat: any) => {
-            const children = getChildren(cat.slug);
-            const isExpanded = expandedSlug === cat.slug;
-            return (
-              <div key={cat.slug}>
-                <button
-                  className={cn(
-                    "w-full text-left px-3 py-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-between gap-2 min-h-[44px]",
-                    isExpanded ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground"
-                  )}
-                  onClick={() => handleCategoryClick(cat.slug)}
-                  aria-expanded={children.length > 0 ? isExpanded : undefined}
-                >
-                  <span className="truncate">{cat.label}</span>
-                  {children.length > 0 && (
-                    <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform", isExpanded && "rotate-180")} />
-                  )}
-                </button>
-                {isExpanded && children.length > 0 && (
-                  <div className="ml-4 mt-1 space-y-0.5 border-l-2 border-primary/20 pl-3">
-                    {children.map((sub: any) => (
-                      <button
-                        key={sub.slug}
-                        className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors min-h-[44px] flex items-center"
-                        onClick={() => handleSubcategoryClick(sub.slug)}
-                      >
-                        {sub.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // Desktop popover
-  return (
-    <div className="w-[520px] max-h-[480px] overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between px-4 py-3 border-b">
-        <h3 className="text-sm font-semibold">Browse Categories</h3>
-        <button className="text-xs text-primary hover:underline" onClick={() => { navigate("/knowledge"); onClose?.(); }}>
-          View all →
-        </button>
-      </div>
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-48 border-r overflow-y-auto py-2">
-          {topLevel.map((cat: any) => (
-            <button
-              key={cat.slug}
-              className={cn(
-                "w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center justify-between gap-2",
-                expandedSlug === cat.slug ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted text-foreground"
-              )}
-              onMouseEnter={() => setExpandedSlug(cat.slug)}
-              onClick={() => handleCategoryClick(cat.slug)}
-              aria-expanded={expandedSlug === cat.slug}
-            >
-              <span className="truncate">{cat.label}</span>
-              {getChildren(cat.slug).length > 0 && <ChevronRight className="h-3.5 w-3.5 flex-shrink-0" />}
-            </button>
-          ))}
-        </div>
-        <div className="flex-1 overflow-y-auto py-2 px-2">
-          {expandedSlug ? (
-            <>
-              <p className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                {topLevel.find((c: any) => c.slug === expandedSlug)?.label}
-              </p>
-              {getChildren(expandedSlug).length > 0 ? (
-                getChildren(expandedSlug).map((sub: any) => (
-                  <button
-                    key={sub.slug}
-                    className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-muted transition-colors"
-                    onClick={() => handleSubcategoryClick(sub.slug)}
-                  >
-                    <span className="font-medium text-foreground">{sub.label}</span>
-                    {sub.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{sub.description}</p>
-                    )}
-                  </button>
-                ))
-              ) : (
-                <button
-                  className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-muted transition-colors"
-                  onClick={() => handleCategoryClick(expandedSlug)}
-                >
-                  <span className="font-medium text-foreground">
-                    {topLevel.find((c: any) => c.slug === expandedSlug)?.label}
-                  </span>
-                </button>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-              Hover a category to see subcategories
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Global Search Trigger ────────────────────────────────────────────────────
 function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
@@ -436,7 +272,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       {/* ── Skip to content (accessibility) ── */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm focus:font-medium focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm"
       >
         Skip to main content
       </a>
