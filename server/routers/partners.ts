@@ -97,9 +97,9 @@ export const partnersRouter = router({
         ...input,
         partnerType: input.partnerType as any,
         verificationDate: input.isVerified ? new Date() : null
-      });
+      }).returning();
 
-      return { id: result.insertId };
+      return { id: result.id };
     }),
 
   adminAddLocation: adminProcedure

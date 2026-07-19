@@ -85,8 +85,8 @@ export const resourcesRouter = router({
       const [result] = await db.insert(resources).values({
         ...input,
         resourceType: input.resourceType as any
-      });
+      }).returning();
 
-      return { id: result.insertId };
+      return { id: result.id };
     }),
 });

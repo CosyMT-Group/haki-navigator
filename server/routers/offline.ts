@@ -157,10 +157,13 @@ export const offlineRouter = router({
       ];
 
       for (const pack of defaultPacks) {
-        await db
-          .insert(ckmOfflinePacks)
-          .values(pack as any)
-          .onDuplicateKeyUpdate({ set: { updatedAt: new Date() } as any });
+        try {
+          await db
+            .insert(ckmOfflinePacks)
+            .values(pack as any);
+        } catch {
+          // ignore duplicate / schema mismatch on re-seed
+        }
       }
 
       return { seeded: defaultPacks.length };

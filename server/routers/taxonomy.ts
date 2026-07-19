@@ -120,10 +120,16 @@ export const taxonomyRouter = router({
       const db = await getDb();
       if (!db) return;
 
-      await db
-        .insert(taxonomyUserRecents)
-        .values({ userId: ctx.user.id, categorySlug: input.categorySlug })
-        .onDuplicateKeyUpdate({ set: { accessedAt: new Date() } });
+      const [existingRecent] = await db
+        .select({ id: taxonomyUserRecents.id })
+        .from(taxonomyUserRecents)
+        .where(and(eq(taxonomyUserRecents.userId, ctx.user.id), eq(taxonomyUserRecents.categorySlug, input.categorySlug)))
+        .limit(1);
+      if (existingRecent) {
+        await db.update(taxonomyUserRecents).set({ accessedAt: new Date() }).where(eq(taxonomyUserRecents.id, existingRecent.id));
+      } else {
+        await db.insert(taxonomyUserRecents).values({ userId: ctx.user.id, categorySlug: input.categorySlug });
+      }
     }),
 
   /**
@@ -169,10 +175,14 @@ export const taxonomyRouter = router({
       const db = await getDb();
       if (!db) return;
 
-      await db
-        .insert(taxonomyUserPins)
-        .values({ userId: ctx.user.id, categorySlug: input.categorySlug })
-        .onDuplicateKeyUpdate({ set: { pinnedAt: new Date() } });
+      const [existingPin] = await db
+        .select({ id: taxonomyUserPins.id })
+        .from(taxonomyUserPins)
+        .where(and(eq(taxonomyUserPins.userId, ctx.user.id), eq(taxonomyUserPins.categorySlug, input.categorySlug)))
+        .limit(1);
+      if (!existingPin) {
+        await db.insert(taxonomyUserPins).values({ userId: ctx.user.id, categorySlug: input.categorySlug });
+      }
     }),
 
   /**

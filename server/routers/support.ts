@@ -23,16 +23,16 @@ export const supportRouter = router({
         category: input.category as any,
         priority: input.priority as any,
         status: "open"
-      });
+      }).returning();
 
       await db.insert(ticketMessages).values({
-        ticketId: ticket.insertId,
+        ticketId: ticket.id,
         senderId: ctx.user.id,
         message: input.message,
         isAdminMessage: false
       });
 
-      return { id: ticket.insertId };
+      return { id: ticket.id };
     }),
 
   listMyTickets: protectedProcedure.query(async ({ ctx }) => {

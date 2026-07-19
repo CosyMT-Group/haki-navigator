@@ -51,10 +51,10 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_entity_status
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       return (rows as unknown as unknown as any[])[0] ?? null;
     }),
 
@@ -67,9 +67,9 @@ export const opsRouter = router({
       const conditions = input.entities
         .map(e => `(entityType = ${s(e.entityType)} AND entityId = ${e.entityId})`)
         .join(" OR ");
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_entity_status WHERE ${conditions}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -94,10 +94,10 @@ export const opsRouter = router({
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [existing] = await db.execute(sql.raw(
+      const existing = (await db.execute(sql.raw(
         `SELECT id, operationalStatus FROM ops_entity_status
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       const previousStatus = (existing as unknown as unknown as any[])[0]?.operationalStatus;
 
       if ((existing as unknown as unknown as any[]).length > 0) {
@@ -159,11 +159,11 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_status_history
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
          ORDER BY createdAt DESC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -192,7 +192,7 @@ export const opsRouter = router({
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [result] = await db.execute(sql.raw(
+      const result = (await db.execute(sql.raw(
         `INSERT INTO ops_signals
          (jurisdictionCode, signalSource, originatorType, signalCategory, signalTitle, signalBody,
           severity, confidenceScore, locationJson, affectedEntities, estimatedDuration, expiresAt, evidenceJson)
@@ -205,7 +205,7 @@ export const opsRouter = router({
           ${input.estimatedDuration ?? "NULL"},
           ${input.expiresAt ? s(input.expiresAt) : "NULL"},
           ${input.evidenceJson ? s(JSON.stringify(input.evidenceJson)) : "NULL"})`
-      ));
+      ))).rows as any[];
       return { success: true };
     }),
 
@@ -225,13 +225,13 @@ export const opsRouter = router({
       if (input.severity)     where.push(`severity = ${s(input.severity)}`);
       if (input.reviewStatus) where.push(`reviewStatus = ${s(input.reviewStatus)}`);
       if (input.entityType && input.entityId) {
-        where.push(`JSON_CONTAINS(affectedEntities, JSON_OBJECT('entityType', ${s(input.entityType)}, 'entityId', ${input.entityId}))`);
+        where.push(`affectedEntities::jsonb @> jsonb_build_object('entityType', ${s(input.entityType)}, 'entityId', ${input.entityId}::bigint)`);
       }
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_signals WHERE ${where.join(" AND ")}
-         ORDER BY FIELD(severity,'emergency','critical','warning','info'), observedAt DESC
+         ORDER BY CASE severity WHEN 'emergency' THEN 1 WHEN 'critical' THEN 2 WHEN 'warning' THEN 3 WHEN 'info' THEN 4 ELSE 5 END, observedAt DESC
          LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -265,12 +265,12 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_service_performance
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
          AND periodType = ${s(input.periodType)}
          ORDER BY periodStart DESC LIMIT ${input.limit}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -422,7 +422,7 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT
            outcomeType,
            COUNT(*) as count,
@@ -433,8 +433,8 @@ export const opsRouter = router({
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
          GROUP BY outcomeType
          ORDER BY count DESC`
-      ));
-      const [totals] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const totals = (await db.execute(sql.raw(
         `SELECT
            COUNT(*) as totalExperiences,
            AVG(satisfactionScore) as overallSatisfaction,
@@ -443,7 +443,7 @@ export const opsRouter = router({
            SUM(CASE WHEN outcomeType = 'journey_abandoned' THEN 1 ELSE 0 END) as abandonments
          FROM ops_citizen_experiences
          WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}`
-      ));
+      ))).rows as any[];
       return {
         byOutcome: rows,
         totals: (totals as unknown as unknown as any[])[0],
@@ -557,11 +557,11 @@ export const opsRouter = router({
       if (input.entityType) where.push(`entityType = ${s(input.entityType)}`);
       if (input.entityId)   where.push(`entityId = ${input.entityId}`);
       if (input.reviewStatus) where.push(`reviewStatus = ${s(input.reviewStatus)}`);
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_change_intelligence WHERE ${where.join(" AND ")}
-         ORDER BY FIELD(severity,'critical','warning','info'), detectedAt DESC
+         ORDER BY CASE severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 WHEN 'info' THEN 3 ELSE 4 END, detectedAt DESC
          LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -588,10 +588,10 @@ export const opsRouter = router({
       if (input.contextEntityType)  where.push(`contextEntityType = ${s(input.contextEntityType)}`);
       if (input.contextEntityId)    where.push(`contextEntityId = ${input.contextEntityId}`);
       if (input.countyCode)         where.push(`countyCode = ${s(input.countyCode)}`);
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_recommendations WHERE ${where.join(" AND ")}
          ORDER BY confidenceScore DESC LIMIT ${input.limit}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -662,10 +662,10 @@ export const opsRouter = router({
       if (input.dimensionType) where.push(`dimensionType = ${s(input.dimensionType)}`);
       if (input.dimensionId)   where.push(`dimensionId = ${s(input.dimensionId)}`);
       if (input.periodType)    where.push(`periodType = ${s(input.periodType)}`);
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_analytics_snapshots WHERE ${where.join(" AND ")}
          ORDER BY periodStart DESC LIMIT ${input.limit}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -762,10 +762,10 @@ export const opsRouter = router({
       if (input.learningType) where.push(`learningType = ${s(input.learningType)}`);
       if (input.jurisdictionCode) where.push(`jurisdictionCode = ${s(input.jurisdictionCode)}`);
       const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM ops_ai_model_performance ${whereClause}
          ORDER BY evaluationDate DESC LIMIT ${input.limit}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -776,35 +776,35 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [statusDist] = await db.execute(sql.raw(
+      const statusDist = (await db.execute(sql.raw(
         `SELECT operationalStatus, COUNT(*) as count
          FROM ops_entity_status WHERE jurisdictionCode = ${s(input.jurisdictionCode)}
          GROUP BY operationalStatus`
-      ));
-      const [signalStats] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const signalStats = (await db.execute(sql.raw(
         `SELECT reviewStatus, severity, COUNT(*) as count
          FROM ops_signals WHERE jurisdictionCode = ${s(input.jurisdictionCode)}
          GROUP BY reviewStatus, severity`
-      ));
-      const [experienceStats] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const experienceStats = (await db.execute(sql.raw(
         `SELECT
            COUNT(*) as total,
            AVG(satisfactionScore) as avgSatisfaction,
            SUM(CASE WHEN outcomeType = 'journey_completed' THEN 1 ELSE 0 END) as completions,
            SUM(CASE WHEN outcomeType IN ('broker_pressure','unofficial_payment_request') THEN 1 ELSE 0 END) as alerts
          FROM ops_citizen_experiences WHERE jurisdictionCode = ${s(input.jurisdictionCode)}`
-      ));
-      const [changeFlags] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const changeFlags = (await db.execute(sql.raw(
         `SELECT severity, COUNT(*) as count
          FROM ops_change_intelligence
          WHERE jurisdictionCode = ${s(input.jurisdictionCode)} AND reviewStatus = 'pending_review'
          GROUP BY severity`
-      ));
-      const [aiEvents] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const aiEvents = (await db.execute(sql.raw(
         `SELECT learningType, signalType, COUNT(*) as count
          FROM ops_ai_learning_events WHERE jurisdictionCode = ${s(input.jurisdictionCode)}
          GROUP BY learningType, signalType`
-      ));
+      ))).rows as any[];
       return {
         statusDistribution: statusDist,
         signalStats,
@@ -829,31 +829,31 @@ export const opsRouter = router({
       const { entityType, entityId, jurisdictionCode } = input;
 
       // 1. Operational Status
-      const [statusRows] = await db.execute(sql.raw(
+      const statusRows = (await db.execute(sql.raw(
         `SELECT * FROM ops_entity_status
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       const status = (statusRows as unknown as unknown as any[])[0] ?? null;
 
       // 2. Service Performance — last 12 monthly periods
-      const [perfRows] = await db.execute(sql.raw(
+      const perfRows = (await db.execute(sql.raw(
         `SELECT * FROM ops_service_performance
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND periodType = 'monthly'
          ORDER BY periodStart DESC LIMIT 12`
-      ));
+      ))).rows as any[];
       const performanceHistory = perfRows as unknown as any[];
 
       // 3. Quality Scores — most recent
-      const [qualityRows] = await db.execute(sql.raw(
+      const qualityRows = (await db.execute(sql.raw(
         `SELECT * FROM ops_quality_scores
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          ORDER BY scoredAt DESC LIMIT 1`
-      ));
+      ))).rows as any[];
       const qualityScore = (qualityRows as unknown as unknown as any[])[0] ?? null;
 
       // 4. Citizen Experience Aggregates
-      const [expAggRows] = await db.execute(sql.raw(
+      const expAggRows = (await db.execute(sql.raw(
         `SELECT
            COUNT(*) as totalExperiences,
            AVG(satisfactionScore) as avgSatisfaction,
@@ -868,52 +868,52 @@ export const opsRouter = router({
          FROM ops_citizen_experiences
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND jurisdictionCode = ${s(jurisdictionCode)}`
-      ));
+      ))).rows as any[];
       const experienceAggregates = (expAggRows as unknown as unknown as any[])[0] ?? null;
 
       // 5. Outcome distribution (last 90 days)
-      const [outcomeRows] = await db.execute(sql.raw(
+      const outcomeRows = (await db.execute(sql.raw(
         `SELECT outcomeType, COUNT(*) as count
          FROM ops_citizen_experiences
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND observedAt >= DATE_SUB(NOW(), INTERVAL 90 DAY)
+         AND observedAt >= NOW() - INTERVAL '90 days'
          GROUP BY outcomeType ORDER BY count DESC`
-      ));
+      ))).rows as any[];
       const outcomeDistribution = outcomeRows as unknown as any[];
 
       // 6. Recent Signals (last 30 days)
-      const [signalRows] = await db.execute(sql.raw(
+      const signalRows = (await db.execute(sql.raw(
         `SELECT id, signalCategory, signalTitle, severity, confidenceScore,
                 reviewStatus, resolutionStatus, observedAt
          FROM ops_signals
-         WHERE JSON_CONTAINS(affectedEntities, JSON_OBJECT('entityType', ${s(entityType)}, 'entityId', ${entityId}))
+         WHERE affectedEntities::jsonb @> jsonb_build_object('entityType', ${s(entityType)}, 'entityId', ${entityId}::bigint)
          AND jurisdictionCode = ${s(jurisdictionCode)}
-         AND observedAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+         AND observedAt >= NOW() - INTERVAL '30 days'
          ORDER BY observedAt DESC LIMIT 10`
-      ));
+      ))).rows as any[];
       const recentSignals = signalRows as unknown as any[];
 
       // 7. Change Intelligence (last 6 months)
-      const [changeRows] = await db.execute(sql.raw(
+      const changeRows = (await db.execute(sql.raw(
         `SELECT changeType, severity, description, detectedAt, reviewStatus, confidenceScore
          FROM ops_change_intelligence
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND detectedAt >= DATE_SUB(NOW(), INTERVAL 180 DAY)
+         AND detectedAt >= NOW() - INTERVAL '180 days'
          ORDER BY detectedAt DESC LIMIT 10`
-      ));
+      ))).rows as any[];
       const changeIntelligence = changeRows as unknown as any[];
 
       // 8. Status History (last 10 changes)
-      const [historyRows] = await db.execute(sql.raw(
+      const historyRows = (await db.execute(sql.raw(
         `SELECT previousStatus, newStatus, changedByType, reason, createdAt
          FROM ops_status_history
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          ORDER BY createdAt DESC LIMIT 10`
-      ));
+      ))).rows as any[];
       const statusHistory = historyRows as unknown as any[];
 
       // 9. Sector Benchmark
-      const [benchmarkRows] = await db.execute(sql.raw(
+      const benchmarkRows = (await db.execute(sql.raw(
         `SELECT
            AVG(overallOpsScore) as sectorAvgOpsScore,
            AVG(informationQuality) as sectorAvgInfoQuality,
@@ -924,20 +924,20 @@ export const opsRouter = router({
          FROM ops_quality_scores
          WHERE entityType = ${s(entityType)}
          AND jurisdictionCode = ${s(jurisdictionCode)}`
-      ));
+      ))).rows as any[];
       const sectorBenchmark = (benchmarkRows as unknown as unknown as any[])[0] ?? null;
 
       // 10. Trend: last 3 vs previous 3 months
-      const [trendRows] = await db.execute(sql.raw(
+      const trendRows = (await db.execute(sql.raw(
         `SELECT
-           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH) THEN completionRatePct END) as recentCompletionRate,
-           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH) AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH) THEN completionRatePct END) as previousCompletionRate,
-           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH) THEN actualMedianDays END) as recentMedianDays,
-           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH) AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH) THEN actualMedianDays END) as previousMedianDays
+           AVG(CASE WHEN periodStart >= NOW() - INTERVAL '3 months' THEN completionRatePct END) as recentCompletionRate,
+           AVG(CASE WHEN periodStart < NOW() - INTERVAL '3 months' AND periodStart >= NOW() - INTERVAL '6 months' THEN completionRatePct END) as previousCompletionRate,
+           AVG(CASE WHEN periodStart >= NOW() - INTERVAL '3 months' THEN actualMedianDays END) as recentMedianDays,
+           AVG(CASE WHEN periodStart < NOW() - INTERVAL '3 months' AND periodStart >= NOW() - INTERVAL '6 months' THEN actualMedianDays END) as previousMedianDays
          FROM ops_service_performance
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND periodType = 'monthly'`
-      ));
+      ))).rows as any[];
       const trend = (trendRows as unknown as unknown as any[])[0] ?? null;
 
       // Compute statistical reliability
@@ -991,80 +991,80 @@ export const opsRouter = router({
       const { entityType, entityId, jurisdictionCode, months } = input;
 
       // 1. Trust Trend — monthly performance over time
-      const [trendRows] = await db.execute(sql.raw(
+      const trendRows = (await db.execute(sql.raw(
         `SELECT
-           DATE_FORMAT(periodStart, '%Y-%m') as period,
+           TO_CHAR(periodStart, 'YYYY-MM') as period,
            completionRatePct, actualMedianDays, slaCompliancePct,
            totalRequests, totalCompleted, totalAbandoned, totalDelayed
          FROM ops_service_performance
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND periodType = 'monthly'
-         AND periodStart >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         AND periodStart >= NOW() - INTERVAL '${months} months'
          ORDER BY periodStart ASC`
-      ));
+      ))).rows as any[];
       const trustTrend = trendRows as unknown as any[];
 
       // 2. Current Operational Status
-      const [opsRows] = await db.execute(sql.raw(
+      const opsRows = (await db.execute(sql.raw(
         `SELECT operationalStatus, availabilityScore, operationalConfidence,
                 estimatedWaitMinutes, statusMessage, lastVerifiedAt, updatedAt
          FROM ops_entity_status
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          ORDER BY updatedAt DESC LIMIT 1`
-      ));
+      ))).rows as any[];
       const currentOps = (opsRows as unknown as unknown as any[])[0] ?? null;
 
       // 3. Disruption Events (emergency/critical/warning signals)
-      const [disruptionRows] = await db.execute(sql.raw(
+      const disruptionRows = (await db.execute(sql.raw(
         `SELECT signalCategory, severity, signalTitle, observedAt, resolutionStatus, resolutionNotes
          FROM ops_signals
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND severity IN ('emergency','critical','warning')
-         AND observedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         AND observedAt >= NOW() - INTERVAL '${months} months'
          ORDER BY observedAt DESC LIMIT 20`
-      ));
+      ))).rows as any[];
       const disruptions = disruptionRows as unknown as any[];
 
       // 4. Citizen Intelligence — monthly satisfaction & effort trends
-      const [citizenTrendRows] = await db.execute(sql.raw(
+      const citizenTrendRows = (await db.execute(sql.raw(
         `SELECT
-           DATE_FORMAT(experiencedAt, '%Y-%m') as period,
+           TO_CHAR(experiencedAt, 'YYYY-MM') as period,
            COUNT(*) as total,
            AVG(satisfactionScore) as avgSatisfaction,
            AVG(effortScore) as avgEffort,
-           SUM(CASE WHEN journeyCompleted = 1 THEN 1 ELSE 0 END) as completions,
-           SUM(CASE WHEN journeyAbandoned = 1 THEN 1 ELSE 0 END) as abandonments,
-           SUM(CASE WHEN integrityFlag = 1 THEN 1 ELSE 0 END) as integrityAlerts
+           SUM(CASE WHEN journeyCompleted IS TRUE OR journeyCompleted = 1 THEN 1 ELSE 0 END) as completions,
+           SUM(CASE WHEN journeyAbandoned IS TRUE OR journeyAbandoned = 1 THEN 1 ELSE 0 END) as abandonments,
+           SUM(CASE WHEN integrityFlag IS TRUE OR integrityFlag = 1 THEN 1 ELSE 0 END) as integrityAlerts
          FROM ops_citizen_experiences
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND experiencedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
-         GROUP BY DATE_FORMAT(experiencedAt, '%Y-%m')
+         AND experiencedAt >= NOW() - INTERVAL '${months} months'
+         GROUP BY TO_CHAR(experiencedAt, 'YYYY-MM')
          ORDER BY period ASC`
-      ));
+      ))).rows as any[];
       const citizenTrend = citizenTrendRows as unknown as any[];
 
       // 5. Outcome Distribution
-      const [outcomeRows] = await db.execute(sql.raw(
+      const outcomeRows = (await db.execute(sql.raw(
         `SELECT outcomeType, COUNT(*) as count
          FROM ops_citizen_experiences
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND experiencedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         AND experiencedAt >= NOW() - INTERVAL '${months} months'
          GROUP BY outcomeType ORDER BY count DESC`
-      ));
+      ))).rows as any[];
       const outcomeDistribution = outcomeRows as unknown as any[];
 
       // 6. Quality Score (latest)
-      const [qualityRows] = await db.execute(sql.raw(
+      const qualityRows = (await db.execute(sql.raw(
         `SELECT overallOpsScore, informationQuality, serviceQuality, timeliness,
                 responsiveness, accessibilityQuality, consistency, sampleSize, updatedAt
          FROM ops_quality_scores
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          ORDER BY updatedAt DESC LIMIT 1`
-      ));
+      ))).rows as any[];
       const qualityScore = (qualityRows as unknown as unknown as any[])[0] ?? null;
 
       // 7. Sector Benchmark
-      const [sectorRows] = await db.execute(sql.raw(
+      const sectorRows = (await db.execute(sql.raw(
         `SELECT
            AVG(overallOpsScore) as sectorAvgOpsScore,
            AVG(informationQuality) as sectorAvgInfoQuality,
@@ -1078,63 +1078,63 @@ export const opsRouter = router({
          FROM ops_quality_scores
          WHERE entityType = ${s(entityType)}
          AND jurisdictionCode = ${s(jurisdictionCode)}`
-      ));
+      ))).rows as any[];
       const sectorBenchmark = (sectorRows as unknown as unknown as any[])[0] ?? null;
 
       // 8. Predictive Momentum (last 3 vs prior 3 months)
-      const [momentumRows] = await db.execute(sql.raw(
+      const momentumRows = (await db.execute(sql.raw(
         `SELECT
-           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+           AVG(CASE WHEN periodStart >= NOW() - INTERVAL '3 months'
                THEN completionRatePct END) as recent3MonthCompletion,
-           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
-               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+           AVG(CASE WHEN periodStart < NOW() - INTERVAL '3 months'
+               AND periodStart >= NOW() - INTERVAL '6 months'
                THEN completionRatePct END) as prior3MonthCompletion,
-           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+           AVG(CASE WHEN periodStart >= NOW() - INTERVAL '3 months'
                THEN actualMedianDays END) as recent3MonthDays,
-           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
-               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+           AVG(CASE WHEN periodStart < NOW() - INTERVAL '3 months'
+               AND periodStart >= NOW() - INTERVAL '6 months'
                THEN actualMedianDays END) as prior3MonthDays,
-           AVG(CASE WHEN periodStart >= DATE_SUB(NOW(), INTERVAL 3 MONTH)
+           AVG(CASE WHEN periodStart >= NOW() - INTERVAL '3 months'
                THEN slaCompliancePct END) as recent3MonthSla,
-           AVG(CASE WHEN periodStart < DATE_SUB(NOW(), INTERVAL 3 MONTH)
-               AND periodStart >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+           AVG(CASE WHEN periodStart < NOW() - INTERVAL '3 months'
+               AND periodStart >= NOW() - INTERVAL '6 months'
                THEN slaCompliancePct END) as prior3MonthSla
          FROM ops_service_performance
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
          AND periodType = 'monthly'`
-      ));
+      ))).rows as any[];
       const momentum = (momentumRows as unknown as unknown as any[])[0] ?? null;
 
       // 9. Change Intelligence
-      const [changeRows] = await db.execute(sql.raw(
+      const changeRows = (await db.execute(sql.raw(
         `SELECT changeType, severity, description, detectedAt, reviewStatus,
                 confidenceScore, impactAssessment
          FROM ops_change_intelligence
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND detectedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         AND detectedAt >= NOW() - INTERVAL '${months} months'
          ORDER BY detectedAt DESC LIMIT 15`
-      ));
+      ))).rows as any[];
       const changeIntelligence = changeRows as unknown as any[];
 
       // 10. Recovery Statistics
-      const [recoveryRows] = await db.execute(sql.raw(
+      const recoveryRows = (await db.execute(sql.raw(
         `SELECT
            COUNT(*) as totalSignals,
            SUM(CASE WHEN resolutionStatus = 'resolved' THEN 1 ELSE 0 END) as resolvedSignals
          FROM ops_signals
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND observedAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)`
-      ));
+         AND observedAt >= NOW() - INTERVAL '${months} months'`
+      ))).rows as any[];
       const recoveryStats = (recoveryRows as unknown as unknown as any[])[0] ?? null;
 
       // 11. Status History Timeline
-      const [historyRows] = await db.execute(sql.raw(
+      const historyRows = (await db.execute(sql.raw(
         `SELECT previousStatus, newStatus, changedByType, reason, createdAt
          FROM ops_status_history
          WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
-         AND createdAt >= DATE_SUB(NOW(), INTERVAL ${months} MONTH)
+         AND createdAt >= NOW() - INTERVAL '${months} months'
          ORDER BY createdAt DESC LIMIT 20`
-      ));
+      ))).rows as any[];
       const statusHistory = historyRows as unknown as any[];
 
       // ── Compute Intelligence ──────────────────────────────────────────────────

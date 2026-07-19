@@ -144,11 +144,16 @@ export const noticesRouter = router({
         if (!notice) throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
 
         if (ctx.user) {
-          await db.insert(noticeReads).values({
-            noticeId: notice.id,
-            userId: ctx.user.id,
-            readAt: new Date()
-          }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
+          const [existing] = await db
+            .select({ id: noticeReads.id })
+            .from(noticeReads)
+            .where(and(eq(noticeReads.noticeId, notice.id), eq(noticeReads.userId, ctx.user.id)))
+            .limit(1);
+          if (existing) {
+            await db.update(noticeReads).set({ readAt: new Date() }).where(eq(noticeReads.id, existing.id));
+          } else {
+            await db.insert(noticeReads).values({ noticeId: notice.id, userId: ctx.user.id, readAt: new Date() });
+          }
         }
 
         return notice;
@@ -165,11 +170,16 @@ export const noticesRouter = router({
         const db = await getDb();
         if (!db) return { success: false };
 
-        await db.insert(noticeReads).values({
-          noticeId: input.noticeId,
-          userId: ctx.user.id,
-          readAt: new Date()
-        }).onDuplicateKeyUpdate({ set: { readAt: new Date() } });
+        const [existingRead] = await db
+          .select({ id: noticeReads.id })
+          .from(noticeReads)
+          .where(and(eq(noticeReads.noticeId, input.noticeId), eq(noticeReads.userId, ctx.user.id)))
+          .limit(1);
+        if (existingRead) {
+          await db.update(noticeReads).set({ readAt: new Date() }).where(eq(noticeReads.id, existingRead.id));
+        } else {
+          await db.insert(noticeReads).values({ noticeId: input.noticeId, userId: ctx.user.id, readAt: new Date() });
+        }
 
         return { success: true };
       } catch (err) {
@@ -243,9 +253,9 @@ export const noticesRouter = router({
 
       await db.insert(notices).values({
         ...input,
-        publicationDate: input.publicationDate ? new Date(input.publicationDate) : null,
-        effectiveDate: input.effectiveDate ? new Date(input.effectiveDate) : null,
-        deadlineDate: input.deadlineDate ? new Date(input.deadlineDate) : null,
+        publicationDate: input.publicationDate ?? null,
+        effectiveDate: input.effectiveDate ?? null,
+        deadlineDate: input.deadlineDate ?? null,
         category: input.category as any,
         isPublished: false,
         verificationStatus: "unverified"

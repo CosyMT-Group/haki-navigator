@@ -1,3 +1,4 @@
+// @ts-ignore — @types/pg resolved via drizzle-orm/node-postgres bundled types
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -36,6 +37,18 @@ export const db = new Proxy({} as ReturnType<typeof drizzle>, {
     return (_db as any)[prop];
   }
 });
+
+/** Look up a user by their OAuth openId. Returns null if not found. */
+export async function getUserByOpenId(openId: string) {
+  const dbInstance = await getDb();
+  if (!dbInstance) return null;
+  const [user] = await dbInstance
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
+  return user ?? null;
+}
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {

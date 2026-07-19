@@ -106,7 +106,7 @@ export const pcpRouter = router({
       };
 
       // Flags
-      const flagRows = ((await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE environment IN ('production', 'all') ORDER BY key`)))[0] as unknown as any[]);
+      const flagRows = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE environment IN ('production', 'all') ORDER BY key`))).rows;
       const flags: Record<string, boolean> = {};
       for (const flag of flagRows) {
         const result = evaluateFlag(flag, ctx);
@@ -114,7 +114,7 @@ export const pcpRouter = router({
       }
 
       // Config (hierarchical resolution: global → country → county)
-      const configRows = ((await db.execute(sql.raw(`
+      const configRows = (await db.execute(sql.raw(`
         SELECT key, scope, jurisdictionCode, county, valueType, value
         FROM pcp_config
         ORDER BY
@@ -126,7 +126,7 @@ export const pcpRouter = router({
             WHEN 'feature' THEN 5
             ELSE 6
           END ASC
-      `)))[0] as unknown as any[]);
+      `))).rows;
       const config: Record<string, unknown> = {};
       for (const row of configRows) {
         // Apply only if scope matches context
@@ -140,7 +140,7 @@ export const pcpRouter = router({
       }
 
       // Kill switches
-      const killRows = ((await db.execute(sql.raw(`SELECT capability, isKilled FROM pcp_kill_switches`)))[0] as unknown as any[]);
+      const killRows = (await db.execute(sql.raw(`SELECT capability, isKilled FROM pcp_kill_switches`))).rows;
       const killSwitches: Record<string, boolean> = {};
       for (const row of killRows) {
         killSwitches[row.capability as string] = Boolean(row.isKilled);
@@ -148,7 +148,7 @@ export const pcpRouter = router({
 
       // Active announcements
       const now = new Date().toISOString();
-      const announcements = ((await db.execute(sql.raw(`
+      const announcements = (await db.execute(sql.raw(`
         SELECT * FROM pcp_announcements
         WHERE isActive = 1
           AND startsAt <= ${s(now)}
@@ -156,7 +156,7 @@ export const pcpRouter = router({
           AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
         ORDER BY priority DESC, startsAt ASC
         LIMIT 5
-      `)))[0] as unknown as any[]);
+      `))).rows;
 
       return {
         flags,
@@ -178,7 +178,7 @@ export const pcpRouter = router({
       if (input.enabled !== undefined) sqlStr += ` AND enabled = ${input.enabled ? 1 : 0}`;
       if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
       sqlStr += ` ORDER BY key ASC`;
-      return ((await db.execute(sql.raw(sqlStr)))[0] as unknown as any[]);
+      return (await db.execute(sql.raw(sqlStr))).rows as any[];
     }),
 
   upsertFlag: adminProcedure
@@ -206,7 +206,7 @@ export const pcpRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const existing = (((await db.execute(sql.raw(`SELECT id, enabled FROM pcp_feature_flags WHERE key = ${s(input.key)}`)))[0] as unknown as any[]))[0];
+      const existing = (await db.execute(sql.raw(`SELECT id, enabled FROM pcp_feature_flags WHERE key = ${s(input.key)}`))).rows[0];
       const now = new Date().toISOString();
 
       if (existing) {
@@ -260,11 +260,11 @@ export const pcpRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const flag = (((await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE key = ${s(input.key)}`)))[0] as unknown as any[]))[0];
+      const flag = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE key = ${s(input.key)}`))).rows[0];
       if (!flag) return { key: input.key, enabled: false, reason: "not_found" };
 
       // Check kill switch
-      const kill = (((await db.execute(sql.raw(`SELECT isKilled FROM pcp_kill_switches WHERE capability = 'ai' AND isKilled = 1`)))[0] as unknown as any[]))[0];
+      const kill = (await db.execute(sql.raw(`SELECT isKilled FROM pcp_kill_switches WHERE capability = 'ai' AND isKilled = 1`))).rows[0];
       if (kill) return { key: input.key, enabled: false, reason: "killed" };
 
       return { key: input.key, ...evaluateFlag(flag, input) };
@@ -275,7 +275,7 @@ export const pcpRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      return ((await db.execute(sql.raw(`SELECT * FROM pcp_flag_history WHERE flagKey = ${s(input.flagKey)} ORDER BY createdAt DESC LIMIT ${input.limit}`)))[0] as unknown as any[]);
+      return (await db.execute(sql.raw(`SELECT * FROM pcp_flag_history WHERE flagKey = ${s(input.flagKey)} ORDER BY createdAt DESC LIMIT ${input.limit}`))).rows;
     }),
 
   // ── Stage 2: Remote Configuration ────────────────────────────────────────────
@@ -288,7 +288,7 @@ export const pcpRouter = router({
       if (input.scope) sqlStr += ` AND scope = ${s(input.scope)}`;
       if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
       sqlStr += ` ORDER BY scope ASC, key ASC`;
-      return ((await db.execute(sql.raw(sqlStr)))[0] as unknown as any[]);
+      return (await db.execute(sql.raw(sqlStr))).rows as any[];
     }),
 
   upsertConfig: adminProcedure
@@ -308,7 +308,7 @@ export const pcpRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const existing = (((await db.execute(sql.raw(`SELECT id, value, version FROM pcp_config WHERE key = ${s(input.key)} AND scope = ${s(input.scope)} AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`)))[0] as unknown as any[]))[0];
+      const existing = (await db.execute(sql.raw(`SELECT id, value, version FROM pcp_config WHERE key = ${s(input.key)} AND scope = ${s(input.scope)} AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`))).rows[0];
       const now = new Date().toISOString();
 
       if (existing) {
@@ -332,7 +332,7 @@ export const pcpRouter = router({
     const db = await getDb();
     if (!db) return [] as any;
     const capabilities = ["ai", "notifications", "search", "maps", "offline_downloads", "reporting", "analytics", "marketplace", "premium_services", "experiments", "knowledge_base", "emergency_engine", "udre"];
-    const rows = ((await db.execute(sql.raw(`SELECT * FROM pcp_kill_switches`)))[0] as unknown as any[]);
+    const rows = (await db.execute(sql.raw(`SELECT * FROM pcp_kill_switches`))).rows;
     const map = new Map(rows.map((r: any) => [r.capability, r]));
     return capabilities.map(cap => map.get(cap) ?? { capability: cap, isKilled: false });
   }),
@@ -349,7 +349,7 @@ export const pcpRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const now = new Date().toISOString();
-      const existing = (((await db.execute(sql.raw(`SELECT id FROM pcp_kill_switches WHERE capability = ${s(input.capability)}`)))[0] as unknown as any[]))[0];
+      const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_kill_switches WHERE capability = ${s(input.capability)}`))).rows[0];
       if (existing) {
         await db.execute(sql.raw(`
           UPDATE pcp_kill_switches SET isKilled = ${input.kill ? 1 : 0}, reason = ${s(input.reason)}, killedBy = ${s(ctx.user?.id)}, killedAt = ${input.kill ? s(now) : "NULL"}, autoRestoreAt = ${s(input.autoRestoreAt)}, jurisdictionCode = ${s(input.jurisdictionCode)}, updatedAt = ${s(now)}
@@ -373,7 +373,7 @@ export const pcpRouter = router({
       let sqlStr = `SELECT * FROM pcp_announcements WHERE 1=1`;
       if (input.isActive !== undefined) sqlStr += ` AND isActive = ${input.isActive ? 1 : 0}`;
       sqlStr += ` ORDER BY priority DESC, startsAt DESC`;
-      return ((await db.execute(sql.raw(sqlStr)))[0] as unknown as any[]);
+      return (await db.execute(sql.raw(sqlStr))).rows as any[];
     }),
 
   getActiveAnnouncements: publicProcedure
@@ -382,14 +382,14 @@ export const pcpRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const now = new Date().toISOString();
-      return ((await db.execute(sql.raw(`
+      return (await db.execute(sql.raw(`
         SELECT * FROM pcp_announcements
         WHERE isActive = 1
           AND startsAt <= ${s(now)}
           AND (endsAt IS NULL OR endsAt >= ${s(now)})
           AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
         ORDER BY priority DESC, startsAt ASC
-      `)))[0] as unknown as any[]);
+      `))).rows;
     }),
 
   upsertAnnouncement: adminProcedure
@@ -415,7 +415,7 @@ export const pcpRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const now = new Date().toISOString();
-      const existing = (((await db.execute(sql.raw(`SELECT id FROM pcp_announcements WHERE key = ${s(input.key)}`)))[0] as unknown as any[]))[0];
+      const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_announcements WHERE key = ${s(input.key)}`))).rows[0];
       if (existing) {
         await db.execute(sql.raw(`
           UPDATE pcp_announcements SET type=${s(input.type)}, priority=${input.priority}, titleEn=${s(input.titleEn)}, titleSw=${s(input.titleSw)}, bodyEn=${s(input.bodyEn)}, bodySw=${s(input.bodySw)}, ctaLabel=${s(input.ctaLabel)}, ctaUrl=${s(input.ctaUrl)}, isDismissible=${input.isDismissible ? 1 : 0}, jurisdictionCode=${s(input.jurisdictionCode)}, county=${s(input.county)}, audience=${s(input.audience ? JSON.stringify(input.audience) : null)}, startsAt=${s(input.startsAt)}, endsAt=${s(input.endsAt)}, isActive=${input.isActive ? 1 : 0}, updatedAt=${s(now)}
@@ -448,9 +448,9 @@ export const pcpRouter = router({
       let sqlStr = `SELECT * FROM pcp_experiments WHERE 1=1`;
       if (input.status) sqlStr += ` AND status = ${s(input.status)}`;
       sqlStr += ` ORDER BY createdAt DESC`;
-      const experiments = await ((await db.execute(sql.raw(sqlStr)))[0] as unknown as any[]);
+      const experiments = await (await db.execute(sql.raw(sqlStr))).rows as any[];
       for (const exp of experiments) {
-        (exp as any).variants = ((await db.execute(sql.raw(`SELECT * FROM pcp_experiment_variants WHERE experimentKey = ${s(exp.key)}`)))[0] as unknown as any[]);
+        (exp as any).variants = (await db.execute(sql.raw(`SELECT * FROM pcp_experiment_variants WHERE experimentKey = ${s(exp.key)}`))).rows;
       }
       return experiments;
     }),
@@ -478,7 +478,7 @@ export const pcpRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const now = new Date().toISOString();
-      const existing = (((await db.execute(sql.raw(`SELECT id FROM pcp_experiments WHERE key = ${s(input.key)}`)))[0] as unknown as any[]))[0];
+      const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_experiments WHERE key = ${s(input.key)}`))).rows[0];
       if (existing) {
         await db.execute(sql.raw(`UPDATE pcp_experiments SET name=${s(input.name)}, description=${s(input.description)}, hypothesis=${s(input.hypothesis)}, status=${s(input.status)}, type=${s(input.type)}, rolloutPct=${input.rolloutPct}, jurisdictionCode=${s(input.jurisdictionCode)}, startsAt=${s(input.startsAt)}, endsAt=${s(input.endsAt)}, updatedAt=${s(now)} WHERE key=${s(input.key)}`));
       } else {
@@ -486,7 +486,7 @@ export const pcpRouter = router({
       }
       // Upsert variants
       for (const v of input.variants) {
-        const ev = (((await db.execute(sql.raw(`SELECT id FROM pcp_experiment_variants WHERE experimentKey=${s(input.key)} AND variantKey=${s(v.variantKey)}`)))[0] as unknown as any[]))[0];
+        const ev = (await db.execute(sql.raw(`SELECT id FROM pcp_experiment_variants WHERE experimentKey=${s(input.key)} AND variantKey=${s(v.variantKey)}`))).rows[0];
         if (ev) {
           await db.execute(sql.raw(`UPDATE pcp_experiment_variants SET name=${s(v.name)}, weight=${v.weight}, configJson=${s(v.configJson ? JSON.stringify(v.configJson) : null)} WHERE id=${ev.id}`));
         } else {
@@ -519,11 +519,11 @@ export const pcpRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const variants = ((await db.execute(sql.raw(`SELECT * FROM pcp_experiment_variants WHERE experimentKey = ${s(input.experimentKey)}`)))[0] as unknown as any[]);
+      const variants = (await db.execute(sql.raw(`SELECT * FROM pcp_experiment_variants WHERE experimentKey = ${s(input.experimentKey)}`))).rows;
       const stats = [];
       for (const v of variants) {
-        const impressions = (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='impression'`)))[0] as unknown as any[]))[0];
-        const conversions = (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='conversion'`)))[0] as unknown as any[]))[0];
+        const impressions = (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='impression'`))).rows[0];
+        const conversions = (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='conversion'`))).rows[0];
         stats.push({
           variantKey: v.variantKey,
           name: v.name,
@@ -543,12 +543,12 @@ export const pcpRouter = router({
     const db = await getDb();
     if (!db) return {} as any;
     const [totalFlags, enabledFlags, totalConfig, activeAnnouncements, runningExperiments, killedSwitches] = await Promise.all([
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_feature_flags`)))[0] as unknown as any[]))[0],
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_feature_flags WHERE enabled = 1`)))[0] as unknown as any[]))[0],
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_config`)))[0] as unknown as any[]))[0],
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_announcements WHERE isActive = 1`)))[0] as unknown as any[]))[0],
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiments WHERE status = 'running'`)))[0] as unknown as any[]))[0],
-      (((await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_kill_switches WHERE isKilled = 1`)))[0] as unknown as any[]))[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_feature_flags`))).rows[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_feature_flags WHERE enabled = 1`))).rows[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_config`))).rows[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_announcements WHERE isActive = 1`))).rows[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiments WHERE status = 'running'`))).rows[0],
+      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_kill_switches WHERE isKilled = 1`))).rows[0],
     ]);
     return {
       totalFlags:          (totalFlags as any)?.count ?? 0,

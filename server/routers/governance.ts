@@ -51,12 +51,12 @@ export const governanceRouter = router({
         where.push(`(title LIKE '%${q}%' OR issuingAuthority LIKE '%${q}%' OR publisher LIKE '%${q}%')`);
       }
       const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const [sources] = await db.execute(sql.raw(
+      const sources = (await db.execute(sql.raw(
         `SELECT * FROM gov_sources ${whereClause} ORDER BY reliability DESC, title ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
-      const [count] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const count = (await db.execute(sql.raw(
         `SELECT COUNT(*) as total FROM gov_sources ${whereClause}`
-      ));
+      ))).rows as any[];
       return { sources, total: (count as any)[0]?.total ?? 0 };
     }),
 
@@ -65,9 +65,9 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_sources WHERE slug = '${input.slug}' LIMIT 1`
-      ));
+      ))).rows as any[];
       return (rows as unknown as any[])[0] ?? undefined;
     }),
 
@@ -113,13 +113,13 @@ export const governanceRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const where = `entityType = '${input.entityType}' AND entityId = ${input.entityId} AND isActive = TRUE`;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT e.*, s.title as sourceTitle, s.reliability as sourceReliability, s.url as sourceUrl
          FROM gov_evidence e
          LEFT JOIN gov_sources s ON s.id = e.sourceId
          WHERE ${where}
          ORDER BY e.confidenceScore DESC`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -163,13 +163,13 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT id, entityType, entityId, entitySlug, versionNumber, status,
                 changeSummary, changeReason, authorId, publishedAt, effectiveAt, createdAt
          FROM gov_versions
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
          ORDER BY versionNumber DESC`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -178,11 +178,11 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_versions
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
          AND versionNumber = ${input.versionNumber} LIMIT 1`
-      ));
+      ))).rows as any[];
       return (rows as unknown as any[])[0] ?? undefined;
     }),
 
@@ -201,10 +201,10 @@ export const governanceRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       // Get next version number
-      const [maxRow] = await db.execute(sql.raw(
+      const maxRow = (await db.execute(sql.raw(
         `SELECT COALESCE(MAX(versionNumber), 0) + 1 as nextVersion
          FROM gov_versions WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}`
-      ));
+      ))).rows as any[];
       const nextVersion = (maxRow as any)[0]?.nextVersion ?? 1;
       await db.execute(sql.raw(
         `INSERT INTO gov_versions
@@ -253,10 +253,10 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_verification_metadata
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       return (rows as unknown as any[])[0] ?? undefined;
     }),
 
@@ -275,10 +275,10 @@ export const governanceRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [existing] = await db.execute(sql.raw(
+      const existing = (await db.execute(sql.raw(
         `SELECT id, verificationStatus FROM gov_verification_metadata
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       const previousStatus = (existing as unknown as any[])[0]?.verificationStatus;
       if ((existing as unknown as any[]).length > 0) {
         await db.execute(sql.raw(
@@ -334,11 +334,11 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_verification_metadata
          WHERE (nextReviewDate <= CURDATE() OR verificationStatus IN ('stale','critical','unverified'))
          ORDER BY nextReviewDate ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -363,11 +363,11 @@ export const governanceRouter = router({
       if (input.status)       where.push(`status = '${input.status}'`);
       if (input.priority)     where.push(`priority = '${input.priority}'`);
       const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_editorial_tasks ${whereClause}
-         ORDER BY FIELD(priority,'critical','high','medium','low'), dueDate ASC
+         ORDER BY CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END, dueDate ASC
          LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -426,11 +426,11 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_audit_trail
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
          ORDER BY createdAt DESC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -441,10 +441,10 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_quality_scores
          WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       return (rows as unknown as any[])[0] ?? undefined;
     }),
 
@@ -483,9 +483,9 @@ export const governanceRouter = router({
         }, 0)
       );
       const meetsThreshold = overallScore >= input.minimumThreshold;
-      const [existing] = await db.execute(sql.raw(
+      const existing = (await db.execute(sql.raw(
         `SELECT id FROM gov_quality_scores WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ));
+      ))).rows as any[];
       if ((existing as unknown as any[]).length > 0) {
         await db.execute(sql.raw(
           `UPDATE gov_quality_scores SET
@@ -527,10 +527,10 @@ export const governanceRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [] as any;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_quality_scores WHERE overallScore < ${input.threshold}
          ORDER BY overallScore ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -552,11 +552,11 @@ export const governanceRouter = router({
       if (input.entityId)   where.push(`entityId = ${input.entityId}`);
       if (input.severity)   where.push(`severity = '${input.severity}'`);
       const whereClause = `WHERE ${where.join(" AND ")}`;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_change_flags ${whereClause}
-         ORDER BY FIELD(severity,'critical','warning','info'), detectedAt DESC
+         ORDER BY CASE severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 WHEN 'info' THEN 3 ELSE 4 END, detectedAt DESC
          LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -617,9 +617,9 @@ export const governanceRouter = router({
       if (input.entityType) where.push(`entityType = '${input.entityType}'`);
       if (input.status)     where.push(`status = '${input.status}'`);
       const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT * FROM gov_import_jobs ${whereClause} ORDER BY createdAt DESC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -695,13 +695,13 @@ export const governanceRouter = router({
       if (input.relationshipType)
         conditions.push(`e.relationshipType = '${input.relationshipType}'`);
       const whereClause = `WHERE ${conditions.join(" AND ")}`;
-      const [rows] = await db.execute(sql.raw(
+      const rows = (await db.execute(sql.raw(
         `SELECT e.*, s.title as sourceTitle
          FROM gov_knowledge_edges e
          LEFT JOIN gov_sources s ON s.id = e.sourceId
          ${whereClause}
          ORDER BY e.weight DESC`
-      ));
+      ))).rows as any[];
       return rows;
     }),
 
@@ -745,32 +745,32 @@ export const governanceRouter = router({
     .query(async () => {
       const db = await getDb();
       if (!db) return {} as any;
-      const [lifecycle] = await db.execute(sql.raw(
+      const lifecycle = (await db.execute(sql.raw(
         `SELECT lifecycleStatus, COUNT(*) as count FROM ckm_organisations
          WHERE lifecycleStatus IS NOT NULL GROUP BY lifecycleStatus
          UNION ALL
          SELECT lifecycleStatus, COUNT(*) as count FROM ckm_workflows
          WHERE lifecycleStatus IS NOT NULL GROUP BY lifecycleStatus`
-      ));
-      const [verification] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const verification = (await db.execute(sql.raw(
         `SELECT verificationStatus, COUNT(*) as count FROM gov_verification_metadata GROUP BY verificationStatus`
-      ));
-      const [quality] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const quality = (await db.execute(sql.raw(
         `SELECT
            COUNT(*) as total,
            SUM(CASE WHEN meetsThreshold = TRUE THEN 1 ELSE 0 END) as passing,
            AVG(overallScore) as avgScore
          FROM gov_quality_scores`
-      ));
-      const [flags] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const flags = (await db.execute(sql.raw(
         `SELECT severity, COUNT(*) as count FROM gov_change_flags WHERE status = 'open' GROUP BY severity`
-      ));
-      const [tasks] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const tasks = (await db.execute(sql.raw(
         `SELECT status, COUNT(*) as count FROM gov_editorial_tasks GROUP BY status`
-      ));
-      const [sources] = await db.execute(sql.raw(
+      ))).rows as any[];
+      const sources = (await db.execute(sql.raw(
         `SELECT reliability, COUNT(*) as count FROM gov_sources WHERE status = 'active' GROUP BY reliability`
-      ));
+      ))).rows as any[];
       return { lifecycle, verification, quality: (quality as unknown as any[])[0], flags, tasks, sources };
     }),
 });

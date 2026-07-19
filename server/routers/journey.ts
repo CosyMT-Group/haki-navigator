@@ -136,9 +136,9 @@ export const journeyRouter = router({
         currentNodeId: firstNode?.id ?? null,
         situationText: input.situationText ?? null,
         isActive: true,
-      });
+      }).returning();
 
-      return { id: (result as any).insertId, resumeCode, templateId: input.templateId };
+      return { id: result.id, resumeCode, templateId: input.templateId };
     }),
 
   // Get user's active journeys

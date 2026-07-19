@@ -474,7 +474,7 @@ export default function Emergency() {
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Mic className="h-5 w-5" />
                       Voice
-                      <input type="file" accept="audio/*" capture="microphone" className="sr-only"
+                      <input type="file" accept="audio/*" capture="user" className="sr-only"
                         onChange={(e) => { if (e.target.files?.[0]) toast.success(`Audio attached: ${e.target.files[0].name}`); }} />
                     </label>
                   </div>

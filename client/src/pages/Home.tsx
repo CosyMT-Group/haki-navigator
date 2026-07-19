@@ -101,13 +101,13 @@ export default function Home() {
         <div className="container relative py-16 sm:py-24">
           <div className="max-w-3xl">
             {/* Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary mb-6 animate-fade-in">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary mb-6 animate-fade-in text-center pl-[14px] pr-[14px]">
               <MapPin className="h-3 w-3" />
               Kenya's life-navigation platform
             </div>
 
             {/* Headline */}
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-4 animate-fade-in" style={{ animationDelay: "60ms" }}>
+            <h1 className="font-display sm:text-5xl lg:text-6xl font-bold text-foreground mb-4 animate-fade-in text-left text-[30px]" style={{ animationDelay: "60ms" }}>
               Navigate life's hardest
               <br />
               <span className="gradient-text">situations with clarity.</span>

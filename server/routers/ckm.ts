@@ -121,7 +121,7 @@ export const ckmRouter = router({
       await db
         .insert(ckmOrganisations)
         .values({ ...input, orgType: input.orgType as any, status: input.status as any })
-        .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } as any });
+        .onConflictDoUpdate({ target: ckmOrganisations.slug, set: { ...input, updatedAt: new Date() } as any });
       return { ok: true };
     }),
 
@@ -207,7 +207,7 @@ export const ckmRouter = router({
       await db
         .insert(ckmLocations)
         .values({ ...input, locationType: input.locationType as any })
-        .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } as any });
+        .onConflictDoUpdate({ target: ckmLocations.slug, set: { ...input, updatedAt: new Date() } as any });
       return { ok: true };
     }),
 
@@ -306,7 +306,7 @@ export const ckmRouter = router({
       await db
         .insert(ckmLaws)
         .values({ ...input, lawType: input.lawType as any, status: input.status as any } as any)
-        .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } as any });
+        .onConflictDoUpdate({ target: ckmLaws.slug, set: { ...input, updatedAt: new Date() } as any });
       return { ok: true };
     }),
 
@@ -392,7 +392,7 @@ export const ckmRouter = router({
       await db
         .insert(ckmWorkflows)
         .values(input)
-        .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } as any });
+        .onConflictDoUpdate({ target: ckmWorkflows.slug, set: { ...input, updatedAt: new Date() } as any });
       return { ok: true };
     }),
 
@@ -514,7 +514,7 @@ export const ckmRouter = router({
       await db
         .insert(ckmKnowledgeArticles)
         .values(input)
-        .onDuplicateKeyUpdate({ set: { ...input, updatedAt: new Date() } as any });
+        .onConflictDoUpdate({ target: ckmKnowledgeArticles.slug, set: { ...input, updatedAt: new Date() } as any });
       return { ok: true };
     }),
 

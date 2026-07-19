@@ -78,11 +78,11 @@ export const participationRouter = router({
           isAnonymous: input.isAnonymous,
           consentGiven: true,
           submittedAt: new Date()
-        });
+        }).returning();
 
         for (const ans of input.answers) {
           await tx.insert(responseAnswers).values({
-            responseId: resp.insertId,
+            responseId: resp.id,
             questionId: ans.questionId,
             answerText: ans.answerText,
             answerChoicesJson: ans.answerChoicesJson
@@ -91,12 +91,12 @@ export const participationRouter = router({
 
         const receiptCode = `HAKI-${uuidv4().substring(0, 8).toUpperCase()}`;
         await tx.insert(responseReceipts).values({
-          responseId: resp.insertId,
+          responseId: resp.id,
           receiptCode,
           issuedAt: new Date()
         });
 
-        return { id: resp.insertId, receiptCode };
+        return { id: resp.id, receiptCode };
       });
 
       return responseId;
@@ -139,9 +139,9 @@ export const participationRouter = router({
         mode: "community_pulse",
         status: "draft",
         collectionWindowEnd: input.collectionWindowEnd ? new Date(input.collectionWindowEnd) : null
-      });
+      }).returning();
 
-      return { id: result.insertId };
+      return { id: result.id };
     }),
 
   updatePulse: protectedProcedure
@@ -263,8 +263,8 @@ export const participationRouter = router({
         creatorId: ctx.user.id,
         mode: "official_consultation",
         status: "draft"
-      } as any);
-      return { id: (result as any).insertId };
+      } as any).returning();
+      return { id: result.id };
     }),
 
   adminOpenOfficialConsultation: adminProcedure
@@ -306,9 +306,9 @@ export const participationRouter = router({
         respondentId: ctx.user.id,
         consentGiven: true,
         isAnonymous: false
-      } as any);
+      } as any).returning();
       
-      const responseId = (result as any).insertId;
+      const responseId = result.id;
       for (const ans of input.answers) {
         await db.insert(responseAnswers).values({
           responseId,

@@ -32,8 +32,8 @@ export const householdRouter = router({
         relationship: input.relationship,
         dateOfBirth: input.dateOfBirth ?? null,
         notes: input.notes ?? null,
-      });
-      return { id: (result as any).insertId };
+      }).returning();
+      return { id: result.id };
     }),
 
   // Remove a household member
@@ -74,8 +74,8 @@ export const householdRouter = router({
         scope: input.scope,
         expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
         isActive: true,
-      });
-      return { id: (result as any).insertId };
+      }).returning();
+      return { id: result.id };
     }),
 
   // Revoke a delegation
