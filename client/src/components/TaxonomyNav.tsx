@@ -12,7 +12,7 @@
  *  - Smooth expand/collapse with mobile-first touch targets
  *  - Categories ordered by sortOrder, not alphabetically
  */
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, ReactNode } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -389,34 +389,43 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
   }, []);
 
   // ── Data fetching ────────────────────────────────────────────────────────
-  const { data: allCategories = [], isLoading } = trpc.taxonomy.list.useQuery(
+  const { data: allCategories = [], isLoading, isError: categoriesError } = trpc.taxonomy.list.useQuery(
     { jurisdiction: "KE", includeChildren: true },
     { staleTime: 5 * 60 * 1000 }
   );
 
-  const { data: searchResults = [] } = trpc.taxonomy.search.useQuery(
+  const { data: searchResults = [], isLoading: searchLoading } = trpc.taxonomy.search.useQuery(
     { query: debouncedQuery, jurisdiction: "KE" },
     { enabled: debouncedQuery.length >= 2, staleTime: 30_000 }
   );
 
-  const { data: recents = [] } = trpc.taxonomy.getRecents.useQuery(undefined, {
+  const { data: recents = [], isError: recentsError } = trpc.taxonomy.getRecents.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
 
-  const { data: userPins = [] } = trpc.taxonomy.getPins.useQuery(undefined, {
+  const { data: userPins = [], isError: pinsError } = trpc.taxonomy.getPins.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
+
+  // Log errors if any queries fail
+  useEffect(() => {
+    if (categoriesError) console.error("Failed to load categories");
+    if (recentsError) console.error("Failed to load recents");
+    if (pinsError) console.error("Failed to load pins");
+  }, [categoriesError, recentsError, pinsError]);
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const utils = trpc.useUtils();
   const recordAccess = trpc.taxonomy.recordAccess.useMutation();
   const pinMutation = trpc.taxonomy.pin.useMutation({
     onSuccess: () => utils.taxonomy.getPins.invalidate(),
+    onError: () => toast.error("Failed to pin category"),
   });
   const unpinMutation = trpc.taxonomy.unpin.useMutation({
     onSuccess: () => utils.taxonomy.getPins.invalidate(),
+    onError: () => toast.error("Failed to unpin category"),
   });
 
   // ── Build tree ──────────────────────────────────────────────────────────
@@ -437,7 +446,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
     [userPins]
   );
 
-  // ── Handlers ───────────────────────────────────────────────────────────
+  // ── Handlers (memoized with stable dependencies) ───────────────────────────
   const handleSelect = useCallback(
     (cat: Category) => {
       if (isAuthenticated) {
@@ -475,8 +484,8 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
 
   const isSearching = debouncedQuery.length >= 2;
 
-  // ── Render content (reusable for both full and inline variants) ──────────
-  const renderContent = () => (
+  // ── Render content (memoized to prevent unnecessary re-renders) ────────────
+  const renderContent = useCallback((): ReactNode => (
     <div className="px-3 py-2 space-y-4">
 
       {/* ── Search Results ── */}
@@ -485,34 +494,43 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5">
             Search Results
           </p>
-          {searchResults.length === 0 ? (
+          {searchLoading && (
+            <div className="space-y-2">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-8 w-full rounded-lg" />
+              ))}
+            </div>
+          )}
+          {!searchLoading && searchResults.length === 0 ? (
             <p className="text-xs text-muted-foreground px-3 py-2">
               No results for "{debouncedQuery}"
             </p>
           ) : (
-            <div className="space-y-0.5">
-              {(searchResults as Category[]).map((cat) => {
-                const Icon = getIcon(cat.icon);
-                const colors = getColor(cat.colorToken);
-                return (
-                  <button
-                    key={cat.slug}
-                    onClick={() => handleSelect(cat)}
-                    className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
-                  >
-                    <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
-                      <Icon className="h-3 w-3" />
-                    </span>
-                    <span className="flex-1 leading-tight font-medium">{cat.label}</span>
-                    {cat.parentSlug && (
-                      <Badge variant="outline" className="text-[9px] shrink-0">
-                        {cat.parentSlug.replace(/-/g, " ")}
-                      </Badge>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            !searchLoading && (
+              <div className="space-y-0.5">
+                {(searchResults as Category[]).map((cat) => {
+                  const Icon = getIcon(cat.icon);
+                  const colors = getColor(cat.colorToken);
+                  return (
+                    <button
+                      key={cat.slug}
+                      onClick={() => handleSelect(cat)}
+                      className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
+                    >
+                      <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
+                        <Icon className="h-3 w-3" />
+                      </span>
+                      <span className="flex-1 leading-tight font-medium">{cat.label}</span>
+                      {cat.parentSlug && (
+                        <Badge variant="outline" className="text-[9px] shrink-0">
+                          {cat.parentSlug.replace(/-/g, " ")}
+                        </Badge>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )
           )}
         </section>
       )}
@@ -632,7 +650,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
         </>
       )}
     </div>
-  );
+  ), [isSearching, searchLoading, searchResults, debouncedQuery, handleSelect, isAuthenticated, userPins, handleUnpin, recents, systemPinned, childrenMap, handlePin, pinnedSlugs, topLevel, isLoading]);
 
   // ── Inline variant (for mobile menu) ────────────────────────────────────
   if (variant === "inline") {
