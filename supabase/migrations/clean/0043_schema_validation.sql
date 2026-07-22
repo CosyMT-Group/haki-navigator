@@ -56,7 +56,7 @@ $$ LANGUAGE plpgsql;
 -- Execute validation
 SELECT * FROM verify_migration_integrity();
 
-CREATE OR REPLACE FUNCTION bodies for all named-but-unimplemented triggers
+-- [REMOVED PROSE]: CREATE OR REPLACE FUNCTION bodies for all named-but-unimplemented triggers
 -- [REMOVED PROSE]: After migration 0004
 -- [REMOVED PROSE]: Truncation completion
 -- [REMOVED PROSE]: Reconstructed 0034 tail + missing 0035-0042 based on UERS chapter sequence

@@ -27,7 +27,7 @@ CREATE TABLE security_architecture.database_roles (
     lifecycle_transitioned_at   TIMESTAMPTZ,
     lifecycle_transitioned_by   UUID REFERENCES identity.users(id),
     lifecycle_transition_rationale TEXT,
-    provenance_record_id        UUID NOT NULL REFERENCES knowledge_governance.provenance_records(id),
+    provenance_record_id        UUID REFERENCES knowledge_governance.provenance_records(id),
     known_since                 TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_at                  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at                  TIMESTAMPTZ NOT NULL DEFAULT now()
