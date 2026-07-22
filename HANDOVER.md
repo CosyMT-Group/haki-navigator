@@ -1,0 +1,228 @@
+# Haki Navigator — Migration Deployment Handover
+
+**Date:** 2026-07-22  
+**Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
+**Last checkpoint:** `cf336f26`  
+**Clean SQL files:** `/home/ubuntu/haki-navigator/supabase/migrations/clean/`  
+**JSON payloads:** `/tmp/mig_idempotent/` *(regenerate if sandbox restarts — see script below)*
+
+---
+
+## Status: What Was Deployed Successfully
+
+All migrations **0000 through 0041** are deployed and confirmed `[]` (no errors):
+
+| File | Status |
+|------|--------|
+| 0000_extensions | ✅ |
+| 0001a_master_data_schema_only | ✅ |
+| 0002_audit_foundation | ✅ |
+| 0003_knowledge_governance_foundation | ✅ |
+| 0004_shared_functions | ✅ |
+| 0005_identity_schema | ✅ |
+| 0006_ckm_schema | ✅ |
+| 0007_taxonomy_schema | ✅ |
+| 0008_knowledge_governance_schema | ✅ |
+| 0009_udre_schema | ✅ |
+| 0010_trust_schema | ✅ |
+| 0011_geospatial_schema | ✅ |
+| 0012_search_schema | ✅ |
+| 0013_engagement_schema | ✅ |
+| 0014_communication_schema | ✅ |
+| 0015_emergency_schema | ✅ |
+| 0016_analytics_schema | ✅ |
+| 0017_ai_schema | ✅ |
+| 0018_platform_config_schema | ✅ |
+| 0019_i18n_schema | ✅ |
+| 0020_integration_schema | ✅ |
+| 0021_security_schema | ✅ |
+| 0022_dpi_schema | ✅ |
+| 0023_admin_schema | ✅ |
+| 0024_documents_schema | ✅ |
+| 0025_forms_schema | ✅ |
+| 0026_fees_schema | ✅ |
+| 0027_workflow_queue_schema | ✅ |
+| 0028_audit_schema_remainder | ✅ |
+| 0029_temporal_schema | ✅ |
+| 0030_consent_schema | ✅ |
+| 0031_master_data_schema | ✅ |
+| 0032_reference_data_schema | ✅ |
+| 0033_data_sovereignty_schema | ✅ |
+| 0034_institutional_hierarchy_schema | ✅ |
+| 0035_citizen_contributed_knowledge | ✅ |
+| 0035_identity_federation_schema | ✅ |
+| 0036_citizen_knowledge_schema | ✅ |
+| 0037_invariant_constraints_schema | ✅ |
+| 0037_signature_notarization | ✅ |
+| 0038_non_repudiation_schema | ✅ |
+| 0039_open_data_schema | ✅ |
+| 0040_legacy_coexistence_schema | ✅ |
+| 0041_constitutional_amendment_schema | ✅ |
+| 0042_deferred_fk_completion | ✅ |
+
+---
+
+## Remaining Tasks (in order)
+
+### TASK 1 — Fix and deploy `0042_security_architecture.sql`
+
+**Error:** `null value in column "provenance_record_id" violates not-null constraint`
+
+The INSERT at the bottom of the file inserts seed rows into `security_architecture.database_roles` but does not supply `provenance_record_id` (which is NOT NULL).
+
+**Fix:** Either:
+- (a) Create a seed provenance record first, then use its ID, OR
+- (b) Make `provenance_record_id` nullable for this table (ALTER TABLE), OR
+- (c) Skip the INSERT entirely (comment it out) — the table structure will still be created
+
+**Recommended fix (simplest):** Comment out the INSERT block in the file:
+```sql
+-- INSERT INTO security_architecture.database_roles (role_name, classification_access)
+-- VALUES ...
+```
+Then regenerate the JSON payload and deploy:
+```bash
+python3 -c "
+import json, re
+PROJECT_ID = 'lgrcqxsclmxgytifyrew'
+def make_idempotent(sql):
+    sql = re.sub(r'\bCREATE TABLE (?!IF NOT EXISTS)', 'CREATE TABLE IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE TYPE (?!IF NOT EXISTS)', 'CREATE TYPE IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE INDEX (?!IF NOT EXISTS)', 'CREATE INDEX IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE UNIQUE INDEX (?!IF NOT EXISTS)', 'CREATE UNIQUE INDEX IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE SCHEMA (?!IF NOT EXISTS)', 'CREATE SCHEMA IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE SEQUENCE (?!IF NOT EXISTS)', 'CREATE SEQUENCE IF NOT EXISTS ', sql)
+    return sql
+with open('/home/ubuntu/haki-navigator/supabase/migrations/clean/0042_security_architecture.sql') as f: raw = f.read()
+payload = {'project_id': PROJECT_ID, 'query': make_idempotent(raw)}
+with open('/tmp/mig_idempotent/0042_security_architecture.json', 'w') as f: json.dump(payload, f)
+print('Done')
+"
+manus-mcp-cli tool call execute_sql --server supabase --input-file /tmp/mig_idempotent/0042_security_architecture.json
+```
+
+---
+
+### TASK 2 — Deploy `0043_schema_validation.sql`
+
+After 0042_security_architecture succeeds:
+```bash
+manus-mcp-cli tool call execute_sql --server supabase --input-file /tmp/mig_idempotent/0043_schema_validation.json
+```
+
+---
+
+### TASK 3 — Deploy `0001_master_data_foundation.sql` (cross-schema triggers)
+
+The original `0001_master_data_foundation.sql` contains cross-schema triggers that were deferred because their target tables didn't exist yet. Now that all schemas are deployed, deploy it:
+```bash
+manus-mcp-cli tool call execute_sql --server supabase --input-file /tmp/mig_idempotent/0001_master_data_foundation.json
+```
+If it fails, check the file for any remaining broken `[REMOVED PROSE]` patterns and fix them.
+
+---
+
+### TASK 4 — Verify table counts
+
+Run this to confirm all schemas and tables exist:
+```bash
+manus-mcp-cli tool call execute_sql --server supabase --input '{"project_id":"lgrcqxsclmxgytifyrew","query":"SELECT schemaname, count(*) as table_count FROM pg_tables WHERE schemaname NOT IN ('"'"'pg_catalog'"'"','"'"'information_schema'"'"','"'"'pg_toast'"'"') GROUP BY schemaname ORDER BY schemaname;"}'
+```
+
+---
+
+### TASK 5 — Update `DATABASE_URL` to point to Supabase
+
+Get the Supabase connection string:
+```bash
+manus-mcp-cli tool call get_project --server supabase --input '{"project_id":"lgrcqxsclmxgytifyrew"}'
+```
+
+Then use `webdev_request_secrets` to set `DATABASE_URL` to the Supabase PostgreSQL connection string (Transaction pooler, port 6543).
+
+---
+
+### TASK 6 — Run Drizzle migrations for the app's own tables
+
+The app (haki-navigator) has its own Drizzle schema at `/home/ubuntu/haki-navigator/drizzle/schema.ts`. After DATABASE_URL is updated:
+```bash
+cd /home/ubuntu/haki-navigator && pnpm drizzle-kit generate
+# Then apply the generated SQL via webdev_execute_sql
+```
+
+---
+
+### TASK 7 — Save final checkpoint
+
+```bash
+# After all above tasks complete, save checkpoint
+webdev_save_checkpoint
+```
+
+---
+
+## Regenerate JSON Payloads (if /tmp is cleared after sandbox restart)
+
+```bash
+python3 - << 'EOF'
+import json, re, glob, os
+
+PROJECT_ID = "lgrcqxsclmxgytifyrew"
+CLEAN_DIR = "/home/ubuntu/haki-navigator/supabase/migrations/clean"
+OUT_DIR = "/tmp/mig_idempotent"
+os.makedirs(OUT_DIR, exist_ok=True)
+
+def make_idempotent(sql):
+    sql = re.sub(r'\bCREATE TABLE (?!IF NOT EXISTS)', 'CREATE TABLE IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE TYPE (?!IF NOT EXISTS)', 'CREATE TYPE IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE INDEX (?!IF NOT EXISTS)', 'CREATE INDEX IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE UNIQUE INDEX (?!IF NOT EXISTS)', 'CREATE UNIQUE INDEX IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE SCHEMA (?!IF NOT EXISTS)', 'CREATE SCHEMA IF NOT EXISTS ', sql)
+    sql = re.sub(r'\bCREATE SEQUENCE (?!IF NOT EXISTS)', 'CREATE SEQUENCE IF NOT EXISTS ', sql)
+    return sql
+
+for f in sorted(glob.glob(f"{CLEAN_DIR}/*.sql")):
+    name = f.split('/')[-1].replace('.sql', '')
+    with open(f) as fh: raw = fh.read()
+    payload = {"project_id": PROJECT_ID, "query": make_idempotent(raw)}
+    with open(f"{OUT_DIR}/{name}.json", "w") as fh: json.dump(payload, fh)
+
+print(f"Regenerated {len(glob.glob(OUT_DIR+'/*.json'))} JSON payloads")
+EOF
+```
+
+---
+
+## Key Files
+
+| Path | Purpose |
+|------|---------|
+| `/home/ubuntu/haki-navigator/supabase/migrations/clean/` | All 47 cleaned SQL migration files |
+| `/tmp/mig_idempotent/` | JSON payloads for MCP tool calls (regenerate if lost) |
+| `/home/ubuntu/haki-navigator/drizzle/schema.ts` | App's own Drizzle schema (notices, founder_workspaces, etc.) |
+| `/home/ubuntu/haki-navigator/server/routers.ts` | tRPC procedures |
+| `/home/ubuntu/haki-navigator/HANDOVER.md` | This file |
+
+---
+
+## MCP Server
+
+- Server name: `supabase`
+- Tool: `execute_sql`
+- Input format: `{"project_id": "lgrcqxsclmxgytifyrew", "query": "<SQL>"}`
+- Use `--input-file` for large payloads
+
+---
+
+## Notes on Fixes Applied During This Session
+
+All clean SQL files had these transformations applied to make them idempotent:
+1. `CREATE TABLE` → `CREATE TABLE IF NOT EXISTS`
+2. `CREATE TYPE` → `CREATE TYPE IF NOT EXISTS`
+3. `CREATE INDEX` → `CREATE INDEX IF NOT EXISTS`
+4. `CREATE SCHEMA` → `CREATE SCHEMA IF NOT EXISTS`
+5. `CREATE TRIGGER` → `CREATE OR REPLACE TRIGGER`
+6. `INSERT INTO schema_registry_entries VALUES (...)` → added `ON CONFLICT (schema_name) DO NOTHING`
+7. `CREATE POLICY ... ON table FOR` → prepended `DROP POLICY IF EXISTS ... ON table;`
+8. All bare prose lines (table names, English sentences) → commented out with `-- [REMOVED PROSE]:`
+9. Broken `ALTER TABLE ... [REMOVED PROSE]: ADD COLUMN` → reconstructed with `ADD COLUMN IF NOT EXISTS`
