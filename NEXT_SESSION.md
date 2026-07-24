@@ -1,7 +1,7 @@
 # Haki Navigator — Session Handover
 > **Purpose:** This document is the authoritative resume point for any new session.
 > **Volume I status:** COMPLETE — all 10 chapters implemented, evidenced, and DB-verified.
-> **Volume II status:** IN PROGRESS — Phases 5, 6, 7, 8, 9, and 10 COMPLETE.
+> **Volume II status:** IN PROGRESS — Phases 5–11 COMPLETE.
 
 ---
 
@@ -11,16 +11,17 @@
 |---|---|
 | Repository | `agrihqafrica-max/haki-navigator` |
 | Branch | `feature/nav-search-ux-overhaul` |
-| Latest commit | `92df694` — Phase 10: Resource Hub & Document Library |
+| Latest commit | `c3ec2cc` — Phase 11: Feedback & Support System |
 | Volume I Chapters 1–10 | **Complete** — Canonical DB verified for Chapters 3 & 4 |
-| Volume II Phase 5 | **Complete** — Trusted Notice Board (Inbox, Detail, Mark Read) |
-| Volume II Phase 6 | **Complete** — Community Pulse (Inbox, Detail, Participation, Receipts) |
-| Volume II Phase 7 | **Complete** — Institutional Service Intelligence (Dashboard, Admin, Metrics) |
-| Volume II Phase 8 | **Complete** — Verified Business Directory (Directory, Profile, Dashboard, Admin) |
-| Volume II Phase 9 | **Complete** — Official Consultation Workspace (Detail, Admin, Audit Trail) |
-| Volume II Phase 10 | **Complete** — Resource Hub & Document Library (Hub, Detail, Search, Admin CRUD) |
+| Volume II Phase 5 | **Complete** — Trusted Notice Board |
+| Volume II Phase 6 | **Complete** — Community Pulse |
+| Volume II Phase 7 | **Complete** — Institutional Service Intelligence |
+| Volume II Phase 8 | **Complete** — Verified Business Directory |
+| Volume II Phase 9 | **Complete** — Official Consultation Workspace |
+| Volume II Phase 10 | **Complete** — Resource Hub & Document Library |
+| Volume II Phase 11 | **Complete** — Feedback & Support System |
 | TypeScript | **0 new errors** — `pnpm check` passes cleanly |
-| Production build | **Clean** — `pnpm build` succeeds |
+| Production build | **Clean** — `pnpm build` succeeds (521 KB) |
 
 ---
 
@@ -38,34 +39,36 @@
 | **Phase 8** | Business Directory | Business profiles, claim workflow, aggregate dashboard | **DONE** |
 | **Phase 9** | Official Consultation Workspace | Verified-issuer consultations, audit trail, offline entry | **DONE** |
 | **Phase 10** | Resource Hub & Document Library | Curated resources, document library, search, admin CRUD | **DONE** |
-| **Phase 11** | Feedback & Support System | Support tickets, feedback forms, admin queue | **NEXT** |
+| **Phase 11** | Feedback & Support System | Support tickets, platform feedback, admin queue | **DONE** |
+| **Phase 12** | Accessibility & Inclusion Hub | Accessibility profiles, assistive tools, admin | **NEXT** |
 
-### Phase 10 — What was implemented
+### Phase 11 — What was implemented
 
-- **DB Migration:** `drizzle/0015_resource_hub.sql` — 4 tables: `resource_categories`, `resources`, `resource_tags`, `resources_to_tags`
-- **Schema:** `resourceCategories`, `resources`, `resourceTags`, `resourcesToTags` in `drizzle/schema.ts`
-- **tRPC Router** (`server/routers/resources.ts`) — 8 procedures:
-  - `listCategories` — public list of all resource categories
-  - `listResources` — public filtered list (by category, type, search, featured)
-  - `getResource` — public detail with view count increment
-  - `searchResources` — public full-text search on title + description (limit 20)
-  - `trackDownload` — public download count increment
-  - `adminCreateResource` — admin create with full field set
-  - `adminUpdateResource` — admin partial update
-  - `adminDeleteResource` — admin delete with existence check
-- **Pages:** `ResourceHub.tsx` (`/resources`) and `ResourceDetail.tsx` (`/resources/:slug`)
-- **Home.tsx:** Resource Hub tile added to Taxonomy Domain Grid (violet theme, Library icon)
-- **Routes:** `/resources` and `/resources/:slug` already wired in `App.tsx`
+- **DB Migration:** `drizzle/0016_feedback_support.sql` — 3 tables: `support_tickets`, `ticket_messages`, `platform_feedback`
+- **Schema:** `supportTickets`, `ticketMessages`, `platformFeedback` in `drizzle/schema.ts`
+- **tRPC Router** (`server/routers/support.ts`) — 10 procedures:
+  - `createTicket` — creates ticket + first message
+  - `listMyTickets` — user's own tickets
+  - `getTicket` — ticket detail + messages (ownership check)
+  - `replyToTicket` — user reply to own ticket (NEW — replaced createTicket workaround)
+  - `submitFeedback` — platform rating + comment
+  - `adminListTickets` — all tickets for admin
+  - `adminUpdateTicket` — status/priority update
+  - `adminResolveTicket` — one-click resolve (NEW)
+  - `adminReply` — admin reply with auto in_progress status
+  - `adminListFeedback` — last 200 platform feedback entries (NEW)
+- **Pages:** `SupportCenter.tsx` (`/support`), `TicketDetail.tsx` (`/support/tickets/:id`), `AdminFeedback.tsx` (`/admin/feedback`)
+- **TicketDetail.tsx:** Fixed — now uses `replyToTicket`; Send button wired; resolved/closed state guard added
+- **Home.tsx:** Support Center tile added to Taxonomy Domain Grid (rose theme, LifeBuoy icon)
 
-### Phase 11 — Where to start
+### Phase 12 — Where to start
 
-1. Check if `drizzle/0016_feedback_support.sql` already exists (it does — verify its content).
-2. Check if `server/routers/feedback.ts` (or similar) already exists.
-3. Check if `FeedbackForm.tsx`, `SupportTickets.tsx`, `AdminFeedback.tsx` pages exist.
-4. Implement the feedback/support router with procedures: `submitFeedback`, `createTicket`, `getMyTickets`, `adminListTickets`, `adminUpdateTicketStatus`, `adminResolveTicket`.
-5. Build pages: `FeedbackForm.tsx` (`/feedback`), `SupportTickets.tsx` (`/support/tickets`), `AdminFeedback.tsx` (`/admin/feedback`).
-6. Add a Support/Feedback entry to the AppLayout navigation or Home.tsx.
-7. Commit: `feat(feedback): Phase 11 — Feedback & Support System`.
+1. Check if `drizzle/0019_accessibility_inclusion.sql` already exists (it does — verify its content).
+2. Check if `server/routers/accessibility.ts` already exists.
+3. Check if `AccessibilityHub.tsx` page exists and what it contains.
+4. Implement or complete the accessibility router with procedures: `getProfile`, `updateProfile`, `listAssistiveTools`, `adminListProfiles`, `adminUpdateProfile`.
+5. Build or complete pages: `AccessibilityHub.tsx` (`/accessibility`), `AdminAccessibility.tsx` (`/admin/accessibility`).
+6. Commit: `feat(accessibility): Phase 12 — Accessibility & Inclusion Hub`.
 
 ### Volume II start command for the next session
 
@@ -81,7 +84,7 @@ cd /home/ubuntu && if [ -d "haki-navigator" ]; then cd haki-navigator && git fet
 2. **Migration Renaming:** Migration `0012_trusted_notice_board.sql` was renamed manually; ensure Drizzle journal consistency.
 3. **Seed Data:** Run `seedNotices()` and `seedPulses()` to populate the local environment.
 4. **Official Consultations Home link:** Currently points to `/admin/consultations`. When a citizen-facing consultation list page is built, update `Home.tsx` to point there instead.
-5. **Chunk size warning:** The main bundle is 520 KB. Consider code-splitting with dynamic imports before production launch.
+5. **Chunk size warning:** The main bundle is 521 KB. Consider code-splitting with dynamic imports before production launch.
 
 ---
 
