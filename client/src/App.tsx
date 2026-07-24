@@ -54,6 +54,8 @@ import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
 import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
+import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
+import JourneyArchitectureMatrix from "./pages/JourneyArchitectureMatrix";
 
 function Router() {
   return (
@@ -64,6 +66,8 @@ function Router() {
       <Route path="/intents" component={HumanIntentExplorer} />
       <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />
       <Route path="/archetypes" component={UserArchetypeDirectory} />
+      <Route path="/interaction-capabilities" component={InteractionCapabilityMatrix} />
+      <Route path="/journey-architecture" component={JourneyArchitectureMatrix} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
       {/* Template preview (public, no auth required) */}
