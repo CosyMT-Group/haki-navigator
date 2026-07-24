@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents } from "../../drizzle/schema";
+import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents, offlineResponseRecords } from "../../drizzle/schema";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
@@ -353,7 +353,6 @@ export const participationRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      const { offlineResponseRecords } = await import("../../drizzle/schema");
       await db.insert(offlineResponseRecords).values({
         ...input,
         enteredByUserId: ctx.user.id
@@ -374,4 +373,32 @@ export const participationRouter = router({
     if (!db) return [];
     return db.select().from(consultations).orderBy(desc(consultations.createdAt));
   }),
+
+  getOfficialConsultationDetail: publicProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [consultation] = await db
+        .select()
+        .from(consultations)
+        .where(eq(consultations.slug, input.slug))
+        .limit(1);
+      if (!consultation) throw new TRPCError({ code: "NOT_FOUND" });
+      if (consultation.mode !== "official_consultation") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Not an official consultation" });
+      }
+      const questions = await db
+        .select()
+        .from(consultationQuestions)
+        .where(eq(consultationQuestions.consultationId, consultation.id))
+        .orderBy(consultationQuestions.questionNumber);
+      const auditEvents = await db
+        .select()
+        .from(consultationAuditEvents)
+        .where(eq(consultationAuditEvents.consultationId, consultation.id))
+        .orderBy(desc(consultationAuditEvents.createdAt))
+        .limit(10);
+      return { consultation, questions, auditEvents };
+    }),
 });

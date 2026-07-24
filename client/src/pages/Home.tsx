@@ -31,6 +31,7 @@ import {
   BarChart3,
   Store,
   MessageSquare,
+  FileCheck,
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { cn } from "@/lib/utils";
@@ -381,6 +382,38 @@ export default function Home() {
             onClick={() => navigate("/pulse")}
           >
             Open Pulse Inbox
+          </Button>
+        </div>
+      </section>
+
+      {/* ── Official Consultations ── */}
+      <section className="container py-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <FileCheck className="h-5 w-5 text-blue-600" />
+            <h2 className="font-display text-xl font-bold tracking-tight uppercase">Official Consultations</h2>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs font-bold uppercase tracking-wider text-blue-600"
+            onClick={() => navigate("/admin/consultations")}
+          >
+            View All <ChevronRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+        <div className="p-6 bg-blue-50 rounded-3xl border border-blue-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="space-y-1 text-center sm:text-left">
+            <h3 className="font-black text-lg uppercase tracking-tight text-blue-900">Verified Issuer Consultations</h3>
+            <p className="text-sm text-blue-700 max-w-sm">
+              Participate in official government and institutional consultations with full audit trail and receipt.
+            </p>
+          </div>
+          <Button
+            className="font-black uppercase text-xs h-11 px-8 bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200"
+            onClick={() => navigate("/admin/consultations")}
+          >
+            Open Consultations
           </Button>
         </div>
       </section>

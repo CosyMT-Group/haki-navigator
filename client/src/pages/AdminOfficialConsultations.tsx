@@ -17,6 +17,7 @@ import {
   Square
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
 
 export default function AdminOfficialConsultations() {
   const { toast } = useToast();
@@ -63,6 +64,7 @@ export default function AdminOfficialConsultations() {
   return (
     <AppLayout>
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        <ContextualBackButton fallbackHref="/admin" />
         <header className="flex items-center justify-between">
           <div className="space-y-1">
             <h1 className="text-4xl font-black uppercase tracking-tight">Official Consultations</h1>
