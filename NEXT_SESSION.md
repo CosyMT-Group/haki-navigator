@@ -1,7 +1,7 @@
 # Haki Navigator — Session Handover
 > **Purpose:** This document is the authoritative resume point for any new session.
 > **Volume I status:** COMPLETE — all 10 chapters implemented, evidenced, and DB-verified.
-> **Volume II status:** IN PROGRESS — Phases 5–11 COMPLETE.
+> **Volume II status:** IN PROGRESS — Phases 5–12 COMPLETE.
 
 ---
 
@@ -11,7 +11,7 @@
 |---|---|
 | Repository | `agrihqafrica-max/haki-navigator` |
 | Branch | `feature/nav-search-ux-overhaul` |
-| Latest commit | `c3ec2cc` — Phase 11: Feedback & Support System |
+| Latest commit | `2c07ea1` — Phase 12: Accessibility & Inclusion Hub |
 | Volume I Chapters 1–10 | **Complete** — Canonical DB verified for Chapters 3 & 4 |
 | Volume II Phase 5 | **Complete** — Trusted Notice Board |
 | Volume II Phase 6 | **Complete** — Community Pulse |
@@ -20,8 +20,9 @@
 | Volume II Phase 9 | **Complete** — Official Consultation Workspace |
 | Volume II Phase 10 | **Complete** — Resource Hub & Document Library |
 | Volume II Phase 11 | **Complete** — Feedback & Support System |
+| Volume II Phase 12 | **Complete** — Accessibility & Inclusion Hub |
 | TypeScript | **0 new errors** — `pnpm check` passes cleanly |
-| Production build | **Clean** — `pnpm build` succeeds (521 KB) |
+| Production build | **Clean** — `pnpm build` succeeds (522 KB) |
 
 ---
 
@@ -40,7 +41,25 @@
 | **Phase 9** | Official Consultation Workspace | Verified-issuer consultations, audit trail, offline entry | **DONE** |
 | **Phase 10** | Resource Hub & Document Library | Curated resources, document library, search, admin CRUD | **DONE** |
 | **Phase 11** | Feedback & Support System | Support tickets, platform feedback, admin queue | **DONE** |
-| **Phase 12** | Accessibility & Inclusion Hub | Accessibility profiles, assistive tools, admin | **NEXT** |
+| **Phase 12** | Accessibility & Inclusion Hub | Accessibility profiles, assistive tools, admin | **DONE** |
+| **Phase 13** | Analytics & Reporting Dashboard | Event tracking, admin analytics, report snapshots | **NEXT** |
+
+### Phase 12 — What was implemented
+
+- **DB Migration:** `drizzle/0019_accessibility_inclusion.sql` — 3 tables: `accessibility_reports`, `inclusion_profiles`, `inclusive_content_variants`
+- **Schema:** `accessibilityReports`, `inclusionProfiles`, `inclusiveContentVariants` in `drizzle/schema.ts`
+- **tRPC Router** (`server/routers/accessibility.ts`) — 9 procedures:
+  - `submitReport` — user files a barrier report
+  - `getInclusionProfile` — user's own inclusion profile
+  - `updateInclusionProfile` — upsert language/readingLevel/assistiveTech
+  - `getContentVariants` — fetch accessible variants for a content item
+  - `adminListReports` — all barrier reports ordered by date, limit 200
+  - `adminUpdateReportStatus` — status transition (reported → under_review → action_taken → dismissed)
+  - `adminListProfiles` — all inclusion profiles ordered by updatedAt, limit 200 (NEW)
+  - `adminAddContentVariant` — create a new accessible content variant (NEW)
+  - `adminDeleteContentVariant` — delete a content variant (NEW)
+- **Pages:** `AccessibilityHub.tsx` (`/accessibility`) — wired barrier report form with inline Select/Textarea/Button; `AdminAccessibility.tsx` (`/admin/accessibility`) — tabbed Reports + Profiles admin view with ContextualBackButton
+- **Home.tsx:** Accessibility Hub tile added to Taxonomy Domain Grid (indigo theme, Accessibility icon)
 
 ### Phase 11 — What was implemented
 
@@ -61,14 +80,16 @@
 - **TicketDetail.tsx:** Fixed — now uses `replyToTicket`; Send button wired; resolved/closed state guard added
 - **Home.tsx:** Support Center tile added to Taxonomy Domain Grid (rose theme, LifeBuoy icon)
 
-### Phase 12 — Where to start
+### Phase 13 — Where to start
 
-1. Check if `drizzle/0019_accessibility_inclusion.sql` already exists (it does — verify its content).
-2. Check if `server/routers/accessibility.ts` already exists.
-3. Check if `AccessibilityHub.tsx` page exists and what it contains.
-4. Implement or complete the accessibility router with procedures: `getProfile`, `updateProfile`, `listAssistiveTools`, `adminListProfiles`, `adminUpdateProfile`.
-5. Build or complete pages: `AccessibilityHub.tsx` (`/accessibility`), `AdminAccessibility.tsx` (`/admin/accessibility`).
-6. Commit: `feat(accessibility): Phase 12 — Accessibility & Inclusion Hub`.
+1. Create `drizzle/0021_analytics_reporting.sql` with tables: `analytics_events`, `report_snapshots`.
+2. Add schema definitions to `drizzle/schema.ts`.
+3. Create `server/routers/analytics.ts` with procedures: `trackEvent`, `adminGetDashboard`, `adminGetJourneyFunnel`, `adminGetSearchTrends`, `adminGetEngagementTimeline`, `adminListSnapshots`, `adminGenerateSnapshot`.
+4. Register `analytics: analyticsRouter` in `server/routers.ts`.
+5. Build `AdminAnalytics.tsx` at `/admin/analytics` — tabbed: Overview | Journey Funnel | Search Trends | Engagement Timeline | Snapshots.
+6. Wire `/admin/analytics` route in `App.tsx`.
+7. **Do NOT add a Home.tsx tile** — this is admin-only.
+8. Commit: `feat(analytics): Phase 13 — Analytics & Reporting Dashboard`.
 
 ### Volume II start command for the next session
 
