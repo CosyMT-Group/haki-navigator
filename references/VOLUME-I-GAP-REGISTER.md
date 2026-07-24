@@ -33,19 +33,23 @@
 
 ## Chapter 3 — Human Intent Model
 
-| Requirement group | Evidence | Classification | Additive action |
+**Status: RESOLVED + DB VERIFIED** — `shared/humanIntent.ts` (24-intent catalog), `server/routers/humanIntent.ts`, `client/src/pages/HumanIntentExplorer.tsx`, `drizzle/migrations/0001_volume_i_human_intent_model.sql` applied to `lgrcqxsclmxgytifyrew`. `pnpm test:human-intent-db`: 4/4 pass (24 Jul 2026). 24 intents, 168 mappings (24 × 7 target types), configured-gap non-fabrication verified. Routes `/intents` and `/intents/:slug` live.
+
+| Requirement group | Evidence | Classification | Status |
 |---|---|---|---|
-| Canonical taxonomy and category CRUD | `taxonomy` router, CKM taxonomy structures, Navigate search | Needs Expansion | Add a governed human-intent taxonomy that does not duplicate existing CKM categories. |
-| Intent-to-journey, organization, knowledge, document, location, service, and regulation mappings | Existing taxonomy and CKM relationship surfaces | Needs Expansion | Define canonical relationship types and completeness rules; backfill only through reviewed CKM records. |
-| Full Volume I intent coverage | No evidence of a complete explicit list for all stated objectives | Missing | Seed vocabulary and mapping workflow, not hard-coded civic content. |
+| Canonical taxonomy and category CRUD | `shared/humanIntent.ts` — 24 intents across 8 categories; `humanIntent.list` with category filter | Evidenced | Resolved |
+| Intent-to-journey, organization, knowledge, document, location, service, and regulation mappings | 168 target mappings (7 types per intent); `humanIntent.getBySlug` returns full mapping set | Evidenced | Resolved |
+| Full Volume I intent coverage | 24 canonical intents seeded and DB-verified; configured-gap declared for location targets | Evidenced | Resolved — configured gap documented, not fabricated |
 
 ## Chapter 4 — User Archetypes
 
-| Requirement group | Evidence | Classification | Additive action |
+**Status: RESOLVED + DB VERIFIED** — `shared/userArchetypes.ts` (30-archetype catalog), `server/routers/userArchetypes.ts`, `client/src/pages/UserArchetypeDirectory.tsx`, `drizzle/migrations/0002_volume_i_user_archetypes.sql` applied to `lgrcqxsclmxgytifyrew`. `pnpm test:user-archetypes-db`: 6/6 pass (24 Jul 2026). 30 archetypes, 7 groups, non-fabrication verified, catalog count matches DB seed. Routes `/archetypes` and `/archetypes/:slug` live.
+
+| Requirement group | Evidence | Classification | Status |
 |---|---|---|---|
-| Inclusion, profile, household, and accessibility foundations | Existing profile/household/inclusion models and Accessibility Hub | Needs Expansion | Add governed archetype records with needs, constraints, preferences, trust, and accessibility profiles. |
-| Every listed archetype mapped to needs and journeys | No complete canonical matrix found | Missing | Create data-driven archetype capabilities and mappings. |
-| Low-literacy, disability, senior, offline, and emergency support | Existing accessibility/offline/emergency foundations | Needs Refinement | Audit actual interaction accommodations and create visible, voluntary preference controls. |
+| Inclusion, profile, household, and accessibility foundations | `shared/userArchetypes.ts` — 30 archetypes with accessibility flags; AccessibilityHub link | Evidenced | Resolved |
+| Every listed archetype mapped to needs and journeys | 30 archetypes with `primaryNeeds`, `supportedIntentSlugs`, `accessibilityFlags`; `supportedIntents` procedure | Evidenced | Resolved |
+| Low-literacy, disability, senior, offline, and emergency support | `person-with-disability`, `low-literacy-user`, `offline-user`, `senior-citizen`, `emergency-responder` archetypes with explicit flags | Evidenced | Resolved |
 
 ## Chapter 5 — Universal Interaction Model
 
