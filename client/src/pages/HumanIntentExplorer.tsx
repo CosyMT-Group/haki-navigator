@@ -1,4 +1,5 @@
 import AppLayout from "@/components/AppLayout";
+import ContextualBackButton from "@/components/ContextualBackButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,7 @@ export default function HumanIntentExplorer() {
           <IntentDetail detail={detail.data} loading={detail.isLoading || resolution.isLoading} targets={resolution.data?.targets ?? []} onBack={() => navigate("/intents")} />
         ) : (
           <>
+            <ContextualBackButton fallbackHref="/" />
             <header className="max-w-3xl">
               <div className="flex items-center gap-2 text-primary"><Compass className="h-5 w-5" /><span className="text-sm font-medium">Human Intent Directory</span></div>
               <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Start with what matters to you</h1>
