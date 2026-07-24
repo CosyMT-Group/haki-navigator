@@ -30,6 +30,7 @@ import {
   Flag,
   BarChart3,
   Store,
+  MessageSquare,
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { cn } from "@/lib/utils";
@@ -350,6 +351,38 @@ export default function Home() {
       {/* ── Trusted Notice Board ── */}
       <section className="container py-6">
         <HomeNoticePanel />
+      </section>
+
+      {/* ── Community Pulse ── */}
+      <section className="container py-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="h-5 w-5 text-primary" />
+            <h2 className="font-display text-xl font-bold tracking-tight uppercase">Community Pulse</h2>
+          </div>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-xs font-bold uppercase tracking-wider text-primary"
+            onClick={() => navigate("/pulse")}
+          >
+            View All <ChevronRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+        <div className="p-6 bg-slate-50 rounded-3xl border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="space-y-1 text-center sm:text-left">
+            <h3 className="font-black text-lg uppercase tracking-tight">Your Voice Matters</h3>
+            <p className="text-sm text-slate-500 max-w-sm">
+              Participate in informal community feedback pulses and help shape local initiatives.
+            </p>
+          </div>
+          <Button 
+            className="font-black uppercase text-xs h-11 px-8 shadow-lg shadow-primary/20"
+            onClick={() => navigate("/pulse")}
+          >
+            Open Pulse Inbox
+          </Button>
+        </div>
       </section>
 
       {/* ── Taxonomy Domain Grid ── */}

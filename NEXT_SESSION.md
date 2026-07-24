@@ -54,7 +54,8 @@ Volume II is the **Feature Implementation Programme** defined in `pasted_content
 |---|---|---|
 | **Phase 0** | Foundation & Governance | Founder workspace, roadmap, admin view, export — **DONE** (Phases 1–5 of Founder Roadmap) |
 | **Phase 1** | Founder Roadmap MVP | DB schema, 8-stage roadmap, evidence panel, collaborators — **DONE** |
-| **Phase 2** | Curated Trusted Notice Board | Notice sources, notice inbox, notice detail, editorial workflow, source registry | **Gap Analysis Complete** |
+| **Phase 2** | Curated Trusted Notice Board | Notice sources, notice inbox, notice detail, editorial workflow, source registry | **Gap Analysis Complete**
+| **Phase 6** | Community Pulse | Community Pulse, civic participation, partner directory | **Gap Analysis Complete** |
 | **Phase 3** | Pilot & Learning Partnerships | Community Pulse, civic participation, partner directory |
 | **Phase 4** | Participation & Institutional Analytics | Institutional Service Intelligence, service metrics dashboard |
 | **Phase 5** | Business Directory & Responsible Public Transparency | Business profiles, claim workflow, aggregate dashboard |

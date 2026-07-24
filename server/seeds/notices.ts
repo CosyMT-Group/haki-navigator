@@ -1,5 +1,5 @@
 import { getDb } from "../db";
-import { notices, noticeSources } from "../../drizzle/schema";
+import { notices, noticeSources, consultations, consultationQuestions } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 export async function seedNotices() {
@@ -74,6 +74,70 @@ export async function seedNotices() {
       const [existing] = await db.select().from(notices).where(eq(notices.slug, n.slug)).limit(1);
       if (!existing) {
         await db.insert(notices).values(n as any);
+      }
+    }
+  }
+}
+
+export async function seedPulses() {
+  const db = await getDb();
+  if (!db) return;
+
+  const examplePulses = [
+    {
+      title: "Community Feedback: Nairobi Green Space Initiative",
+      slug: "nairobi-green-space-feedback",
+      description: "We want to hear your thoughts on the proposed expansion of green spaces in the Central Business District.",
+      mode: "community_pulse" as const,
+      status: "open" as const,
+      isAnonymousAllowed: true,
+      creatorId: 1, // Assuming admin user
+      minimumAggregationThreshold: 5,
+    },
+    {
+      title: "Public Transport Service Quality Survey 2026",
+      slug: "transport-quality-2026",
+      description: "How would you rate the reliability and safety of public transport in your area over the last 6 months?",
+      mode: "community_pulse" as const,
+      status: "open" as const,
+      isAnonymousAllowed: true,
+      creatorId: 1,
+      minimumAggregationThreshold: 10,
+    }
+  ];
+
+  for (const p of examplePulses) {
+    const [existing] = await db.select().from(consultations).where(eq(consultations.slug, p.slug)).limit(1);
+    if (!existing) {
+      const [newPulse] = await db.insert(consultations).values(p).returning();
+      
+      // Add questions for the green space pulse
+      if (p.slug === "nairobi-green-space-feedback") {
+        await db.insert(consultationQuestions).values([
+          {
+            consultationId: newPulse.id,
+            questionNumber: 1,
+            questionText: "How often do you visit public parks in the CBD?",
+            questionType: "single_choice" as const,
+            optionsJson: ["Daily", "Weekly", "Monthly", "Rarely"],
+            isRequired: true
+          },
+          {
+            consultationId: newPulse.id,
+            questionNumber: 2,
+            questionText: "What is the most important feature you'd like to see in a new green space?",
+            questionType: "multiple_choice" as const,
+            optionsJson: ["Benches", "Safe Walkways", "Children's Play Area", "Public Toilets", "Drinking Water"],
+            isRequired: true
+          },
+          {
+            consultationId: newPulse.id,
+            questionNumber: 3,
+            questionText: "Do you support the conversion of parking spaces into pocket parks?",
+            questionType: "yes_no" as const,
+            isRequired: true
+          }
+        ]);
       }
     }
   }

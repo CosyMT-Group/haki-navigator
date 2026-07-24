@@ -37,6 +37,8 @@ import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
 import ParticipationHub from "./pages/ParticipationHub";
 import ParticipationDetail from "./pages/ParticipationDetail";
+import PulseInbox from "./pages/PulseInbox";
+import PulseDetail from "./pages/PulseDetail";
 import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
 import ResourceHub from "./pages/ResourceHub";
@@ -123,6 +125,8 @@ function Router() {
         <Route path="/admin/notices" component={AdminNotices} />
         <Route path="/participation" component={ParticipationHub} />
         <Route path="/participation/:slug" component={ParticipationDetail} />
+        <Route path="/pulse" component={PulseInbox} />
+        <Route path="/pulse/:slug" component={PulseDetail} />
         <Route path="/partners" component={PartnerDirectory} />
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />
