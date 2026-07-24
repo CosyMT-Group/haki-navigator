@@ -15,6 +15,13 @@
       "when": 1784534400000,
       "tag": "0001_volume_i_human_intent_model",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1753358400000,
+      "tag": "0002_volume_i_user_archetypes",
+      "breakpoints": true
     }
   ]
 }

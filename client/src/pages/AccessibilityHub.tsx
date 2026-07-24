@@ -145,6 +145,29 @@ export default function AccessibilityHub() {
           </div>
         </section>
 
+        {/* User Archetype Directory link */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+            <Info className="w-5 h-5 text-indigo-600" />
+            Who Does Haki Navigator Serve?
+          </h2>
+          <Card className="border-indigo-100 shadow-none hover:border-indigo-300 transition-colors">
+            <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="font-black uppercase tracking-tight text-sm">User Archetype Directory</h3>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-md">
+                  Explore the 30 canonical user archetypes that define Haki Navigator's service coverage — from children and farmers to legal professionals and emergency responders. This is a capability reference, not an identity classifier.
+                </p>
+              </div>
+              <a href="/archetypes" className="shrink-0">
+                <Button variant="outline" className="font-black uppercase tracking-wider border-indigo-200 text-indigo-700 hover:bg-indigo-50">
+                  View Archetype Directory
+                </Button>
+              </a>
+            </CardContent>
+          </Card>
+        </section>
+
         {/* Report an Issue */}
         <section className="space-y-6">
           <div className="flex items-center justify-between">

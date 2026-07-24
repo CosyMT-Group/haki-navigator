@@ -1369,3 +1369,35 @@ export const inclusiveContentVariants = pgTable("inclusive_content_variants", {
 export type AccessibilityReport = typeof accessibilityReports.$inferSelect;
 export type InclusionProfile = typeof inclusionProfiles.$inferSelect;
 export type InclusiveContentVariant = typeof inclusiveContentVariants.$inferSelect;
+
+// ─── Volume I Chapter 4 — User Archetype Register ────────────────────────────
+export const userArchetypes = pgTable("user_archetypes", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  label: text("label").notNull(),
+  group: varchar("group", { length: 64 }).notNull(),
+  description: text("description").notNull(),
+  primaryNeeds: json("primaryNeeds").notNull().$type<string[]>(),
+  primaryCapabilities: json("primaryCapabilities").notNull().$type<string[]>(),
+  constraints: json("constraints").notNull().$type<string[]>(),
+  preferredInteractions: json("preferredInteractions").notNull().$type<string[]>(),
+  trustConsiderations: text("trustConsiderations"),
+  accessibilityFlags: json("accessibilityFlags").notNull().$type<string[]>(),
+  supportedIntentSlugs: json("supportedIntentSlugs").notNull().$type<string[]>(),
+  lifecycleStatus: varchar("lifecycleStatus", { length: 32 }).notNull().default("active"),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type UserArchetypeRow = typeof userArchetypes.$inferSelect;
+
+export const userArchetypeJourneyMappings = pgTable("user_archetype_journey_mappings", {
+  id: serial("id").primaryKey(),
+  archetypeId: integer("archetypeId").notNull(),
+  journeyTemplateId: integer("journeyTemplateId").notNull(),
+  relevanceScore: integer("relevanceScore").notNull().default(0),
+  coverageStatus: varchar("coverageStatus", { length: 32 }).notNull().default("configured"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type UserArchetypeJourneyMappingRow = typeof userArchetypeJourneyMappings.$inferSelect;

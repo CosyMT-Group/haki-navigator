@@ -27,6 +27,7 @@ import { institutionsRouter } from "./routers/institutions";
 import { businessesRouter } from "./routers/businesses";
 import { accessibilityRouter } from "./routers/accessibility";
 import { humanIntentRouter } from "./routers/humanIntent";
+import { userArchetypesRouter } from "./routers/userArchetypes";
 
 export const appRouter = router({
   system: systemRouter,
@@ -63,6 +64,7 @@ export const appRouter = router({
   businesses: businessesRouter,
   accessibility: accessibilityRouter,
   humanIntent: humanIntentRouter,
+  userArchetypes: userArchetypesRouter,
 });
 
 export type AppRouter = typeof appRouter;
