@@ -52,12 +52,15 @@ import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
+import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/navigate" component={Navigate} />
+      <Route path="/intents/:slug" component={HumanIntentExplorer} />
+      <Route path="/intents" component={HumanIntentExplorer} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
       {/* Template preview (public, no auth required) */}

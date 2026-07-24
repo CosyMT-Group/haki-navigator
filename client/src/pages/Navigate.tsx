@@ -4,6 +4,9 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +28,7 @@ import {
   CheckCircle2,
   HelpCircle,
   BookOpen,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nanoid } from "nanoid";
@@ -54,10 +58,20 @@ export default function Navigate() {
   const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const humanNavigation = useHumanNavigationContract({ role: user?.role, sessionHash: sessionId });
+  useHumanNavigationDisclosureTelemetry({
+    surface: "navigate",
+    sessionHash: sessionId,
+    enabled: humanNavigation.enabled && hasStarted,
+  });
 
   // Taxonomy-driven quick situations (replaces hardcoded QUICK_SITUATIONS)
   const { data: taxonomyCategories = [] } = trpc.taxonomy.list.useQuery(
     { jurisdiction: "KE", parentSlug: null, includeChildren: false },
+    { staleTime: 5 * 60 * 1000 }
+  );
+  const { data: humanIntents = [] } = trpc.humanIntent.list.useQuery(
+    { jurisdiction: "KE", limit: 6 },
     { staleTime: 5 * 60 * 1000 }
   );
   const quickSituations: string[] = taxonomyCategories.length > 0
@@ -193,6 +207,20 @@ export default function Navigate() {
         {/* Empty state — quick situations */}
         {!hasStarted && (
           <div className="space-y-6 animate-fade-in">
+            {humanIntents.length > 0 && (
+              <section aria-labelledby="intent-directory-heading" className="rounded-2xl border border-primary/15 bg-primary/[0.03] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-primary"><Sparkles className="h-4 w-4" /><h2 id="intent-directory-heading" className="text-sm font-semibold">Start with your goal</h2></div>
+                    <p className="mt-1 text-xs text-muted-foreground">Choose a human intent to see verified pathways and explicit coverage gaps.</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => navigate("/intents")}>View all</Button>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {humanIntents.map((intent: any) => <Button key={intent.slug} variant="outline" size="sm" className="h-auto whitespace-normal text-left" onClick={() => navigate(`/intents/${intent.slug}`)}>{intent.label}</Button>)}
+                </div>
+              </section>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {quickSituations.map((s) => (
                 <button
@@ -341,9 +369,9 @@ export default function Navigate() {
               </Button>
             </div>
           </div>
-          <p className="text-center text-xs text-muted-foreground mt-2">
-            AI guidance is grounded in verified Kenyan sources. Always confirm with official institutions.
-          </p>
+          {humanNavigation.enabled && (
+            <GuidanceDisclosure assisted verification="needs_confirmation" availability="online" />
+          )}
         </div>
       </div>
     </AppLayout>

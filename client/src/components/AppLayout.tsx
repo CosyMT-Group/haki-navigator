@@ -8,7 +8,7 @@
  * Navigation source of truth: NAV_CONFIG below.
  * Browse menu is database-backed via taxonomy.list tRPC procedure.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -38,6 +38,7 @@ import {
   ChevronDown,
   X,
   Search,
+  Mic,
   MapPin,
   ShieldCheck,
   Phone,
@@ -48,6 +49,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TaxonomyNav from "@/components/TaxonomyNav";
+import NavigationUtilityBar from "@/components/NavigationUtilityBar";
+import { useVoiceNavigation } from "@/hooks/useVoiceNavigation";
+import { hasVoiceNavigationFallback } from "@shared/voiceNavigation";
 import EmergencyModal from "./EmergencyModal";
 
 // ─── Navigation Configuration (single source of truth) ───────────────────────
@@ -231,7 +235,22 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 // ─── Global Search Trigger ────────────────────────────────────────────────────
 function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
-  return (
+  const voiceNavigation = useVoiceNavigation(navigate);
+
+  useEffect(() => {
+    const openSearch = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
+        event.preventDefault();
+        navigate("/search");
+      }
+    };
+    window.addEventListener("keydown", openSearch);
+    return () => window.removeEventListener("keydown", openSearch);
+  }, [navigate]);
+
+  return <div className="relative flex items-center gap-1">
     <button
       className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-sm text-muted-foreground transition-colors w-36 lg:w-52 flex-shrink-0"
       onClick={() => navigate("/search")}
@@ -239,8 +258,18 @@ function GlobalSearchTrigger() {
     >
       <Search className="h-3.5 w-3.5 flex-shrink-0" />
       <span className="truncate hidden sm:inline">Search anything…</span>
+      <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none" aria-label="Control or Command K">⌘K</kbd>
     </button>
-  );
+    <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
+      <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
+    </Button>
+    <span id="voice-navigation-status" className="sr-only" aria-live="polite">{voiceNavigation.message}</span>
+    {hasVoiceNavigationFallback(voiceNavigation.status) && (
+      <p role="status" className="absolute right-0 top-10 z-50 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md">
+        {voiceNavigation.message}
+      </p>
+    )}
+  </div>;
 }
 
 // ─── Main AppLayout ───────────────────────────────────────────────────────────
@@ -255,6 +284,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
+  const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
   const initials = user?.name
     ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -268,7 +298,21 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div
+      className="min-h-screen bg-background flex flex-col"
+      onPointerDown={event => {
+        if (event.pointerType === "touch" && event.clientX <= 28) edgeSwipeStart.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={event => {
+        const start = edgeSwipeStart.current;
+        edgeSwipeStart.current = null;
+        if (!start || event.pointerType !== "touch") return;
+        const horizontalDistance = event.clientX - start.x;
+        const verticalDistance = Math.abs(event.clientY - start.y);
+        if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
+      }}
+      onPointerCancel={() => { edgeSwipeStart.current = null; }}
+    >
       {/* ── Skip to content (accessibility) ── */}
       <a
         href="#main-content"
@@ -469,6 +513,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       </Sheet>
 
       {/* ── Main Content ── */}
+      <NavigationUtilityBar />
       <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
         {children}
       </main>

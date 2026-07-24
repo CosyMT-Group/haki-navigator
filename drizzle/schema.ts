@@ -279,6 +279,38 @@ export const taxonomyCategories = pgTable("taxonomy_categories", {
 export type TaxonomyCategory = typeof taxonomyCategories.$inferSelect;
 export type InsertTaxonomyCategory = typeof taxonomyCategories.$inferInsert;
 
+// ─── Volume I Human Intent Taxonomy ───────────────────────────────────────────
+// Additive intent layer: it never replaces existing taxonomy or CKM ownership.
+export const humanIntents = pgTable("human_intents", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  label: text("label").notNull(),
+  category: varchar("category", { length: 64 }).notNull(),
+  description: text("description").notNull(),
+  searchTerms: json("searchTerms").notNull(),
+  taxonomyCategorySlug: varchar("taxonomyCategorySlug", { length: 128 }),
+  lifecycleStatus: varchar("lifecycleStatus", { length: 32 }).notNull().default("active"),
+  coverageStatus: varchar("coverageStatus", { length: 32 }).notNull().default("configured"),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type HumanIntentRow = typeof humanIntents.$inferSelect;
+
+export const humanIntentMappings = pgTable("human_intent_mappings", {
+  id: serial("id").primaryKey(),
+  intentId: integer("intentId").notNull(),
+  targetType: varchar("targetType", { length: 32 }).notNull(),
+  selector: json("selector").notNull(),
+  coverageStatus: varchar("coverageStatus", { length: 32 }).notNull().default("configured"),
+  isRequired: boolean("isRequired").notNull().default(true),
+  sortOrder: integer("sortOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type HumanIntentMappingRow = typeof humanIntentMappings.$inferSelect;
+
 // ─── Taxonomy User Recents ────────────────────────────────────────────────────
 export const taxonomyUserRecents = pgTable("taxonomy_user_recents", {
   id: serial("id").primaryKey(),

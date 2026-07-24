@@ -12,6 +12,9 @@ import {
   Camera, Mic, X, ArrowLeft,
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -298,6 +301,7 @@ function FacilityCard({ facility, index }: { facility: EscalationFacility; index
 export default function Emergency() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState(1);
+  const humanNavigationContract = useHumanNavigationContract();
 
   const category = CATEGORIES.find((c) => c.id === selectedCategory);
   const guidance = selectedCategory ? CATEGORY_GUIDANCE[selectedCategory] : null;
@@ -309,6 +313,10 @@ export default function Emergency() {
 
   // Group categories
   const groups = Array.from(new Set(CATEGORIES.map((c) => c.group)));
+  useHumanNavigationDisclosureTelemetry({
+    surface: "emergency",
+    enabled: humanNavigationContract.enabled && Boolean(selectedCategory),
+  });
 
   return (
     <AppLayout>
@@ -332,6 +340,9 @@ export default function Emergency() {
             <p className="text-sm text-muted-foreground">
               {selectedCategory ? "Follow these steps immediately" : "Help is less than 2 taps away"}
             </p>
+            {selectedCategory && humanNavigationContract.enabled && (
+              <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
+            )}
           </div>
         </div>
 

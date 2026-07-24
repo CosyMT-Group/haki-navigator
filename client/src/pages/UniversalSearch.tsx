@@ -26,6 +26,9 @@ import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { cn } from "@/lib/utils";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 
 // ─── Debounce hook ────────────────────────────────────────────────────────────
 function useDebounce<T>(value: T, delay: number): T {
@@ -193,6 +196,7 @@ function ResultCard({ result, query, onNavigate }: ResultCardProps) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function UniversalSearch() {
   const [, navigate] = useLocation();
+  const humanNavigation = useHumanNavigationContract();
   const searchString = useSearch(); // e.g. "?q=passport&type=workflow"
   const params = new URLSearchParams(searchString);
 
@@ -252,6 +256,10 @@ export default function UniversalSearch() {
     | { matched: boolean; keyword: string; route: string; message: string }
     | undefined;
   const isEmergency = emergencyRedirect?.matched === true;
+  useHumanNavigationDisclosureTelemetry({
+    surface: "universal_search",
+    enabled: humanNavigation.enabled && hasQuery && !isEmergency,
+  });
 
   const handleResultNavigate = (href: string) => {
     navigate(href);
@@ -377,6 +385,9 @@ export default function UniversalSearch() {
                 Describe your situation in plain language and the AI will guide
                 you step by step.
               </p>
+              {humanNavigation.enabled && (
+                <GuidanceDisclosure compact assisted verification="needs_confirmation" availability="online" />
+              )}
               <button
                 onClick={() =>
                   navigate(`/navigate?situation=${encodeURIComponent(debouncedQuery)}`)

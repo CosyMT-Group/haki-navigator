@@ -17,15 +17,23 @@ import {
   Video
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 
 export default function AccessibilityHub() {
   const { toast } = useToast();
+  const humanNavigationContract = useHumanNavigationContract();
   const { data: profile, refetch } = trpc.accessibility.getInclusionProfile.useQuery();
   const updateProfile = trpc.accessibility.updateInclusionProfile.useMutation({
     onSuccess: () => {
       toast({ title: "Inclusion profile updated" });
       refetch();
     }
+  });
+  useHumanNavigationDisclosureTelemetry({
+    surface: "accessibility_hub",
+    enabled: humanNavigationContract.enabled,
   });
 
   return (
@@ -39,6 +47,9 @@ export default function AccessibilityHub() {
           <div className="space-y-2">
             <h1 className="text-4xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
             <p className="text-slate-500 text-lg">Customizing Haki Navigator to meet your specific navigation needs.</p>
+            {humanNavigationContract.enabled && (
+              <GuidanceDisclosure verification="needs_confirmation" availability="online" personalized />
+            )}
           </div>
         </header>
 

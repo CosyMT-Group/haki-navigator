@@ -17,6 +17,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Skeleton } from "../components/ui/skeleton";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 
 const ENTITY_ICONS: Record<string, React.ElementType> = {
   organisation: Building2,
@@ -28,11 +31,16 @@ const ENTITY_ICONS: Record<string, React.ElementType> = {
 
 export default function OfflinePacks() {
   const [, navigate] = useLocation();
+  const humanNavigationContract = useHumanNavigationContract();
   const [downloadedPacks, setDownloadedPacks] = useState<Set<string>>(new Set());
   const [downloadingPack, setDownloadingPack] = useState<string | null>(null);
 
   const { data: packs, isLoading, refetch } = trpc.offline.listPacks.useQuery({
     jurisdictionCode: "KE",
+  });
+  useHumanNavigationDisclosureTelemetry({
+    surface: "offline_packs",
+    enabled: humanNavigationContract.enabled && !isLoading,
   });
 
   async function handleDownload(packSlug: string) {
@@ -104,6 +112,9 @@ export default function OfflinePacks() {
           organisations, workflows, laws, and emergency contacts even without internet or mobile data.
           Packs are updated automatically when you reconnect.
         </p>
+        {humanNavigationContract.enabled && (
+          <GuidanceDisclosure verification="needs_confirmation" availability="offline_ready" compact />
+        )}
       </div>
 
       {/* Packs */}
