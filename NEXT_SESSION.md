@@ -21,8 +21,9 @@
 | Volume II Phase 10 | **Complete** — Resource Hub & Document Library |
 | Volume II Phase 11 | **Complete** — Feedback & Support System |
 | Volume II Phase 12 | **Complete** — Accessibility & Inclusion Hub |
+| Volume II Phase 13 | **Complete** — Analytics & Reporting Dashboard |
 | TypeScript | **0 new errors** — `pnpm check` passes cleanly |
-| Production build | **Clean** — `pnpm build` succeeds (522 KB) |
+| Production build | **Clean** — `pnpm build` succeeds (531 KB) |
 
 ---
 
@@ -42,7 +43,8 @@
 | **Phase 10** | Resource Hub & Document Library | Curated resources, document library, search, admin CRUD | **DONE** |
 | **Phase 11** | Feedback & Support System | Support tickets, platform feedback, admin queue | **DONE** |
 | **Phase 12** | Accessibility & Inclusion Hub | Accessibility profiles, assistive tools, admin | **DONE** |
-| **Phase 13** | Analytics & Reporting Dashboard | Event tracking, admin analytics, report snapshots | **NEXT** |
+| **Phase 13** | Analytics & Reporting Dashboard | Event tracking, admin analytics, report snapshots | **DONE** |
+| **Phase 14** | Security Hardening (RLS) | Enable RLS on all user-data tables, write policies | **NEXT** |
 
 ### Phase 12 — What was implemented
 
@@ -80,16 +82,29 @@
 - **TicketDetail.tsx:** Fixed — now uses `replyToTicket`; Send button wired; resolved/closed state guard added
 - **Home.tsx:** Support Center tile added to Taxonomy Domain Grid (rose theme, LifeBuoy icon)
 
-### Phase 13 — Where to start
+### Phase 13 — What was implemented
 
-1. Create `drizzle/0021_analytics_reporting.sql` with tables: `analytics_events`, `report_snapshots`.
-2. Add schema definitions to `drizzle/schema.ts`.
-3. Create `server/routers/analytics.ts` with procedures: `trackEvent`, `adminGetDashboard`, `adminGetJourneyFunnel`, `adminGetSearchTrends`, `adminGetEngagementTimeline`, `adminListSnapshots`, `adminGenerateSnapshot`.
-4. Register `analytics: analyticsRouter` in `server/routers.ts`.
-5. Build `AdminAnalytics.tsx` at `/admin/analytics` — tabbed: Overview | Journey Funnel | Search Trends | Engagement Timeline | Snapshots.
-6. Wire `/admin/analytics` route in `App.tsx`.
-7. **Do NOT add a Home.tsx tile** — this is admin-only.
-8. Commit: `feat(analytics): Phase 13 — Analytics & Reporting Dashboard`.
+- **DB Migration:** `drizzle/0022_analytics_reporting.sql` — 2 tables: `analytics_events`, `report_snapshots`
+- **Schema:** `analyticsEvents`, `reportSnapshots` in `drizzle/schema.ts`
+- **tRPC Router** (`server/routers/analytics.ts`) — 7 procedures:
+  - `trackEvent` — records user interaction events (fire-and-forget)
+  - `adminGetDashboard` — aggregate stats (total events, journeys, searches, resources, reports)
+  - `adminGetJourneyFunnel` — journey state distribution from active_journeys
+  - `adminGetSearchTrends` — top 20 search terms in last 30 days
+  - `adminGetEngagementTimeline` — daily event counts for last 30 days
+  - `adminListSnapshots` — last 50 report snapshots
+  - `adminGenerateSnapshot` — generates and stores a weekly summary snapshot
+- **Page:** `AdminAnalytics.tsx` (`/admin/analytics`) — tabbed dashboard: Overview (6 stat cards + completion rate bar) | Journey Funnel (CSS bar chart) | Search Trends (ranked list) | Engagement Timeline (sparkline + 3 summary stats) | Snapshots (list + generate button)
+- **No Home.tsx tile** — admin-only feature
+
+### Phase 14 — Where to start
+
+1. Run `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;` via Supabase MCP to audit RLS status.
+2. Create `drizzle/0023_rls_policies.sql` with `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` and `CREATE POLICY ...` statements.
+3. Priority tables: `users`, `active_journeys`, `action_completions`, `household_members`, `delegations`, `support_tickets`, `ticket_messages`, `platform_feedback`, `accessibility_reports`, `correction_requests`, `analytics_events`, `report_snapshots`.
+4. Policy pattern: owner-only for user data, admin-only for sensitive reports, public read-only for knowledge/taxonomy.
+5. The server uses a **service-role key** — all tRPC procedures bypass RLS automatically. No procedure changes needed.
+6. Commit: `feat(security): Phase 14 — Row Level Security Hardening`.
 
 ### Volume II start command for the next session
 
