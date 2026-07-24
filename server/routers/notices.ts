@@ -12,8 +12,21 @@ export const noticesRouter = router({
       if (!db) return [];
 
       const results = await db
-        .select()
+        .select({
+          id: notices.id,
+          slug: notices.slug,
+          title: notices.title,
+          headline: notices.headline,
+          category: notices.category,
+          plainLanguageSummary: notices.plainLanguageSummary,
+          publicationDate: notices.publicationDate,
+          verificationStatus: notices.verificationStatus,
+          publishedAt: notices.publishedAt,
+          sourceName: noticeSources.shortName,
+          authorityType: noticeSources.authorityType,
+        })
         .from(notices)
+        .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
         .where(eq(notices.isPublished, true))
         .orderBy(desc(notices.publishedAt))
         .limit(3);
@@ -92,8 +105,21 @@ export const noticesRouter = router({
           .where(and(...conditions));
 
         const results = await db
-          .select()
+          .select({
+            id: notices.id,
+            slug: notices.slug,
+            title: notices.title,
+            headline: notices.headline,
+            category: notices.category,
+            plainLanguageSummary: notices.plainLanguageSummary,
+            publicationDate: notices.publicationDate,
+            verificationStatus: notices.verificationStatus,
+            publishedAt: notices.publishedAt,
+            sourceName: noticeSources.shortName,
+            authorityType: noticeSources.authorityType,
+          })
           .from(notices)
+          .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
           .where(and(...conditions))
           .orderBy(desc(notices.publishedAt))
           .limit(input.limit)
@@ -136,8 +162,34 @@ export const noticesRouter = router({
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
         const [notice] = await db
-          .select()
+          .select({
+            id: notices.id,
+            slug: notices.slug,
+            title: notices.title,
+            headline: notices.headline,
+            category: notices.category,
+            plainLanguageSummary: notices.plainLanguageSummary,
+            bodyHtml: notices.bodyHtml,
+            originalUrl: notices.originalUrl,
+            publicationDate: notices.publicationDate,
+            effectiveDate: notices.effectiveDate,
+            deadlineDate: notices.deadlineDate,
+            affectedGroups: notices.affectedGroups,
+            whatChanged: notices.whatChanged,
+            previousPosition: notices.previousPosition,
+            whatToDoNext: notices.whatToDoNext,
+            verificationStatus: notices.verificationStatus,
+            reviewedBy: notices.reviewedBy,
+            reviewedAt: notices.reviewedAt,
+            isPublished: notices.isPublished,
+            publishedAt: notices.publishedAt,
+            sourceId: notices.sourceId,
+            sourceName: noticeSources.name,
+            sourceShortName: noticeSources.shortName,
+            authorityType: noticeSources.authorityType,
+          })
           .from(notices)
+          .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
           .where(eq(notices.slug, input.slug))
           .limit(1);
 
@@ -184,6 +236,40 @@ export const noticesRouter = router({
         return { success: true };
       } catch (err) {
         console.warn("[notices.markRead] DB error:", (err as Error).message);
+        return { success: false };
+      }
+    }),
+
+  markAllRead: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      try {
+        const db = await getDb();
+        if (!db) return { success: false };
+
+        const publishedNotices = await db
+          .select({ id: notices.id })
+          .from(notices)
+          .where(eq(notices.isPublished, true));
+
+        for (const notice of publishedNotices) {
+          const [existing] = await db
+            .select({ id: noticeReads.id })
+            .from(noticeReads)
+            .where(and(eq(noticeReads.noticeId, notice.id), eq(noticeReads.userId, ctx.user.id)))
+            .limit(1);
+
+          if (!existing) {
+            await db.insert(noticeReads).values({
+              noticeId: notice.id,
+              userId: ctx.user.id,
+              readAt: new Date()
+            });
+          }
+        }
+
+        return { success: true };
+      } catch (err) {
+        console.warn("[notices.markAllRead] DB error:", (err as Error).message);
         return { success: false };
       }
     }),

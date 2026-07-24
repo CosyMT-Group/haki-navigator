@@ -71,7 +71,7 @@ export default function NoticeDetail() {
               {notice.category}
             </Badge>
             <span className="text-xs text-slate-400">
-              Source: {notice.originalUrl ? "Verified Link" : "Internal Record"}
+              Source: {(notice as any).sourceShortName || (notice as any).sourceName || "Official Notice"}
             </span>
           </div>
           <h1 className="text-2xl font-black leading-tight uppercase tracking-tight">

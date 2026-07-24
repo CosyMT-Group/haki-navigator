@@ -11,7 +11,9 @@ import {
   decimal,
   date,
   primaryKey,
+  unique,
 } from "drizzle-orm/pg-core";
+
 
 // ─── Core Users ────────────────────────────────────────────────────────────────
 export const users = pgTable("users", {
@@ -900,14 +902,32 @@ export const noticeReads = pgTable("notice_reads", {
   noticeId: integer("noticeId").notNull(),
   userId: integer("userId").notNull(),
   readAt: timestamp("readAt").defaultNow(),
-});
+}, (table) => ({
+  uqNoticeUser: unique("uq_notice_user").on(table.noticeId, table.userId),
+}));
 
 export const noticeSaves = pgTable("notice_saves", {
   id: serial("id").primaryKey(),
   noticeId: integer("noticeId").notNull(),
   userId: integer("userId").notNull(),
   savedAt: timestamp("savedAt").defaultNow(),
+}, (table) => ({
+  uqNoticeSave: unique("uq_notice_save").on(table.noticeId, table.userId),
+}));
+
+
+
+export const noticeSubscriptions = pgTable("notice_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId").notNull(),
+  sourceId: integer("sourceId"), // NULL = all sources
+  category: varchar("category", { length: 64 }), // NULL = all categories
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+export type NoticeSubscription = typeof noticeSubscriptions.$inferSelect;
+export type InsertNoticeSubscription = typeof noticeSubscriptions.$inferInsert;
+
 
 export const noticeReviewEvents = pgTable("notice_review_events", {
   id: serial("id").primaryKey(),

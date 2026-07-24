@@ -46,10 +46,11 @@ export default function NoticeInbox() {
     onSuccess: () => utils.notices.listNotices.invalidate()
   });
 
-  const markAllRead = trpc.notices.markRead.useMutation({
+  const markAllRead = trpc.notices.markAllRead.useMutation({
     onSuccess: () => {
       utils.notices.listNotices.invalidate();
       utils.notices.getUnreadCount.invalidate();
+      utils.notices.getHomeNotices.invalidate();
     }
   });
 
@@ -73,10 +74,11 @@ export default function NoticeInbox() {
             variant="ghost" 
             size="sm" 
             className="text-xs gap-1.5 h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            onClick={() => {}} // In a real app, this would iterate and mark all read
+            disabled={markAllRead.isPending || !unreadCount || unreadCount === 0}
+            onClick={() => markAllRead.mutate()}
           >
             <CheckCircle2 className="w-4 h-4" />
-            Mark all read
+            {markAllRead.isPending ? "Processing..." : "Mark all read"}
           </Button>
         </div>
 
