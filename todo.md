@@ -657,6 +657,7 @@
 - [x] Next category: Feature Implementation — UDRE citizen-facing query interface
 
 ## Volume I Constitutional Evolution
+- [x] Emergency continuity: Reconcile the local canonical handover commit references with the selected GitHub repository and correct the accessible resume path.
 - [x] Emergency continuity: Update the next-account handover with the latest verified commit, database status, workspace state, and remaining ordered work.
 - [x] Chapter 1: Implement the feature-flagged Human Navigation Contract with disclosure and operational telemetry.
 - [x] Chapter 2: Implement global navigation utility, CKM-trail suppression, progressive voice navigation, and mobile edge-swipe navigation.
