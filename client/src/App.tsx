@@ -58,6 +58,8 @@ import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
 import JourneyArchitectureMatrix from "./pages/JourneyArchitectureMatrix";
 import NavigationEngineContract from "./pages/NavigationEngineContract";
 import SearchExperienceMatrix from "./pages/SearchExperienceMatrix";
+import PersonalWorkspaceContract from "./pages/PersonalWorkspaceContract";
+import GuidanceModelMatrix from "./pages/GuidanceModelMatrix";
 
 function Router() {
   return (
@@ -72,6 +74,8 @@ function Router() {
       <Route path="/journey-architecture" component={JourneyArchitectureMatrix} />
       <Route path="/navigation-engine" component={NavigationEngineContract} />
       <Route path="/search-experience" component={SearchExperienceMatrix} />
+      <Route path="/personal-workspace" component={PersonalWorkspaceContract} />
+      <Route path="/guidance-model" component={GuidanceModelMatrix} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
       {/* Template preview (public, no auth required) */}

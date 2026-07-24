@@ -32,6 +32,8 @@ import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities
 import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
 import { navigationEngineRouter } from "./routers/navigationEngine";
 import { searchExperienceRouter } from "./routers/searchExperience";
+import { personalWorkspaceRouter } from "./routers/personalWorkspace";
+import { guidanceModelRouter } from "./routers/guidanceModel";
 
 export const appRouter = router({
   system: systemRouter,
@@ -73,6 +75,8 @@ export const appRouter = router({
   journeyArchitecture: journeyArchitectureRouter,
   navigationEngine: navigationEngineRouter,
   searchExperience: searchExperienceRouter,
+  personalWorkspace: personalWorkspaceRouter,
+  guidanceModel: guidanceModelRouter,
 });
 
 export type AppRouter = typeof appRouter;
