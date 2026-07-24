@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations } from "../../drizzle/schema";
+import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations, correctionRequests } from "../../drizzle/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
@@ -204,6 +204,27 @@ export const institutionsRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       await db.update(metricObservations).set({ dataQualityState: input.action }).where(eq(metricObservations.id, input.id));
+      return { success: true };
+    }),
+
+  submitCorrectionRequest: protectedProcedure
+    .input(z.object({
+      institutionId: z.number(),
+      relatedEntityType: z.string().optional(),
+      relatedEntityId: z.number().optional(),
+      requestDescription: z.string().min(10, "Description must be at least 10 characters")
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.insert(correctionRequests).values({
+        institutionId: input.institutionId,
+        relatedEntityType: input.relatedEntityType,
+        relatedEntityId: input.relatedEntityId,
+        requestDescription: input.requestDescription,
+        status: "open",
+        requestedBy: ctx.user.id
+      } as any);
       return { success: true };
     }),
 });
