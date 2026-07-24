@@ -56,6 +56,7 @@ import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
 import AdminFeedback from "./pages/AdminFeedback";
 import AdminAccessibility from "./pages/AdminAccessibility";
+import AdminAnalytics from "./pages/AdminAnalytics";
 import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
 import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
@@ -146,6 +147,7 @@ function Router() {
         <Route path="/admin/consultations" component={AdminOfficialConsultations} />
         <Route path="/admin/feedback" component={AdminFeedback} />
         <Route path="/admin/accessibility" component={AdminAccessibility} />
+        <Route path="/admin/analytics" component={AdminAnalytics} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

@@ -1421,3 +1421,29 @@ export const userArchetypeJourneyMappings = pgTable("user_archetype_journey_mapp
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type UserArchetypeJourneyMappingRow = typeof userArchetypeJourneyMappings.$inferSelect;
+
+// ─── Phase 13: Analytics & Reporting ──────────────────────────────────────────
+export const analyticsEvents = pgTable("analytics_events", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId"),
+  sessionId: varchar("sessionId", { length: 128 }),
+  // "page_view" | "journey_start" | "journey_complete" | "search" | "report_filed" | "resource_viewed"
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  // "journey" | "resource" | "institution" | "consultation" | "notice" | "business"
+  entityType: varchar("entityType", { length: 64 }),
+  entityId: integer("entityId"),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type AnalyticsEventRow = typeof analyticsEvents.$inferSelect;
+
+export const reportSnapshots = pgTable("report_snapshots", {
+  id: serial("id").primaryKey(),
+  // "weekly_summary" | "journey_completion" | "search_trends" | "engagement"
+  reportType: varchar("reportType", { length: 64 }).notNull(),
+  periodStart: date("periodStart").notNull(),
+  periodEnd: date("periodEnd").notNull(),
+  data: json("data").notNull(),
+  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+});
+export type ReportSnapshotRow = typeof reportSnapshots.$inferSelect;
