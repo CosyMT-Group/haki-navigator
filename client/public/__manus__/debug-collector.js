@@ -450,145 +450,165 @@
   // Fetch Interception
   // ==========================================================================
 
-  var originalFetch = window.fetch.bind(window);
-
-  window.fetch = function (input, init) {
-    init = init || {};
-    var startTime = Date.now();
-    // Handle string, Request object, or URL object
-    var url = typeof input === "string"
-      ? input
-      : (input && (input.url || input.href || String(input))) || "";
-    var method = init.method || (input && input.method) || "GET";
-
-    // Don't intercept internal requests
-    if (url.indexOf("/__manus__/") === 0) {
-      return originalFetch(input, init);
-    }
-
-    // Safely parse headers (avoid breaking if headers format is invalid)
-    var requestHeaders = {};
+  if (typeof window !== "undefined" && typeof window.fetch === "function") {
     try {
-      if (init.headers) {
-        requestHeaders = Object.fromEntries(new Headers(init.headers).entries());
-      }
-    } catch (e) {
-      requestHeaders = { _parseError: true };
-    }
+      var originalFetch = window.fetch.bind(window);
 
-    var entry = {
-      timestamp: startTime,
-      type: "fetch",
-      method: method.toUpperCase(),
-      url: url,
-      request: {
-        headers: requestHeaders,
-        body: init.body ? sanitizeValue(tryParseJson(init.body)) : null,
-      },
-      response: null,
-      duration: null,
-      error: null,
-    };
+      var interceptedFetch = function (input, init) {
+        init = init || {};
+        var startTime = Date.now();
+        // Handle string, Request object, or URL object
+        var url = typeof input === "string"
+          ? input
+          : (input && (input.url || input.href || String(input))) || "";
+        var method = init.method || (input && input.method) || "GET";
 
-    return originalFetch(input, init)
-      .then(function (response) {
-        entry.duration = Date.now() - startTime;
+        // Don't intercept internal requests
+        if (url.indexOf("/__manus__/") === 0) {
+          return originalFetch(input, init);
+        }
 
-        var contentType = (response.headers.get("content-type") || "").toLowerCase();
-        var contentLength = response.headers.get("content-length");
+        // Safely parse headers (avoid breaking if headers format is invalid)
+        var requestHeaders = {};
+        try {
+          if (init.headers) {
+            requestHeaders = Object.fromEntries(new Headers(init.headers).entries());
+          }
+        } catch (e) {
+          requestHeaders = { _parseError: true };
+        }
 
-        entry.response = {
-          status: response.status,
-          statusText: response.statusText,
-          headers: Object.fromEntries(response.headers.entries()),
-          body: null,
+        var entry = {
+          timestamp: startTime,
+          type: "fetch",
+          method: method.toUpperCase(),
+          url: url,
+          request: {
+            headers: requestHeaders,
+            body: init.body ? sanitizeValue(tryParseJson(init.body)) : null,
+          },
+          response: null,
+          duration: null,
+          error: null,
         };
 
-        // Semantic network hint for agents on failures (sync, no need to wait for body)
-        if (response.status >= 400) {
-          logUiEvent("network_error", {
-            kind: "fetch",
-            method: entry.method,
-            url: entry.url,
-            status: response.status,
-            statusText: response.statusText,
-          });
-        }
+        return originalFetch(input, init)
+          .then(function (response) {
+            entry.duration = Date.now() - startTime;
 
-        // Skip body capture for streaming responses (SSE, etc.) to avoid memory leaks
-        var isStreaming = contentType.indexOf("text/event-stream") !== -1 ||
-                          contentType.indexOf("application/stream") !== -1 ||
-                          contentType.indexOf("application/x-ndjson") !== -1;
-        if (isStreaming) {
-          entry.response.body = "[Streaming response - not captured]";
-          store.networkRequests.push(entry);
-          pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
-          return response;
-        }
+            var contentType = (response.headers.get("content-type") || "").toLowerCase();
+            var contentLength = response.headers.get("content-length");
 
-        // Skip body capture for large responses to avoid memory issues
-        if (contentLength && parseInt(contentLength, 10) > CONFIG.maxBodyLength) {
-          entry.response.body = "[Response too large: " + contentLength + " bytes]";
-          store.networkRequests.push(entry);
-          pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
-          return response;
-        }
+            entry.response = {
+              status: response.status,
+              statusText: response.statusText,
+              headers: Object.fromEntries(response.headers.entries()),
+              body: null,
+            };
 
-        // Skip body capture for binary content types
-        var isBinary = contentType.indexOf("image/") !== -1 ||
-                       contentType.indexOf("video/") !== -1 ||
-                       contentType.indexOf("audio/") !== -1 ||
-                       contentType.indexOf("application/octet-stream") !== -1 ||
-                       contentType.indexOf("application/pdf") !== -1 ||
-                       contentType.indexOf("application/zip") !== -1;
-        if (isBinary) {
-          entry.response.body = "[Binary content: " + contentType + "]";
-          store.networkRequests.push(entry);
-          pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
-          return response;
-        }
-
-        // For text responses, clone and read body in background
-        var clonedResponse = response.clone();
-
-        // Async: read body in background, don't block the response
-        clonedResponse
-          .text()
-          .then(function (text) {
-            if (text.length <= CONFIG.maxBodyLength) {
-              entry.response.body = sanitizeValue(tryParseJson(text));
-            } else {
-              entry.response.body = text.slice(0, CONFIG.maxBodyLength) + "...[truncated]";
+            // Semantic network hint for agents on failures (sync, no need to wait for body)
+            if (response.status >= 400) {
+              logUiEvent("network_error", {
+                kind: "fetch",
+                method: entry.method,
+                url: entry.url,
+                status: response.status,
+                statusText: response.statusText,
+              });
             }
+
+            // Skip body capture for streaming responses (SSE, etc.) to avoid memory leaks
+            var isStreaming = contentType.indexOf("text/event-stream") !== -1 ||
+                              contentType.indexOf("application/stream") !== -1 ||
+                              contentType.indexOf("application/x-ndjson") !== -1;
+            if (isStreaming) {
+              entry.response.body = "[Streaming response - not captured]";
+              store.networkRequests.push(entry);
+              pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
+              return response;
+            }
+
+            // Skip body capture for large responses to avoid memory issues
+            if (contentLength && parseInt(contentLength, 10) > CONFIG.maxBodyLength) {
+              entry.response.body = "[Response too large: " + contentLength + " bytes]";
+              store.networkRequests.push(entry);
+              pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
+              return response;
+            }
+
+            // Skip body capture for binary content types
+            var isBinary = contentType.indexOf("image/") !== -1 ||
+                           contentType.indexOf("video/") !== -1 ||
+                           contentType.indexOf("audio/") !== -1 ||
+                           contentType.indexOf("application/octet-stream") !== -1 ||
+                           contentType.indexOf("application/pdf") !== -1 ||
+                           contentType.indexOf("application/zip") !== -1;
+            if (isBinary) {
+              entry.response.body = "[Binary content: " + contentType + "]";
+              store.networkRequests.push(entry);
+              pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
+              return response;
+            }
+
+            // For text responses, clone and read body in background
+            var clonedResponse = response.clone();
+
+            // Async: read body in background, don't block the response
+            clonedResponse
+              .text()
+              .then(function (text) {
+                if (text.length <= CONFIG.maxBodyLength) {
+                  entry.response.body = sanitizeValue(tryParseJson(text));
+                } else {
+                  entry.response.body = text.slice(0, CONFIG.maxBodyLength) + "...[truncated]";
+                }
+              })
+              .catch(function () {
+                entry.response.body = "[Unable to read body]";
+              })
+              .finally(function () {
+                store.networkRequests.push(entry);
+                pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
+              });
+
+            // Return response immediately, don't wait for body reading
+            return response;
           })
-          .catch(function () {
-            entry.response.body = "[Unable to read body]";
-          })
-          .finally(function () {
+          .catch(function (error) {
+            entry.duration = Date.now() - startTime;
+            entry.error = { message: error.message, stack: error.stack };
+
             store.networkRequests.push(entry);
             pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
+
+            logUiEvent("network_error", {
+              kind: "fetch",
+              method: entry.method,
+              url: entry.url,
+              message: error.message,
+            });
+
+            throw error;
           });
+      };
 
-        // Return response immediately, don't wait for body reading
-        return response;
-      })
-      .catch(function (error) {
-        entry.duration = Date.now() - startTime;
-        entry.error = { message: error.message, stack: error.stack };
-
-        store.networkRequests.push(entry);
-        pruneBuffer(store.networkRequests, CONFIG.bufferSize.network);
-
-        logUiEvent("network_error", {
-          kind: "fetch",
-          method: entry.method,
-          url: entry.url,
-          message: error.message,
+      try {
+        Object.defineProperty(window, "fetch", {
+          value: interceptedFetch,
+          writable: true,
+          configurable: true,
         });
-
-        throw error;
-      });
-  };
+      } catch (defineErr) {
+        try {
+          window.fetch = interceptedFetch;
+        } catch (assignErr) {
+          console.warn("[debug-collector] Could not override window.fetch:", assignErr);
+        }
+      }
+    } catch (setupErr) {
+      console.warn("[debug-collector] Fetch interception setup failed:", setupErr);
+    }
+  }
 
   // ==========================================================================
   // XHR Interception
