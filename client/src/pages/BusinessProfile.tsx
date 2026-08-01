@@ -128,11 +128,6 @@ export default function BusinessProfile() {
   } | null>(null);
   const [isHakiLoading, setIsHakiLoading] = useState(false);
 
-  // Section 8 Products / Services State
-  const [serviceSearchQuery, setServiceSearchQuery] = useState("");
-  const [serviceCategoryFilter, setServiceCategoryFilter] = useState("all");
-  const [expandedOfferingId, setExpandedOfferingId] = useState<string | null>(null);
-
   const claimMutation = trpc.businesses.submitClaimRequest.useMutation({
     onSuccess: () => {
       toast({ title: "Claim Request Submitted", description: "Our verification team will review your credentials shortly." });
@@ -716,7 +711,7 @@ export default function BusinessProfile() {
           <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-xs p-1.5 flex items-center gap-1 overflow-x-auto scrollbar-none">
             {[
               { id: "overview", label: "Overview", icon: Building2 },
-              { id: "services", label: "Products / Services", icon: Layers },
+              { id: "services", label: "Products & Services", icon: Layers },
               { id: "journeys", label: "Human Journeys", icon: Compass },
               { id: "locations", label: "Locations", icon: MapPin },
               { id: "notices", label: "Notices", icon: Bell },
@@ -1058,438 +1053,46 @@ export default function BusinessProfile() {
                 </div>
               )}
 
-              {/* SECTION 8 — PRODUCTS / SERVICES (ADAPTIVE INTELLIGENCE IMPLEMENTATION) */}
-              {activeTab === "services" && (() => {
-                const defaultOfferingsList = [
-                  {
-                    id: "offering-1",
-                    type: "product" as const,
-                    name: "Muthokonjo Cement 50kg (Build for Generations)",
-                    category: "Cement & Construction",
-                    badge: "KEBS Diamond Mark",
-                    imageIcon: "🧱",
-                    description: "High-grade 32.5R & 42.5N Pozzolana Cement engineered for structural foundations, high-rise masonry, plastering, and heavy civil engineering works.",
-                    fullSpecs: "Formulated with ultra-fine volcanic pozzolana for reduced heat of hydration and superior resistance to chemical sulphate attack. Fully compliant with East African standard KS EAS 18-1.",
-                    availability: "Online & Physical Depots",
-                    cost: "KSh 680 / 50kg bag",
-                    timeframe: "Same-Day Site Delivery",
-                    requirements: "Site delivery address & authorized contact person",
-                    documentsRequired: ["Delivery Note", "KRA Tax Invoice", "Quality Test Certificate"],
-                    deliveryChannels: ["Depot Pickup", "Direct Site Trucking", "Mobile App Dispatch"],
-                    branches: ["Nairobi HQ", "Donholm", "Ruiru", "Mombasa", "Nakuru", "10+ Regional Depots"],
-                    humanJourneys: [
-                      { id: "j-build", title: "Build a House", step: "Step 2: Foundation & Wall Masonry" },
-                      { id: "j-renovate", title: "Renovate a Home", step: "Step 3: Plastering & Structural Repairs" },
-                      { id: "j-biz", title: "Start Construction Business", step: "Supply Chain Procurement" }
-                    ],
-                    relatedDocs: ["Muthokonjo Cement Technical Data Sheet.pdf", "KS EAS 18-1 KEBS Certificate.pdf"],
-                    relatedLaws: ["National Building Code 2024", "NCA Construction Regulations"]
-                  },
-                  {
-                    id: "offering-2",
-                    type: "product" as const,
-                    name: "Silk Vinyl Premium Emulsion Paint",
-                    category: "Paints & Finishes",
-                    badge: "Washable Satin Sheen",
-                    imageIcon: "🖌️",
-                    description: "Ultra-washable interior silk emulsion offering a luxurious satin sheen finish, high opacity coverage, and anti-fungal wall protection.",
-                    fullSpecs: "High scrub resistance (>10,000 wet scrub cycles), zero VOC emission formula, fast-drying within 30 minutes, ideal for high-traffic living spaces, offices, and hospitals.",
-                    availability: "Online & Physical Depots",
-                    cost: "KSh 3,200 / 20L bucket",
-                    timeframe: "Color tinting in 10 mins",
-                    requirements: "Selected color code or physical color swatch sample",
-                    documentsRequired: ["Color Shade Tinting Receipt", "Surface Prep Guide"],
-                    deliveryChannels: ["In-Store Pickup", "Express Courier", "Nationwide Freight"],
-                    branches: ["Nairobi HQ", "Donholm Depot", "Ruiru Depot", "Mombasa Depot", "Nakuru Depot"],
-                    humanJourneys: [
-                      { id: "j-renovate", title: "Renovate a Home", step: "Step 4: Interior Decor & Painting" },
-                      { id: "j-paint", title: "Paint a House", step: "Step 2: Base Coat & Silk Finishing" }
-                    ],
-                    relatedDocs: ["Silk Vinyl Color Shade Guide 2026.pdf", "VOC Environmental Clearance.pdf"],
-                    relatedLaws: ["NEMA Eco-Labeling Guidelines"]
-                  },
-                  {
-                    id: "offering-3",
-                    type: "product" as const,
-                    name: "Weather Guard Heavy-Duty Exterior Emulsion",
-                    category: "Paints & Finishes",
-                    badge: "10-Year Weather Warranty",
-                    imageIcon: "🎨",
-                    description: "Extreme climate exterior masonry paint engineered with silicone-enhanced UV resistance, anti-algae inhibitors, and 10-year weather protection.",
-                    fullSpecs: "Micro-porous acrylic polymer matrix that allows internal moisture vapor to escape while completely blocking wind-driven torrential rain and harsh equatorial sunlight.",
-                    availability: "Online & Physical Depots",
-                    cost: "KSh 4,500 / 20L bucket",
-                    timeframe: "Color tinting in 10 mins",
-                    requirements: "Surface primer application guidance included",
-                    documentsRequired: ["10-Year Warranty Certificate Request", "Color Match Card"],
-                    deliveryChannels: ["Depot Pickup", "Direct Site Transport"],
-                    branches: ["All 15 Depots Nationwide"],
-                    humanJourneys: [
-                      { id: "j-paint", title: "Paint a House", step: "Step 3: Exterior Weather Shielding" },
-                      { id: "j-waterproof", title: "Waterproof Your Property", step: "Exterior Wall Sealing" }
-                    ],
-                    relatedDocs: ["Weather Guard 10-Year Warranty Terms.pdf"],
-                    relatedLaws: ["KEBS Paint Quality Standards"]
-                  },
-                  {
-                    id: "offering-4",
-                    type: "product" as const,
-                    name: "Structural Crystalline Waterproofing Systems",
-                    category: "Waterproofing & Chemicals",
-                    badge: "Hydrostatic Barrier",
-                    imageIcon: "☂️",
-                    description: "Advanced liquid integral waterproofing chemical admixture for concrete roof slabs, basements, water tanks, and retaining damp walls.",
-                    fullSpecs: "Forms insoluble crystalline micro-fibers inside concrete capillary pores when reacting with free lime and moisture, sealing micro-cracks up to 0.4mm automatically.",
-                    availability: "Online & Physical Depots",
-                    cost: "KSh 2,800 / 5L Jerrycan",
-                    timeframe: "In Stock / Immediate Dispatch",
-                    requirements: "Concrete batching ratio consultation (1L per 50kg bag cement)",
-                    documentsRequired: ["Technical Mixing & Application Manual"],
-                    deliveryChannels: ["Depot Pickup", "Express Site Dispatch"],
-                    branches: ["Nairobi HQ", "Mombasa Depot", "Nakuru Depot"],
-                    humanJourneys: [
-                      { id: "j-waterproof", title: "Waterproof Your Property", step: "Step 1: Slab & Foundation Sealing" },
-                      { id: "j-build", title: "Build a House", step: "Step 1: Sub-structure Waterproofing" }
-                    ],
-                    relatedDocs: ["Crystalline Waterproofing Manual.pdf"],
-                    relatedLaws: ["National Construction Authority Damp-Proofing Directives"]
-                  },
-                  {
-                    id: "offering-5",
-                    type: "service" as const,
-                    name: "Computerised Color Bar Custom Tinting",
-                    category: "Tinting & Consultation",
-                    badge: "Free In-Store Service",
-                    imageIcon: "💻",
-                    description: "Precision spectrophotometer color matching service from any physical fabric swatch, paint flake, or digital RGB color shade code.",
-                    fullSpecs: "Automated high-speed 16-dispenser tinting bar loaded with light-fast universal colorants. Produces exact reproducible color matches in under 5 minutes per bucket.",
-                    availability: "Physical In-Store",
-                    cost: "Free Service (Included with Paint)",
-                    timeframe: "5 - 15 minutes",
-                    requirements: "Bring physical sample swatch or valid color code",
-                    documentsRequired: ["Color Match Order Ticket"],
-                    deliveryChannels: ["In-Store Tinting Counter"],
-                    branches: ["Nairobi HQ", "Donholm", "Ruiru", "Mombasa", "Nakuru"],
-                    humanJourneys: [
-                      { id: "j-renovate", title: "Renovate a Home", step: "Color Matching Consultation" },
-                      { id: "j-paint", title: "Paint a House", step: "Custom Color Selection" }
-                    ],
-                    relatedDocs: ["Digital Color Swatch Index.pdf"],
-                    relatedLaws: ["Consumer Rights Act 2012"]
-                  },
-                  {
-                    id: "offering-6",
-                    type: "service" as const,
-                    name: "On-Site Technical Building & Coating Advisory",
-                    category: "Technical Support",
-                    badge: "Free Site Advisory",
-                    imageIcon: "👷",
-                    description: "Free site audit, surface moisture measurement, substrate inspection, and material quantity calculation by certified HAKI-registered engineers.",
-                    fullSpecs: "Field technical officers visit residential or commercial construction sites with digital moisture meters to evaluate wall dampness, recommend coating systems, and provide exact Bill of Quantities (BQ).",
-                    availability: "In Person / Site Dispatch",
-                    cost: "Free Field Service",
-                    timeframe: "24 Hours Booking Lead Time",
-                    requirements: "Site address, contact phone number, and project scope summary",
-                    documentsRequired: ["Site Inspection Booking Form", "Property Access Permission"],
-                    deliveryChannels: ["Field Advisory Dispatch Team"],
-                    branches: ["Nairobi County", "Kiambu", "Machakos", "Kajiado", "Mombasa"],
-                    humanJourneys: [
-                      { id: "j-build", title: "Build a House", step: "Step 1: Technical Material Audit" },
-                      { id: "j-renovate", title: "Renovate a Home", step: "Step 1: Dampness & Substrate Audit" },
-                      { id: "j-biz", title: "Start Construction Business", step: "Contractor Quality Support" }
-                    ],
-                    relatedDocs: ["Moisture Audit Procedure Checklist.pdf"],
-                    relatedLaws: ["Engineers Act of Kenya 2011"]
-                  }
-                ];
-
-                const hasProductsList = defaultOfferingsList.some(o => o.type === "product");
-                const hasServicesList = defaultOfferingsList.some(o => o.type === "service");
-
-                const adaptiveSectionTitle = hasProductsList && hasServicesList
-                  ? "Products / Services"
-                  : hasProductsList
-                  ? "Products"
-                  : "Services";
-
-                const filteredOfferings = defaultOfferingsList.filter((item) => {
-                  if (serviceCategoryFilter === "product" && item.type !== "product") return false;
-                  if (serviceCategoryFilter === "service" && item.type !== "service") return false;
-                  if (
-                    serviceCategoryFilter !== "all" &&
-                    serviceCategoryFilter !== "product" &&
-                    serviceCategoryFilter !== "service" &&
-                    item.category !== serviceCategoryFilter
-                  ) return false;
-
-                  if (serviceSearchQuery.trim()) {
-                    const q = serviceSearchQuery.toLowerCase();
-                    const matchName = item.name.toLowerCase().includes(q);
-                    const matchDesc = item.description.toLowerCase().includes(q);
-                    const matchCat = item.category.toLowerCase().includes(q);
-                    return matchName || matchDesc || matchCat;
-                  }
-                  return true;
-                });
-
-                return (
-                  <div className="space-y-6">
-                    
-                    {/* Component 1: Adaptive Section Header */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-3xl bg-slate-900 text-white shadow-sm border border-slate-800">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">
-                            Adaptive Intelligence Catalogue
-                          </Badge>
-                          <span className="text-xs text-slate-400 font-mono">• {defaultOfferingsList.length} Verified Items</span>
-                        </div>
-                        <h3 className="text-2xl font-black text-white tracking-tight">{adaptiveSectionTitle}</h3>
-                        <p className="text-xs text-slate-300">
-                          Every product and service includes complete technical specifications, requirements, pricing, and direct HAKI Human Journey links.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1.5 rounded-xl">
-                          100% Verified Specs
-                        </Badge>
-                      </div>
+              {/* TAB 2: PRODUCTS & SERVICES */}
+              {activeTab === "services" && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xl font-black text-slate-900">Official Products & Services</h3>
+                      <p className="text-xs text-slate-500">Every service includes requirements, completion estimates, and required documents.</p>
                     </div>
-
-                    {/* Component 2 & 3: Search & Category Filters */}
-                    <div className="p-4 rounded-3xl border border-slate-200 bg-white space-y-4 shadow-xs">
-                      
-                      {/* Search Bar */}
-                      <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <Input
-                          placeholder={`Search within ${displayName} ${adaptiveSectionTitle.toLowerCase()}...`}
-                          value={serviceSearchQuery}
-                          onChange={(e) => setServiceSearchQuery(e.target.value)}
-                          className="pl-10 pr-10 h-10 text-xs rounded-2xl border-slate-200 focus-visible:ring-blue-500"
-                        />
-                        {serviceSearchQuery && (
-                          <button
-                            onClick={() => setServiceSearchQuery("")}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-bold"
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Category & Type Filter Chips */}
-                      <div className="flex items-center gap-2 flex-wrap text-xs">
-                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider mr-1 flex items-center gap-1">
-                          <SlidersHorizontal className="w-3 h-3" /> Filter:
-                        </span>
-                        {[
-                          { id: "all", label: "All Offerings" },
-                          { id: "product", label: "Products Only" },
-                          { id: "service", label: "Services Only" },
-                          { id: "Paints & Finishes", label: "Paints & Finishes" },
-                          { id: "Cement & Construction", label: "Cement & Construction" },
-                          { id: "Waterproofing & Chemicals", label: "Waterproofing" },
-                          { id: "Tinting & Consultation", label: "Tinting Services" },
-                          { id: "Technical Support", label: "Technical Advisory" },
-                        ].map((f) => (
-                          <button
-                            key={f.id}
-                            onClick={() => setServiceCategoryFilter(f.id)}
-                            className={cn(
-                              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border",
-                              serviceCategoryFilter === f.id
-                                ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                            )}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Component 4 & 5 & 6 & 7 & 8: Cards Grid */}
-                    {filteredOfferings.length === 0 ? (
-                      <div className="p-12 text-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 space-y-3">
-                        <Info className="w-8 h-8 text-slate-400 mx-auto" />
-                        <p className="text-sm font-bold text-slate-700">No matching offerings found</p>
-                        <p className="text-xs text-slate-500">Try adjusting your search terms or filter selection.</p>
-                        <Button onClick={() => { setServiceSearchQuery(""); setServiceCategoryFilter("all"); }} variant="outline" size="sm" className="rounded-xl font-bold text-xs">
-                          Reset Filters
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        {filteredOfferings.map((item) => {
-                          const isExpanded = expandedOfferingId === item.id;
-                          return (
-                            <Card key={item.id} className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden flex flex-col justify-between hover:border-blue-300 transition-all">
-                              <CardContent className="p-5 space-y-4">
-                                
-                                {/* Header Row: Icon, Title, Badges */}
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-2xs">
-                                      {item.imageIcon}
-                                    </div>
-                                    <div>
-                                      <h4 className="text-base font-black text-slate-900 leading-snug">{item.name}</h4>
-                                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                        <Badge variant="outline" className="text-[10px] font-bold text-slate-600 bg-slate-50">
-                                          {item.category}
-                                        </Badge>
-                                        <Badge className={cn(
-                                          "text-[9px] font-black uppercase tracking-wider",
-                                          item.type === "product" ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-purple-50 text-purple-700 border border-purple-200"
-                                        )}>
-                                          {item.type}
-                                        </Badge>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Short Description */}
-                                <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                                  {item.description}
-                                </p>
-
-                                {/* Quick Info Grid: Availability, Cost, Timeframe */}
-                                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] font-semibold">
-                                  <div>
-                                    <span className="text-[9px] font-black uppercase text-slate-400 block">Availability</span>
-                                    <span className="text-slate-900 font-bold truncate block">{item.availability}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-[9px] font-black uppercase text-slate-400 block">Estimated Cost</span>
-                                    <span className="text-emerald-700 font-bold truncate block">{item.cost}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-[9px] font-black uppercase text-slate-400 block">Fulfillment</span>
-                                    <span className="text-blue-700 font-bold truncate block">{item.timeframe}</span>
-                                  </div>
-                                </div>
-
-                                {/* Component 5: Human Journey Integration Links */}
-                                <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                    <Compass className="w-3 h-3 text-amber-500" /> Linked HAKI Human Journeys:
-                                  </span>
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {item.humanJourneys.map((j, jIdx) => (
-                                      <Link key={jIdx} href="/journeys">
-                                        <Badge className="bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200 text-[10px] font-bold cursor-pointer transition-colors gap-1">
-                                          <span>{j.title}</span>
-                                          <ChevronRight className="w-2.5 h-2.5 text-amber-600" />
-                                        </Badge>
-                                      </Link>
-                                    ))}
-                                  </div>
-                                </div>
-
-                                {/* Component 8: Expandable Detail Area */}
-                                {isExpanded && (
-                                  <div className="pt-4 border-t border-slate-200 space-y-4 text-xs animate-in fade-in duration-200">
-                                    
-                                    {/* Full Specs */}
-                                    <div className="p-3.5 rounded-2xl bg-slate-900 text-white space-y-1.5">
-                                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1">
-                                        <Sparkles className="w-3 h-3" /> Technical Specification
-                                      </span>
-                                      <p className="text-xs text-slate-200 leading-relaxed">{item.fullSpecs}</p>
-                                    </div>
-
-                                    {/* Requirements & Docs */}
-                                    <div className="space-y-2">
-                                      <p className="text-slate-700 font-bold">
-                                        <strong className="text-slate-900">Requirements:</strong> {item.requirements}
-                                      </p>
-
-                                      <div className="space-y-1">
-                                        <span className="text-[10px] font-black uppercase text-slate-400">Required Documents:</span>
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                          {item.documentsRequired.map((doc, dIdx) => (
-                                            <span key={dIdx} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-bold flex items-center gap-1">
-                                              <FileText className="w-3 h-3 text-blue-600" /> {doc}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* Delivery Channels & Depot Availability */}
-                                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                                      <span className="text-[10px] font-black uppercase text-slate-400">Delivery Channels:</span>
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        {item.deliveryChannels.map((ch, cIdx) => (
-                                          <span key={cIdx} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold flex items-center gap-1">
-                                            <Truck className="w-3 h-3 text-emerald-600" /> {ch}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </div>
-
-                                    {/* Component 6: Related Knowledge */}
-                                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                                      <span className="text-[10px] font-black uppercase text-slate-400">Related Technical Documents & Standards:</span>
-                                      <div className="space-y-1">
-                                        {item.relatedDocs.map((rd, rIdx) => (
-                                          <div key={rIdx} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
-                                            <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                                              <Download className="w-3.5 h-3.5 text-blue-600" /> {rd}
-                                            </span>
-                                            <Button variant="ghost" size="sm" onClick={() => toast({ title: "Downloading Technical Document", description: `Downloading ${rd}...` })} className="h-6 text-[10px] font-bold text-blue-600 hover:bg-blue-50">
-                                              Download
-                                            </Button>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-
-                                  </div>
-                                )}
-
-                              </CardContent>
-
-                              {/* Card Footer Actions */}
-                              <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setExpandedOfferingId(isExpanded ? null : item.id)}
-                                  className="text-xs font-bold text-slate-700 hover:text-slate-900 gap-1"
-                                >
-                                  {isExpanded ? "Hide Details" : "View Full Specs & Journeys"}
-                                  <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", isExpanded && "rotate-180")} />
-                                </Button>
-
-                                <div className="flex items-center gap-2">
-                                  <a href={`tel:${displayPhone}`}>
-                                    <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs font-bold border-slate-200">
-                                      <Phone className="w-3 h-3 mr-1" /> Call
-                                    </Button>
-                                  </a>
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleAskHaki(`Tell me more about ${item.name}`)}
-                                    className="h-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs"
-                                  >
-                                    Inquire / Ask HAKI
-                                  </Button>
-                                </div>
-                              </div>
-
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    )}
-
                   </div>
-                );
-              })()}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      { name: "Muthokonjo Cement 50kg (Build for Generations)", desc: "High-grade 32.5R Pozzolana Cement for structural foundation and masonry works.", reqs: "None (Direct purchase)", cost: "KSh 680 / 50kg bag", speed: "Instant / Same Day Delivery" },
+                      { name: "Silk Vinyl Premium Emulsion Paint", desc: "Washable interior silk emulsion with smooth satin sheen finish.", reqs: "Color selection", cost: "KSh 3,200 / 20L bucket", speed: "Color matching in 10 mins" },
+                      { name: "Weather Guard Exterior Emulsion", desc: "Heavy-duty acrylic exterior paint with UV & algae protection.", reqs: "Color code", cost: "KSh 4,500 / 20L bucket", speed: "Color matching in 10 mins" },
+                      { name: "Structural Waterproofing Additives", desc: "Chemical waterproofing agent for roof slabs, basements, and wet walls.", reqs: "Technical consultation available", cost: "KSh 2,800 / 5L", speed: "In stock" },
+                      { name: "Wall Putty & Skim Coat", desc: "Ultra-fine wall smoothing compound for interior/exterior surfaces.", reqs: "Mix ratio guidance included", cost: "KSh 1,200 / 25kg bag", speed: "In stock" },
+                      { name: "Computerised Color Bar Tinting", desc: "Precision color matching from physical sample swatches or digital codes.", reqs: "Bring sample swatch", cost: "Free tinting service", speed: "5 - 15 minutes" },
+                    ].map((item, idx) => (
+                      <Card key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-white">
+                        <div className="flex items-start justify-between">
+                          <h4 className="text-sm font-black text-slate-900">{item.name}</h4>
+                          <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">Online Available</Badge>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                        
+                        <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11px]">
+                          <p className="text-slate-500"><strong className="text-slate-700">Requirements:</strong> {item.reqs}</p>
+                          <p className="text-slate-500"><strong className="text-slate-700">Estimated Cost:</strong> {item.cost}</p>
+                          <p className="text-slate-500"><strong className="text-slate-700">Completion Time:</strong> {item.speed}</p>
+                        </div>
+
+                        <Button size="sm" onClick={() => handleAskHaki(`Tell me more about ${item.name}`)} className="w-full bg-slate-900 text-white font-bold text-xs h-8 rounded-xl mt-2">
+                          Inquire / Ask HAKI
+                        </Button>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* TAB 3: HUMAN JOURNEYS */}
               {activeTab === "journeys" && (
