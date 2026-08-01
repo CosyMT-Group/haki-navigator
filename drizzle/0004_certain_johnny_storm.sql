@@ -1,0 +1,22 @@
+CREATE TABLE `institution_county_offices` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`institutionKey` varchar(128) NOT NULL,
+	`institutionName` text NOT NULL,
+	`county` varchar(100) NOT NULL,
+	`officeAddress` text,
+	`phoneNumber` text,
+	`altPhoneNumber` text,
+	`officeHours` text,
+	`trafficLevel` enum('low','moderate','high','very_high') DEFAULT 'moderate',
+	`avgWaitMinutes` int,
+	`serviceRate` int,
+	`bestTimeToVisit` text,
+	`peakHours` text,
+	`isHeadOffice` boolean NOT NULL DEFAULT false,
+	`website` text,
+	`notes` text,
+	`lastVerifiedAt` timestamp NOT NULL DEFAULT (now()),
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `institution_county_offices_id` PRIMARY KEY(`id`)
+);

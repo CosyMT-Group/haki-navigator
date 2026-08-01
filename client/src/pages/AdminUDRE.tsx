@@ -1,0 +1,624 @@
+/**
+ * AdminUDRE — Universal Decision & Rules Engine Administration Dashboard
+ * Stage 10: No developer should modify rules in application code.
+ * All rule creation, editing, testing, and simulation happens here.
+ */
+import React, { useState } from "react";
+import { trpc } from "../lib/trpc";
+import {
+  GitBranch, Play, Plus, Settings, BarChart3, AlertTriangle,
+  CheckCircle, Clock, Loader2, ChevronRight, Search, Filter,
+  Zap, Shield, BookOpen, RefreshCw, Eye, TestTube, Copy
+} from "lucide-react";
+import { DecisionExplainer } from "../components/DecisionExplainer";
+import type { UDREExecutionContext } from "../../../shared/udre";
+
+type Tab = "overview" | "decisions" | "rules" | "simulator" | "conflicts" | "history" | "emergency" | "inputs" | "journeys";
+
+const CATEGORY_COLORS: Record<string, string> = {
+  eligibility:    "bg-green-100 text-green-700",
+  routing:        "bg-blue-100 text-blue-700",
+  document:       "bg-purple-100 text-purple-700",
+  fee:            "bg-yellow-100 text-yellow-700",
+  timeline:       "bg-orange-100 text-orange-700",
+  emergency:      "bg-red-100 text-red-700",
+  notification:   "bg-cyan-100 text-cyan-700",
+  recommendation: "bg-indigo-100 text-indigo-700",
+  journey:        "bg-teal-100 text-teal-700",
+  escalation:     "bg-rose-100 text-rose-700",
+};
+
+// ── Overview Tab ──────────────────────────────────────────────────────────────
+function OverviewTab() {
+  const { data: stats, isLoading } = trpc.udre.getDashboardStats.useQuery({ jurisdictionCode: "KE" });
+
+  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
+  if (!stats) return null;
+
+  const kpis = [
+    { label: "Total Decisions", value: stats.totalDecisions, icon: <GitBranch className="w-5 h-5 text-blue-500" />, color: "blue" },
+    { label: "Active Decisions", value: stats.activeDecisions, icon: <CheckCircle className="w-5 h-5 text-green-500" />, color: "green" },
+    { label: "Total Rules", value: stats.totalRules, icon: <Zap className="w-5 h-5 text-purple-500" />, color: "purple" },
+    { label: "Total Executions", value: stats.totalExecutions, icon: <BarChart3 className="w-5 h-5 text-orange-500" />, color: "orange" },
+    { label: "Executions (24h)", value: stats.recentExecutions, icon: <Clock className="w-5 h-5 text-cyan-500" />, color: "cyan" },
+    { label: "Open Conflicts", value: stats.openConflicts, icon: <AlertTriangle className="w-5 h-5 text-red-500" />, color: "red" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* KPI Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {kpis.map((kpi, i) => (
+          <div key={i} className="rounded-xl border border-gray-200 bg-white p-4">
+            <div className="flex items-center gap-3 mb-2">
+              {kpi.icon}
+              <span className="text-sm text-gray-500">{kpi.label}</span>
+            </div>
+            <p className="text-2xl font-bold text-gray-900">{kpi.value.toLocaleString()}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Avg Confidence */}
+      {stats.avgConfidenceLast7Days && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4 flex items-center gap-3">
+          <Shield className="w-5 h-5 text-green-500" />
+          <div>
+            <p className="text-sm font-medium text-green-900">Average Confidence Score (Last 7 Days)</p>
+            <p className="text-2xl font-bold text-green-700">{stats.avgConfidenceLast7Days}%</p>
+          </div>
+        </div>
+      )}
+
+      {/* Category Breakdown */}
+      {stats.categoryBreakdown.length > 0 && (
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">Decisions by Category</h3>
+          <div className="space-y-2">
+            {stats.categoryBreakdown.map((cat: any, i: number) => (
+              <div key={i} className="flex items-center gap-3">
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORY_COLORS[cat.category] ?? "bg-gray-100 text-gray-600"}`}>
+                  {cat.category}
+                </span>
+                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-blue-400 rounded-full"
+                    style={{ width: `${Math.min(100, (cat.count / stats.totalDecisions) * 100)}%` }}
+                  />
+                </div>
+                <span className="text-xs text-gray-500 w-6 text-right">{cat.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Architecture Guarantee */}
+      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+        <div className="flex items-start gap-3">
+          <BookOpen className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm font-semibold text-blue-900">Architecture Guarantee</p>
+            <p className="text-xs text-blue-700 mt-1 leading-relaxed">
+              Zero business logic is hardcoded in application code. Every decision originates from a reusable, declarative, versioned rule stored in this database.
+              <strong> Rules determine outcomes. AI explains them.</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Decisions Tab ─────────────────────────────────────────────────────────────
+function DecisionsTab() {
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [selectedDecision, setSelectedDecision] = useState<any>(null);
+
+  const { data: decisions, isLoading } = trpc.udre.listDecisions.useQuery({
+    jurisdictionCode: "KE",
+    status: "active",
+    limit: 100,
+  });
+
+  const { data: decisionDetail } = trpc.udre.getDecision.useQuery(
+    { slug: selectedDecision?.slug },
+    { enabled: !!selectedDecision?.slug }
+  );
+
+  const filtered = (decisions ?? []).filter((d: any) => {
+    const matchSearch = !search || d.name.toLowerCase().includes(search.toLowerCase()) || d.slug.includes(search.toLowerCase());
+    const matchCat = !category || d.category === category;
+    return matchSearch && matchCat;
+  });
+
+  const categories = [...new Set((decisions ?? []).map((d: any) => d.category))];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Decision List */}
+      <div className="space-y-3">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search decisions…"
+              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <select
+            value={category}
+            onChange={e => setCategory(e.target.value)}
+            className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+          >
+            <option value="">All categories</option>
+            {categories.map(c => <option key={String(c)} value={String(c)}>{String(c)}</option>)}
+          </select>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-8 text-gray-400 text-sm">No decisions found. Create one to get started.</div>
+        ) : (
+          <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+            {filtered.map((d: any) => (
+              <button
+                key={d.id}
+                onClick={() => setSelectedDecision(d)}
+                className={`w-full text-left rounded-lg border p-3 transition-all hover:shadow-sm ${
+                  selectedDecision?.slug === d.slug ? "border-blue-400 bg-blue-50" : "border-gray-200 bg-white hover:border-gray-300"
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{d.name}</p>
+                    <p className="text-xs text-gray-400 font-mono truncate">{d.slug}</p>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${CATEGORY_COLORS[d.category] ?? "bg-gray-100 text-gray-600"}`}>
+                    {d.category}
+                  </span>
+                </div>
+                {d.description && (
+                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{d.description}</p>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Decision Detail */}
+      <div>
+        {!selectedDecision ? (
+          <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-400">
+            <GitBranch className="w-8 h-8 mx-auto mb-2 opacity-40" />
+            <p className="text-sm">Select a decision to view its rules</p>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+            <div>
+              <h3 className="font-semibold text-gray-900">{selectedDecision.name}</h3>
+              <p className="text-xs font-mono text-gray-400">{selectedDecision.slug}</p>
+              {selectedDecision.description && (
+                <p className="text-sm text-gray-600 mt-1">{selectedDecision.description}</p>
+              )}
+              <div className="flex gap-2 mt-2 flex-wrap">
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORY_COLORS[selectedDecision.category] ?? "bg-gray-100 text-gray-600"}`}>
+                  {selectedDecision.category}
+                </span>
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                  Priority {selectedDecision.priority}
+                </span>
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                  v{selectedDecision.version}
+                </span>
+              </div>
+            </div>
+
+            {/* Rules */}
+            {decisionDetail?.rules && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  Rules ({decisionDetail.rules.length})
+                </p>
+                {decisionDetail.rules.length === 0 ? (
+                  <p className="text-sm text-gray-400">No rules yet. Add rules to activate this decision.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {decisionDetail.rules.map((rule: any) => (
+                      <div key={rule.id} className="rounded-lg border border-gray-200 p-3">
+                        <div className="flex items-center gap-2">
+                          <Zap className="w-4 h-4 text-purple-500" />
+                          <span className="text-sm font-medium text-gray-800">{rule.name}</span>
+                          <span className="text-xs text-gray-400 ml-auto">P{rule.priority}</span>
+                        </div>
+                        {rule.explanation && (
+                          <p className="text-xs text-gray-500 mt-1">{rule.explanation}</p>
+                        )}
+                        <p className="text-xs font-mono text-gray-300 mt-1">{rule.slug}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Simulator Tab ─────────────────────────────────────────────────────────────
+function SimulatorTab() {
+  const [decisionSlug, setDecisionSlug] = useState("");
+  const [age, setAge] = useState("");
+  const [county, setCounty] = useState("Nairobi");
+  const [language, setLanguage] = useState("en");
+  const [disability, setDisability] = useState(false);
+  const [documents, setDocuments] = useState("");
+  const [result, setResult] = useState<any>(null);
+
+  const { data: decisions } = trpc.udre.listDecisions.useQuery({ jurisdictionCode: "KE", status: "active", limit: 200 });
+  const executeMutation = trpc.udre.execute.useMutation();
+
+  async function handleSimulate() {
+    if (!decisionSlug) return;
+    const context: UDREExecutionContext = {
+      citizenProfile: {
+        age: age ? Number(age) : undefined,
+        county,
+        language,
+        disability,
+        documents: documents ? documents.split(",").map(d => d.trim()) : [],
+        personaType: "citizen",
+      },
+      location: { county },
+      deviceContext: { networkType: "online", language },
+    };
+    const r = await executeMutation.mutateAsync({ decisionSlug, context, jurisdictionCode: "KE" });
+    setResult(r);
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Input Panel */}
+      <div className="space-y-4">
+        <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+          <TestTube className="w-5 h-5 text-purple-500" />
+          Citizen Scenario Simulator
+        </h3>
+        <p className="text-sm text-gray-500">
+          Simulate any citizen scenario to see exactly which rules match, what actions are triggered, and how the decision is explained.
+        </p>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Decision to Test *</label>
+            <select
+              value={decisionSlug}
+              onChange={e => setDecisionSlug(e.target.value)}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            >
+              <option value="">Select a decision…</option>
+              {(decisions ?? []).map((d: any) => (
+                <option key={d.slug} value={d.slug}>{d.name} ({d.category})</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Citizen Age</label>
+              <input
+                type="number"
+                value={age}
+                onChange={e => setAge(e.target.value)}
+                placeholder="e.g. 28"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">County</label>
+              <input
+                value={county}
+                onChange={e => setCounty(e.target.value)}
+                placeholder="e.g. Nairobi"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Language</label>
+              <select
+                value={language}
+                onChange={e => setLanguage(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+              >
+                <option value="en">English</option>
+                <option value="sw">Kiswahili</option>
+                <option value="fr">French</option>
+                <option value="so">Somali</option>
+              </select>
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={disability}
+                  onChange={e => setDisability(e.target.checked)}
+                  className="rounded"
+                />
+                Has disability
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Documents (comma-separated slugs)</label>
+            <input
+              value={documents}
+              onChange={e => setDocuments(e.target.value)}
+              placeholder="e.g. national-id, birth-certificate"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+            />
+          </div>
+
+          <button
+            onClick={handleSimulate}
+            disabled={!decisionSlug || executeMutation.isPending}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
+            {executeMutation.isPending ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Evaluating…</>
+            ) : (
+              <><Play className="w-4 h-4" /> Run Simulation</>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Result Panel */}
+      <div>
+        {!result ? (
+          <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-400 h-full flex flex-col items-center justify-center">
+            <Play className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-sm">Run a simulation to see the decision output and explanation</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Output Summary */}
+            <div className="rounded-xl border border-gray-200 bg-white p-4">
+              <h4 className="text-sm font-semibold text-gray-700 mb-2">Output Summary</h4>
+              <div className="space-y-1">
+                {Object.entries(result.outputSummary).map(([k, v]) => (
+                  <div key={k} className="flex items-center gap-2 text-sm">
+                    <span className="text-gray-500 capitalize">{k.replace(/_/g, " ")}:</span>
+                    <span className="font-medium text-gray-800">{String(v)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 text-xs text-gray-400">
+                {result.executionTimeMs}ms · {result.rulesEvaluated.length} rules evaluated
+              </div>
+            </div>
+
+            {/* Explainability */}
+            <DecisionExplainer output={result} language={language as "en" | "sw"} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Conflicts Tab ─────────────────────────────────────────────────────────────
+function ConflictsTab() {
+  const { data: decisions } = trpc.udre.listDecisions.useQuery({ jurisdictionCode: "KE", status: "active", limit: 200 });
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const { data: conflicts, isLoading } = trpc.udre.detectConflicts.useQuery(
+    { decisionSlug: selectedSlug },
+    { enabled: !!selectedSlug }
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <select
+          value={selectedSlug}
+          onChange={e => setSelectedSlug(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none flex-1 max-w-sm"
+        >
+          <option value="">Select a decision to check…</option>
+          {(decisions ?? []).map((d: any) => (
+            <option key={d.slug} value={d.slug}>{d.name}</option>
+          ))}
+        </select>
+      </div>
+
+      {isLoading && <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>}
+
+      {conflicts && conflicts.length === 0 && selectedSlug && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4 flex items-center gap-3">
+          <CheckCircle className="w-5 h-5 text-green-500" />
+          <p className="text-sm text-green-800">No open conflicts detected for this decision.</p>
+        </div>
+      )}
+
+      {conflicts && conflicts.length > 0 && (
+        <div className="space-y-3">
+          {conflicts.map((c: any) => (
+            <div key={c.id} className={`rounded-lg border p-4 ${c.severity === "critical" ? "border-red-300 bg-red-50" : c.severity === "warning" ? "border-yellow-300 bg-yellow-50" : "border-gray-200 bg-white"}`}>
+              <div className="flex items-center gap-2 mb-1">
+                <AlertTriangle className={`w-4 h-4 ${c.severity === "critical" ? "text-red-500" : "text-yellow-500"}`} />
+                <span className="text-sm font-semibold">{c.conflictType.replace(/_/g, " ")}</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full ml-auto ${c.severity === "critical" ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700"}`}>
+                  {c.severity}
+                </span>
+              </div>
+              <p className="text-sm text-gray-700">{c.description}</p>
+              <div className="flex gap-2 mt-2 text-xs text-gray-500">
+                <span className="font-mono">{c.ruleSlugA}</span>
+                <span>↔</span>
+                <span className="font-mono">{c.ruleSlugB}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!selectedSlug && (
+        <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-400">
+          <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-40" />
+          <p className="text-sm">Select a decision to run conflict detection</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Execution History Tab ─────────────────────────────────────────────────────
+function HistoryTab() {
+  const { data: history, isLoading } = trpc.udre.getExecutionHistory.useQuery({ limit: 30 });
+
+  return (
+    <div className="space-y-3">
+      {isLoading ? (
+        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
+      ) : !history || history.length === 0 ? (
+        <div className="text-center py-8 text-gray-400 text-sm">No executions recorded yet.</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-xs text-gray-500 uppercase tracking-wide">
+                <th className="text-left py-2 pr-4">Decision</th>
+                <th className="text-left py-2 pr-4">Confidence</th>
+                <th className="text-left py-2 pr-4">Time (ms)</th>
+                <th className="text-left py-2 pr-4">Cache</th>
+                <th className="text-left py-2 pr-4">Offline</th>
+                <th className="text-left py-2">When</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {history.map((h: any) => (
+                <tr key={h.id} className="hover:bg-gray-50">
+                  <td className="py-2 pr-4 font-mono text-xs text-gray-600">{h.decisionSlug}</td>
+                  <td className="py-2 pr-4">
+                    <span className={`text-xs font-medium ${h.confidenceScore >= 80 ? "text-green-600" : h.confidenceScore >= 60 ? "text-yellow-600" : "text-red-600"}`}>
+                      {h.confidenceScore}%
+                    </span>
+                  </td>
+                  <td className="py-2 pr-4 text-gray-500">{h.executionTimeMs}ms</td>
+                  <td className="py-2 pr-4">{h.fromCache ? <CheckCircle className="w-4 h-4 text-green-400" /> : <span className="text-gray-300">—</span>}</td>
+                  <td className="py-2 pr-4">{h.offlineExecution ? <CheckCircle className="w-4 h-4 text-orange-400" /> : <span className="text-gray-300">—</span>}</td>
+                  <td className="py-2 text-gray-400 text-xs">{new Date(h.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Emergency Rules Tab ───────────────────────────────────────────────────────
+function EmergencyTab() {
+  const { data: rules, isLoading } = trpc.udre.listEmergencyRules.useQuery({ jurisdictionCode: "KE" });
+
+  return (
+    <div className="space-y-3">
+      {isLoading ? (
+        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
+      ) : !rules || rules.length === 0 ? (
+        <div className="text-center py-8 text-gray-400 text-sm">No emergency rules configured. Run the seed script to populate.</div>
+      ) : (
+        rules.map((r: any) => (
+          <div key={r.id} className="rounded-lg border border-red-200 bg-red-50 p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-sm font-bold text-red-800 uppercase">{r.emergencyType.replace(/_/g, " ")}</span>
+              <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full ml-auto">Priority {r.priority}</span>
+              {r.offlineAvailable && <span className="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Offline</span>}
+            </div>
+            <div className="text-xs text-red-700 space-y-1">
+              <p><strong>Contacts:</strong> {r.primaryContacts?.length ?? 0} configured</p>
+              <p><strong>Immediate actions:</strong> {r.immediateActions?.length ?? 0} steps</p>
+              {r.recoveryWorkflowSlug && <p><strong>Recovery workflow:</strong> {r.recoveryWorkflowSlug}</p>}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+// ── Main Page ─────────────────────────────────────────────────────────────────
+export default function AdminUDRE() {
+  const [tab, setTab] = useState<Tab>("overview");
+
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    { id: "overview",   label: "Overview",   icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "decisions",  label: "Decisions",  icon: <GitBranch className="w-4 h-4" /> },
+    { id: "simulator",  label: "Simulator",  icon: <TestTube className="w-4 h-4" /> },
+    { id: "conflicts",  label: "Conflicts",  icon: <AlertTriangle className="w-4 h-4" /> },
+    { id: "history",    label: "History",    icon: <Clock className="w-4 h-4" /> },
+    { id: "emergency",  label: "Emergency",  icon: <Shield className="w-4 h-4" /> },
+  ];
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <Zap className="w-6 h-6 text-purple-500" />
+            Decision & Rules Engine
+          </h1>
+          <p className="text-gray-500 text-sm mt-1">
+            Universal Decision & Rules Engine — all business logic lives here, not in code.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-full font-medium">
+            Zero hardcoded logic
+          </span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-gray-200 overflow-x-auto">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              tab === t.id
+                ? "border-purple-500 text-purple-700"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            {t.icon}
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      <div>
+        {tab === "overview"  && <OverviewTab />}
+        {tab === "decisions" && <DecisionsTab />}
+        {tab === "simulator" && <SimulatorTab />}
+        {tab === "conflicts" && <ConflictsTab />}
+        {tab === "history"   && <HistoryTab />}
+        {tab === "emergency" && <EmergencyTab />}
+      </div>
+    </div>
+  );
+}

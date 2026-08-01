@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1782399948652,
+      "tag": "0000_salty_sunfire",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1782400131925,
+      "tag": "0001_green_frank_castle",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1782404829285,
+      "tag": "0002_bent_junta",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1782424689865,
+      "tag": "0003_worthless_mongu",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1782426816002,
+      "tag": "0004_certain_johnny_storm",
+      "breakpoints": true
+    }
+  ]
+}

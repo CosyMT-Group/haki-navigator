@@ -1,0 +1,674 @@
+/**
+ * AppLayout — Single Persistent Application Shell
+ *
+ * All authenticated and public application routes render within this shell.
+ * It owns: header, primary navigation, Browse control, search entry point,
+ * emergency control, account control, mobile navigation, and footer.
+ *
+ * Navigation source of truth: NAV_CONFIG below.
+ * Browse menu is database-backed via taxonomy.list tRPC procedure.
+ */
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Compass,
+  AlertTriangle,
+  Menu,
+  User,
+  Home,
+  BookOpen,
+  Briefcase,
+  Users,
+  LogOut,
+  ChevronRight,
+  ChevronDown,
+  X,
+  Search,
+  Mic,
+  MapPin,
+  ShieldCheck,
+  Phone,
+  Shield,
+  Heart,
+  Scale,
+  Flame,
+  MessageSquare
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import TaxonomyNav from "@/components/TaxonomyNav";
+import NavigationUtilityBar from "@/components/NavigationUtilityBar";
+import { useVoiceNavigation } from "@/hooks/useVoiceNavigation";
+import { hasVoiceNavigationFallback } from "@shared/voiceNavigation";
+import EmergencyModal from "./EmergencyModal";
+import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { useNotifications } from "@/contexts/NotificationContext";
+import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
+
+// ─── Navigation Configuration (single source of truth for all clients) ───────
+export const NAV_CONFIG = [
+  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
+  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
+  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
+  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
+  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
+  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
+  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
+] as const;
+
+// ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
+export const KENYA_EMERGENCY_CONTACTS = [
+  {
+    name: "Police Emergency",
+    number: "999",
+    dialNumber: "999",
+    description: "National Police Service — any emergency",
+    icon: Shield,
+    color: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800",
+    priority: 1,
+  },
+  {
+    name: "General Emergency",
+    number: "112",
+    dialNumber: "112",
+    description: "Universal emergency number — all networks",
+    icon: AlertTriangle,
+    color: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
+    priority: 2,
+  },
+  {
+    name: "Ambulance / Kenya Red Cross",
+    number: "1199",
+    dialNumber: "1199",
+    description: "Kenya Red Cross emergency medical & ambulance services",
+    icon: Heart,
+    color: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800",
+    priority: 3,
+  },
+  {
+    name: "Child Helpline",
+    number: "116",
+    dialNumber: "116",
+    description: "Childline Kenya — child abuse & protection (free, 24/7)",
+    icon: Shield,
+    color: "bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950 dark:text-pink-300 dark:border-pink-800",
+    priority: 4,
+  },
+  {
+    name: "Gender Violence Hotline",
+    number: "1195",
+    dialNumber: "1195",
+    description: "Domestic violence & gender-based violence support (24/7, free)",
+    icon: Users,
+    color: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800",
+    priority: 5,
+  },
+  {
+    name: "Legal Aid Hotline",
+    number: "0800 720 434",
+    dialNumber: "0800720434",
+    description: "National Legal Aid Service — free legal advice",
+    icon: Scale,
+    color: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800",
+    priority: 6,
+  },
+  {
+    name: "Mental Health Crisis",
+    number: "0800 723 253",
+    dialNumber: "0800723253",
+    description: "Befrienders Kenya — suicide prevention & mental health crisis (free)",
+    icon: Heart,
+    color: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800",
+    priority: 7,
+  },
+  {
+    name: "Fire Brigade",
+    number: "020 222 2181",
+    dialNumber: "0202222181",
+    description: "Nairobi City County Fire Department",
+    icon: Flame,
+    color: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800",
+    priority: 8,
+  },
+  {
+    name: "National Disaster Centre",
+    number: "0800 723 225",
+    dialNumber: "0800723225",
+    description: "National Disaster Operations Centre — floods, landslides, mass emergencies",
+    icon: AlertTriangle,
+    color: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800",
+    priority: 9,
+  },
+  {
+    name: "DCI — Criminal Investigations",
+    number: "0800 722 203",
+    dialNumber: "0800722203",
+    description: "Directorate of Criminal Investigations — serious crimes (free)",
+    icon: Shield,
+    color: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700",
+    priority: 10,
+  },
+] as const;
+
+// ─── Mobile Emergency Section (inline in 3-bar menu) ─────────────────────────
+function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="border-t border-destructive/20 bg-destructive/3">
+      {/* Section header — always visible, tap to expand */}
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 text-left"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-controls="mobile-emergency-contacts"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10">
+            <AlertTriangle className="h-4 w-4 text-destructive animate-pulse" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-destructive leading-tight">Emergency Contacts</p>
+            <p className="text-xs text-muted-foreground leading-tight">999 · 112 · 1199 · 1195 · 116</p>
+          </div>
+        </div>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 text-destructive transition-transform duration-200 flex-shrink-0",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* Expanded contact list */}
+      {expanded && (
+        <div id="mobile-emergency-contacts" className="px-3 pb-3 space-y-1.5">
+          <p className="px-1 pb-1 text-xs text-muted-foreground">
+            Tap a number to call immediately. All free unless noted.
+          </p>
+          {KENYA_EMERGENCY_CONTACTS.map((contact) => {
+            const { icon: Icon } = contact;
+            return (
+              <a
+                key={contact.dialNumber}
+                href={`tel:${contact.dialNumber}`}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-xl border p-3 transition-all active:scale-[0.98] min-h-[52px]",
+                  contact.color
+                )}
+                onClick={onCallMade}
+                aria-label={`Call ${contact.name} on ${contact.number}`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-white/60 dark:bg-black/20">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold leading-tight truncate">{contact.name}</p>
+                    <p className="text-[11px] opacity-70 leading-tight mt-0.5 line-clamp-1">{contact.description}</p>
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center gap-1 bg-white/70 dark:bg-black/20 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold">
+                  <Phone className="h-3 w-3" />
+                  {contact.number}
+                </div>
+              </a>
+            );
+          })}
+          <p className="px-1 pt-1 text-[11px] text-muted-foreground">
+            Haki Navigator is not an emergency service. Always call 999 or 112 first in life-threatening situations.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Global Search Trigger ────────────────────────────────────────────────────
+function GlobalSearchTrigger() {
+  const [, navigate] = useLocation();
+  const voiceNavigation = useVoiceNavigation(navigate);
+
+  useEffect(() => {
+    const openSearch = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
+        event.preventDefault();
+        navigate("/search");
+      }
+    };
+    window.addEventListener("keydown", openSearch);
+    return () => window.removeEventListener("keydown", openSearch);
+  }, [navigate]);
+
+  return (
+    <div className="relative flex items-center gap-1">
+      {/* Mobile Icon-only Search Trigger */}
+      <button
+        className="flex sm:hidden h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground transition-colors shrink-0"
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
+      >
+        <Search className="h-4 w-4" />
+      </button>
+
+      {/* Tablet & Desktop Expanded Search Bar */}
+      <button
+        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
+      >
+        <Search className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">Search anything…</span>
+        <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
+      </button>
+
+      <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
+        <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
+      </Button>
+      <span id="voice-navigation-status" className="sr-only" aria-live="polite">{voiceNavigation.message}</span>
+      {hasVoiceNavigationFallback(voiceNavigation.status) && (
+        <p role="status" className="absolute right-0 top-10 z-50 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md">
+          {voiceNavigation.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Main AppLayout ───────────────────────────────────────────────────────────
+interface AppLayoutProps {
+  children: React.ReactNode;
+  className?: string;
+  hideHeader?: boolean;
+}
+
+export default function AppLayout({ children, className, hideHeader }: AppLayoutProps) {
+  const [location, navigate] = useLocation();
+  const { user, isAuthenticated, logout } = useAuth();
+  const { setAiDockOpen } = useUserPlatform();
+  const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [browseOpen, setBrowseOpen] = useState(false);
+  const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  // Global hotkeys (Rule 4 & Rule 10: Native Interaction & Accessibility)
+  useEffect(() => {
+    const handleGlobalHotkeys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
+      if (isEditing) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        navigate("/my-journeys");
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setEmergencyOpen(true);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "/") {
+        e.preventDefault();
+        setAiDockOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        navigate("/");
+      }
+    };
+    window.addEventListener("keydown", handleGlobalHotkeys);
+    return () => window.removeEventListener("keydown", handleGlobalHotkeys);
+  }, [navigate, setAiDockOpen]);
+
+  const initials = user?.name
+    ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "HN";
+
+  const isActive = (href: string, matchExact = false) => {
+    if (matchExact) return location === href;
+    return location === href || (href !== "/" && location.startsWith(href));
+  };
+
+  const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
+
+  return (
+    <div
+      className="min-h-screen bg-background flex flex-col"
+      onPointerDown={event => {
+        if (event.pointerType === "touch" && event.clientX <= 28) edgeSwipeStart.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={event => {
+        const start = edgeSwipeStart.current;
+        edgeSwipeStart.current = null;
+        if (!start || event.pointerType !== "touch") return;
+        const horizontalDistance = event.clientX - start.x;
+        const verticalDistance = Math.abs(event.clientY - start.y);
+        if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
+      }}
+      onPointerCancel={() => { edgeSwipeStart.current = null; }}
+    >
+      {/* ── Skip to content (accessibility) ── */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm"
+      >
+        Skip to main content
+      </a>
+
+      {/* ── Standard Platform Header ── */}
+      {!hideHeader && (
+        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
+          <div className="container flex h-14 items-center gap-2 sm:gap-3">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white overflow-hidden p-1 border border-slate-200 shadow-2xs">
+                <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
+              </div>
+              <span className="font-semibold text-sm hidden sm:inline font-display">Haki Navigator</span>
+            </Link>
+
+            {/* Browse — opens TaxonomyNav drawer */}
+            <div className="hidden md:block">
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
+                onClick={() => setBrowseOpen(true)}
+                aria-expanded={browseOpen}
+                aria-haspopup="dialog"
+                aria-label="Browse categories"
+              >
+                <Menu className="h-4 w-4" />
+                <span>Browse</span>
+              </Button>
+            </div>
+
+            {/* Browse drawer (desktop + any trigger) */}
+            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+              <SheetContent side="left" className="w-80 p-0 flex flex-col">
+                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Primary nav — desktop */}
+            <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
+              {headerNavLinks.map(({ href, label }) => {
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                return (
+                  <Link key={href} href={href}>
+                    <span className={cn(
+                      "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                      isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    )}>
+                      {label}
+                      {count > 0 && (
+                        <span className={cn(
+                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex-1 md:hidden" />
+
+            {/* Global Search */}
+            <GlobalSearchTrigger />
+
+            {/* Emergency button — desktop header */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
+              onClick={() => setEmergencyOpen(true)}
+              aria-label="Emergency contacts"
+            >
+              <AlertTriangle className="h-4 w-4" />
+              <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
+            </Button>
+
+            {/* Account */}
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
+                    <Avatar className="h-7 w-7">
+                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium truncate">{user?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
+                  </DropdownMenuItem>
+                  {(user as any)?.role === "admin" && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
+                    <LogOut className="h-4 w-4 mr-2" />Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0"
+                onClick={() => (window.location.href = getLoginUrl())}
+              >
+                Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
+              </Button>
+            )}
+
+            {/* Mobile hamburger */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-8 w-8 flex-shrink-0"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
+      )}
+
+      {/* ── Mobile Navigation Sheet (3-bar menu) ── */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="w-[85vw] max-w-sm p-0 flex flex-col">
+          <SheetHeader className="px-4 pt-4 pb-3 border-b flex-row items-center justify-between space-y-0">
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Compass className="h-3 w-3" />
+              </div>
+              Haki Navigator
+            </SheetTitle>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+              <X className="h-4 w-4" />
+            </Button>
+          </SheetHeader>
+
+          <div className="flex-1 overflow-y-auto">
+            {/* Primary navigation links */}
+            <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
+              {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                return (
+                  <Link key={href} href={href}>
+                    <div
+                      className={cn(
+                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
+                        isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                      )}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 flex-shrink-0" />
+                        <span>{label}</span>
+                      </div>
+                      {count > 0 && (
+                        <span className={cn(
+                          "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="border-t mx-3 my-1" />
+
+            {/* Browse categories */}
+            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
+
+            <div className="border-t mx-3 my-1" />
+
+            {/* ── Emergency Section — full contact list, tap to call ── */}
+            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
+          </div>
+
+          {/* Account footer */}
+          {isAuthenticated && (
+            <div className="border-t p-3">
+              <div className="flex items-center gap-3 px-3 py-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => logout()} aria-label="Sign out">
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* ── Main Content ── */}
+      <NavigationUtilityBar />
+      <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
+        {children}
+      </main>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-border/60 bg-muted/30 py-8 mt-auto hidden md:block">
+        <div className="container">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Compass className="h-3.5 w-3.5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold font-display">Haki Navigator</p>
+                <p className="text-xs text-muted-foreground">Kenya's life-navigation platform</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+              <Link href="/navigate" className="hover:text-foreground transition-colors">Navigate</Link>
+              <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
+              <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
+              <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
+              <span
+                className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
+                onClick={() => setEmergencyOpen(true)}
+              >
+                Emergency: 999 / 112
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* ── Persistent Mobile Bottom Nav ── */}
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60"
+        aria-label="Mobile bottom navigation"
+      >
+        <div className="grid grid-cols-5 h-16">
+          {[
+            { href: "/", label: "Home", icon: Home },
+            { href: "/navigate", label: "Navigate", icon: Compass },
+            { href: "/my-journeys", label: "Journeys", icon: BookOpen },
+            { href: "/opportunities", label: "Grants", icon: Briefcase },
+          ].map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div className={cn(
+                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                isActive(href) ? "text-primary" : "text-muted-foreground"
+              )}>
+                <Icon className="h-5 w-5" />
+                {label}
+              </div>
+            </Link>
+          ))}
+          {/* Emergency tab — opens modal, not a page navigation */}
+          <button
+            className={cn(
+              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors text-destructive/80 hover:text-destructive active:scale-95"
+            )}
+            onClick={() => setEmergencyOpen(true)}
+            aria-label="Open emergency contacts"
+          >
+            <div className="relative">
+              <AlertTriangle className="h-5 w-5" />
+              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-destructive animate-pulse" />
+            </div>
+            Emergency
+          </button>
+        </div>
+      </nav>
+
+      {/* ── Desktop Workspace Dock & AI Guidance ── */}
+      <DesktopWorkspaceDock />
+
+      {/* ── Emergency Modal (global) ── */}
+      <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
+    </div>
+  );
+}

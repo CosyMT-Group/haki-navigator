@@ -1,0 +1,58 @@
+import AppLayout from "@/components/AppLayout";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { trpc } from "@/lib/trpc";
+import { ArrowLeft, ArrowRight, Compass, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation, useParams } from "wouter";
+
+export default function HumanIntentExplorer() {
+  const params = useParams<{ slug?: string }>();
+  const [, navigate] = useLocation();
+  const [query, setQuery] = useState("");
+  const detail = trpc.humanIntent.getBySlug.useQuery({ slug: params.slug ?? "" }, { enabled: Boolean(params.slug) });
+  const resolution = trpc.humanIntent.resolve.useQuery({ slug: params.slug ?? "", jurisdiction: "KE" }, { enabled: Boolean(params.slug) });
+  const list = trpc.humanIntent.list.useQuery({ jurisdiction: "KE", query: query || undefined, limit: 60 }, { enabled: !params.slug });
+
+  return (
+    <AppLayout>
+      <main className="container max-w-5xl py-8">
+        {params.slug ? (
+          <IntentDetail detail={detail.data} loading={detail.isLoading || resolution.isLoading} targets={resolution.data?.targets ?? []} onBack={() => navigate("/intents")} />
+        ) : (
+          <>
+            <header className="max-w-3xl">
+              <div className="flex items-center gap-2 text-primary"><Compass className="h-5 w-5" /><span className="text-sm font-medium">Human Intent Directory</span></div>
+              <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Start with what matters to you</h1>
+              <p className="mt-3 text-muted-foreground">Browse a clear, reusable intent vocabulary. Each intent connects to journeys, organisations, knowledge, documents, locations, services, and regulations when verified canonical records are available.</p>
+            </header>
+            <div className="relative mt-7 max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search intents, such as housing or rights" aria-label="Search human intents" /></div>
+            <section className="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Human intents">
+              {list.isLoading ? Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-32" />) : list.data?.map((intent: any) => (
+                <Link key={intent.slug} href={`/intents/${intent.slug}`} className="group rounded-xl border border-border bg-card p-5 transition-smooth hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <div className="flex items-start justify-between gap-3"><Badge variant="outline" className="capitalize">{intent.category.replaceAll("_", " ")}</Badge><ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" /></div>
+                  <h2 className="mt-4 font-semibold text-foreground">{intent.label}</h2>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{intent.description}</p>
+                </Link>
+              ))}
+            </section>
+          </>
+        )}
+      </main>
+    </AppLayout>
+  );
+}
+
+function IntentDetail({ detail, loading, targets, onBack }: { detail: any; loading: boolean; targets: any[]; onBack: () => void }) {
+  if (loading) return <div className="space-y-4"><Skeleton className="h-8 w-32" /><Skeleton className="h-52" /><Skeleton className="h-80" /></div>;
+  if (!detail) return <section className="max-w-xl rounded-xl border border-border bg-card p-8"><h1 className="font-display text-2xl font-semibold">Intent not found</h1><p className="mt-2 text-muted-foreground">This intent is not active or is unavailable in the current knowledge base.</p><Button className="mt-5" variant="outline" onClick={onBack}>Back to intents</Button></section>;
+  return <>
+    <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 gap-1.5"><ArrowLeft className="h-4 w-4" />All intents</Button>
+    <header className="mt-4 max-w-3xl"><Badge variant="outline" className="capitalize">{detail.intent.category.replaceAll("_", " ")}</Badge><h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">{detail.intent.label}</h1><p className="mt-3 text-muted-foreground">{detail.intent.description}</p><p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-primary" />Results below are shown only when matching canonical records are available. Missing results are labelled rather than inferred.</p></header>
+    <section className="mt-8 grid gap-4" aria-label="Intent mapping results">
+      {targets.map(target => <Card key={target.mappingId}><CardHeader className="pb-3"><div className="flex items-center justify-between gap-3"><CardTitle className="capitalize text-base">{target.targetType}s</CardTitle><Badge variant={target.state === "resolved" ? "secondary" : "outline"}>{target.state === "resolved" ? `${target.results.length} verified result${target.results.length === 1 ? "" : "s"}` : "Coverage gap"}</Badge></div></CardHeader><CardContent>{target.state === "resolved" ? <div className="space-y-3">{target.results.map((result: any) => <Link key={`${target.targetType}-${result.id}`} href={result.href} className="block rounded-lg border border-border/70 p-3 transition-smooth hover:border-primary/40"><div className="flex items-center justify-between gap-3"><p className="font-medium text-foreground">{result.title}</p><ArrowRight className="h-4 w-4 text-muted-foreground" /></div>{result.summary && <p className="mt-1.5 text-sm text-muted-foreground">{result.summary}</p>}{result.verificationStatus && <p className="mt-2 text-xs text-primary">Verification: {result.verificationStatus}</p>}</Link>)}</div> : <div className="rounded-lg bg-muted/60 p-4 text-sm text-muted-foreground"><p>{target.message}</p><p className="mt-2 text-xs">This is a recorded coverage gap, not an unavailable or fabricated recommendation.</p></div>}</CardContent></Card>)}</section>
+  </>;
+}

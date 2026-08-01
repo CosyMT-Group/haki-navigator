@@ -1,0 +1,676 @@
+# Haki Navigator — Project TODO
+
+## Phase 2: Foundation
+- [x] Design system: color tokens, typography, spacing in index.css
+- [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
+- [x] Seed data: Kenya domain knowledge base (11 journey templates across all 9 domains)
+- [x] tRPC routers: journey, situation, profile, household, opportunity, emergency, feedback
+
+## Phase 3: Landing Page & Layout
+- [x] Landing page with situation-first hero ("What's going on?")
+- [x] Global top navigation (logo, auth, emergency button)
+- [x] Authenticated app shell layout (AppLayout)
+- [x] Domain browse grid on landing page
+- [x] Footer with trust signals and emergency contacts
+
+## Phase 4: Situation Intake & AI Journey Engine
+- [x] Situation intake component (free-text, "What's going on?")
+- [x] AI orchestration: situation → journey matching with grounded LLM
+- [x] Disambiguation flow (one clarifying question at a time)
+- [x] No-coverage honest state with human handoff options
+- [x] Journey presented view with matched templates
+- [x] Provenance Chip component (source, verification tier, freshness date)
+- [x] Journey Resume Code generation and lookup
+- [x] Emergency detection and Kenya emergency contacts surfacing
+- [x] Quick situation shortcuts (8 common Kenya situations)
+
+## Phase 5: Journey Engine & Action Views
+- [x] Journey progress tracker (state machine S0–S8, visual stepper)
+- [x] Action detail card (institution, documents, fees, time, failure modes, last-verified)
+- [x] Action completion confirmation flow with optional notes
+- [x] Journey complete view with celebration state
+- [x] Journey template preview (public, no auth required)
+- [x] Domain knowledge base: Government & Civil Registration (birth, passport, death)
+- [x] Domain knowledge base: Legal & Justice (eviction challenge)
+- [x] Domain knowledge base: Healthcare (NHIF registration)
+- [x] Domain knowledge base: Education (HELB loan)
+- [x] Domain knowledge base: Employment & Labor (NSSF, unfair dismissal)
+- [x] Domain knowledge base: Business & Entrepreneurship (BRS registration)
+- [x] Domain knowledge base: Finance & Taxation (KRA PIN)
+- [x] Domain knowledge base: Immigration & Mobility (work permit)
+
+## Phase 6: Profile, Household & Opportunities
+- [x] User profile page (name, county, phone, language preference)
+- [x] Household/family layer (add members, relationships)
+- [x] Delegated access explanation and management
+- [x] Journey history / case tracker (My Journeys page)
+- [x] Opportunity discovery module (grants, scholarships, tenders, loans, fellowships)
+- [x] Opportunity search and type filtering
+- [x] 6 seeded Kenya opportunities (YEDF, WEF, Uwezo, HELB, KENIA, Ajira)
+
+## Phase 7: Emergency, Handoff & Polish
+- [x] Emergency override modal (interrupt any state, surface Kenya contacts)
+- [x] Kenya emergency contacts: 999, 112, NLAS 0800 720 434, Childline 116, GBV 1195, Mental Health 0800 723 253
+- [x] Feedback/correction submission flow
+- [x] Micro-interactions and animations throughout
+- [x] Mobile-responsive layout
+- [x] Empty states and loading skeletons
+- [x] Resume journey by code (cross-device continuity)
+
+## Phase 8: Final Integration & Delivery
+- [x] 23 vitest tests across all routers (auth, journey, opportunity, feedback, household, profile, emergency)
+- [x] TypeScript: 0 errors
+- [x] Final visual polish pass
+- [x] Checkpoint and delivery
+
+## Admin Dashboard — Knowledge Freshness
+- [x] Add `verification_requests` table to schema (nodeId, requestedBy, status, notes, resolvedAt)
+- [x] Admin router: list all nodes with freshness metadata, staleness scoring, domain/template filters
+- [x] Admin router: create/resolve re-verification requests
+- [x] Admin router: bulk mark-verified action
+- [x] AdminDashboard page: sortable freshness table with staleness badges
+- [x] Staleness tiers: Fresh (< 90 days), Aging (90–180 days), Stale (180–365 days), Critical (> 365 days)
+- [x] Filter by domain, staleness tier, template, and verification status
+- [x] Re-verification request modal with notes
+- [x] Admin-only route guard (role === "admin")
+- [x] Admin nav link in AppLayout for admin users
+- [x] Vitest tests for admin router
+- [x] Add template filter UI to AdminDashboard and wire to trpc.admin.listNodes templateId
+- [x] Add request status filter UI (open/in_review/resolved/dismissed)
+- [x] Add Vitest coverage for adminRouter (stats, listNodes, createRequest, resolveRequest, bulkMarkVerified)
+- [x] Add router-level Vitest tests for adminRouter procedures (getStats, listNodes, createRequest, resolveRequest, bulkMarkVerified) with mocked DB and admin auth context
+
+## AI-Powered Content Suggestion
+- [x] Add `generateAIDraft` tRPC procedure in admin router — takes nodeId, returns structured JSON draft
+- [x] Add `acceptAIDraft` tRPC procedure — applies accepted draft fields to the journey_node row
+- [x] AI prompt: grounded in existing node content, Kenya jurisdiction context, honest about gaps
+- [x] Structured output schema: title, description, institution, requiredDocuments, fees, timeEstimate, commonFailures, officialUrl, provenanceSource
+- [x] AIDraftModal component: loading skeleton, field-by-field diff (original vs AI draft), editable fields, accept/reject per field
+- [x] "AI Draft" button on Stale/Critical rows in AdminDashboard action steps table
+- [x] Provenance chip on accepted draft shows source as "AI Draft — Pending Verification"
+- [x] Vitest tests for AI draft procedure (mocked LLM, schema validation, accept flow)
+
+## AI Content Suggestion Feature — Completed
+- [x] `generateAIDraft` tRPC procedure with LLM grounding and structured JSON output schema
+- [x] `acceptAIDraft` tRPC procedure that applies accepted fields to the node
+- [x] AIDraftModal component with field-by-field diff, per-field accept/reject, inline editing
+- [x] Uncertainty warnings for fields the AI is not confident about
+- [x] Provenance toggle — "Mark as verified" vs "AI Draft — Pending Verification"
+- [x] AI Draft button wired to stale/critical rows in AdminDashboard
+- [x] Auto-invalidation of listNodes and getStats after accepting a draft
+- [x] 57/57 tests passing
+
+## AI Feature Gaps to Close
+- [x] Add Vitest coverage for generateAIDraft (mocked invokeLLM, malformed JSON handling) and acceptAIDraft (field application, markVerified path)
+- [x] Render ProvenanceChip in AIDraftModal acceptance confirmation so admin sees the "AI Draft — Pending Verification" tier before applying
+
+## Institution Intelligence & Emergency Upgrade
+- [x] InstitutionCard component: open/closed status, traffic level, avg wait, service rate, directions, ride request
+- [x] Live signal-bar availability indicator (green/yellow/red/grey) on institution contacts
+- [x] Operational insights scrollable chip row: peak hours, best visit window, processing speed, capacity
+- [x] Directions actions: Offline Map (toast), Online Map (Google Maps deep link), Request Ride (Uber/Bolt/Taxi)
+- [x] Emergency page: full category grid (16 categories), escalation chain, life-saving guidance cards
+- [x] Emergency contacts with live status bars, toll-free indicator, WhatsApp button
+- [x] JourneyView action nodes: embed InstitutionCard for each step with institution data
+- [x] Home page: emergency section always first, notices/alerts, quick access, personalized actions
+- [x] Journey improvements: add more Kenya-specific steps, fees, documents, and failure modes
+
+## Gap Verification & Journey Enrichment
+- [x] Verify InstitutionCard direction actions (Offline Map toast, Google Maps deep link, Uber/Bolt ride link)
+- [x] Verify Emergency page: 16-category grid, escalation chain, life-saving guidance cards, WhatsApp buttons
+- [x] Enrich seed data: add more Kenya-specific steps, fees, required documents, and failure modes to existing journeys
+
+## Best Time to Visit Badge
+- [x] Add `bestTimeToVisit` prop to InstitutionCardProps (optional string override)
+- [x] Add `peakHours` prop to InstitutionCardProps (optional string describing peak times)
+- [x] Derive best-time window from trafficLevel + openHours + insights data when no explicit prop given
+- [x] Render prominent green "Best: 7–9 AM" badge at top of InstitutionCard header
+- [x] Badge shows Sunrise icon for morning windows, Sun for midday, Moon for afternoon/evening
+- [x] Badge tooltip/hover explains derivation logic ("Based on low traffic data")
+- [x] Update JourneyView InstitutionCard usage to pass bestTimeToVisit where known
+- [x] Update seed data to include bestTimeToVisit hints for key institutions
+
+## Best Time Badge Gaps
+- [x] Clarify icon mapping: afternoon → Sunset, evening (4–6 PM) → Moon; Moon range is [456] not [4567] to avoid matching 7 AM
+- [x] Add bestTimeToVisit hints to key institutions via SQL UPDATE (Civil Reg, Immigration, Labour, ELRC, BRS, KRA, SHA, HELB)
+- [x] Add Vitest unit tests for best-time derivation logic (8 derivation tests + 5 icon selection tests = 13 new tests, 78 total)
+
+## County-Level InstitutionCard Filter
+- [x] Add `institution_county_offices` table to schema (id, institutionName, county, officeAddress, phoneNumber, officeHours, trafficLevel, avgWaitMinutes, serviceRate, bestTimeToVisit, peakHours, isHeadOffice)
+- [x] Add `preferredCounty` column to users table
+- [x] Generate and apply DB migration
+- [x] Seed county offices for 6 key institutions across 5 counties (Nairobi, Mombasa, Kisumu, Nakuru, Eldoret)
+- [x] Add `getCountyOffices` tRPC procedure in admin/journey router
+- [x] Add `countyOffices` prop to InstitutionCardProps (array of county office records)
+- [x] County selector dropdown inside InstitutionCard (defaults to user's preferredCounty or Nairobi)
+- [x] Best-time badge updates reactively when county changes
+- [x] Office hours, phone, address, traffic all update when county changes
+- [x] County selector persists selection to localStorage per institution
+- [x] Add preferredCounty field to Profile page county selector
+- [x] Update profile router to save/read preferredCounty
+- [x] Pass preferredCounty from user profile to InstitutionCard as default county
+- [x] Vitest tests for county office data and county-aware best-time derivation (30 new tests, 108 total)
+
+## Implementation Gap Fixes — County Selector & JourneyView Mutation
+
+> **Context:** A system review flagged two implementation gaps requiring attention. The following items address those gaps. Architectural decisions around `preferredCounty` vs `county` field naming and the use of a single global localStorage key for preferred county are intentional — the county field represents the user's preferred county, and a global key is correct since a user has one preferred county across all institutions.
+
+- [x] Add Nairobi as the default fallback value in the county selector (`Profile.tsx`) — when `profileQuery.data.county` is empty or null, initialise `form.county` to `"Nairobi"` instead of `""`
+- [x] Add `onSuccess` toast confirmation to the county-save mutation in `JourneyView` — display a `toast.success("County preference saved.")` message after a successful `profile.update` call originating from JourneyView
+- [x] Add `onError` toast handler to the county-save mutation in `JourneyView` — display a `toast.error("Failed to save county preference. Please try again.")` on mutation failure
+- [x] Verify `Select` county component in `Profile.tsx` renders `"Nairobi"` as the pre-selected value for new users with no saved county
+- [x] Confirm `preferredCounty` vs `county` naming is consistent — `county` is the canonical DB field name; no rename required (deliberate architectural choice)
+- [x] Confirm single global localStorage key for preferred county is correct — user has one preferred county across all institutions; per-institution key is not needed (deliberate architectural choice)
+
+## Phase 9: Human-Feel UX & Task Trail System
+
+> **Context:** Human walkthrough audit identified four workflow gaps where the app felt like a checklist tool rather than a human assistant. This phase makes the application feel like it is actively watching out for the user — nudging them back to unfinished work, never leaving them in a dead end, letting them record when they are blocked, and making it easy to share opportunities with others.
+
+### 1. Unfinished Task Trail — Home Page Nudge
+- [x] Fetch user's active journeys on `Home.tsx` (authenticated only)
+- [x] Render a "Pick up where you left off" banner between the Emergency strip and the Trust strip
+- [x] Banner shows journey title, most recent active journey, and a "Continue" CTA button
+- [x] If the journey state is `S3A_BLOCKED`, banner turns orange with "You have a blocked step — let's get you unstuck" and a "Retry Step" CTA
+- [x] If multiple active journeys exist, show "View all (N)" link to My Journeys page
+
+### 2. Journey Complete — "What's Next?" Block
+- [x] Replace the single "Start a new journey" button in the `S5_JOURNEY_COMPLETE` state with a rich "What's Next?" block
+- [x] Three action buttons: "Return to Dashboard", "Browse Opportunities", "Start a New Journey"
+- [x] Block shows total steps completed and uses a warm emerald design with dark mode support
+
+### 3. Blocked Step — Report & Retry Flow
+- [x] Add `reportBlocked` tRPC mutation to `journey.ts` router — records `wasBlocked=true` + `blockReason` in `action_completions`, sets journey state to `S3A_BLOCKED`
+- [x] Add `clearBlocked` tRPC mutation — resets journey state from `S3A_BLOCKED` back to `S3_ACTION_IN_PROGRESS`
+- [x] Add "Blocked?" secondary button next to "Mark complete" in every active `ActionNodeCard`
+- [x] "Blocked?" button opens a dialog to capture the block reason (e.g. "eCitizen portal was down")
+- [x] Show a persistent orange blocked banner at the top of `JourneyView` when `state === S3A_BLOCKED`, with the recorded reason and a "Retry Step" button
+- [x] "Retry Step" calls `clearBlocked` and shows `toast.success("Great — let's try again.")`
+
+### 4. Opportunity Sharing
+- [x] Add "Share" button to every Opportunity card in `Opportunities.tsx`
+- [x] Share copies a formatted text snippet (title, provider, deadline, apply link) to clipboard
+- [x] `toast.success("Opportunity details copied to clipboard!")` confirms the action
+- [x] Fix `item.providerName` → `item.provider` to match the actual DB schema field name
+
+### 5. Profile County Default
+- [x] County selector in `Profile.tsx` now defaults to `"Nairobi"` for new users with no saved county (was empty string, causing a blank selector)
+
+## Phase 10: Data-Driven Hierarchical Taxonomy Navigation
+
+> **Principle:** No hardcoded categories, domains, workflows, countries, organisations, or services in application code. All navigation is driven by the `taxonomy_categories` database table. Adding a new country, category, workflow, or service requires only a database row — zero code changes.
+
+### 10.1 Database Schema
+- [x] New `taxonomy_categories` table — slug, parentSlug, jurisdiction, label, description, icon, colorToken, sortOrder, isPinned, exampleQuery, journeyDomain
+- [x] New `taxonomy_user_recents` table — per-user recently accessed categories (userId, categorySlug, accessedAt)
+- [x] New `taxonomy_user_pins` table — per-user pinned categories (userId, categorySlug, pinnedAt)
+- [x] Migration file `drizzle/0004_taxonomy.sql` written
+- [x] Schema types appended to `drizzle/schema.ts`
+
+### 10.2 Seed Data
+- [x] `scripts/seed-taxonomy.mjs` — 16 top-level categories, 130+ children
+- [x] All 16 top-level categories from Global Menu & Discovery Architecture spec seeded
+- [x] Every category has: slug, parentSlug, label, icon (lucide name), colorToken (tailwind colour), sortOrder, isPinned, exampleQuery, journeyDomain
+- [x] Seed uses `ON DUPLICATE KEY UPDATE` — safe to re-run without duplicates
+- [x] `jurisdiction` field (`KE`) enables future multi-country expansion without code changes
+
+### 10.3 tRPC Taxonomy Router
+- [x] `server/routers/taxonomy.ts` — new router registered in `routers.ts`
+- [x] `taxonomy.list` — list all active categories for a jurisdiction (flat, client builds tree)
+- [x] `taxonomy.search` — full-text search across label, exampleQuery, description
+- [x] `taxonomy.getBySlug` — single category lookup
+- [x] `taxonomy.recordAccess` — record user access for recents (authenticated)
+- [x] `taxonomy.getRecents` — get user's 6 most recently accessed categories
+- [x] `taxonomy.pin` / `taxonomy.unpin` — user-level category pinning
+- [x] `taxonomy.getPins` — get user's pinned categories
+
+### 10.4 TaxonomyNav Component
+- [x] `client/src/components/TaxonomyNav.tsx` — hierarchical accordion side-drawer
+- [x] Multi-level expandable accordion sections (depth-indented children)
+- [x] Fast debounced search within the menu (200ms)
+- [x] User-pinned categories section (authenticated users)
+- [x] Recently accessed categories section (authenticated users)
+- [x] System-pinned (frequently used) categories section
+- [x] All categories section with full tree
+- [x] Icon registry — 80+ lucide icon name → component mappings
+- [x] Colour token map — 16 tailwind colour tokens → CSS classes
+- [x] Mobile-first touch targets (min 44px)
+- [x] Smooth expand/collapse animation
+- [x] Categories ordered by sortOrder, not alphabetically
+
+### 10.5 AppLayout Integration
+- [x] Mobile hamburger menu now opens TaxonomyNav drawer (left side)
+- [x] Desktop "Browse" button added to nav bar — opens TaxonomyNav drawer
+- [x] Both drawers use `<Sheet>` component for smooth slide-in
+
+### 10.6 DomainBadge Refactor
+- [x] `DomainBadge.tsx` now resolves label and colour from `taxonomy.list` API
+- [x] Static fallback map retained for loading state / DB unavailable
+- [x] `DOMAIN_CONFIG` export retained for backward compatibility
+- [x] `Domain` type now `string` (open) instead of closed union — no code change needed to add new domains
+
+### 10.7 Home Page
+- [x] Hardcoded `DOMAINS` array removed
+- [x] Domain grid now renders from `taxonomy.list` API (top-level categories with journeyDomain)
+- [x] Skeleton loading state while taxonomy loads
+- [x] Category description and exampleQuery shown in card
+
+### 10.8 Navigate Page
+- [x] Hardcoded `QUICK_SITUATIONS` array removed
+- [x] Quick situation chips now loaded from `taxonomy.list` API (exampleQuery fields)
+- [x] Static fallback retained for loading state
+
+### 10.9 Extensibility Guarantee
+- [x] To add a new country: add rows with `jurisdiction = 'NG'` (or any ISO code) — no code change
+- [x] To add a new top-level category: add a row with `parentSlug = NULL` — no code change
+- [x] To add a new workflow under a category: add a row with `parentSlug = 'parent-slug'` — no code change
+- [x] To add a new organisation or service: add a child row — no code change
+- [x] To add a new icon: add one import + one line to `ICON_MAP` in `TaxonomyNav.tsx` — single file, single line
+- [x] To add a new colour: add one line to `COLOR_MAP` in `TaxonomyNav.tsx` and `COLOR_CLASSES` in `DomainBadge.tsx` — two files, one line each
+
+## Phases 11–20: Canonical Knowledge Model (CKM) Full Implementation
+**Directive:** No hardcoded categories. All navigation, workflows, countries, organisations, and services driven by data. Adding any entity requires only a DB row — zero code changes.
+
+### Phase 11 — CKM Foundation [x]
+- [x] `shared/ckm.ts` — 42 canonical TypeScript entity interfaces (client + server)
+- [x] `drizzle/0005_ckm_foundation.sql` — 11 new CKM entity tables
+- [x] CKM table definitions appended to `drizzle/schema.ts`
+
+### Phase 12 — Universal Entity Engine [x]
+- [x] `EntityCard` — universal data-driven renderer for any CKM entity type
+- [x] `WorkflowRenderer` — canonical workflow view (steps, docs, fees, rights, FAQs)
+- [x] `OrganisationProfile` — data-driven org profile (locations, contacts, services, laws)
+- [x] `KnowledgeBase` page — browse all entity types by taxonomy
+- [x] Routes: `/knowledge`, `/knowledge/:section`, `/knowledge/:section/:slug`
+- [x] Knowledge Base link added to AppLayout nav
+
+### Phase 13 — Workflow & Organisation Engine [x]
+- [x] `WorkflowDetail` page — full canonical workflow with step tracking and appeals
+- [x] `OrganisationDetail` page — full data-driven organisation profile page
+- [x] `UniversalSearch` page — cross-entity search with AI fallback
+- [x] Routes registered: `/knowledge/workflows/:slug`, `/knowledge/organisations/:slug`, `/search`
+
+### Phase 14 — CKM Router & Seed Data [x]
+- [x] `server/routers/ckm.ts` — 15+ tRPC procedures for all CKM entity types
+- [x] `server/routers/offline.ts` — offline pack list, generate, and seed procedures
+- [x] Both routers registered in `server/routers.ts`
+- [x] `scripts/seed-ckm-kenya.mjs` — 15 orgs, 10 laws, 12 life events, 5 articles
+
+### Phase 15 — Emergency Engine [x]
+- [x] `EmergencyEngine` component — data-driven emergency categories, contacts, escalation
+- [x] All contacts from `ckm.listContacts` API; offline fallback for Kenya emergency numbers
+- [x] Safety steps per emergency category (medical, fire, police, GBV, child, mental health)
+- [x] Recovery guidance CTA links to AI journey engine
+
+### Phase 16 — Maps & Navigation Engine [x]
+- [x] `LocationFinder` component — data-driven nearby office discovery
+- [x] County quick-select, type filter, and text search
+- [x] Online directions (Google Maps URL) and offline text directions
+- [x] Operational insights (best time to visit, average wait)
+- [x] Emergency-accessible location badge
+
+### Phase 17 — Knowledge Population Framework [x]
+- [x] `AdminCKM` page — knowledge population admin panel at `/admin/ckm`
+- [x] Entity stats dashboard (organisations, workflows, laws, articles)
+- [x] Tabbed entity management with search and verification status
+- [x] Seed instructions and quick-action buttons for admins
+
+### Phase 18 — Search & AI Retrieval [x]
+- [x] `UniversalSearch` page — results grouped by entity type
+- [x] Debounced search (300ms), AI fallback for unmatched queries
+- [x] `ckm.search` procedure searches across all entity types
+
+### Phase 19 — Offline Engine [x]
+- [x] `OfflinePacks` page — download and manage offline packs at `/offline`
+- [x] `offline.listPacks`, `offline.generatePack`, `offline.seedDefaultPacks` procedures
+- [x] 3 default Kenya packs: Essentials, Workflows, Legal Rights
+- [x] localStorage-based download tracking with update support
+
+### Phase 20 — Architecture Audit [x]
+- [x] Full hardcoded data audit — confirmed zero hardcoded categories in application code
+- [x] Extensibility verified: adding country/org/workflow/category = DB row only, zero code
+- [x] 14 new tables (taxonomy + CKM), 3 new routers, 6 new pages, 7 new components
+- [x] All 78 existing tests still pass (additive changes only)
+- [x] Audit report: `references/ARCHITECTURE-AUDIT-PHASE20.md`
+
+## Phase 21: Architecture Certification
+- [x] Stage 0: Deep codebase audit against CKM spec
+- [x] Stage 1-2: Implement missing CKM entities (Administrative Areas, Cases, Complaints, Appeals, Analytics)
+- [x] Stage 3-4: Navigation certification (Breadcrumbs, missing routes)
+- [x] Stage 5-6: Performance & Scalability (DB indexes for jurisdiction partitioning)
+- [x] Stage 7-8: Codebase health audit
+- [x] Stage 9: i18n foundation (translations JSON column, i18n.ts module for EN, SW, FR, SO)
+- [x] Final Certification: Write Architecture Certification Report
+
+## Phase 22: Knowledge Governance & Data Operations Framework
+- [x] Stage 1-3: Knowledge Lifecycle, Source Model, and Evidence Model
+- [x] Stage 4-5: Version Control and Verification Framework
+- [x] Stage 6-7: Editorial Workflow and Knowledge Quality Engine
+- [x] Stage 8-9: Change Detection Framework and Data Import Pipeline
+- [x] Stage 10-11: Knowledge Graph relationships and Operational Readiness
+- [x] Final Certification: Knowledge Governance Certification Report written
+
+## Phase 23: Operational Intelligence & Continuous Learning
+- [x] Stage 1: Operational Observability Model (ops_entity_status)
+- [x] Stage 2: Operational Signal Engine (ops_signals)
+- [x] Stage 3: Service Performance Engine (ops_service_performance)
+- [x] Stage 4: Real-Time Status Framework (ops_status_events)
+- [x] Stage 5: Citizen Experience Engine (ops_citizen_experiences)
+- [x] Stage 6: Operational Quality Engine (ops_quality_scores)
+- [x] Stage 7: Change Intelligence (ops_change_intelligence)
+- [x] Stage 8: Decision Support Engine (ops_recommendations)
+- [x] Stage 9: Analytics Platform (ops_analytics_snapshots)
+- [x] Stage 10: AI Continuous Learning (ops_ai_learning_events)
+- [x] Stage 11: AdminOps Dashboard & Certification
+
+## Phase 24: Universal Decision & Rules Engine (UDRE)
+- [x] Stage 1: Decision Model (DB schema)
+- [x] Stage 2: Rule Model (DB schema)
+- [x] Stage 3: Input Engine (Context resolver)
+- [x] Stage 4: Condition Engine (Recursive evaluator)
+- [x] Stage 5: Action Engine (23 action types)
+- [x] Stage 6: Journey Orchestration (JourneyOrchestrator.tsx)
+- [x] Stage 7: Emergency Decision Engine (Emergency routing)
+- [x] Stage 8: Explainability Engine (DecisionExplainer.tsx)
+- [x] Stage 9: AI Integration Boundary (Strict separation of concerns)
+- [x] Stage 10: Rules Administration (AdminUDRE.tsx dashboard)
+- [x] Stage 11: Rule Execution Engine (tRPC router)
+- [x] Stage 12: Final Certification Report
+
+## Phase 25: Platform Control Plane & Architecture Freeze
+- [x] Stage 1–3: Feature Flag Engine, Remote Configuration, and Runtime Loader
+- [x] Stage 4–5: Progressive Rollout Engine and Kill Switches
+- [x] Stage 6–7: Operational Announcements and Experiments
+- [x] Stage 8: Platform Control Dashboard (`/admin/pcp`)
+- [x] Stage 9: Certification & Architecture Freeze Declaration
+
+## Phase 26: Implementation Constitution & Architecture Freeze
+- [x] Zero Hardcoding Rule documented and enforced
+- [x] Implementation Declaration template defined
+- [x] Four future development categories defined
+- [x] Pre-Implementation Compliance Audit checklist defined
+- [x] Full architecture reference table compiled (all 25 phases)
+- [x] Document governance rules defined
+- [x] IMPLEMENTATION-CONSTITUTION.md committed to repository
+
+## Phase 27: Golden Vertical Slice — Identity
+- [x] Compliance audit and schema verification
+- [x] Seed script for 4 complete Identity workflows (First ID, Replace ID, Birth Cert, KRA PIN)
+- [x] Build `IdentityDomain.tsx` citizen UI
+- [x] Fix CKM router procedures (`listArticles`, `listOfflinePacks`)
+- [x] Stability audit (0 TS errors)
+- [x] Final Architecture Compliance & Delivery Report
+
+## Phase 28: Universal Vertical Validation
+- [x] Deep audit of 16 civic domains and 20 stress-test scenarios
+- [x] Validate Rendering Pipeline and Implementation Constitution
+- [x] Write Universal Vertical Validation Report (Architecture Certified)
+- [x] Write handover.md for future developers
+
+## Phase 29: Horizontal Knowledge Expansion — Healthcare & Business
+- [x] Compliance audit: verified all column names against `drizzle/schema.ts` before writing
+- [x] Seed script `scripts/seed-phase29-health-business.mjs` written
+- [x] Healthcare domain: SHA Registration workflow (4 steps), SHA Claims workflow (3 steps), Maternal Health workflow (4 steps)
+- [x] Business domain: Business Name Registration workflow (5 steps), Single Business Permit workflow (4 steps)
+- [x] 8 new taxonomy categories (health tree + business tree)
+- [x] 3 new organisations (Social Health Authority, Ministry of Health, KEMSA)
+- [x] 5 new locations (SHA HQ Nairobi, SHA Mombasa, SHA Kisumu, BRS Nairobi HQ, Kenyatta National Hospital)
+- [x] 6 new contacts (SHA toll-free, SHA portal, SHA M-Pesa Paybill, BRS helpline, eCitizen portal, MOH)
+- [x] 4 new laws (Social Health Insurance Act 2023, Public Health Act, Business Registration Service Act 2015, County Governments Act 2012)
+- [x] 2 new services (SHA self-service portal, BRS eCitizen registration)
+- [x] 2 new life events (Expecting a Baby, Health Emergency)
+- [x] 3 new knowledge articles (SHA citizen rights, maternal health guide, business compliance guide)
+- [x] 2 new offline packs (ke-health-offline-pack, ke-business-offline-pack)
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Knowledge Population 01 — Transport & NTSA vertical slice (driving licence renewal, vehicle transfer, logbook search)
+
+## Phase 29A: Engineering Standards & Governance Consolidation
+- [x] Root-cause forensic analysis: Phase 27 field names were an authoring error (schema was stable)
+- [x] Created `references/ENGINEERING-STANDARDS.md` — 12-part permanent governance document (HES)
+- [x] Updated `handover.md` with §3A Engineering Standards reference and Phase 27 warning
+- [x] Updated `references/NEXT_SESSION.md` to reflect Phase 29A completion
+- [x] Updated `references/PROJECT-DOCUMENTATION-INDEX.md` (6 governance documents now)
+- [x] Corrected `scripts/seed-phase27-identity.mjs` to use exact schema column names throughout
+- [x] Architecture: ZERO changes — documentation and seed script correction only
+
+## Knowledge Population 01: Horizontal Knowledge Expansion — Transport & NTSA
+- [x] Pre-flight: all column names verified against `drizzle/schema.ts` before writing
+- [x] Pre-flight: all enum values verified against schema (orgType, locationType, contactType, lawType, urgency, serviceType, actionType)
+- [x] Pre-flight: all notNull() fields confirmed present (version, expiresAt, sizeKb on offline pack)
+- [x] Seed script `scripts/seed-phase30-transport-ntsa.mjs` written and audited
+- [x] Transport domain: 14 workflows (driving licence application, renewal, duplicate, smart upgrade, vehicle registration, transfer, logbook search, logbook replacement, vehicle inspection, number plate replacement, PSV licensing, driving test booking, vehicle ownership search, TIMS account registration)
+- [x] 8 taxonomy categories (transport tree: driving-licence, vehicle-registration, vehicle-transfer, logbook, vehicle-inspection, psv-licence, tims)
+- [x] 3 organisations (NTSA, Ministry of Roads and Transport, KRA)
+- [x] 6 locations (NTSA HQ Nairobi, NTSA Mombasa, NTSA Kisumu, NTSA Nakuru, NTSA Eldoret, Huduma Centre Nairobi)
+- [x] 6 contacts (NTSA toll-free 0800 723 723, TIMS portal, eCitizen portal, NTSA email, Kenya Police 999, NTSA road safety hotline)
+- [x] 4 laws (Traffic Act Cap. 403, NTSA Act 2012, Traffic Amendment Regulations 2012, Road Transport Safety Regulations)
+- [x] 14 services (one per workflow, all linked to NTSA org and workflow FK)
+- [x] 4 life events (driving licence expiring, buying second-hand vehicle, vehicle inspection due, first driving licence)
+- [x] 6 knowledge articles (licence renewal guide, buying used vehicle safely, understanding TIMS, vehicle transfer fraud guide, road safety rights, lost logbook guidance)
+- [x] 1 offline pack (ke-transport-offline-pack, version 30.0.0)
+- [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED, notNull audit PASSED
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Knowledge Population 02 — Land & Housing vertical slice (land search, title deed, NLC complaints, eviction defence)
+
+## Knowledge Population 02: Horizontal Knowledge Expansion — Land & Housing
+- [x] Pre-flight: all column names verified against `drizzle/schema.ts` before writing
+- [x] Pre-flight: all enum values verified against schema (orgType, locationType, contactType, lawType, urgency, serviceType, actionType)
+- [x] Pre-flight: all notNull() fields confirmed present (version, expiresAt, sizeKb on offline pack)
+- [x] Seed script `scripts/seed-kp02-land-housing.mjs` written and audited
+- [x] Land domain: 8 workflows (title search, title deed application/replacement, NLC complaint, eviction defence, land rates payment, succession/inheritance, land subdivision/mutation, land caution registration)
+- [x] 8 taxonomy categories (land tree: title-search, title-deed, nlc-complaint, eviction, land-rates, succession, mutation)
+- [x] 3 organisations (Ministry of Lands and Physical Planning, National Land Commission, Kenya Revenue Authority)
+- [x] 6 locations (Ardhi House Nairobi, NLC HQ Nairobi, Mombasa Land Registry, Kisumu Land Registry, Nakuru Land Registry, Huduma Centre Nairobi)
+- [x] 6 contacts (Ministry of Lands toll-free 0800 723 225, Ardhisasa portal, eCitizen portal, NLC main line, NLC email, NLC website)
+- [x] 5 laws (Land Registration Act 2012, Land Act 2012, NLC Act 2012, Community Land Act 2016, Constitution Art 60-68)
+- [x] 8 services (one per workflow, all linked to correct org and workflow FK)
+- [x] 4 life events (buying land, facing eviction, inheriting land, land dispute)
+- [x] 5 knowledge articles (title search guide, eviction rights guide, NLC complaint guide, land succession guide, land fraud prevention guide)
+- [x] 1 offline pack (ke-land-offline-pack, version kp02.0.0)
+- [x] Engineering audit: syntax check PASSED, stale-field grep CLEAN, enum audit PASSED (all 7 enum fields), notNull audit PASSED (expiresAt and version confirmed as proper columns)
+- [x] Architecture: ZERO new tables, ZERO new routers, ZERO new UI pages — all content rendered by existing WorkflowRenderer, KnowledgeBase, and WorkflowDetail
+- [x] Next: Knowledge Population 03 — Education & Skills vertical slice
+
+## Knowledge Population 03: Education & Skills
+- [x] Seed script `scripts/seed-kp03-education-skills.mjs` written and audited
+- [x] Taxonomy: 8 categories (education, helb, tvet, primary-secondary, university, adult-literacy, scholarships, recognition)
+- [x] Organisations: HELB, KUCCPS, TVETA, KNQA
+- [x] Locations: 6 (HELB HQ, KUCCPS HQ, TVETA HQ, KNQA HQ, HELB Mombasa, HELB Kisumu)
+- [x] Contacts: 6 (HELB toll-free, HELB portal, HELB email, KUCCPS portal, KUCCPS main line, TVETA helpline)
+- [x] Laws: 5 (HELB Act, Universities Act 2012, TVET Act 2013, Basic Education Act 2013, KNQF Act 2014)
+- [x] Workflows: 7 (HELB application, HELB repayment, KUCCPS placement, TVET registration, school enrolment, foreign qualifications, government scholarship)
+- [x] Workflow steps: 30 total
+- [x] Services: 7
+- [x] Life events: 4 (joining university, HELB loan, HELB repayment, TVET skills)
+- [x] Knowledge articles: 5 (HELB guide, KUCCPS guide, TVET guide, scholarships guide, foreign qualifications guide)
+- [x] Offline pack: ke-education-offline-pack (version kp03.0.0)
+- [x] Engineering audit: syntax PASSED, enum PASSED, notNull PASSED, stale-field CLEAN
+- [x] Next: Knowledge Population 04 — Employment & Labour
+
+## Knowledge Population 04: Employment & Labour
+
+- [x] Seed script `scripts/seed-kp04-employment-labour.mjs` written and audited
+- [x] Taxonomy: 9 categories (employment + 8 sub-categories)
+- [x] Organisations: NSSF, SHA, Ministry of Labour, NEA, ELRC
+- [x] Locations: 6 (NSSF HQ, SHA HQ, MoL HQ, NEA HQ, ELRC Nairobi, ELRC Mombasa)
+- [x] Contacts: 7 (NSSF toll-free, NSSF portal, SHA toll-free, SHA portal, MoL main line, eCitizen, NEA main line)
+- [x] Laws: 5 (Employment Act 2007, Labour Relations Act 2007, Work Injury Benefits Act 2007, NSSF Act 2013, OSHA 2007)
+- [x] Workflows: 7 (NSSF registration, SHA registration, work permit Class G, redundancy rights, labour dispute ELRC, internship registration, NEA job placement)
+- [x] Workflow steps: 28
+- [x] Services: 7
+- [x] Life events: 5
+- [x] Knowledge articles: 5
+- [x] Offline pack: ke-employment-offline-pack (version kp04.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 05 — Justice & Legal Services
+
+## Knowledge Population 05: Justice & Legal Services
+
+- [x] Seed script `scripts/seed-kp05-justice-legal.mjs` written and audited
+- [x] 9 taxonomy categories (justice + 8 sub-categories)
+- [x] 6 organisations: Judiciary, ODPP, KNCHR, LASO, IPOA, CAK
+- [x] 7 locations: Milimani Law Courts, Mombasa courts, Kisumu courts, LASO HQ, IPOA HQ, KNCHR HQ, CAK HQ
+- [x] 8 contacts: IPOA toll-free, IPOA portal, Judiciary registry, eCourt, KNCHR email, KNCHR line, LASO portal, CAK portal
+- [x] 6 laws: Legal Aid Act 2016, Magistrates' Courts Act 2015, Small Claims Court Act 2016, Law of Succession Act, Consumer Protection Act 2012, IPOA Act 2011
+- [x] 7 workflows: legal aid, magistrate court filing, bail, police complaint/IPOA, small claims, succession cause, consumer complaint
+- [x] 22 workflow steps
+- [x] 7 services
+- [x] 6 life events
+- [x] 6 knowledge articles
+- [x] 1 offline pack (ke-justice-offline-pack, kp05.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 06 — Agriculture
+
+## Knowledge Population 06: Agriculture
+
+- [x] Seed script `scripts/seed-kp06-agriculture.mjs` written and audited
+- [x] 8 taxonomy categories (agriculture + 7 sub-categories)
+- [x] 6 organisations: MoALD, KALRO, AFC, KEPHIS, DVS, NCPB
+- [x] 6 locations: MoALD HQ (Kilimo House), KALRO HQ, AFC HQ, KEPHIS HQ (Muguga), NCPB HQ, DVS HQ (Kabete)
+- [x] 8 contacts: MoALD toll-free, MoALD website, AFC loan enquiries, AFC portal, KEPHIS main line, KEPHIS portal, NCPB helpline, NCPB website
+- [x] 5 laws: Agriculture Act Cap. 318, Crops Act 2013, AFC Act Cap. 323, KEPHIS Act 2012, Livestock Act 2012
+- [x] 7 workflows: crop insurance (KLIP), fertiliser subsidy (NCPB), AFC loan, KEPHIS export permit, livestock registration (DVS), agri-extension (KALRO), warehouse receipt (EWR)
+- [x] 26 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-agriculture-offline-pack, kp06.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 07 — Environment & Climate
+
+## Knowledge Population 07: Environment & Climate
+
+- [x] Seed script `scripts/seed-kp07-environment-climate.mjs` written and audited
+- [x] 8 taxonomy categories (environment + 7 sub-categories)
+- [x] 6 organisations: NEMA, KFS, KWS, WRA, Ministry of Environment, KCCF
+- [x] 6 locations: NEMA HQ Nairobi, KFS HQ, KWS HQ, WRA HQ, NEMA Mombasa, Ministry of Environment HQ
+- [x] 8 contacts: NEMA toll-free 0800 720 999, NEMA website, KFS main line, KFS website, KWS main line, KWS website, WRA main line, WRA website
+- [x] 5 laws: EMCA 1999, Forest Conservation Act 2016, Wildlife Conservation Act 2013, Water Act 2016, Climate Change Act 2016
+- [x] 7 workflows: NEMA EIA licence (5 steps), NEMA waste discharge permit (4 steps), KFS forest utilisation permit (3 steps), KWS wildlife damage compensation (4 steps), WRA water abstraction permit (3 steps), NEMA pollution complaint (3 steps), KCCF climate finance (4 steps)
+- [x] 28 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-environment-offline-pack, kp07.0.0)
+- [x] Engineering audit: syntax OK, stale-field clean, all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 08 — Water & Sanitation
+
+## Knowledge Population 08: Water & Sanitation
+
+- [x] Seed script `scripts/seed-kp08-water-sanitation.mjs` written and audited
+- [x] 8 taxonomy categories (water + 7 sub-categories)
+- [x] 5 organisations: WASREB, NCWSC, Ministry of Water & Sanitation, WRA, NWSC
+- [x] 6 locations: WASREB HQ, NCWSC HQ, MoWS HQ (Maji House), WRA HQ, NCWSC Mombasa Road, NWSC HQ
+- [x] 8 contacts: WASREB toll-free 0800 724 466, WASREB portal, NCWSC 020 3906000, NCWSC website, MoWS 020 2716103, MoWS website, WRA 020 2716103, WRA website
+- [x] 4 laws: Water Act 2016, Water Services Act 2016, Public Health Act Cap. 242, Constitution Art. 43
+- [x] 7 workflows: New water connection (4 steps), billing dispute (3 steps), sewerage connection (4 steps), borehole registration (3 steps), water quality complaint (3 steps), WASREB complaint (3 steps), sanitation permit (3 steps)
+- [x] 27 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-water-offline-pack, kp08.0.0)
+- [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 09 — Social Protection
+
+## Knowledge Population 09: Social Protection
+
+- [x] Seed script `scripts/seed-kp09-social-protection.mjs` written and audited
+- [x] 8 taxonomy categories (social-protection + 7 sub-categories)
+- [x] 6 organisations: MoLSP, NSPS, NCPWD, NDMA, Kenya Red Cross, UNHCR Kenya
+- [x] 6 locations: MoLSP HQ (Social Security House), NSPS HQ (Harambee Ave), NCPWD HQ (Waiyaki Way), NDMA HQ (Lenana Rd), KRCS HQ (Red Cross Rd), Huduma Centre Nairobi
+- [x] 8 contacts: MoLSP toll-free 0800 724 253, MoLSP website, NSPS portal, NSPS 020 3877777, NCPWD 020 3877200, NCPWD website, NDMA 020 2679860, NDMA website
+- [x] 4 laws: Social Assistance Act 2013, PWD Act 2003, Children Act 2022, Older Persons Act 2014
+- [x] 7 workflows: Inua Jamii registration (4 steps), PWD cash transfer (4 steps), OVC support (4 steps), elderly persons grant (3 steps), food assistance/HSNP (3 steps), social housing (4 steps), social protection complaint (3 steps)
+- [x] 28 workflow steps
+- [x] 7 services
+- [x] 5 life events
+- [x] 5 knowledge articles
+- [x] 1 offline pack (ke-social-protection-offline-pack, kp09.0.0)
+- [x] Engineering audit: syntax OK, stale-field CLEAN (zero hits), all enums valid, notNull confirmed
+- [x] Next: Knowledge Population 10 — Immigration & Foreign Affairs
+
+## Knowledge Population 10: Immigration & Foreign Affairs
+- [x] Seed script `scripts/seed-kp10-immigration-foreign-affairs.mjs` written and audited
+- [x] Organisations: Immigration Dept, DCI, UNHCR Kenya, MoFA, Kenya High Commission London, Kenya Embassy Washington
+- [x] Locations: Immigration HQ (Nyayo House), DCI HQ (Kiambu Rd), UNHCR Kenya HQ, MoFA HQ (Old Treasury), Huduma Centre Nairobi
+- [x] Contacts: Immigration toll-free 0800 722 203, eCitizen portal, UNHCR Kenya helpline, MoFA main line
+- [x] Laws: Kenya Citizenship & Immigration Act 2011, Refugees Act 2021, Kenya Citizenship Act Cap. 170, Passports Act Cap. 53, Constitution Art. 12-18
+- [x] Workflows: Passport application, passport renewal, visa application, work permit Class G, refugee registration, citizenship by registration, emergency travel document (7 workflows)
+- [x] Services, life events, knowledge articles, offline pack: ke-immigration-offline-pack (kp10.0.0)
+- [x] Next: Knowledge Population 11 — County Government
+
+## Knowledge Population 11: County Government
+- [x] Seed script `scripts/seed-kp11-county-government.mjs` written and audited
+- [x] Organisations: Council of Governors, CRA, Controller of Budget, Nairobi City County, Mombasa County, Kisumu County
+- [x] Locations: CoG HQ, CRA HQ, CoB HQ, Nairobi City Hall, Mombasa County HQ, Kisumu County HQ
+- [x] Contacts: CoG 020 2715000, CRA 020 2240149, CoB 020 2213106, Nairobi County 020 2222111, eCitizen portal
+- [x] Laws: County Governments Act 2012, Urban Areas and Cities Act 2011, PFM Act 2012, Intergovernmental Relations Act 2012, Constitution Chapter 11
+- [x] Workflows: SBP renewal, land rates payment, health facility registration, development permit, service complaint, ward fund, budget participation (7 workflows, 28 steps)
+- [x] Services, life events, knowledge articles, offline pack: ke-county-govt-offline-pack (kp11.0.0)
+- [x] Next: Knowledge Population 12 — Public Finance & Revenue
+
+## Knowledge Population 12: Public Finance & Revenue
+- [x] Seed script `scripts/seed-kp12-public-finance-revenue.mjs` written and audited
+- [x] Organisations: KRA, PPRA, National Treasury, ICPAK, KRA iTax
+- [x] Workflows: KRA PIN registration, income tax return, VAT registration, customs declaration, tax dispute, tender application, tax compliance certificate (7 workflows, 28 steps)
+- [x] Laws: Tax Procedures Act 2015, Income Tax Act Cap. 470, VAT Act 2013, EAC Customs Management Act 2004, PPRA Act 2015
+- [x] Offline pack: ke-public-finance-offline-pack (kp12.0.0)
+- [x] todo.md and NEXT_SESSION.md updated
+- [x] Next: Knowledge Population 13 — Utilities & Infrastructure
+
+## Knowledge Population 13: Utilities & Infrastructure
+- [x] Seed script `scripts/seed-kp13-utilities-infrastructure.mjs` written and audited
+- [x] Organisations: KPLC, KeNHA, CA, NHC, KPC, Posta Kenya
+- [x] Workflows: KPLC connection, KPLC billing dispute, CA telecoms complaint, SIM registration, Boma Yangu housing, KeNHA road complaint, NHC housing application (7 workflows, 27 steps)
+- [x] Laws: Energy Act 2019, KICA Cap. 411A, Housing Act Cap. 117, Kenya Roads Act 2007
+- [x] Offline pack: ke-utilities-offline-pack (kp13.0.0)
+- [x] todo.md and NEXT_SESSION.md updated
+- [x] Next: Knowledge Population 14 — Tourism, Culture & Heritage
+
+## Knowledge Population 14: Tourism, Culture & Heritage
+- [x] Seed script `scripts/seed-kp14-tourism-culture-heritage.mjs` written and audited
+- [x] Taxonomy: `tourism` + 7 sub-categories (evisa, park-entry, tour-operator, hotel-classification, cultural-permit, film-classification, tourist-complaint)
+- [x] Organisations: TRA, KWS, NMK, KTB, KFCB
+- [x] Locations: 6 (TRA HQ, KWS HQ, NMK HQ, KTB HQ, KFCB HQ, Huduma Centre)
+- [x] Contacts: 7 (TRA, KWS, NMK, KTB, KFCB, eCitizen, tourism helpline)
+- [x] Laws: 5 (Tourism Act 2011, Wildlife Conservation Act 2013, National Museums Act Cap. 216, Films & Stage Plays Act Cap. 222, Kenya Tourist Development Corporation Act)
+- [x] Workflows: 7 (Kenya e-Visa, KWS park entry, tour operator licence, hotel classification, NMK research permit, KFCB film classification, tourist complaint)
+- [x] Workflow steps: 29
+- [x] Services: 7
+- [x] Life events: 5
+- [x] Knowledge articles: 5
+- [x] Offline pack: `ke-tourism-offline-pack` (kp14.0.0)
+- [x] Engineering audit: PASSED (syntax, stale-field, enum, notNull)
+- [x] Next: Knowledge Population 15 — Elections & Democracy
+
+## Knowledge Population 15: Elections & Democracy (COMPLETE)
+- [x] Seed script `scripts/seed-kp15-elections-democracy.mjs` written and audited
+- [x] Enum fix: `orgType: "judicial"` → `"government"`; `locationType: "court"` → `"office"`
+- [x] Taxonomy: `elections` + 7 sub-categories (voter-registration, voter-transfer, party-registration, candidate-nomination, election-petition, ncic-complaint, observer-accreditation)
+- [x] Organisations: IEBC, ORPP, NCIC, Judiciary, DPP, KNCHR
+- [x] Locations: 6 (IEBC HQ, ORPP HQ, NCIC HQ, Milimani Law Courts, IEBC Mombasa, Huduma Centre)
+- [x] Contacts: 7 (IEBC toll-free 0800 724 250, IEBC portal, ORPP, NCIC, KNCHR, Judiciary eCourt, DPP)
+- [x] Laws: 5 (Elections Act 2011, IEBC Act 2011, Political Parties Act 2011, NCIC Act 2008, Constitution Chapter 7)
+- [x] Workflows: 7 (voter registration, voter transfer, party registration, candidate nomination, election petition, NCIC hate speech complaint, observer accreditation)
+- [x] Services: 7; Life events: 5; Knowledge articles: 5
+- [x] Offline pack: `ke-elections-offline-pack` (version kp15.0.0)
+- [x] All 15 Knowledge Population tracks complete
+- [x] Next category: Feature Implementation — UDRE citizen-facing query interface
+
+## Volume I Constitutional Evolution
+- [x] Emergency continuity: Reconcile the local canonical handover commit references with the selected GitHub repository and correct the accessible resume path.
+- [x] Emergency continuity: Update the next-account handover with the latest verified commit, database status, workspace state, and remaining ordered work.
+- [x] Chapter 1: Implement the feature-flagged Human Navigation Contract with disclosure and operational telemetry.
+- [x] Chapter 2: Implement global navigation utility, CKM-trail suppression, progressive voice navigation, and mobile edge-swipe navigation.
+- [x] Chapter 3: Implement the additive Human Intent vocabulary, schema, tRPC router, and accessible explorer without replacing canonical records.
+- [x] Chapter 3: Apply the additive Human Intent migration to the approved `haki-navigator-application` database environment.
+- [x] Chapter 3: Verify the deployed seed contains 24 intents and 168 configured intent-to-target mappings.
+- [x] Chapter 3: Add database-backed integration tests for Human Intent list, detail, and resolve procedures, including configured-gap and non-fabrication behavior, with an explicit canonical-database execution gate.
+- [x] Chapter 3: Update implementation evidence and run focused deterministic regression validation; direct database-router execution remains securely environment-gated.
+- [ ] Chapter 4: Implement inclusive user-archetype needs, capabilities, and accessibility mappings as an additive canonical layer.
+- [ ] Chapter 4: Add a governed `user_archetypes` canonical table and additive migration with all 30 mandated, active archetypes.
+- [ ] Chapter 4: Store needs, capabilities, constraints, preferred interactions, supported journeys, trust considerations, and accessibility profiles for every archetype.
+- [ ] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
+- [ ] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
+- [ ] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
+- [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
+- [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.

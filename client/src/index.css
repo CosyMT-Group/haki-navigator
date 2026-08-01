@@ -1,0 +1,254 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ── Google Fonts ── */
+/* Inter (body), Playfair Display (headings), JetBrains Mono (code/resume codes) */
+
+@theme inline {
+  /* ── Base Palette ── */
+  --color-background: oklch(0.99 0.003 240);
+  --color-foreground: oklch(0.18 0.015 240);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.18 0.015 240);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.18 0.015 240);
+
+  /* ── Primary — Deep Forest Green (trust, authority, Kenya) ── */
+  --color-primary: oklch(0.38 0.12 155);
+  --color-primary-foreground: oklch(0.98 0.005 155);
+
+  /* ── Secondary ── */
+  --color-secondary: oklch(0.96 0.008 240);
+  --color-secondary-foreground: oklch(0.25 0.02 240);
+
+  /* ── Muted ── */
+  --color-muted: oklch(0.96 0.005 240);
+  --color-muted-foreground: oklch(0.52 0.015 240);
+
+  /* ── Accent — Warm Amber (opportunity, action) ── */
+  --color-accent: oklch(0.85 0.12 75);
+  --color-accent-foreground: oklch(0.25 0.05 75);
+
+  /* ── Destructive ── */
+  --color-destructive: oklch(0.55 0.22 25);
+  --color-destructive-foreground: oklch(0.98 0.005 25);
+
+  /* ── Border / Input / Ring ── */
+  --color-border: oklch(0.90 0.005 240);
+  --color-input: oklch(0.90 0.005 240);
+  --color-ring: oklch(0.38 0.12 155);
+
+  /* ── Chart colors ── */
+  --color-chart-1: oklch(0.38 0.12 155);
+  --color-chart-2: oklch(0.62 0.14 200);
+  --color-chart-3: oklch(0.75 0.14 75);
+  --color-chart-4: oklch(0.55 0.18 300);
+  --color-chart-5: oklch(0.65 0.18 25);
+
+  /* ── Sidebar ── */
+  --color-sidebar: oklch(0.97 0.005 240);
+  --color-sidebar-foreground: oklch(0.18 0.015 240);
+  --color-sidebar-primary: oklch(0.38 0.12 155);
+  --color-sidebar-primary-foreground: oklch(0.98 0.005 155);
+  --color-sidebar-accent: oklch(0.94 0.008 240);
+  --color-sidebar-accent-foreground: oklch(0.25 0.02 240);
+  --color-sidebar-border: oklch(0.90 0.005 240);
+  --color-sidebar-ring: oklch(0.38 0.12 155);
+
+  /* ── Radius ── */
+  --radius: 0.625rem;
+
+  /* ── Typography ── */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+/* ── Dark theme ── */
+.dark {
+  --color-background: oklch(0.12 0.015 240);
+  --color-foreground: oklch(0.94 0.005 240);
+  --color-card: oklch(0.16 0.015 240);
+  --color-card-foreground: oklch(0.94 0.005 240);
+  --color-popover: oklch(0.16 0.015 240);
+  --color-popover-foreground: oklch(0.94 0.005 240);
+  --color-primary: oklch(0.62 0.14 155);
+  --color-primary-foreground: oklch(0.12 0.01 155);
+  --color-secondary: oklch(0.20 0.015 240);
+  --color-secondary-foreground: oklch(0.94 0.005 240);
+  --color-muted: oklch(0.20 0.015 240);
+  --color-muted-foreground: oklch(0.62 0.015 240);
+  --color-accent: oklch(0.72 0.14 75);
+  --color-accent-foreground: oklch(0.12 0.02 75);
+  --color-destructive: oklch(0.65 0.22 25);
+  --color-destructive-foreground: oklch(0.12 0.005 25);
+  --color-border: oklch(0.24 0.015 240);
+  --color-input: oklch(0.24 0.015 240);
+  --color-ring: oklch(0.62 0.14 155);
+  --color-sidebar: oklch(0.14 0.015 240);
+  --color-sidebar-foreground: oklch(0.94 0.005 240);
+  --color-sidebar-primary: oklch(0.62 0.14 155);
+  --color-sidebar-primary-foreground: oklch(0.12 0.01 155);
+  --color-sidebar-accent: oklch(0.20 0.015 240);
+  --color-sidebar-accent-foreground: oklch(0.94 0.005 240);
+  --color-sidebar-border: oklch(0.24 0.015 240);
+  --color-sidebar-ring: oklch(0.62 0.14 155);
+}
+
+/* ── Base Styles ── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+  code, kbd, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* ── Custom Utilities ── */
+@layer utilities {
+  /* Typography */
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, oklch(0.38 0.12 155) 0%, oklch(0.52 0.16 175) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Smooth transitions */
+  .transition-smooth {
+    transition: all 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  /* Animated underline */
+  .animated-underline {
+    position: relative;
+  }
+  .animated-underline::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background: currentColor;
+    transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .animated-underline:hover::after {
+    width: 100%;
+  }
+
+  /* Skeleton loading */
+  .skeleton {
+    @apply bg-muted animate-pulse rounded-xl;
+  }
+
+  /* Pulse ring animation for emergency */
+  .animate-pulse-ring {
+    animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+  }
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Fade in */
+  .animate-fade-in {
+    animation: fade-in 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Container */
+  .container {
+    @apply mx-auto px-4 sm:px-6 lg:px-8;
+    max-width: 1200px;
+  }
+}
+
+/* ── Domain Badge Styles ── */
+@layer components {
+  .domain-government {
+    @apply bg-blue-50 text-blue-700 border border-blue-200;
+  }
+  .domain-legal {
+    @apply bg-purple-50 text-purple-700 border border-purple-200;
+  }
+  .domain-healthcare {
+    @apply bg-rose-50 text-rose-700 border border-rose-200;
+  }
+  .domain-education {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+  .domain-employment {
+    @apply bg-teal-50 text-teal-700 border border-teal-200;
+  }
+  .domain-business {
+    @apply bg-indigo-50 text-indigo-700 border border-indigo-200;
+  }
+  .domain-finance {
+    @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+  .domain-housing {
+    @apply bg-orange-50 text-orange-700 border border-orange-200;
+  }
+  .domain-immigration {
+    @apply bg-cyan-50 text-cyan-700 border border-cyan-200;
+  }
+
+  /* Provenance Tier Styles */
+  .tier-official {
+    @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+  .tier-verified {
+    @apply bg-blue-50 text-blue-700 border border-blue-200;
+  }
+  .tier-community {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+  .tier-unverified {
+    @apply bg-muted text-muted-foreground border border-border;
+  }
+
+  /* Brand-specific */
+  .bg-brand-50 { background-color: oklch(0.96 0.04 155); }
+  .text-brand-700 { color: oklch(0.38 0.12 155); }
+
+  /* Accent colors */
+  .bg-accent-400 { background-color: oklch(0.80 0.14 75); }
+  .bg-accent-400\/8 { background-color: oklch(0.80 0.14 75 / 0.08); }
+  .text-accent-500 { color: oklch(0.72 0.16 75); }
+  .bg-accent-400 { background-color: oklch(0.80 0.14 75); }
+  .bg-primary\/8 { background-color: oklch(0.38 0.12 155 / 0.08); }
+  .bg-primary\/5 { background-color: oklch(0.38 0.12 155 / 0.05); }
+  .bg-primary\/15 { background-color: oklch(0.38 0.12 155 / 0.15); }
+  .border-primary\/15 { border-color: oklch(0.38 0.12 155 / 0.15); }
+  .border-primary\/10 { border-color: oklch(0.38 0.12 155 / 0.1); }
+  .border-primary\/30 { border-color: oklch(0.38 0.12 155 / 0.3); }
+  .text-primary\/80 { color: oklch(0.38 0.12 155 / 0.8); }
+  .bg-destructive\/8 { background-color: oklch(0.55 0.22 25 / 0.08); }
+  .border-destructive\/20 { border-color: oklch(0.55 0.22 25 / 0.2); }
+  .hover\:bg-destructive\/8:hover { background-color: oklch(0.55 0.22 25 / 0.08); }
+  .bg-sage-500 { background-color: oklch(0.55 0.10 155); }
+
+  /* h-4.5 / w-4.5 */
+  .h-4\.5 { height: 1.125rem; }
+  .w-4\.5 { width: 1.125rem; }
+}

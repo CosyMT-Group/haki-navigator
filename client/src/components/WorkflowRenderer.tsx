@@ -1,0 +1,393 @@
+/**
+ * WorkflowRenderer — Canonical data-driven workflow view.
+ *
+ * Renders any CKM workflow entirely from data. No hardcoded step logic.
+ * Used by JourneyView, workflow detail pages, and offline packs.
+ */
+import {
+  CheckCircle, Clock, AlertTriangle, ChevronDown, ChevronUp,
+  FileText, CreditCard, MapPin, Download, Upload, Phone,
+  Globe, Users, Scale, ShieldCheck, ThumbsUp, ThumbsDown,
+  HelpCircle, ExternalLink, Wifi, WifiOff, Share2,
+} from "lucide-react";
+import { useState } from "react";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
+import { toast } from "sonner";
+import type { CKMWorkflow, CKMWorkflowStep } from "@shared/ckm";
+
+// ─── Action Type Icons ────────────────────────────────────────────────────────
+const ACTION_ICONS: Record<string, React.ElementType> = {
+  submit: FileText,
+  pay: CreditCard,
+  attend: MapPin,
+  wait: Clock,
+  download: Download,
+  upload: Upload,
+  call: Phone,
+  online: Globe,
+};
+
+const ACTION_LABELS: Record<string, string> = {
+  submit: "Submit",
+  pay: "Pay",
+  attend: "Visit in person",
+  wait: "Wait",
+  download: "Download",
+  upload: "Upload",
+  call: "Call",
+  online: "Do online",
+};
+
+// ─── Step Card ────────────────────────────────────────────────────────────────
+function StepCard({
+  step,
+  index,
+  isCompleted,
+  isCurrent,
+  onMarkComplete,
+}: {
+  step: CKMWorkflowStep;
+  index: number;
+  isCompleted?: boolean;
+  isCurrent?: boolean;
+  onMarkComplete?: (stepId: string | number) => void;
+}) {
+  const [expanded, setExpanded] = useState(isCurrent);
+  const ActionIcon = ACTION_ICONS[step.actionType] ?? FileText;
+
+  return (
+    <div className={`border rounded-xl overflow-hidden transition-all ${isCurrent ? "border-blue-400 shadow-md" : isCompleted ? "border-green-300 bg-green-50/30" : "border-gray-200"}`}>
+      {/* Step Header */}
+      <button
+        className="w-full flex items-start gap-3 p-4 text-left hover:bg-gray-50/50 transition-colors"
+        onClick={() => setExpanded(e => !e)}
+      >
+        {/* Step Number / Status */}
+        <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2 ${
+          isCompleted ? "bg-green-500 border-green-500 text-white" :
+          isCurrent ? "bg-blue-500 border-blue-500 text-white" :
+          "bg-white border-gray-300 text-gray-500"
+        }`}>
+          {isCompleted ? <CheckCircle className="w-4 h-4" /> : index + 1}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-1">
+            <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${
+              isCurrent ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"
+            }`}>
+              <ActionIcon className="w-3 h-3" />
+              {ACTION_LABELS[step.actionType] ?? step.actionType}
+            </span>
+            {!step.isMandatory && (
+              <Badge variant="outline" className="text-xs">Optional</Badge>
+            )}
+            {step.timeEstimate && (
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {step.timeEstimate}
+              </span>
+            )}
+          </div>
+          <p className="font-semibold text-gray-900 text-sm leading-snug">{step.title}</p>
+          {step.institution && (
+            <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+              <MapPin className="w-3 h-3" />
+              {step.institution}
+            </p>
+          )}
+        </div>
+
+        {expanded ? <ChevronUp className="w-4 h-4 text-gray-400 flex-shrink-0 mt-1" /> : <ChevronDown className="w-4 h-4 text-gray-400 flex-shrink-0 mt-1" />}
+      </button>
+
+      {/* Step Body */}
+      {expanded && (
+        <div className="px-4 pb-4 space-y-4 border-t border-gray-100 pt-4">
+          <p className="text-sm text-gray-700 leading-relaxed">{step.description}</p>
+
+          {/* Required Documents */}
+          {step.requiredDocuments && step.requiredDocuments.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Required Documents</p>
+              <ul className="space-y-1">
+                {step.requiredDocuments.map((doc, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
+                    <FileText className="w-3.5 h-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
+                    {typeof doc === "string" ? doc : (doc as any).name ?? JSON.stringify(doc)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Fees */}
+          {step.fees && step.fees.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Fees</p>
+              <div className="space-y-1">
+                {step.fees.map((fee, i) => (
+                  <div key={i} className="flex items-center justify-between text-sm">
+                    <span className="text-gray-700">{typeof fee === "string" ? fee : (fee as any).label ?? "Fee"}</span>
+                    {(fee as any).amountKes && (
+                      <span className="font-semibold text-gray-900">KES {(fee as any).amountKes.toLocaleString()}</span>
+                    )}
+                    {(fee as any).amountDescription && (
+                      <span className="text-gray-500">{(fee as any).amountDescription}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Common Failures */}
+          {step.commonFailures && step.commonFailures.length > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-xs font-semibold text-amber-700 mb-2 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Common Pitfalls
+              </p>
+              <ul className="space-y-1">
+                {step.commonFailures.map((f, i) => (
+                  <li key={i} className="text-xs text-amber-800">• {f}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Official URL */}
+          {step.officialUrl && (
+            <a href={step.officialUrl} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline">
+              <ExternalLink className="w-3 h-3" />
+              Official resource
+            </a>
+          )}
+
+          {/* Mark Complete */}
+          {onMarkComplete && isCurrent && (
+            <Button size="sm" className="w-full mt-2" onClick={() => onMarkComplete(step.id)}>
+              <CheckCircle className="w-4 h-4 mr-1" />
+              Mark Step Complete
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── WorkflowRenderer Props ───────────────────────────────────────────────────
+export interface WorkflowRendererProps {
+  workflow: CKMWorkflow & { steps: CKMWorkflowStep[] };
+  completedStepIds?: (string | number)[];
+  currentStepId?: string | number;
+  onMarkStepComplete?: (stepId: string | number) => void;
+  showFull?: boolean;
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+export function WorkflowRenderer({
+  workflow,
+  completedStepIds = [],
+  currentStepId,
+  onMarkStepComplete,
+  showFull = true,
+}: WorkflowRendererProps) {
+  const completedSet = new Set(completedStepIds.map(String));
+  const totalSteps = workflow.steps.length;
+  const completedCount = workflow.steps.filter(s => completedSet.has(String(s.id))).length;
+  const progressPct = totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0;
+
+  function handleShare() {
+    const text = `${workflow.title}\n${workflow.situation}\n\nEstimated: ${workflow.estimatedDays ? `${workflow.estimatedDays} days` : "varies"}\nSteps: ${totalSteps}`;
+    navigator.clipboard.writeText(text).then(() => toast.success("Workflow details copied"));
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">{workflow.title}</h2>
+          <p className="text-sm text-gray-500 mt-1">{workflow.situation}</p>
+        </div>
+        <button onClick={handleShare} className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0">
+          <Share2 className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Meta Chips */}
+      <div className="flex flex-wrap gap-2">
+        {workflow.estimatedDays && (
+          <Badge variant="outline" className="text-xs">
+            <Clock className="w-3 h-3 mr-1" />
+            ~{workflow.estimatedDays} days
+          </Badge>
+        )}
+        {workflow.offlineAvailable && (
+          <Badge variant="outline" className="text-xs text-blue-600 border-blue-200">
+            <Wifi className="w-3 h-3 mr-1" />
+            Offline available
+          </Badge>
+        )}
+        {workflow.verificationStatus === "verified" && (
+          <Badge variant="outline" className="text-xs text-green-600 border-green-200">
+            <ShieldCheck className="w-3 h-3 mr-1" />
+            Verified
+          </Badge>
+        )}
+        {workflow.verificationStatus === "stale" && (
+          <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
+            <AlertTriangle className="w-3 h-3 mr-1" />
+            Needs review
+          </Badge>
+        )}
+      </div>
+
+      {/* Progress Bar */}
+      {completedCount > 0 && (
+        <div>
+          <div className="flex justify-between text-xs text-gray-500 mb-1">
+            <span>{completedCount} of {totalSteps} steps done</span>
+            <span>{progressPct}%</span>
+          </div>
+          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-green-500 rounded-full transition-all duration-500"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Purpose & Eligibility */}
+      {showFull && (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {workflow.purpose && (
+            <Card className="bg-blue-50 border-blue-200">
+              <CardContent className="pt-4 pb-4">
+                <p className="text-xs font-semibold text-blue-700 mb-1 uppercase tracking-wide">Purpose</p>
+                <p className="text-sm text-blue-900">{workflow.purpose}</p>
+              </CardContent>
+            </Card>
+          )}
+          {workflow.eligibility && (
+            <Card className="bg-purple-50 border-purple-200">
+              <CardContent className="pt-4 pb-4">
+                <p className="text-xs font-semibold text-purple-700 mb-1 uppercase tracking-wide">Who This Is For</p>
+                <p className="text-sm text-purple-900">{workflow.eligibility}</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Steps */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">
+          Steps ({totalSteps})
+        </h3>
+        <div className="space-y-3">
+          {workflow.steps.map((step, i) => (
+            <StepCard
+              key={step.id}
+              step={step}
+              index={i}
+              isCompleted={completedSet.has(String(step.id))}
+              isCurrent={String(step.id) === String(currentStepId)}
+              onMarkComplete={onMarkStepComplete}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Dos & Don'ts */}
+      {showFull && ((workflow.dos && workflow.dos.length > 0) || (workflow.donts && workflow.donts.length > 0)) && (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {workflow.dos && workflow.dos.length > 0 && (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+              <p className="text-xs font-semibold text-green-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
+                <ThumbsUp className="w-3 h-3" /> Do
+              </p>
+              <ul className="space-y-1">
+                {workflow.dos.map((d, i) => <li key={i} className="text-xs text-green-800">✓ {d}</li>)}
+              </ul>
+            </div>
+          )}
+          {workflow.donts && workflow.donts.length > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+              <p className="text-xs font-semibold text-red-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
+                <ThumbsDown className="w-3 h-3" /> Don't
+              </p>
+              <ul className="space-y-1">
+                {workflow.donts.map((d, i) => <li key={i} className="text-xs text-red-800">✗ {d}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Warnings */}
+      {showFull && workflow.warnings && workflow.warnings.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <p className="text-xs font-semibold text-amber-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
+            <AlertTriangle className="w-3 h-3" /> Important Warnings
+          </p>
+          <ul className="space-y-1">
+            {workflow.warnings.map((w, i) => <li key={i} className="text-xs text-amber-800">⚠ {w}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {/* Citizen Rights */}
+      {showFull && workflow.citizenRights && (
+        <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+          <p className="text-xs font-semibold text-indigo-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
+            <Scale className="w-3 h-3" /> Your Rights
+          </p>
+          <p className="text-sm text-indigo-900">{workflow.citizenRights}</p>
+        </div>
+      )}
+
+      {/* FAQs */}
+      {showFull && workflow.faqs && workflow.faqs.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide flex items-center gap-1">
+            <HelpCircle className="w-4 h-4" /> Frequently Asked Questions
+          </h3>
+          <Accordion type="multiple" className="space-y-2">
+            {workflow.faqs.map((faq, i) => (
+              <AccordionItem key={i} value={`faq-${i}`} className="border rounded-lg px-4">
+                <AccordionTrigger className="text-sm font-medium text-left py-3">{faq.question}</AccordionTrigger>
+                <AccordionContent className="text-sm text-gray-700 pb-3">{faq.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+      )}
+
+      {/* Source References */}
+      {showFull && workflow.sourceReferences && workflow.sourceReferences.length > 0 && (
+        <div className="border-t pt-4">
+          <p className="text-xs text-gray-400 mb-2 uppercase tracking-wide">Sources</p>
+          <ul className="space-y-1">
+            {workflow.sourceReferences.map((ref, i) => (
+              <li key={i} className="text-xs text-gray-500">
+                {ref.startsWith("http") ? (
+                  <a href={ref} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center gap-1">
+                    <ExternalLink className="w-3 h-3" /> {ref}
+                  </a>
+                ) : ref}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
