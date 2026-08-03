@@ -1,0 +1,130 @@
+Kenya Pipeline Company Limited
+Kenyatta International Convention Centre (KICC)
+Kenya Ports Authority
+Kenya Railways Corporation
+Kenya Electricity Generating Company (KenGen)
+Kenya Power and Lighting Company (KPLC)
+Kenya Airports Authority
+Kenya Revenue Authority (KRA)
+Central Bank of Kenya (CBK)
+Capital Markets Authority (CMA)
+Communication Authority of Kenya (CA)
+National Social Security Fund (NSSF)
+National Hospital Insurance Fund (NHIF)
+Kenya Bureau of Standards (KEBS)
+Kenya Medical Supplies Authority (KEMSA)
+Kenya Wildlife Service (KWS)
+Kenya Forest Service (KFS)
+Kenya National Highways Authority (KeNHA)
+Kenya Urban Roads Authority (KURA)
+Kenya Rural Roads Authority (KeRRA)
+Kenya Maritime Authority (KMA)
+Kenya Civil Aviation Authority (KCAA)
+Kenya Industrial Research and Development Institute (KIRDI)
+Kenya Investment Authority (KenInvest)
+Export Promotion Council (EPC)
+Brand Kenya Board
+Kenya Tourism Board (KTB)
+Kenya National Bureau of Statistics (KNBS)
+Kenya National Examination Council (KNEC)
+Teachers Service Commission (TSC)
+Public Service Commission (PSC)
+Ethics and Anti-Corruption Commission (EACC)
+Independent Electoral and Boundaries Commission (IEBC)
+Judicial Service Commission (JSC)
+Commission on Revenue Allocation (CRA)
+Salaries and Remuneration Commission (SRC)
+Controller of Budget
+Auditor General
+National Land Commission (NLC)
+Gender and Equality Commission
+Kenya National Commission on Human Rights (KNCHR)
+Office of the Director of Public Prosecutions (ODPP)
+Office of the Attorney General
+Kenya Law Reform Commission
+Kenya School of Government (KSG)
+Kenya School of Law (KSL)
+University of Nairobi
+Kenyatta University
+Jomo Kenyatta University of Agriculture and Technology (JKUAT)
+Moi University
+Egerton University
+Maseno University
+Masinde Muliro University of Science and Technology (MMUST)
+Dedan Kimathi University of Technology
+Technical University of Kenya (TUK)
+Technical University of Mombasa (TUM)
+Kenya Medical Training College (KMTC)
+Kenya Utalii College
+Kenya Institute of Curriculum Development (KICD)
+Kenya Institute of Mass Communication (KIMC)
+Kenya National Library Service (KNLS)
+Kenya National Archives and Documentation Service
+National Museums of Kenya (NMK)
+Kenya Cultural Centre
+Kenya Film Classification Board (KFCB)
+Kenya Film Commission
+Kenya Copyright Board (KECOBO)
+Anti-Counterfeit Agency
+Competition Authority of Kenya
+Insurance Regulatory Authority (IRA)
+Retirement Benefits Authority (RBA)
+Sacco Societies Regulatory Authority (SASRA)
+Micro and Small Enterprises Authority (MSEA)
+Kenya Industrial Estates (KIE)
+Industrial and Commercial Development Corporation (ICDC)
+Kenya Development Bank
+Agricultural Finance Corporation (AFC)
+National Housing Corporation (NHC)
+Kenya Post Office Savings Bank (Postbank)
+Kenya Broadcasting Corporation (KBC)
+Postal Corporation of Kenya (Posta Kenya)
+Kenya Literature Bureau (KLB)
+Jomo Kenyatta Foundation
+Kenya Yearbook Editorial Board
+Kenya News Agency (KNA)
+ICT Authority
+Konza Technopolis Development Authority
+Geothermal Development Company (GDC)
+Nuclear Power and Energy Agency
+Energy and Petroleum Regulatory Authority (EPRA)
+National Oil Corporation of Kenya (NOCK)
+Kenya Petroleum Refineries Limited
+Rural Electrification and Renewable Energy Corporation (REREC)
+Water Resources Authority (WRA)
+Water Services Regulatory Board (WASREB)
+Water Services Trust Fund
+National Environment Management Authority (NEMA)
+National Construction Authority (NCA)
+National Transport and Safety Authority (NTSA)
+National Cereals and Produce Board (NCPB)
+Kenya Seed Company
+Kenya Tea Development Agency (KTDA)
+Agriculture and Food Authority (AFA)
+Kenya Dairy Board
+Kenya Meat Commission (KMC)
+New Kenya Cooperative Creameries (New KCC)
+Kenya Animal Genetic Resources Centre
+Kenya Tsetse and Trypanosomiasis Eradication Council (KENTTEC)
+Kenya Leather Development Council
+Kenya Plant Health Inspectorate Service (KEPHIS)
+Kenya Marine and Fisheries Research Institute (KMFRI)
+Kenya Agricultural and Livestock Research Organization (KALRO)
+Kenya Industrial Property Institute (KIPI)
+Kenya Export Processing Zones Authority (EPZA)
+Kenya Special Economic Zones Authority
+Lamu Port-South Sudan-Ethiopia-Transport (LAPSSET) Corridor Development Authority
+Kenya Ferry Services
+Kenya Coast Guard Service
+National Youth Service (NYS)
+Kenya Prisons Service
+National Police Service
+National Intelligence Service (NIS)
+Kenya Defence Forces (KDF)
+National Disaster Management Unit
+National Aids Control Council (NACC)
+National Council for Law Reporting (Kenya Law)
+National Council for Persons with Disabilities (NCPWD)
+National Gender and Equality Commission
+National Crime Research Centre
+National Authority for the Campaign Against Alcohol and Drug Abuse (NACADA)

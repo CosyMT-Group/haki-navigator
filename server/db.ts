@@ -1,0 +1,370 @@
+// @ts-ignore — @types/pg resolved via drizzle-orm/node-postgres bundled types
+import { eq } from "drizzle-orm";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { PGlite } from "@electric-sql/pglite";
+import { Pool } from "pg";
+import fs from "fs";
+import path from "path";
+import { InsertUser, users } from "../drizzle/schema";
+
+let _db: any = null;
+let _pool: Pool | null = null;
+let _pglite: PGlite | null = null;
+let _initializingPromise: Promise<any> | null = null;
+
+// Lazily create and test the drizzle instance (or PGlite fallback)
+export async function getDb(): Promise<any> {
+  if (_db) {
+    return _db;
+  }
+
+  if (_initializingPromise) {
+    return _initializingPromise;
+  }
+
+  _initializingPromise = (async () => {
+    const dbUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
+
+    if (dbUrl) {
+      try {
+        const isCloudPg = dbUrl.includes("supabase") || dbUrl.includes("pooler") || dbUrl.includes("sslmode=");
+        const sslConfig = isCloudPg ? { rejectUnauthorized: false } : undefined;
+
+        const testPool = new Pool({
+          connectionString: dbUrl,
+          connectionTimeoutMillis: 3000,
+          ssl: sslConfig,
+        });
+        await testPool.query("SELECT 1");
+        _pool = testPool;
+        const dbInstance = drizzlePg(_pool);
+        console.log("[Database] Connected to PostgreSQL successfully");
+
+        // Ensure database columns are up-to-date and seed database
+        try {
+          const { autoMigrateDatabase } = await import("./db/autoMigrate");
+          await autoMigrateDatabase(testPool);
+          const { runMasterSeed } = await import("./seeds");
+          await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
+        } catch (e: any) {
+          console.warn("[Database] Auto-migrate error:", e?.message || e);
+        }
+
+        _db = dbInstance;
+        return _db;
+      } catch (error) {
+        console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
+      }
+    }
+
+    // Fallback: embedded PGlite in-memory database engine
+    try {
+      console.log("[Database] Initializing embedded PGlite in-memory database fallback...");
+      _pglite = new PGlite();
+      const dbInstance = drizzlePglite({ client: _pglite });
+
+      // Apply migrations & seed data to PGlite synchronously before returning
+      await initPgliteSchema(_pglite, dbInstance);
+
+      _db = dbInstance;
+      return _db;
+    } catch (e: any) {
+      console.error("[Database] Failed to initialize PGlite fallback:", e.message);
+      _db = null;
+      return null;
+    }
+  })();
+
+  const res = await _initializingPromise;
+  _initializingPromise = null;
+  return res;
+}
+
+function convertMysqlToPostgres(sql: string): string {
+  let res = sql;
+  // Convert backticks to double quotes
+  res = res.replace(/`([^`]+)`/g, '"$1"');
+  // Remove COMMENT strings
+  res = res.replace(/COMMENT\s+'[^']*'/gi, "");
+  res = res.replace(/COMMENT\s+"[^"]*"/gi, "");
+  // Convert AUTO_INCREMENT / AUTOINCREMENT to SERIAL
+  res = res.replace(/(?:integer|int)\s+(?:PRIMARY\s+KEY\s+AUTOINCREMENT|AUTO_INCREMENT\s+PRIMARY\s+KEY|PRIMARY\s+KEY\s+AUTO_INCREMENT|AUTOINCREMENT\s+PRIMARY\s+KEY)/gi, "SERIAL PRIMARY KEY");
+  res = res.replace(/(?:integer|int)\s+AUTO_INCREMENT\s+NOT\s+NULL/gi, "SERIAL");
+  res = res.replace(/(?:integer|int)\s+(?:AUTO_INCREMENT|AUTOINCREMENT)/gi, "SERIAL");
+  res = res.replace(/AUTO_INCREMENT/gi, "");
+  res = res.replace(/AUTOINCREMENT/gi, "");
+  res = res.replace(/\bUNSIGNED\b/gi, "");
+  res = res.replace(/ENUM\([^)]+\)/gi, "TEXT");
+  res = res.replace(/ON\s+UPDATE\s+(CURRENT_TIMESTAMP|NOW\(\))/gi, "");
+  res = res.replace(/DEFAULT\s+\(now\(\)\)/gi, "DEFAULT NOW()");
+  res = res.replace(/DEFAULT\s+datetime\([^)]*\)/gi, "DEFAULT NOW()");
+  res = res.replace(/datetime\([^)]*\)/gi, "NOW()");
+  res = res.replace(/\s+AFTER\s+"?\w+"?/gi, "");
+  // Convert UNIQUE KEY / UNIQUE INDEX with quotes or word chars
+  res = res.replace(/UNIQUE\s+(KEY|INDEX)\s+["\w]+\s*\(([^)]+)\)/gi, "UNIQUE ($2)");
+  // Remove inline INDEX or KEY statements inside CREATE TABLE
+  res = res.replace(/,\s*(INDEX|KEY)\s+["\w]+\s*\([^)]+\)/gi, "");
+  // Remove standalone inline INDEX or KEY statements
+  res = res.replace(/^\s*(INDEX|KEY)\s+["\w]+\s*\([^)]+\),?/gm, "");
+  // Remove ON DUPLICATE KEY UPDATE statements
+  res = res.replace(/ON\s+DUPLICATE\s+KEY\s+UPDATE[\s\S]*?;/gi, ";");
+  res = res.split("--> statement-breakpoint").join(";");
+  return res;
+}
+
+async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
+  try {
+    const drizzleDir = path.join(process.cwd(), "drizzle");
+    const migrationsDir = path.join(drizzleDir, "migrations");
+
+    const directoriesToScan = [migrationsDir, drizzleDir];
+
+    for (const dir of directoriesToScan) {
+      if (!fs.existsSync(dir)) continue;
+
+      const files = fs.readdirSync(dir)
+        .filter((f) => f.endsWith(".sql") && !f.startsWith("seed_"))
+        .sort();
+
+      for (const file of files) {
+        const filePath = path.join(dir, file);
+
+        try {
+          if (fs.statSync(filePath).isDirectory()) continue;
+
+          const rawSql = fs.readFileSync(filePath, "utf8");
+          const cleanSql = convertMysqlToPostgres(rawSql);
+          const statements = cleanSql.split(";");
+
+          for (const stmt of statements) {
+            const trimmed = stmt.trim();
+            if (!trimmed) continue;
+            try {
+              await pglite.exec(trimmed);
+            } catch (err: any) {
+              // ignore duplicate table or already existing constraint warnings
+            }
+          }
+        } catch (err: any) {
+          // ignore individual file errors
+        }
+      }
+    }
+
+    console.log("[Database] PGlite schema initialization completed.");
+
+    // Ensure all additional columns exist on human_intents & taxonomy_categories
+    const extraColumns = [
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "tradingName" varchar(255);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "logoUrl" varchar(512);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industry" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "subcategory" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "county" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "town" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "physicalAddress" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "googleMapsUrl" varchar(512);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "description" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "yearEstablished" integer;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "ownership" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "companySize" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "registrationStatus" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "verificationStatus" varchar(64) DEFAULT 'unverified';`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "contactEmail" varchar(320);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "contactPhone" varchar(64);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "websiteUrl" varchar(512);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "socialLinks" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "servicesOffered" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "productsOffered" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "brandsCarried" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "specializations" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "pricingInfo" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "operatingHours" varchar(255);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "deliveryOptions" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "paymentMethods" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accessibilityInfo" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "languagesSpoken" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "headquarters" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "branchLocations" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "serviceCoverageAreas" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "licenses" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "certifications" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accreditations" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "awards" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "memberships" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "coverImageUrl" varchar(512);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "primaryColor" varchar(32) DEFAULT '#0f172a';`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "secondaryColor" varchar(32) DEFAULT '#1e293b';`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accentColor" varchar(32) DEFAULT '#f59e0b';`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "acronym" varchar(64);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "alternativeNames" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "missionVision" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "organizationType" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "legalStatus" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "country" varchar(128) DEFAULT 'Kenya';`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "region" varchar(128);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "solutionsOffered" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industriesServed" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "customerGroupsServed" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "appointmentRequirements" varchar(255);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "responseChannels" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "digitalChannels" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "officialWebsiteVerification" varchar(255);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "complianceInfo" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "trustBadges" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "cxMetrics" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "performanceMetrics" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "relationships" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industryPosition" varchar(255);`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "marketsServed" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "distributionNetwork" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "exportMarkets" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "procurementEligibility" text;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "faqs" json;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "rating" real DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "reviewCount" integer DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "claimedByUserId" integer;`,
+      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "claimStatus" varchar(64) DEFAULT 'unclaimed';`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "canonicalSlug" varchar(128);`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentType" varchar(32) DEFAULT 'transactional';`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentStatus" varchar(32) DEFAULT 'active';`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "priority" integer DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "parentIntentSlug" varchar(128);`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "primaryCategorySlug" varchar(128);`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "relatedCategorySlugs" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "keywords" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "synonyms" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "aliases" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "naturalLanguagePhrases" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "contextHints" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "confidenceThreshold" real DEFAULT 0.85;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "disambiguationQuestions" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "searchPriority" integer DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "boostScore" real DEFAULT 1.0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "popularityScore" integer DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "resolutionCount" integer DEFAULT 0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "avgConfidenceScore" real DEFAULT 0.0;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "navigationTarget" text;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateJourneySlugs" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateUdreRuleCodes" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateKnowledgeSlugs" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateInstitutionKeys" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateFacilityTypes" json;`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentVersion" varchar(32) DEFAULT '1.0.0';`,
+      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "schemaVersion" varchar(32) DEFAULT '2.0.0';`,
+      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "synonyms" json;`,
+      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "aliases" json;`,
+      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "searchKeywords" json;`,
+      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "navigationMetadata" json;`,
+      `CREATE TABLE IF NOT EXISTS "notices" ("id" SERIAL PRIMARY KEY, "title" varchar(512), "isPublished" boolean DEFAULT false);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "sourceId" integer;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "title" varchar(512);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "slug" varchar(512);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "category" text DEFAULT 'other';`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "headline" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "plainLanguageSummary" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "bodyHtml" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "originalUrl" varchar(512);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "publicationDate" date;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "effectiveDate" date;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "deadlineDate" date;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "affectedGroups" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "whatChanged" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "previousPosition" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "whatToDoNext" text;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "verificationStatus" text DEFAULT 'unverified';`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "reviewedBy" integer;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "reviewedAt" timestamp;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "supersededById" integer;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "isPublished" boolean DEFAULT false;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "publishedAt" timestamp;`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "createdAt" timestamp DEFAULT NOW();`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT NOW();`
+    ];
+    for (const colSql of extraColumns) {
+      try {
+        await pglite.exec(colSql);
+      } catch (err: any) {
+        // ignore
+      }
+    }
+
+    // Seed master data into PGlite
+    const { runMasterSeed } = await import("./seeds");
+    await runMasterSeed(dbInstance);
+  } catch (err: any) {
+    console.warn("[Database] initPgliteSchema warning:", err.message);
+  }
+}
+
+// Export db as a proxy to maintain compatibility with routers that import { db }
+export const db = new Proxy({} as any, {
+  get(_, prop) {
+    if (!_db) {
+      getDb().catch(() => {});
+    }
+    if (_db) {
+      return (_db as any)[prop];
+    }
+    return () => [];
+  }
+});
+
+/** Look up a user by their OAuth openId. Returns null if not found. */
+export async function getUserByOpenId(openId: string) {
+  const dbInstance = await getDb();
+  if (!dbInstance) return null;
+  const [user] = await dbInstance
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
+  return user ?? null;
+}
+
+export async function upsertUser(user: InsertUser): Promise<void> {
+  if (!user.openId) {
+    throw new Error("User openId is required for upsert");
+  }
+
+  const dbInstance = await getDb();
+  if (!dbInstance) {
+    console.warn("[Database] Cannot upsert user: database not available");
+    return;
+  }
+
+  try {
+    const values: InsertUser = {
+      openId: user.openId,
+    };
+    const updateSet: Record<string, unknown> = {};
+
+    const textFields = ["name", "email", "loginMethod"] as const;
+    type TextField = (typeof textFields)[number];
+
+    const assignNullable = (field: TextField) => {
+      const value = user[field];
+      if (value === undefined) return;
+      (values as any)[field] = value;
+      updateSet[field] = value;
+    };
+
+    textFields.forEach(assignNullable);
+
+    if (user.lastSignedIn !== undefined) {
+      values.lastSignedIn = user.lastSignedIn;
+      updateSet.lastSignedIn = user.lastSignedIn;
+    }
+
+    await dbInstance
+      .insert(users)
+      .values(values)
+      .onConflictDoUpdate({
+        target: users.openId,
+        set: updateSet,
+      });
+  } catch (error) {
+    console.error("[Database] upsertUser failed:", error);
+    throw error;
+  }
+}

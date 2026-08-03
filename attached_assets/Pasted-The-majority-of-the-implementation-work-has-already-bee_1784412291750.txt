@@ -1,0 +1,22 @@
+The majority of the implementation work has already been completed. The issue is **not missing features**—it is that some of the existing functionality is not behaving as expected in the preview environment.
+
+Your primary objective is **not to develop new features or rewrite the system**. Instead, your responsibility is to systematically review, refine, debug, and stabilize the work completed over approximately the last **5 hours** so that everything functions exactly as intended.
+
+Before making any changes:
+
+1. Review the recent commit history to understand the sequence of implementation and the intent behind each change.
+2. Read the handover notes, implementation summaries, package updates, and any related documentation or instructions to reconstruct the development trail and understand the architecture and design decisions.
+3. Identify dependencies between components and verify that integrations are functioning correctly.
+4. Compare the implemented behavior against the intended behavior documented in the handovers and instructions.
+
+While reviewing the code:
+
+* Focus on fixing broken functionality, integration issues, logic errors, state management problems, configuration issues, API inconsistencies, routing problems, build errors, dependency conflicts, and preview-specific issues.
+* Refine existing code where necessary to improve reliability, maintainability, and consistency without changing the intended functionality.
+* Preserve the existing architecture and implementation approach unless a change is necessary to restore correct behavior.
+* Do not duplicate functionality or introduce unnecessary refactoring.
+* Do not add new features unless they are essential to restore or complete an existing feature that was clearly intended.
+
+Approach this as a stabilization and quality assurance pass rather than a development task. Work methodically through the recent implementation, ensuring each feature operates correctly before moving to the next. Validate integrations, eliminate regressions, resolve inconsistencies, and leave the codebase in a stable, production-ready state.
+
+The goal is for the preview environment to accurately reflect the intended behavior of the implemented system, with all recent work functioning reliably and cohesively.

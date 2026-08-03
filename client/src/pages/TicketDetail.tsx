@@ -1,0 +1,143 @@
+import React, { useState, useRef, useEffect } from "react";
+import { useRoute } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  MessageCircle, 
+  Send, 
+  Clock, 
+  CheckCircle2, 
+  AlertCircle,
+  User,
+  ShieldCheck,
+  LifeBuoy
+} from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+
+export default function TicketDetail() {
+  const [, params] = useRoute("/support/tickets/:id");
+  const ticketId = params?.id ? parseInt(params.id) : null;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  
+  const { data, isLoading, refetch } = trpc.support.getTicket.useQuery(
+    { id: ticketId || 0 },
+    { enabled: !!ticketId }
+  );
+
+  const replyMutation = trpc.support.createTicket.useMutation({ // Note: Simplified for now, using createTicket as a base or would need a separate reply procedure
+    onSuccess: () => {
+      setMessage("");
+      refetch();
+    }
+  });
+
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [data?.messages]);
+
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (!data) return <AppLayout><div className="p-8 text-center">Ticket not found</div></AppLayout>;
+
+  const { ticket, messages } = data;
+
+  return (
+    <AppLayout>
+      <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 flex flex-col h-[calc(100vh-120px)]">
+        <div className="flex items-center justify-between shrink-0">
+          <ContextualBackButton fallbackHref="/support" />
+          <Badge className={cn(
+            "uppercase text-[10px] font-bold px-3 py-1",
+            ticket.status === "open" ? "bg-blue-100 text-blue-700" :
+            ticket.status === "in_progress" ? "bg-amber-100 text-amber-700" :
+            "bg-emerald-100 text-emerald-700"
+          )}>
+            {ticket.status.replace("_", " ")}
+          </Badge>
+        </div>
+
+        <Card className="border-slate-200 shadow-none shrink-0">
+          <CardHeader className="p-5">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Ticket #{ticket.id}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">{ticket.category}</span>
+              </div>
+              <h1 className="text-2xl font-black uppercase tracking-tight">{ticket.subject}</h1>
+            </div>
+          </CardHeader>
+        </Card>
+
+        <div 
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto space-y-6 pr-2 scrollbar-thin scrollbar-thumb-slate-200"
+        >
+          {messages.map((msg) => (
+            <div 
+              key={msg.id} 
+              className={cn(
+                "flex gap-4 max-w-[85%]",
+                msg.isAdminMessage ? "mr-auto" : "ml-auto flex-row-reverse"
+              )}
+            >
+              <div className={cn(
+                "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                msg.isAdminMessage ? "bg-rose-100 text-rose-600" : "bg-slate-100 text-slate-600"
+              )}>
+                {msg.isAdminMessage ? <LifeBuoy className="w-4 h-4" /> : <User className="w-4 h-4" />}
+              </div>
+              <div className="space-y-1">
+                <div className={cn(
+                  "p-4 rounded-2xl text-sm leading-relaxed shadow-sm",
+                  msg.isAdminMessage ? "bg-white border border-slate-200 text-slate-900 rounded-tl-none" : "bg-slate-900 text-white rounded-tr-none"
+                )}>
+                  {msg.message}
+                </div>
+                <p className={cn(
+                  "text-[10px] font-bold text-slate-400 uppercase",
+                  msg.isAdminMessage ? "text-left" : "text-right"
+                )}>
+                  {format(new Date(msg.createdAt!), "MMM d, h:mm a")}
+                  {msg.isAdminMessage && <span className="ml-2 text-rose-500">• Haki Support</span>}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Card className="border-slate-200 shadow-xl shadow-slate-100 shrink-0">
+          <CardContent className="p-3 flex gap-2">
+            <Textarea 
+              placeholder="Type your message here..." 
+              className="min-h-[60px] resize-none border-none focus-visible:ring-0 p-3 text-sm"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  // handleSend();
+                }
+              }}
+            />
+            <Button 
+              className="h-auto px-6 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider"
+              disabled={!message.trim()}
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  );
+}

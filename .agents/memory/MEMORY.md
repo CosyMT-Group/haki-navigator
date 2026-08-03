@@ -1,0 +1,4 @@
+- [MySQL to PostgreSQL migration](mysql-to-pg.md) — project was originally MySQL (Manus platform); converted to Replit PostgreSQL with text columns instead of pgEnum
+- [Manus platform env vars](manus-env-vars.md) — app has Manus-specific env vars that are optional on Replit; SESSION_SECRET covers JWT cookie signing
+- [PG raw SQL patterns](pg-raw-sql-patterns.md) — routers use db.execute(sql.raw(...)); PG returns .rows not [rows] tuple; many MySQL-isms needed fixing
+- [Missing ops/pcp/gov tables](missing-tables-migration.md) — ops_*, pcp_*, gov_* tables were not in schema.ts; must be created by running converted MySQL migration SQL files via psql

@@ -1,0 +1,8 @@
+{
+  "name": "Haki Navigator",
+  "description": "Navigate any life situation in Kenya — government, legal, healthcare, education, employment, and more — with verified, sequenced guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
