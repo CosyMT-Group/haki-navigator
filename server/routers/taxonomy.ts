@@ -18,7 +18,7 @@ function getCanonicalCategoriesFallback(input: {
   jurisdiction?: string;
   parentSlug?: string | null;
 }) {
-  return CANONICAL_TAXONOMY_CATEGORIES.map((cat, idx) => ({
+  return CANONICAL_TAXONOMY_CATEGORIES.map((cat: any, idx: number) => ({
     id: cat.id ?? idx + 1,
     slug: cat.slug,
     parentSlug: cat.parentSlug,
@@ -38,7 +38,7 @@ function getCanonicalCategoriesFallback(input: {
     navigationMetadata: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
-  })).filter((cat) => {
+  })).filter((cat: any) => {
     if (!cat.isActive) return false;
     if (input.jurisdiction && cat.jurisdiction !== input.jurisdiction) return false;
     if (input.parentSlug === null && cat.parentSlug !== null) return false;
@@ -95,7 +95,7 @@ export const taxonomyRouter = router({
       } catch (err) {
         console.warn("[taxonomy.getTaxonomyNode] DB query failed, using canonical fallback:", (err as Error).message);
       }
-      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c) => c.slug === input.slug);
+      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c: any) => c.slug === input.slug);
       if (!item) return null;
       return {
         id: item.id ?? 1,
@@ -205,7 +205,7 @@ export const taxonomyRouter = router({
       const q = input.query.toLowerCase();
       return getCanonicalCategoriesFallback({ jurisdiction: input.jurisdiction })
         .filter(
-          (c) =>
+          (c: any) =>
             c.label.toLowerCase().includes(q) ||
             c.description.toLowerCase().includes(q) ||
             (c.exampleQuery && c.exampleQuery.toLowerCase().includes(q))
@@ -233,7 +233,7 @@ export const taxonomyRouter = router({
       } catch (err) {
         console.warn("[taxonomy.getBySlug] DB query failed, using canonical fallback:", (err as Error).message);
       }
-      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c) => c.slug === input.slug);
+      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c: any) => c.slug === input.slug);
       if (!item) return null;
       return {
         id: item.id ?? 1,
@@ -296,7 +296,7 @@ export const taxonomyRouter = router({
 
     if (recents.length === 0) return [];
 
-    const slugs = recents.map((r) => r.categorySlug);
+    const slugs = recents.map((r: any) => r.categorySlug);
 
     const categories = await db
       .select()
@@ -304,13 +304,13 @@ export const taxonomyRouter = router({
       .where(
         and(
           eq(taxonomyCategories.isActive, true),
-          or(...slugs.map((s) => eq(taxonomyCategories.slug, s)))
+          or(...slugs.map((s: any) => eq(taxonomyCategories.slug, s)))
         )
       );
 
     // Preserve access order
     return slugs
-      .map((s) => categories.find((c) => c.slug === s))
+      .map((s: any) => categories.find((c: any) => c.slug === s))
       .filter(Boolean);
   }),
 
@@ -367,7 +367,7 @@ export const taxonomyRouter = router({
 
     if (pins.length === 0) return [];
 
-    const slugs = pins.map((p) => p.categorySlug);
+    const slugs = pins.map((p: any) => p.categorySlug);
 
     const categories = await db
       .select()
@@ -375,12 +375,12 @@ export const taxonomyRouter = router({
       .where(
         and(
           eq(taxonomyCategories.isActive, true),
-          or(...slugs.map((s) => eq(taxonomyCategories.slug, s)))
+          or(...slugs.map((s: any) => eq(taxonomyCategories.slug, s)))
         )
       );
 
     return slugs
-      .map((s) => categories.find((c) => c.slug === s))
+      .map((s: any) => categories.find((c: any) => c.slug === s))
       .filter(Boolean);
   }),
 });

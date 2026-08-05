@@ -52,6 +52,8 @@ import AdminInstitutions from "./pages/AdminInstitutions";
 import AdminBusinesses from "./pages/AdminBusinesses";
 import BusinessDashboard from "./pages/BusinessDashboard";
 import BusinessDirectory from "./pages/BusinessDirectory";
+import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
+import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
 import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
@@ -132,6 +134,8 @@ function Router() {
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/directory" component={BusinessDirectory} />
+        <Route path="/directory/explore" component={BusinessDirectoryExplore} />
+        <Route path="/directory/search" component={BusinessDirectorySearch} />
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />

@@ -69,7 +69,7 @@ const COLOR_CLASS_MAP: Record<string, string> = {
   slate: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
-function formatCategory(row: typeof taxonomyCategories.$inferSelect) {
+function formatCategory(row: any) {
   const legacyId = LEGACY_ID_MAP[row.slug] || row.slug.replace(/^emergency-/, "");
   const group = DISPLAY_GROUP_MAP[legacyId] || "Other";
   const colorClass = COLOR_CLASS_MAP[row.colorToken] || "bg-muted text-muted-foreground border-border";

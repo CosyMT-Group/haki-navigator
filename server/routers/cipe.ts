@@ -576,7 +576,7 @@ export const cipeRouter = router({
           const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
           if (dbRows && dbRows.length > 0) {
             // merge with DB rows
-            const mappedDb = dbRows.map(r => ({
+            const mappedDb = dbRows.map((r: any) => ({
               ...r,
               jurisdiction: (r as any).jurisdiction || "national",
               category: (r as any).category || "Policy & Governance",

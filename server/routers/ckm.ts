@@ -782,7 +782,7 @@ export const ckmRouter = router({
               .from(ckmOrganisations)
               .where(and(eq(ckmOrganisations.jurisdictionCode, input.jurisdictionCode), eq(ckmOrganisations.isActive, true), or(like(ckmOrganisations.name, dbQuery), like(ckmOrganisations.acronym, dbQuery)) as any))
               .limit(input.limit);
-            results.push(...orgs.map(o => ({ entityType: "organisation", id: o.id, slug: o.slug, title: o.name, summary: o.description ?? undefined })));
+            results.push(...orgs.map((o: any) => ({ entityType: "organisation", id: o.id, slug: o.slug, title: o.name, summary: o.description ?? undefined })));
           }
 
           if (types.includes("workflow")) {
@@ -790,7 +790,7 @@ export const ckmRouter = router({
               .from(ckmWorkflows)
               .where(and(eq(ckmWorkflows.jurisdictionCode, input.jurisdictionCode), eq(ckmWorkflows.isActive, true), or(like(ckmWorkflows.title, dbQuery), like(ckmWorkflows.situation, dbQuery)) as any))
               .limit(input.limit);
-            results.push(...wfs.map(w => ({ entityType: "workflow", id: w.id, slug: w.slug, title: w.title, summary: w.situation })));
+            results.push(...wfs.map((w: any) => ({ entityType: "workflow", id: w.id, slug: w.slug, title: w.title, summary: w.situation })));
           }
 
           if (types.includes("law")) {
@@ -798,7 +798,7 @@ export const ckmRouter = router({
               .from(ckmLaws)
               .where(and(eq(ckmLaws.jurisdictionCode, input.jurisdictionCode), eq(ckmLaws.isActive, true), or(like(ckmLaws.title, dbQuery), like(ckmLaws.citation, dbQuery)) as any))
               .limit(input.limit);
-            results.push(...laws.map(l => ({ entityType: "law", id: l.id, slug: l.slug, title: l.title, summary: l.summary })));
+            results.push(...laws.map((l: any) => ({ entityType: "law", id: l.id, slug: l.slug, title: l.title, summary: l.summary })));
           }
 
           if (types.includes("article")) {
@@ -806,7 +806,7 @@ export const ckmRouter = router({
               .from(ckmKnowledgeArticles)
               .where(and(eq(ckmKnowledgeArticles.jurisdictionCode, input.jurisdictionCode), eq(ckmKnowledgeArticles.isActive, true), or(like(ckmKnowledgeArticles.title, dbQuery), like(ckmKnowledgeArticles.summary, dbQuery)) as any))
               .limit(input.limit);
-            results.push(...arts.map(a => ({ entityType: "knowledge_article", id: a.id, slug: a.slug, title: a.title, summary: a.summary })));
+            results.push(...arts.map((a: any) => ({ entityType: "knowledge_article", id: a.id, slug: a.slug, title: a.title, summary: a.summary })));
           }
 
           if (results.length > 0) return results.slice(0, input.limit);

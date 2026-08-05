@@ -28,7 +28,7 @@ export const participationRouter = router({
       .groupBy(consultations.id)
       .orderBy(desc(consultations.createdAt));
 
-    return results.map(r => ({
+    return results.map((r: any) => ({
       ...r.consultation,
       responseCount: r.responseCount
     }));

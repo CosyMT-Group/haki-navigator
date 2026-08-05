@@ -167,7 +167,7 @@ export const citizenRouter = router({
 
       return {
         isGenuine: isVerified,
-        licenseStatus: verifications.map((v) => ({
+        licenseStatus: verifications.map((v: any) => ({
           issuer: v.verifiedBy || "Government Regulatory Authority",
           validUntil: v.resolvedAt ? v.resolvedAt.toISOString().split("T")[0] : "Active Valid License",
         })).concat(
@@ -204,7 +204,7 @@ export const citizenRouter = router({
         .limit(10);
 
       if (rankings.length > 0) {
-        return rankings.map((r, index) => ({
+        return rankings.map((r: any, index: number) => ({
           id: r.org?.id || r.ranking.id,
           name: r.org?.name || `Provider ${index + 1}`,
           category: r.ranking.category,

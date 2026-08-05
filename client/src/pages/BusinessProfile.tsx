@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useRoute, Link, useLocation } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
+import { getEcosystem, buildEcosystemBreadcrumbs } from "@/lib/ecosystemIntelligence";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import StructuredFeedbackModal from "@/components/StructuredFeedbackModal";
 import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
+import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
+import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
+import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
+import { OrganizationWorkspacePanel } from "@/components/OrganizationWorkspacePanel";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { useNotifications } from "@/contexts/NotificationContext";
@@ -54,6 +59,7 @@ import {
   Share2,
   Check,
   ChevronDown,
+  ChevronRight,
   Lock,
   Accessibility,
   Sparkles,
@@ -68,7 +74,6 @@ import {
   ArrowRight,
   Shield,
   Briefcase,
-  ChevronRight,
   SlidersHorizontal,
   ThumbsUp,
   Copy,
@@ -108,8 +113,9 @@ export default function BusinessProfile() {
   );
 
   const [activeTab, setActiveTab] = useState<
-    "overview" | "services" | "journeys" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "analytics" | "workspace"
+    "overview" | "services" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "analytics" | "workspace"
   >("overview");
+  const [adaptiveTabTitle, setAdaptiveTabTitle] = useState("Products / Services");
 
   const [isSaved, setIsSaved] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -140,6 +146,23 @@ export default function BusinessProfile() {
   const offerings = data?.offerings || [];
   const reviews = data?.reviews || [];
 
+  const searchParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const ecoParam = searchParams.get("ecosystem") || "";
+  const subcategoryParam = searchParams.get("subcategory") || "";
+
+  const activeEcosystem = useMemo(() => {
+    return getEcosystem(ecoParam || profile?.category || profile?.industry || "government");
+  }, [ecoParam, profile?.category, profile?.industry]);
+
+  const profileBreadcrumbs = useMemo(() => {
+    const nameToUse = profile?.name || (slug.includes("health") ? "Ministry of Health" : "Organization Profile");
+    return buildEcosystemBreadcrumbs({
+      ecosystemKey: activeEcosystem?.key,
+      subcategory: subcategoryParam || profile?.subcategory,
+      orgName: nameToUse
+    });
+  }, [activeEcosystem, subcategoryParam, profile?.subcategory, profile?.name, slug]);
+
   const presetQuestions = [
     "What types of cement do you manufacture?",
     "Where can I buy Muthokonjo products near me?",
@@ -150,6 +173,7 @@ export default function BusinessProfile() {
   const handleAskHaki = (questionText: string) => {
     setHakiQuery(questionText);
     setIsHakiLoading(true);
+    setActiveTab("ask-haki");
 
     setTimeout(() => {
       let answer = "";
@@ -480,16 +504,23 @@ export default function BusinessProfile() {
                   {/* SECTION 4 REFERENCE-LOCKED ORGANIZATION HERO HEADER */}
               <div className="space-y-4">
 
-                {/* Component 1: Breadcrumbs Navigation */}
-                <div className="flex items-center justify-between text-xs text-slate-500 font-medium px-1">
-                  <div className="flex items-center gap-2">
-                    <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>
-                    <span className="text-slate-300">/</span>
-                    <Link href="/directory" className="hover:text-blue-600 transition-colors">Organizations</Link>
-                    <span className="text-slate-300">/</span>
-                    <span className="text-slate-900 font-bold truncate max-w-[200px] sm:max-w-none">{displayName}</span>
+                {/* Component 1: Context-Aware Breadcrumbs Navigation */}
+                <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 font-medium px-1 gap-2">
+                  <div className="flex items-center gap-1.5 overflow-x-auto">
+                    {profileBreadcrumbs.map((b, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />}
+                        {b.href ? (
+                          <Link href={b.href} className="hover:text-blue-600 font-semibold transition-colors shrink-0">
+                            {b.label}
+                          </Link>
+                        ) : (
+                          <span className="text-slate-900 font-bold truncate max-w-[220px] sm:max-w-none shrink-0">{b.label}</span>
+                        )}
+                      </React.Fragment>
+                    ))}
                   </div>
-                  <ContextualBackButton fallbackHref="/directory" />
+                  <ContextualBackButton fallbackHref={activeEcosystem ? `/directory/search?ecosystem=${activeEcosystem.key}` : "/directory"} />
                 </div>
 
                 {/* Component 2 & 3 & 4 & 5 & 6 & 7: Hero Header Card with Cover Image */}
@@ -513,11 +544,11 @@ export default function BusinessProfile() {
                   {/* Identity & Content Wrapper */}
                   <CardContent className="p-6 sm:p-8 pt-0 relative">
                     
-                    {/* Top Header Row with Logo and Action Buttons */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 mb-6">
+                    {/* Top Header Row with Logo, Info & Action Buttons */}
+                    <div className="flex flex-col xl:flex-row items-start xl:items-end justify-between gap-6 -mt-12 sm:-mt-14 mb-6">
                       
-                      {/* Component 3: Organization Logo */}
-                      <div className="flex items-end gap-4">
+                      {/* Component 3: Organization Logo & Identity Block */}
+                      <div className="flex items-start sm:items-end gap-4 flex-1">
                         <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 border-4 border-white shadow-lg flex flex-col items-center justify-center p-3 text-center text-white shrink-0 z-10 bg-gradient-to-b from-slate-900 to-slate-950">
                           {profile?.logoUrl ? (
                             <img src={profile.logoUrl} alt={displayName} className="w-full h-full object-contain rounded-xl" />
@@ -529,10 +560,41 @@ export default function BusinessProfile() {
                             </>
                           )}
                         </div>
+
+                        {/* Title, Badge & Tagline Next to Logo */}
+                        <div className="space-y-1.5 pt-2 sm:pt-0">
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-display">
+                              {displayName}
+                            </h1>
+                            <div className="flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-2xs" title="Official Verified Organization">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 fill-blue-100" />
+                              <span>Verified</span>
+                            </div>
+                          </div>
+
+                          <p className="text-xs sm:text-sm font-extrabold text-blue-900 tracking-tight">
+                            {displayTagline}
+                          </p>
+
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-600 flex-wrap">
+                            <span className="bg-slate-100 px-2.5 py-0.5 rounded-lg text-slate-800 border border-slate-200/60">
+                              {profile?.industry || "Manufacturing"}
+                            </span>
+                            <span className="text-slate-300">•</span>
+                            <span className="bg-slate-100 px-2.5 py-0.5 rounded-lg text-slate-800 border border-slate-200/60">
+                              {profile?.category || "Building & Construction"}
+                            </span>
+                            <span className="text-slate-300">•</span>
+                            <span className="bg-slate-100 px-2.5 py-0.5 rounded-lg text-slate-800 border border-slate-200/60">
+                              Kenyan Owned
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
                       {/* Component 7: Action Buttons (Call, WhatsApp, Website, Directions, Share, Save, Follow) */}
-                      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
+                      <div className="flex items-center gap-2 flex-wrap w-full xl:w-auto shrink-0 pt-2 xl:pt-0">
                         <a href={`tel:${displayPhone}`}>
                           <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 h-9 sm:h-10 rounded-xl px-3.5 shadow-xs transition-all">
                             <Phone className="w-3.5 h-3.5" />
@@ -613,34 +675,12 @@ export default function BusinessProfile() {
                       </div>
                     </div>
 
-                    {/* Component 4 & 5 & 6: Organization Details & Metadata Chips */}
-                    <div className="space-y-3">
+                    {/* Location Metadata Chips & Description */}
+                    <div className="space-y-3 pt-1 border-t border-slate-100">
                       
-                      {/* Name and Verified Badge */}
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-display">
-                          {displayName}
-                        </h1>
-                        <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-1 rounded-full text-xs font-bold shadow-2xs" title="Official Verified Organization">
-                          <CheckCircle2 className="w-4 h-4 text-blue-600 fill-blue-100" />
-                          <span>Verified</span>
-                        </div>
-                      </div>
-
-                      {/* Industry • Category Metadata Line */}
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-600 flex-wrap">
-                        <span className="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-800 border border-slate-200/60">
-                          {profile?.industry || "Building Materials"}
-                        </span>
-                        <span className="text-slate-300">•</span>
-                        <span className="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-800 border border-slate-200/60">
-                          {profile?.category || "Paints & Construction Materials"}
-                        </span>
-                      </div>
-
                       {/* Location Metadata Chips: Country • County • City */}
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 flex-wrap pt-0.5">
-                        <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 font-medium">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 flex-wrap pt-1">
+                        <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1 rounded-xl border border-slate-200 text-slate-700 font-medium">
                           <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                           <span>Kenya</span>
                           <span className="text-slate-300">•</span>
@@ -651,7 +691,7 @@ export default function BusinessProfile() {
                       </div>
 
                       {/* Short Description */}
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal pt-1 max-w-4xl">
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal max-w-5xl">
                         {profile?.description || "One of Kenya's leading manufacturers and suppliers of decorative paints, industrial coatings, waterproofing systems, cement products, and construction solutions."}
                       </p>
 
@@ -711,8 +751,7 @@ export default function BusinessProfile() {
           <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-xs p-1.5 flex items-center gap-1 overflow-x-auto scrollbar-none">
             {[
               { id: "overview", label: "Overview", icon: Building2 },
-              { id: "services", label: "Products & Services", icon: Layers },
-              { id: "journeys", label: "Human Journeys", icon: Compass },
+              { id: "services", label: adaptiveTabTitle, icon: Layers },
               { id: "locations", label: "Locations", icon: MapPin },
               { id: "notices", label: "Notices", icon: Bell },
               { id: "documents", label: "Documents", icon: FileText },
@@ -748,50 +787,55 @@ export default function BusinessProfile() {
               {activeTab === "overview" && (
                 <div className="space-y-8">
                   
-                  {/* About Section */}
-                  <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
-                    <CardHeader className="pb-3 border-b border-slate-100">
-                      <CardTitle className="text-lg font-black text-slate-900">
-                        About {displayName}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-5 space-y-6">
-                      <p className="text-sm text-slate-700 leading-relaxed font-normal">
-                        {displayDesc}
-                      </p>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Established</span>
-                          <span className="text-sm font-black text-slate-900">{displayEstablished}</span>
+                  {/* About Section - Reference Image 2-Column Layout */}
+                  <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
+                    <CardContent className="p-6 sm:p-8">
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        
+                        {/* Left Column (60%): Header + Paragraph + Read More Link */}
+                        <div className="lg:col-span-7 space-y-4">
+                          <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                            About {displayName}
+                          </h2>
+                          <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                            {displayDesc}
+                          </p>
+                          <button 
+                            onClick={() => {
+                              toast({
+                                title: `About ${displayName}`,
+                                description: displayDesc
+                              });
+                            }}
+                            className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1 cursor-pointer pt-1"
+                          >
+                            <span>Read more</span>
+                          </button>
                         </div>
 
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Registration No.</span>
-                          <span className="text-sm font-black text-slate-900">{displayRegNo}</span>
+                        {/* Right Column (40%): Key Information List with Left Divider Border */}
+                        <div className="lg:col-span-5 lg:border-l lg:border-slate-200/80 lg:pl-8 space-y-3.5">
+                          {[
+                            { label: "Established", val: displayEstablished },
+                            { label: "Registration No.", val: displayRegNo },
+                            { label: "Type", val: displayType },
+                            { label: "Industry", val: displayIndustry },
+                            { label: "Headquarters", val: displayHq },
+                            { label: "Website", val: displayWebsite, isLink: true }
+                          ].map((info, idx) => (
+                            <div key={idx} className="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+                              <span className="font-bold text-slate-500">{info.label}</span>
+                              {info.isLink ? (
+                                <a href={`https://${info.val}`} target="_blank" rel="noopener noreferrer" className="font-extrabold text-blue-600 hover:underline">
+                                  {info.val}
+                                </a>
+                              ) : (
+                                <span className="font-black text-slate-900">{info.val}</span>
+                              )}
+                            </div>
+                          ))}
                         </div>
 
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Type</span>
-                          <span className="text-sm font-black text-slate-900">{displayType}</span>
-                        </div>
-
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Industry</span>
-                          <span className="text-sm font-black text-slate-900">{displayIndustry}</span>
-                        </div>
-
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Headquarters</span>
-                          <span className="text-sm font-black text-slate-900">{displayHq}</span>
-                        </div>
-
-                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Website</span>
-                          <a href={`https://${displayWebsite}`} target="_blank" rel="noopener noreferrer" className="text-sm font-black text-blue-600 hover:underline">
-                            {displayWebsite}
-                          </a>
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -860,44 +904,6 @@ export default function BusinessProfile() {
                               <p className="text-[10px] text-slate-500 leading-tight mt-0.5">{item.sub}</p>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Human Journeys We Support */}
-                  <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
-                    <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-                      <div>
-                        <CardTitle className="text-lg font-black text-slate-900">Human Journeys We Support</CardTitle>
-                        <p className="text-xs text-slate-500">Step-by-step guidance linking directly into the HAKI Human Journey Engine</p>
-                      </div>
-                      <Link href="/journeys">
-                        <Button variant="ghost" size="sm" className="text-xs font-bold text-blue-600 hover:text-blue-700">
-                          View all journeys
-                        </Button>
-                      </Link>
-                    </CardHeader>
-                    <CardContent className="pt-5">
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                        {[
-                          { title: "Build a House", desc: "Complete guidance from planning to finishing", icon: "🏡" },
-                          { title: "Renovate a Home", desc: "Step-by-step renovation made easy", icon: "🖌️" },
-                          { title: "Start Construction Business", desc: "Start, register & grow your business", icon: "👷" },
-                          { title: "Buy Building Materials", desc: "Find quality materials near you", icon: "🧱" },
-                          { title: "Waterproof Your Property", desc: "Protect your property from dampness", icon: "☂️" }
-                        ].map((journey, idx) => (
-                          <Link key={idx} href="/journeys">
-                            <div className="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-300 hover:shadow-xs transition-all bg-slate-50/50 h-full flex flex-col justify-between space-y-3 cursor-pointer group">
-                              <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
-                                {journey.icon}
-                              </div>
-                              <div>
-                                <p className="text-xs font-black text-slate-900 group-hover:text-blue-600 transition-colors">{journey.title}</p>
-                                <p className="text-[10px] text-slate-500 leading-tight mt-1">{journey.desc}</p>
-                              </div>
-                            </div>
-                          </Link>
                         ))}
                       </div>
                     </CardContent>
@@ -1053,130 +1059,27 @@ export default function BusinessProfile() {
                 </div>
               )}
 
-              {/* TAB 2: PRODUCTS & SERVICES */}
+              {/* TAB 2: PRODUCTS / SERVICES (SECTION 8 - ADAPTIVE INTELLIGENCE) */}
               {activeTab === "services" && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-xl font-black text-slate-900">Official Products & Services</h3>
-                      <p className="text-xs text-slate-500">Every service includes requirements, completion estimates, and required documents.</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
-                      { name: "Muthokonjo Cement 50kg (Build for Generations)", desc: "High-grade 32.5R Pozzolana Cement for structural foundation and masonry works.", reqs: "None (Direct purchase)", cost: "KSh 680 / 50kg bag", speed: "Instant / Same Day Delivery" },
-                      { name: "Silk Vinyl Premium Emulsion Paint", desc: "Washable interior silk emulsion with smooth satin sheen finish.", reqs: "Color selection", cost: "KSh 3,200 / 20L bucket", speed: "Color matching in 10 mins" },
-                      { name: "Weather Guard Exterior Emulsion", desc: "Heavy-duty acrylic exterior paint with UV & algae protection.", reqs: "Color code", cost: "KSh 4,500 / 20L bucket", speed: "Color matching in 10 mins" },
-                      { name: "Structural Waterproofing Additives", desc: "Chemical waterproofing agent for roof slabs, basements, and wet walls.", reqs: "Technical consultation available", cost: "KSh 2,800 / 5L", speed: "In stock" },
-                      { name: "Wall Putty & Skim Coat", desc: "Ultra-fine wall smoothing compound for interior/exterior surfaces.", reqs: "Mix ratio guidance included", cost: "KSh 1,200 / 25kg bag", speed: "In stock" },
-                      { name: "Computerised Color Bar Tinting", desc: "Precision color matching from physical sample swatches or digital codes.", reqs: "Bring sample swatch", cost: "Free tinting service", speed: "5 - 15 minutes" },
-                    ].map((item, idx) => (
-                      <Card key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-white">
-                        <div className="flex items-start justify-between">
-                          <h4 className="text-sm font-black text-slate-900">{item.name}</h4>
-                          <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">Online Available</Badge>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                        
-                        <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11px]">
-                          <p className="text-slate-500"><strong className="text-slate-700">Requirements:</strong> {item.reqs}</p>
-                          <p className="text-slate-500"><strong className="text-slate-700">Estimated Cost:</strong> {item.cost}</p>
-                          <p className="text-slate-500"><strong className="text-slate-700">Completion Time:</strong> {item.speed}</p>
-                        </div>
-
-                        <Button size="sm" onClick={() => handleAskHaki(`Tell me more about ${item.name}`)} className="w-full bg-slate-900 text-white font-bold text-xs h-8 rounded-xl mt-2">
-                          Inquire / Ask HAKI
-                        </Button>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
+                <AdaptiveProductsServicesCatalogue
+                  profile={profile}
+                  offerings={offerings}
+                  onTabTitleDetermined={(title) => setAdaptiveTabTitle(title)}
+                  onAskHaki={(query) => handleAskHaki(query)}
+                />
               )}
 
-              {/* TAB 3: HUMAN JOURNEYS */}
-              {activeTab === "journeys" && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900">Supported Human Journeys</h3>
-                    <p className="text-xs text-slate-500">How Muthokonjo Paints & Cement helps citizens and businesses achieve concrete life goals.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
-                      { title: "Build a House", desc: "From foundation cement specs, structural beams, masonry mortar to interior silk painting.", steps: ["Foundation Cement Selection", "Wall Masonry Mortar", "Plastering & Wall Putty", "Silk & Weather Guard Coating"] },
-                      { title: "Renovate a Home", desc: "Step-by-step guidance to refresh interior rooms, fix wall cracks, and apply decorative wall finishes.", steps: ["Surface Cleaning", "Crack Filling & Putty", "Primer Application", "Silk Vinyl Finish"] },
-                      { title: "Waterproof Your Property", desc: "Protect roof slabs, balconies, water tanks, and wet areas against dampness and seepage.", steps: ["Surface Inspection", "Waterproof Sealant Coat", "Mortar Mixing Additive", "Top Seal Layer"] },
-                      { title: "Start Construction Business", desc: "Wholesale contractor accounts, credit terms, and direct factory transport dispatch.", steps: ["BRS Company Verification", "Contractor Account Opening", "Sample Swatch Book Request", "Direct Factory Dispatch"] },
-                    ].map((journey, idx) => (
-                      <Card key={idx} className="rounded-2xl border border-slate-200 p-5 space-y-4 bg-white">
-                        <div className="flex items-center gap-2">
-                          <Compass className="w-5 h-5 text-blue-600" />
-                          <h4 className="text-sm font-black text-slate-900">{journey.title}</h4>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">{journey.desc}</p>
-                        
-                        <div className="space-y-2 pt-2 border-t border-slate-100">
-                          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Engine Steps</span>
-                          <div className="grid grid-cols-2 gap-2">
-                            {journey.steps.map((s, i) => (
-                              <div key={i} className="text-[11px] font-bold text-slate-700 bg-slate-50 p-2 rounded-xl border border-slate-100 flex items-center gap-1.5">
-                                <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] flex items-center justify-center shrink-0">{i+1}</span>
-                                <span className="truncate">{s}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <Link href="/journeys">
-                          <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-9 rounded-xl mt-2 gap-1.5">
-                            Launch Human Journey Engine
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Button>
-                        </Link>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: LOCATIONS */}
+              {/* TAB 3: LOCATIONS & BRANCH NETWORK (SECTION 9 - REFERENCE-LOCKED LOCATION INTELLIGENCE) */}
               {activeTab === "locations" && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900">Branches, Depots & Outlets</h3>
-                    <p className="text-xs text-slate-500">Visit our regional depots and factory outlets across Kenya.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
-                      { name: "Head Office & Factory", addr: "Mombasa Road, Industrial Complex, Nairobi", phone: "0722 123 456", hours: "Mon - Sat: 8:00 AM - 5:00 PM", notes: "Wheelchair Accessible • Factory Direct Sales" },
-                      { name: "Donholm Depot", addr: "Donholm Commercial Zone, Nairobi", phone: "0722 123 457", hours: "Mon - Sat: 8:00 AM - 5:00 PM", notes: "Color Tinting Bar • Express Pickup" },
-                      { name: "Ruiru Depot", addr: "Eastern Bypass Junction, Ruiru, Kiambu", phone: "0722 123 458", hours: "Mon - Sat: 8:00 AM - 5:00 PM", notes: "Heavy Truck Loading Bay" },
-                      { name: "Mombasa Depot", addr: "Mombasa Road, Changamwe, Mombasa", phone: "0722 123 459", hours: "Mon - Sat: 8:00 AM - 5:00 PM", notes: "Coastal Region Distribution Hub" },
-                    ].map((branch, idx) => (
-                      <Card key={idx} className="rounded-2xl border border-slate-200 p-5 space-y-3 bg-white">
-                        <div className="flex items-start justify-between">
-                          <h4 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                            <MapPin className="w-4 h-4 text-blue-600" />
-                            {branch.name}
-                          </h4>
-                          <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">Open</Badge>
-                        </div>
-                        <p className="text-xs text-slate-600">{branch.addr}</p>
-                        <p className="text-xs text-slate-500"><strong className="text-slate-700">Phone:</strong> {branch.phone}</p>
-                        <p className="text-xs text-slate-500"><strong className="text-slate-700">Hours:</strong> {branch.hours}</p>
-                        <p className="text-[10px] font-bold text-slate-500 bg-slate-50 p-2 rounded-xl">{branch.notes}</p>
-
-                        <a href={`https://maps.google.com/?q=${encodeURIComponent(branch.name + " " + branch.addr)}`} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline" className="w-full font-bold text-xs h-8 rounded-xl gap-1.5 mt-2">
-                            <MapPin className="w-3.5 h-3.5 text-blue-600" /> Get Directions
-                          </Button>
-                        </a>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
+                <OrganizationLocationsNetwork
+                  profile={profile}
+                  locations={profile?.locations || []}
+                  onAskHaki={(query) => handleAskHaki(query)}
+                  onSelectService={(srv) => {
+                    setActiveTab("services");
+                    handleAskHaki(`Tell me about ${srv}`);
+                  }}
+                />
               )}
 
               {/* TAB 5: NOTICES */}
@@ -1206,38 +1109,17 @@ export default function BusinessProfile() {
                 </div>
               )}
 
-              {/* TAB 6: DOCUMENTS */}
+              {/* TAB 6: DOCUMENTS & KNOWLEDGE RESOURCES (SECTION 10 - REFERENCE-LOCKED IMPLEMENTATION) */}
               {activeTab === "documents" && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900">Official Documents & Catalogues</h3>
-                    <p className="text-xs text-slate-500">Download technical specifications, safety data sheets, and brochures.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[
-                      { title: "Product Catalogue 2026", size: "14.2 MB", type: "PDF" },
-                      { title: "Cement Technical Specification Sheet", size: "2.1 MB", type: "PDF" },
-                      { title: "Silk Vinyl Safety Data Sheet (SDS)", size: "1.8 MB", type: "PDF" },
-                      { title: "KEBS Diamond Mark Quality Certificate", size: "850 KB", type: "PDF" },
-                    ].map((doc, idx) => (
-                      <Card key={idx} className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between bg-white">
-                        <div className="flex items-center gap-3">
-                          <div className="p-3 rounded-xl bg-red-50 text-red-600 font-black text-xs">
-                            PDF
-                          </div>
-                          <div>
-                            <p className="text-xs font-black text-slate-900">{doc.title}</p>
-                            <p className="text-[10px] text-slate-400">{doc.size}</p>
-                          </div>
-                        </div>
-                        <Button size="sm" variant="outline" onClick={() => toast({ title: "Downloading...", description: `Downloading ${doc.title}` })} className="h-8 rounded-xl text-xs font-bold gap-1">
-                          <Download className="w-3.5 h-3.5" /> Download
-                        </Button>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
+                <OrganizationDocumentsRepository
+                  profile={profile}
+                  documents={profile?.documents || []}
+                  onAskHaki={(query) => handleAskHaki(query)}
+                  onSelectService={(srv) => {
+                    setActiveTab("services");
+                    handleAskHaki(`Tell me about ${srv}`);
+                  }}
+                />
               )}
 
               {/* TAB 7: ASK HAKI */}
@@ -1333,129 +1215,32 @@ export default function BusinessProfile() {
                 </div>
               )}
 
-              {/* TAB 10: WORKSPACE */}
+              {/* TAB 10: WORKSPACE (SECTION 15 - SECURE ORGANIZATION WORKSPACE IMPLEMENTATION) */}
               {activeTab === "workspace" && (
-                <div className="p-8 rounded-3xl bg-white border border-slate-200 text-center space-y-4">
-                  <Lock className="w-12 h-12 text-slate-400 mx-auto" />
-                  <h3 className="text-xl font-black text-slate-900">Organization Workspace Access</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">Manage branches, update services, respond to inquiries, and publish official notices for {displayName}.</p>
-                  <Button onClick={() => setClaimOpen(true)} className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-10 px-6 rounded-xl">
-                    Claim or Verify Management Access
-                  </Button>
-                </div>
+                <OrganizationWorkspacePanel
+                  profile={profile}
+                  onAskHaki={(query) => handleAskHaki(query)}
+                  onNavigateTab={(tab) => setActiveTab(tab as any)}
+                  onOpenClaimModal={() => setClaimOpen(true)}
+                />
               )}
 
             </div>
             </div>
             {/* END COLUMN 2: CENTER MAIN CONTENT AREA */}
 
-            {/* COLUMN 3: RIGHT INTELLIGENCE SIDEBAR (SECTION 7 REFERENCE-LOCKED IMPLEMENTATION) */}
+            {/* COLUMN 3: RIGHT INTELLIGENCE SIDEBAR (PHASE 4 REFERENCE-LOCKED) */}
             <aside className="w-80 xl:w-84 shrink-0 hidden xl:block space-y-6 sticky top-20">
               
-              {/* COMPONENT 1: ORGANIZATION INTELLIGENCE SCORE CARD */}
+              {/* CARD 1: TRUST INTELLIGENCE */}
               <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
-                <CardHeader className="pb-3 border-b border-slate-100 bg-gradient-to-r from-slate-900 to-slate-950 text-white">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-blue-600/30 text-blue-400 border border-blue-500/30">
-                        <BarChart3 className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-base font-black text-white">Organization Intelligence</CardTitle>
-                        <p className="text-[10px] font-bold text-slate-300">Live Executive Profile Analytics</p>
-                      </div>
-                    </div>
-                    <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase tracking-wider">
-                      Verified
-                    </Badge>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="pt-5 space-y-4">
-                  {/* Overall Composite Score Display */}
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">Overall Intelligence Score</span>
-                      <div className="flex items-baseline gap-1.5 mt-0.5">
-                        <span className="text-3xl font-black text-slate-900 font-display">94</span>
-                        <span className="text-xs font-bold text-slate-400">/ 100</span>
-                      </div>
-                      <span className="text-[10px] font-extrabold text-emerald-600 flex items-center gap-1 mt-1">
-                        <TrendingUp className="w-3 h-3" /> Top 5% Tier 1 Business
-                      </span>
-                    </div>
-
-                    <div className="h-16 w-16 rounded-full bg-blue-600 text-white flex flex-col items-center justify-center p-2 shadow-sm shrink-0 border-2 border-white">
-                      <ShieldCheck className="w-6 h-6" />
-                      <span className="text-[8px] font-black tracking-widest uppercase mt-0.5">Tier 1</span>
-                    </div>
-                  </div>
-
-                  {/* Core Dimensions Pill Grid */}
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
-                    <div className="p-2.5 rounded-xl bg-slate-100/70 border border-slate-200/60 flex justify-between items-center">
-                      <span className="text-slate-600">Trust</span>
-                      <span className="text-emerald-700 font-extrabold">92/100</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-100/70 border border-slate-200/60 flex justify-between items-center">
-                      <span className="text-slate-600">Completeness</span>
-                      <span className="text-blue-700 font-extrabold">95%</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-100/70 border border-slate-200/60 flex justify-between items-center">
-                      <span className="text-slate-600">Freshness</span>
-                      <span className="text-emerald-700 font-extrabold">98%</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-100/70 border border-slate-200/60 flex justify-between items-center">
-                      <span className="text-slate-600">Digital</span>
-                      <span className="text-purple-700 font-extrabold">88%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* COMPONENT 2: DETAILED INTELLIGENCE METRICS */}
-              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
-                <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-                  <div>
-                    <CardTitle className="text-base font-black text-slate-900">Intelligence Metrics</CardTitle>
-                    <p className="text-[10px] font-bold text-slate-500">Multidimensional Org Diagnostics</p>
-                  </div>
-                  <Badge variant="outline" className="text-[9px] font-bold text-slate-600">Updated Daily</Badge>
-                </CardHeader>
-
-                <CardContent className="pt-4 space-y-3">
-                  {[
-                    { label: "Trust Score", val: "92/100", sub: "+3% this month", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" },
-                    { label: "Information Completeness", val: "95%", sub: "Comprehensive", color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
-                    { label: "Knowledge Freshness", val: "98%", sub: "Live Real-Time", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" },
-                    { label: "Digital Readiness", val: "88%", sub: "Advanced Tier", color: "text-purple-600", bg: "bg-purple-50 border-purple-200" },
-                    { label: "Journey Coverage", val: "90%", sub: "Step-by-Step", color: "text-amber-600", bg: "bg-amber-50 border-amber-200" },
-                    { label: "Service Coverage", val: "96%", sub: "8 Categories", color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
-                    { label: "Branch Coverage", val: "85%", sub: "15 Official Depots", color: "text-slate-700", bg: "bg-slate-100 border-slate-200" },
-                    { label: "Response Performance", val: "94%", sub: "< 2 hrs avg", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" },
-                  ].map((m, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 border border-slate-100 hover:bg-slate-100/80 transition-colors">
-                      <div className="space-y-0.5">
-                        <span className="text-xs font-bold text-slate-800 block">{m.label}</span>
-                        <span className="text-[10px] text-slate-500 font-medium">{m.sub}</span>
-                      </div>
-                      <span className={cn("text-xs font-black px-2.5 py-1 rounded-xl border", m.color, m.bg)}>
-                        {m.val}
-                      </span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-
-              {/* COMPONENT 3: TRUST INTELLIGENCE & VERIFICATION STATUS */}
-              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
-                <CardHeader className="pb-3 border-b border-slate-100 bg-emerald-50/50">
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-                      <ShieldCheck className="w-5 h-5" />
+                <CardHeader className="pb-3 border-b border-slate-100 bg-emerald-50/60">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      <ShieldCheck className="w-5 h-5 text-emerald-700" />
                     </div>
                     <div>
-                      <CardTitle className="text-base font-black text-slate-900">Trust Verification</CardTitle>
+                      <CardTitle className="text-base font-black text-slate-900">Trust Intelligence</CardTitle>
                       <p className="text-[10px] font-bold text-emerald-700 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3" /> High Trust • Verified Organization
                       </p>
@@ -1466,13 +1251,12 @@ export default function BusinessProfile() {
                 <CardContent className="pt-4 space-y-4">
                   <div className="space-y-2 text-xs font-semibold text-slate-700">
                     {[
-                      { item: "Company Registration", detail: "BRS Reg C. 6293" },
-                      { item: "KRA Tax PIN Register", detail: "P051123456Z" },
-                      { item: "Official Contacts", detail: "+254 722 123 456" },
-                      { item: "Official Website", detail: "muthokonjo.co.ke" },
-                      { item: "Physical Offices", detail: "Mombasa Rd, Nairobi" },
-                      { item: "Business Status", detail: "Active & Compliant" },
-                      { item: "HAKI Verification", detail: "Tier 1 Official" }
+                      { item: "Registered with CAC", detail: "BRS Reg C. 6293" },
+                      { item: "KRA PIN Verified", detail: "P051123456Z" },
+                      { item: "Official Contacts Verified", detail: "+254 722 123 456" },
+                      { item: "Active Business", detail: "Compliant" },
+                      { item: "Website Verified", detail: "muthokonjo.co.ke" },
+                      { item: "Physical Locations Verified", detail: "Mombasa Rd HQ" }
                     ].map((row, idx) => (
                       <div key={idx} className="flex items-center justify-between text-slate-700 py-1 border-b border-slate-100 last:border-0">
                         <span className="flex items-center gap-2">
@@ -1488,7 +1272,7 @@ export default function BusinessProfile() {
 
                   <div className="pt-3 border-t border-slate-100 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-black">
-                      <span className="text-slate-900">Verified Trust Score</span>
+                      <span className="text-slate-900">Trust Score</span>
                       <span className="text-emerald-700 font-extrabold">92 / 100</span>
                     </div>
                     <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
@@ -1502,6 +1286,122 @@ export default function BusinessProfile() {
                   >
                     What does this score mean?
                   </button>
+                </CardContent>
+              </Card>
+
+              {/* CARD 2: ORGANIZATION INTELLIGENCE (30 DAYS) */}
+              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
+                <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base font-black text-slate-900">Organization Intelligence</CardTitle>
+                    <p className="text-[10px] font-bold text-slate-500">30-Day Executive Activity</p>
+                  </div>
+                  <Badge variant="outline" className="text-[9px] font-bold text-blue-600 bg-blue-50 border-blue-200">Live</Badge>
+                </CardHeader>
+
+                <CardContent className="pt-4 space-y-3">
+                  {[
+                    { label: "Profile Views", val: "12,450", change: "+18%" },
+                    { label: "Journey Referrals", val: "3,240", change: "+22%" },
+                    { label: "Website Clicks", val: "1,105", change: "+15%" },
+                    { label: "Phone Calls", val: "870", change: "+12%" },
+                    { label: "WhatsApp Clicks", val: "2,231", change: "+25%" },
+                    { label: "Direction Requests", val: "1,540", change: "+17%" }
+                  ].map((metric, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                      <span className="font-bold text-slate-700">{metric.label}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-slate-900">{metric.val}</span>
+                        <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">
+                          {metric.change}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  <Button
+                    onClick={() => setActiveTab("analytics")}
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-9 rounded-xl mt-2"
+                  >
+                    View All Analytics & Reports
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* CARD 3: POPULAR SERVICES */}
+              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
+                <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
+                  <CardTitle className="text-base font-black text-slate-900">Popular Services</CardTitle>
+                  <Button variant="ghost" size="sm" onClick={() => setActiveTab("services")} className="text-xs font-bold text-blue-600 hover:text-blue-700 p-0 h-auto">
+                    View all
+                  </Button>
+                </CardHeader>
+
+                <CardContent className="pt-4 space-y-2.5">
+                  {[
+                    { num: "1", name: "Cement (All Types)", reqs: "4,120 requests" },
+                    { num: "2", name: "Silk Vinyl Paint", reqs: "3,210 requests" },
+                    { num: "3", name: "Weather Guard Paint", reqs: "2,870 requests" },
+                    { num: "4", name: "Wall Putty", reqs: "1,950 requests" },
+                    { num: "5", name: "Waterproofing Solutions", reqs: "1,430 requests" }
+                  ].map((srv, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-800 font-black text-[10px] flex items-center justify-center shrink-0">
+                          {srv.num}
+                        </span>
+                        <span className="font-bold text-slate-900">{srv.name}</span>
+                      </div>
+                      <span className="text-[10px] text-slate-500 font-medium">{srv.reqs}</span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              {/* CARD 4: CUSTOMER EXPERIENCE (30 DAYS) */}
+              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
+                <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base font-black text-slate-900">Customer Experience</CardTitle>
+                    <p className="text-[10px] font-bold text-slate-500">30-Day Score & Feedback</p>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setActiveTab("reviews")} className="text-xs font-bold text-blue-600 hover:text-blue-700 p-0 h-auto">
+                    Read reviews
+                  </Button>
+                </CardHeader>
+
+                <CardContent className="pt-4 space-y-3">
+                  <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-1 text-amber-600 text-sm font-black">
+                        <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
+                        <span>4.6</span>
+                        <span className="text-xs text-slate-500 font-normal">/ 5.0</span>
+                      </div>
+                      <p className="text-[10px] text-slate-600 font-semibold mt-0.5">Based on 820 verified reviews</p>
+                    </div>
+                    <Badge className="bg-amber-500 text-white font-extrabold text-[10px]">Excellent</Badge>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    {[
+                      { label: "Quality", score: "4.7", pct: 94 },
+                      { label: "Customer Service", score: "4.5", pct: 90 },
+                      { label: "Timeliness", score: "4.4", pct: 88 },
+                      { label: "Value for Money", score: "4.6", pct: 92 },
+                      { label: "Availability", score: "4.5", pct: 90 }
+                    ].map((cat, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                          <span>{cat.label}</span>
+                          <span className="text-slate-900">{cat.score}</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                          <div className="bg-amber-500 h-full rounded-full" style={{ width: `${cat.pct}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
 

@@ -100,11 +100,15 @@ const trpcClient = trpc.createClient({
         });
 
         const contentType = res.headers.get("content-type");
-        if (!res.ok && (!contentType || !contentType.includes("application/json"))) {
+        const isJson = contentType && contentType.includes("application/json");
+
+        if (!res.ok || !isJson) {
           const rawText = (await res.clone().text()).trim();
           const cleanMsg = res.status === 429
             ? "Rate limit exceeded. Please wait a moment."
-            : (rawText || res.statusText || "Server error");
+            : rawText.startsWith("<")
+              ? "Server returned non-JSON HTML response. Please try again."
+              : rawText || res.statusText || "Server error";
 
           const urlStr = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
           const isBatch = urlStr.includes(",");
@@ -131,7 +135,7 @@ const trpcClient = trpc.createClient({
               data: { httpStatus: res.status }
             }
           }), {
-            status: res.status,
+            status: res.status >= 200 && res.status < 300 ? 500 : res.status,
             headers: { "Content-Type": "application/json" }
           });
         }

@@ -216,7 +216,7 @@ async function resolveTextCore(
   if (primary.confidenceScore < threshold) {
     const disambigQuestion = primary.intent.disambiguationQuestions?.[0] || {
       question: `Did you mean to find information about "${primary.intent.label}"?`,
-      options: matchResults.slice(0, 3).map((m) => ({
+      options: matchResults.slice(0, 3).map((m: any) => ({
         label: m.intent.label,
         value: m.intent.slug,
         targetSlug: m.intent.candidateJourneySlugs?.[0] || m.intent.slug,
@@ -382,7 +382,7 @@ export const humanIntentRouter = router({
         : mappings;
 
       const targets = await Promise.all(
-        requested.map((mapping) => resolveMapping(db, mapping, input.jurisdiction, input.limitPerType))
+        requested.map((mapping: any) => resolveMapping(db, mapping, input.jurisdiction, input.limitPerType))
       );
 
       return { intent, targets, unavailable: false };

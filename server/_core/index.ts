@@ -45,6 +45,16 @@ async function startServer() {
       createContext,
     })
   );
+
+  // Prevent API requests from falling through to SPA HTML fallback
+  app.use("/api/*", (req, res) => {
+    res.status(404).json({
+      error: {
+        message: `API endpoint ${req.originalUrl} not found`,
+        code: -32004,
+      }
+    });
+  });
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

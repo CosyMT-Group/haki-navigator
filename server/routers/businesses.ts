@@ -12,6 +12,7 @@ export const businessesRouter = router({
     .input(z.object({
       query: z.string().optional(),
       category: z.string().optional(),
+      subcategory: z.string().optional(),
       county: z.string().optional(),
       town: z.string().optional(),
       industry: z.string().optional(),
@@ -46,6 +47,10 @@ export const businessesRouter = router({
 
           if (input.category && input.category !== "All") {
             conditions.push(eq(businessProfiles.category, input.category));
+          }
+
+          if (input.subcategory && input.subcategory !== "All") {
+            conditions.push(eq(businessProfiles.subcategory, input.subcategory));
           }
 
           if (input.county && input.county !== "All") {
@@ -99,6 +104,10 @@ export const businessesRouter = router({
 
         if (input.category && input.category !== "All") {
           mem = mem.filter(b => b.category === input.category);
+        }
+
+        if (input.subcategory && input.subcategory !== "All") {
+          mem = mem.filter(b => b.subcategory === input.subcategory || (b.subcategory && b.subcategory.toLowerCase().includes(input.subcategory!.toLowerCase())));
         }
 
         if (input.county && input.county !== "All") {
@@ -332,7 +341,7 @@ export const businessesRouter = router({
           .where(and(eq(businessFeedback.businessProfileId, input.businessProfileId), eq(businessFeedback.moderationStatus, "approved")));
 
         const totalReviews = allFeedback.length;
-        const avgRating = totalReviews > 0 ? (allFeedback.reduce((acc, curr) => acc + (curr.rating || 5), 0) / totalReviews) : 5.0;
+        const avgRating = totalReviews > 0 ? (allFeedback.reduce((acc: number, curr: any) => acc + (curr.rating || 5), 0) / totalReviews) : 5.0;
 
         await db
           .update(businessProfiles)

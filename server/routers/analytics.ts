@@ -114,7 +114,7 @@ export const analyticsRouter = router({
       .from(activeJourneys)
       .groupBy(activeJourneys.state)
       .orderBy(desc(sql`count(*)`));
-    return rows.map(r => ({ state: r.state, count: Number(r.count) }));
+    return rows.map((r: any) => ({ state: r.state, count: Number(r.count) }));
   }),
 
   // ── adminGetSearchTrends ─────────────────────────────────────────────────────
@@ -137,8 +137,8 @@ export const analyticsRouter = router({
       .orderBy(desc(sql`count(*)`))
       .limit(20);
     return rows
-      .filter(r => r.query && r.query !== "null")
-      .map(r => ({ query: r.query, count: Number(r.count) }));
+      .filter((r: any) => r.query && r.query !== "null")
+      .map((r: any) => ({ query: r.query, count: Number(r.count) }));
   }),
 
   // ── adminGetEngagementTimeline ───────────────────────────────────────────────
@@ -156,7 +156,7 @@ export const analyticsRouter = router({
       .where(gte(analyticsEvents.createdAt, thirtyDaysAgo))
       .groupBy(sql`DATE("createdAt")`)
       .orderBy(sql`DATE("createdAt")`);
-    return rows.map(r => ({ day: r.day, count: Number(r.count) }));
+    return rows.map((r: any) => ({ day: r.day, count: Number(r.count) }));
   }),
 
   // ── adminListSnapshots ───────────────────────────────────────────────────────
@@ -230,8 +230,8 @@ export const analyticsRouter = router({
           journeysStarted: Number(journeysStarted?.count ?? 0),
           journeysCompleted: Number(journeysCompleted?.count ?? 0),
           topSearchTerms: topSearchRows
-            .filter(r => r.query && r.query !== "null")
-            .map(r => ({ query: r.query, count: Number(r.count) })),
+            .filter((r: any) => r.query && r.query !== "null")
+            .map((r: any) => ({ query: r.query, count: Number(r.count) })),
         },
       };
 

@@ -494,7 +494,7 @@ export const noticesRouter = router({
           .limit(3);
 
         if (results.length > 0) {
-          if (!ctx.user) return results.map(n => ({ ...n, isRead: false, isSaved: false }));
+          if (!ctx.user) return results.map((n: any) => ({ ...n, isRead: false, isSaved: false }));
 
           const readIds = await db
             .select({ noticeId: noticeReads.noticeId })
@@ -506,10 +506,10 @@ export const noticesRouter = router({
             .from(noticeSaves)
             .where(eq(noticeSaves.userId, ctx.user.id));
 
-          const readSet = new Set(readIds.map(r => r.noticeId));
-          const savedSet = new Set(savedIds.map(s => s.noticeId));
+          const readSet = new Set(readIds.map((r: any) => r.noticeId));
+          const savedSet = new Set(savedIds.map((s: any) => s.noticeId));
 
-          return results.map(n => ({
+          return results.map((n: any) => ({
             ...n,
             isRead: readSet.has(n.id),
             isSaved: savedSet.has(n.id)
@@ -521,12 +521,12 @@ export const noticesRouter = router({
     }
 
     const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-    const dynamicFallbacks = FALLBACK_NOTICES.map((n, idx) => ({
+    const dynamicFallbacks = FALLBACK_NOTICES.map((n: any, idx: number) => ({
       ...n,
       publishedAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
       createdAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
     }));
-    return dynamicFallbacks.filter(n => new Date(n.publishedAt) >= twelveHoursAgo);
+    return dynamicFallbacks.filter((n: any) => new Date(n.publishedAt) >= twelveHoursAgo);
   }),
 
   getUnreadCount: publicProcedure.query(async ({ ctx }) => {
@@ -648,12 +648,12 @@ export const noticesRouter = router({
               .from(noticeSaves)
               .where(eq(noticeSaves.userId, ctx.user.id));
 
-            readSet = new Set(readIds.map(r => r.noticeId));
-            savedSet = new Set(savedIds.map(s => s.noticeId));
+            readSet = new Set(readIds.map((r: any) => r.noticeId));
+            savedSet = new Set(savedIds.map((s: any) => s.noticeId));
           }
 
           return {
-            items: results.map(n => ({
+            items: results.map((n: any) => ({
               ...n,
               isRead: readSet.has(n.id),
               isSaved: savedSet.has(n.id)
@@ -668,11 +668,11 @@ export const noticesRouter = router({
       // Filter FALLBACK_NOTICES when DB is unavailable or returns error
       let items = FALLBACK_NOTICES;
       if (input.sourceId) {
-        items = items.filter(n => n.sourceId === input.sourceId);
+        items = items.filter((n: any) => n.sourceId === input.sourceId);
       }
       if (input.category && input.category !== "all") {
         const cat = input.category.toLowerCase();
-        items = items.filter(n => {
+        items = items.filter((n: any) => {
           const nCat = (n.category || "").toLowerCase();
           if (cat === "levy" || cat === "tax") return nCat === "levy" || nCat === "tax";
           if (cat === "regulation" || cat === "business") return nCat === "regulation" || nCat === "business";
@@ -683,7 +683,7 @@ export const noticesRouter = router({
       }
       if (input.search && input.search.trim()) {
         const q = input.search.trim().toLowerCase();
-        items = items.filter(n =>
+        items = items.filter((n: any) =>
           n.title.toLowerCase().includes(q) ||
           n.headline.toLowerCase().includes(q) ||
           (n.plainLanguageSummary && n.plainLanguageSummary.toLowerCase().includes(q)) ||

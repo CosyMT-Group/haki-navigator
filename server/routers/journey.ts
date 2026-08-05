@@ -261,15 +261,15 @@ export const journeyRouter = router({
         .orderBy(desc(activeJourneys.updatedAt));
 
       // Enrich with template info
-      const templateIds = journeys.map((j) => j.templateId).filter((v, i, a) => a.indexOf(v) === i);
+      const templateIds = journeys.map((j: any) => j.templateId).filter((v: any, i: number, a: any[]) => a.indexOf(v) === i);
       if (templateIds.length === 0) return [];
       const templates = await db
         .select()
         .from(journeyTemplates)
         .where(inArray(journeyTemplates.id, templateIds));
-      const templateMap = Object.fromEntries(templates.map((t) => [t.id, t]));
+      const templateMap = Object.fromEntries(templates.map((t: any) => [t.id, t]));
 
-      return journeys.map((j) => ({
+      return journeys.map((j: any) => ({
         ...j,
         template: templateMap[j.templateId] ?? null,
       }));
@@ -305,7 +305,7 @@ export const journeyRouter = router({
         .from(actionCompletions)
         .where(eq(actionCompletions.journeyId, journey.id));
 
-      const completedNodeIds = completions.map((c) => c.nodeId);
+      const completedNodeIds = completions.map((c: any) => c.nodeId);
 
       return {
         ...journey,

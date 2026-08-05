@@ -678,13 +678,13 @@ export const notificationsRouter = router({
         return ctrB - ctrA;
       });
 
-      const mostSuccessful = sortedByCtr.slice(0, 3).map(a => ({
+      const mostSuccessful = sortedByCtr.slice(0, 3).map((a: any) => ({
         ...a,
         ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
         readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
       }));
 
-      const leastEngaged = sortedByCtr.slice(-2).reverse().map(a => ({
+      const leastEngaged = sortedByCtr.slice(-2).reverse().map((a: any) => ({
         ...a,
         ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
         readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
@@ -717,7 +717,7 @@ export const notificationsRouter = router({
         mostSuccessful,
         leastEngaged,
         engagementTrends,
-        announcements: announcements.map(a => ({
+        announcements: announcements.map((a: any) => ({
           ...a,
           ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
           readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
