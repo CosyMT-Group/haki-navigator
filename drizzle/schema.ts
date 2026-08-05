@@ -1804,12 +1804,4 @@ export const userArchetypeJourneyMappings = pgTable("user_archetype_journey_mapp
 export type UserArchetypeJourneyMappingRow = typeof userArchetypeJourneyMappings.$inferSelect;
 
 // ─── Phase 13: Analytics & Reporting ──────────────────────────────────────────
-export const reportSnapshots = pgTable("report_snapshots", {
-  id: serial("id").primaryKey(),
-  reportType: varchar("reportType", { length: 64 }).notNull(),
-  periodStart: date("periodStart").notNull(),
-  periodEnd: date("periodEnd").notNull(),
-  data: json("data").notNull(),
-  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
-});
 export type ReportSnapshotRow = typeof reportSnapshots.$inferSelect;

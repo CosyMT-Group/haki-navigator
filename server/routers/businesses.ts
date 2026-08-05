@@ -29,7 +29,7 @@ export const businessesRouter = router({
 
       if (db) {
         try {
-          const conditions = [];
+          const conditions: any[] = [];
 
           if (input.query) {
             const q = `%${input.query}%`;
