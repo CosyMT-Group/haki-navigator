@@ -1,0 +1,262 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "@/src/_core/hooks/useAuth";
+import { trpc } from "@/src/lib/trpc";
+import { Button } from "@/src/components/ui/button";
+import { Card } from "@/src/components/ui/card";
+import { Skeleton } from "@/src/components/ui/skeleton";
+import { AlertCircle, RefreshCw, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { useLocation } from "wouter";
+
+/**
+ * Loading skeleton for active journeys section
+ */
+function ActiveJourneysLoadingSkeleton() {
+  return (
+    <div className="space-y-3">
+      <Skeleton className="h-4 w-32" />
+      <Card className="p-4">
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-10 w-24" />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Empty state for no active journeys
+ */
+function NoActiveJourneys() {
+  return (
+    <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center">
+      <p className="text-sm text-muted-foreground">
+        No active journeys yet. Start a new journey to get guidance on your situation.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Error state for failed journey queries
+ */
+function ActiveJourneysError({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return (
+    <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4">
+      <div className="flex items-start gap-3">
+        <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+        <div className="flex-1">
+          <p className="text-sm font-medium text-destructive">Failed to load journeys</p>
+          <p className="text-xs text-destructive/80 mt-1">{error}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="mt-3 gap-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Active journey card with animation
+ */
+function ActiveJourneyCard({ journey, onClick }: any) {
+  const isBlocked = journey.state === "S3A_BLOCKED";
+  
+  return (
+    <Card
+      className={`p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/50 ${
+        isBlocked ? "border-orange-200 bg-orange-50/50" : ""
+      }`}
+      onClick={onClick}
+    >
+      <div className="space-y-2">
+        <div className="flex items-start justify-between">
+          <h3 className="font-semibold text-sm line-clamp-2">{journey.title}</h3>
+          {isBlocked && (
+            <span className="inline-block px-2 py-1 text-xs font-medium bg-orange-200 text-orange-900 rounded">
+              Blocked
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground line-clamp-2">
+          {journey.situationText}
+        </p>
+        <div className="flex items-center justify-between pt-2">
+          <span className="text-xs text-muted-foreground">
+            {isBlocked
+              ? "You have a blocked step — let's get you unstuck"
+              : `Step ${journey.currentNodeId || 1} in progress`}
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Active journeys section with loading, error, and empty states
+ */
+function ActiveJourneysSection() {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
+  const [retryCount, setRetryCount] = useState(0);
+
+  // Query active journeys
+  const {
+    data: journeys,
+    isLoading,
+    error,
+    refetch,
+  } = trpc.journey.getActive.useQuery(undefined, {
+    enabled: !!user,
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+  });
+
+  // Show error toast when query fails
+  useEffect(() => {
+    if (error) {
+      toast.error("Failed to load your active journeys. Please try again.");
+    }
+  }, [error]);
+
+  const handleRetry = () => {
+    setRetryCount((prev) => prev + 1);
+    refetch();
+  };
+
+  const handleJourneyClick = (journeyId: number) => {
+    navigate(`/journeys/${journeyId}`);
+  };
+
+  if (!user) return null;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">Pick up where you left off</h2>
+        <ActiveJourneysLoadingSkeleton />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">Pick up where you left off</h2>
+        <ActiveJourneysError
+          error={error.message || "Unable to load journeys"}
+          onRetry={handleRetry}
+        />
+      </div>
+    );
+  }
+
+  if (!journeys || journeys.length === 0) {
+    return null; // Don't show section if no active journeys
+  }
+
+  const primaryJourney = journeys[0];
+  const hasMultiple = journeys.length > 1;
+
+  return (
+    <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-500">
+      <h2 className="text-lg font-semibold">Pick up where you left off</h2>
+      <ActiveJourneyCard
+        journey={primaryJourney}
+        onClick={() => handleJourneyClick(primaryJourney.id)}
+      />
+      {hasMultiple && (
+        <Button
+          variant="link"
+          className="text-xs px-0"
+          onClick={() => navigate("/my-journeys")}
+        >
+          View all {journeys.length} journeys →
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Home page with improved active journeys section
+ */
+export default function Home() {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+      {/* Hero Section */}
+      <div className="container max-w-4xl mx-auto px-4 py-12 md:py-16">
+        <div className="space-y-6 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+            Navigate life's situations with clarity.
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+          </p>
+        </div>
+      </div>
+
+      {/* Emergency Section */}
+      <div className="container max-w-4xl mx-auto px-4 py-8">
+        <div className="rounded-lg bg-red-50 border border-red-200 p-6">
+          <div className="flex items-start gap-4">
+            <div className="text-2xl">🚨</div>
+            <div className="flex-1">
+              <h3 className="font-semibold text-red-900">Emergency? Help is 2 taps away.</h3>
+              <p className="text-sm text-red-800 mt-1">
+                Police: 999 • Ambulance: 112 • Childline: 116 • GBV: 1195
+              </p>
+              <Button
+                className="mt-3 bg-red-600 hover:bg-red-700"
+                onClick={() => navigate("/emergency")}
+              >
+                View All Contacts
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Active Journeys Section with Loading/Error States */}
+      <div className="container max-w-4xl mx-auto px-4 py-8">
+        <ActiveJourneysSection />
+      </div>
+
+      {/* Trust Signals */}
+      <div className="container max-w-4xl mx-auto px-4 py-12">
+        <div className="grid md:grid-cols-4 gap-4 text-center">
+          <div>
+            <div className="text-2xl font-bold">100%</div>
+            <p className="text-sm text-muted-foreground">Source-verified</p>
+          </div>
+          <div>
+            <div className="text-2xl font-bold">24/7</div>
+            <p className="text-sm text-muted-foreground">Offline access</p>
+          </div>
+          <div>
+            <div className="text-2xl font-bold">5 Languages</div>
+            <p className="text-sm text-muted-foreground">Available now</p>
+          </div>
+          <div>
+            <div className="text-2xl font-bold">Free</div>
+            <p className="text-sm text-muted-foreground">Always</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

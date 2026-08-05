@@ -674,3 +674,21 @@
 - [ ] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
 - [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
 - [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.
+
+## Active Journeys UX Improvements
+- [x] Add loading skeleton to active journeys section on Home.tsx
+- [x] Add error boundary and fallback UI for active journeys query failures
+- [x] Add toast error notifications for failed journey queries
+- [x] Implement retry button for failed active journeys loads
+- [x] Add empty state message when no active journeys exist
+- [x] Improve journey card animation and transitions
+
+## User Archetypes & Accessibility (In Progress)
+- [x] Create user_archetypes schema with accessibility profiles
+- [x] Define 30 mandated archetypes with needs, capabilities, constraints
+- [x] Build tRPC router for archetype list, detail, search procedures
+- [ ] Create public archetype directory page (ArchetypeDirectory.tsx)
+- [ ] Link archetype directory from accessibility surface
+- [ ] Add vitest tests for archetypes router
+- [ ] Seed 30 archetypes to database (pending DB connection)
+- [ ] Apply user_archetypes migration to Supabase
