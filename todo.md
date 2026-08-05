@@ -687,8 +687,8 @@
 - [x] Create user_archetypes schema with accessibility profiles
 - [x] Define 30 mandated archetypes with needs, capabilities, constraints
 - [x] Build tRPC router for archetype list, detail, search procedures
+- [x] Seed 30 archetypes to database (57 total archetypes seeded successfully)
 - [ ] Create public archetype directory page (ArchetypeDirectory.tsx)
 - [ ] Link archetype directory from accessibility surface
 - [ ] Add vitest tests for archetypes router
-- [ ] Seed 30 archetypes to database (pending DB connection)
-- [ ] Apply user_archetypes migration to Supabase
+- [ ] Update tRPC router to query from database instead of returning empty arrays
