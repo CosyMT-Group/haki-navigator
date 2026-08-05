@@ -202,7 +202,41 @@ export default function Home() {
       </section>
 
       {/* ── Unfinished Task Trail Banner ── */}
-      {isAuthenticated && nudgeJourney && (
+      {/* Loading skeleton while journeys are fetching */}
+      {isAuthenticated && myJourneysQuery.isLoading && (
+        <section className="border-b border-primary/10 bg-primary/3 py-3" aria-busy="true" aria-label="Loading active journeys">
+          <div className="container">
+            <div className="flex items-center gap-3 animate-pulse">
+              <div className="h-7 w-7 rounded-lg bg-primary/15 shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <div className="h-3 w-48 rounded-full bg-primary/15" />
+                <div className="h-2.5 w-32 rounded-full bg-slate-200 dark:bg-slate-700" />
+              </div>
+              <div className="h-7 w-20 rounded-full bg-primary/15" />
+            </div>
+          </div>
+        </section>
+      )}
+      {/* Error state if journey fetch fails */}
+      {isAuthenticated && myJourneysQuery.isError && (
+        <section className="border-b border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 py-3" role="alert" aria-live="polite">
+          <div className="container">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                Could not load your active journeys.
+                <button
+                  onClick={() => myJourneysQuery.refetch()}
+                  className="ml-1.5 underline hover:no-underline font-medium"
+                >
+                  Retry
+                </button>
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+      {isAuthenticated && !myJourneysQuery.isLoading && nudgeJourney && (
         <section className={cn(
           "border-b py-3",
           nudgeJourney.state === "S3A_BLOCKED"

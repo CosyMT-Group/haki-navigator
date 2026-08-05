@@ -206,9 +206,131 @@ export default function UserArchetypeDirectory() {
   return <ArchetypeList />;
 }
 
+// ── Accessibility Mappings view ──────────────────────────────────────────────
+function AccessibilityMappingsView() {
+  const [selectedFlag, setSelectedFlag] = useState<string | null>(null);
+  const { data, isLoading } = trpc.userArchetypes.list.useQuery({ limit: 30, offset: 0 });
+
+  const allArchetypes = data?.items ?? [];
+
+  // Build flag → archetypes map
+  const flagMap: Record<string, typeof allArchetypes> = {};
+  for (const archetype of allArchetypes) {
+    for (const flag of archetype.accessibilityFlags) {
+      if (!flagMap[flag]) flagMap[flag] = [];
+      flagMap[flag].push(archetype);
+    }
+  }
+
+  const flags = Object.keys(flagMap).sort();
+  const displayFlags = selectedFlag ? [selectedFlag] : flags;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-32 bg-slate-100 animate-pulse rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8" role="region" aria-label="Accessibility mappings by flag">
+      {/* Flag filter pills */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by accessibility flag">
+        <button
+          onClick={() => setSelectedFlag(null)}
+          className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider border transition-colors ${
+            selectedFlag === null
+              ? "bg-rose-600 text-white border-rose-600"
+              : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+          }`}
+          aria-pressed={selectedFlag === null}
+        >
+          All flags ({flags.length})
+        </button>
+        {flags.map((flag) => {
+          const meta = ACCESSIBILITY_FLAG_META[flag];
+          return (
+            <button
+              key={flag}
+              onClick={() => setSelectedFlag(selectedFlag === flag ? null : flag)}
+              className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider border transition-colors flex items-center gap-1 ${
+                selectedFlag === flag
+                  ? "bg-rose-600 text-white border-rose-600"
+                  : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+              }`}
+              aria-pressed={selectedFlag === flag}
+            >
+              {meta?.icon}
+              {meta?.label ?? flag} ({flagMap[flag]?.length ?? 0})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Flag sections */}
+      {displayFlags.map((flag) => {
+        const meta = ACCESSIBILITY_FLAG_META[flag];
+        const archetypes = flagMap[flag] ?? [];
+        return (
+          <section key={flag} aria-labelledby={`flag-${flag}`}>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 px-3 py-1">
+                {meta?.icon}
+                <span id={`flag-${flag}`} className="text-xs font-black uppercase tracking-wider text-rose-700">
+                  {meta?.label ?? flag}
+                </span>
+              </div>
+              <span className="text-xs text-slate-400">{archetypes.length} archetype{archetypes.length !== 1 ? "s" : ""}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {archetypes.map((item) => {
+                const groupMeta = GROUP_META[item.group] ?? { label: item.group, icon: <Users className="w-3 h-3" />, color: "bg-slate-50 text-slate-700 border-slate-100" };
+                return (
+                  <a
+                    key={item.slug}
+                    href={`/archetypes/${item.slug}`}
+                    className="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all group bg-white"
+                    aria-label={`View ${item.label} archetype detail`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold border ${groupMeta.color}`}>
+                          {groupMeta.icon}
+                          {groupMeta.label}
+                        </span>
+                      </div>
+                      <p className="text-sm font-black uppercase tracking-tight group-hover:text-indigo-700 transition-colors truncate">
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">{item.description}</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-500 transition-colors shrink-0 mt-1" />
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+
+      {flags.length === 0 && (
+        <div className="text-center py-16">
+          <Accessibility className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-400 font-medium">No accessibility mappings found.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── List view ─────────────────────────────────────────────────────────────────
 function ArchetypeList() {
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeView, setActiveView] = useState<"directory" | "accessibility">("directory");
 
   const { data: groups } = trpc.userArchetypes.listGroups.useQuery();
   const { data, isLoading } = trpc.userArchetypes.list.useQuery({
@@ -248,8 +370,42 @@ function ArchetypeList() {
               Haki Navigator does not infer, classify, or persist your archetype from browsing behaviour. These archetypes describe the range of human needs the platform is designed to serve.
             </p>
           </div>
+          {/* View toggle */}
+          <div className="flex gap-2" role="tablist" aria-label="Archetype directory views">
+            <button
+              role="tab"
+              aria-selected={activeView === "directory"}
+              onClick={() => setActiveView("directory")}
+              className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
+                activeView === "directory"
+                  ? "bg-indigo-600 text-white border-indigo-600"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              Archetype Directory
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeView === "accessibility"}
+              onClick={() => setActiveView("accessibility")}
+              className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
+                activeView === "accessibility"
+                  ? "bg-rose-600 text-white border-rose-600"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-rose-300"
+              }`}
+            >
+              <Accessibility className="w-3.5 h-3.5" />
+              Accessibility Mappings
+            </button>
+          </div>
         </header>
 
+        {/* Accessibility Mappings view */}
+        {activeView === "accessibility" && <AccessibilityMappingsView />}
+
+        {/* Directory view */}
+        {activeView === "directory" && <>
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -347,6 +503,7 @@ function ArchetypeList() {
             )}
           </>
         )}
+        </> /* end directory view */}
       </div>
     </AppLayout>
   );
