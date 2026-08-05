@@ -1,10 +1,16 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents } from "../../drizzle/schema";
+import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents, cipeIdentityVerifications } from "../../drizzle/schema";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
+import crypto from "crypto";
+
+const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
+function generateSha256(val: string): string {
+  return crypto.createHash("sha256").update(val.trim().toUpperCase() + ":" + HASH_SALT).digest("hex");
+}
 
 export const participationRouter = router({
   listOpenPulses: publicProcedure.query(async () => {
@@ -56,6 +62,8 @@ export const participationRouter = router({
       consultationId: z.number(),
       isAnonymous: z.boolean(),
       consentGiven: z.boolean(),
+      verificationToken: z.string().optional(),
+      verificationId: z.number().optional(),
       answers: z.array(z.object({
         questionId: z.number(),
         answerText: z.string().optional(),
@@ -71,13 +79,45 @@ export const participationRouter = router({
       const [consultation] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
       if (!consultation || consultation.status !== "open") throw new TRPCError({ code: "BAD_REQUEST", message: "Consultation not open" });
 
+      let vRecord: any = null;
+      if (input.verificationToken || input.verificationId) {
+        if (input.verificationToken) {
+          const [rec] = await db.select().from(cipeIdentityVerifications)
+            .where(eq(cipeIdentityVerifications.verificationToken, input.verificationToken)).limit(1);
+          if (rec) vRecord = rec;
+        } else if (input.verificationId) {
+          const [rec] = await db.select().from(cipeIdentityVerifications)
+            .where(eq(cipeIdentityVerifications.id, input.verificationId)).limit(1);
+          if (rec) vRecord = rec;
+        }
+      }
+
+      const isVerified = vRecord && vRecord.status === "verified";
+      const identityHash = isVerified ? generateSha256(`${vRecord.nationalIdHash}:${input.consultationId}`) : null;
+
+      if (identityHash) {
+        const existing = await db.select().from(participationResponses)
+          .where(and(eq(participationResponses.consultationId, input.consultationId), eq(participationResponses.identityHash, identityHash)))
+          .limit(1);
+
+        if (existing && existing.length > 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "This verified identity has already submitted a response for this consultation. 'One Verified Person, One Participation' is strictly enforced."
+          });
+        }
+      }
+
       const responseId = await db.transaction(async (tx) => {
         const [resp] = await tx.insert(participationResponses).values({
           consultationId: input.consultationId,
           respondentId: ctx.user?.id || null,
           isAnonymous: input.isAnonymous,
           consentGiven: true,
-          submittedAt: new Date()
+          submittedAt: new Date(),
+          verificationId: vRecord?.id || null,
+          identityHash: identityHash || null,
+          isIdentityVerified: isVerified ? true : false
         }).returning();
 
         for (const ans of input.answers) {
@@ -96,7 +136,7 @@ export const participationRouter = router({
           issuedAt: new Date()
         });
 
-        return { id: resp.id, receiptCode };
+        return { id: resp.id, receiptCode, isIdentityVerified: isVerified };
       });
 
       return responseId;

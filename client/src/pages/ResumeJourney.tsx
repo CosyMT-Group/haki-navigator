@@ -3,16 +3,24 @@ import { trpc } from "@/lib/trpc";
 import AppLayout from "@/components/AppLayout";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { Button } from "@/components/ui/button";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { ArrowRight, Compass, AlertCircle } from "lucide-react";
 
 export default function ResumeJourney() {
   const { code } = useParams<{ code: string }>();
   const [, navigate] = useLocation();
+  const humanNavigationContract = useHumanNavigationContract();
 
   const resumeQuery = trpc.journey.resumeByCode.useQuery(
     { code: code ?? "" },
     { enabled: !!code }
   );
+  useHumanNavigationDisclosureTelemetry({
+    surface: "resume_journey",
+    enabled: humanNavigationContract.enabled && Boolean(resumeQuery.data?.journey),
+  });
 
   if (resumeQuery.isLoading) {
     return (
@@ -70,6 +78,9 @@ export default function ResumeJourney() {
         <p className="text-sm text-muted-foreground">
           Your journey is ready to continue. Sign in to track your progress and mark steps complete.
         </p>
+        {humanNavigationContract.enabled && (
+          <GuidanceDisclosure verification="verified" availability="online" assisted compact />
+        )}
         <Button
           className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
           onClick={() => navigate(`/journey/${journey.id}`)}

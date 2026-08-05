@@ -93,6 +93,27 @@ export const supportRouter = router({
     return db.select().from(supportTickets).orderBy(desc(supportTickets.createdAt));
   }),
 
+  adminListFeedback: adminProcedure.query(async () => {
+    try {
+      const db = await getDb();
+      if (!db) return [];
+      return await db.select().from(platformFeedback);
+    } catch {
+      return [];
+    }
+  }),
+
+  adminResolveTicket: adminProcedure
+    .input(z.object({ ticketId: z.number().optional(), id: z.number().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const targetId = input.ticketId ?? input.id;
+      if (!targetId) throw new TRPCError({ code: "BAD_REQUEST" });
+      await db.update(supportTickets).set({ status: "resolved" as any }).where(eq(supportTickets.id, targetId));
+      return { success: true };
+    }),
+
   adminUpdateTicket: adminProcedure
     .input(z.object({
       id: z.number(),

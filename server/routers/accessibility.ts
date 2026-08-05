@@ -89,6 +89,12 @@ export const accessibilityRouter = router({
     return db.select().from(accessibilityReports).orderBy(accessibilityReports.createdAt);
   }),
 
+  adminListProfiles: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(inclusionProfiles);
+  }),
+
   adminUpdateReportStatus: adminProcedure
     .input(z.object({
       id: z.number(),

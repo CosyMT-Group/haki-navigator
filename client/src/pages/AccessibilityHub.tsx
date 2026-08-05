@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { 
   Accessibility, 
   Languages, 
@@ -14,18 +15,29 @@ import {
   Settings,
   CheckCircle2,
   FileText,
-  Video
+  Video,
+  Sparkles
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 
 export default function AccessibilityHub() {
   const { toast } = useToast();
+  const humanNavigationContract = useHumanNavigationContract();
+  const { accessibilitySettings, updateAccessibilitySettings } = useUserPlatform();
   const { data: profile, refetch } = trpc.accessibility.getInclusionProfile.useQuery();
   const updateProfile = trpc.accessibility.updateInclusionProfile.useMutation({
     onSuccess: () => {
       toast({ title: "Inclusion profile updated" });
       refetch();
     }
+  });
+  useHumanNavigationDisclosureTelemetry({
+    surface: "accessibility_hub",
+    enabled: humanNavigationContract.enabled,
   });
 
   return (
@@ -39,6 +51,9 @@ export default function AccessibilityHub() {
           <div className="space-y-2">
             <h1 className="text-4xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
             <p className="text-slate-500 text-lg">Customizing Haki Navigator to meet your specific navigation needs.</p>
+            {humanNavigationContract.enabled && (
+              <GuidanceDisclosure verification="needs_confirmation" availability="online" personalized />
+            )}
           </div>
         </header>
 
@@ -46,7 +61,7 @@ export default function AccessibilityHub() {
         <section className="space-y-6">
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
             <Settings className="w-5 h-5 text-indigo-600" />
-            Inclusion Profile
+            Inclusion Profile & WCAG Controls
           </h2>
           <Card className="border-slate-200 shadow-none overflow-hidden">
             <CardContent className="p-6 space-y-8">
@@ -86,6 +101,56 @@ export default function AccessibilityHub() {
                         {level}
                       </Button>
                     ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Display & Accessibility Switches */}
+              <div className="pt-6 border-t border-slate-100 space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">WCAG 2.2 AA Client Adjustments</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                    <div>
+                      <p className="font-bold text-xs">High Contrast Mode</p>
+                      <p className="text-[11px] text-slate-500">Increases contrast ratios for low vision</p>
+                    </div>
+                    <Switch
+                      checked={accessibilitySettings.highContrast}
+                      onCheckedChange={(checked) => updateAccessibilitySettings({ highContrast: checked })}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                    <div>
+                      <p className="font-bold text-xs">Large Text Mode</p>
+                      <p className="text-[11px] text-slate-500">Scales font sizes across all screens</p>
+                    </div>
+                    <Switch
+                      checked={accessibilitySettings.largeText}
+                      onCheckedChange={(checked) => updateAccessibilitySettings({ largeText: checked })}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                    <div>
+                      <p className="font-bold text-xs">Reduce Motion</p>
+                      <p className="text-[11px] text-slate-500">Disables animations and transitions</p>
+                    </div>
+                    <Switch
+                      checked={accessibilitySettings.reducedMotion}
+                      onCheckedChange={(checked) => updateAccessibilitySettings({ reducedMotion: checked })}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                    <div>
+                      <p className="font-bold text-xs">Screen Reader Optimizations</p>
+                      <p className="text-[11px] text-slate-500">Enhanced ARIA landmarks and live regions</p>
+                    </div>
+                    <Switch
+                      checked={accessibilitySettings.screenReaderOptimized}
+                      onCheckedChange={(checked) => updateAccessibilitySettings({ screenReaderOptimized: checked })}
+                    />
                   </div>
                 </div>
               </div>

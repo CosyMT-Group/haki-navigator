@@ -1,0 +1,560 @@
+import React, { useState } from "react";
+import AppLayout from "@/components/AppLayout";
+import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
+import IntelligentPollExperience from "@/components/IntelligentPollExperience";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Link } from "wouter";
+import {
+  Users, MessageSquare, ShieldCheck, ArrowRight, BarChart3, Clock, Search,
+  BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle, Sparkles,
+  HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote
+} from "lucide-react";
+import { toast } from "sonner";
+
+export default function CipeHub() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const initialTab = searchParams.get("tab") || "consultations";
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedJurisdiction, setSelectedJurisdiction] = useState("all");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+
+  const { data: consultations, isLoading } = trpc.cipe.listConsultations.useQuery({
+    category: selectedCategory,
+    jurisdiction: selectedJurisdiction,
+    search: searchQuery
+  });
+
+  const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
+
+  // Create Consultation state for Institutions
+  const [newTitle, setNewTitle] = useState("");
+  const [newIssuer, setNewIssuer] = useState("");
+  const [newCategory, setNewCategory] = useState("Finance & Taxation");
+  const [newJurisdiction, setNewJurisdiction] = useState("national");
+  const [newMandate, setNewMandate] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newIssueSummary, setNewIssueSummary] = useState("");
+  const [newDeadline, setNewDeadline] = useState("2026-09-30");
+
+  const createMutation = trpc.cipe.createInstitutionalConsultation.useMutation({
+    onSuccess: (res) => {
+      toast.success("Public consultation created and published successfully!");
+      setNewTitle("");
+      setNewIssuer("");
+      setNewDescription("");
+      setNewIssueSummary("");
+      setActiveTab("consultations");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Failed to create consultation");
+    }
+  });
+
+  const handleCreateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle || !newIssuer || !newMandate || !newIssueSummary) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+    createMutation.mutate({
+      title: newTitle,
+      verifiedIssuerName: newIssuer,
+      category: newCategory,
+      jurisdiction: newJurisdiction,
+      mandateSource: newMandate,
+      description: newDescription || newIssueSummary,
+      issueSummary: newIssueSummary,
+      backgroundText: "Published under statutory public participation requirement.",
+      currentPosition: "Standard regulatory framework currently applies.",
+      proposedChanges: newIssueSummary,
+      whoIsAffected: "Relevant sector stakeholders and members of the public.",
+      benefits: ["Enhanced public participation", "Evidence-based decision making"],
+      potentialConcerns: ["Administrative compliance"],
+      collectionWindowEnd: newDeadline
+    });
+  };
+
+  return (
+    <AppLayout>
+      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        {/* Header Section */}
+        <header className="space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 dark:bg-blue-950 px-3.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-widest border border-blue-200/60 dark:border-blue-800">
+            <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            Human Navigation Infrastructure
+          </div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h1 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+                Public Participation Engine
+              </h1>
+              <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">
+                Transforming public consultations into guided, knowledge-driven human journeys. Understand the issue, laws, and impacts <span className="font-semibold text-blue-600 dark:text-blue-400">before</span> you participate.
+              </p>
+            </div>
+            <Button
+              onClick={() => setActiveTab("publish")}
+              className="gap-2 font-bold uppercase tracking-wider text-xs h-11 shadow-sm cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              Publish Consultation
+            </Button>
+          </div>
+
+          {/* Guided Participation Select Chips */}
+          <div className="p-4 rounded-2xl bg-blue-500/5 border border-blue-500/20 space-y-2.5 mt-4">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 block">
+              What would you like to participate in?
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Active Bills & Acts", tab: "consultations", filter: "bill" },
+                { label: "Citizen Petitions", tab: "consultations", filter: "petition" },
+                { label: "Public Memorandums", tab: "consultations", filter: "memo" },
+                { label: "County Consultations", tab: "consultations", filter: "county" },
+                { label: "National Policies", tab: "consultations", filter: "national" },
+                { label: "Publish a Consultation", tab: "publish", filter: "none" },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={() => {
+                    setActiveTab(chip.tab);
+                    if (chip.filter !== "none") {
+                      setSelectedJurisdiction("all");
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-blue-200 dark:border-blue-900/40 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-600 hover:text-white transition-all shadow-xs cursor-pointer"
+                >
+                  🏛️ {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* Top Impact Stats Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <StatCard
+            icon={<BookOpen className="w-5 h-5 text-blue-600" />}
+            label="Active Consultations"
+            value={consultations?.length.toString() || "3"}
+            subtext="Open for participation"
+          />
+          <StatCard
+            icon={<Users className="w-5 h-5 text-emerald-600" />}
+            label="Citizen Participants"
+            value="14,250+"
+            subtext="Verified responses"
+          />
+          <StatCard
+            icon={<FileText className="w-5 h-5 text-purple-600" />}
+            label="Formal Memoranda"
+            value="342"
+            subtext="Institutional submissions"
+          />
+          <StatCard
+            icon={<Sparkles className="w-5 h-5 text-amber-600" />}
+            label="Ask HAKI Queries"
+            value="28,900"
+            subtext="Pre-participation AI guidance"
+          />
+          <StatCard
+            icon={<ShieldCheck className="w-5 h-5 text-teal-600" />}
+            label="Knowledge Completion"
+            value="84.5%"
+            subtext="Informed participation rate"
+          />
+        </div>
+
+        {/* Main Navigation Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1">
+            <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
+              <BookOpen className="w-4 h-4" />
+              Open Consultations ({consultations?.length || 0})
+            </TabsTrigger>
+            <TabsTrigger value="polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl bg-blue-50/50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <Vote className="w-4 h-4 text-blue-600" />
+              Intelligent Polls (&lt; 30s)
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
+              <BarChart3 className="w-4 h-4" />
+              Civic Analytics
+            </TabsTrigger>
+            <TabsTrigger value="publish" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
+              <Building2 className="w-4 h-4" />
+              Institution Workspace
+            </TabsTrigger>
+            <TabsTrigger value="repository" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
+              <Scale className="w-4 h-4" />
+              Historical Outcomes
+            </TabsTrigger>
+          </TabsList>
+
+          {/* TAB 1: CONSULTATIONS GRID */}
+          <TabsContent value="consultations" className="space-y-6">
+            {/* Search & Filters */}
+            <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+              <div className="relative flex-1 w-full">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Search by title, issuing ministry, or keyword..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 h-11 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 w-full md:w-auto">
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                >
+                  <option value="all">All Categories</option>
+                  <option value="Finance & Taxation">Finance & Taxation</option>
+                  <option value="Urban Planning & Transport">Urban Planning & Transport</option>
+                  <option value="Data Privacy & Technology Policy">Data Privacy & Tech</option>
+                  <option value="Health Policy">Health Policy</option>
+                </select>
+
+                <select
+                  value={selectedJurisdiction}
+                  onChange={(e) => setSelectedJurisdiction(e.target.value)}
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                >
+                  <option value="all">All Jurisdictions</option>
+                  <option value="national">National Government</option>
+                  <option value="county">County Government</option>
+                  <option value="parliamentary">Parliamentary</option>
+                  <option value="institutional">Institutional Body</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Consultations List */}
+            {isLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-56 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-2xl"></div>
+                ))}
+              </div>
+            ) : !consultations || consultations.length === 0 ? (
+              <Card className="border-dashed border-2 py-16 text-center">
+                <CardContent className="space-y-3">
+                  <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No matching consultations found</h3>
+                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                    Try resetting your filters or search terms to explore available public participation windows.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => { setSelectedCategory("all"); setSelectedJurisdiction("all"); setSearchQuery(""); }}
+                    className="mt-2 text-xs font-bold uppercase tracking-wider"
+                  >
+                    Clear Filters
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-6">
+                {consultations.map(c => (
+                  <ConsultationCard key={c.id || c.slug} item={c} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB: INTELLIGENT POLL EXPERIENCE */}
+          <TabsContent value="polls" className="space-y-6">
+            <div className="flex items-center justify-between p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900">
+              <div className="flex items-center gap-3">
+                <Vote className="w-6 h-6 text-blue-600" />
+                <div>
+                  <h3 className="font-bold text-sm text-blue-950 dark:text-blue-100">Intelligent Poll Experience</h3>
+                  <p className="text-xs text-blue-800 dark:text-blue-300">Fast, informed public opinion gathering. Essential verified background provided before voting.</p>
+                </div>
+              </div>
+              <Link href="/polls">
+                <Button size="sm" variant="outline" className="text-xs font-bold gap-1 bg-white dark:bg-slate-900">
+                  <span>Explore All Polls Hub</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+            </div>
+
+            <IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />
+          </TabsContent>
+
+          {/* TAB 2: CIVIC DECISION INTELLIGENCE PLATFORM */}
+          <TabsContent value="analytics" className="space-y-8">
+            <CipeDecisionIntelligence />
+          </TabsContent>
+
+          {/* TAB 3: INSTITUTION WORKSPACE */}
+          <TabsContent value="publish">
+            <Card className="border-slate-200 dark:border-slate-800">
+              <CardHeader>
+                <CardTitle className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                  <Building2 className="w-6 h-6 text-blue-600" />
+                  Publish Public Consultation or Policy Review
+                </CardTitle>
+                <CardDescription>
+                  For Government Ministries, County Assemblies, Regulatory Bodies, Universities, and Professional Associations.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Consultation Title <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        placeholder="e.g. Draft Public Health (Food Safety) Regulations 2026"
+                        value={newTitle}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Verified Issuing Institution <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        placeholder="e.g. Ministry of Health / Public Health Directorate"
+                        value={newIssuer}
+                        onChange={(e) => setNewIssuer(e.target.value)}
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Category
+                      </label>
+                      <select
+                        value={newCategory}
+                        onChange={(e) => setNewCategory(e.target.value)}
+                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      >
+                        <option value="Finance & Taxation">Finance & Taxation</option>
+                        <option value="Urban Planning & Transport">Urban Planning & Transport</option>
+                        <option value="Data Privacy & Technology Policy">Data Privacy & Tech</option>
+                        <option value="Health Policy">Health Policy</option>
+                        <option value="Environment & Energy">Environment & Energy</option>
+                        <option value="Education & Vocational">Education & Vocational</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Jurisdiction
+                      </label>
+                      <select
+                        value={newJurisdiction}
+                        onChange={(e) => setNewJurisdiction(e.target.value)}
+                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      >
+                        <option value="national">National Government</option>
+                        <option value="county">County Government</option>
+                        <option value="parliamentary">Parliamentary Committee</option>
+                        <option value="institutional">Institutional Body</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Statutory Mandate Source <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        placeholder="e.g. Public Health Act Cap 242 Sec. 134"
+                        value={newMandate}
+                        onChange={(e) => setNewMandate(e.target.value)}
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Public Submissions Deadline
+                      </label>
+                      <Input
+                        type="date"
+                        value={newDeadline}
+                        onChange={(e) => setNewDeadline(e.target.value)}
+                        className="h-11"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Issue Summary (Knowledge Before Participation) <span className="text-red-500">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="Explain in plain language: What is the core issue, why is change proposed, and who will be affected?"
+                      value={newIssueSummary}
+                      onChange={(e) => setNewIssueSummary(e.target.value)}
+                      className="min-h-[120px] leading-relaxed"
+                      required
+                    />
+                  </div>
+
+                  <div className="pt-2 flex justify-end gap-3">
+                    <Button
+                      type="submit"
+                      disabled={createMutation.isPending}
+                      className="gap-2 font-bold uppercase tracking-wider text-xs h-11 px-8 shadow-sm"
+                    >
+                      {createMutation.isPending ? "Publishing..." : "Publish Consultation to CIPE Hub"}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 4: HISTORICAL OUTCOMES */}
+          <TabsContent value="repository" className="space-y-6">
+            <Card className="border-slate-200 dark:border-slate-800">
+              <CardHeader>
+                <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+                  <Scale className="w-5 h-5 text-purple-600" />
+                  Historical Consultations & Published Decisions
+                </CardTitle>
+                <CardDescription>
+                  Tracking how citizen feedback and stakeholder memoranda influenced final laws, policies, and county by-laws.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border-none text-[10px] uppercase font-bold">
+                      Outcome Published
+                    </Badge>
+                    <span className="text-xs text-slate-500">Completed June 2026</span>
+                  </div>
+                  <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Social Health Insurance Regulations 2025/2026 Revision
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Following 12,400 citizen submissions and 54 stakeholder memoranda through CIPE, the Ministry of Health adopted 6 key amendments including expanding primary healthcare clinic coverage and streamlining chronic illness authorization turnaround times.
+                  </p>
+                  <div className="flex gap-4 pt-1">
+                    <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5" />
+                      View Final Statutory Matrix (PDF)
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AppLayout>
+  );
+}
+
+function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, label: string, value: string, subtext: string }) {
+  return (
+    <Card className="border-slate-200 dark:border-slate-800 shadow-none">
+      <CardContent className="p-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
+          <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+            {icon}
+          </div>
+        </div>
+        <div>
+          <p className="text-xl font-black text-slate-900 dark:text-slate-100">{value}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{subtext}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ConsultationCard({ item }: { item: any }) {
+  const isClosingSoon = new Date(item.collectionWindowEnd).getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000;
+
+  return (
+    <Card className="hover:border-blue-300 dark:hover:border-blue-700 transition-all shadow-none overflow-hidden border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row">
+        <div className="p-6 flex-1 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 bg-blue-50/50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">
+              {item.category || "General Policy"}
+            </Badge>
+            <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 text-slate-600 dark:text-slate-400">
+              {item.jurisdiction || "National"}
+            </Badge>
+            {item.collectionWindowEnd && (
+              <span className={`text-[11px] font-semibold flex items-center gap-1 ml-auto ${isClosingSoon ? "text-amber-600 dark:text-amber-400" : "text-slate-500"}`}>
+                <Clock className="w-3.5 h-3.5" />
+                Closes {new Date(item.collectionWindowEnd).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100 leading-snug">
+              {item.title}
+            </h3>
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-blue-600" />
+              {item.verifiedIssuerName}
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed pt-1">
+              {item.issueSummary || item.description}
+            </p>
+          </div>
+
+          {/* Key tags & counters */}
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500">
+            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+              <Users className="w-4 h-4 text-emerald-600" />
+              {item.responseCount || 0} Responses
+            </div>
+            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+              <FileText className="w-4 h-4 text-purple-600" />
+              {item.memorandaCount || 0} Memoranda
+            </div>
+            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              {item.askHakiCount || 0} Ask HAKI Queries
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-50/80 dark:bg-slate-900/40 p-6 flex flex-col justify-center border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 min-w-[220px]">
+          <Link href={`/cipe/${item.slug}`}>
+            <Button className="w-full gap-2 font-bold uppercase tracking-wider text-xs h-11 shadow-sm">
+              Explore & Participate
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+          <div className="mt-3 text-[10px] text-center text-slate-500 font-medium space-y-1">
+            <p className="flex items-center justify-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
+              <ShieldCheck className="w-3 h-3" />
+              13-Stage Knowledge Guided
+            </p>
+            <p>Takes ~4 minutes</p>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}

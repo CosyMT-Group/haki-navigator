@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import AppLayout from "@/components/AppLayout";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { JourneyStateChip } from "@/components/JourneyStateChip";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 export default function MyJourneys() {
   const { isAuthenticated, loading } = useAuth();
+  const { setActiveJourney } = useUserPlatform();
   const [, navigate] = useLocation();
 
   const journeysQuery = trpc.journey.myJourneys.useQuery(undefined, {
@@ -124,7 +126,16 @@ export default function MyJourneys() {
                 <Card
                   key={journey.id}
                   className="border-border hover:border-primary/30 hover:shadow-md transition-smooth cursor-pointer"
-                  onClick={() => navigate(`/journey/${journey.id}`)}
+                  onClick={() => {
+                    setActiveJourney({
+                      id: journey.id,
+                      title: template?.title ?? "Journey",
+                      currentStepIndex: journey.currentStepIndex ?? 0,
+                      totalSteps: journey.totalSteps ?? 5,
+                      progressPercentage: Math.round(((journey.currentStepIndex ?? 0) / (journey.totalSteps ?? 5)) * 100),
+                    });
+                    navigate(`/journey/${journey.id}`);
+                  }}
                 >
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">

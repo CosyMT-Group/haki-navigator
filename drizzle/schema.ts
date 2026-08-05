@@ -272,12 +272,75 @@ export const taxonomyCategories = pgTable("taxonomy_categories", {
   isActive: boolean("isActive").notNull().default(true),
   exampleQuery: text("exampleQuery"), // example situation string for AI routing
   journeyDomain: varchar("journeyDomain", { length: 64 }), // maps to journey_templates.domain
+  synonyms: json("synonyms").$type<string[]>(),
+  aliases: json("aliases").$type<string[]>(),
+  searchKeywords: json("searchKeywords").$type<string[]>(),
+  navigationMetadata: json("navigationMetadata"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
 export type TaxonomyCategory = typeof taxonomyCategories.$inferSelect;
 export type InsertTaxonomyCategory = typeof taxonomyCategories.$inferInsert;
+
+// ─── Volume I Human Intent Taxonomy ───────────────────────────────────────────
+// Additive intent layer: it never replaces existing taxonomy or CKM ownership.
+export const humanIntents = pgTable("human_intents", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  canonicalSlug: varchar("canonicalSlug", { length: 128 }),
+  label: text("label").notNull(),
+  category: varchar("category", { length: 64 }).notNull(),
+  description: text("description").notNull(),
+  intentType: varchar("intentType", { length: 32 }).notNull().default("transactional"), // transactional, informational, emergency, navigation, analytical, decision, verification, reporting, tracking, application, compliance
+  intentStatus: varchar("intentStatus", { length: 32 }).notNull().default("active"), // active, deprecated, draft, experimental
+  priority: integer("priority").notNull().default(0),
+  parentIntentSlug: varchar("parentIntentSlug", { length: 128 }),
+  primaryCategorySlug: varchar("primaryCategorySlug", { length: 128 }),
+  relatedCategorySlugs: json("relatedCategorySlugs").$type<string[]>(),
+  keywords: json("keywords").$type<string[]>(),
+  synonyms: json("synonyms").$type<string[]>(),
+  aliases: json("aliases").$type<string[]>(),
+  naturalLanguagePhrases: json("naturalLanguagePhrases").$type<string[]>(),
+  contextHints: json("contextHints"),
+  confidenceThreshold: real("confidenceThreshold").notNull().default(0.85),
+  disambiguationQuestions: json("disambiguationQuestions").$type<Array<{ question: string; options: Array<{ label: string; value: string; targetSlug?: string }> }>>(),
+  searchPriority: integer("searchPriority").notNull().default(0),
+  boostScore: real("boostScore").notNull().default(1.0),
+  popularityScore: integer("popularityScore").notNull().default(0),
+  resolutionCount: integer("resolutionCount").notNull().default(0),
+  avgConfidenceScore: real("avgConfidenceScore").notNull().default(0.0),
+  navigationTarget: text("navigationTarget"),
+  candidateJourneySlugs: json("candidateJourneySlugs").$type<string[]>(),
+  candidateUdreRuleCodes: json("candidateUdreRuleCodes").$type<string[]>(),
+  candidateKnowledgeSlugs: json("candidateKnowledgeSlugs").$type<string[]>(),
+  candidateInstitutionKeys: json("candidateInstitutionKeys").$type<string[]>(),
+  candidateFacilityTypes: json("candidateFacilityTypes").$type<string[]>(),
+  intentVersion: varchar("intentVersion", { length: 32 }).notNull().default("1.0.0"),
+  schemaVersion: varchar("schemaVersion", { length: 32 }).notNull().default("2.0.0"),
+  searchTerms: json("searchTerms").notNull(),
+  taxonomyCategorySlug: varchar("taxonomyCategorySlug", { length: 128 }),
+  lifecycleStatus: varchar("lifecycleStatus", { length: 32 }).notNull().default("active"),
+  coverageStatus: varchar("coverageStatus", { length: 32 }).notNull().default("configured"),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type HumanIntentRow = typeof humanIntents.$inferSelect;
+
+export const humanIntentMappings = pgTable("human_intent_mappings", {
+  id: serial("id").primaryKey(),
+  intentId: integer("intentId").notNull(),
+  targetType: varchar("targetType", { length: 32 }).notNull(),
+  selector: json("selector").notNull(),
+  coverageStatus: varchar("coverageStatus", { length: 32 }).notNull().default("configured"),
+  isRequired: boolean("isRequired").notNull().default(true),
+  sortOrder: integer("sortOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type HumanIntentMappingRow = typeof humanIntentMappings.$inferSelect;
 
 // ─── Taxonomy User Recents ────────────────────────────────────────────────────
 export const taxonomyUserRecents = pgTable("taxonomy_user_recents", {
@@ -499,6 +562,14 @@ export const ckmServices = pgTable("ckm_services", {
   availability: text("availability").notNull().default("available"), // "available" | "suspended" | "seasonal"
   organisationId: integer("organisationId"),
   workflowId: integer("workflowId"),
+  digitalChannelUrl: text("digitalChannelUrl"),
+  isFullyDigital: boolean("isFullyDigital").notNull().default(false),
+  baseFeeAmount: decimal("baseFeeAmount", { precision: 10, scale: 2 }).default("0.00"),
+  feeCurrency: varchar("feeCurrency", { length: 3 }).default("KES"),
+  estProcessingDays: integer("estProcessingDays").default(1),
+  requiredDocuments: json("requiredDocuments").$type<string[]>(),
+  commonPitfalls: json("commonPitfalls").$type<string[]>(),
+  alternativeServiceIds: json("alternativeServiceIds").$type<string[]>(),
   verificationStatus: text("verificationStatus").notNull().default("unverified"),
   lastVerifiedAt: timestamp("lastVerifiedAt"),
   schemaVersion: integer("schemaVersion").notNull().default(1),
@@ -508,6 +579,22 @@ export const ckmServices = pgTable("ckm_services", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 export type CKMServiceRow = typeof ckmServices.$inferSelect;
+
+// ─── Citizen Intelligence: Entity Performance Rankings ──────────────────────
+export const ckmEntityPerformanceRankings = pgTable("ckm_entity_performance_rankings", {
+  id: serial("id").primaryKey(),
+  organisationId: integer("organisationId"),
+  category: varchar("category", { length: 100 }).notNull(), // 'HOSPITAL' | 'UNIVERSITY' | 'BANK' | 'LAW_FIRM' | 'COUNTY_OFFICE'
+  avgProcessingTimeHours: decimal("avgProcessingTimeHours", { precision: 8, scale: 2 }),
+  satisfactionRate: decimal("satisfactionRate", { precision: 5, scale: 2 }),
+  specializations: json("specializations").$type<string[]>(),
+  speedRank: integer("speedRank"),
+  trustRank: integer("trustRank"),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type CKMEntityPerformanceRankingRow = typeof ckmEntityPerformanceRankings.$inferSelect;
+export type InsertCKMEntityPerformanceRanking = typeof ckmEntityPerformanceRankings.$inferInsert;
 
 // ─── CKM Life Events ──────────────────────────────────────────────────────────
 export const ckmLifeEvents = pgTable("ckm_life_events", {
@@ -696,6 +783,59 @@ export const ckmNotifications = pgTable("ckm_notifications", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 export type CKMNotificationRow = typeof ckmNotifications.$inferSelect;
+
+// ─── Platform Notifications (Centralized Notification System) ───────────────
+export const platformNotifications = pgTable("platform_notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId").default(0).notNull(),
+  category: varchar("category", { length: 32 }).default("general").notNull(), // "general" | "business"
+  notificationType: varchar("notificationType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+  title: varchar("title", { length: 255 }).notNull(),
+  body: text("body").notNull(),
+  isRead: boolean("isRead").default(false).notNull(),
+  isArchived: boolean("isArchived").default(false).notNull(),
+  entityType: varchar("entityType", { length: 64 }),
+  entityId: varchar("entityId", { length: 128 }),
+  actionUrl: varchar("actionUrl", { length: 512 }),
+  priority: varchar("priority", { length: 32 }).default("normal").notNull(), // "low" | "normal" | "high" | "urgent"
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type PlatformNotificationRow = typeof platformNotifications.$inferSelect;
+export type InsertPlatformNotification = typeof platformNotifications.$inferInsert;
+
+// ─── Business Announcements & Analytics ───────────────────────────────────────
+export const businessAnnouncements = pgTable("business_announcements", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").default(1).notNull(),
+  businessName: varchar("businessName", { length: 255 }).notNull(),
+  businessLogoUrl: varchar("businessLogoUrl", { length: 512 }),
+  isVerified: boolean("isVerified").default(true).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  category: varchar("category", { length: 64 }).default("Announcements").notNull(),
+  summary: text("summary").notNull(),
+  content: text("content").notNull(),
+  imageUrl: varchar("imageUrl", { length: 512 }),
+  attachments: json("attachments"),
+  websiteUrl: varchar("websiteUrl", { length: 512 }),
+  contactEmail: varchar("contactEmail", { length: 320 }),
+  contactPhone: varchar("contactPhone", { length: 64 }),
+  
+  // Aggregated Analytics
+  deliveryCount: integer("deliveryCount").default(0).notNull(),
+  viewsCount: integer("viewsCount").default(0).notNull(),
+  uniqueViewersCount: integer("uniqueViewersCount").default(0).notNull(),
+  readCompletionCount: integer("readCompletionCount").default(0).notNull(),
+  clickThroughCount: integer("clickThroughCount").default(0).notNull(),
+  totalTimeSpentSeconds: integer("totalTimeSpentSeconds").default(0).notNull(),
+  returningViewsCount: integer("returningViewsCount").default(0).notNull(),
+
+  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
+export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
 
 // ─── Founder Roadmap — Phase 1 ────────────────────────────────────────────────
 export const founderWorkspaces = pgTable("founder_workspaces", {
@@ -958,6 +1098,9 @@ export const participationResponses = pgTable("participation_responses", {
   submittedAt: timestamp("submittedAt").defaultNow(),
   ipHash: varchar("ipHash", { length: 64 }),
   consentGiven: boolean("consentGiven").notNull().default(false),
+  verificationId: integer("verificationId"),
+  identityHash: varchar("identityHash", { length: 128 }),
+  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
 });
 
 export const responseAnswers = pgTable("response_answers", {
@@ -1000,6 +1143,76 @@ export const aggregatePublications = pgTable("aggregate_publications", {
 export type Consultation = typeof consultations.$inferSelect;
 export type ConsultationQuestion = typeof consultationQuestions.$inferSelect;
 export type ParticipationResponse = typeof participationResponses.$inferSelect;
+
+// ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
+export const cipeDiscussions = pgTable("cipe_discussions", {
+  id: serial("id").primaryKey(),
+  consultationId: integer("consultationId").notNull(),
+  userId: integer("userId"),
+  authorName: varchar("authorName", { length: 255 }).notNull(),
+  authorRole: varchar("authorRole", { length: 64 }).notNull().default("citizen"),
+  questionOrComment: text("questionOrComment").notNull(),
+  category: varchar("category", { length: 64 }).notNull().default("clarification"),
+  officialResponse: text("officialResponse"),
+  respondedAt: timestamp("respondedAt"),
+  respondedBy: varchar("respondedBy", { length: 255 }),
+  upvotes: integer("upvotes").notNull().default(0),
+  isPinned: boolean("isPinned").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const cipeMemoranda = pgTable("cipe_memoranda", {
+  id: serial("id").primaryKey(),
+  consultationId: integer("consultationId").notNull(),
+  submitterName: varchar("submitterName", { length: 255 }).notNull(),
+  organizationName: varchar("organizationName", { length: 255 }),
+  submitterType: varchar("submitterType", { length: 64 }).notNull().default("individual"),
+  title: varchar("title", { length: 512 }).notNull(),
+  executiveSummary: text("executiveSummary").notNull(),
+  fullText: text("fullText"),
+  documentUrl: varchar("documentUrl", { length: 512 }),
+  keyRecommendations: json("keyRecommendations"),
+  status: varchar("status", { length: 64 }).notNull().default("submitted"),
+  submittedAt: timestamp("submittedAt").defaultNow(),
+  verificationId: integer("verificationId"),
+  identityHash: varchar("identityHash", { length: 128 }),
+  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+});
+
+// ─── CIPE Identity Verification & Privacy Protection ──────────────────────────
+export const cipeIdentityVerifications = pgTable("cipe_identity_verifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId"),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  nationalIdHash: varchar("nationalIdHash", { length: 128 }).notNull(),
+  maskedNationalId: varchar("maskedNationalId", { length: 32 }).notNull(),
+  phoneHash: varchar("phoneHash", { length: 128 }).notNull(),
+  maskedPhone: varchar("maskedPhone", { length: 32 }).notNull(),
+  otpCode: varchar("otpCode", { length: 12 }).notNull(),
+  otpExpiresAt: timestamp("otpExpiresAt").notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("pending"), // "pending" | "verified" | "expired" | "failed"
+  attempts: integer("attempts").notNull().default(0),
+  verificationToken: varchar("verificationToken", { length: 128 }).unique(),
+  verifiedAt: timestamp("verifiedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CipeIdentityVerification = typeof cipeIdentityVerifications.$inferSelect;
+export type InsertCipeIdentityVerification = typeof cipeIdentityVerifications.$inferInsert;
+
+export const cipeAnalyticsDaily = pgTable("cipe_analytics_daily", {
+  id: serial("id").primaryKey(),
+  consultationId: integer("consultationId").notNull(),
+  date: varchar("date", { length: 32 }).notNull(),
+  viewsCount: integer("viewsCount").notNull().default(0),
+  readingCompletionCount: integer("readingCompletionCount").notNull().default(0),
+  askHakiQuestionsCount: integer("askHakiQuestionsCount").notNull().default(0),
+  responsesCount: integer("responsesCount").notNull().default(0),
+  memorandaCount: integer("memorandaCount").notNull().default(0),
+  countyDistributionJson: json("countyDistributionJson"),
+  topConcernThemesJson: json("topConcernThemesJson"),
+  topSupportThemesJson: json("topSupportThemesJson"),
+});
 
 // ─── Service Partner Directory ───────────────────────────────────────────────
 export const servicePartners = pgTable("service_partners", {
@@ -1231,14 +1444,90 @@ export const businessProfiles = pgTable("business_profiles", {
   name: varchar("name", { length: 255 }).notNull(),
   tradingName: varchar("tradingName", { length: 255 }),
   slug: varchar("slug", { length: 255 }).notNull().unique(),
+  logoUrl: varchar("logoUrl", { length: 512 }),
+  industry: varchar("industry", { length: 128 }),
   category: varchar("category", { length: 128 }).notNull(),
+  subcategory: varchar("subcategory", { length: 128 }),
   area: varchar("area", { length: 128 }).notNull(),
+  county: varchar("county", { length: 128 }),
+  town: varchar("town", { length: 128 }),
+  physicalAddress: text("physicalAddress"),
+  googleMapsUrl: varchar("googleMapsUrl", { length: 512 }),
   description: text("description"),
-  operatingHours: varchar("operatingHours", { length: 255 }),
+  yearEstablished: integer("yearEstablished"),
+  ownership: varchar("ownership", { length: 128 }),
+  companySize: varchar("companySize", { length: 128 }),
+  registrationStatus: varchar("registrationStatus", { length: 128 }),
+  verificationStatus: varchar("verificationStatus", { length: 64 }).notNull().default("unverified"), // "verified" | "pending" | "unverified"
+  
+  // Contacts & Social
   contactEmail: varchar("contactEmail", { length: 320 }),
-  contactPhone: varchar("contactPhone", { length: 32 }),
+  contactPhone: varchar("contactPhone", { length: 64 }),
   websiteUrl: varchar("websiteUrl", { length: 512 }),
+  socialLinks: json("socialLinks"), // { twitter, linkedin, facebook, instagram, whatsapp }
+
+  // Services, Products & Brands
+  servicesOffered: json("servicesOffered"), // string[]
+  productsOffered: json("productsOffered"), // string[]
+  brandsCarried: json("brandsCarried"), // string[]
+  specializations: json("specializations"), // string[]
+  pricingInfo: text("pricingInfo"),
+
+  // Business Details & Logistics
+  operatingHours: varchar("operatingHours", { length: 255 }),
+  deliveryOptions: json("deliveryOptions"), // string[]
+  paymentMethods: json("paymentMethods"), // string[]
   accessibilityInfo: text("accessibilityInfo"),
+  languagesSpoken: json("languagesSpoken"), // string[]
+
+  // Branches & Coverage
+  headquarters: text("headquarters"),
+  branchLocations: json("branchLocations"), // { name, address, town, phone }[]
+  serviceCoverageAreas: json("serviceCoverageAreas"), // string[]
+
+  // Trust & Credentials
+  licenses: json("licenses"), // string[] or { title, number, issuer }[]
+  certifications: json("certifications"), // string[]
+  accreditations: json("accreditations"), // string[]
+  awards: json("awards"), // string[]
+  memberships: json("memberships"), // string[]
+
+  // ─── 360° Organization Intelligence Layer Fields ───
+  coverImageUrl: varchar("coverImageUrl", { length: 512 }),
+  primaryColor: varchar("primaryColor", { length: 32 }).default("#0f172a"),
+  secondaryColor: varchar("secondaryColor", { length: 32 }).default("#1e293b"),
+  accentColor: varchar("accentColor", { length: 32 }).default("#f59e0b"),
+  acronym: varchar("acronym", { length: 64 }),
+  alternativeNames: json("alternativeNames"), // string[]
+  missionVision: text("missionVision"),
+  organizationType: varchar("organizationType", { length: 128 }), // "Government" | "Private" | "NGO" | "State-Owned Enterprise" | "Cooperative" | "Public Listed"
+  legalStatus: varchar("legalStatus", { length: 128 }),
+  country: varchar("country", { length: 128 }).default("Kenya"),
+  region: varchar("region", { length: 128 }),
+  solutionsOffered: json("solutionsOffered"), // string[]
+  industriesServed: json("industriesServed"), // string[]
+  customerGroupsServed: json("customerGroupsServed"), // string[]
+  appointmentRequirements: varchar("appointmentRequirements", { length: 255 }),
+  responseChannels: json("responseChannels"), // string[]
+  digitalChannels: json("digitalChannels"), // string[]
+  officialWebsiteVerification: varchar("officialWebsiteVerification", { length: 255 }),
+  complianceInfo: text("complianceInfo"),
+  trustBadges: json("trustBadges"), // string[]
+  cxMetrics: json("cxMetrics"), // { issueResolutionRate, avgResponseSpeed, serviceClarityScore, staffHelpfulnessScore, easeOfAccessScore, digitalAvailabilityScore, avgVisitsRequired, unexpectedRequirementsRate, csatScore, reliabilityScore, accessibilityScore, experienceScore }
+  performanceMetrics: json("performanceMetrics"), // { avgResponseTime, avgProcessingTime, resolutionRate, reliabilityScore, transparencyScore, digitalMaturity, serviceQualityScore, demandTrends, peakUsageTimes }
+  relationships: json("relationships"), // { targetOrgName: string, relationshipType: string, notes?: string }[]
+  industryPosition: varchar("industryPosition", { length: 255 }),
+  marketsServed: json("marketsServed"), // string[]
+  distributionNetwork: text("distributionNetwork"),
+  exportMarkets: json("exportMarkets"), // string[]
+  procurementEligibility: text("procurementEligibility"),
+
+  // FAQs & Ratings
+  faqs: json("faqs"), // { question, answer }[]
+  rating: real("rating").default(0),
+  reviewCount: integer("reviewCount").default(0),
+
+  // Claim
   claimedByUserId: integer("claimedByUserId"),
   claimStatus: text("claimStatus").notNull().default("unclaimed"), // "unclaimed" | "pending" | "claimed" | "verified"
   createdAt: timestamp("createdAt").defaultNow(),
@@ -1262,7 +1551,13 @@ export const businessServiceOfferings = pgTable("business_service_offerings", {
   businessProfileId: integer("businessProfileId").notNull(),
   offeringName: varchar("offeringName", { length: 255 }).notNull(),
   description: text("description"),
+  category: varchar("category", { length: 128 }),
   priceRangeLabel: varchar("priceRangeLabel", { length: 128 }),
+  requirements: json("requirements"), // string[]
+  availability: varchar("availability", { length: 128 }), // "Online" | "In-Person" | "24/7" | "On-Demand"
+  locationAvailability: varchar("locationAvailability", { length: 255 }),
+  relatedDocuments: json("relatedDocuments"), // string[]
+  relatedRegulations: json("relatedRegulations"), // string[]
   isActive: boolean("isActive").notNull().default(true),
   createdAt: timestamp("createdAt").defaultNow(),
 });
@@ -1271,12 +1566,26 @@ export const businessFeedback = pgTable("business_feedback", {
   id: serial("id").primaryKey(),
   businessProfileId: integer("businessProfileId").notNull(),
   submittedByUserId: integer("submittedByUserId"),
-  experienceType: text("experienceType").notNull().default("neutral"), // "positive" | "neutral" | "negative" | "question"
+  authorName: varchar("authorName", { length: 255 }),
+  rating: integer("rating").default(5),
+  experienceType: text("experienceType").notNull().default("positive"), // "positive" | "neutral" | "negative" | "question"
   feedbackText: text("feedbackText").notNull(),
-  isPrivateToBusinessOnly: boolean("isPrivateToBusinessOnly").notNull().default(true),
+  isPrivateToBusinessOnly: boolean("isPrivateToBusinessOnly").notNull().default(false),
   isAnonymous: boolean("isAnonymous").notNull().default(false),
-  moderationStatus: text("moderationStatus").notNull().default("pending"), // "pending" | "approved" | "rejected"
+  moderationStatus: text("moderationStatus").notNull().default("approved"), // "pending" | "approved" | "rejected"
   submittedAt: timestamp("submittedAt").defaultNow(),
+});
+
+export const businessInquiries = pgTable("business_inquiries", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  senderName: varchar("senderName", { length: 255 }).notNull(),
+  senderEmail: varchar("senderEmail", { length: 320 }).notNull(),
+  senderPhone: varchar("senderPhone", { length: 64 }),
+  subject: varchar("subject", { length: 255 }),
+  message: text("message").notNull(),
+  status: text("status").notNull().default("unread"),
+  createdAt: timestamp("createdAt").defaultNow(),
 });
 
 export const businessResponses = pgTable("business_responses", {
@@ -1301,6 +1610,7 @@ export type BusinessProfile = typeof businessProfiles.$inferSelect;
 export type BusinessClaim = typeof businessClaims.$inferSelect;
 export type BusinessServiceOffering = typeof businessServiceOfferings.$inferSelect;
 export type BusinessFeedback = typeof businessFeedback.$inferSelect;
+export type BusinessInquiry = typeof businessInquiries.$inferSelect;
 
 // ─── Accessibility & Inclusion ───────────────────────────────────────────────
 export const accessibilityReports = pgTable("accessibility_reports", {
@@ -1337,3 +1647,113 @@ export const inclusiveContentVariants = pgTable("inclusive_content_variants", {
 export type AccessibilityReport = typeof accessibilityReports.$inferSelect;
 export type InclusionProfile = typeof inclusionProfiles.$inferSelect;
 export type InclusiveContentVariant = typeof inclusiveContentVariants.$inferSelect;
+
+// ─── Sprint 5: Official Documents Registry ────────────────────────────────────
+export const officialDocuments = pgTable("official_documents", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  uuid: varchar("uuid", { length: 64 }).notNull(),
+  title: text("title").notNull(),
+  category: varchar("category", { length: 64 }).notNull(), // identity, civil, tax, transport, land, business, legal, education
+  issuingAuthority: text("issuingAuthority").notNull(),
+  validityPeriod: text("validityPeriod"),
+  renewalRules: text("renewalRules"),
+  replacementRules: text("replacementRules"),
+  legalAuthority: text("legalAuthority"),
+  dependencies: json("dependencies").$type<string[]>(),
+  lifecycle: text("lifecycle").default("active").notNull(), // active, legacy, superseded
+  fees: json("fees").$type<{ label: string; amount: string; currency: string }[]>(),
+  processingTime: text("processingTime"),
+  version: varchar("version", { length: 32 }).default("1.0.0").notNull(),
+  provenance: text("provenance"),
+  lastVerifiedAt: timestamp("lastVerifiedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type OfficialDocument = typeof officialDocuments.$inferSelect;
+
+// ─── Sprint 5: Service & Entity Quality Scores ────────────────────────────────
+export const serviceQualityScores = pgTable("service_quality_scores", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(), // service, institution, journey, document, knowledge
+  entitySlug: varchar("entitySlug", { length: 128 }).notNull(),
+  completenessScore: real("completenessScore").default(1.0).notNull(),
+  provenanceScore: real("provenanceScore").default(1.0).notNull(),
+  verificationScore: real("verificationScore").default(1.0).notNull(),
+  reviewCurrencyScore: real("reviewCurrencyScore").default(1.0).notNull(),
+  relationshipIntegrityScore: real("relationshipIntegrityScore").default(1.0).notNull(),
+  searchabilityScore: real("searchabilityScore").default(1.0).notNull(),
+  offlineReadinessScore: real("offlineReadinessScore").default(1.0).notNull(),
+  overallQualityScore: real("overallQualityScore").default(1.0).notNull(),
+  assessmentDetails: json("assessmentDetails"),
+  assessedAt: timestamp("assessedAt").defaultNow().notNull(),
+});
+
+export type ServiceQualityScore = typeof serviceQualityScores.$inferSelect;
+
+// ─── Sprint 5: National Relationship Graph ───────────────────────────────────
+export const nationalRelationshipGraph = pgTable("national_relationship_graph", {
+  id: serial("id").primaryKey(),
+  citizenId: varchar("citizenId", { length: 64 }),
+  intentSlug: varchar("intentSlug", { length: 128 }).notNull(),
+  lifeEventSlug: varchar("lifeEventSlug", { length: 128 }),
+  serviceSlug: varchar("serviceSlug", { length: 128 }).notNull(),
+  journeySlug: varchar("journeySlug", { length: 128 }).notNull(),
+  institutionKey: varchar("institutionKey", { length: 128 }).notNull(),
+  officeKey: varchar("officeKey", { length: 128 }),
+  documentSlug: varchar("documentSlug", { length: 128 }),
+  lawSlug: varchar("lawSlug", { length: 128 }),
+  notificationTemplate: text("notificationTemplate"),
+  analyticsEvent: varchar("analyticsEvent", { length: 128 }),
+  offlineBundleKey: varchar("offlineBundleKey", { length: 128 }),
+  aiGuidancePrompt: text("aiGuidancePrompt"),
+  graphVersion: varchar("graphVersion", { length: 32 }).default("1.0.0").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type NationalRelationshipGraphNode = typeof nationalRelationshipGraph.$inferSelect;
+
+// ─── Sprint 5: Knowledge Governance Audit Logs ──────────────────────────────
+export const knowledgeGovernanceLogs = pgTable("knowledge_governance_logs", {
+  id: serial("id").primaryKey(),
+  articleSlug: varchar("articleSlug", { length: 128 }).notNull(),
+  sourceAuthority: text("sourceAuthority").notNull(),
+  effectiveDate: varchar("effectiveDate", { length: 64 }).notNull(),
+  supersededVersion: varchar("supersededVersion", { length: 64 }),
+  reviewSchedule: text("reviewSchedule"),
+  applicableCounties: json("applicableCounties").$type<string[]>(),
+  relatedLaws: json("relatedLaws").$type<string[]>(),
+  relatedServices: json("relatedServices").$type<string[]>(),
+  relatedJourneys: json("relatedJourneys").$type<string[]>(),
+  reviewStatus: varchar("reviewStatus", { length: 64 }).default("APPROVED").notNull(),
+  loggedAt: timestamp("loggedAt").defaultNow().notNull(),
+});
+
+export type KnowledgeGovernanceLog = typeof knowledgeGovernanceLogs.$inferSelect;
+
+// ─── Phase 13: Analytics & Reporting ──────────────────────────────────────────
+export const analyticsEvents = pgTable("analytics_events", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId"),
+  sessionId: varchar("sessionId", { length: 128 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  entityType: varchar("entityType", { length: 64 }),
+  entityId: integer("entityId"),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
+
+export const reportSnapshots = pgTable("report_snapshots", {
+  id: serial("id").primaryKey(),
+  reportType: varchar("reportType", { length: 64 }).notNull(),
+  periodStart: date("periodStart").notNull(),
+  periodEnd: date("periodEnd").notNull(),
+  data: json("data").notNull(),
+  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+});
+
+export type ReportSnapshot = typeof reportSnapshots.$inferSelect;
+

@@ -656,3 +656,21 @@
 - [x] All 15 Knowledge Population tracks complete
 - [x] Next category: Feature Implementation — UDRE citizen-facing query interface
 
+## Volume I Constitutional Evolution
+- [x] Emergency continuity: Reconcile the local canonical handover commit references with the selected GitHub repository and correct the accessible resume path.
+- [x] Emergency continuity: Update the next-account handover with the latest verified commit, database status, workspace state, and remaining ordered work.
+- [x] Chapter 1: Implement the feature-flagged Human Navigation Contract with disclosure and operational telemetry.
+- [x] Chapter 2: Implement global navigation utility, CKM-trail suppression, progressive voice navigation, and mobile edge-swipe navigation.
+- [x] Chapter 3: Implement the additive Human Intent vocabulary, schema, tRPC router, and accessible explorer without replacing canonical records.
+- [x] Chapter 3: Apply the additive Human Intent migration to the approved `haki-navigator-application` database environment.
+- [x] Chapter 3: Verify the deployed seed contains 24 intents and 168 configured intent-to-target mappings.
+- [x] Chapter 3: Add database-backed integration tests for Human Intent list, detail, and resolve procedures, including configured-gap and non-fabrication behavior, with an explicit canonical-database execution gate.
+- [x] Chapter 3: Update implementation evidence and run focused deterministic regression validation; direct database-router execution remains securely environment-gated.
+- [ ] Chapter 4: Implement inclusive user-archetype needs, capabilities, and accessibility mappings as an additive canonical layer.
+- [ ] Chapter 4: Add a governed `user_archetypes` canonical table and additive migration with all 30 mandated, active archetypes.
+- [ ] Chapter 4: Store needs, capabilities, constraints, preferred interactions, supported journeys, trust considerations, and accessibility profiles for every archetype.
+- [ ] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
+- [ ] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
+- [ ] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
+- [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
+- [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.

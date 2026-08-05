@@ -8,7 +8,20 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        if (error instanceof Error && (error.message.includes("Rate") || error.message.includes("429"))) {
+          return false;
+        }
+        return failureCount < 1;
+      },
+      refetchOnWindowFocus: false,
+      staleTime: 10000,
+    },
+  },
+});
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
@@ -25,7 +38,16 @@ queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
     const error = event.query.state.error;
     redirectToLoginIfUnauthorized(error);
-    console.error("[API Query Error]", error);
+    if (error instanceof Error && (
+      error.message.includes("Failed to fetch") ||
+      error.message.includes("NetworkError") ||
+      error.message.includes("Rate") ||
+      error.message.includes("429")
+    )) {
+      console.warn("[API Query Transient Notice]", error.message);
+    } else {
+      console.error("[API Query Error]", error);
+    }
   }
 });
 
@@ -33,7 +55,16 @@ queryClient.getMutationCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
     const error = event.mutation.state.error;
     redirectToLoginIfUnauthorized(error);
-    console.error("[API Mutation Error]", error);
+    if (error instanceof Error && (
+      error.message.includes("Failed to fetch") ||
+      error.message.includes("NetworkError") ||
+      error.message.includes("Rate") ||
+      error.message.includes("429")
+    )) {
+      console.warn("[API Mutation Transient Notice]", error.message);
+    } else {
+      console.error("[API Mutation Error]", error);
+    }
   }
 });
 
@@ -62,11 +93,50 @@ const trpcClient = trpc.createClient({
         }
         return {};
       },
-      fetch(input, init) {
-        return globalThis.fetch(input, {
+      async fetch(input, init) {
+        const res = await globalThis.fetch(input, {
           ...(init ?? {}),
           credentials: "include",
         });
+
+        const contentType = res.headers.get("content-type");
+        if (!res.ok && (!contentType || !contentType.includes("application/json"))) {
+          const rawText = (await res.clone().text()).trim();
+          const cleanMsg = res.status === 429
+            ? "Rate limit exceeded. Please wait a moment."
+            : (rawText || res.statusText || "Server error");
+
+          const urlStr = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+          const isBatch = urlStr.includes(",");
+          const pathSegments = urlStr.split("?")[0].split("/").pop()?.split(",") || [];
+
+          if (isBatch && pathSegments.length > 1) {
+            const batchErrResponse = pathSegments.map(() => ({
+              error: {
+                message: cleanMsg,
+                code: -32000,
+                data: { httpStatus: res.status }
+              }
+            }));
+            return new Response(JSON.stringify(batchErrResponse), {
+              status: 200,
+              headers: { "Content-Type": "application/json" }
+            });
+          }
+
+          return new Response(JSON.stringify({
+            error: {
+              message: cleanMsg,
+              code: -32000,
+              data: { httpStatus: res.status }
+            }
+          }), {
+            status: res.status,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+
+        return res;
       },
     }),
   ],

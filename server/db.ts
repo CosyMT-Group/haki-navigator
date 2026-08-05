@@ -6,18 +6,57 @@ import { InsertUser, users } from "../drizzle/schema";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _pool: Pool | null = null;
+let _testedConnection = false;
+let _lastConnectionAttempt = 0;
+const CONNECTION_RETRY_INTERVAL = 30000; // 30 seconds cooldown between retries if connection failed
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
+// Lazily create and test the drizzle instance so local tooling/apps without PG can run safely
 export async function getDb() {
-  if (!_db && process.env.DATABASE_URL) {
+  if (_db) {
+    return _db;
+  }
+
+  const now = Date.now();
+  if (_testedConnection && now - _lastConnectionAttempt < CONNECTION_RETRY_INTERVAL) {
+    return null;
+  }
+
+  _testedConnection = true;
+  _lastConnectionAttempt = now;
+
+  const dbUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
+
+  if (dbUrl) {
     try {
-      _pool = new Pool({ connectionString: process.env.DATABASE_URL });
+      const isCloudPg = dbUrl.includes("supabase") || dbUrl.includes("pooler") || dbUrl.includes("sslmode=");
+      const sslConfig = isCloudPg ? { rejectUnauthorized: false } : undefined;
+
+      const testPool = new Pool({
+        connectionString: dbUrl,
+        connectionTimeoutMillis: 3000,
+        ssl: sslConfig,
+      });
+      await testPool.query("SELECT 1");
+      _pool = testPool;
       _db = drizzle(_pool);
+      console.log("[Database] Connected to PostgreSQL successfully");
+
+      // Ensure database columns are up-to-date and seed database asynchronously
+      import("./db/autoMigrate").then(({ autoMigrateDatabase }) => {
+        return autoMigrateDatabase(testPool).then(() => {
+          return import("./seeds").then(({ runMasterSeed }) => {
+            runMasterSeed().catch((e) => console.warn("[Database] Master seed error:", e.message));
+          });
+        });
+      }).catch((e) => console.warn("[Database] Auto-migrate error:", e.message));
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
       _db = null;
     }
+  } else {
+    _db = null;
   }
+
   return _db;
 }
 
@@ -26,13 +65,7 @@ export async function getDb() {
 export const db = new Proxy({} as ReturnType<typeof drizzle>, {
   get(_, prop) {
     if (!_db) {
-      if (process.env.DATABASE_URL) {
-        _pool = new Pool({ connectionString: process.env.DATABASE_URL });
-        _db = drizzle(_pool);
-      } else {
-        // Fallback for build time or when URL is missing but proxy is accessed
-        return () => ({});
-      }
+      return () => [];
     }
     return (_db as any)[prop];
   }

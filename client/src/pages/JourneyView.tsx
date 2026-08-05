@@ -45,6 +45,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { InstitutionCard } from "@/components/InstitutionCard";
+import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
+import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
+import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { cn } from "@/lib/utils";
 
 export default function JourneyView() {
@@ -54,6 +58,7 @@ export default function JourneyView() {
   const isPreview = params.get("preview") === "1";
   const { isAuthenticated, user } = useAuth();
   const [, navigate] = useLocation();
+  const humanNavigationContract = useHumanNavigationContract();
 
   // County preference — read from user profile, persist changes back to DB
   const updateProfileMutation = trpc.profile.update.useMutation();
@@ -161,6 +166,10 @@ export default function JourneyView() {
     : activeJourneyQuery.data?.currentNodeId;
   const resumeCode = isPreview ? null : activeJourneyQuery.data?.resumeCode;
   const journeyState = isPreview ? null : activeJourneyQuery.data?.state;
+  useHumanNavigationDisclosureTelemetry({
+    surface: "journey",
+    enabled: humanNavigationContract.enabled && Boolean(template),
+  });
 
   const completedCount = completedNodeIds.length;
   const totalCount = nodes.length;
@@ -284,6 +293,15 @@ export default function JourneyView() {
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {template.description}
               </p>
+              {humanNavigationContract.enabled && (
+                <GuidanceDisclosure
+                  verification="verified"
+                  availability="online"
+                  personalized={isAuthenticated}
+                  assisted
+                  compact
+                />
+              )}
             </div>
           </div>
 
@@ -309,6 +327,9 @@ export default function JourneyView() {
               lastVerifiedAt={template.lastVerifiedAt}
             />
           </div>
+
+          {/* Citizen Intelligence: Predictive Friction Alert */}
+          <JourneyFrictionAlert serviceSlug={template.slug} />
 
           {/* Blocked state banner */}
           {journeyState === "S3A_BLOCKED" && (

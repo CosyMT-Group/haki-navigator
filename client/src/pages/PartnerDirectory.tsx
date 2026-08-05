@@ -32,11 +32,22 @@ export default function PartnerDirectory() {
   const [type, setType] = useState("all");
   const [county, setCounty] = useState("all");
 
-  const { data: partners, isLoading } = trpc.partners.listPartners.useQuery({
+  const [showFilters, setShowFilters] = useState(false);
+  const [onlyVerified, setOnlyVerified] = useState(false);
+
+  const kenyaCounties = ["all", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Uasin Gishu", "Kiambu", "Machakos"];
+
+  const { data: rawPartners, isLoading } = trpc.partners.listPartners.useQuery({
     search: search || undefined,
     partnerType: type === "all" ? undefined : type,
     county: county === "all" ? undefined : county
   });
+
+  const partners = React.useMemo(() => {
+    if (!rawPartners) return [];
+    if (!onlyVerified) return rawPartners;
+    return rawPartners.filter((p: any) => p.partner?.isVerified);
+  }, [rawPartners, onlyVerified]);
 
   return (
     <AppLayout>
@@ -72,12 +83,59 @@ export default function PartnerDirectory() {
             >
               {partnerTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
-            <Button variant="outline" className="h-12 gap-2">
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              onClick={() => setShowFilters(v => !v)}
+              className="h-12 gap-2 cursor-pointer"
+            >
               <Filter className="w-4 h-4" />
-              More Filters
+              More Filters {county !== "all" || onlyVerified ? "•" : ""}
             </Button>
           </div>
         </div>
+
+        {showFilters && (
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase text-slate-500 tracking-wider">Geographic & Verification Filter</span>
+              {(county !== "all" || type !== "all" || onlyVerified) && (
+                <button
+                  onClick={() => {
+                    setCounty("all");
+                    setType("all");
+                    setOnlyVerified(false);
+                  }}
+                  className="text-xs font-bold text-emerald-600 hover:underline"
+                >
+                  Reset All Filters
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-600 mb-1.5 block uppercase">County Location</label>
+                <select
+                  value={county}
+                  onChange={(e) => setCounty(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                >
+                  {kenyaCounties.map(c => <option key={c} value={c}>{c === "all" ? "All Counties" : c}</option>)}
+                </select>
+              </div>
+              <div className="flex items-center pt-5">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={onlyVerified}
+                    onChange={(e) => setOnlyVerified(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  Show verified partners only
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -151,13 +209,14 @@ function PartnerCard({ item }: { item: any }) {
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
           <div className="flex gap-2">
             {primaryLocation?.phone && (
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600">
+              <a
+                href={`tel:${primaryLocation.phone}`}
+                title={`Call ${primaryLocation.phone}`}
+                className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+              >
                 <Phone className="w-4 h-4" />
-              </Button>
+              </a>
             )}
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600">
-              <Clock className="w-4 h-4" />
-            </Button>
           </div>
           <Link href={`/partners/${partner.slug}`}>
             <Button size="sm" variant="ghost" className="text-xs font-bold uppercase tracking-wider gap-1 hover:bg-emerald-50 hover:text-emerald-700">

@@ -160,7 +160,7 @@ export function EmergencyEngine({
     emergencyOnly: true,
     limit: 50,
     offset: 0,
-  });
+  } as any);
 
   // Emergency categories (derived from contacts or hardcoded fallback)
   const categories = [

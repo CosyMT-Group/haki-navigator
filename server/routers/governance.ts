@@ -16,7 +16,7 @@ import { sql } from "drizzle-orm";
 
 const entityRefSchema = z.object({
   entityType: z.string().min(1),
-  entityId:   z.number().int().positive(),
+  entityId:   z.number().int().min(0),
 });
 
 const paginationSchema = z.object({

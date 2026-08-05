@@ -12,8 +12,114 @@ import {
   taxonomyUserRecents,
   taxonomyUserPins,
 } from "../../drizzle/schema";
+import { CANONICAL_TAXONOMY_CATEGORIES } from "../../shared/taxonomyData";
+
+function getCanonicalCategoriesFallback(input: {
+  jurisdiction?: string;
+  parentSlug?: string | null;
+}) {
+  return CANONICAL_TAXONOMY_CATEGORIES.map((cat, idx) => ({
+    id: cat.id ?? idx + 1,
+    slug: cat.slug,
+    parentSlug: cat.parentSlug,
+    jurisdiction: cat.jurisdiction,
+    label: cat.label,
+    description: cat.description,
+    icon: cat.icon,
+    colorToken: cat.colorToken,
+    sortOrder: cat.sortOrder,
+    isPinned: cat.isPinned,
+    isActive: cat.isActive,
+    exampleQuery: cat.exampleQuery,
+    journeyDomain: cat.journeyDomain,
+    synonyms: cat.synonyms ?? [],
+    aliases: cat.aliases ?? [],
+    searchKeywords: cat.searchKeywords ?? [],
+    navigationMetadata: null,
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+  })).filter((cat) => {
+    if (!cat.isActive) return false;
+    if (input.jurisdiction && cat.jurisdiction !== input.jurisdiction) return false;
+    if (input.parentSlug === null && cat.parentSlug !== null) return false;
+    if (input.parentSlug && cat.parentSlug !== input.parentSlug) return false;
+    return true;
+  });
+}
 
 export const taxonomyRouter = router({
+  listTaxonomy: publicProcedure
+    .input(
+      z.object({
+        jurisdiction: z.string().default("KE"),
+        parentSlug: z.string().nullable().optional(),
+        includeChildren: z.boolean().default(true),
+      })
+    )
+    .query(async ({ input }) => {
+      try {
+        const db = await getDb();
+        if (db) {
+          const conditions = [eq(taxonomyCategories.isActive, true)];
+          if (input.jurisdiction) conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
+          if (input.parentSlug === null) conditions.push(isNull(taxonomyCategories.parentSlug));
+          else if (input.parentSlug) conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
+
+          const rows = await db
+            .select()
+            .from(taxonomyCategories)
+            .where(and(...conditions))
+            .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
+
+          if (rows.length > 0) return rows;
+        }
+      } catch (err) {
+        console.warn("[taxonomy.listTaxonomy] DB query failed, using canonical fallback:", (err as Error).message);
+      }
+      return getCanonicalCategoriesFallback(input);
+    }),
+
+  getTaxonomyNode: publicProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      try {
+        const db = await getDb();
+        if (db) {
+          const [row] = await db
+            .select()
+            .from(taxonomyCategories)
+            .where(eq(taxonomyCategories.slug, input.slug))
+            .limit(1);
+          if (row) return row;
+        }
+      } catch (err) {
+        console.warn("[taxonomy.getTaxonomyNode] DB query failed, using canonical fallback:", (err as Error).message);
+      }
+      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c) => c.slug === input.slug);
+      if (!item) return null;
+      return {
+        id: item.id ?? 1,
+        slug: item.slug,
+        parentSlug: item.parentSlug,
+        jurisdiction: item.jurisdiction,
+        label: item.label,
+        description: item.description,
+        icon: item.icon,
+        colorToken: item.colorToken,
+        sortOrder: item.sortOrder,
+        isPinned: item.isPinned,
+        isActive: item.isActive,
+        exampleQuery: item.exampleQuery,
+        journeyDomain: item.journeyDomain,
+        synonyms: item.synonyms ?? [],
+        aliases: item.aliases ?? [],
+        searchKeywords: item.searchKeywords ?? [],
+        navigationMetadata: null,
+        createdAt: new Date("2026-01-01"),
+        updatedAt: new Date("2026-01-01"),
+      };
+    }),
+
   /**
    * List all active categories for a jurisdiction.
    * Returns a flat list; the client builds the tree.
@@ -28,30 +134,33 @@ export const taxonomyRouter = router({
       })
     )
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [];
+      try {
+        const db = await getDb();
+        if (db) {
+          const conditions = [eq(taxonomyCategories.isActive, true)];
 
-      const conditions = [eq(taxonomyCategories.isActive, true)];
+          if (input.jurisdiction) {
+            conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
+          }
 
-      if (input.jurisdiction) {
-        conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
+          if (input.parentSlug === null) {
+            conditions.push(isNull(taxonomyCategories.parentSlug));
+          } else if (input.parentSlug) {
+            conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
+          }
+
+          const rows = await db
+            .select()
+            .from(taxonomyCategories)
+            .where(and(...conditions))
+            .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
+
+          if (rows.length > 0) return rows;
+        }
+      } catch (err) {
+        console.warn("[taxonomy.list] DB query failed, using canonical fallback:", (err as Error).message);
       }
-
-      // If parentSlug is explicitly null, return only top-level
-      if (input.parentSlug === null) {
-        conditions.push(isNull(taxonomyCategories.parentSlug));
-      } else if (input.parentSlug) {
-        conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
-      }
-      // If parentSlug is undefined and includeChildren is true, return all
-
-      const rows = await db
-        .select()
-        .from(taxonomyCategories)
-        .where(and(...conditions))
-        .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
-
-      return rows;
+      return getCanonicalCategoriesFallback(input);
     }),
 
   /**
@@ -67,29 +176,41 @@ export const taxonomyRouter = router({
       })
     )
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [];
-
-      const term = `%${input.query}%`;
-
-      const rows = await db
-        .select()
-        .from(taxonomyCategories)
-        .where(
-          and(
-            eq(taxonomyCategories.isActive, true),
-            eq(taxonomyCategories.jurisdiction, input.jurisdiction),
-            or(
-              like(taxonomyCategories.label, term),
-              like(taxonomyCategories.exampleQuery, term),
-              like(taxonomyCategories.description, term)
+      try {
+        const db = await getDb();
+        if (db) {
+          const term = `%${input.query}%`;
+          const rows = await db
+            .select()
+            .from(taxonomyCategories)
+            .where(
+              and(
+                eq(taxonomyCategories.isActive, true),
+                eq(taxonomyCategories.jurisdiction, input.jurisdiction),
+                or(
+                  like(taxonomyCategories.label, term),
+                  like(taxonomyCategories.exampleQuery, term),
+                  like(taxonomyCategories.description, term)
+                )
+              )
             )
-          )
-        )
-        .orderBy(asc(taxonomyCategories.sortOrder))
-        .limit(input.limit);
+            .orderBy(asc(taxonomyCategories.sortOrder))
+            .limit(input.limit);
 
-      return rows;
+          if (rows.length > 0) return rows;
+        }
+      } catch (err) {
+        console.warn("[taxonomy.search] DB query failed, using canonical fallback:", (err as Error).message);
+      }
+      const q = input.query.toLowerCase();
+      return getCanonicalCategoriesFallback({ jurisdiction: input.jurisdiction })
+        .filter(
+          (c) =>
+            c.label.toLowerCase().includes(q) ||
+            c.description.toLowerCase().includes(q) ||
+            (c.exampleQuery && c.exampleQuery.toLowerCase().includes(q))
+        )
+        .slice(0, input.limit);
     }),
 
   /**
@@ -98,16 +219,43 @@ export const taxonomyRouter = router({
   getBySlug: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      try {
+        const db = await getDb();
+        if (db) {
+          const [row] = await db
+            .select()
+            .from(taxonomyCategories)
+            .where(eq(taxonomyCategories.slug, input.slug))
+            .limit(1);
 
-      const [row] = await db
-        .select()
-        .from(taxonomyCategories)
-        .where(eq(taxonomyCategories.slug, input.slug))
-        .limit(1);
-
-      return row ?? null;
+          if (row) return row;
+        }
+      } catch (err) {
+        console.warn("[taxonomy.getBySlug] DB query failed, using canonical fallback:", (err as Error).message);
+      }
+      const item = CANONICAL_TAXONOMY_CATEGORIES.find((c) => c.slug === input.slug);
+      if (!item) return null;
+      return {
+        id: item.id ?? 1,
+        slug: item.slug,
+        parentSlug: item.parentSlug,
+        jurisdiction: item.jurisdiction,
+        label: item.label,
+        description: item.description,
+        icon: item.icon,
+        colorToken: item.colorToken,
+        sortOrder: item.sortOrder,
+        isPinned: item.isPinned,
+        isActive: item.isActive,
+        exampleQuery: item.exampleQuery,
+        journeyDomain: item.journeyDomain,
+        synonyms: item.synonyms ?? [],
+        aliases: item.aliases ?? [],
+        searchKeywords: item.searchKeywords ?? [],
+        navigationMetadata: null,
+        createdAt: new Date("2026-01-01"),
+        updatedAt: new Date("2026-01-01"),
+      };
     }),
 
   /**

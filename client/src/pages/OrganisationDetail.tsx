@@ -75,7 +75,7 @@ export default function OrganisationDetail() {
       ]} />
 
       <OrganisationProfile
-        org={org}
+        org={org as any}
         onStartWorkflow={() =>
           navigate(`/navigate?situation=${encodeURIComponent(`I need help with ${org.name}`)}`)
         }

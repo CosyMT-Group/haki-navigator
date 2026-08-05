@@ -4,6 +4,8 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch, Redirect } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { UserPlatformProvider } from "./contexts/UserPlatformContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
 import Home from "./pages/Home";
 import Navigate from "./pages/Navigate";
 import JourneyView from "./pages/JourneyView";
@@ -22,6 +24,7 @@ import UniversalSearch from "./pages/UniversalSearch";
 import AdminCKM from "./pages/AdminCKM";
 import OfflinePacks from "./pages/OfflinePacks";
 import AdminGovernance from "./pages/AdminGovernance";
+import AdminArchitectureAudit from "./pages/AdminArchitectureAudit";
 import AdminOps from "./pages/AdminOps";
 import AdminUDRE from "./pages/AdminUDRE";
 import AdminControlPlane from "./pages/AdminControlPlane";
@@ -37,6 +40,7 @@ import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
 import ParticipationHub from "./pages/ParticipationHub";
 import ParticipationDetail from "./pages/ParticipationDetail";
+import PollsHub from "./pages/PollsHub";
 import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
 import ResourceHub from "./pages/ResourceHub";
@@ -52,12 +56,19 @@ import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
+import HumanIntentExplorer from "./pages/HumanIntentExplorer";
+import CipeHub from "./pages/CipeHub";
+import CipeConsultationDetail from "./pages/CipeConsultationDetail";
+import PreventiveGuidance from "./pages/PreventiveGuidance";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/preventive" component={PreventiveGuidance} />
       <Route path="/navigate" component={Navigate} />
+      <Route path="/intents/:slug" component={HumanIntentExplorer} />
+      <Route path="/intents" component={HumanIntentExplorer} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
       {/* Template preview (public, no auth required) */}
@@ -96,15 +107,20 @@ function Router() {
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />
       <Route path="/admin/governance" component={AdminGovernance} />
-        <Route path="/admin/ops" component={AdminOps} />
+      <Route path="/admin/architecture-audit" component={AdminArchitectureAudit} />
+      <Route path="/admin/ops" component={AdminOps} />
       <Route path="/admin/udre" component={AdminUDRE} />
       <Route path="/admin/pcp" component={AdminControlPlane} />
       <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/notices" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
         <Route path="/admin/notices" component={AdminNotices} />
-        <Route path="/participation" component={ParticipationHub} />
-        <Route path="/participation/:slug" component={ParticipationDetail} />
+        <Route path="/cipe" component={CipeHub} />
+        <Route path="/cipe/:slug" component={CipeConsultationDetail} />
+        <Route path="/polls" component={PollsHub} />
+        <Route path="/polls/:slug" component={PollsHub} />
+        <Route path="/participation" component={CipeHub} />
+        <Route path="/participation/:slug" component={CipeConsultationDetail} />
         <Route path="/partners" component={PartnerDirectory} />
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />
@@ -131,10 +147,14 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
-        <TooltipProvider>
-          <Toaster position="top-right" richColors />
-          <Router />
-        </TooltipProvider>
+        <UserPlatformProvider>
+          <NotificationProvider>
+            <TooltipProvider>
+              <Toaster position="top-right" richColors />
+              <Router />
+            </TooltipProvider>
+          </NotificationProvider>
+        </UserPlatformProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

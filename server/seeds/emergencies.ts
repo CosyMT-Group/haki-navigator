@@ -1,0 +1,223 @@
+import { getDb } from "../db";
+import { emergencyContacts, taxonomyCategories } from "../../drizzle/schema";
+import { eq } from "drizzle-orm";
+
+export async function seedEmergencies(overrideDb?: any) {
+  const db = overrideDb || (await getDb());
+  if (!db) return;
+
+  console.log("[SeedEmergencies] Seeding emergency categories & contacts...");
+
+  // 1. Seed Taxonomy Categories for Emergencies
+  const categories = [
+    {
+      slug: "emergency-accident",
+      parentSlug: "emergencies",
+      label: "Accident & Medical Response",
+      description: "Road accidents, medical traumas, ambulance dispatch, and hospital emergency casualty.",
+      icon: "Ambulance",
+      colorToken: "red",
+      sortOrder: 1,
+      isPinned: true,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "I need an ambulance after a road accident",
+    },
+    {
+      slug: "emergency-crime",
+      parentSlug: "emergencies",
+      label: "Crime & Police Intervention",
+      description: "Robbery, assault, security threats, burglary, and immediate police assistance.",
+      icon: "ShieldAlert",
+      colorToken: "rose",
+      sortOrder: 2,
+      isPinned: true,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "How do I report an ongoing crime or robbery?",
+    },
+    {
+      slug: "emergency-fire",
+      parentSlug: "emergencies",
+      label: "Fire & Building Safety",
+      description: "Structure fires, industrial blazes, wild fires, gas leaks, and chemical hazards.",
+      icon: "Flame",
+      colorToken: "orange",
+      sortOrder: 3,
+      isPinned: true,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "What is the fire brigade emergency number in Nairobi?",
+    },
+    {
+      slug: "emergency-domestic-violence",
+      parentSlug: "emergencies",
+      label: "Gender Violence & Domestic Safety",
+      description: "Gender-based violence (GBV), domestic abuse, assault, and safe shelter assistance.",
+      icon: "HeartHandshake",
+      colorToken: "pink",
+      sortOrder: 4,
+      isPinned: true,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Where can I report gender-based violence confidentially?",
+    },
+    {
+      slug: "emergency-missing-child",
+      parentSlug: "emergencies",
+      label: "Child Protection & Missing Children",
+      description: "Lost children, child abuse, neglect, trafficking, and emergency child rescue.",
+      icon: "UserX",
+      colorToken: "purple",
+      sortOrder: 5,
+      isPinned: true,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Hotline for missing child in Kenya",
+    },
+    {
+      slug: "emergency-flood",
+      parentSlug: "emergencies",
+      label: "Flood & Disaster Response",
+      description: "Flash floods, heavy rain damage, landslide alerts, and disaster relief.",
+      icon: "Waves",
+      colorToken: "cyan",
+      sortOrder: 6,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Emergency relief for flooded community",
+    },
+    {
+      slug: "emergency-mental-health",
+      parentSlug: "emergencies",
+      label: "Mental Health Crisis & Suicide Prevention",
+      description: "Psychological distress, crisis counseling, suicide prevention, and emotional support.",
+      icon: "Brain",
+      colorToken: "teal",
+      sortOrder: 7,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Free mental health helpline Kenya",
+    },
+    {
+      slug: "emergency-legal-aid",
+      parentSlug: "emergencies",
+      label: "Urgent Legal Protection",
+      description: "Arbitrary arrest, unlawful detention, police harassment, and free legal aid.",
+      icon: "Scale",
+      colorToken: "amber",
+      sortOrder: 8,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Free legal assistance for unlawful arrest",
+    },
+  ];
+
+  for (const cat of categories) {
+    const [existing] = await db
+      .select()
+      .from(taxonomyCategories)
+      .where(eq(taxonomyCategories.slug, cat.slug))
+      .limit(1);
+
+    if (!existing) {
+      await db.insert(taxonomyCategories).values(cat);
+    }
+  }
+
+  // 2. Seed Emergency Contacts / Hotlines
+  const contacts = [
+    {
+      name: "Kenya National Police Service",
+      phone: "999",
+      altPhone: "112",
+      category: "crime",
+      county: "All Counties",
+      description: "Primary national police emergency response for active crime, threats, and security emergencies.",
+      isActive: true,
+    },
+    {
+      name: "Kenya Red Cross Emergency Hotline",
+      phone: "1199",
+      altPhone: "+254 703 037 000",
+      category: "medical",
+      county: "All Counties",
+      description: "National emergency ambulance dispatch, disaster response, first aid, and search & rescue.",
+      isActive: true,
+    },
+    {
+      name: "Childline Kenya Protection Hotline",
+      phone: "116",
+      altPhone: "+254 722 116 116",
+      category: "missing_child",
+      county: "All Counties",
+      description: "Free, confidential 24/7 hotline for reporting missing children, child abuse, and child rescue.",
+      isActive: true,
+    },
+    {
+      name: "National Gender Violence Helpline (Healthcare Assistance Kenya)",
+      phone: "1195",
+      altPhone: "+254 800 720 577",
+      category: "domestic_violence",
+      county: "All Counties",
+      description: "Toll-free 24/7 support line for gender-based violence (GBV), crisis intervention, and medical shelter referral.",
+      isActive: true,
+    },
+    {
+      name: "National Legal Aid Service (NLAS)",
+      phone: "0800 720 434",
+      altPhone: "+254 20 2221662",
+      category: "legal_aid",
+      county: "All Counties",
+      description: "Government agency providing free legal aid, advice, and representation to vulnerable persons.",
+      isActive: true,
+    },
+    {
+      name: "Nairobi County Fire & Rescue Services",
+      phone: "020 2222181",
+      altPhone: "+254 718 532 679",
+      category: "fire",
+      county: "Nairobi",
+      description: "Nairobi City County primary fire response and building rescue emergency team.",
+      isActive: true,
+    },
+    {
+      name: "Befrienders Kenya Mental Health Helpline",
+      phone: "+254 722 178 177",
+      altPhone: "+254 736 542 304",
+      category: "mental_health",
+      county: "All Counties",
+      description: "Confidential emotional support, suicide prevention, and mental health counseling.",
+      isActive: true,
+    },
+  ];
+
+  for (const c of contacts) {
+    try {
+      const [existing] = await db
+        .select()
+        .from(emergencyContacts)
+        .where(eq(emergencyContacts.name, c.name))
+        .limit(1);
+
+      if (!existing) {
+        await db.insert(emergencyContacts).values(c);
+      }
+    } catch (e: any) {
+      console.warn("[SeedEmergencies] Contact insert note:", e.message);
+    }
+  }
+
+  console.log("[SeedEmergencies] Seeding completed.");
+}
