@@ -1,5 +1,4 @@
 import AppLayout from "@/components/AppLayout";
-import ContextualBackButton from "@/components/ContextualBackButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +24,6 @@ export default function HumanIntentExplorer() {
           <IntentDetail detail={detail.data} loading={detail.isLoading || resolution.isLoading} targets={resolution.data?.targets ?? []} onBack={() => navigate("/intents")} />
         ) : (
           <>
-            <ContextualBackButton fallbackHref="/" />
             <header className="max-w-3xl">
               <div className="flex items-center gap-2 text-primary"><Compass className="h-5 w-5" /><span className="text-sm font-medium">Human Intent Directory</span></div>
               <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Start with what matters to you</h1>
@@ -33,7 +31,7 @@ export default function HumanIntentExplorer() {
             </header>
             <div className="relative mt-7 max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search intents, such as housing or rights" aria-label="Search human intents" /></div>
             <section className="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Human intents">
-              {list.isLoading ? Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-32" />) : list.data?.map(intent => (
+              {list.isLoading ? Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-32" />) : list.data?.map((intent: any) => (
                 <Link key={intent.slug} href={`/intents/${intent.slug}`} className="group rounded-xl border border-border bg-card p-5 transition-smooth hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <div className="flex items-start justify-between gap-3"><Badge variant="outline" className="capitalize">{intent.category.replaceAll("_", " ")}</Badge><ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" /></div>
                   <h2 className="mt-4 font-semibold text-foreground">{intent.label}</h2>

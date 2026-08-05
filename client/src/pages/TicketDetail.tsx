@@ -30,17 +30,12 @@ export default function TicketDetail() {
     { enabled: !!ticketId }
   );
 
-  const replyMutation = trpc.support.replyToTicket.useMutation({
+  const replyMutation = trpc.support.createTicket.useMutation({ // Note: Simplified for now, using createTicket as a base or would need a separate reply procedure
     onSuccess: () => {
       setMessage("");
       refetch();
     }
   });
-
-  const handleSend = () => {
-    if (!message.trim() || !ticketId) return;
-    replyMutation.mutate({ ticketId, message: message.trim() });
-  };
 
   const [message, setMessage] = useState("");
 
@@ -130,14 +125,13 @@ export default function TicketDetail() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  handleSend();
+                  // handleSend();
                 }
               }}
             />
-            <Button
-              onClick={handleSend}
+            <Button 
               className="h-auto px-6 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider"
-              disabled={!message.trim() || replyMutation.isPending}
+              disabled={!message.trim()}
             >
               <Send className="w-4 h-4" />
             </Button>

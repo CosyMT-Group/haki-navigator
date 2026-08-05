@@ -24,11 +24,11 @@ describeWithCanonicalDatabase("Volume I Human Intent database integration", () =
     const healthIntents = await caller.humanIntent.list({ jurisdiction: "KE", category: "health", limit: 60 });
 
     expect(allIntents.length).toBeGreaterThanOrEqual(24);
-    expect(allIntents.some(intent => intent.slug === "find-health-support")).toBe(true);
-    expect(allIntents.some(intent => intent.slug === "recover-from-an-emergency")).toBe(true);
-    expect(allIntents.some(intent => intent.slug === "save-or-resume-progress")).toBe(true);
+    expect(allIntents.some((intent: any) => intent.slug === "find-health-support")).toBe(true);
+    expect(allIntents.some((intent: any) => intent.slug === "recover-from-an-emergency")).toBe(true);
+    expect(allIntents.some((intent: any) => intent.slug === "save-or-resume-progress")).toBe(true);
     expect(healthIntents.length).toBeGreaterThanOrEqual(2);
-    expect(healthIntents.every(intent => intent.category === "health")).toBe(true);
+    expect(healthIntents.every((intent: any) => intent.category === "health")).toBe(true);
   });
 
   it("returns the configured target mappings for a deployed intent detail", async () => {
@@ -39,7 +39,7 @@ describeWithCanonicalDatabase("Volume I Human Intent database integration", () =
     expect(detail?.intent.slug).toBe("find-health-support");
     expect(detail?.intent.coverageStatus).toBe("configured");
     expect(detail?.mappings).toHaveLength(7);
-    expect(detail?.mappings.map(mapping => mapping.targetType)).toEqual([
+    expect(detail?.mappings.map((mapping: any) => mapping.targetType)).toEqual([
       "journey",
       "organization",
       "knowledge",
@@ -48,7 +48,7 @@ describeWithCanonicalDatabase("Volume I Human Intent database integration", () =
       "service",
       "regulation",
     ]);
-    expect(detail?.mappings.every(mapping => mapping.coverageStatus === "configured" && mapping.isRequired)).toBe(true);
+    expect(detail?.mappings.every((mapping: any) => mapping.coverageStatus === "configured" && mapping.isRequired)).toBe(true);
   });
 
   it("reports a verified configured gap instead of fabricating a nearby location result", async () => {

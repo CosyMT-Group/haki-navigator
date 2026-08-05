@@ -207,7 +207,7 @@ export function LocationFinder({
     locationType,
     limit: 30,
     offset: 0,
-  });
+  } as any);
 
   const LOCATION_TYPES = [
     { value: "huduma_centre", label: "Huduma" },

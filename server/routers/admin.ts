@@ -159,7 +159,7 @@ export const adminRouter = router({
       }
 
       // Sort
-      enriched.sort((a, b) => {
+      enriched.sort((a: any, b: any) => {
         let cmp = 0;
         if (input.sortBy === "lastVerifiedAt" || input.sortBy === "daysSince") {
           cmp = a.daysSince - b.daysSince;
@@ -189,13 +189,13 @@ export const adminRouter = router({
 
     const nodes = await db.select().from(journeyNodes);
 
-    return templates.map(t => {
-      const tNodes = nodes.filter(n => n.templateId === t.id);
+    return templates.map((t: any) => {
+      const tNodes = nodes.filter((n: any) => n.templateId === t.id);
       const freshnessCounts = { fresh: 0, aging: 0, stale: 0, critical: 0 };
       for (const n of tNodes) {
         freshnessCounts[getStaleness(n.lastVerifiedAt)]++;
       }
-      const worstNode = tNodes.reduce<typeof tNodes[0] | null>((worst, n) => {
+      const worstNode = tNodes.reduce((worst: any, n: any) => {
         if (!worst) return n;
         return getDaysSince(n.lastVerifiedAt) > getDaysSince(worst.lastVerifiedAt) ? n : worst;
       }, null);
@@ -246,9 +246,9 @@ export const adminRouter = router({
 
       const filtered = input.status === "all"
         ? rows
-        : rows.filter(r => r.req.status === input.status);
+        : rows.filter((r: any) => r.req.status === input.status);
 
-      return filtered.map(r => ({
+      return filtered.map((r: any) => ({
         ...r.req,
         node: r.node,
         template: r.template,
@@ -389,9 +389,9 @@ export const adminRouter = router({
 
       const filtered = input.status === "all"
         ? rows
-        : rows.filter(r => r.fb.status === input.status);
+        : rows.filter((r: any) => r.fb.status === input.status);
 
-      return filtered.map(r => ({ ...r.fb, node: r.node }));
+      return filtered.map((r: any) => ({ ...r.fb, node: r.node }));
     }),
 
   // ── Generate AI draft for a stale/critical node ────────────────────────────

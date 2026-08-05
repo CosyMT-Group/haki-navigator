@@ -19,7 +19,7 @@ import { useLocation, useSearch } from "wouter";
 import {
   Search, X, Loader2, ChevronRight, Sparkles,
   AlertTriangle, Phone, GitBranch, CalendarHeart,
-  BookOpen, Tag, Filter,
+  BookOpen, Tag, Filter, Compass, CheckCircle2, HelpCircle, ArrowRight,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Input } from "../components/ui/input";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 
 // ─── Debounce hook ────────────────────────────────────────────────────────────
 function useDebounce<T>(value: T, delay: number): T {
@@ -197,6 +198,7 @@ function ResultCard({ result, query, onNavigate }: ResultCardProps) {
 export default function UniversalSearch() {
   const [, navigate] = useLocation();
   const humanNavigation = useHumanNavigationContract();
+  const { addSearchQuery } = useUserPlatform();
   const searchString = useSearch(); // e.g. "?q=passport&type=workflow"
   const params = new URLSearchParams(searchString);
 
@@ -211,14 +213,17 @@ export default function UniversalSearch() {
   // Sync URL params when query or filter changes
   useEffect(() => {
     const p = new URLSearchParams();
-    if (debouncedQuery) p.set("q", debouncedQuery);
+    if (debouncedQuery) {
+      p.set("q", debouncedQuery);
+      addSearchQuery(debouncedQuery);
+    }
     if (entityFilter !== "all") p.set("type", entityFilter);
     const newSearch = p.toString();
     const currentSearch = searchString.replace(/^\?/, "");
     if (newSearch !== currentSearch) {
       navigate(`/search${newSearch ? `?${newSearch}` : ""}`, { replace: true });
     }
-  }, [debouncedQuery, entityFilter]);
+  }, [debouncedQuery, entityFilter, addSearchQuery]);
 
   // Keyboard shortcut: Cmd/Ctrl+K focuses search
   useEffect(() => {
@@ -245,6 +250,14 @@ export default function UniversalSearch() {
       limit: 30,
     },
     { enabled: debouncedQuery.length >= 1 }
+  );
+
+  const { data: intentResolution } = trpc.humanIntent.resolveIntent.useQuery(
+    {
+      query: debouncedQuery,
+      jurisdiction: "KE",
+    },
+    { enabled: debouncedQuery.length >= 2 }
   );
 
   const results  = data?.results ?? [];
@@ -334,6 +347,83 @@ export default function UniversalSearch() {
           keyword={emergencyRedirect.keyword}
           onNavigate={() => navigate(emergencyRedirect.route)}
         />
+      )}
+
+      {/* Canonical Intent Engine Resolution Card */}
+      {!isLoading && hasQuery && !isEmergency && intentResolution && (
+        <>
+          {intentResolution.status === "resolved" && intentResolution.primaryMatch && (
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                  <Compass className="w-4 h-4" />
+                  <span>Canonical Intent Detected</span>
+                  <Badge variant="outline" className="text-[10px] uppercase tracking-wider bg-background">
+                    {intentResolution.primaryMatch.intent.category.replace(/_/g, " ")}
+                  </Badge>
+                </div>
+                <span className="text-xs text-muted-foreground font-mono">
+                  Score: {Math.round(intentResolution.primaryMatch.confidenceScore * 100)}%
+                </span>
+              </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  {intentResolution.primaryMatch.intent.label}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {intentResolution.primaryMatch.intent.description}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-primary/10">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {intentResolution.primaryMatch.matchedTerms.slice(0, 3).map((term, i) => (
+                    <span key={i} className="text-[11px] bg-background px-2 py-0.5 rounded border text-muted-foreground">
+                      "{term}"
+                    </span>
+                  ))}
+                </div>
+                <Button
+                  size="sm"
+                  className="gap-1.5 text-xs font-medium"
+                  onClick={() => {
+                    const target = intentResolution.recommendedRoute?.targetSlug;
+                    if (target?.startsWith("/")) navigate(target);
+                    else navigate(`/intents/${intentResolution.primaryMatch?.intent.slug}`);
+                  }}
+                >
+                  Start Guided Journey
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {intentResolution.status === "disambiguation_required" && intentResolution.disambiguationQuestion && (
+            <div className="rounded-xl border border-amber-300 dark:border-amber-700/50 bg-amber-500/5 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                <HelpCircle className="w-4 h-4" />
+                <span>Clarify Intent</span>
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                {intentResolution.disambiguationQuestion.question}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                {intentResolution.disambiguationQuestion.options.map((opt: any, idx: number) => (
+                  <button
+                    key={idx}
+                    onClick={() => navigate(`/intents/${opt.value}`)}
+                    className="flex items-center justify-between text-left p-2.5 rounded-lg border border-border hover:border-primary/50 bg-background text-xs font-medium hover:text-primary transition-colors"
+                  >
+                    <span>{opt.label}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Standard results */}

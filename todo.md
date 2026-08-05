@@ -168,8 +168,6 @@
 
 ### 1. Unfinished Task Trail — Home Page Nudge
 - [x] Fetch user's active journeys on `Home.tsx` (authenticated only)
-- [x] Add loading skeleton animation while journeys are fetching
-- [x] Add error state with "Retry" button if journey fetch fails
 - [x] Render a "Pick up where you left off" banner between the Emergency strip and the Trust strip
 - [x] Banner shows journey title, most recent active journey, and a "Continue" CTA button
 - [x] If the journey state is `S3A_BLOCKED`, banner turns orange with "You have a blocked step — let's get you unstuck" and a "Retry Step" CTA
@@ -668,11 +666,11 @@
 - [x] Chapter 3: Verify the deployed seed contains 24 intents and 168 configured intent-to-target mappings.
 - [x] Chapter 3: Add database-backed integration tests for Human Intent list, detail, and resolve procedures, including configured-gap and non-fabrication behavior, with an explicit canonical-database execution gate.
 - [x] Chapter 3: Update implementation evidence and run focused deterministic regression validation; direct database-router execution remains securely environment-gated.
-- [x] Chapter 4: Implement inclusive user-archetype needs, capabilities, and accessibility mappings as an additive canonical layer.
+- [ ] Chapter 4: Implement inclusive user-archetype needs, capabilities, and accessibility mappings as an additive canonical layer.
 - [ ] Chapter 4: Add a governed `user_archetypes` canonical table and additive migration with all 30 mandated, active archetypes.
 - [ ] Chapter 4: Store needs, capabilities, constraints, preferred interactions, supported journeys, trust considerations, and accessibility profiles for every archetype.
 - [ ] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
-- [x] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
+- [ ] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
 - [ ] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
 - [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
 - [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.

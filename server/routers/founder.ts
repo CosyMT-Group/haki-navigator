@@ -137,10 +137,10 @@ export const founderRouter = router({
       const progress = calcProgress(tasks);
 
       // Attach tasks to stages
-      const stagesWithTasks = stages.map((stage) => ({
+      const stagesWithTasks = stages.map((stage: any) => ({
         ...stage,
-        tasks: tasks.filter((t) => t.stageId === stage.id),
-        gate: gates.find((g) => g.fromStageNumber === stage.stageNumber) ?? null,
+        tasks: tasks.filter((t: any) => t.stageId === stage.id),
+        gate: gates.find((g: any) => g.fromStageNumber === stage.stageNumber) ?? null,
       }));
 
       return { workspace: ws, stages: stagesWithTasks, progress };
@@ -183,10 +183,10 @@ export const founderRouter = router({
         .where(eq(stageGates.workspaceId, ws.id))
         .orderBy(asc(stageGates.fromStageNumber));
       const progress = calcProgress(tasks);
-      const stagesWithTasks = stages.map((stage) => ({
+      const stagesWithTasks = stages.map((stage: any) => ({
         ...stage,
-        tasks: tasks.filter((t) => t.stageId === stage.id),
-        gate: gates.find((g) => g.fromStageNumber === stage.stageNumber) ?? null,
+        tasks: tasks.filter((t: any) => t.stageId === stage.id),
+        gate: gates.find((g: any) => g.fromStageNumber === stage.stageNumber) ?? null,
       }));
       return { workspace: ws, stages: stagesWithTasks, progress };
     }
@@ -401,10 +401,10 @@ export const founderRouter = router({
       .where(eq(founderWorkspaces.id, workspaceId))
       .limit(1);
     const progress = calcProgress(tasks);
-    const stagesWithTasks = stages.map((stage) => ({
+    const stagesWithTasks = stages.map((stage: any) => ({
       ...stage,
-      tasks: tasks.filter((t) => t.stageId === stage.id),
-      gate: gates.find((g) => g.fromStageNumber === stage.stageNumber) ?? null,
+      tasks: tasks.filter((t: any) => t.stageId === stage.id),
+      gate: gates.find((g: any) => g.fromStageNumber === stage.stageNumber) ?? null,
     }));
     return { workspace: ws, stages: stagesWithTasks, progress };
     } catch (err) {

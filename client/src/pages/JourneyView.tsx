@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { InstitutionCard } from "@/components/InstitutionCard";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { cn } from "@/lib/utils";
@@ -326,6 +327,9 @@ export default function JourneyView() {
               lastVerifiedAt={template.lastVerifiedAt}
             />
           </div>
+
+          {/* Citizen Intelligence: Predictive Friction Alert */}
+          <JourneyFrictionAlert serviceSlug={template.slug} />
 
           {/* Blocked state banner */}
           {journeyState === "S3A_BLOCKED" && (

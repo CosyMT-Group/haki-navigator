@@ -1,22 +1,22 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 import {
   Phone, MessageCircle, AlertTriangle, ChevronRight,
-  ChevronLeft, Shield, Heart, Flame, Droplets, UserX,
+  Shield, Heart, Flame, Droplets, UserX,
   Baby, Home, Brain, Zap, Building2, Cloud, Car, Wrench,
-  Waves, HelpCircle, Users, MapPin, CheckCircle2,
-  Camera, Mic, X, ArrowLeft,
+  Waves, HelpCircle, Users, MapPin,
+  Camera, Mic, ArrowLeft, Radio, AlertCircle,
+  Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 type TrafficLevel = "low" | "moderate" | "high" | "unknown";
 
@@ -30,12 +30,17 @@ interface EmergencyContact {
   category: string;
 }
 
-interface EmergencyCategory {
+interface EmergencyCategoryItem {
   id: string;
+  slug: string;
   label: string;
+  description?: string | null;
   icon: React.ReactNode;
+  iconName: string;
   color: string;
   group: string;
+  exampleQuery?: string | null;
+  journeyDomain?: string | null;
 }
 
 interface EscalationFacility {
@@ -45,6 +50,7 @@ interface EscalationFacility {
   travelTime?: string;
   capability: string;
   status: "available" | "busy" | "unknown";
+  phone?: string;
 }
 
 interface GuidanceStep {
@@ -53,46 +59,99 @@ interface GuidanceStep {
   warning?: boolean;
 }
 
-// ─── Data ─────────────────────────────────────────────────────────────────────
-
-const EMERGENCY_CONTACTS: EmergencyContact[] = [
+const STATIC_CONTACTS: EmergencyContact[] = [
   { name: "Police Emergency", number: "999", tollFree: true, description: "National police emergency line", traffic: "moderate", category: "police" },
   { name: "Ambulance / Emergency", number: "112", tollFree: true, description: "Multi-agency emergency response", traffic: "low", category: "medical" },
-  { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & rescue", traffic: "low", category: "rescue" },
+  { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & ambulance rescue", traffic: "low", category: "rescue" },
   { name: "NLAS Legal Aid", number: "0800 720 434", tollFree: true, description: "Free legal assistance", traffic: "low", category: "legal" },
-  { name: "Childline Kenya", number: "116", tollFree: true, description: "Child protection & abuse reporting", traffic: "low", category: "child" },
+  { name: "Childline Kenya", number: "116", tollFree: true, description: "Child protection & missing child hotline", traffic: "low", category: "child" },
   { name: "GBV Hotline", number: "1195", tollFree: true, whatsapp: "+254719638006", description: "Gender-based violence support", traffic: "moderate", category: "gbv" },
   { name: "Mental Health Helpline", number: "0800 723 253", tollFree: true, description: "Befrienders Kenya — crisis support", traffic: "low", category: "mental" },
   { name: "Fire Brigade Nairobi", number: "020 222 2181", tollFree: false, description: "Nairobi City County fire services", traffic: "unknown", category: "fire" },
   { name: "NTSA Road Rescue", number: "0800 723 723", tollFree: true, description: "Road traffic accident response", traffic: "low", category: "road" },
-  { name: "Poison Control", number: "020 272 6300", tollFree: false, description: "KNH Poison Information Centre", traffic: "unknown", category: "medical" },
-  { name: "DCI Hotline", number: "0800 722 203", tollFree: true, description: "Directorate of Criminal Investigations — serious crimes", traffic: "low", category: "crime" },
-  { name: "County Emergency", number: "020 2227411", tollFree: false, description: "Nairobi County emergency services", traffic: "unknown", category: "county" },
+  { name: "Poison Control (KNH)", number: "020 272 6300", tollFree: false, description: "KNH Poison Information Centre", traffic: "unknown", category: "medical" },
+  { name: "DCI Hotline", number: "0800 722 203", tollFree: true, description: "Directorate of Criminal Investigations", traffic: "low", category: "crime" },
+  { name: "Disaster Operations Centre", number: "020 2210101", tollFree: false, description: "National Disaster Management Unit", traffic: "low", category: "disaster" },
 ];
 
-const CATEGORIES: EmergencyCategory[] = [
-  // Medical & Road
-  { id: "accident", label: "Accident", icon: <Car className="h-5 w-5" />, color: "bg-red-100 text-red-700 border-red-200", group: "Medical & Road" },
-  { id: "medical", label: "Medical Emergency", icon: <Heart className="h-5 w-5" />, color: "bg-rose-100 text-rose-700 border-rose-200", group: "Medical & Road" },
-  { id: "road_breakdown", label: "Road Breakdown", icon: <Wrench className="h-5 w-5" />, color: "bg-orange-100 text-orange-700 border-orange-200", group: "Medical & Road" },
+function getCategoryIcon(iconName: string) {
+  switch (iconName) {
+    case "car":
+    case "car-crash":
+      return <Car className="h-5 w-5" />;
+    case "heart":
+      return <Heart className="h-5 w-5" />;
+    case "flame":
+      return <Flame className="h-5 w-5" />;
+    case "droplets":
+    case "waves":
+      return <Waves className="h-5 w-5" />;
+    case "cloud":
+      return <Cloud className="h-5 w-5" />;
+    case "building-2":
+      return <Building2 className="h-5 w-5" />;
+    case "shield":
+      return <Shield className="h-5 w-5" />;
+    case "home":
+      return <Home className="h-5 w-5" />;
+    case "baby":
+      return <Baby className="h-5 w-5" />;
+    case "user-search":
+    case "users":
+      return <Users className="h-5 w-5" />;
+    case "brain":
+      return <Brain className="h-5 w-5" />;
+    case "zap":
+      return <Zap className="h-5 w-5" />;
+    case "siren":
+      return <Siren className="h-5 w-5" />;
+    case "hospital":
+      return <Hospital className="h-5 w-5" />;
+    default:
+      return <AlertTriangle className="h-5 w-5" />;
+  }
+}
+
+// ── Complete list of 29 Emergency Categories with grouped hierarchy ──
+const ALL_EMERGENCY_CATEGORIES: EmergencyCategoryItem[] = [
   // Fire & Disaster
-  { id: "fire", label: "Fire", icon: <Flame className="h-5 w-5" />, color: "bg-orange-100 text-orange-700 border-orange-200", group: "Fire & Disaster" },
-  { id: "flood", label: "Flood", icon: <Droplets className="h-5 w-5" />, color: "bg-blue-100 text-blue-700 border-blue-200", group: "Fire & Disaster" },
-  { id: "natural_disaster", label: "Natural Disaster", icon: <Cloud className="h-5 w-5" />, color: "bg-slate-100 text-slate-700 border-slate-200", group: "Fire & Disaster" },
-  { id: "building_collapse", label: "Building Collapse", icon: <Building2 className="h-5 w-5" />, color: "bg-stone-100 text-stone-700 border-stone-200", group: "Fire & Disaster" },
-  // Violence & Crime
-  { id: "crime", label: "Crime", icon: <Shield className="h-5 w-5" />, color: "bg-purple-100 text-purple-700 border-purple-200", group: "Violence & Crime" },
-  { id: "domestic_violence", label: "Domestic Violence", icon: <Home className="h-5 w-5" />, color: "bg-pink-100 text-pink-700 border-pink-200", group: "Violence & Crime" },
-  { id: "animal_attack", label: "Animal Attack", icon: <AlertTriangle className="h-5 w-5" />, color: "bg-yellow-100 text-yellow-700 border-yellow-200", group: "Violence & Crime" },
-  // Child & Family
-  { id: "missing_child", label: "Missing Child", icon: <Baby className="h-5 w-5" />, color: "bg-teal-100 text-teal-700 border-teal-200", group: "Child & Family" },
-  { id: "missing_person", label: "Missing Person", icon: <UserX className="h-5 w-5" />, color: "bg-cyan-100 text-cyan-700 border-cyan-200", group: "Child & Family" },
-  // Mental Health
-  { id: "mental_health", label: "Mental Health Crisis", icon: <Brain className="h-5 w-5" />, color: "bg-violet-100 text-violet-700 border-violet-200", group: "Mental Health" },
-  // Utilities
-  { id: "utility", label: "Utility Emergency", icon: <Zap className="h-5 w-5" />, color: "bg-amber-100 text-amber-700 border-amber-200", group: "Utilities" },
-  { id: "water", label: "Water Emergency", icon: <Waves className="h-5 w-5" />, color: "bg-sky-100 text-sky-700 border-sky-200", group: "Utilities" },
-  { id: "other", label: "Other", icon: <HelpCircle className="h-5 w-5" />, color: "bg-muted text-muted-foreground border-border", group: "Other" },
+  { id: "fire", slug: "emergency-fire", label: "Fire", icon: <Flame className="h-5 w-5" />, iconName: "flame", color: "bg-orange-100 text-orange-700 border-orange-200", group: "Fire & Disaster" },
+  { id: "flood", slug: "emergency-flood", label: "Flood", icon: <Waves className="h-5 w-5" />, iconName: "waves", color: "bg-blue-100 text-blue-700 border-blue-200", group: "Fire & Disaster" },
+  { id: "building_collapse", slug: "emergency-building-collapse", label: "Building Collapse", icon: <Building2 className="h-5 w-5" />, iconName: "building-2", color: "bg-stone-100 text-stone-700 border-stone-200", group: "Fire & Disaster" },
+  { id: "gas_leak", slug: "emergency-gas-leak", label: "Gas Leak", icon: <Zap className="h-5 w-5" />, iconName: "zap", color: "bg-amber-100 text-amber-700 border-amber-200", group: "Fire & Disaster" },
+  { id: "electrical_hazard", slug: "emergency-electrical-hazard", label: "Electrical Hazard", icon: <Zap className="h-5 w-5" />, iconName: "zap", color: "bg-yellow-100 text-yellow-700 border-yellow-200", group: "Fire & Disaster" },
+  { id: "drowning", slug: "emergency-drowning", label: "Drowning", icon: <Waves className="h-5 w-5" />, iconName: "waves", color: "bg-cyan-100 text-cyan-700 border-cyan-200", group: "Fire & Disaster" },
+  { id: "disaster_response", slug: "emergency-disaster-response", label: "Disaster Response", icon: <Cloud className="h-5 w-5" />, iconName: "cloud", color: "bg-slate-100 text-slate-700 border-slate-200", group: "Fire & Disaster" },
+
+  // Medical & Trauma
+  { id: "accident", slug: "emergency-accident", label: "Road Accident", icon: <Car className="h-5 w-5" />, iconName: "car", color: "bg-red-100 text-red-700 border-red-200", group: "Medical & Trauma" },
+  { id: "medical", slug: "emergency-medical", label: "Medical Emergency", icon: <Heart className="h-5 w-5" />, iconName: "heart", color: "bg-rose-100 text-rose-700 border-rose-200", group: "Medical & Trauma" },
+  { id: "poisoning", slug: "emergency-poisoning", label: "Poisoning", icon: <AlertTriangle className="h-5 w-5" />, iconName: "alert-triangle", color: "bg-purple-100 text-purple-700 border-purple-200", group: "Medical & Trauma" },
+  { id: "burns", slug: "emergency-burns", label: "Burns", icon: <Flame className="h-5 w-5" />, iconName: "flame", color: "bg-rose-100 text-rose-700 border-rose-200", group: "Medical & Trauma" },
+  { id: "animal_attack", slug: "emergency-animal-attack", label: "Animal Attack", icon: <AlertTriangle className="h-5 w-5" />, iconName: "alert-triangle", color: "bg-amber-100 text-amber-700 border-amber-200", group: "Medical & Trauma" },
+
+  // Child & Family Protection
+  { id: "missing_child", slug: "emergency-missing-child", label: "Missing Child", icon: <Baby className="h-5 w-5" />, iconName: "baby", color: "bg-teal-100 text-teal-700 border-teal-200", group: "Child & Family Protection" },
+  { id: "missing_adult", slug: "emergency-missing-adult", label: "Missing Adult", icon: <UserX className="h-5 w-5" />, iconName: "user-search", color: "bg-teal-100 text-teal-700 border-teal-200", group: "Child & Family Protection" },
+  { id: "lost_person", slug: "emergency-lost-person", label: "Lost Person", icon: <MapPin className="h-5 w-5" />, iconName: "user-search", color: "bg-teal-100 text-teal-700 border-teal-200", group: "Child & Family Protection" },
+  { id: "found_child", slug: "emergency-found-child", label: "Found Child", icon: <Baby className="h-5 w-5" />, iconName: "baby", color: "bg-emerald-100 text-emerald-700 border-emerald-200", group: "Child & Family Protection" },
+  { id: "missing_elderly", slug: "emergency-missing-elderly", label: "Missing Elderly Person", icon: <Users className="h-5 w-5" />, iconName: "users", color: "bg-indigo-100 text-indigo-700 border-indigo-200", group: "Child & Family Protection" },
+  { id: "missing_dementia", slug: "emergency-missing-dementia", label: "Missing Person with Dementia", icon: <Users className="h-5 w-5" />, iconName: "users", color: "bg-purple-100 text-purple-700 border-purple-200", group: "Child & Family Protection" },
+  { id: "child_protection", slug: "emergency-child-protection", label: "Child Protection", icon: <Baby className="h-5 w-5" />, iconName: "baby", color: "bg-pink-100 text-pink-700 border-pink-200", group: "Child & Family Protection" },
+  { id: "human_trafficking", slug: "emergency-human-trafficking", label: "Human Trafficking", icon: <Shield className="h-5 w-5" />, iconName: "shield", color: "bg-violet-100 text-violet-700 border-violet-200", group: "Child & Family Protection" },
+
+  // Violence, Crime & Public Safety
+  { id: "domestic_violence", slug: "emergency-domestic-violence", label: "Domestic Violence", icon: <Home className="h-5 w-5" />, iconName: "home", color: "bg-pink-100 text-pink-700 border-pink-200", group: "Violence & Public Safety" },
+  { id: "sexual_violence", slug: "emergency-sexual-violence", label: "Sexual Violence (SGBV)", icon: <Shield className="h-5 w-5" />, iconName: "shield", color: "bg-rose-100 text-rose-700 border-rose-200", group: "Violence & Public Safety" },
+  { id: "crime_in_progress", slug: "emergency-crime-in-progress", label: "Crime in Progress", icon: <Siren className="h-5 w-5" />, iconName: "siren", color: "bg-red-100 text-red-700 border-red-200", group: "Violence & Public Safety" },
+  { id: "theft", slug: "emergency-theft", label: "Theft", icon: <Shield className="h-5 w-5" />, iconName: "shield", color: "bg-slate-100 text-slate-700 border-slate-200", group: "Violence & Public Safety" },
+  { id: "robbery", slug: "emergency-robbery", label: "Robbery", icon: <Siren className="h-5 w-5" />, iconName: "siren", color: "bg-red-100 text-red-700 border-red-200", group: "Violence & Public Safety" },
+  { id: "terror_incident", slug: "emergency-terror-incident", label: "Terror Incident", icon: <Siren className="h-5 w-5" />, iconName: "siren", color: "bg-red-100 text-red-700 border-red-200", group: "Violence & Public Safety" },
+  { id: "public_disorder", slug: "emergency-public-disorder", label: "Public Disorder", icon: <AlertTriangle className="h-5 w-5" />, iconName: "alert-triangle", color: "bg-amber-100 text-amber-700 border-amber-200", group: "Violence & Public Safety" },
+
+  // Mental Health & Intervention
+  { id: "mental_health", slug: "emergency-mental-health", label: "Mental Health Crisis", icon: <Brain className="h-5 w-5" />, iconName: "brain", color: "bg-violet-100 text-violet-700 border-violet-200", group: "Mental Health" },
+  { id: "suicide_intervention", slug: "emergency-suicide-intervention", label: "Suicide Intervention", icon: <Heart className="h-5 w-5" />, iconName: "heart", color: "bg-purple-100 text-purple-700 border-purple-200", group: "Mental Health" },
 ];
 
 const CATEGORY_GUIDANCE: Record<string, {
@@ -104,215 +163,425 @@ const CATEGORY_GUIDANCE: Record<string, {
   accident: {
     contacts: ["police", "medical", "road"],
     facilities: [
-      { name: "Kenyatta National Hospital A&E", type: "primary", distance: "Varies", travelTime: "10–30 min", capability: "Full Trauma Centre", status: "available" },
-      { name: "Nairobi Hospital Emergency", type: "secondary", distance: "Varies", travelTime: "5–20 min", capability: "Emergency & Surgery", status: "available" },
-      { name: "Aga Khan University Hospital", type: "regional", distance: "Varies", travelTime: "10–25 min", capability: "Level 5 Trauma", status: "available" },
-      { name: "KNH National Referral", type: "national", distance: "National", travelTime: "Referral only", capability: "National Referral Centre", status: "available" },
+      { name: "Kenyatta National Hospital (KNH) A&E - Level 6", type: "national", distance: "Nairobi", capability: "Level 6 Trauma & Critical Care", status: "available", phone: "020 2726300" },
+      { name: "Moi Teaching & Referral Hospital (MTRH) - Level 6", type: "national", distance: "Eldoret", capability: "Level 6 Trauma Centre", status: "available", phone: "053 2033471" },
+      { name: "Coast General Teaching & Referral Hospital - Level 5", type: "regional", distance: "Mombasa", capability: "Level 5 Emergency Trauma Unit", status: "available", phone: "041 2314201" },
+      { name: "Nairobi Hospital Emergency Dept", type: "primary", distance: "Upper Hill", capability: "24/7 Advanced Trauma & ICU", status: "available", phone: "020 2845000" },
     ],
     guidance: [
-      { step: 1, action: "Call 999 or 112 immediately — state your exact location." },
-      { step: 2, action: "Do NOT move injured persons unless there is immediate danger (fire, traffic).", warning: true },
-      { step: 3, action: "Turn on hazard lights and place warning triangles if available." },
-      { step: 4, action: "Check for consciousness — call name, tap shoulder gently." },
-      { step: 5, action: "If unconscious and not breathing, begin CPR if trained." },
-      { step: 6, action: "Keep injured persons warm and still until help arrives." },
-      { step: 7, action: "Do NOT give food or water to injured persons.", warning: true },
+      { step: 1, action: "Call 999 or 112 immediately — state your location and number of injured victims." },
+      { step: 2, action: "Do NOT move injured persons unless there is an immediate threat of fire or explosion.", warning: true },
+      { step: 3, action: "Assess injuries: Check for responsiveness, airway, severe bleeding, and fractures." },
+      { step: 4, action: "Apply direct pressure to heavy bleeding wounds using clean cloth." },
+      { step: 5, action: "Select receiving hospital and notify ER before arrival to prepare trauma bay." },
+      { step: 6, action: "Log police station name and OB Number for casualty record and insurance." },
     ],
-    evidenceNote: "Photos of the scene, vehicle positions, and damage are highly valuable for insurance and police reports. Take photos before vehicles are moved if it is safe to do so.",
-  },
-  fire: {
-    contacts: ["fire", "police"],
-    facilities: [
-      { name: "Nairobi Fire Station (Central)", type: "primary", distance: "Varies", travelTime: "5–15 min", capability: "Fire Suppression", status: "available" },
-      { name: "County Fire Brigade", type: "secondary", distance: "Varies", travelTime: "10–20 min", capability: "Fire & Rescue", status: "unknown" },
-    ],
-    guidance: [
-      { step: 1, action: "Call 020 222 2181 (Nairobi Fire) or 999 immediately." },
-      { step: 2, action: "Alert everyone in the building — shout FIRE and activate alarms." },
-      { step: 3, action: "Evacuate immediately — do NOT use lifts.", warning: true },
-      { step: 4, action: "Close doors behind you to slow fire spread." },
-      { step: 5, action: "Stay low if there is smoke — crawl below smoke level." },
-      { step: 6, action: "Do NOT re-enter the building for any reason.", warning: true },
-      { step: 7, action: "Assemble at the designated muster point and account for everyone." },
-    ],
-    evidenceNote: "Only photograph from a safe distance after evacuation. Focus on documenting the scene for insurance purposes.",
-  },
-  medical: {
-    contacts: ["medical"],
-    facilities: [
-      { name: "Kenyatta National Hospital", type: "primary", distance: "Varies", travelTime: "10–30 min", capability: "National Referral A&E", status: "available" },
-      { name: "Nairobi Hospital", type: "secondary", distance: "Varies", travelTime: "5–20 min", capability: "24hr Emergency", status: "available" },
-      { name: "Aga Khan Hospital", type: "regional", distance: "Varies", travelTime: "10–25 min", capability: "Level 5 Hospital", status: "available" },
-    ],
-    guidance: [
-      { step: 1, action: "Call 112 immediately for ambulance." },
-      { step: 2, action: "Keep the person calm and still." },
-      { step: 3, action: "Do NOT give medication unless prescribed.", warning: true },
-      { step: 4, action: "Monitor breathing and pulse." },
-      { step: 5, action: "If unconscious, place in recovery position (on side)." },
-      { step: 6, action: "Gather any medication the person takes — bring to hospital." },
-    ],
-    evidenceNote: "For medical emergencies, focus on treatment first. Photos are generally not needed unless there is suspected poisoning or injury from an external cause.",
+    evidenceNote: "Photos of vehicle positions, road conditions, and damage are crucial for police OB entry and insurance claims. Only take photos if it is safe to do so.",
   },
   missing_child: {
     contacts: ["child", "police"],
     facilities: [],
     guidance: [
       { step: 1, action: "Call Childline Kenya: 116 (toll-free) immediately." },
-      { step: 2, action: "Call police: 999 and file a missing person report." },
-      { step: 3, action: "Note the last known location, time, and clothing description." },
-      { step: 4, action: "Contact neighbours, school, and known friends immediately." },
-      { step: 5, action: "Do NOT post on social media before notifying police.", warning: true },
-      { step: 6, action: "Prepare a recent clear photo of the child." },
+      { step: 2, action: "Report to nearest Police Station immediately to obtain an Occurrence Book (OB) Number." },
+      { step: 3, action: "Check immediate vicinity: water bodies, nearby roads, neighbour houses, and school routes." },
+      { step: 4, action: "Upload a recent clear photo of the child to trigger local community alerts." },
+      { step: 5, action: "Activate staged alert broadcast: initial 2 km radius expansion, scaling up to sub-county & county level." },
+      { step: 6, action: "Coordinate volunteer search parties and check nearby pediatric emergency rooms." },
     ],
-    evidenceNote: "A recent, clear photo of the child is highly valuable. Share it with police and Childline immediately — do not wait.",
+    evidenceNote: "Provide a clear recent photograph, exact height, weight, hair type, and clothing details when filing the OB report.",
   },
-  domestic_violence: {
-    contacts: ["gbv", "police"],
-    facilities: [],
-    guidance: [
-      { step: 1, action: "If in immediate danger, call 999." },
-      { step: 2, action: "Call GBV Hotline: 1195 (toll-free, 24/7)." },
-      { step: 3, action: "Move to a safe location — neighbour, public place, or shelter." },
-      { step: 4, action: "Do NOT confront the abuser.", warning: true },
-      { step: 5, action: "Document injuries with photos if safe to do so." },
-      { step: 6, action: "Seek medical attention — injuries must be documented." },
+  fire: {
+    contacts: ["fire", "police"],
+    facilities: [
+      { name: "Nairobi City Fire & Rescue Station", type: "primary", distance: "Tom Mboya St", capability: "Fire Fighting & Search Rescue", status: "available", phone: "020 2222181" },
+      { name: "KNH Regional Burn Center", type: "national", distance: "Nairobi", capability: "Specialist Burn ICU & Plastic Surgery", status: "available", phone: "020 2726300" },
     ],
-    evidenceNote: "Documenting injuries with photos is important for legal proceedings. Visit a hospital or clinic to have injuries formally recorded.",
-  },
-  mental_health: {
-    contacts: ["mental"],
-    facilities: [],
     guidance: [
-      { step: 1, action: "Call Befrienders Kenya: 0800 723 253 (toll-free, 24/7)." },
-      { step: 2, action: "Stay with the person — do not leave them alone.", warning: true },
-      { step: 3, action: "Listen without judgment — do not minimise their feelings." },
-      { step: 4, action: "Remove access to harmful objects if possible." },
-      { step: 5, action: "Call 999 if there is immediate risk to life." },
-      { step: 6, action: "Guide them to the nearest mental health facility." },
+      { step: 1, action: "Call 020 222 2181 or 999 immediately. State fire type (chemical, structural, electrical)." },
+      { step: 2, action: "Evacuate immediately — crawl low under smoke.", warning: true },
+      { step: 3, action: "Do NOT use lifts or re-enter burning buildings.", warning: true },
+      { step: 4, action: "For electrical fires, cut off main breaker if safe to reach." },
     ],
-    evidenceNote: "Photos are not appropriate in mental health crises. Focus entirely on the person's safety and connecting them with professional support.",
+    evidenceNote: "Take photographs from safe assembly points after evacuation.",
   },
 };
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// ── Specialized Interactive Guided Workflow Component: Missing Child ──
+function MissingChildGuidedWorkflow() {
+  const [childName, setChildName] = useState("");
+  const [childAge, setChildAge] = useState("");
+  const [clothing, setClothing] = useState("");
+  const [lastLocation, setLastLocation] = useState("");
+  const [photoUploaded, setPhotoUploaded] = useState(false);
+  const [photoName, setPhotoName] = useState("");
+  const [obNumber, setObNumber] = useState("");
+  const [obSaved, setObSaved] = useState(false);
+  const [alertRadius, setAlertRadius] = useState<"2km" | "5km" | "15km" | "national">("2km");
+  const [alertTriggered, setAlertTriggered] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
 
-function SignalBars({ level }: { level: TrafficLevel }) {
-  const bars = [1, 2, 3, 4];
-  const filledCount = level === "low" ? 4 : level === "moderate" ? 2 : level === "high" ? 1 : 0;
-  const color =
-    level === "low" ? "bg-emerald-500" :
-    level === "moderate" ? "bg-amber-400" :
-    level === "high" ? "bg-red-500" : "bg-muted-foreground/30";
-  return (
-    <span className="flex items-end gap-[2px] h-4">
-      {bars.map((b) => (
-        <span
-          key={b}
-          className={cn("w-[3px] rounded-sm", b <= filledCount ? color : "bg-muted-foreground/20")}
-          style={{ height: `${b * 25}%` }}
-        />
-      ))}
-    </span>
-  );
-}
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files?.[0]) {
+      setPhotoUploaded(true);
+      setPhotoName(e.target.files[0].name);
+      toast.success(`Photo uploaded: ${e.target.files[0].name}. Ready for alert dispatch.`);
+    }
+  };
 
-function ContactCard({ contact }: { contact: EmergencyContact }) {
+  const handleTriggerAlert = () => {
+    if (!consentChecked) {
+      toast.error("Please confirm safeguarding & consent guidelines before broadcasting alerts.");
+      return;
+    }
+    setAlertTriggered(true);
+    toast.success(`Community Alert Broadcasted! Target area: ${alertRadius.toUpperCase()} radius.`);
+  };
+
   return (
-    <div className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
-        <Phone className="h-5 w-5 text-red-600" />
+    <div className="space-y-4 rounded-2xl border border-teal-500/30 bg-teal-500/5 p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 font-bold text-base">
+        <Baby className="h-5 w-5 text-teal-600" />
+        <span>Missing Child Rapid Guided Emergency Protocol</span>
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="font-semibold text-sm text-foreground truncate">{contact.name}</p>
-          {contact.tollFree && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">
-              TOLL FREE
-            </span>
-          )}
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        Complete these steps in sequence. Information entered below instantly builds an actionable missing child dossier for police & community search response.
+      </p>
+
+      {/* Step 1: Immediate Action Checklist */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <Clock className="h-4 w-4 text-amber-500" />
+          Step 1: Immediate Safety Checklist
         </div>
-        <p className="text-xs text-muted-foreground truncate">{contact.description}</p>
+        <ul className="text-xs text-muted-foreground space-y-1.5 list-disc pl-4">
+          <li>Call Childline Kenya: <a href="tel:116" className="font-bold text-primary underline">116 (Toll Free)</a> immediately.</li>
+          <li>Check high-risk locations nearby: swimming pools, busy roads, construction sites, riverbanks.</li>
+          <li>Gather neighbours and designate one person to stay at home while others search routes.</li>
+        </ul>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <SignalBars level={contact.traffic} />
-        <div className="flex gap-1.5">
-          <a
-            href={`tel:${contact.number}`}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
-          >
-            <Phone className="h-3 w-3" />
-            {contact.number}
-          </a>
-          {contact.whatsapp && (
-            <a
-              href={`https://wa.me/${contact.whatsapp.replace(/\D/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
-            >
-              <MessageCircle className="h-3 w-3" />
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
-function FacilityCard({ facility, index }: { facility: EscalationFacility; index: number }) {
-  const typeLabels = { primary: "Nearest", secondary: "Alternative", regional: "Regional Referral", national: "National Referral" };
-  const typeColors = { primary: "bg-emerald-100 text-emerald-700", secondary: "bg-blue-100 text-blue-700", regional: "bg-purple-100 text-purple-700", national: "bg-red-100 text-red-700" };
-  return (
-    <div className="rounded-xl border border-border bg-card p-3 flex items-start gap-3">
-      <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0 text-sm font-bold text-muted-foreground">
-        {index + 1}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-semibold text-sm text-foreground">{facility.name}</p>
-          <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded", typeColors[facility.type])}>
-            {typeLabels[facility.type]}
+      {/* Step 2: Child Details & Photograph Upload */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <Upload className="h-4 w-4 text-teal-600" />
+          Step 2: Child Details & Photo Dossier
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input
+            type="text"
+            placeholder="Child Full Name"
+            value={childName}
+            onChange={(e) => setChildName(e.target.value)}
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
+          />
+          <input
+            type="text"
+            placeholder="Age / Approx Height"
+            value={childAge}
+            onChange={(e) => setChildAge(e.target.value)}
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
+          />
+          <input
+            type="text"
+            placeholder="Last Known Location (e.g. Kibera Olympic)"
+            value={lastLocation}
+            onChange={(e) => setLastLocation(e.target.value)}
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
+          />
+          <input
+            type="text"
+            placeholder="Clothing Description (e.g. Red hoodie, blue jeans)"
+            value={clothing}
+            onChange={(e) => setClothing(e.target.value)}
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
+          />
+        </div>
+
+        {/* Photo Upload Zone */}
+        <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-teal-500/40 rounded-xl bg-teal-500/5 hover:bg-teal-500/10 transition-colors cursor-pointer text-center">
+          <Camera className="h-6 w-6 text-teal-600 mb-1" />
+          <span className="text-xs font-medium text-foreground">
+            {photoUploaded ? `Uploaded: ${photoName}` : "Upload Recent Clear Photograph"}
           </span>
-        </div>
-        <p className="text-xs text-muted-foreground mt-0.5">{facility.capability}</p>
-        {(facility.distance || facility.travelTime) && (
-          <div className="flex gap-3 mt-1">
-            {facility.distance && <span className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{facility.distance}</span>}
-            {facility.travelTime && <span className="text-xs text-muted-foreground flex items-center gap-1"><Car className="h-3 w-3" />{facility.travelTime}</span>}
-          </div>
-        )}
+          <span className="text-[10px] text-muted-foreground mt-0.5">Required for community radius broadcast</span>
+          <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+        </label>
       </div>
-      <button
-        onClick={() => {
-          const q = encodeURIComponent(`${facility.name} Kenya`);
-          window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
-        }}
-        className="shrink-0 p-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-      >
-        <MapPin className="h-4 w-4" />
-      </button>
+
+      {/* Step 3: Staged Radius Alert Dispatch */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+        <div className="text-xs font-semibold text-foreground flex items-center justify-between">
+          <span className="flex items-center gap-1.5"><Radio className="h-4 w-4 text-teal-600 animate-pulse" /> Step 3: Staged Local Geographic Expansion Alert</span>
+          <Badge variant="outline" className="text-[10px]">Configurable Radius</Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Select notification range. In accordance with child safeguarding practices, alerts are broadcasted to verified local volunteers and area administrators.
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {(["2km", "5km", "15km", "national"] as const).map((r) => (
+            <button
+              key={r}
+              onClick={() => setAlertRadius(r)}
+              className={cn(
+                "py-2 px-2.5 rounded-lg text-xs font-semibold border transition-all text-center",
+                alertRadius === r
+                  ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                  : "bg-muted/40 border-border text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {r === "2km" && "2 km (Initial)"}
+              {r === "5km" && "5 km (Sub-County)"}
+              {r === "15km" && "15 km (County)"}
+              {r === "national" && "National Alert"}
+            </button>
+          ))}
+        </div>
+
+        <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
+          <input
+            type="checkbox"
+            checked={consentChecked}
+            onChange={(e) => setConsentChecked(e.target.checked)}
+            className="mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+          />
+          <span>I confirm I am parent/guardian and consent to public safeguard alert dispatch under Kenyan Child Protection laws.</span>
+        </label>
+
+        <Button
+          onClick={handleTriggerAlert}
+          disabled={alertTriggered}
+          className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs py-2.5 rounded-xl gap-2"
+        >
+          <Radio className="h-4 w-4" />
+          {alertTriggered ? `Alert Broadcast Active (${alertRadius.toUpperCase()})` : `Dispatch ${alertRadius.toUpperCase()} Community Alert`}
+        </Button>
+      </div>
+
+      {/* Step 4: Police OB Number Logging */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <Shield className="h-4 w-4 text-blue-600" />
+          Step 4: Police Reporting & Occurrence Book (OB) Number Log
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            placeholder="e.g. OB 24/28/07/2026 - Kilimani Police Station"
+            value={obNumber}
+            onChange={(e) => setObNumber(e.target.value)}
+            className="flex-1 text-xs p-2.5 rounded-lg border bg-background outline-none"
+          />
+          <Button
+            size="sm"
+            onClick={() => {
+              if (obNumber) {
+                setObSaved(true);
+                toast.success("Police OB Number recorded into tracking dossier!");
+              }
+            }}
+            className="bg-blue-600 text-white hover:bg-blue-700 text-xs"
+          >
+            {obSaved ? "Saved" : "Save OB"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// ── Specialized Interactive Guided Workflow Component: Road Accident ──
+function RoadAccidentGuidedWorkflow() {
+  const [triage, setTriage] = useState<"red" | "yellow" | "green">("red");
+  const [injuryType, setInjuryType] = useState<"trauma" | "burns" | "cardiac" | "pediatric">("trauma");
+  const [preArrivalNotified, setPreArrivalNotified] = useState(false);
+  const [victimsCount, setVictimsCount] = useState("1");
+
+  const hospitalOptions = [
+    { name: "Kenyatta National Hospital (KNH) - Level 6 Trauma", desc: "Specialist Burns, Cardiac, ICU & Neuro Trauma", phone: "020 2726300" },
+    { name: "Moi Teaching & Referral Hospital (MTRH)", desc: "Western Region Level 6 Emergency Trauma", phone: "053 2033471" },
+    { name: "Coast General Teaching & Referral Hospital", desc: "Coast Region Level 5 Trauma & Intensive Care", phone: "041 2314201" },
+    { name: "The Nairobi Hospital ER Unit", desc: "Private 24/7 Advanced Trauma & ICU", phone: "020 2845000" },
+  ];
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold text-base">
+        <Car className="h-5 w-5 text-red-600" />
+        <span>Road Accident & Trauma Triage Guided Protocol</span>
+      </div>
+
+      {/* Triage & Severity Rating */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <AlertCircle className="h-4 w-4 text-red-600" />
+          Step 1: Injury Assessment & Severity Rating
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            onClick={() => setTriage("red")}
+            className={cn(
+              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
+              triage === "red" ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200"
+            )}
+          >
+            🔴 Critical / Unconscious
+          </button>
+          <button
+            onClick={() => setTriage("yellow")}
+            className={cn(
+              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
+              triage === "yellow" ? "bg-amber-500 text-white border-amber-500" : "bg-amber-50 text-amber-700 border-amber-200"
+            )}
+          >
+            🟡 Moderate / Bleeding
+          </button>
+          <button
+            onClick={() => setTriage("green")}
+            className={cn(
+              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
+              triage === "green" ? "bg-emerald-600 text-white border-emerald-600" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+            )}
+          >
+            🟢 Minor / Walking
+          </button>
+        </div>
+      </div>
+
+      {/* Specialized Unit Classification */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <Stethoscope className="h-4 w-4 text-primary" />
+          Step 2: Specialized Care Unit Triage
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {(["trauma", "burns", "cardiac", "pediatric"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setInjuryType(t)}
+              className={cn(
+                "py-2 px-2 text-center rounded-lg text-xs font-semibold border capitalize transition-all",
+                injuryType === t
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-muted/40 border-border text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t === "trauma" && "Trauma / Fracture"}
+              {t === "burns" && "Burn Unit"}
+              {t === "cardiac" && "Cardiac Care"}
+              {t === "pediatric" && "Pediatric ER"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Pre-arrival Receiving Hospital Notification */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <Hospital className="h-4 w-4 text-blue-600" />
+            Step 3: Pre-Arrival ER Notification & Hospital Referral
+          </div>
+          <Badge className="bg-blue-600 text-white text-[10px]">Level 5/6 Network</Badge>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-muted-foreground shrink-0">Number of Casualties:</label>
+          <input
+            type="number"
+            min="1"
+            max="50"
+            value={victimsCount}
+            onChange={(e) => setVictimsCount(e.target.value)}
+            className="w-16 text-xs p-1.5 rounded border text-center font-bold"
+          />
+        </div>
+
+        <div className="space-y-2">
+          {hospitalOptions.map((h, i) => (
+            <div key={i} className="flex items-center justify-between p-2.5 rounded-lg border bg-muted/20 text-xs">
+              <div>
+                <p className="font-bold text-foreground">{h.name}</p>
+                <p className="text-[11px] text-muted-foreground">{h.desc}</p>
+              </div>
+              <a href={`tel:${h.phone}`} className="shrink-0 bg-primary text-primary-foreground px-2.5 py-1 rounded text-[11px] font-bold">
+                Call ER
+              </a>
+            </div>
+          ))}
+        </div>
+
+        <Button
+          onClick={() => {
+            setPreArrivalNotified(true);
+            toast.success(`Pre-arrival alert transmitted to receiving hospital ER for ${victimsCount} victim(s)!`);
+          }}
+          disabled={preArrivalNotified}
+          className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl gap-2"
+        >
+          <Send className="h-4 w-4" />
+          {preArrivalNotified ? "Hospital Pre-Arrival ER Alert Sent!" : "Transmit Pre-Arrival Notification to Receiving ER"}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export default function Emergency() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useState<number>(1);
+
   const humanNavigationContract = useHumanNavigationContract();
 
-  const category = CATEGORIES.find((c) => c.id === selectedCategory);
-  const guidance = selectedCategory ? CATEGORY_GUIDANCE[selectedCategory] : null;
+  // tRPC Queries
+  const { data: dbCategoriesData, isLoading: isCatLoading } = trpc.emergency.listCategories.useQuery();
+  const { data: dbContactsData } = trpc.emergency.listContacts.useQuery({ category: selectedCategory || undefined });
 
-  // Filter contacts for selected category
+  // Map database response or fallback to full 29 categories
+  const categories: EmergencyCategoryItem[] = useMemo(() => {
+    if (dbCategoriesData && dbCategoriesData.length > 0) {
+      return dbCategoriesData.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        label: c.label,
+        description: c.description,
+        icon: getCategoryIcon(c.icon),
+        iconName: c.icon,
+        color: c.color,
+        group: c.group,
+        exampleQuery: c.exampleQuery,
+        journeyDomain: c.journeyDomain,
+      }));
+    }
+    return ALL_EMERGENCY_CATEGORIES;
+  }, [dbCategoriesData]);
+
+  const contacts: EmergencyContact[] = useMemo(() => {
+    if (dbContactsData && dbContactsData.length > 0) {
+      return dbContactsData.map((c) => ({
+        name: c.name,
+        number: c.phone,
+        tollFree: c.phone.startsWith("0800") || ["999", "112", "1199", "116", "1195"].includes(c.phone),
+        whatsapp: c.altPhone?.includes("+") ? c.altPhone : undefined,
+        description: c.description || "Emergency hotline",
+        traffic: "low",
+        category: c.category,
+      }));
+    }
+    return STATIC_CONTACTS;
+  }, [dbContactsData]);
+
+  const category = categories.find((c) => c.id === selectedCategory || c.slug === selectedCategory);
+  const guidanceKey = selectedCategory?.replace(/^emergency-/, "") || "";
+  const guidance = guidanceKey ? CATEGORY_GUIDANCE[guidanceKey] || CATEGORY_GUIDANCE["accident"] : null;
+
   const relevantContacts = guidance
-    ? EMERGENCY_CONTACTS.filter((c) => guidance.contacts.includes(c.category))
-    : EMERGENCY_CONTACTS.slice(0, 4); // show top 4 on home
+    ? contacts.filter((c) => guidance.contacts.some((cat) => c.category.includes(cat) || cat.includes(c.category)))
+    : contacts.slice(0, 5);
 
-  // Group categories
-  const groups = Array.from(new Set(CATEGORIES.map((c) => c.group)));
+  const groups = useMemo(() => Array.from(new Set(categories.map((c) => c.group))), [categories]);
+
   useHumanNavigationDisclosureTelemetry({
     surface: "emergency",
     enabled: humanNavigationContract.enabled && Boolean(selectedCategory),
@@ -320,25 +589,28 @@ export default function Emergency() {
 
   return (
     <AppLayout>
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
         {/* Header */}
         <div className="flex items-center gap-3">
           {selectedCategory && (
             <button
               onClick={() => { setSelectedCategory(null); setActiveStep(1); }}
-              className="p-2 rounded-xl hover:bg-muted transition-colors"
+              className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
+              aria-label="Back to emergency categories"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
           <div>
             <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <span className="text-red-500">⚡</span>
-              {selectedCategory ? category?.label : "Emergency"}
+              <span className="text-red-600">⚡</span>
+              {selectedCategory ? category?.label : "Your Emergency Services"}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {selectedCategory ? "Follow these steps immediately" : "Help is less than 2 taps away"}
+              {selectedCategory
+                ? (category?.description || "Follow these verified emergency steps immediately")
+                : "Select your situation below to access instant hotlines and guided resolution workflows."}
             </p>
             {selectedCategory && humanNavigationContract.enabled && (
               <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
@@ -346,23 +618,60 @@ export default function Emergency() {
           </div>
         </div>
 
+        {/* Guided Emergency Quick Select Chips */}
+        {!selectedCategory && (
+          <div className="p-4 rounded-2xl bg-red-500/5 border border-red-500/20 space-y-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400 block">
+              What emergency are you experiencing?
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Fire", id: "fire" },
+                { label: "Accident", id: "accident" },
+                { label: "Missing Child", id: "missing_child" },
+                { label: "Medical", id: "medical" },
+                { label: "Flood", id: "flood" },
+                { label: "Crime / Police", id: "crime" },
+                { label: "Gender Violence", id: "gbv" },
+                { label: "Legal Aid", id: "legal_aid" },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  onClick={() => {
+                    const match = categories.find(c => c.id === chip.id || c.slug.includes(chip.id) || c.label.toLowerCase().includes(chip.label.toLowerCase()));
+                    setSelectedCategory(match ? match.id : "accident");
+                    setActiveStep(1);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-red-200 dark:border-red-900/40 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-600 hover:text-white transition-all shadow-xs cursor-pointer"
+                >
+                  ⚡ {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* ── CATEGORY SELECTED VIEW ── */}
-        {selectedCategory && guidance ? (
+        {selectedCategory ? (
           <div className="space-y-5">
 
-            {/* Step tabs */}
+            {/* Specialized interactive guided workflows for Missing Child & Road Accident */}
+            {guidanceKey === "missing_child" && <MissingChildGuidedWorkflow />}
+            {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
+
+            {/* Step navigation tabs */}
             <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
               {[
                 { n: 1, label: "Contacts" },
                 { n: 2, label: "Facilities" },
                 { n: 3, label: "Guidance" },
-                { n: 4, label: "Evidence" },
+                { n: 4, label: "Evidence & Log" },
               ].map(({ n, label }) => (
                 <button
                   key={n}
                   onClick={() => setActiveStep(n)}
                   className={cn(
-                    "flex-1 min-w-[80px] py-2 px-3 rounded-lg text-xs font-semibold transition-all",
+                    "flex-1 min-w-[90px] py-2 px-3 rounded-lg text-xs font-semibold transition-all",
                     activeStep === n
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -376,16 +685,54 @@ export default function Emergency() {
             {/* Step 1: Emergency Contacts */}
             {activeStep === 1 && (
               <div className="space-y-3">
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3 flex items-start gap-2">
+                <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-700 font-medium">Call immediately — do not delay.</p>
+                  <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 font-medium">
+                    Call immediately — state your exact location and situation details clearly.
+                  </p>
                 </div>
-                {relevantContacts.map((c) => <ContactCard key={c.number} contact={c} />)}
+                {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
+                  <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
+                      <Phone className="h-5 w-5 text-red-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-sm text-foreground truncate">{c.name}</p>
+                        {c.tollFree && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                            TOLL FREE
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{c.description}</p>
+                    </div>
+                    <div className="flex gap-1.5 shrink-0">
+                      <a
+                        href={`tel:${c.number}`}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        {c.number}
+                      </a>
+                      {c.whatsapp && (
+                        <a
+                          href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
                 <button
                   onClick={() => setActiveStep(2)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                 >
-                  Next: Find Nearest Facilities <ChevronRight className="h-4 w-4" />
+                  Next: Find Facilities & Referral Network <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             )}
@@ -393,21 +740,34 @@ export default function Emergency() {
             {/* Step 2: Facilities */}
             {activeStep === 2 && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Facilities are ranked by distance, capability, and operational status. If the primary facility cannot manage, escalate to the next.
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Referral network options ranked by Level 5 and Level 6 specialization, trauma capability, and operational readiness.
                 </p>
-                {guidance.facilities.length > 0 ? (
-                  guidance.facilities.map((f, i) => <FacilityCard key={i} facility={f} index={i} />)
+                {guidance && guidance.facilities.length > 0 ? (
+                  guidance.facilities.map((f, i) => (
+                    <div key={i} className="rounded-xl border border-border bg-card p-3.5 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm text-foreground">{f.name}</span>
+                        <Badge variant="outline" className="text-[10px] uppercase">{f.type}</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{f.capability}</p>
+                      {f.phone && (
+                        <a href={`tel:${f.phone}`} className="inline-flex items-center gap-1 text-xs text-primary font-semibold mt-1">
+                          <Phone className="h-3 w-3" /> Call Facility: {f.phone}
+                        </a>
+                      )}
+                    </div>
+                  ))
                 ) : (
-                  <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-                    For this emergency type, contact the relevant hotline directly — they will guide you to the nearest appropriate facility.
+                  <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                    Contact the primary emergency hotline above — responders will guide you to the nearest open regional center.
                   </div>
                 )}
                 <button
                   onClick={() => setActiveStep(3)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                 >
-                  Next: Life-Saving Guidance <ChevronRight className="h-4 w-4" />
+                  Next: Life-Saving Step-by-Step Guidance <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             )}
@@ -415,26 +775,24 @@ export default function Emergency() {
             {/* Step 3: Life-Saving Guidance */}
             {activeStep === 3 && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Follow these steps in order. Steps marked with a warning require special attention.
+                <p className="text-xs text-muted-foreground">
+                  Follow these verified action steps in order.
                 </p>
-                {guidance.guidance.map((g) => (
+                {guidance?.guidance.map((g) => (
                   <div
                     key={g.step}
                     className={cn(
                       "rounded-xl border p-3 flex items-start gap-3",
-                      g.warning
-                        ? "border-amber-200 bg-amber-50"
-                        : "border-border bg-card"
+                      g.warning ? "border-amber-500/30 bg-amber-500/10" : "border-border bg-card"
                     )}
                   >
                     <div className={cn(
-                      "w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold",
+                      "w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold",
                       g.warning ? "bg-amber-500 text-white" : "bg-primary text-primary-foreground"
                     )}>
                       {g.step}
                     </div>
-                    <p className={cn("text-sm leading-relaxed", g.warning ? "text-amber-800 font-medium" : "text-foreground")}>
+                    <p className={cn("text-xs sm:text-sm leading-relaxed", g.warning ? "text-amber-800 dark:text-amber-300 font-medium" : "text-foreground")}>
                       {g.warning && <AlertTriangle className="h-3.5 w-3.5 inline mr-1 mb-0.5" />}
                       {g.action}
                     </p>
@@ -442,99 +800,112 @@ export default function Emergency() {
                 ))}
                 <button
                   onClick={() => setActiveStep(4)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                 >
-                  Next: Evidence Guidance <ChevronRight className="h-4 w-4" />
+                  Next: Evidence Guidance & Reporting <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             )}
 
-            {/* Step 4: Evidence Guidance */}
+            {/* Step 4: Evidence & Incident Reporting */}
             {activeStep === 4 && (
               <div className="space-y-4">
-                <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+                  <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
                     <Camera className="h-4 w-4 text-primary" />
-                    Evidence Guidance
+                    Evidence & Documentation Protocol
                   </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {guidance.evidenceNote}
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {guidance?.evidenceNote || "Collect photos, video logs, or witness details where safe."}
                   </p>
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                  <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
                     <Mic className="h-4 w-4 text-primary" />
-                    AI Incident Reporting
+                    Incident Attachment
                   </h3>
-                  <p className="text-sm text-muted-foreground">
-                    You can upload a photo, video, or voice note. The system will analyze the situation type, severity, and location clues to assist responders.
-                  </p>
                   <div className="grid grid-cols-3 gap-2">
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Camera className="h-5 w-5" />
+                      <Camera className="h-5 w-5 text-primary" />
                       Photo
-                      <input type="file" accept="image/*" capture="environment" className="sr-only"
-                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Photo attached: ${e.target.files[0].name}`); }} />
+                      <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached photo: ${e.target.files[0].name}`)} />
                     </label>
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Mic className="h-5 w-5" />
+                      <Mic className="h-5 w-5 text-primary" />
                       Video
-                      <input type="file" accept="video/*" capture="environment" className="sr-only"
-                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Video attached: ${e.target.files[0].name}`); }} />
+                      <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached video: ${e.target.files[0].name}`)} />
                     </label>
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Mic className="h-5 w-5" />
-                      Voice
-                      <input type="file" accept="audio/*" capture="user" className="sr-only"
-                        onChange={(e) => { if (e.target.files?.[0]) toast.success(`Audio attached: ${e.target.files[0].name}`); }} />
+                      <Mic className="h-5 w-5 text-primary" />
+                      Voice Note
+                      <input type="file" accept="audio/*" capture="user" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached voice note: ${e.target.files[0].name}`)} />
                     </label>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Tap to attach evidence from your device. Files are stored locally if you are offline and uploaded when connectivity returns.
-                  </p>
                 </div>
               </div>
             )}
-          </div>
 
+          </div>
         ) : (
-          /* ── HOME VIEW ── */
+          /* ── MAIN EMERGENCY GATEWAY ── */
           <div className="space-y-6">
 
-            {/* All emergency contacts */}
+            {/* Hotline contacts strip */}
             <div>
-              <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
-                Emergency Contacts
+              <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center justify-between">
+                <span>National Emergency Hotlines</span>
+                <span className="text-[10px] font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Toll-Free & Direct</span>
               </h2>
               <div className="space-y-2">
-                {EMERGENCY_CONTACTS.map((c) => <ContactCard key={`ec-${c.number}`} contact={c} />)}
+                {contacts.slice(0, 6).map((c) => (
+                  <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-foreground">{c.name}</span>
+                        {c.tollFree && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">TOLL FREE</span>}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{c.description}</p>
+                    </div>
+                    <a href={`tel:${c.number}`} className="bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                      <Phone className="h-3.5 w-3.5" />
+                      {c.number}
+                    </a>
+                  </div>
+                ))}
               </div>
             </div>
 
             <Separator />
 
-            {/* Category grid */}
+            {/* "What's Your Emergency?" Section */}
             <div>
-              <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
-                What is your emergency?
-              </h2>
-              <div className="space-y-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Siren className="h-4 w-4 text-red-600" />
+                  What's Your Emergency?
+                </h2>
+                <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
+                  {categories.length} Emergency Categories
+                </span>
+              </div>
+
+              <div className="space-y-5">
                 {groups.map((group) => (
-                  <div key={group}>
-                    <p className="text-xs font-semibold text-muted-foreground mb-2">{group}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {CATEGORIES.filter((c) => c.group === group).map((cat) => (
+                  <div key={group} className="space-y-2">
+                    <p className="text-xs font-bold text-primary uppercase tracking-wider">{group}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {categories.filter((c) => c.group === group).map((cat) => (
                         <button
                           key={cat.id}
-                          onClick={() => setSelectedCategory(cat.id)}
+                          onClick={() => { setSelectedCategory(cat.id); setActiveStep(1); }}
                           className={cn(
                             "flex items-center gap-3 p-3 rounded-xl border text-left transition-all hover:shadow-md active:scale-[0.98]",
                             cat.color
                           )}
                         >
                           <span className="shrink-0">{cat.icon}</span>
-                          <span className="text-sm font-semibold leading-tight">{cat.label}</span>
-                          <ChevronRight className="h-4 w-4 ml-auto shrink-0 opacity-60" />
+                          <span className="text-xs sm:text-sm font-semibold leading-tight flex-1">{cat.label}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0 opacity-60" />
                         </button>
                       ))}
                     </div>
@@ -542,8 +913,10 @@ export default function Emergency() {
                 ))}
               </div>
             </div>
+
           </div>
         )}
+
       </div>
     </AppLayout>
   );

@@ -49,11 +49,11 @@ export default function AdminFeedback() {
   const resolveMutation = trpc.support.adminResolveTicket.useMutation({ onSuccess: () => refetch() });
   const updateMutation = trpc.support.adminUpdateTicket.useMutation({ onSuccess: () => refetch() });
 
-  const openCount = tickets?.filter(t => t.status === "open").length ?? 0;
-  const inProgressCount = tickets?.filter(t => t.status === "in_progress").length ?? 0;
-  const resolvedCount = tickets?.filter(t => t.status === "resolved").length ?? 0;
+  const openCount = tickets?.filter((t: any) => t.status === "open").length ?? 0;
+  const inProgressCount = tickets?.filter((t: any) => t.status === "in_progress").length ?? 0;
+  const resolvedCount = tickets?.filter((t: any) => t.status === "resolved").length ?? 0;
   const avgRating = feedbackItems && feedbackItems.length > 0
-    ? (feedbackItems.reduce((sum, f) => sum + f.rating, 0) / feedbackItems.length).toFixed(1)
+    ? (feedbackItems.reduce((sum: number, f: any) => sum + (f.rating ?? 5), 0) / feedbackItems.length).toFixed(1)
     : "—";
 
   return (
@@ -110,7 +110,7 @@ export default function AdminFeedback() {
                 <p className="text-slate-500 font-bold">No support tickets yet</p>
               </div>
             ) : (
-              tickets.map((ticket) => (
+              tickets.map((ticket: any) => (
                 <Card key={ticket.id} className="border-slate-200 shadow-none hover:border-rose-200 transition-all">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">
@@ -180,7 +180,7 @@ export default function AdminFeedback() {
                 <p className="text-slate-500 font-bold">No feedback submitted yet</p>
               </div>
             ) : (
-              feedbackItems.map((item) => (
+              feedbackItems.map((item: any) => (
                 <Card key={item.id} className="border-slate-200 shadow-none">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">

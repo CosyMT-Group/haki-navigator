@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Phone } from "lucide-react";
+import { AlertTriangle, Phone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KENYA_EMERGENCY_CONTACTS } from "./AppLayout";
 
@@ -14,18 +14,27 @@ export default function EmergencyModal({ open, onClose }: EmergencyModalProps) {
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-0">
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-destructive/5 border-b border-destructive/20 px-6 py-4">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5 text-destructive">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10">
-                <AlertTriangle className="h-4 w-4 animate-pulse" />
-              </div>
-              Emergency Contacts — Kenya
-            </DialogTitle>
-          </DialogHeader>
-          <p className="text-xs text-muted-foreground mt-1.5">
-            If you or someone else is in immediate danger, call <strong>999</strong> or <strong>112</strong> now.
-          </p>
+        <div className="sticky top-0 z-10 bg-destructive/5 border-b border-destructive/20 px-6 py-4 flex items-start justify-between gap-4">
+          <div>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2.5 text-destructive">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10">
+                  <AlertTriangle className="h-4 w-4 animate-pulse" />
+                </div>
+                Emergency Contacts — Kenya
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              If you or someone else is in immediate danger, call <strong>999</strong> or <strong>112</strong> now.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-destructive/10 text-destructive/80 hover:text-destructive transition-colors cursor-pointer shrink-0"
+            aria-label="Close emergency modal"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Contacts grid */}

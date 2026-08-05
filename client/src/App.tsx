@@ -4,6 +4,8 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch, Redirect } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { UserPlatformProvider } from "./contexts/UserPlatformContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
 import Home from "./pages/Home";
 import Navigate from "./pages/Navigate";
 import JourneyView from "./pages/JourneyView";
@@ -22,6 +24,7 @@ import UniversalSearch from "./pages/UniversalSearch";
 import AdminCKM from "./pages/AdminCKM";
 import OfflinePacks from "./pages/OfflinePacks";
 import AdminGovernance from "./pages/AdminGovernance";
+import AdminArchitectureAudit from "./pages/AdminArchitectureAudit";
 import AdminOps from "./pages/AdminOps";
 import AdminUDRE from "./pages/AdminUDRE";
 import AdminControlPlane from "./pages/AdminControlPlane";
@@ -37,8 +40,7 @@ import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
 import ParticipationHub from "./pages/ParticipationHub";
 import ParticipationDetail from "./pages/ParticipationDetail";
-import PulseInbox from "./pages/PulseInbox";
-import PulseDetail from "./pages/PulseDetail";
+import PollsHub from "./pages/PollsHub";
 import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
 import ResourceHub from "./pages/ResourceHub";
@@ -50,13 +52,12 @@ import AdminInstitutions from "./pages/AdminInstitutions";
 import AdminBusinesses from "./pages/AdminBusinesses";
 import BusinessDashboard from "./pages/BusinessDashboard";
 import BusinessDirectory from "./pages/BusinessDirectory";
+import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
+import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
 import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
-import AdminFeedback from "./pages/AdminFeedback";
-import AdminAccessibility from "./pages/AdminAccessibility";
-import AdminAnalytics from "./pages/AdminAnalytics";
 import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
 import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
@@ -65,11 +66,20 @@ import NavigationEngineContract from "./pages/NavigationEngineContract";
 import SearchExperienceMatrix from "./pages/SearchExperienceMatrix";
 import PersonalWorkspaceContract from "./pages/PersonalWorkspaceContract";
 import GuidanceModelMatrix from "./pages/GuidanceModelMatrix";
+import AdminAccessibility from "./pages/AdminAccessibility";
+import AdminAnalytics from "./pages/AdminAnalytics";
+import AdminFeedback from "./pages/AdminFeedback";
+import PulseInbox from "./pages/PulseInbox";
+import PulseDetail from "./pages/PulseDetail";
+import CipeHub from "./pages/CipeHub";
+import CipeConsultationDetail from "./pages/CipeConsultationDetail";
+import PreventiveGuidance from "./pages/PreventiveGuidance";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/preventive" component={PreventiveGuidance} />
       <Route path="/navigate" component={Navigate} />
       <Route path="/intents/:slug" component={HumanIntentExplorer} />
       <Route path="/intents" component={HumanIntentExplorer} />
@@ -119,17 +129,20 @@ function Router() {
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />
       <Route path="/admin/governance" component={AdminGovernance} />
-        <Route path="/admin/ops" component={AdminOps} />
+      <Route path="/admin/architecture-audit" component={AdminArchitectureAudit} />
+      <Route path="/admin/ops" component={AdminOps} />
       <Route path="/admin/udre" component={AdminUDRE} />
       <Route path="/admin/pcp" component={AdminControlPlane} />
       <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/notices" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
         <Route path="/admin/notices" component={AdminNotices} />
-        <Route path="/participation" component={ParticipationHub} />
-        <Route path="/participation/:slug" component={ParticipationDetail} />
-        <Route path="/pulse" component={PulseInbox} />
-        <Route path="/pulse/:slug" component={PulseDetail} />
+        <Route path="/cipe" component={CipeHub} />
+        <Route path="/cipe/:slug" component={CipeConsultationDetail} />
+        <Route path="/polls" component={PollsHub} />
+        <Route path="/polls/:slug" component={PollsHub} />
+        <Route path="/participation" component={CipeHub} />
+        <Route path="/participation/:slug" component={CipeConsultationDetail} />
         <Route path="/partners" component={PartnerDirectory} />
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />
@@ -141,6 +154,8 @@ function Router() {
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/directory" component={BusinessDirectory} />
+        <Route path="/directory/explore" component={BusinessDirectoryExplore} />
+        <Route path="/directory/search" component={BusinessDirectorySearch} />
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
@@ -148,6 +163,8 @@ function Router() {
         <Route path="/admin/feedback" component={AdminFeedback} />
         <Route path="/admin/accessibility" component={AdminAccessibility} />
         <Route path="/admin/analytics" component={AdminAnalytics} />
+        <Route path="/pulse" component={PulseInbox} />
+        <Route path="/pulse/:slug" component={PulseDetail} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
@@ -159,10 +176,14 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
-        <TooltipProvider>
-          <Toaster position="top-right" richColors />
-          <Router />
-        </TooltipProvider>
+        <UserPlatformProvider>
+          <NotificationProvider>
+            <TooltipProvider>
+              <Toaster position="top-right" richColors />
+              <Router />
+            </TooltipProvider>
+          </NotificationProvider>
+        </UserPlatformProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

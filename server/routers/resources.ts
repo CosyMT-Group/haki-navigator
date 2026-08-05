@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { router, publicProcedure, adminProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { resources, resourceCategories } from "../../drizzle/schema";
-import { eq, and, desc, sql, or } from "drizzle-orm";
+import { resources, resourceCategories, resourceTags, resourcesToTags } from "../../drizzle/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 export const resourcesRouter = router({
@@ -53,24 +53,6 @@ export const resourcesRouter = router({
       return resource;
     }),
 
-  searchResources: publicProcedure
-    .input(z.object({ q: z.string().min(1) }))
-    .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [];
-      return db
-        .select()
-        .from(resources)
-        .where(
-          or(
-            sql`${resources.title} LIKE ${`%${input.q}%`}`,
-            sql`${resources.description} LIKE ${`%${input.q}%`}`
-          )
-        )
-        .orderBy(desc(resources.isFeatured), desc(resources.viewCount))
-        .limit(20);
-    }),
-
   trackDownload: publicProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
@@ -94,7 +76,6 @@ export const resourcesRouter = router({
       content: z.string().optional(),
       fileUrl: z.string().optional(),
       fileFormat: z.string().optional(),
-      fileSize: z.number().optional(),
       isFeatured: z.boolean().default(false)
     }))
     .mutation(async ({ input }) => {
@@ -107,40 +88,5 @@ export const resourcesRouter = router({
       }).returning();
 
       return { id: result.id };
-    }),
-
-  adminUpdateResource: adminProcedure
-    .input(z.object({
-      id: z.number(),
-      data: z.object({
-        title: z.string().optional(),
-        description: z.string().optional(),
-        content: z.string().optional(),
-        resourceType: z.string().optional(),
-        fileUrl: z.string().optional(),
-        fileFormat: z.string().optional(),
-        fileSize: z.number().optional(),
-        isFeatured: z.boolean().optional(),
-        categoryId: z.number().optional(),
-      })
-    }))
-    .mutation(async ({ input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      const [existing] = await db.select().from(resources).where(eq(resources.id, input.id)).limit(1);
-      if (!existing) throw new TRPCError({ code: "NOT_FOUND" });
-      await db.update(resources).set(input.data as any).where(eq(resources.id, input.id));
-      return { success: true };
-    }),
-
-  adminDeleteResource: adminProcedure
-    .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      const [existing] = await db.select().from(resources).where(eq(resources.id, input.id)).limit(1);
-      if (!existing) throw new TRPCError({ code: "NOT_FOUND" });
-      await db.delete(resources).where(eq(resources.id, input.id));
-      return { success: true };
     }),
 });

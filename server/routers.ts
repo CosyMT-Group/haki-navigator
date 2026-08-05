@@ -27,11 +27,21 @@ import { institutionsRouter } from "./routers/institutions";
 import { businessesRouter } from "./routers/businesses";
 import { accessibilityRouter } from "./routers/accessibility";
 import { humanIntentRouter } from "./routers/humanIntent";
-import { userArchetypesRouter } from "./routers/userArchetypes";
-import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities";
-import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
+import { pelRouter } from "./routers/pel";
+import { clcfRouter } from "./routers/clcf";
+import { acpRouter } from "./routers/acp";
+import { uprRouter } from "./routers/upr";
+import { psaRouter } from "./routers/psa";
+import { citizenRouter } from "./routers/citizen";
+import { cipeRouter } from "./routers/cipe";
+import { pollsRouter } from "./routers/polls";
+import { notificationsRouter } from "./routers/notifications";
+
 import { navigationEngineRouter } from "./routers/navigationEngine";
+import { userArchetypesRouter } from "./routers/userArchetypes";
 import { searchExperienceRouter } from "./routers/searchExperience";
+import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
+import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities";
 import { personalWorkspaceRouter } from "./routers/personalWorkspace";
 import { guidanceModelRouter } from "./routers/guidanceModel";
 import { analyticsRouter } from "./routers/analytics";
@@ -46,6 +56,15 @@ export const appRouter = router({
       return { success: true } as const;
     }),
   }),
+  navigationEngine: navigationEngineRouter,
+  userArchetypes: userArchetypesRouter,
+  searchExperience: searchExperienceRouter,
+  journeyArchitecture: journeyArchitectureRouter,
+  interactionCapabilities: interactionCapabilitiesRouter,
+  personalWorkspace: personalWorkspaceRouter,
+  guidanceModel: guidanceModelRouter,
+  analytics: analyticsRouter,
+  notifications: notificationsRouter,
   journey: journeyRouter,
   situation: situationRouter,
   profile: profileRouter,
@@ -64,6 +83,8 @@ export const appRouter = router({
   founder: founderRouter,
   notices: noticesRouter,
   participation: participationRouter,
+  cipe: cipeRouter,
+  polls: pollsRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
   support: supportRouter,
@@ -71,14 +92,12 @@ export const appRouter = router({
   businesses: businessesRouter,
   accessibility: accessibilityRouter,
   humanIntent: humanIntentRouter,
-  userArchetypes: userArchetypesRouter,
-  interactionCapabilities: interactionCapabilitiesRouter,
-  journeyArchitecture: journeyArchitectureRouter,
-  navigationEngine: navigationEngineRouter,
-  searchExperience: searchExperienceRouter,
-  personalWorkspace: personalWorkspaceRouter,
-  guidanceModel: guidanceModelRouter,
-  analytics: analyticsRouter,
+  pel: pelRouter,
+  clcf: clcfRouter,
+  acp: acpRouter,
+  upr: uprRouter,
+  psa: psaRouter,
+  citizen: citizenRouter,
 });
 
 export type AppRouter = typeof appRouter;

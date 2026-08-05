@@ -46,6 +46,7 @@ import {
   Heart,
   Scale,
   Flame,
+  MessageSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TaxonomyNav from "@/components/TaxonomyNav";
@@ -53,15 +54,24 @@ import NavigationUtilityBar from "@/components/NavigationUtilityBar";
 import { useVoiceNavigation } from "@/hooks/useVoiceNavigation";
 import { hasVoiceNavigationFallback } from "@shared/voiceNavigation";
 import EmergencyModal from "./EmergencyModal";
+import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { useNotifications } from "@/contexts/NotificationContext";
+import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
-// ─── Navigation Configuration (single source of truth) ───────────────────────
+// ─── Navigation Configuration (single source of truth for all clients) ───────
 export const NAV_CONFIG = [
   { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
-  { href: "/navigate", label: "Navigate", icon: Compass, mobilePriority: 1, showInHeader: true },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 2, showInHeader: true },
-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 3, showInHeader: true },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 4, showInHeader: true },
-  { href: "/household", label: "Household", icon: Users, mobilePriority: 5, showInHeader: false },
+  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
+  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
+  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
+  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
+  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
+  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
 
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
@@ -250,41 +260,86 @@ function GlobalSearchTrigger() {
     return () => window.removeEventListener("keydown", openSearch);
   }, [navigate]);
 
-  return <div className="relative flex items-center gap-1">
-    <button
-      className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-sm text-muted-foreground transition-colors w-36 lg:w-52 flex-shrink-0"
-      onClick={() => navigate("/search")}
-      aria-label="Open search"
-    >
-      <Search className="h-3.5 w-3.5 flex-shrink-0" />
-      <span className="truncate hidden sm:inline">Search anything…</span>
-      <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none" aria-label="Control or Command K">⌘K</kbd>
-    </button>
-    <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
-      <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
-    </Button>
-    <span id="voice-navigation-status" className="sr-only" aria-live="polite">{voiceNavigation.message}</span>
-    {hasVoiceNavigationFallback(voiceNavigation.status) && (
-      <p role="status" className="absolute right-0 top-10 z-50 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md">
-        {voiceNavigation.message}
-      </p>
-    )}
-  </div>;
+  return (
+    <div className="relative flex items-center gap-1">
+      {/* Mobile Icon-only Search Trigger */}
+      <button
+        className="flex sm:hidden h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground transition-colors shrink-0"
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
+      >
+        <Search className="h-4 w-4" />
+      </button>
+
+      {/* Tablet & Desktop Expanded Search Bar */}
+      <button
+        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
+      >
+        <Search className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">Search anything…</span>
+        <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
+      </button>
+
+      <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
+        <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
+      </Button>
+      <span id="voice-navigation-status" className="sr-only" aria-live="polite">{voiceNavigation.message}</span>
+      {hasVoiceNavigationFallback(voiceNavigation.status) && (
+        <p role="status" className="absolute right-0 top-10 z-50 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md">
+          {voiceNavigation.message}
+        </p>
+      )}
+    </div>
+  );
 }
 
 // ─── Main AppLayout ───────────────────────────────────────────────────────────
 interface AppLayoutProps {
   children: React.ReactNode;
   className?: string;
+  hideHeader?: boolean;
+  focusMode?: boolean;
 }
 
-export default function AppLayout({ children, className }: AppLayoutProps) {
-  const [location] = useLocation();
+export default function AppLayout({ children, className, hideHeader, focusMode: explicitFocusMode }: AppLayoutProps) {
+  const [location, navigate] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { setAiDockOpen } = useUserPlatform();
+  const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  // Focus Mode auto-detection for Phase 2 & Phase 3
+  const isFocusMode = explicitFocusMode ?? (location.startsWith("/directory/explore") || location.startsWith("/directory/search"));
+
+  // Global hotkeys (Rule 4 & Rule 10: Native Interaction & Accessibility)
+  useEffect(() => {
+    const handleGlobalHotkeys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
+      if (isEditing) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        navigate("/my-journeys");
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setEmergencyOpen(true);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "/") {
+        e.preventDefault();
+        setAiDockOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        navigate("/");
+      }
+    };
+    window.addEventListener("keydown", handleGlobalHotkeys);
+    return () => window.removeEventListener("keydown", handleGlobalHotkeys);
+  }, [navigate, setAiDockOpen]);
 
   const initials = user?.name
     ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -321,131 +376,260 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
         Skip to main content
       </a>
 
-      {/* ── Header ── */}
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
-        <div className="container flex h-14 items-center gap-2 sm:gap-3">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Compass className="h-3.5 w-3.5" />
-            </div>
-            <span className="font-semibold text-sm hidden sm:inline font-display">Haki Navigator</span>
-          </Link>
+      {/* ── Standard Platform or Focus Mode Header ── */}
+      {!hideHeader && (
+        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
+          {isFocusMode ? (
+            /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
+            <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
+              {/* Left Group: Menu, Home, Logo */}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                {/* ☰ Application Menu button */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  onClick={() => setBrowseOpen(true)}
+                  aria-label="Open Application Menu"
+                  title="Application Navigation Menu"
+                >
+                  <Menu className="h-4 w-4" />
+                </Button>
 
-          {/* Browse — opens TaxonomyNav drawer */}
-          <div className="hidden md:block">
+                {/* 🏠 Home (Return to Gateway Phase 1) */}
+                <Link href="/directory">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                    aria-label="Gateway Home"
+                    title="Home — Organization Intelligence Gateway"
+                  >
+                    <Home className="h-4 w-4" />
+                  </Button>
+                </Link>
+
+                <div className="h-5 w-[1px] bg-slate-200 hidden sm:block" />
+
+                {/* HAKI Logo */}
+                <Link href="/directory" className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 p-1 shadow-2xs">
+                    <img src="/haki-logo.svg" alt="Haki Logo" className="h-full w-full object-contain" />
+                  </div>
+                  <div className="hidden sm:block">
+                    <span className="font-extrabold text-xs text-slate-900 block leading-tight">HAKI</span>
+                    <span className="text-[10px] text-slate-500 font-semibold block leading-tight">Organizations</span>
+                  </div>
+                </Link>
+              </div>
+
+              {/* Center: Search Bar Trigger */}
+              <div className="flex-1 max-w-md mx-2 hidden md:block">
+                <GlobalSearchTrigger />
+              </div>
+
+              {/* Right Group: Heart/Bookmark, Bell Notification, Account Profile */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
+                  aria-label="Saved Searches"
+                >
+                  <Heart className="h-4 w-4" />
+                </Button>
+
+                {/* Notifications Bell with Badge */}
+                <Link href="/notices">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 relative cursor-pointer"
+                    aria-label="Notifications"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {(unreadGeneralCount + unreadBusinessCount) > 0 && (
+                      <span className="absolute top-1 right-1 flex h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
+                    )}
+                  </Button>
+                </Link>
+
+                {/* Account Avatar */}
+                {isAuthenticated ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Account menu">
+                        <Avatar className="h-7 w-7">
+                          <AvatarFallback className="text-xs bg-indigo-600 text-white font-bold">{initials}</AvatarFallback>
+                        </Avatar>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 rounded-2xl">
+                      <div className="px-3 py-2">
+                        <p className="text-xs font-black truncate text-slate-900">{user?.name}</p>
+                        <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+                      </div>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/directory"><Store className="h-3.5 w-3.5 mr-2" />Directory Gateway</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/profile"><User className="h-3.5 w-3.5 mr-2" />Profile</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="text-destructive focus:text-destructive text-xs cursor-pointer" onClick={() => logout()}>
+                        <LogOut className="h-3.5 w-3.5 mr-2" />Sign out
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl px-3 cursor-pointer"
+                    onClick={() => (window.location.href = getLoginUrl())}
+                  >
+                    Sign in
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="container flex h-14 items-center gap-2 sm:gap-3">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white overflow-hidden p-1 border border-slate-200 shadow-2xs">
+                <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
+              </div>
+              <span className="font-semibold text-sm hidden sm:inline font-display">Haki Navigator</span>
+            </Link>
+
+            {/* Browse — opens TaxonomyNav drawer */}
+            <div className="hidden md:block">
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
+                onClick={() => setBrowseOpen(true)}
+                aria-expanded={browseOpen}
+                aria-haspopup="dialog"
+                aria-label="Browse categories"
+              >
+                <Menu className="h-4 w-4" />
+                <span>Browse</span>
+              </Button>
+            </div>
+
+            {/* Browse drawer (desktop + any trigger) */}
+            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+              <SheetContent side="left" className="w-80 p-0 flex flex-col">
+                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Primary nav — desktop */}
+            <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
+              {headerNavLinks.map(({ href, label }) => {
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                return (
+                  <Link key={href} href={href}>
+                    <span className={cn(
+                      "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                      isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    )}>
+                      {label}
+                      {count > 0 && (
+                        <span className={cn(
+                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex-1 md:hidden" />
+
+            {/* Global Search */}
+            <GlobalSearchTrigger />
+
+            {/* Emergency button — desktop header */}
             <Button
               variant="ghost"
               size="sm"
-              className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
-              onClick={() => setBrowseOpen(true)}
-              aria-expanded={browseOpen}
-              aria-haspopup="dialog"
-              aria-label="Browse categories"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
+              onClick={() => setEmergencyOpen(true)}
+              aria-label="Emergency contacts"
+            >
+              <AlertTriangle className="h-4 w-4" />
+              <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
+            </Button>
+
+            {/* Account */}
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
+                    <Avatar className="h-7 w-7">
+                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium truncate">{user?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
+                  </DropdownMenuItem>
+                  {(user as any)?.role === "admin" && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
+                    <LogOut className="h-4 w-4 mr-2" />Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0"
+                onClick={() => (window.location.href = getLoginUrl())}
+              >
+                Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
+              </Button>
+            )}
+
+            {/* Mobile hamburger */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-8 w-8 flex-shrink-0"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
               <Menu className="h-4 w-4" />
-              <span>Browse</span>
             </Button>
           </div>
-
-          {/* Browse drawer (desktop + any trigger) */}
-          <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-            <SheetContent side="left" className="w-80 p-0 flex flex-col">
-              <SheetTitle className="sr-only">Browse Categories</SheetTitle>
-              <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-            </SheetContent>
-          </Sheet>
-
-          {/* Primary nav — desktop */}
-          <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
-            {headerNavLinks.map(({ href, label }) => (
-              <Link key={href} href={href}>
-                <span className={cn(
-                  "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap",
-                  isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                )}>
-                  {label}
-                </span>
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex-1 md:hidden" />
-
-          {/* Global Search */}
-          <GlobalSearchTrigger />
-
-          {/* Emergency button — desktop header */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
-            onClick={() => setEmergencyOpen(true)}
-            aria-label="Emergency contacts"
-          >
-            <AlertTriangle className="h-4 w-4" />
-            <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
-          </Button>
-
-          {/* Account */}
-          {isAuthenticated ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
-                  <Avatar className="h-7 w-7">
-                    <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <div className="px-2 py-1.5">
-                  <p className="text-sm font-medium truncate">{user?.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
-                </DropdownMenuItem>
-                {(user as any)?.role === "admin" && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
-                  <LogOut className="h-4 w-4 mr-2" />Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button
-              size="sm"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0"
-              onClick={() => (window.location.href = getLoginUrl())}
-            >
-              Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
           )}
-
-          {/* Mobile hamburger */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden h-8 w-8 flex-shrink-0"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            <Menu className="h-4 w-4" />
-          </Button>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* ── Mobile Navigation Sheet (3-bar menu) ── */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -465,20 +649,33 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           <div className="flex-1 overflow-y-auto">
             {/* Primary navigation links */}
             <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
-              {NAV_CONFIG.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href}>
-                  <div
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
-                      isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
-                    )}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Icon className="h-5 w-5 flex-shrink-0" />
-                    {label}
-                  </div>
-                </Link>
-              ))}
+              {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                return (
+                  <Link key={href} href={href}>
+                    <div
+                      className={cn(
+                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
+                        isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                      )}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 flex-shrink-0" />
+                        <span>{label}</span>
+                      </div>
+                      {count > 0 && (
+                        <span className={cn(
+                          "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="border-t mx-3 my-1" />
@@ -586,6 +783,9 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           </button>
         </div>
       </nav>
+
+      {/* ── Desktop Workspace Dock & AI Guidance ── */}
+      <DesktopWorkspaceDock />
 
       {/* ── Emergency Modal (global) ── */}
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />

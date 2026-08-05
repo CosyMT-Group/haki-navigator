@@ -1,7 +1,7 @@
 # Haki Navigator — Machine Handover Package
 ## NEXT_SESSION.md
 
-*Last Updated: 2026-08-05 | Session Status: Volume I Chapter 4 Accessibility Mappings Shipped*
+*Last Updated: 2026-07-16 | Session Status: FI-05 COMPLETE — Offline Pack Generator Shipped*
 
 ---
 
@@ -260,11 +260,6 @@ The complete 15-document Completion Constitution for the Trust Intelligence Infr
 - Architecture: Zero new tRPC procedures required — all data is already on the client from the existing `ckm.getWorkflow` and `udre.execute` calls.
 - Commit: `68627eb` — `feat(FI-05): implement Offline Pack Generator in Citizen Journey Orchestrator`
 - Status: Fully compliant with the Architecture Freeze (zero new files created, zero new tRPC procedures, zero new DB tables, zero new TypeScript errors — baseline 260, after 260).
-
-**Volume I Chapter 4 (Accessibility Mappings & UX Polish) — COMPLETE.**
-- `UserArchetypeDirectory`: Added a dedicated Accessibility Mappings view showing all 8 accessibility flags (screen_reader, large_text, offline, etc.) as filterable sections, each listing the archetypes that require them.
-- `Home.tsx`: Added loading skeleton and polite error state (with Retry button) to the active journeys banner, ensuring authenticated users see feedback instead of a blank gap while journeys load.
-- Commit: `2038bee` — `feat(volume-i): Chapter 4 — accessibility mappings view + active journeys UX improvements`
 
 ---
 

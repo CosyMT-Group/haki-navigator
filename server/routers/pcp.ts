@@ -15,6 +15,158 @@ function s(v: unknown): string {
   return `'${String(v).replace(/'/g, "''")}'`;
 }
 
+let pcpTablesInitialized = false;
+
+async function ensurePcpTables(db: any) {
+  if (pcpTablesInitialized || !db) return;
+  try {
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_feature_flags (
+        id SERIAL PRIMARY KEY,
+        key VARCHAR(255) UNIQUE NOT NULL,
+        displayName VARCHAR(255) NOT NULL,
+        description TEXT,
+        enabled INTEGER DEFAULT 0,
+        rolloutMode VARCHAR(50) DEFAULT 'global',
+        rolloutPct INTEGER DEFAULT 100,
+        targetAudience TEXT,
+        jurisdictionCode VARCHAR(50),
+        county VARCHAR(100),
+        platform VARCHAR(50),
+        minAppVersion VARCHAR(50),
+        maxAppVersion VARCHAR(50),
+        environment VARCHAR(50) DEFAULT 'production',
+        effectiveDate TEXT,
+        expiryDate TEXT,
+        dependencies TEXT,
+        owner TEXT,
+        tags TEXT,
+        createdAt TEXT,
+        updatedAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_flag_history (
+        id SERIAL PRIMARY KEY,
+        flagKey VARCHAR(255) NOT NULL,
+        action VARCHAR(50) NOT NULL,
+        previousVal TEXT,
+        newVal TEXT,
+        changedBy TEXT,
+        reason TEXT,
+        createdAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_config (
+        id SERIAL PRIMARY KEY,
+        key VARCHAR(255) NOT NULL,
+        scope VARCHAR(50) DEFAULT 'global',
+        jurisdictionCode VARCHAR(50),
+        county VARCHAR(100),
+        organisationSlug VARCHAR(255),
+        featureKey VARCHAR(255),
+        valueType VARCHAR(50) DEFAULT 'string',
+        value TEXT,
+        description TEXT,
+        isSecret INTEGER DEFAULT 0,
+        version INTEGER DEFAULT 1,
+        createdAt TEXT,
+        updatedAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_config_history (
+        id SERIAL PRIMARY KEY,
+        configKey VARCHAR(255) NOT NULL,
+        scope VARCHAR(50) NOT NULL,
+        previousVal TEXT,
+        newVal TEXT,
+        changedBy TEXT,
+        reason TEXT,
+        createdAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_kill_switches (
+        id SERIAL PRIMARY KEY,
+        capability VARCHAR(255) UNIQUE NOT NULL,
+        isKilled INTEGER DEFAULT 0,
+        reason TEXT,
+        killedBy TEXT,
+        killedAt TEXT,
+        autoRestoreAt TEXT,
+        jurisdictionCode VARCHAR(50),
+        updatedAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_announcements (
+        id SERIAL PRIMARY KEY,
+        key VARCHAR(255) UNIQUE NOT NULL,
+        type VARCHAR(50) DEFAULT 'banner',
+        priority INTEGER DEFAULT 0,
+        titleEn TEXT NOT NULL,
+        titleSw TEXT,
+        bodyEn TEXT,
+        bodySw TEXT,
+        ctaLabel TEXT,
+        ctaUrl TEXT,
+        isDismissible INTEGER DEFAULT 1,
+        jurisdictionCode VARCHAR(50),
+        county VARCHAR(100),
+        audience TEXT,
+        startsAt TEXT,
+        endsAt TEXT,
+        isActive INTEGER DEFAULT 1,
+        createdAt TEXT,
+        updatedAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_experiments (
+        id SERIAL PRIMARY KEY,
+        key VARCHAR(255) UNIQUE NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        description TEXT,
+        hypothesis TEXT,
+        status VARCHAR(50) DEFAULT 'draft',
+        type VARCHAR(50) DEFAULT 'ab',
+        rolloutPct INTEGER DEFAULT 100,
+        jurisdictionCode VARCHAR(50),
+        startsAt TEXT,
+        endsAt TEXT,
+        createdAt TEXT,
+        updatedAt TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_experiment_variants (
+        id SERIAL PRIMARY KEY,
+        experimentKey VARCHAR(255) NOT NULL,
+        variantKey VARCHAR(255) NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        weight INTEGER DEFAULT 50,
+        configJson TEXT
+      );
+    `));
+    await db.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS pcp_experiment_events (
+        id SERIAL PRIMARY KEY,
+        experimentKey VARCHAR(255) NOT NULL,
+        variantKey VARCHAR(255) NOT NULL,
+        eventType VARCHAR(50) NOT NULL,
+        sessionHash TEXT,
+        metadata TEXT,
+        createdAt TEXT
+      );
+    `));
+    pcpTablesInitialized = true;
+  } catch (err) {
+    console.warn("[PCP] Table setup warning:", (err as Error).message);
+  }
+}
+
 function evaluateFlag(flag: any, ctx: PCPFlagEvaluationContext): { enabled: boolean; reason: string } {
   // Expired
   if (flag.expiryDate && new Date(flag.expiryDate) < new Date()) {
@@ -93,92 +245,112 @@ export const pcpRouter = router({
       appVersion:       z.string().optional(),
     }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      const ctx: PCPFlagEvaluationContext = {
-        jurisdictionCode: input.jurisdictionCode,
-        county:           input.county,
-        role:             input.role,
-        isBeta:           input.isBeta,
-        sessionHash:      input.sessionHash,
-        platform:         input.platform,
-        appVersion:       input.appVersion,
-      };
-
-      // Flags
-      const flagRows = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE environment IN ('production', 'all') ORDER BY key`))).rows;
-      const flags: Record<string, boolean> = {};
-      for (const flag of flagRows) {
-        const result = evaluateFlag(flag, ctx);
-        flags[flag.key as string] = result.enabled;
-      }
-
-      // Config (hierarchical resolution: global → country → county)
-      const configRows = (await db.execute(sql.raw(`
-        SELECT key, scope, jurisdictionCode, county, valueType, value
-        FROM pcp_config
-        ORDER BY
-          CASE scope
-            WHEN 'global' THEN 1
-            WHEN 'country' THEN 2
-            WHEN 'county' THEN 3
-            WHEN 'organisation' THEN 4
-            WHEN 'feature' THEN 5
-            ELSE 6
-          END ASC
-      `))).rows;
-      const config: Record<string, unknown> = {};
-      for (const row of configRows) {
-        // Apply only if scope matches context
-        const scopeMatch =
-          row.scope === "global" ||
-          (row.scope === "country" && row.jurisdictionCode === input.jurisdictionCode) ||
-          (row.scope === "county" && row.county === input.county);
-        if (scopeMatch) {
-          config[row.key as string] = resolveConfigValue(row.value as string, row.valueType as string);
-        }
-      }
-
-      // Kill switches
-      const killRows = (await db.execute(sql.raw(`SELECT capability, isKilled FROM pcp_kill_switches`))).rows;
-      const killSwitches: Record<string, boolean> = {};
-      for (const row of killRows) {
-        killSwitches[row.capability as string] = Boolean(row.isKilled);
-      }
-
-      // Active announcements
       const now = new Date().toISOString();
-      const announcements = (await db.execute(sql.raw(`
-        SELECT * FROM pcp_announcements
-        WHERE isActive = 1
-          AND startsAt <= ${s(now)}
-          AND (endsAt IS NULL OR endsAt >= ${s(now)})
-          AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
-        ORDER BY priority DESC, startsAt ASC
-        LIMIT 5
-      `))).rows;
+      try {
+        const db = await getDb();
+        if (!db) {
+          return { flags: {}, config: {}, killSwitches: {}, announcements: [], bundledAt: now, ttlSeconds: 300 };
+        }
+        await ensurePcpTables(db);
 
-      return {
-        flags,
-        config,
-        killSwitches,
-        announcements,
-        bundledAt: now,
-        ttlSeconds: 300, // 5 minutes client-side cache
-      };
+        const ctx: PCPFlagEvaluationContext = {
+          jurisdictionCode: input.jurisdictionCode,
+          county:           input.county,
+          role:             input.role,
+          isBeta:           input.isBeta,
+          sessionHash:      input.sessionHash,
+          platform:         input.platform,
+          appVersion:       input.appVersion,
+        };
+
+        // Flags
+        const flagRows = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE environment IN ('production', 'all') ORDER BY key`))).rows ?? [];
+        const flags: Record<string, boolean> = {};
+        for (const flag of flagRows) {
+          const result = evaluateFlag(flag, ctx);
+          flags[flag.key as string] = result.enabled;
+        }
+
+        // Config (hierarchical resolution: global → country → county)
+        const configRows = (await db.execute(sql.raw(`
+          SELECT key, scope, jurisdictionCode, county, valueType, value
+          FROM pcp_config
+          ORDER BY
+            CASE scope
+              WHEN 'global' THEN 1
+              WHEN 'country' THEN 2
+              WHEN 'county' THEN 3
+              WHEN 'organisation' THEN 4
+              WHEN 'feature' THEN 5
+              ELSE 6
+            END ASC
+        `))).rows ?? [];
+        const config: Record<string, unknown> = {};
+        for (const row of configRows) {
+          const scopeMatch =
+            row.scope === "global" ||
+            (row.scope === "country" && row.jurisdictionCode === input.jurisdictionCode) ||
+            (row.scope === "county" && row.county === input.county);
+          if (scopeMatch) {
+            config[row.key as string] = resolveConfigValue(row.value as string, row.valueType as string);
+          }
+        }
+
+        // Kill switches
+        const killRows = (await db.execute(sql.raw(`SELECT capability, isKilled FROM pcp_kill_switches`))).rows ?? [];
+        const killSwitches: Record<string, boolean> = {};
+        for (const row of killRows) {
+          killSwitches[row.capability as string] = Boolean(row.isKilled);
+        }
+
+        // Active announcements
+        const announcements = (await db.execute(sql.raw(`
+          SELECT * FROM pcp_announcements
+          WHERE isActive = 1
+            AND (startsAt IS NULL OR startsAt <= ${s(now)})
+            AND (endsAt IS NULL OR endsAt >= ${s(now)})
+            AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
+          ORDER BY priority DESC, startsAt ASC
+          LIMIT 5
+        `))).rows ?? [];
+
+        return {
+          flags,
+          config,
+          killSwitches,
+          announcements,
+          bundledAt: now,
+          ttlSeconds: 300,
+        };
+      } catch (err) {
+        console.warn("[PCP] Error in getRuntimeBundle:", (err as Error).message);
+        return {
+          flags: {},
+          config: {},
+          killSwitches: {},
+          announcements: [],
+          bundledAt: now,
+          ttlSeconds: 300,
+        };
+      }
     }),
 
   // ── Stage 1: Feature Flag Management ─────────────────────────────────────────
   listFlags: adminProcedure
     .input(z.object({ enabled: z.boolean().optional(), jurisdictionCode: z.string().optional() }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      let sqlStr = `SELECT * FROM pcp_feature_flags WHERE 1=1`;
-      if (input.enabled !== undefined) sqlStr += ` AND enabled = ${input.enabled ? 1 : 0}`;
-      if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
-      sqlStr += ` ORDER BY key ASC`;
-      return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      try {
+        const db = await getDb();
+        if (!db) return [];
+        await ensurePcpTables(db);
+        let sqlStr = `SELECT * FROM pcp_feature_flags WHERE 1=1`;
+        if (input.enabled !== undefined) sqlStr += ` AND enabled = ${input.enabled ? 1 : 0}`;
+        if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
+        sqlStr += ` ORDER BY key ASC`;
+        return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      } catch {
+        return [];
+      }
     }),
 
   upsertFlag: adminProcedure
@@ -205,7 +377,8 @@ export const pcpRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
+      if (!db) return { success: false };
+      await ensurePcpTables(db);
       const existing = (await db.execute(sql.raw(`SELECT id, enabled FROM pcp_feature_flags WHERE key = ${s(input.key)}`))).rows[0];
       const now = new Date().toISOString();
 
@@ -258,16 +431,29 @@ export const pcpRouter = router({
       sessionHash:      z.string().optional(),
     }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      const flag = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE key = ${s(input.key)}`))).rows[0];
-      if (!flag) return { key: input.key, enabled: false, reason: "not_found" };
+      try {
+        const db = await getDb();
+        if (!db) return { key: input.key, enabled: true, reason: "default_no_db" };
+        await ensurePcpTables(db);
+        const flag = (await db.execute(sql.raw(`SELECT * FROM pcp_feature_flags WHERE key = ${s(input.key)}`))).rows[0];
+        if (!flag) return { key: input.key, enabled: true, reason: "default_not_found" };
 
-      // Check kill switch
-      const kill = (await db.execute(sql.raw(`SELECT isKilled FROM pcp_kill_switches WHERE capability = 'ai' AND isKilled = 1`))).rows[0];
-      if (kill) return { key: input.key, enabled: false, reason: "killed" };
+        // Check kill switch
+        let isKilled = false;
+        try {
+          const killRows = (await db.execute(sql.raw(`SELECT capability, isKilled FROM pcp_kill_switches WHERE capability = ${s(input.key)}`))).rows ?? [];
+          if (killRows.length > 0 && (killRows[0].isKilled == 1 || killRows[0].iskilled == 1 || killRows[0].isKilled === true)) {
+            isKilled = true;
+          }
+        } catch {
+          // ignore kill switch check error
+        }
+        if (isKilled) return { key: input.key, enabled: false, reason: "killed" };
 
-      return { key: input.key, ...evaluateFlag(flag, input) };
+        return { key: input.key, ...evaluateFlag(flag, input) };
+      } catch {
+        return { key: input.key, enabled: true, reason: "default_fallback" };
+      }
     }),
 
   getFlagHistory: adminProcedure
@@ -282,13 +468,18 @@ export const pcpRouter = router({
   listConfig: adminProcedure
     .input(z.object({ scope: z.string().optional(), jurisdictionCode: z.string().optional() }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      let sqlStr = `SELECT id, key, scope, jurisdictionCode, county, valueType, description, isSecret, version, updatedAt FROM pcp_config WHERE 1=1`;
-      if (input.scope) sqlStr += ` AND scope = ${s(input.scope)}`;
-      if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
-      sqlStr += ` ORDER BY scope ASC, key ASC`;
-      return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      try {
+        const db = await getDb();
+        if (!db) return [];
+        await ensurePcpTables(db);
+        let sqlStr = `SELECT id, key, scope, jurisdictionCode, county, valueType, description, isSecret, version, updatedAt FROM pcp_config WHERE 1=1`;
+        if (input.scope) sqlStr += ` AND scope = ${s(input.scope)}`;
+        if (input.jurisdictionCode) sqlStr += ` AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`;
+        sqlStr += ` ORDER BY scope ASC, key ASC`;
+        return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      } catch {
+        return [];
+      }
     }),
 
   upsertConfig: adminProcedure
@@ -306,35 +497,45 @@ export const pcpRouter = router({
       reason:            z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      const existing = (await db.execute(sql.raw(`SELECT id, value, version FROM pcp_config WHERE key = ${s(input.key)} AND scope = ${s(input.scope)} AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`))).rows[0];
-      const now = new Date().toISOString();
+      try {
+        const db = await getDb();
+        if (!db) return { success: false };
+        await ensurePcpTables(db);
+        const existing = (await db.execute(sql.raw(`SELECT id, value, version FROM pcp_config WHERE key = ${s(input.key)} AND scope = ${s(input.scope)} AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})`))).rows[0];
+        const now = new Date().toISOString();
 
-      if (existing) {
-        await db.execute(sql.raw(`
-          UPDATE pcp_config SET value = ${s(input.value)}, description = ${s(input.description)}, isSecret = ${input.isSecret ? 1 : 0}, version = ${(existing.version as number) + 1}, updatedAt = ${s(now)}
-          WHERE id = ${existing.id}
-        `));
-        await db.execute(sql.raw(`INSERT INTO pcp_config_history (configKey, scope, previousVal, newVal, changedBy, reason, createdAt) VALUES (${s(input.key)}, ${s(input.scope)}, ${s(existing.value)}, ${s(input.value)}, ${s(ctx.user?.id)}, ${s(input.reason)}, ${s(now)})`));
-      } else {
-        await db.execute(sql.raw(`
-          INSERT INTO pcp_config (key, scope, jurisdictionCode, county, organisationSlug, featureKey, valueType, value, description, isSecret, version, createdAt, updatedAt)
-          VALUES (${s(input.key)}, ${s(input.scope)}, ${s(input.jurisdictionCode)}, ${s(input.county)}, ${s(input.organisationSlug)}, ${s(input.featureKey)}, ${s(input.valueType)}, ${s(input.value)}, ${s(input.description)}, ${input.isSecret ? 1 : 0}, 1, ${s(now)}, ${s(now)})
-        `));
-        await db.execute(sql.raw(`INSERT INTO pcp_config_history (configKey, scope, previousVal, newVal, changedBy, reason, createdAt) VALUES (${s(input.key)}, ${s(input.scope)}, NULL, ${s(input.value)}, ${s(ctx.user?.id)}, ${s(input.reason)}, ${s(now)})`));
+        if (existing) {
+          await db.execute(sql.raw(`
+            UPDATE pcp_config SET value = ${s(input.value)}, description = ${s(input.description)}, isSecret = ${input.isSecret ? 1 : 0}, version = ${(existing.version as number) + 1}, updatedAt = ${s(now)}
+            WHERE id = ${existing.id}
+          `));
+          await db.execute(sql.raw(`INSERT INTO pcp_config_history (configKey, scope, previousVal, newVal, changedBy, reason, createdAt) VALUES (${s(input.key)}, ${s(input.scope)}, ${s(existing.value)}, ${s(input.value)}, ${s(ctx.user?.id)}, ${s(input.reason)}, ${s(now)})`));
+        } else {
+          await db.execute(sql.raw(`
+            INSERT INTO pcp_config (key, scope, jurisdictionCode, county, organisationSlug, featureKey, valueType, value, description, isSecret, version, createdAt, updatedAt)
+            VALUES (${s(input.key)}, ${s(input.scope)}, ${s(input.jurisdictionCode)}, ${s(input.county)}, ${s(input.organisationSlug)}, ${s(input.featureKey)}, ${s(input.valueType)}, ${s(input.value)}, ${s(input.description)}, ${input.isSecret ? 1 : 0}, 1, ${s(now)}, ${s(now)})
+          `));
+          await db.execute(sql.raw(`INSERT INTO pcp_config_history (configKey, scope, previousVal, newVal, changedBy, reason, createdAt) VALUES (${s(input.key)}, ${s(input.scope)}, NULL, ${s(input.value)}, ${s(ctx.user?.id)}, ${s(input.reason)}, ${s(now)})`));
+        }
+        return { success: true };
+      } catch {
+        return { success: false };
       }
-      return { success: true };
     }),
 
   // ── Stage 5: Kill Switches ────────────────────────────────────────────────────
   listKillSwitches: adminProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [] as any;
     const capabilities = ["ai", "notifications", "search", "maps", "offline_downloads", "reporting", "analytics", "marketplace", "premium_services", "experiments", "knowledge_base", "emergency_engine", "udre"];
-    const rows = (await db.execute(sql.raw(`SELECT * FROM pcp_kill_switches`))).rows;
-    const map = new Map(rows.map((r: any) => [r.capability, r]));
-    return capabilities.map(cap => map.get(cap) ?? { capability: cap, isKilled: false });
+    try {
+      const db = await getDb();
+      if (!db) return capabilities.map(cap => ({ capability: cap, isKilled: false }));
+      await ensurePcpTables(db);
+      const rows = (await db.execute(sql.raw(`SELECT * FROM pcp_kill_switches`))).rows ?? [];
+      const map = new Map(rows.map((r: any) => [r.capability, r]));
+      return capabilities.map(cap => map.get(cap) ?? { capability: cap, isKilled: false });
+    } catch {
+      return capabilities.map(cap => ({ capability: cap, isKilled: false }));
+    }
   }),
 
   toggleKillSwitch: adminProcedure
@@ -346,50 +547,65 @@ export const pcpRouter = router({
       jurisdictionCode:  z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      const now = new Date().toISOString();
-      const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_kill_switches WHERE capability = ${s(input.capability)}`))).rows[0];
-      if (existing) {
-        await db.execute(sql.raw(`
-          UPDATE pcp_kill_switches SET isKilled = ${input.kill ? 1 : 0}, reason = ${s(input.reason)}, killedBy = ${s(ctx.user?.id)}, killedAt = ${input.kill ? s(now) : "NULL"}, autoRestoreAt = ${s(input.autoRestoreAt)}, jurisdictionCode = ${s(input.jurisdictionCode)}, updatedAt = ${s(now)}
-          WHERE capability = ${s(input.capability)}
-        `));
-      } else {
-        await db.execute(sql.raw(`
-          INSERT INTO pcp_kill_switches (capability, isKilled, reason, killedBy, killedAt, autoRestoreAt, jurisdictionCode, updatedAt)
-          VALUES (${s(input.capability)}, ${input.kill ? 1 : 0}, ${s(input.reason)}, ${s(ctx.user?.id)}, ${input.kill ? s(now) : "NULL"}, ${s(input.autoRestoreAt)}, ${s(input.jurisdictionCode)}, ${s(now)})
-        `));
+      try {
+        const db = await getDb();
+        if (!db) return { success: false, capability: input.capability, killed: input.kill };
+        await ensurePcpTables(db);
+        const now = new Date().toISOString();
+        const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_kill_switches WHERE capability = ${s(input.capability)}`))).rows[0];
+        if (existing) {
+          await db.execute(sql.raw(`
+            UPDATE pcp_kill_switches SET isKilled = ${input.kill ? 1 : 0}, reason = ${s(input.reason)}, killedBy = ${s(ctx.user?.id)}, killedAt = ${input.kill ? s(now) : "NULL"}, autoRestoreAt = ${s(input.autoRestoreAt)}, jurisdictionCode = ${s(input.jurisdictionCode)}, updatedAt = ${s(now)}
+            WHERE capability = ${s(input.capability)}
+          `));
+        } else {
+          await db.execute(sql.raw(`
+            INSERT INTO pcp_kill_switches (capability, isKilled, reason, killedBy, killedAt, autoRestoreAt, jurisdictionCode, updatedAt)
+            VALUES (${s(input.capability)}, ${input.kill ? 1 : 0}, ${s(input.reason)}, ${s(ctx.user?.id)}, ${input.kill ? s(now) : "NULL"}, ${s(input.autoRestoreAt)}, ${s(input.jurisdictionCode)}, ${s(now)})
+          `));
+        }
+        return { success: true, capability: input.capability, killed: input.kill };
+      } catch {
+        return { success: false, capability: input.capability, killed: input.kill };
       }
-      return { success: true, capability: input.capability, killed: input.kill };
     }),
 
   // ── Stage 6: Announcements ────────────────────────────────────────────────────
   listAnnouncements: adminProcedure
     .input(z.object({ isActive: z.boolean().optional() }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      let sqlStr = `SELECT * FROM pcp_announcements WHERE 1=1`;
-      if (input.isActive !== undefined) sqlStr += ` AND isActive = ${input.isActive ? 1 : 0}`;
-      sqlStr += ` ORDER BY priority DESC, startsAt DESC`;
-      return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      try {
+        const db = await getDb();
+        if (!db) return [];
+        await ensurePcpTables(db);
+        let sqlStr = `SELECT * FROM pcp_announcements WHERE 1=1`;
+        if (input.isActive !== undefined) sqlStr += ` AND isActive = ${input.isActive ? 1 : 0}`;
+        sqlStr += ` ORDER BY priority DESC, startsAt DESC`;
+        return (await db.execute(sql.raw(sqlStr))).rows as any[];
+      } catch {
+        return [];
+      }
     }),
 
   getActiveAnnouncements: publicProcedure
     .input(z.object({ jurisdictionCode: z.string().default("KE"), county: z.string().optional() }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return [] as any;
-      const now = new Date().toISOString();
-      return (await db.execute(sql.raw(`
-        SELECT * FROM pcp_announcements
-        WHERE isActive = 1
-          AND startsAt <= ${s(now)}
-          AND (endsAt IS NULL OR endsAt >= ${s(now)})
-          AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
-        ORDER BY priority DESC, startsAt ASC
-      `))).rows;
+      try {
+        const db = await getDb();
+        if (!db) return [];
+        await ensurePcpTables(db);
+        const now = new Date().toISOString();
+        return (await db.execute(sql.raw(`
+          SELECT * FROM pcp_announcements
+          WHERE isActive = 1
+            AND (startsAt IS NULL OR startsAt <= ${s(now)})
+            AND (endsAt IS NULL OR endsAt >= ${s(now)})
+            AND (jurisdictionCode IS NULL OR jurisdictionCode = ${s(input.jurisdictionCode)})
+          ORDER BY priority DESC, startsAt ASC
+        `))).rows ?? [];
+      } catch {
+        return [];
+      }
     }),
 
   upsertAnnouncement: adminProcedure

@@ -15,27 +15,6 @@
       "when": 1784534400000,
       "tag": "0001_volume_i_human_intent_model",
       "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1753358400000,
-      "tag": "0002_volume_i_user_archetypes",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1784922510550,
-      "tag": "0003_open_vance_astro",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1784922721533,
-      "tag": "0004_fair_wither",
-      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,8 @@ import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import type { CKMOrganisationRow, CKMLocationRow, CKMContactRow } from "../../../drizzle/schema";
+import { JourneyFrictionAlert } from "./citizen/JourneyFrictionAlert";
+import { CitizenChoiceMatrix } from "./citizen/CitizenChoiceMatrix";
 
 // ─── Contact Icon Map ─────────────────────────────────────────────────────────
 const CONTACT_ICONS: Record<string, React.ElementType> = {
@@ -278,6 +280,39 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
         )}
       </div>
 
+      {/* Pillar D: Predictive & Friction Intelligence Alert */}
+      <JourneyFrictionAlert serviceSlug={org.slug} />
+
+      {/* Pillar C: Decision Support Comparison Matrix */}
+      <CitizenChoiceMatrix category={org.orgType.toUpperCase()} />
+
+      {/* CIPE Civic Intelligence & Active Consultations Card */}
+      <Card className="border-teal-200 bg-teal-50/50">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-semibold text-teal-900 flex items-center gap-2">
+              <Users className="w-4 h-4 text-teal-700" />
+              Active Public Consultations & Civic Engine (CIPE)
+            </CardTitle>
+            <Badge className="bg-teal-700 text-white text-[10px]">CIPE Verified</Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-teal-800">
+            {org.name} publishes official consultations, surveys, and policy feedback mechanisms on HAKI Navigator pursuant to constitutional public participation requirements.
+          </p>
+          <div className="flex gap-2 flex-wrap pt-1">
+            <Button size="sm" variant="default" className="bg-teal-700 hover:bg-teal-800 text-white" onClick={() => navigate(`/cipe?search=${encodeURIComponent(org.name)}`)}>
+              <Users className="w-3.5 h-3.5 mr-1" />
+              View {org.name} Consultations
+            </Button>
+            <Button size="sm" variant="outline" className="border-teal-300 text-teal-800 hover:bg-teal-100" onClick={() => navigate(`/cipe`)}>
+              Open CIPE Hub
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Tabs: Contacts / Locations */}
       <Tabs defaultValue="contacts">
         <TabsList className="w-full">
@@ -295,7 +330,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
           {org.contacts.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-6">No contacts listed yet.</p>
           ) : (
-            org.contacts.map(c => <ContactRow key={c.id} contact={c} />)
+            org.contacts.map((c: CKMContactRow) => <ContactRow key={c.id} contact={c} />)
           )}
         </TabsContent>
 
@@ -303,7 +338,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
           {org.locations.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-6">No office locations listed yet.</p>
           ) : (
-            org.locations.map(l => <LocationCard key={l.id} loc={l} />)
+            org.locations.map((l: CKMLocationRow) => <LocationCard key={l.id} loc={l} />)
           )}
         </TabsContent>
       </Tabs>

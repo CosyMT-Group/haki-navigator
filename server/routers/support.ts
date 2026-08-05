@@ -68,30 +68,6 @@ export const supportRouter = router({
       return { ticket, messages };
     }),
 
-  replyToTicket: protectedProcedure
-    .input(z.object({
-      ticketId: z.number(),
-      message: z.string().min(1)
-    }))
-    .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      // Ensure the ticket belongs to this user
-      const [ticket] = await db
-        .select()
-        .from(supportTickets)
-        .where(and(eq(supportTickets.id, input.ticketId), eq(supportTickets.userId, ctx.user.id)))
-        .limit(1);
-      if (!ticket) throw new TRPCError({ code: "NOT_FOUND" });
-      await db.insert(ticketMessages).values({
-        ticketId: input.ticketId,
-        senderId: ctx.user.id,
-        message: input.message,
-        isAdminMessage: false
-      });
-      return { success: true };
-    }),
-
   submitFeedback: protectedProcedure
     .input(z.object({
       rating: z.number().min(1).max(5),
@@ -117,6 +93,27 @@ export const supportRouter = router({
     return db.select().from(supportTickets).orderBy(desc(supportTickets.createdAt));
   }),
 
+  adminListFeedback: adminProcedure.query(async () => {
+    try {
+      const db = await getDb();
+      if (!db) return [];
+      return await db.select().from(platformFeedback);
+    } catch {
+      return [];
+    }
+  }),
+
+  adminResolveTicket: adminProcedure
+    .input(z.object({ ticketId: z.number().optional(), id: z.number().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const targetId = input.ticketId ?? input.id;
+      if (!targetId) throw new TRPCError({ code: "BAD_REQUEST" });
+      await db.update(supportTickets).set({ status: "resolved" as any }).where(eq(supportTickets.id, targetId));
+      return { success: true };
+    }),
+
   adminUpdateTicket: adminProcedure
     .input(z.object({
       id: z.number(),
@@ -132,15 +129,6 @@ export const supportRouter = router({
         priority: input.priority as any
       }).where(eq(supportTickets.id, input.id));
 
-      return { success: true };
-    }),
-
-  adminResolveTicket: adminProcedure
-    .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      await db.update(supportTickets).set({ status: "resolved" }).where(eq(supportTickets.id, input.id));
       return { success: true };
     }),
 
@@ -164,14 +152,4 @@ export const supportRouter = router({
 
       return { success: true };
     }),
-
-  adminListFeedback: adminProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    return db
-      .select()
-      .from(platformFeedback)
-      .orderBy(desc(platformFeedback.createdAt))
-      .limit(200);
-  }),
 });

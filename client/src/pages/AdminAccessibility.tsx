@@ -179,7 +179,7 @@ export default function AdminAccessibility() {
                 <p className="text-slate-500 font-bold">No inclusion profiles yet</p>
               </div>
             ) : (
-              profiles.map((p) => (
+              profiles.map((p: any) => (
                 <Card key={p.id} className="border-slate-200 shadow-none">
                   <CardContent className="p-5">
                     <div className="flex items-center justify-between gap-4">

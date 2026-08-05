@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import AppLayout from "@/components/AppLayout";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { LocationFinder } from "@/components/LocationFinder";
+import { Phase2WorkflowFilter, Phase2WorkflowFilterState } from "@/components/Phase2WorkflowFilter";
 import {
   Card,
   CardContent,
@@ -36,12 +37,14 @@ const IDENTITY_WORKFLOWS = [
   {
     slug: "ke-first-national-id",
     icon: IdCard,
+    ecosystem: "identity",
     color: "bg-blue-50 border-blue-200 hover:border-blue-400",
     iconColor: "text-blue-600",
     badgeColor: "bg-blue-100 text-blue-700",
     title: "Apply for First National ID",
     subtitle: "For citizens turning 18",
     feeText: "Free",
+    isFree: true,
     durationText: "2–4 weeks",
     canDoOnline: true,
     steps: 6,
@@ -50,12 +53,14 @@ const IDENTITY_WORKFLOWS = [
   {
     slug: "ke-replace-national-id",
     icon: RefreshCw,
+    ecosystem: "identity",
     color: "bg-orange-50 border-orange-200 hover:border-orange-400",
     iconColor: "text-orange-600",
     badgeColor: "bg-orange-100 text-orange-700",
     title: "Replace Lost or Damaged ID",
     subtitle: "Lost, stolen, or damaged ID",
     feeText: "KES 300",
+    isFree: false,
     durationText: "2–4 weeks",
     canDoOnline: false,
     steps: 5,
@@ -64,12 +69,14 @@ const IDENTITY_WORKFLOWS = [
   {
     slug: "ke-birth-certificate",
     icon: Baby,
+    ecosystem: "civil",
     color: "bg-green-50 border-green-200 hover:border-green-400",
     iconColor: "text-green-600",
     badgeColor: "bg-green-100 text-green-700",
     title: "Birth Certificate Registration",
     subtitle: "Register a newborn baby",
     feeText: "Free (within 6 months)",
+    isFree: true,
     durationText: "Same day – 7 days",
     canDoOnline: false,
     steps: 4,
@@ -78,12 +85,14 @@ const IDENTITY_WORKFLOWS = [
   {
     slug: "ke-kra-pin",
     icon: Receipt,
+    ecosystem: "taxation",
     color: "bg-purple-50 border-purple-200 hover:border-purple-400",
     iconColor: "text-purple-600",
     badgeColor: "bg-purple-100 text-purple-700",
     title: "KRA PIN Registration",
     subtitle: "Required for employment & business",
     feeText: "Free",
+    isFree: true,
     durationText: "Instant — online",
     canDoOnline: true,
     steps: 4,
@@ -105,11 +114,54 @@ export default function IdentityDomain() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("workflows");
 
+  // Phase 2 Workflow Filter State
+  const [workflowFilterState, setWorkflowFilterState] = useState<Phase2WorkflowFilterState>({
+    ecosystem: "all",
+    onlineOnly: false,
+    feeType: "all",
+    query: "",
+  });
+
   // Fetch workflows from CKM
   const { data: workflowsData, isLoading } = trpc.ckm.listWorkflows.useQuery({
     jurisdictionCode: "KE",
     taxonomyCategorySlug: "identity",
   });
+
+  // Filtered workflows list based on compact Phase 2 filter criteria
+  const filteredWorkflows = useMemo(() => {
+    return IDENTITY_WORKFLOWS.filter((wf) => {
+      // 1. Ecosystem / Category
+      if (workflowFilterState.ecosystem !== "all") {
+        if (wf.ecosystem !== workflowFilterState.ecosystem) return false;
+      }
+
+      // 2. Online Mode
+      if (workflowFilterState.onlineOnly && !wf.canDoOnline) {
+        return false;
+      }
+
+      // 3. Fee structure
+      if (workflowFilterState.feeType === "free" && !wf.isFree) {
+        return false;
+      }
+      if (workflowFilterState.feeType === "paid" && wf.isFree) {
+        return false;
+      }
+
+      // 4. Keyword search
+      if (workflowFilterState.query.trim() !== "") {
+        const q = workflowFilterState.query.toLowerCase();
+        const match =
+          wf.title.toLowerCase().includes(q) ||
+          wf.subtitle.toLowerCase().includes(q) ||
+          wf.slug.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+
+      return true;
+    });
+  }, [workflowFilterState]);
 
   // Fetch knowledge articles
   const { data: articlesData } = trpc.ckm.listArticles.useQuery({
@@ -184,68 +236,105 @@ export default function IdentityDomain() {
               Select a workflow to see the complete step-by-step guide, required documents, fees, and your rights.
             </p>
 
-            {IDENTITY_WORKFLOWS.map((wf) => {
-              const Icon = wf.icon;
-              return (
-                <Card
-                  key={wf.slug}
-                  className={`cursor-pointer border-2 transition-all ${wf.color}`}
-                  onClick={() => navigate(`/knowledge/workflows/${wf.slug}`)}
+            {/* DEDICATED COMPACT PHASE 2 WORKFLOW FILTER (50% REDUCED VISUAL SIZE) */}
+            <Phase2WorkflowFilter
+              filterState={workflowFilterState}
+              onChange={setWorkflowFilterState}
+              onReset={() =>
+                setWorkflowFilterState({
+                  ecosystem: "all",
+                  onlineOnly: false,
+                  feeType: "all",
+                  query: "",
+                })
+              }
+              totalResultsCount={filteredWorkflows.length}
+            />
+
+            {filteredWorkflows.length === 0 ? (
+              <div className="text-center py-8 bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-2">
+                <p className="text-sm font-semibold text-slate-700">No workflows match your active filter criteria</p>
+                <p className="text-xs text-slate-500">Try selecting "All Ecosystems" or clearing search query filters.</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setWorkflowFilterState({
+                      ecosystem: "all",
+                      onlineOnly: false,
+                      feeType: "all",
+                      query: "",
+                    })
+                  }
+                  className="h-7 text-xs font-bold mt-1"
                 >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4">
-                      <div className={`rounded-xl p-2.5 ${wf.badgeColor}`}>
-                        <Icon className={`h-5 w-5 ${wf.iconColor}`} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-semibold text-gray-900">{wf.title}</h3>
-                            <p className="text-sm text-muted-foreground">{wf.subtitle}</p>
-                          </div>
-                          <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  Reset Workflow Filters
+                </Button>
+              </div>
+            ) : (
+              filteredWorkflows.map((wf) => {
+                const Icon = wf.icon;
+                return (
+                  <Card
+                    key={wf.slug}
+                    className={`cursor-pointer border-2 transition-all ${wf.color}`}
+                    onClick={() => navigate(`/knowledge/workflows/${wf.slug}`)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-4">
+                        <div className={`rounded-xl p-2.5 ${wf.badgeColor}`}>
+                          <Icon className={`h-5 w-5 ${wf.iconColor}`} />
                         </div>
-
-                        {wf.urgency && (
-                          <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1 w-fit">
-                            <AlertTriangle className="h-3 w-3" />
-                            {wf.urgency}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold text-gray-900">{wf.title}</h3>
+                              <p className="text-sm text-muted-foreground">{wf.subtitle}</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                           </div>
-                        )}
 
-                        <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Banknote className="h-3 w-3" />
-                            {wf.feeText}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {wf.durationText}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            {wf.canDoOnline ? (
-                              <>
-                                <Wifi className="h-3 w-3 text-green-600" />
-                                <span className="text-green-700">Online available</span>
-                              </>
-                            ) : (
-                              <>
-                                <WifiOff className="h-3 w-3" />
-                                In-person only
-                              </>
-                            )}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <BookOpen className="h-3 w-3" />
-                            {wf.steps} steps
-                          </span>
+                          {wf.urgency && (
+                            <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1 w-fit">
+                              <AlertTriangle className="h-3 w-3" />
+                              {wf.urgency}
+                            </div>
+                          )}
+
+                          <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Banknote className="h-3 w-3" />
+                              {wf.feeText}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              {wf.durationText}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              {wf.canDoOnline ? (
+                                <>
+                                  <Wifi className="h-3 w-3 text-green-600" />
+                                  <span className="text-green-700">Online available</span>
+                                </>
+                              ) : (
+                                <>
+                                  <WifiOff className="h-3 w-3" />
+                                  In-person only
+                                </>
+                              )}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <BookOpen className="h-3 w-3" />
+                              {wf.steps} steps
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
 
             {/* Offline pack download */}
             {identityPack && (

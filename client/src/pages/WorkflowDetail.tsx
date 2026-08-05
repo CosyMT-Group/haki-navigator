@@ -113,18 +113,18 @@ export default function WorkflowDetail() {
 
       {/* Workflow Renderer */}
       <WorkflowRenderer
-        workflow={workflow}
+        workflow={workflow as any}
         showFull={true}
       />
 
       {/* Appeal / Complaint Guidance */}
-      {workflow.citizenRights && (
+      {(workflow as any).citizenRights && (
         <div className="border border-purple-200 bg-purple-50 rounded-xl p-5 space-y-3">
           <h3 className="text-sm font-semibold text-purple-800 flex items-center gap-2">
             <Scale className="w-4 h-4" />
             If You Are Refused or Treated Unfairly
           </h3>
-          <p className="text-sm text-purple-700">{workflow.citizenRights}</p>
+          <p className="text-sm text-purple-700">{(workflow as any).citizenRights}</p>
           <Button
             size="sm"
             variant="outline"
@@ -138,34 +138,34 @@ export default function WorkflowDetail() {
       )}
 
       {/* Completion Criteria */}
-      {workflow.completionCriteria && (
+      {(workflow as any).completionCriteria && (
         <div className="border border-green-200 bg-green-50 rounded-xl p-5">
           <h3 className="text-sm font-semibold text-green-800 flex items-center gap-2 mb-2">
             <CheckCircle className="w-4 h-4" />
             How You Know You Are Done
           </h3>
-          <p className="text-sm text-green-700">{workflow.completionCriteria}</p>
+          <p className="text-sm text-green-700">{(workflow as any).completionCriteria}</p>
         </div>
       )}
 
       {/* Success & Risk Indicators */}
-      {((workflow.successIndicators as string[] | null)?.length || (workflow.riskIndicators as string[] | null)?.length) ? (
+      {(((workflow as any).successIndicators as string[] | null)?.length || ((workflow as any).riskIndicators as string[] | null)?.length) ? (
         <div className="grid sm:grid-cols-2 gap-4">
-          {(workflow.successIndicators as string[] | null)?.length ? (
+          {((workflow as any).successIndicators as string[] | null)?.length ? (
             <div className="border border-green-200 rounded-xl p-4">
               <p className="text-xs font-semibold text-green-700 uppercase tracking-wide mb-2">Signs of Success</p>
               <ul className="space-y-1">
-                {(workflow.successIndicators as string[]).map((s, i) => (
+                {((workflow as any).successIndicators as string[]).map((s, i) => (
                   <li key={i} className="text-xs text-green-800">✓ {s}</li>
                 ))}
               </ul>
             </div>
           ) : null}
-          {(workflow.riskIndicators as string[] | null)?.length ? (
+          {((workflow as any).riskIndicators as string[] | null)?.length ? (
             <div className="border border-red-200 rounded-xl p-4">
               <p className="text-xs font-semibold text-red-700 uppercase tracking-wide mb-2">Warning Signs</p>
               <ul className="space-y-1">
-                {(workflow.riskIndicators as string[]).map((r, i) => (
+                {((workflow as any).riskIndicators as string[]).map((r, i) => (
                   <li key={i} className="text-xs text-red-800">⚠ {r}</li>
                 ))}
               </ul>
