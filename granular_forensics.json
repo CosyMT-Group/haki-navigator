@@ -1,0 +1,1797 @@
+{
+  "db": {},
+  "api": {
+    "routers": {
+      "endpoints": [
+        "me",
+        "logout"
+      ],
+      "auth_type": "protected"
+    },
+    "admin": {
+      "endpoints": [
+        "getStats",
+        "listNodes",
+        "listTemplates",
+        "listRequests",
+        "createRequest",
+        "resolveRequest",
+        "markNodeVerified",
+        "bulkMarkVerified",
+        "listFeedback",
+        "generateAIDraft",
+        "acceptAIDraft",
+        "updateFeedbackStatus"
+      ],
+      "auth_type": "protected"
+    },
+    "ckm": {
+      "endpoints": [
+        "listJurisdictions",
+        "listOrganisations",
+        "getOrganisation",
+        "upsertOrganisation",
+        "listLocations",
+        "getLocation",
+        "listContacts",
+        "listLaws",
+        "getLaw",
+        "upsertLaw",
+        "listWorkflows",
+        "getWorkflow",
+        "upsertWorkflow",
+        "listServices",
+        "listLifeEvents",
+        "listArticles",
+        "getArticle",
+        "upsertArticle",
+        "listOfflinePacks",
+        "search"
+      ],
+      "auth_type": "protected"
+    },
+    "emergency": {
+      "endpoints": [
+        "listCategories",
+        "getCategoryBySlug",
+        "listContacts",
+        "getGuidance",
+        "searchEmergencyData"
+      ],
+      "auth_type": "public"
+    },
+    "feedback": {
+      "endpoints": [
+        "submit"
+      ],
+      "auth_type": "public"
+    },
+    "governance": {
+      "endpoints": [
+        "listSources",
+        "getSource",
+        "createSource",
+        "listEvidence",
+        "addEvidence",
+        "listVersions",
+        "getVersion",
+        "createVersion",
+        "publishVersion",
+        "getVerification",
+        "upsertVerification",
+        "listStaleEntities",
+        "listEditorialTasks",
+        "createEditorialTask",
+        "completeEditorialTask",
+        "listAuditTrail",
+        "getQualityScore",
+        "upsertQualityScore",
+        "listLowQualityEntities",
+        "listChangeFlags",
+        "createChangeFlag",
+        "resolveChangeFlag",
+        "listImportJobs",
+        "createImportJob",
+        "updateImportJobStatus",
+        "getEdges",
+        "addEdge",
+        "getDashboardStats"
+      ],
+      "auth_type": "protected"
+    },
+    "household": {
+      "endpoints": [
+        "listMembers",
+        "addMember",
+        "removeMember",
+        "myDelegations",
+        "grantDelegation",
+        "revokeDelegation"
+      ],
+      "auth_type": "protected"
+    },
+    "journey": {
+      "endpoints": [
+        "listTemplates",
+        "getTemplate",
+        "getTemplateBySlug",
+        "startJourney",
+        "myJourneys",
+        "getActiveJourney",
+        "resumeByCode",
+        "completeAction",
+        "updateState",
+        "reportBlocked",
+        "clearBlocked",
+        "archiveJourney",
+        "getCountyOffices",
+        "getAvailableCounties"
+      ],
+      "auth_type": "protected"
+    },
+    "offline": {
+      "endpoints": [
+        "listPacks",
+        "generatePack",
+        "seedDefaultPacks"
+      ],
+      "auth_type": "protected"
+    },
+    "opportunity": {
+      "endpoints": [
+        "list",
+        "getById"
+      ],
+      "auth_type": "public"
+    },
+    "ops": {
+      "endpoints": [
+        "getEntityStatus",
+        "getEntityStatusBatch",
+        "upsertEntityStatus",
+        "getStatusHistory",
+        "submitSignal",
+        "listSignals",
+        "reviewSignal",
+        "getServicePerformance",
+        "upsertServicePerformance",
+        "reportStatusEvent",
+        "recordExperience",
+        "getExperienceSummary",
+        "computeOpsQuality",
+        "flagChange",
+        "listChangeIntelligence",
+        "getRecommendations",
+        "upsertRecommendation",
+        "getAnalyticsSnapshot",
+        "writeAnalyticsSnapshot",
+        "recordLearningEvent",
+        "getAIModelPerformance",
+        "getDashboardStats",
+        "getOrganisationTrustProfile",
+        "getTrustGovernanceDashboard",
+        "getOrganisationTrustDashboard"
+      ],
+      "auth_type": "protected"
+    },
+    "pcp": {
+      "endpoints": [
+        "getRuntimeBundle",
+        "listFlags",
+        "upsertFlag",
+        "evaluateFlag",
+        "getFlagHistory",
+        "listConfig",
+        "upsertConfig",
+        "listKillSwitches",
+        "toggleKillSwitch",
+        "listAnnouncements",
+        "getActiveAnnouncements",
+        "upsertAnnouncement",
+        "deactivateAnnouncement",
+        "listExperiments",
+        "upsertExperiment",
+        "recordExperimentEvent",
+        "getExperimentStats",
+        "getDashboardStats"
+      ],
+      "auth_type": "protected"
+    },
+    "profile": {
+      "endpoints": [
+        "get",
+        "update"
+      ],
+      "auth_type": "protected"
+    },
+    "situation": {
+      "endpoints": [
+        "listSituations",
+        "getSituationBySlug",
+        "matchConstitutionalSituation",
+        "validateSituations",
+        "getResolutionBySlug",
+        "generateActionPlan",
+        "validatePhase4",
+        "matchSituation",
+        "getConversation",
+        "listPreventiveDomains",
+        "getPreventiveGuidanceByDomain",
+        "searchPreventive",
+        "getProactivePreventiveAI",
+        "validatePhase5"
+      ],
+      "auth_type": "protected"
+    },
+    "taxonomy": {
+      "endpoints": [
+        "listTaxonomy",
+        "getTaxonomyNode",
+        "list",
+        "search",
+        "getBySlug",
+        "recordAccess",
+        "getRecents",
+        "pin",
+        "unpin",
+        "getPins"
+      ],
+      "auth_type": "protected"
+    },
+    "udre": {
+      "endpoints": [
+        "execute",
+        "executeEmergency",
+        "getJourneyPlan",
+        "listDecisions",
+        "query",
+        "getDecision",
+        "createDecision",
+        "createRule",
+        "addCondition",
+        "addAction",
+        "testRule",
+        "detectConflicts",
+        "getExecutionHistory",
+        "listInputs",
+        "listEmergencyRules",
+        "getDashboardStats"
+      ],
+      "auth_type": "protected"
+    },
+    "accessibility": {
+      "endpoints": [
+        "submitReport",
+        "getInclusionProfile",
+        "updateInclusionProfile",
+        "getContentVariants",
+        "adminListReports",
+        "adminListProfiles",
+        "adminUpdateReportStatus"
+      ],
+      "auth_type": "protected"
+    },
+    "businesses": {
+      "endpoints": [
+        "searchBusinesses",
+        "getBusinessProfile",
+        "submitInquiry",
+        "submitFeedback",
+        "submitClaimRequest",
+        "getMyBusinessDashboard",
+        "respondToFeedback",
+        "adminListBusinesses",
+        "adminApproveClaim",
+        "adminVerifyBusiness",
+        "adminModerateFeedback",
+        "adminListClaims",
+        "adminListFeedback",
+        "getEcosystemAnalytics"
+      ],
+      "auth_type": "protected"
+    },
+    "founder": {
+      "endpoints": [
+        "getWorkspace",
+        "getOrCreateMyWorkspace",
+        "updateTaskStatus",
+        "getNextAction",
+        "addEvidence",
+        "getTaskEvidence",
+        "getAuditTrail",
+        "getWorkspaceMembers",
+        "inviteCollaborator",
+        "removeCollaborator",
+        "getHomeSummary",
+        "adminGetAllWorkspaces",
+        "adminGetWorkspace",
+        "getExportData"
+      ],
+      "auth_type": "protected"
+    },
+    "institutions": {
+      "endpoints": [
+        "getMyInstitution",
+        "updateServiceCatalogue",
+        "addMetricDefinition",
+        "recordObservation",
+        "getDashboard",
+        "adminListInstitutions",
+        "adminVerifyInstitution",
+        "adminAssignAdmin",
+        "adminUpdateMetric",
+        "adminModerateMetric"
+      ],
+      "auth_type": "protected"
+    },
+    "notices": {
+      "endpoints": [
+        "getHomeNotices",
+        "getUnreadCount",
+        "listNotices",
+        "getNotice",
+        "markRead",
+        "toggleSave",
+        "getSourceList",
+        "adminCreateNotice",
+        "adminUpdateNotice",
+        "adminPublishNotice",
+        "adminRetractNotice",
+        "adminListNotices"
+      ],
+      "auth_type": "protected"
+    },
+    "participation": {
+      "endpoints": [
+        "listOpenPulses",
+        "getPulse",
+        "submitResponse",
+        "getMyReceipt",
+        "createPulse",
+        "updatePulse",
+        "openPulse",
+        "closePulse",
+        "getAggregateResults",
+        "adminPublishAggregate",
+        "reportContent",
+        "adminModerationQueue",
+        "adminCreateOfficialConsultation",
+        "adminOpenOfficialConsultation",
+        "submitOfficialResponse",
+        "adminCloseOfficialConsultation",
+        "adminRecordOfflineEntry",
+        "adminGetConsultationAudit",
+        "adminListConsultations"
+      ],
+      "auth_type": "protected"
+    },
+    "partners": {
+      "endpoints": [
+        "listPartners",
+        "getPartnerDetail",
+        "submitReview",
+        "adminCreatePartner",
+        "adminAddLocation",
+        "adminAddService"
+      ],
+      "auth_type": "protected"
+    },
+    "resources": {
+      "endpoints": [
+        "listCategories",
+        "listResources",
+        "getResource",
+        "trackDownload",
+        "adminCreateResource"
+      ],
+      "auth_type": "protected"
+    },
+    "support": {
+      "endpoints": [
+        "createTicket",
+        "listMyTickets",
+        "getTicket",
+        "submitFeedback",
+        "adminListTickets",
+        "adminListFeedback",
+        "adminResolveTicket",
+        "adminUpdateTicket",
+        "adminReply"
+      ],
+      "auth_type": "protected"
+    },
+    "guidanceModel": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listModes",
+        "listTriggers",
+        "stats",
+        "catalogCount"
+      ],
+      "auth_type": "public"
+    },
+    "humanIntent": {
+      "endpoints": [
+        "list",
+        "listIntents",
+        "getBySlug",
+        "getIntent",
+        "searchIntents",
+        "suggestIntents",
+        "resolveText",
+        "resolveIntent",
+        "resolve",
+        "createIntent",
+        "updateIntent",
+        "archiveIntent",
+        "bulkImportIntents"
+      ],
+      "auth_type": "public"
+    },
+    "interactionCapabilities": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listCategories",
+        "statusSummary",
+        "matrixCount"
+      ],
+      "auth_type": "public"
+    },
+    "journeyArchitecture": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listCategories",
+        "coverageStats",
+        "matrixCount"
+      ],
+      "auth_type": "public"
+    },
+    "navigationEngine": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listModes",
+        "stats",
+        "contractCount"
+      ],
+      "auth_type": "public"
+    },
+    "personalWorkspace": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listCategories",
+        "stats",
+        "catalogCount"
+      ],
+      "auth_type": "public"
+    },
+    "searchExperience": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listModalities",
+        "corpusCoverage",
+        "stats",
+        "catalogCount"
+      ],
+      "auth_type": "public"
+    },
+    "userArchetypes": {
+      "endpoints": [
+        "list",
+        "detail",
+        "listGroups",
+        "supportedIntents",
+        "catalogCount"
+      ],
+      "auth_type": "public"
+    },
+    "analytics": {
+      "endpoints": [
+        "trackEvent",
+        "adminGetDashboard",
+        "adminGetJourneyFunnel",
+        "adminGetSearchTrends",
+        "adminGetEngagementTimeline",
+        "adminListSnapshots",
+        "adminGenerateSnapshot"
+      ],
+      "auth_type": "protected"
+    },
+    "acp": {
+      "endpoints": [
+        "getPlatformConstitutionAudit",
+        "getDependencyGraph",
+        "getCanonicalEntityRegister",
+        "getOwnershipMatrix",
+        "getDataConstitution",
+        "getEvolutionConstitution",
+        "getArchitectureFreezePackage",
+        "verifyArchitectureBaseline"
+      ],
+      "auth_type": "public"
+    },
+    "cipe": {
+      "endpoints": [
+        "listConsultations",
+        "getConsultationBySlug",
+        "askHakiCipeAssistant",
+        "getDiscussions",
+        "postDiscussionItem",
+        "requestIdentityOtp",
+        "confirmIdentityOtp",
+        "getVerificationStatus",
+        "submitMemorandum",
+        "getMemoranda",
+        "getCivicAnalytics",
+        "getDecisionIntelligence",
+        "createInstitutionalConsultation"
+      ],
+      "auth_type": "protected"
+    },
+    "citizen": {
+      "endpoints": [
+        "getStepGuidance",
+        "getTrustAdvisory",
+        "getEntityRankings",
+        "getServiceFriction"
+      ],
+      "auth_type": "public"
+    },
+    "clcf": {
+      "endpoints": [
+        "getLifeCoverageAudit",
+        "getDomainReadiness",
+        "getNationalKnowledgeGraph",
+        "getCitizenDigitalTwin",
+        "getCkpKnowledgeMap",
+        "getPlatformImpactReport",
+        "verifyClcfBaseline"
+      ],
+      "auth_type": "public"
+    },
+    "notifications": {
+      "endpoints": [
+        "getUnreadCounts",
+        "listNotifications",
+        "markRead",
+        "markUnread",
+        "delete",
+        "archive",
+        "getAnnouncementDetails",
+        "trackAnnouncementEvent",
+        "getOrganizationAnalytics",
+        "addNotification"
+      ],
+      "auth_type": "protected"
+    },
+    "pel": {
+      "endpoints": [
+        "execute",
+        "simulate",
+        "resume",
+        "offline",
+        "validateExecution",
+        "verifyPlatformIntegration"
+      ],
+      "auth_type": "public"
+    },
+    "polls": {
+      "endpoints": [
+        "listPolls",
+        "getPollBySlug",
+        "submitResponse",
+        "getPollAnalytics",
+        "askPollHaki",
+        "generateDecisionBriefing"
+      ],
+      "auth_type": "protected"
+    },
+    "psa": {
+      "endpoints": [
+        "getArchitectureIntegrityRule",
+        "getCrossDocumentIntegrityRule",
+        "getArchitectureGovernanceFramework",
+        "getDatabaseEvolutionRule",
+        "runDatabaseAudit",
+        "runRegistryAudit",
+        "runPlatformIntegrationAudit",
+        "runConstitutionComplianceAudit",
+        "runMigrationRegistryAudit",
+        "runPlatformCoverageAudit",
+        "runImpactReportSuite",
+        "runDefinitionOfDoneAudit",
+        "runDuplicateLogicAudit",
+        "runReferenceIntegrityAudit",
+        "runBuildIntegrityAudit",
+        "getAuditReport",
+        "verifyPreSprintBaseline"
+      ],
+      "auth_type": "public"
+    },
+    "upr": {
+      "endpoints": [
+        "listObjects",
+        "getObject",
+        "getObjectById",
+        "searchObjects",
+        "registerObject",
+        "updateMetadata",
+        "validateRegistry",
+        "findDuplicates",
+        "findOrphans",
+        "getDependencyGraph",
+        "getPlatformImpactReport",
+        "verifyUprBaseline"
+      ],
+      "auth_type": "public"
+    }
+  },
+  "component": {
+    "AIChatBox": {
+      "props": [],
+      "hooks": [
+        "useMutation",
+        "useRef",
+        "useEffect",
+        "useState"
+      ]
+    },
+    "AIDraftModal": {
+      "props": [
+        "AIDraftModalProps"
+      ],
+      "hooks": [
+        "useUtils",
+        "useMutation",
+        "useState",
+        "useCallback"
+      ]
+    },
+    "AppLayout": {
+      "props": [
+        "AppLayoutProps"
+      ],
+      "hooks": [
+        "useUserPlatform",
+        "useRef",
+        "useAuth",
+        "useState",
+        "useEffect",
+        "useLocation",
+        "useVoiceNavigation",
+        "useNotifications"
+      ]
+    },
+    "CKMBreadcrumb": {
+      "props": [
+        "CKMBreadcrumbProps"
+      ],
+      "hooks": []
+    },
+    "DashboardLayout": {
+      "props": [],
+      "hooks": [
+        "useUp",
+        "useDown",
+        "useRef",
+        "useAuth",
+        "useState",
+        "useMove",
+        "useMobile",
+        "useEvent",
+        "useEffect",
+        "useLocation",
+        "useIsMobile",
+        "useSidebar"
+      ]
+    },
+    "DashboardLayoutSkeleton": {
+      "props": [],
+      "hooks": []
+    },
+    "DecisionExplainer": {
+      "props": [
+        "DecisionExplainerProps"
+      ],
+      "hooks": [
+        "useState"
+      ]
+    },
+    "DomainBadge": {
+      "props": [
+        "DomainBadgeProps"
+      ],
+      "hooks": [
+        "useQuery"
+      ]
+    },
+    "EmergencyEngine": {
+      "props": [
+        "EmergencyEngineProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "EmergencyModal": {
+      "props": [
+        "EmergencyModalProps"
+      ],
+      "hooks": []
+    },
+    "EntityCard": {
+      "props": [
+        "EntityCardProps"
+      ],
+      "hooks": []
+    },
+    "ErrorBoundary": {
+      "props": [],
+      "hooks": []
+    },
+    "InstitutionCard": {
+      "props": [
+        "InstitutionCardProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useEffect",
+        "useState"
+      ]
+    },
+    "JourneyOrchestrator": {
+      "props": [
+        "JourneyOrchestratorProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useMutation",
+        "useState"
+      ]
+    },
+    "JourneyStateChip": {
+      "props": [
+        "JourneyStateChipProps"
+      ],
+      "hooks": []
+    },
+    "LocationFinder": {
+      "props": [
+        "LocationFinderProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "ManusDialog": {
+      "props": [
+        "ManusDialogProps"
+      ],
+      "hooks": [
+        "useEffect",
+        "useState"
+      ]
+    },
+    "Map": {
+      "props": [
+        "MapViewProps"
+      ],
+      "hooks": [
+        "useRef",
+        "useEffect",
+        "usePersistFn"
+      ]
+    },
+    "OpsEntityPanel": {
+      "props": [
+        "OpsEntityPanelProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useMutation",
+        "useState",
+        "useToast"
+      ]
+    },
+    "OpsStatusBadge": {
+      "props": [
+        "OpsStatusBadgeProps"
+      ],
+      "hooks": [
+        "useQuery"
+      ]
+    },
+    "OrganisationProfile": {
+      "props": [
+        "OrganisationProfileProps"
+      ],
+      "hooks": [
+        "useLocation"
+      ]
+    },
+    "OrganisationTrustProfile": {
+      "props": [
+        "TrustProfileProps"
+      ],
+      "hooks": [
+        "useQuery"
+      ]
+    },
+    "ProvenanceChip": {
+      "props": [
+        "ProvenanceChipProps"
+      ],
+      "hooks": []
+    },
+    "TaxonomyNav": {
+      "props": [
+        "TaxonomyNavProps"
+      ],
+      "hooks": [
+        "useMemo",
+        "useUtils",
+        "useAuth",
+        "useState",
+        "useEffect",
+        "useLocation",
+        "useQuery",
+        "useMutation",
+        "useCallback"
+      ]
+    },
+    "TrustIntelligenceDashboard": {
+      "props": [
+        "TrustDashboardProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "UDREResultRenderer": {
+      "props": [
+        "UDREResultRendererProps"
+      ],
+      "hooks": [
+        "useLocation"
+      ]
+    },
+    "WorkflowRenderer": {
+      "props": [
+        "WorkflowRendererProps"
+      ],
+      "hooks": [
+        "useState"
+      ]
+    },
+    "ContextualBackButton": {
+      "props": [
+        "ContextualBackButtonProps"
+      ],
+      "hooks": [
+        "useEffect",
+        "useLocation",
+        "useState"
+      ]
+    },
+    "EvidencePanel": {
+      "props": [
+        "AddEvidenceFormProps",
+        "EvidenceItemProps",
+        "EvidencePanelProps"
+      ],
+      "hooks": [
+        "useUtils",
+        "useMutation",
+        "useState",
+        "useQuery"
+      ]
+    },
+    "ExportRoadmap": {
+      "props": [
+        "ExportRoadmapProps"
+      ],
+      "hooks": [
+        "useUtils",
+        "useState"
+      ]
+    },
+    "HomeNoticePanel": {
+      "props": [],
+      "hooks": [
+        "useLocation",
+        "useQuery"
+      ]
+    },
+    "InviteCollaborator": {
+      "props": [
+        "MemberRowProps",
+        "InviteFormProps",
+        "InviteCollaboratorProps"
+      ],
+      "hooks": [
+        "useUtils",
+        "useQuery",
+        "useMutation",
+        "useState"
+      ]
+    },
+    "NoticeCard": {
+      "props": [
+        "NoticeCardProps"
+      ],
+      "hooks": []
+    },
+    "WorkspaceAuditTrail": {
+      "props": [
+        "WorkspaceAuditTrailProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "GuidanceDisclosure": {
+      "props": [],
+      "hooks": []
+    },
+    "NavigationUtilityBar": {
+      "props": [],
+      "hooks": [
+        "useLocation"
+      ]
+    },
+    "PulseCard": {
+      "props": [
+        "PulseCardProps"
+      ],
+      "hooks": [
+        "useLocation"
+      ]
+    },
+    "AdaptiveProductsServicesCatalogue": {
+      "props": [
+        "AdaptiveProductsServicesCatalogueProps"
+      ],
+      "hooks": [
+        "useEffect",
+        "useMemo",
+        "useState",
+        "useToast"
+      ]
+    },
+    "AnnouncementDetailsModal": {
+      "props": [
+        "AnnouncementDetailsModalProps"
+      ],
+      "hooks": [
+        "useRef",
+        "useState",
+        "useEffect",
+        "useQuery",
+        "useMutation"
+      ]
+    },
+    "Business360IntelligencePanel": {
+      "props": [
+        "Business360IntelligencePanelProps"
+      ],
+      "hooks": [
+        "useState"
+      ]
+    },
+    "CategoryFilterBar": {
+      "props": [
+        "CategoryFilterBarProps"
+      ],
+      "hooks": []
+    },
+    "CipeDecisionIntelligence": {
+      "props": [],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "CipeIdentityVerificationModal": {
+      "props": [
+        "CipeIdentityVerificationModalProps"
+      ],
+      "hooks": [
+        "useMutation",
+        "useEffect",
+        "useState"
+      ]
+    },
+    "DesktopWorkspaceDock": {
+      "props": [],
+      "hooks": [
+        "useUserPlatform",
+        "useUtils",
+        "useState",
+        "useLocation",
+        "useQuery"
+      ]
+    },
+    "GuidedParticipationJourney": {
+      "props": [
+        "GuidedParticipationJourneyProps"
+      ],
+      "hooks": [
+        "useMutation",
+        "useState"
+      ]
+    },
+    "HomeCipePanel": {
+      "props": [],
+      "hooks": [
+        "useLocation",
+        "useQuery"
+      ]
+    },
+    "IntelligentPollExperience": {
+      "props": [
+        "IntelligentPollExperienceProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useMutation",
+        "useState"
+      ]
+    },
+    "OrganizationAnalyticsDashboard": {
+      "props": [],
+      "hooks": [
+        "useQuery",
+        "useState",
+        "usePointerClick"
+      ]
+    },
+    "OrganizationDocumentsRepository": {
+      "props": [
+        "OrganizationDocumentsRepositoryProps"
+      ],
+      "hooks": [
+        "useMemo",
+        "useState",
+        "useToast"
+      ]
+    },
+    "OrganizationLocationsNetwork": {
+      "props": [
+        "OrganizationLocationsNetworkProps"
+      ],
+      "hooks": [
+        "useMemo",
+        "useState",
+        "useToast"
+      ]
+    },
+    "OrganizationWorkspacePanel": {
+      "props": [
+        "OrganizationWorkspacePanelProps"
+      ],
+      "hooks": [
+        "useState",
+        "useToast"
+      ]
+    },
+    "Phase2WorkflowFilter": {
+      "props": [
+        "Phase2WorkflowFilterProps"
+      ],
+      "hooks": []
+    },
+    "StructuredFeedbackModal": {
+      "props": [
+        "StructuredFeedbackModalProps"
+      ],
+      "hooks": [
+        "useMutation",
+        "useState",
+        "useToast"
+      ]
+    },
+    "TrustGovernanceDashboard": {
+      "props": [
+        "TrustGovernanceDashboardProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "UnifiedJourneyCard": {
+      "props": [
+        "UnifiedJourneyCardProps"
+      ],
+      "hooks": [
+        "useUserPlatform",
+        "useEvent"
+      ]
+    },
+    "UnifiedKnowledgeCard": {
+      "props": [
+        "UnifiedKnowledgeCardProps"
+      ],
+      "hooks": [
+        "useUserPlatform",
+        "useEvent"
+      ]
+    },
+    "UnifiedOrgCard": {
+      "props": [
+        "UnifiedOrgCardProps"
+      ],
+      "hooks": [
+        "useUserPlatform",
+        "useEvent"
+      ]
+    },
+    "UnifiedServiceCard": {
+      "props": [
+        "UnifiedServiceCardProps"
+      ],
+      "hooks": [
+        "useUserPlatform",
+        "useEvent"
+      ]
+    },
+    "accordion": {
+      "props": [],
+      "hooks": []
+    },
+    "alert-dialog": {
+      "props": [],
+      "hooks": []
+    },
+    "alert": {
+      "props": [],
+      "hooks": []
+    },
+    "aspect-ratio": {
+      "props": [],
+      "hooks": []
+    },
+    "avatar": {
+      "props": [],
+      "hooks": []
+    },
+    "badge": {
+      "props": [],
+      "hooks": []
+    },
+    "breadcrumb": {
+      "props": [],
+      "hooks": []
+    },
+    "button-group": {
+      "props": [],
+      "hooks": []
+    },
+    "button": {
+      "props": [],
+      "hooks": []
+    },
+    "calendar": {
+      "props": [],
+      "hooks": [
+        "useRef",
+        "useEffect"
+      ]
+    },
+    "card": {
+      "props": [],
+      "hooks": []
+    },
+    "carousel": {
+      "props": [],
+      "hooks": [
+        "useContext",
+        "useState",
+        "useCarousel",
+        "useEmblaCarousel",
+        "useEffect",
+        "useCallback"
+      ]
+    },
+    "chart": {
+      "props": [],
+      "hooks": [
+        "useChart",
+        "useId",
+        "useMemo",
+        "useContext"
+      ]
+    },
+    "checkbox": {
+      "props": [],
+      "hooks": []
+    },
+    "collapsible": {
+      "props": [],
+      "hooks": []
+    },
+    "command": {
+      "props": [],
+      "hooks": []
+    },
+    "context-menu": {
+      "props": [],
+      "hooks": []
+    },
+    "dialog": {
+      "props": [],
+      "hooks": [
+        "useRef",
+        "useMemo",
+        "useContext",
+        "useDialogComposition",
+        "useCallback"
+      ]
+    },
+    "drawer": {
+      "props": [],
+      "hooks": []
+    },
+    "dropdown-menu": {
+      "props": [],
+      "hooks": []
+    },
+    "empty": {
+      "props": [],
+      "hooks": []
+    },
+    "field": {
+      "props": [],
+      "hooks": [
+        "useMemo"
+      ]
+    },
+    "form": {
+      "props": [],
+      "hooks": [
+        "useId",
+        "useFormContext",
+        "useContext",
+        "useFormState",
+        "useFormField"
+      ]
+    },
+    "hover-card": {
+      "props": [],
+      "hooks": []
+    },
+    "input-group": {
+      "props": [],
+      "hooks": []
+    },
+    "input-otp": {
+      "props": [],
+      "hooks": [
+        "useContext"
+      ]
+    },
+    "input": {
+      "props": [],
+      "hooks": [
+        "useDialogComposition",
+        "useComposition"
+      ]
+    },
+    "item": {
+      "props": [],
+      "hooks": []
+    },
+    "kbd": {
+      "props": [],
+      "hooks": []
+    },
+    "label": {
+      "props": [],
+      "hooks": []
+    },
+    "menubar": {
+      "props": [],
+      "hooks": []
+    },
+    "navigation-menu": {
+      "props": [],
+      "hooks": []
+    },
+    "pagination": {
+      "props": [],
+      "hooks": []
+    },
+    "popover": {
+      "props": [],
+      "hooks": []
+    },
+    "progress": {
+      "props": [],
+      "hooks": []
+    },
+    "radio-group": {
+      "props": [],
+      "hooks": []
+    },
+    "resizable": {
+      "props": [],
+      "hooks": []
+    },
+    "scroll-area": {
+      "props": [],
+      "hooks": []
+    },
+    "select": {
+      "props": [],
+      "hooks": []
+    },
+    "separator": {
+      "props": [],
+      "hooks": []
+    },
+    "sheet": {
+      "props": [],
+      "hooks": []
+    },
+    "sidebar": {
+      "props": [],
+      "hooks": [
+        "useMemo",
+        "useContext",
+        "useState",
+        "useMobile",
+        "useEffect",
+        "useIsMobile",
+        "useSidebar",
+        "useCallback"
+      ]
+    },
+    "skeleton": {
+      "props": [],
+      "hooks": []
+    },
+    "slider": {
+      "props": [],
+      "hooks": [
+        "useMemo"
+      ]
+    },
+    "sonner": {
+      "props": [],
+      "hooks": [
+        "useTheme"
+      ]
+    },
+    "spinner": {
+      "props": [],
+      "hooks": []
+    },
+    "switch": {
+      "props": [],
+      "hooks": []
+    },
+    "table": {
+      "props": [],
+      "hooks": []
+    },
+    "tabs": {
+      "props": [],
+      "hooks": []
+    },
+    "textarea": {
+      "props": [],
+      "hooks": [
+        "useDialogComposition",
+        "useComposition"
+      ]
+    },
+    "toggle-group": {
+      "props": [],
+      "hooks": [
+        "useContext"
+      ]
+    },
+    "toggle": {
+      "props": [],
+      "hooks": []
+    },
+    "tooltip": {
+      "props": [],
+      "hooks": []
+    },
+    "CitizenChoiceMatrix": {
+      "props": [
+        "CitizenChoiceMatrixProps"
+      ],
+      "hooks": [
+        "useQuery",
+        "useState"
+      ]
+    },
+    "JourneyFrictionAlert": {
+      "props": [
+        "JourneyFrictionAlertProps"
+      ],
+      "hooks": [
+        "useQuery"
+      ]
+    }
+  },
+  "hook": {
+    "useAuth": {
+      "side_effects": false
+    },
+    "use-toast": {
+      "side_effects": false
+    },
+    "useComposition": {
+      "side_effects": false
+    },
+    "useMobile": {
+      "side_effects": true
+    },
+    "usePersistFn": {
+      "side_effects": false
+    },
+    "useHumanNavigationContract": {
+      "side_effects": false
+    },
+    "useHumanNavigationDisclosureTelemetry": {
+      "side_effects": true
+    },
+    "useVoiceNavigation": {
+      "side_effects": false
+    }
+  },
+  "security": {
+    "auth": [
+      "dac_v1.sql",
+      "schema.sql",
+      "schema_universal_v2.sql",
+      "schema_v2_universal.sql",
+      "schema_v3_enterprise.sql",
+      "client/public/__manus__/debug-collector.js",
+      "client/src/App.tsx",
+      "client/src/const.ts",
+      "client/src/main.tsx",
+      "client/src/_core/hooks/useAuth.ts",
+      "client/src/components/AppLayout.tsx",
+      "client/src/components/DashboardLayout.tsx",
+      "client/src/components/TaxonomyNav.tsx",
+      "client/src/components/NoticeCard.tsx",
+      "client/src/components/AdaptiveProductsServicesCatalogue.tsx",
+      "client/src/components/Business360IntelligencePanel.tsx",
+      "client/src/components/IntelligentPollExperience.tsx",
+      "client/src/components/OrganizationLocationsNetwork.tsx",
+      "client/src/components/OrganizationWorkspacePanel.tsx",
+      "client/src/components/StructuredFeedbackModal.tsx",
+      "client/src/components/UnifiedOrgCard.tsx",
+      "client/src/components/ui/alert.tsx",
+      "client/src/components/ui/badge.tsx",
+      "client/src/components/ui/button-group.tsx",
+      "client/src/components/ui/button.tsx",
+      "client/src/components/ui/empty.tsx",
+      "client/src/components/ui/field.tsx",
+      "client/src/components/ui/input-group.tsx",
+      "client/src/components/ui/item.tsx",
+      "client/src/components/ui/navigation-menu.tsx",
+      "client/src/components/ui/sidebar.tsx",
+      "client/src/components/ui/toggle-group.tsx",
+      "client/src/components/ui/toggle.tsx",
+      "client/src/lib/categoryFilterMetadata.ts",
+      "client/src/lib/ecosystemIntelligence.ts",
+      "client/src/pages/AdminCKM.tsx",
+      "client/src/pages/AdminControlPlane.tsx",
+      "client/src/pages/AdminDashboard.tsx",
+      "client/src/pages/AdminGovernance.tsx",
+      "client/src/pages/AdminOps.tsx",
+      "client/src/pages/Home.tsx",
+      "client/src/pages/Household.tsx",
+      "client/src/pages/JourneyTemplatePreview.tsx",
+      "client/src/pages/JourneyView.tsx",
+      "client/src/pages/MyJourneys.tsx",
+      "client/src/pages/Navigate.tsx",
+      "client/src/pages/Profile.tsx",
+      "client/src/pages/WorkflowDetail.tsx",
+      "client/src/pages/AdminFounderRoadmap.tsx",
+      "client/src/pages/BusinessProfile.tsx",
+      "client/src/pages/FounderRoadmap.tsx",
+      "client/src/pages/NoticeDetail.tsx",
+      "client/src/pages/BusinessDirectoryExplore.tsx",
+      "client/src/pages/BusinessDirectorySearch.tsx",
+      "client/src/pages/CipeConsultationDetail.tsx",
+      "client/src/pages/CipeHub.tsx",
+      "drizzle/0007_knowledge_governance.sql",
+      "drizzle/schema.ts",
+      "drizzle/0012_trusted_notice_board.sql",
+      "drizzle/seed_health_facilities_1.sql",
+      "drizzle/seed_health_facilities_10.sql",
+      "drizzle/seed_health_facilities_2.sql",
+      "drizzle/seed_health_facilities_3.sql",
+      "drizzle/seed_health_facilities_4.sql",
+      "drizzle/seed_health_facilities_5.sql",
+      "drizzle/seed_health_facilities_6.sql",
+      "drizzle/seed_health_facilities_7.sql",
+      "drizzle/seed_health_facilities_8.sql",
+      "drizzle/seed_health_facilities_9.sql",
+      "drizzle/seed_journey_data.sql",
+      "drizzle/seed_schools_11.sql",
+      "drizzle/seed_schools_12.sql",
+      "drizzle/seed_schools_13.sql",
+      "drizzle/seed_schools_20.sql",
+      "drizzle/seed_state_corps.sql",
+      "drizzle/0022_national_knowledge_service_expansion.sql",
+      "drizzle/migrations/0000_last_clea.sql",
+      "drizzle/migrations/0001_volume_i_human_intent_model.sql",
+      "drizzle/migrations/0002_volume_i_user_archetypes.sql",
+      "scripts/seed-sprint5-nkse.ts",
+      "server/admin.router.test.ts",
+      "server/auth.logout.test.ts",
+      "server/county.test.ts",
+      "server/db.ts",
+      "server/haki.test.ts",
+      "server/routers.ts",
+      "server/storage.ts",
+      "server/navigationUtility.test.ts",
+      "server/pelVerification.test.ts",
+      "server/_core/context.ts",
+      "server/_core/dataApi.ts",
+      "server/_core/env.ts",
+      "server/_core/heartbeat.ts",
+      "server/_core/imageGeneration.ts",
+      "server/_core/index.ts",
+      "server/_core/llm.ts",
+      "server/_core/map.ts",
+      "server/_core/notification.ts",
+      "server/_core/oauth.ts",
+      "server/_core/sdk.ts",
+      "server/_core/storageProxy.ts",
+      "server/_core/trpc.ts",
+      "server/_core/voiceTranscription.ts",
+      "server/_core/types/manusTypes.ts",
+      "server/routers/admin.ts",
+      "server/routers/governance.ts",
+      "server/routers/journey.ts",
+      "server/routers/businesses.ts",
+      "server/routers/founder.ts",
+      "server/routers/notices.ts",
+      "server/routers/cipe.ts",
+      "server/routers/citizen.ts",
+      "server/routers/clcf.ts",
+      "server/routers/notifications.ts",
+      "server/routers/pel.ts",
+      "server/routers/polls.ts",
+      "server/routers/psa.ts",
+      "server/routers/upr.ts",
+      "server/seeds/notices.ts",
+      "server/seeds/businesses.ts",
+      "server/seeds/cipe.ts",
+      "server/seeds/ckm.ts",
+      "server/seeds/constitution.ts",
+      "server/seeds/situations.ts",
+      "server/db/autoMigrate.ts",
+      "server/utils/businessIntelligence.ts",
+      "shared/const.ts",
+      "shared/governance.ts",
+      "shared/guidanceModel.ts",
+      "shared/humanIntent.ts",
+      "shared/interactionCapabilities.ts",
+      "shared/navigationEngine.ts",
+      "shared/navigationUtility.ts",
+      "shared/personalWorkspace.ts",
+      "shared/searchExperience.ts",
+      "shared/userArchetypes.ts",
+      "shared/acp.ts",
+      "shared/ckp.ts",
+      "shared/clcf.ts",
+      "shared/clcfDigitalTwin.ts",
+      "shared/clcfKnowledgeGraph.ts",
+      "shared/pel.ts",
+      "shared/preventive.ts",
+      "shared/psa.ts",
+      "shared/resolutions.ts",
+      "shared/situations.ts",
+      "shared/taxonomyData.ts",
+      "shared/upr.ts",
+      "shared/_core/errors.ts",
+      "seeds/003_organizations.sql",
+      "seeds/004_services.sql",
+      "seeds/005_regulations.sql",
+      "seeds/006_trust.sql",
+      "supabase/migrations/0001_master_data_foundation.sql",
+      "supabase/migrations/0004_shared_functions.sql",
+      "supabase/migrations/0005_identity_schema.sql",
+      "supabase/migrations/0006_ckm_schema.sql",
+      "supabase/migrations/0008_knowledge_governance_schema.sql",
+      "supabase/migrations/0009_udre_schema.sql",
+      "supabase/migrations/0010_trust_schema.sql",
+      "supabase/migrations/0011_geospatial_schema.sql",
+      "supabase/migrations/0012_search_schema.sql",
+      "supabase/migrations/0013_engagement_schema.sql",
+      "supabase/migrations/0014_communication_schema.sql",
+      "supabase/migrations/0015_emergency_schema.sql",
+      "supabase/migrations/0016_analytics_schema.sql",
+      "supabase/migrations/0017_ai_schema.sql",
+      "supabase/migrations/0018_platform_config_schema.sql",
+      "supabase/migrations/0020_integration_schema.sql",
+      "supabase/migrations/0021_security_schema.sql",
+      "supabase/migrations/0022_dpi_schema.sql",
+      "supabase/migrations/0023_admin_schema.sql",
+      "supabase/migrations/0024_documents_schema.sql",
+      "supabase/migrations/0025_forms_schema.sql",
+      "supabase/migrations/0026_fees_schema.sql",
+      "supabase/migrations/0027_workflow_queue_schema.sql",
+      "supabase/migrations/0028_audit_schema_remainder.sql",
+      "supabase/migrations/0029_temporal_schema.sql",
+      "supabase/migrations/0030_consent_schema.sql",
+      "supabase/migrations/0031_master_data_schema.sql",
+      "supabase/migrations/0032_reference_data_schema.sql",
+      "supabase/migrations/0033_data_sovereignty_schema.sql",
+      "supabase/migrations/0034_institutional_hierarchy_schema.sql",
+      "supabase/migrations/0035_citizen_contributed_knowledge.sql",
+      "supabase/migrations/0035_identity_federation_schema.sql",
+      "supabase/migrations/0036_citizen_knowledge_schema.sql",
+      "supabase/migrations/0037_invariant_constraints_schema.sql",
+      "supabase/migrations/0037_signature_notarization.sql",
+      "supabase/migrations/0038_non_repudiation_schema.sql",
+      "supabase/migrations/0039_open_data_schema.sql",
+      "supabase/migrations/0040_legacy_coexistence_schema.sql",
+      "supabase/migrations/0041_constitutional_amendment_schema.sql",
+      "supabase/migrations/0042_deferred_fk_completion.sql",
+      "supabase/migrations/0042_security_architecture.sql",
+      "supabase/migrations/0043_schema_validation.sql",
+      "supabase/migrations/clean/0001_master_data_foundation.sql",
+      "supabase/migrations/clean/0004_shared_functions.sql",
+      "supabase/migrations/clean/0005_identity_schema.sql",
+      "supabase/migrations/clean/0006_ckm_schema.sql",
+      "supabase/migrations/clean/0008_knowledge_governance_schema.sql",
+      "supabase/migrations/clean/0009_udre_schema.sql",
+      "supabase/migrations/clean/0010_trust_schema.sql",
+      "supabase/migrations/clean/0011_geospatial_schema.sql",
+      "supabase/migrations/clean/0012_search_schema.sql",
+      "supabase/migrations/clean/0013_engagement_schema.sql",
+      "supabase/migrations/clean/0014_communication_schema.sql",
+      "supabase/migrations/clean/0015_emergency_schema.sql",
+      "supabase/migrations/clean/0016_analytics_schema.sql",
+      "supabase/migrations/clean/0017_ai_schema.sql",
+      "supabase/migrations/clean/0018_platform_config_schema.sql",
+      "supabase/migrations/clean/0020_integration_schema.sql",
+      "supabase/migrations/clean/0021_security_schema.sql",
+      "supabase/migrations/clean/0022_dpi_schema.sql",
+      "supabase/migrations/clean/0023_admin_schema.sql",
+      "supabase/migrations/clean/0024_documents_schema.sql",
+      "supabase/migrations/clean/0025_forms_schema.sql",
+      "supabase/migrations/clean/0026_fees_schema.sql",
+      "supabase/migrations/clean/0027_workflow_queue_schema.sql",
+      "supabase/migrations/clean/0028_audit_schema_remainder.sql",
+      "supabase/migrations/clean/0029_temporal_schema.sql",
+      "supabase/migrations/clean/0030_consent_schema.sql",
+      "supabase/migrations/clean/0031_master_data_schema.sql",
+      "supabase/migrations/clean/0032_reference_data_schema.sql",
+      "supabase/migrations/clean/0033_data_sovereignty_schema.sql",
+      "supabase/migrations/clean/0034_institutional_hierarchy_schema.sql",
+      "supabase/migrations/clean/0035_citizen_contributed_knowledge.sql",
+      "supabase/migrations/clean/0035_identity_federation_schema.sql",
+      "supabase/migrations/clean/0036_citizen_knowledge_schema.sql",
+      "supabase/migrations/clean/0037_invariant_constraints_schema.sql",
+      "supabase/migrations/clean/0037_signature_notarization.sql",
+      "supabase/migrations/clean/0038_non_repudiation_schema.sql",
+      "supabase/migrations/clean/0039_open_data_schema.sql",
+      "supabase/migrations/clean/0040_legacy_coexistence_schema.sql",
+      "supabase/migrations/clean/0041_constitutional_amendment_schema.sql",
+      "supabase/migrations/clean/0042_deferred_fk_completion.sql",
+      "supabase/migrations/clean/0042_security_architecture.sql",
+      "supabase/migrations/clean/0043_schema_validation.sql"
+    ],
+    "rls": [
+      "dac_v1.sql",
+      "schema.sql",
+      "schema_v2_universal.sql",
+      "schema_v3_enterprise.sql",
+      "supabase/migrations/0002_audit_foundation.sql",
+      "supabase/migrations/0003_knowledge_governance_foundation.sql",
+      "supabase/migrations/0005_identity_schema.sql",
+      "supabase/migrations/0006_ckm_schema.sql",
+      "supabase/migrations/0007_taxonomy_schema.sql",
+      "supabase/migrations/0008_knowledge_governance_schema.sql",
+      "supabase/migrations/0009_udre_schema.sql",
+      "supabase/migrations/0010_trust_schema.sql",
+      "supabase/migrations/0011_geospatial_schema.sql",
+      "supabase/migrations/0012_search_schema.sql",
+      "supabase/migrations/0013_engagement_schema.sql",
+      "supabase/migrations/0014_communication_schema.sql",
+      "supabase/migrations/0015_emergency_schema.sql",
+      "supabase/migrations/0016_analytics_schema.sql",
+      "supabase/migrations/0017_ai_schema.sql",
+      "supabase/migrations/0018_platform_config_schema.sql",
+      "supabase/migrations/0019_i18n_schema.sql",
+      "supabase/migrations/0020_integration_schema.sql",
+      "supabase/migrations/0021_security_schema.sql",
+      "supabase/migrations/0022_dpi_schema.sql",
+      "supabase/migrations/0023_admin_schema.sql",
+      "supabase/migrations/0024_documents_schema.sql",
+      "supabase/migrations/0025_forms_schema.sql",
+      "supabase/migrations/0026_fees_schema.sql",
+      "supabase/migrations/0027_workflow_queue_schema.sql",
+      "supabase/migrations/0028_audit_schema_remainder.sql",
+      "supabase/migrations/0029_temporal_schema.sql",
+      "supabase/migrations/0030_consent_schema.sql",
+      "supabase/migrations/0031_master_data_schema.sql",
+      "supabase/migrations/0032_reference_data_schema.sql",
+      "supabase/migrations/0033_data_sovereignty_schema.sql",
+      "supabase/migrations/0034_institutional_hierarchy_schema.sql",
+      "supabase/migrations/0035_citizen_contributed_knowledge.sql",
+      "supabase/migrations/0035_identity_federation_schema.sql",
+      "supabase/migrations/0036_citizen_knowledge_schema.sql",
+      "supabase/migrations/0037_invariant_constraints_schema.sql",
+      "supabase/migrations/0037_signature_notarization.sql",
+      "supabase/migrations/0038_non_repudiation_schema.sql",
+      "supabase/migrations/0039_open_data_schema.sql",
+      "supabase/migrations/0040_legacy_coexistence_schema.sql",
+      "supabase/migrations/0041_constitutional_amendment_schema.sql",
+      "supabase/migrations/0042_security_architecture.sql",
+      "supabase/migrations/clean/0002_audit_foundation.sql",
+      "supabase/migrations/clean/0003_knowledge_governance_foundation.sql",
+      "supabase/migrations/clean/0005_identity_schema.sql",
+      "supabase/migrations/clean/0006_ckm_schema.sql",
+      "supabase/migrations/clean/0007_taxonomy_schema.sql",
+      "supabase/migrations/clean/0008_knowledge_governance_schema.sql",
+      "supabase/migrations/clean/0009_udre_schema.sql",
+      "supabase/migrations/clean/0010_trust_schema.sql",
+      "supabase/migrations/clean/0011_geospatial_schema.sql",
+      "supabase/migrations/clean/0012_search_schema.sql",
+      "supabase/migrations/clean/0013_engagement_schema.sql",
+      "supabase/migrations/clean/0014_communication_schema.sql",
+      "supabase/migrations/clean/0015_emergency_schema.sql",
+      "supabase/migrations/clean/0016_analytics_schema.sql",
+      "supabase/migrations/clean/0017_ai_schema.sql",
+      "supabase/migrations/clean/0018_platform_config_schema.sql",
+      "supabase/migrations/clean/0019_i18n_schema.sql",
+      "supabase/migrations/clean/0020_integration_schema.sql",
+      "supabase/migrations/clean/0021_security_schema.sql",
+      "supabase/migrations/clean/0022_dpi_schema.sql",
+      "supabase/migrations/clean/0023_admin_schema.sql",
+      "supabase/migrations/clean/0024_documents_schema.sql",
+      "supabase/migrations/clean/0025_forms_schema.sql",
+      "supabase/migrations/clean/0026_fees_schema.sql",
+      "supabase/migrations/clean/0027_workflow_queue_schema.sql",
+      "supabase/migrations/clean/0028_audit_schema_remainder.sql",
+      "supabase/migrations/clean/0029_temporal_schema.sql",
+      "supabase/migrations/clean/0030_consent_schema.sql",
+      "supabase/migrations/clean/0031_master_data_schema.sql",
+      "supabase/migrations/clean/0032_reference_data_schema.sql",
+      "supabase/migrations/clean/0033_data_sovereignty_schema.sql",
+      "supabase/migrations/clean/0034_institutional_hierarchy_schema.sql",
+      "supabase/migrations/clean/0035_citizen_contributed_knowledge.sql",
+      "supabase/migrations/clean/0035_identity_federation_schema.sql",
+      "supabase/migrations/clean/0036_citizen_knowledge_schema.sql",
+      "supabase/migrations/clean/0037_invariant_constraints_schema.sql",
+      "supabase/migrations/clean/0037_signature_notarization.sql",
+      "supabase/migrations/clean/0038_non_repudiation_schema.sql",
+      "supabase/migrations/clean/0039_open_data_schema.sql",
+      "supabase/migrations/clean/0040_legacy_coexistence_schema.sql",
+      "supabase/migrations/clean/0041_constitutional_amendment_schema.sql",
+      "supabase/migrations/clean/0042_security_architecture.sql"
+    ],
+    "secrets": [
+      "drizzle.config.ts",
+      "vite.config.ts",
+      "scripts/test-mysql.ts",
+      "server/db.ts",
+      "server/humanIntent.db.integration.ts",
+      "server/userArchetypes.db.integration.ts",
+      "server/_core/env.ts",
+      "server/_core/index.ts",
+      "server/_core/vite.ts"
+    ]
+  }
+}

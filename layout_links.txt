@@ -1,0 +1,18 @@
+                href={`tel:${contact.dialNumber}`}
+        href="#main-content"
+                <Link href="/directory">
+                <Link href="/directory" className="flex items-center gap-2">
+                <Link href="/notices">
+                        <Link href="/directory"><Store className="h-3.5 w-3.5 mr-2" />Directory Gateway</Link>
+                        <Link href="/profile"><User className="h-3.5 w-3.5 mr-2" />Profile</Link>
+            <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
+                  <Link key={href} href={href}>
+                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
+                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
+                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                  <Link key={href} href={href}>
+              <Link href="/navigate" className="hover:text-foreground transition-colors">Navigate</Link>
+              <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
+              <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
+              <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
+            <Link key={href} href={href}>

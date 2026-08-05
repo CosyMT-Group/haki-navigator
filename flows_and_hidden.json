@@ -1,0 +1,1725 @@
+{
+  "flows": {
+    "AdminCKM": {
+      "components": [
+        "Button",
+        "Input",
+        "Badge",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Skeleton"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation",
+        "useAuth"
+      ],
+      "apis": [
+        "ckm.listOrganisations",
+        "ckm.listWorkflows",
+        "ckm.listLaws",
+        "ckm.listArticles",
+        "offline.seedDefaultPacks",
+        "ckm.listOrganisations",
+        "ckm.listWorkflows",
+        "ckm.listLaws",
+        "ckm.listArticles"
+      ]
+    },
+    "AdminControlPlane": {
+      "components": [
+        "Button",
+        "Badge",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Input",
+        "Label",
+        "Switch",
+        "Textarea",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue"
+      ],
+      "hooks": [
+        "useState",
+        "useToast"
+      ],
+      "apis": [
+        "pcp.getDashboardStats",
+        "pcp.listFlags",
+        "pcp.upsertFlag",
+        "pcp.listKillSwitches",
+        "pcp.toggleKillSwitch",
+        "pcp.listAnnouncements",
+        "pcp.upsertAnnouncement",
+        "pcp.deactivateAnnouncement",
+        "pcp.listExperiments",
+        "pcp.upsertExperiment",
+        "pcp.listConfig",
+        "pcp.upsertConfig"
+      ]
+    },
+    "AdminDashboard": {
+      "components": [
+        "AIDraftModal",
+        "Button",
+        "Badge",
+        "Input",
+        "Textarea",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "Checkbox",
+        "Skeleton",
+        "DomainBadge",
+        "type Domain",
+        "ProvenanceChip"
+      ],
+      "hooks": [
+        "useState",
+        "useMemo",
+        "useLocation",
+        "useAuth"
+      ],
+      "apis": [
+        "admin.getStats",
+        "admin.listNodes",
+        "admin.listTemplates",
+        "admin.listRequests",
+        "admin.listFeedback",
+        "admin.createRequest",
+        "admin.resolveRequest",
+        "admin.markNodeVerified",
+        "admin.bulkMarkVerified",
+        "admin.updateFeedbackStatus"
+      ]
+    },
+    "AdminGovernance": {
+      "components": [
+        "Badge",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Input",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogTrigger",
+        "Textarea",
+        "Label"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "governance.getDashboardStats",
+        "governance.listSources",
+        "governance.createSource",
+        "governance.listStaleEntities",
+        "governance.upsertVerification",
+        "governance.listEditorialTasks",
+        "governance.completeEditorialTask",
+        "governance.listLowQualityEntities",
+        "governance.listChangeFlags",
+        "governance.resolveChangeFlag",
+        "governance.listImportJobs",
+        "governance.createImportJob",
+        "governance.getEdges",
+        "governance.addEdge",
+        "governance.listAuditTrail"
+      ]
+    },
+    "AdminOps": {
+      "components": [
+        "CKMBreadcrumb",
+        "Button",
+        "Badge",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [
+        "useState",
+        "useToast"
+      ],
+      "apis": [
+        "ops.getDashboardStats",
+        "ops.listSignals",
+        "ops.listChangeIntelligence",
+        "ops.getAIModelPerformance",
+        "ops.reviewSignal"
+      ]
+    },
+    "AdminUDRE": {
+      "components": [
+        "DecisionExplainer"
+      ],
+      "hooks": [],
+      "apis": [
+        "udre.getDashboardStats",
+        "udre.listDecisions",
+        "udre.getDecision",
+        "udre.listDecisions",
+        "udre.execute",
+        "udre.listDecisions",
+        "udre.detectConflicts",
+        "udre.getExecutionHistory",
+        "udre.listEmergencyRules"
+      ]
+    },
+    "ComponentShowcase": {
+      "components": [
+        "Accordion",
+        "AccordionContent",
+        "AccordionItem",
+        "AccordionTrigger",
+        "Alert",
+        "AlertDescription",
+        "AlertTitle",
+        "AspectRatio",
+        "Avatar",
+        "AvatarFallback",
+        "AvatarImage",
+        "Badge",
+        "Breadcrumb",
+        "BreadcrumbItem",
+        "BreadcrumbLink",
+        "BreadcrumbList",
+        "BreadcrumbPage",
+        "BreadcrumbSeparator",
+        "Button",
+        "Calendar",
+        "Card",
+        "CardContent",
+        "CardDescription",
+        "CardFooter",
+        "CardHeader",
+        "CardTitle",
+        "Carousel",
+        "CarouselContent",
+        "CarouselItem",
+        "CarouselNext",
+        "CarouselPrevious",
+        "Checkbox",
+        "Collapsible",
+        "CollapsibleContent",
+        "CollapsibleTrigger",
+        "Command",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandInput",
+        "CommandItem",
+        "CommandList",
+        "ContextMenu",
+        "ContextMenuContent",
+        "ContextMenuItem",
+        "ContextMenuTrigger",
+        "Dialog",
+        "DialogContent",
+        "DialogDescription",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogTrigger",
+        "Drawer",
+        "DrawerClose",
+        "DrawerContent",
+        "DrawerDescription",
+        "DrawerFooter",
+        "DrawerHeader",
+        "DrawerTitle",
+        "DrawerTrigger",
+        "DropdownMenu",
+        "DropdownMenuContent",
+        "DropdownMenuItem",
+        "DropdownMenuLabel",
+        "DropdownMenuSeparator",
+        "DropdownMenuTrigger",
+        "HoverCard",
+        "HoverCardContent",
+        "HoverCardTrigger",
+        "Input",
+        "InputOTP",
+        "InputOTPGroup",
+        "InputOTPSlot",
+        "Label",
+        "Menubar",
+        "MenubarContent",
+        "MenubarItem",
+        "MenubarMenu",
+        "MenubarSeparator",
+        "MenubarTrigger",
+        "Pagination",
+        "PaginationContent",
+        "PaginationItem",
+        "PaginationLink",
+        "PaginationNext",
+        "PaginationPrevious",
+        "Popover",
+        "PopoverContent",
+        "PopoverTrigger",
+        "Progress",
+        "RadioGroup",
+        "RadioGroupItem",
+        "ResizableHandle",
+        "ResizablePanel",
+        "ResizablePanelGroup",
+        "ScrollArea",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue",
+        "Separator",
+        "Sheet",
+        "SheetContent",
+        "SheetDescription",
+        "SheetHeader",
+        "SheetTitle",
+        "SheetTrigger",
+        "Skeleton",
+        "Slider",
+        "Switch",
+        "Table",
+        "TableBody",
+        "TableCaption",
+        "TableCell",
+        "TableHead",
+        "TableHeader",
+        "TableRow",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Textarea",
+        "Toggle",
+        "ToggleGroup",
+        "ToggleGroupItem",
+        "Tooltip",
+        "TooltipContent",
+        "TooltipTrigger",
+        "AIChatBox",
+        "type Message"
+      ],
+      "hooks": [
+        "useTheme",
+        "useState"
+      ],
+      "apis": []
+    },
+    "ContextIntakePage": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Button",
+        "Badge",
+        "Progress",
+        "Checkbox",
+        "Label"
+      ],
+      "hooks": [
+        "useState",
+        "useParams",
+        "useLocation"
+      ],
+      "apis": []
+    },
+    "Emergency": {
+      "components": [
+        "Button",
+        "Badge",
+        "Separator",
+        "AppLayout",
+        "GuidanceDisclosure"
+      ],
+      "hooks": [
+        "useState",
+        "useMemo",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry"
+      ],
+      "apis": [
+        "emergency.listCategories",
+        "emergency.listContacts"
+      ]
+    },
+    "Home": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Card",
+        "CardContent",
+        "DomainBadge",
+        "type Domain",
+        "ProvenanceChip",
+        "JourneyStateChip",
+        "HomeNoticePanel",
+        "HomeCipePanel"
+      ],
+      "hooks": [
+        "useState",
+        "useEffect",
+        "useLocation",
+        "useAuth",
+        "useUserPlatform"
+      ],
+      "apis": [
+        "journey.listTemplates",
+        "taxonomy.list",
+        "journey.myJourneys",
+        "founder.getHomeSummary"
+      ]
+    },
+    "Household": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Input",
+        "Label",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue",
+        "Badge"
+      ],
+      "hooks": [
+        "useState",
+        "useAuth"
+      ],
+      "apis": [
+        "household.listMembers",
+        "household.addMember",
+        "household.removeMember"
+      ]
+    },
+    "IdentityDomain": {
+      "components": [
+        "AppLayout",
+        "CKMBreadcrumb",
+        "LocationFinder",
+        "Phase2WorkflowFilter",
+        "Phase2WorkflowFilterState",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Alert",
+        "AlertDescription",
+        "Separator"
+      ],
+      "hooks": [
+        "useState",
+        "useMemo",
+        "useLocation"
+      ],
+      "apis": [
+        "ckm.listWorkflows",
+        "ckm.listArticles",
+        "ckm.listOfflinePacks"
+      ]
+    },
+    "JourneyTemplatePreview": {
+      "components": [
+        "AppLayout",
+        "ProvenanceChip",
+        "type VerificationTier",
+        "DomainBadge",
+        "type Domain",
+        "Button",
+        "Badge",
+        "Separator"
+      ],
+      "hooks": [
+        "useState",
+        "useParams",
+        "useLocation",
+        "useAuth"
+      ],
+      "apis": [
+        "journey.getTemplate",
+        "journey.startJourney"
+      ]
+    },
+    "JourneyView": {
+      "components": [
+        "AppLayout",
+        "ProvenanceChip",
+        "type VerificationTier",
+        "DomainBadge",
+        "type Domain",
+        "JourneyStateChip",
+        "Button",
+        "Badge",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Separator",
+        "Progress",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "Textarea",
+        "InstitutionCard",
+        "GuidanceDisclosure",
+        "JourneyFrictionAlert"
+      ],
+      "hooks": [
+        "useState",
+        "useParams",
+        "useSearch",
+        "useLocation",
+        "useAuth",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry"
+      ],
+      "apis": [
+        "profile.update",
+        "journey.getTemplate",
+        "journey.getActiveJourney",
+        "journey.completeAction",
+        "journey.reportBlocked",
+        "journey.clearBlocked",
+        "feedback.submit"
+      ]
+    },
+    "KnowledgeBase": {
+      "components": [
+        "AppLayout",
+        "Input",
+        "Button",
+        "Badge",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "EntityList",
+        "Skeleton",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogDescription"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation"
+      ],
+      "apis": [
+        "ckm.listOrganisations",
+        "ckm.listWorkflows",
+        "ckm.listLaws",
+        "ckm.listLocations",
+        "ckm.listArticles",
+        "ckm.listServices",
+        "ckm.listLifeEvents"
+      ]
+    },
+    "MyJourneys": {
+      "components": [
+        "AppLayout",
+        "DomainBadge",
+        "type Domain",
+        "JourneyStateChip",
+        "Button",
+        "Card",
+        "CardContent",
+        "Progress"
+      ],
+      "hooks": [
+        "useLocation",
+        "useAuth",
+        "useUserPlatform"
+      ],
+      "apis": [
+        "journey.myJourneys",
+        "journey.archiveJourney"
+      ]
+    },
+    "Navigate": {
+      "components": [
+        "AppLayout",
+        "ProvenanceChip",
+        "GuidanceDisclosure",
+        "DomainBadge",
+        "type Domain",
+        "Button",
+        "Textarea",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Separator"
+      ],
+      "hooks": [
+        "useState",
+        "useRef",
+        "useEffect",
+        "useLocation",
+        "useSearch",
+        "useAuth",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry"
+      ],
+      "apis": [
+        "taxonomy.list",
+        "humanIntent.list",
+        "situation.matchSituation",
+        "journey.startJourney"
+      ]
+    },
+    "NotFound": {
+      "components": [
+        "Button",
+        "Card",
+        "CardContent"
+      ],
+      "hooks": [
+        "useLocation"
+      ],
+      "apis": []
+    },
+    "OfflinePacks": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Badge",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Skeleton",
+        "GuidanceDisclosure"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry"
+      ],
+      "apis": [
+        "offline.listPacks"
+      ]
+    },
+    "Opportunities": {
+      "components": [
+        "AppLayout",
+        "ProvenanceChip",
+        "Button",
+        "Badge",
+        "Card",
+        "CardContent",
+        "Input"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation"
+      ],
+      "apis": [
+        "opportunity.list"
+      ]
+    },
+    "OrchestratorPage": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "WorkflowRenderer",
+        "LocationFinder",
+        "Badge",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Skeleton"
+      ],
+      "hooks": [
+        "useState",
+        "useEffect",
+        "useParams",
+        "useLocation"
+      ],
+      "apis": [
+        "ckm.getWorkflow",
+        "udre.execute"
+      ]
+    },
+    "OrganisationDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Button",
+        "Skeleton",
+        "OrganisationProfile",
+        "CKMBreadcrumb"
+      ],
+      "hooks": [
+        "useParams",
+        "useLocation"
+      ],
+      "apis": [
+        "ckm.getOrganisation"
+      ]
+    },
+    "OrganisationTrustProfilePage": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Skeleton",
+        "CKMBreadcrumb",
+        "OrganisationTrustProfile"
+      ],
+      "hooks": [
+        "useParams",
+        "useLocation"
+      ],
+      "apis": [
+        "ckm.getOrganisation"
+      ]
+    },
+    "Profile": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Input",
+        "Label",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Avatar",
+        "AvatarFallback",
+        "Separator"
+      ],
+      "hooks": [
+        "useState",
+        "useEffect",
+        "useAuth",
+        "useLocation"
+      ],
+      "apis": [
+        "profile.get",
+        "profile.update"
+      ]
+    },
+    "ResumeJourney": {
+      "components": [
+        "AppLayout",
+        "DomainBadge",
+        "type Domain",
+        "Button",
+        "GuidanceDisclosure"
+      ],
+      "hooks": [
+        "useParams",
+        "useLocation",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry"
+      ],
+      "apis": [
+        "journey.resumeByCode"
+      ]
+    },
+    "TrustIntelligenceDashboardPage": {
+      "components": [
+        "AppLayout",
+        "TrustIntelligenceDashboard"
+      ],
+      "hooks": [
+        "useParams"
+      ],
+      "apis": [
+        "ckm.getOrganisation"
+      ]
+    },
+    "UniversalSearch": {
+      "components": [
+        "AppLayout",
+        "Input",
+        "Button",
+        "Badge",
+        "GuidanceDisclosure"
+      ],
+      "hooks": [
+        "useState",
+        "useEffect",
+        "useRef",
+        "useLocation",
+        "useSearch",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry",
+        "useUserPlatform"
+      ],
+      "apis": [
+        "udre.query",
+        "humanIntent.resolveIntent"
+      ]
+    },
+    "WorkflowDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "CKMBreadcrumb",
+        "Button",
+        "Badge",
+        "Skeleton",
+        "WorkflowRenderer"
+      ],
+      "hooks": [
+        "useState",
+        "useParams",
+        "useLocation",
+        "useAuth"
+      ],
+      "apis": [
+        "ckm.getWorkflow"
+      ]
+    },
+    "AccessibilityHub": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Switch",
+        "GuidanceDisclosure"
+      ],
+      "hooks": [
+        "useToast",
+        "useHumanNavigationContract",
+        "useHumanNavigationDisclosureTelemetry",
+        "useUserPlatform"
+      ],
+      "apis": [
+        "accessibility.getInclusionProfile",
+        "accessibility.updateInclusionProfile"
+      ]
+    },
+    "AdminBusinesses": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [
+        "useToast"
+      ],
+      "apis": [
+        "businesses.adminListBusinesses",
+        "businesses.adminListClaims",
+        "businesses.adminListFeedback",
+        "businesses.adminVerifyBusiness",
+        "businesses.adminApproveClaim",
+        "businesses.adminModerateFeedback"
+      ]
+    },
+    "AdminFounderRoadmap": {
+      "components": [
+        "AppLayout",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Progress",
+        "Skeleton",
+        "Badge",
+        "Separator",
+        "DomainBadge",
+        "type Domain"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation",
+        "useAuth"
+      ],
+      "apis": [
+        "founder.adminGetWorkspace",
+        "founder.adminGetAllWorkspaces"
+      ]
+    },
+    "AdminInstitutions": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Input",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue"
+      ],
+      "hooks": [],
+      "apis": [
+        "institutions.adminListInstitutions",
+        "institutions.adminVerifyInstitution"
+      ]
+    },
+    "AdminNotices": {
+      "components": [
+        "AppLayout",
+        "Table",
+        "TableBody",
+        "TableCell",
+        "TableHead",
+        "TableHeader",
+        "TableRow",
+        "Button",
+        "Badge"
+      ],
+      "hooks": [
+        "useToast"
+      ],
+      "apis": [
+        "notices.adminListNotices",
+        "notices.adminPublishNotice",
+        "notices.adminRetractNotice"
+      ]
+    },
+    "AdminOfficialConsultations": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Badge",
+        "Button",
+        "Input",
+        "Textarea"
+      ],
+      "hooks": [
+        "useToast"
+      ],
+      "apis": [
+        "participation.adminListConsultations",
+        "participation.adminCreateOfficialConsultation",
+        "participation.adminOpenOfficialConsultation",
+        "participation.adminCloseOfficialConsultation"
+      ]
+    },
+    "BusinessDashboard": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Badge",
+        "Button"
+      ],
+      "hooks": [],
+      "apis": [
+        "businesses.getMyBusinessDashboard"
+      ]
+    },
+    "BusinessDirectory": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Button",
+        "Input",
+        "CategoryFilterBar",
+        "ActiveFiltersState"
+      ],
+      "hooks": [
+        "useLocation",
+        "useNotifications"
+      ],
+      "apis": [
+        "businesses.searchBusinesses",
+        "businesses.getEcosystemAnalytics"
+      ]
+    },
+    "BusinessProfile": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Badge",
+        "Button",
+        "Textarea",
+        "Input",
+        "Avatar",
+        "AvatarFallback",
+        "StructuredFeedbackModal",
+        "OrganizationAnalyticsDashboard",
+        "AdaptiveProductsServicesCatalogue",
+        "OrganizationLocationsNetwork",
+        "OrganizationDocumentsRepository",
+        "OrganizationWorkspacePanel",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogDescription",
+        "DropdownMenu",
+        "DropdownMenuContent",
+        "DropdownMenuItem",
+        "DropdownMenuTrigger",
+        "DropdownMenuSeparator"
+      ],
+      "hooks": [
+        "useRoute",
+        "useLocation",
+        "useAuth",
+        "useNotifications",
+        "useToast"
+      ],
+      "apis": [
+        "businesses.getBusinessProfile",
+        "businesses.submitClaimRequest"
+      ]
+    },
+    "FounderRoadmap": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Button",
+        "EvidencePanel",
+        "InviteCollaborator",
+        "WorkspaceAuditTrail",
+        "ExportRoadmap"
+      ],
+      "hooks": [
+        "useState",
+        "useAuth"
+      ],
+      "apis": [
+        "founder.getOrCreateMyWorkspace",
+        "founder.getNextAction",
+        "founder.updateTaskStatus"
+      ]
+    },
+    "InstitutionDashboard": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button"
+      ],
+      "hooks": [],
+      "apis": [
+        "institutions.getDashboard"
+      ]
+    },
+    "NoticeDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Badge",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle"
+      ],
+      "hooks": [
+        "useRoute"
+      ],
+      "apis": [
+        "notices.getNotice",
+        "notices.toggleSave"
+      ]
+    },
+    "NoticeInbox": {
+      "components": [
+        "AppLayout",
+        "NoticeCard",
+        "AnnouncementDetailsModal",
+        "OrganizationAnalyticsDashboard",
+        "Button",
+        "Input",
+        "Badge",
+        "Tabs",
+        "TabsList",
+        "TabsTrigger",
+        "TabsContent",
+        "Select",
+        "SelectContent",
+        "SelectItem",
+        "SelectTrigger",
+        "SelectValue"
+      ],
+      "hooks": [
+        "useNotifications",
+        "useLocation"
+      ],
+      "apis": [
+        "notifications.archive",
+        "notices.getSourceList",
+        "notices.listNotices",
+        "notices.toggleSave"
+      ]
+    },
+    "OfficialConsultationDetail": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Checkbox",
+        "Textarea",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useParams",
+        "useToast"
+      ],
+      "apis": [
+        "participation.getPulse",
+        "participation.submitOfficialResponse"
+      ]
+    },
+    "ParticipationDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardFooter",
+        "Badge",
+        "Button",
+        "Textarea",
+        "RadioGroup",
+        "RadioGroupItem",
+        "Label",
+        "Checkbox"
+      ],
+      "hooks": [
+        "useRoute",
+        "useLocation",
+        "useToast"
+      ],
+      "apis": [
+        "participation.getPulse",
+        "participation.submitResponse"
+      ]
+    },
+    "ParticipationHub": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardFooter",
+        "CardHeader",
+        "Badge",
+        "Button"
+      ],
+      "hooks": [],
+      "apis": [
+        "participation.listOpenPulses"
+      ]
+    },
+    "PartnerDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button"
+      ],
+      "hooks": [
+        "useRoute"
+      ],
+      "apis": [
+        "partners.getPartnerDetail"
+      ]
+    },
+    "PartnerDirectory": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Input"
+      ],
+      "hooks": [],
+      "apis": [
+        "partners.listPartners"
+      ]
+    },
+    "ResourceDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button"
+      ],
+      "hooks": [
+        "useRoute"
+      ],
+      "apis": [
+        "resources.getResource",
+        "resources.trackDownload"
+      ]
+    },
+    "ResourceHub": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardFooter",
+        "Badge",
+        "Button",
+        "Input"
+      ],
+      "hooks": [],
+      "apis": [
+        "resources.listCategories",
+        "resources.listResources"
+      ]
+    },
+    "SupportCenter": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardFooter",
+        "Badge",
+        "Button",
+        "Input",
+        "Textarea"
+      ],
+      "hooks": [
+        "useToast"
+      ],
+      "apis": [
+        "support.listMyTickets",
+        "support.createTicket"
+      ]
+    },
+    "TicketDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardFooter",
+        "Badge",
+        "Button",
+        "Textarea"
+      ],
+      "hooks": [
+        "useRoute"
+      ],
+      "apis": [
+        "support.getTicket",
+        "support.createTicket"
+      ]
+    },
+    "GuidanceModelMatrix": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "guidanceModel.list",
+        "guidanceModel.stats"
+      ]
+    },
+    "HumanIntentExplorer": {
+      "components": [
+        "AppLayout",
+        "Badge",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "Input",
+        "Skeleton"
+      ],
+      "hooks": [
+        "useState",
+        "useLocation",
+        "useParams"
+      ],
+      "apis": [
+        "humanIntent.getBySlug",
+        "humanIntent.resolve",
+        "humanIntent.list"
+      ]
+    },
+    "InteractionCapabilityMatrix": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "interactionCapabilities.list",
+        "interactionCapabilities.statusSummary"
+      ]
+    },
+    "JourneyArchitectureMatrix": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "journeyArchitecture.list",
+        "journeyArchitecture.coverageStats"
+      ]
+    },
+    "NavigationEngineContract": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "navigationEngine.list",
+        "navigationEngine.stats"
+      ]
+    },
+    "PersonalWorkspaceContract": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "personalWorkspace.list",
+        "personalWorkspace.stats"
+      ]
+    },
+    "SearchExperienceMatrix": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "searchExperience.list",
+        "searchExperience.stats",
+        "searchExperience.corpusCoverage"
+      ]
+    },
+    "UserArchetypeDirectory": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Button",
+        "Input"
+      ],
+      "hooks": [
+        "useRoute"
+      ],
+      "apis": [
+        "userArchetypes.detail",
+        "userArchetypes.listGroups",
+        "userArchetypes.list"
+      ]
+    },
+    "PulseInbox": {
+      "components": [
+        "AppLayout",
+        "PulseCard",
+        "Button",
+        "Input"
+      ],
+      "hooks": [
+        "useLocation"
+      ],
+      "apis": [
+        "participation.listOpenPulses"
+      ]
+    },
+    "PulseDetail": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Button",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardFooter",
+        "Badge",
+        "RadioGroup",
+        "RadioGroupItem",
+        "Checkbox",
+        "Label",
+        "Textarea"
+      ],
+      "hooks": [
+        "useRoute",
+        "useLocation"
+      ],
+      "apis": [
+        "participation.getPulse",
+        "participation.submitResponse"
+      ]
+    },
+    "AdminAccessibility": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [],
+      "apis": [
+        "accessibility.adminListReports",
+        "accessibility.adminListProfiles",
+        "accessibility.adminUpdateReportStatus"
+      ]
+    },
+    "AdminAnalytics": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [],
+      "apis": [
+        "analytics.adminGetDashboard",
+        "analytics.adminGetJourneyFunnel",
+        "analytics.adminGetSearchTrends",
+        "analytics.adminGetEngagementTimeline",
+        "analytics.adminListSnapshots",
+        "analytics.adminGenerateSnapshot"
+      ]
+    },
+    "AdminFeedback": {
+      "components": [
+        "AppLayout",
+        "ContextualBackButton",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [
+        "useLocation"
+      ],
+      "apis": [
+        "support.adminListTickets",
+        "support.adminListFeedback",
+        "support.adminResolveTicket",
+        "support.adminUpdateTicket"
+      ]
+    },
+    "AdminArchitectureAudit": {
+      "components": [
+        "Card",
+        "CardContent",
+        "CardDescription",
+        "CardHeader",
+        "CardTitle",
+        "Badge",
+        "Button",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger",
+        "Table",
+        "TableBody",
+        "TableCell",
+        "TableHead",
+        "TableHeader",
+        "TableRow",
+        "Accordion",
+        "AccordionContent",
+        "AccordionItem",
+        "AccordionTrigger"
+      ],
+      "hooks": [
+        "useState"
+      ],
+      "apis": [
+        "psa.getAuditReport",
+        "psa.verifyPreSprintBaseline"
+      ]
+    },
+    "BusinessDirectoryExplore": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "Badge",
+        "Button",
+        "Input"
+      ],
+      "hooks": [
+        "useLocation"
+      ],
+      "apis": []
+    },
+    "BusinessDirectorySearch": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "Badge",
+        "Button",
+        "Input",
+        "Dialog",
+        "DialogContent",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogDescription",
+        "CategoryFilterBar",
+        "ActiveFiltersState"
+      ],
+      "hooks": [
+        "useLocation"
+      ],
+      "apis": [
+        "businesses.searchBusinesses"
+      ]
+    },
+    "CipeConsultationDetail": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "Badge",
+        "Button",
+        "Input",
+        "Textarea",
+        "Tabs",
+        "TabsList",
+        "TabsTrigger",
+        "TabsContent",
+        "GuidedParticipationJourney",
+        "CipeIdentityVerificationModal"
+      ],
+      "hooks": [
+        "useRoute",
+        "useLocation"
+      ],
+      "apis": [
+        "cipe.getConsultationBySlug",
+        "cipe.getDiscussions",
+        "cipe.getMemoranda",
+        "cipe.askHakiCipeAssistant",
+        "cipe.postDiscussionItem",
+        "cipe.submitMemorandum"
+      ]
+    },
+    "CipeHub": {
+      "components": [
+        "AppLayout",
+        "CipeDecisionIntelligence",
+        "IntelligentPollExperience",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "Badge",
+        "Button",
+        "Input",
+        "Textarea",
+        "Tabs",
+        "TabsList",
+        "TabsTrigger",
+        "TabsContent"
+      ],
+      "hooks": [],
+      "apis": [
+        "cipe.listConsultations",
+        "cipe.getCivicAnalytics",
+        "cipe.createInstitutionalConsultation"
+      ]
+    },
+    "PollsHub": {
+      "components": [
+        "AppLayout",
+        "IntelligentPollExperience",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "Badge",
+        "Button",
+        "Input",
+        "Tabs",
+        "TabsList",
+        "TabsTrigger",
+        "TabsContent"
+      ],
+      "hooks": [],
+      "apis": [
+        "polls.listPolls",
+        "polls.generateDecisionBriefing"
+      ]
+    },
+    "PreventiveGuidance": {
+      "components": [
+        "AppLayout",
+        "Card",
+        "CardContent",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "Button",
+        "Input",
+        "Badge",
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "hooks": [],
+      "apis": [
+        "situation.listPreventiveDomains",
+        "situation.getPreventiveGuidanceByDomain",
+        "situation.getProactivePreventiveAI"
+      ]
+    },
+    "TrustGovernanceDashboardPage": {
+      "components": [
+        "TrustGovernanceDashboard"
+      ],
+      "hooks": [],
+      "apis": []
+    }
+  },
+  "hidden": [
+    {
+      "file": "client/src/contexts/ThemeContext.tsx",
+      "type": "Feature Flag",
+      "name": "theme"
+    },
+    {
+      "file": "client/src/pages/OfflinePacks.tsx",
+      "type": "Feature Flag",
+      "name": "haki_offline_packs"
+    },
+    {
+      "file": "client/src/pages/OfflinePacks.tsx",
+      "type": "Feature Flag",
+      "name": "haki_offline_packs"
+    }
+  ]
+}

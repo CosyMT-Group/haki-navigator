@@ -38,7 +38,7 @@ import AdminFounderRoadmap from "./pages/AdminFounderRoadmap";
 import NoticeInbox from "./pages/NoticeInbox";
 import NoticeDetail from "./pages/NoticeDetail";
 import AdminNotices from "./pages/AdminNotices";
-import ParticipationHub from "./pages/ParticipationHub";
+
 import ParticipationDetail from "./pages/ParticipationDetail";
 import PollsHub from "./pages/PollsHub";
 import PartnerDirectory from "./pages/PartnerDirectory";
@@ -141,8 +141,12 @@ function Router() {
         <Route path="/cipe/:slug" component={CipeConsultationDetail} />
         <Route path="/polls" component={PollsHub} />
         <Route path="/polls/:slug" component={PollsHub} />
-        <Route path="/participation" component={CipeHub} />
-        <Route path="/participation/:slug" component={CipeConsultationDetail} />
+        <Route path="/participation">
+          {() => <Redirect to="/cipe" />}
+        </Route>
+        <Route path="/participation/:slug">
+          {(params) => <Redirect to={`/cipe/${params.slug}`} />}
+        </Route>
         <Route path="/partners" component={PartnerDirectory} />
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />

@@ -1,0 +1,881 @@
+{
+  "tables": [
+    {
+      "variable": "users",
+      "name": "users"
+    },
+    {
+      "variable": "householdMembers",
+      "name": "household_members"
+    },
+    {
+      "variable": "delegations",
+      "name": "delegations"
+    },
+    {
+      "variable": "journeyTemplates",
+      "name": "journey_templates"
+    },
+    {
+      "variable": "journeyNodes",
+      "name": "journey_nodes"
+    },
+    {
+      "variable": "activeJourneys",
+      "name": "active_journeys"
+    },
+    {
+      "variable": "actionCompletions",
+      "name": "action_completions"
+    },
+    {
+      "variable": "opportunities",
+      "name": "opportunities"
+    },
+    {
+      "variable": "conversationMessages",
+      "name": "conversation_messages"
+    },
+    {
+      "variable": "feedback",
+      "name": "feedback"
+    },
+    {
+      "variable": "verificationRequests",
+      "name": "verification_requests"
+    },
+    {
+      "variable": "institutionCountyOffices",
+      "name": "institution_county_offices"
+    },
+    {
+      "variable": "emergencyContacts",
+      "name": "emergency_contacts"
+    },
+    {
+      "variable": "taxonomyCategories",
+      "name": "taxonomy_categories"
+    },
+    {
+      "variable": "humanIntents",
+      "name": "human_intents"
+    },
+    {
+      "variable": "humanIntentMappings",
+      "name": "human_intent_mappings"
+    },
+    {
+      "variable": "taxonomyUserRecents",
+      "name": "taxonomy_user_recents"
+    },
+    {
+      "variable": "taxonomyUserPins",
+      "name": "taxonomy_user_pins"
+    },
+    {
+      "variable": "ckmJurisdictions",
+      "name": "ckm_jurisdictions"
+    },
+    {
+      "variable": "ckmOrganisations",
+      "name": "ckm_organisations"
+    },
+    {
+      "variable": "ckmLocations",
+      "name": "ckm_locations"
+    },
+    {
+      "variable": "ckmContacts",
+      "name": "ckm_contacts"
+    },
+    {
+      "variable": "ckmLaws",
+      "name": "ckm_laws"
+    },
+    {
+      "variable": "ckmWorkflows",
+      "name": "ckm_workflows"
+    },
+    {
+      "variable": "ckmWorkflowSteps",
+      "name": "ckm_workflow_steps"
+    },
+    {
+      "variable": "ckmServices",
+      "name": "ckm_services"
+    },
+    {
+      "variable": "ckmEntityPerformanceRankings",
+      "name": "ckm_entity_performance_rankings"
+    },
+    {
+      "variable": "ckmLifeEvents",
+      "name": "ckm_life_events"
+    },
+    {
+      "variable": "ckmKnowledgeArticles",
+      "name": "ckm_knowledge_articles"
+    },
+    {
+      "variable": "ckmOfflinePacks",
+      "name": "ckm_offline_packs"
+    },
+    {
+      "variable": "ckmAdministrativeAreas",
+      "name": "ckm_administrative_areas"
+    },
+    {
+      "variable": "ckmCases",
+      "name": "ckm_cases"
+    },
+    {
+      "variable": "ckmComplaints",
+      "name": "ckm_complaints"
+    },
+    {
+      "variable": "ckmAppeals",
+      "name": "ckm_appeals"
+    },
+    {
+      "variable": "ckmAnalyticsRecords",
+      "name": "ckm_analytics_records"
+    },
+    {
+      "variable": "ckmVerificationRecords",
+      "name": "ckm_verification_records"
+    },
+    {
+      "variable": "ckmNotifications",
+      "name": "ckm_notifications"
+    },
+    {
+      "variable": "platformNotifications",
+      "name": "platform_notifications"
+    },
+    {
+      "variable": "businessAnnouncements",
+      "name": "business_announcements"
+    },
+    {
+      "variable": "founderWorkspaces",
+      "name": "founder_workspaces"
+    },
+    {
+      "variable": "workspaceMembers",
+      "name": "workspace_members"
+    },
+    {
+      "variable": "roadmapStages",
+      "name": "roadmap_stages"
+    },
+    {
+      "variable": "roadmapTasks",
+      "name": "roadmap_tasks"
+    },
+    {
+      "variable": "taskEvidence",
+      "name": "task_evidence"
+    },
+    {
+      "variable": "stageGates",
+      "name": "stage_gates"
+    },
+    {
+      "variable": "workspaceAuditEvents",
+      "name": "workspace_audit_events"
+    },
+    {
+      "variable": "noticeSources",
+      "name": "notice_sources"
+    },
+    {
+      "variable": "notices",
+      "name": "notices"
+    },
+    {
+      "variable": "noticeVersions",
+      "name": "notice_versions"
+    },
+    {
+      "variable": "noticeTags",
+      "name": "notice_tags"
+    },
+    {
+      "variable": "noticeReads",
+      "name": "notice_reads"
+    },
+    {
+      "variable": "noticeSaves",
+      "name": "notice_saves"
+    },
+    {
+      "variable": "noticeReviewEvents",
+      "name": "notice_review_events"
+    },
+    {
+      "variable": "consultations",
+      "name": "consultations"
+    },
+    {
+      "variable": "consultationAuditEvents",
+      "name": "consultation_audit_events"
+    },
+    {
+      "variable": "offlineResponseRecords",
+      "name": "offline_response_records"
+    },
+    {
+      "variable": "consultationQuestions",
+      "name": "consultation_questions"
+    },
+    {
+      "variable": "participationResponses",
+      "name": "participation_responses"
+    },
+    {
+      "variable": "responseAnswers",
+      "name": "response_answers"
+    },
+    {
+      "variable": "responseReceipts",
+      "name": "response_receipts"
+    },
+    {
+      "variable": "moderationReports",
+      "name": "moderation_reports"
+    },
+    {
+      "variable": "aggregatePublications",
+      "name": "aggregate_publications"
+    },
+    {
+      "variable": "cipeDiscussions",
+      "name": "cipe_discussions"
+    },
+    {
+      "variable": "cipeMemoranda",
+      "name": "cipe_memoranda"
+    },
+    {
+      "variable": "cipeIdentityVerifications",
+      "name": "cipe_identity_verifications"
+    },
+    {
+      "variable": "cipeAnalyticsDaily",
+      "name": "cipe_analytics_daily"
+    },
+    {
+      "variable": "servicePartners",
+      "name": "service_partners"
+    },
+    {
+      "variable": "partnerLocations",
+      "name": "partner_locations"
+    },
+    {
+      "variable": "partnerServices",
+      "name": "partner_services"
+    },
+    {
+      "variable": "partnerReviews",
+      "name": "partner_reviews"
+    },
+    {
+      "variable": "resourceCategories",
+      "name": "resource_categories"
+    },
+    {
+      "variable": "resources",
+      "name": "resources"
+    },
+    {
+      "variable": "resourceTags",
+      "name": "resource_tags"
+    },
+    {
+      "variable": "resourcesToTags",
+      "name": "resources_to_tags"
+    },
+    {
+      "variable": "supportTickets",
+      "name": "support_tickets"
+    },
+    {
+      "variable": "ticketMessages",
+      "name": "ticket_messages"
+    },
+    {
+      "variable": "platformFeedback",
+      "name": "platform_feedback"
+    },
+    {
+      "variable": "institutions",
+      "name": "institutions"
+    },
+    {
+      "variable": "serviceCatalogue",
+      "name": "service_catalogue"
+    },
+    {
+      "variable": "serviceMetricDefinitions",
+      "name": "service_metric_definitions"
+    },
+    {
+      "variable": "metricObservations",
+      "name": "metric_observations"
+    },
+    {
+      "variable": "institutionResponses",
+      "name": "institution_responses"
+    },
+    {
+      "variable": "correctionRequests",
+      "name": "correction_requests"
+    },
+    {
+      "variable": "businessProfiles",
+      "name": "business_profiles"
+    },
+    {
+      "variable": "businessClaims",
+      "name": "business_claims"
+    },
+    {
+      "variable": "businessServiceOfferings",
+      "name": "business_service_offerings"
+    },
+    {
+      "variable": "businessFeedback",
+      "name": "business_feedback"
+    },
+    {
+      "variable": "businessInquiries",
+      "name": "business_inquiries"
+    },
+    {
+      "variable": "businessResponses",
+      "name": "business_responses"
+    },
+    {
+      "variable": "businessModerationEvents",
+      "name": "business_moderation_events"
+    },
+    {
+      "variable": "accessibilityReports",
+      "name": "accessibility_reports"
+    },
+    {
+      "variable": "inclusionProfiles",
+      "name": "inclusion_profiles"
+    },
+    {
+      "variable": "inclusiveContentVariants",
+      "name": "inclusive_content_variants"
+    },
+    {
+      "variable": "officialDocuments",
+      "name": "official_documents"
+    },
+    {
+      "variable": "serviceQualityScores",
+      "name": "service_quality_scores"
+    },
+    {
+      "variable": "nationalRelationshipGraph",
+      "name": "national_relationship_graph"
+    },
+    {
+      "variable": "knowledgeGovernanceLogs",
+      "name": "knowledge_governance_logs"
+    },
+    {
+      "variable": "analyticsEvents",
+      "name": "analytics_events"
+    },
+    {
+      "variable": "reportSnapshots",
+      "name": "report_snapshots"
+    },
+    {
+      "variable": "noticeSubscriptions",
+      "name": "notice_subscriptions"
+    },
+    {
+      "variable": "userArchetypes",
+      "name": "user_archetypes"
+    },
+    {
+      "variable": "userArchetypeJourneyMappings",
+      "name": "user_archetype_journey_mappings"
+    }
+  ],
+  "table_usage": {
+    "users": [
+      "server/routers/admin.ts",
+      "server/routers/household.ts",
+      "server/routers/profile.ts",
+      "server/routers/situation.ts",
+      "server/routers/founder.ts"
+    ],
+    "householdMembers": [
+      "server/routers/household.ts"
+    ],
+    "delegations": [
+      "server/routers/household.ts"
+    ],
+    "journeyTemplates": [
+      "server/routers/admin.ts",
+      "server/routers/journey.ts",
+      "server/routers/situation.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/analytics.ts",
+      "server/routers/pel.ts"
+    ],
+    "journeyNodes": [
+      "server/routers/admin.ts",
+      "server/routers/journey.ts",
+      "server/routers/citizen.ts",
+      "server/routers/pel.ts"
+    ],
+    "activeJourneys": [
+      "server/routers/admin.ts",
+      "server/routers/journey.ts",
+      "server/routers/analytics.ts"
+    ],
+    "actionCompletions": [
+      "server/routers/journey.ts"
+    ],
+    "opportunities": [
+      "server/routers/opportunity.ts",
+      "server/routers/situation.ts",
+      "server/routers/cipe.ts"
+    ],
+    "conversationMessages": [
+      "server/routers/situation.ts"
+    ],
+    "feedback": [
+      "server/routers/admin.ts",
+      "server/routers/feedback.ts",
+      "server/routers/ops.ts",
+      "server/routers/businesses.ts",
+      "server/routers/founder.ts",
+      "server/routers/analytics.ts",
+      "server/routers/cipe.ts",
+      "server/routers/notifications.ts"
+    ],
+    "verificationRequests": [
+      "server/routers/admin.ts"
+    ],
+    "institutionCountyOffices": [
+      "server/routers/journey.ts",
+      "server/routers/situation.ts"
+    ],
+    "emergencyContacts": [
+      "server/routers/emergency.ts",
+      "server/routers/situation.ts"
+    ],
+    "taxonomyCategories": [
+      "server/routers/emergency.ts",
+      "server/routers/situation.ts",
+      "server/routers/taxonomy.ts",
+      "server/routers/udre.ts"
+    ],
+    "humanIntents": [
+      "server/routers/situation.ts",
+      "server/routers/humanIntent.ts"
+    ],
+    "humanIntentMappings": [
+      "server/routers/humanIntent.ts"
+    ],
+    "taxonomyUserRecents": [
+      "server/routers/taxonomy.ts"
+    ],
+    "taxonomyUserPins": [
+      "server/routers/taxonomy.ts"
+    ],
+    "ckmJurisdictions": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts"
+    ],
+    "ckmOrganisations": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/citizen.ts",
+      "server/routers/pel.ts"
+    ],
+    "ckmLocations": [
+      "server/routers/ckm.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/citizen.ts",
+      "server/routers/pel.ts"
+    ],
+    "ckmContacts": [
+      "server/routers/ckm.ts"
+    ],
+    "ckmLaws": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts",
+      "server/routers/situation.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/pel.ts"
+    ],
+    "ckmWorkflows": [
+      "server/routers/ckm.ts",
+      "server/routers/emergency.ts",
+      "server/routers/offline.ts",
+      "server/routers/udre.ts"
+    ],
+    "ckmWorkflowSteps": [
+      "server/routers/ckm.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/citizen.ts"
+    ],
+    "ckmServices": [
+      "server/routers/ckm.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/citizen.ts",
+      "server/routers/pel.ts"
+    ],
+    "ckmEntityPerformanceRankings": [
+      "server/routers/citizen.ts"
+    ],
+    "ckmLifeEvents": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts",
+      "server/routers/udre.ts"
+    ],
+    "ckmKnowledgeArticles": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts",
+      "server/routers/situation.ts",
+      "server/routers/udre.ts",
+      "server/routers/humanIntent.ts",
+      "server/routers/pel.ts"
+    ],
+    "ckmOfflinePacks": [
+      "server/routers/ckm.ts",
+      "server/routers/offline.ts"
+    ],
+    "ckmAdministrativeAreas": [],
+    "ckmCases": [],
+    "ckmComplaints": [],
+    "ckmAppeals": [],
+    "ckmAnalyticsRecords": [],
+    "ckmVerificationRecords": [
+      "server/routers/citizen.ts"
+    ],
+    "ckmNotifications": [],
+    "platformNotifications": [
+      "server/routers/notifications.ts"
+    ],
+    "businessAnnouncements": [],
+    "founderWorkspaces": [
+      "server/routers/founder.ts"
+    ],
+    "workspaceMembers": [
+      "server/routers/founder.ts"
+    ],
+    "roadmapStages": [
+      "server/routers/founder.ts"
+    ],
+    "roadmapTasks": [
+      "server/routers/founder.ts"
+    ],
+    "taskEvidence": [
+      "server/routers/founder.ts"
+    ],
+    "stageGates": [
+      "server/routers/founder.ts"
+    ],
+    "workspaceAuditEvents": [
+      "server/routers/founder.ts"
+    ],
+    "noticeSources": [
+      "server/routers/notices.ts"
+    ],
+    "notices": [
+      "server/routers/admin.ts",
+      "server/routers/situation.ts",
+      "server/routers/notices.ts",
+      "server/routers/cipe.ts",
+      "server/routers/notifications.ts"
+    ],
+    "noticeVersions": [
+      "server/routers/notices.ts"
+    ],
+    "noticeTags": [],
+    "noticeReads": [
+      "server/routers/notices.ts"
+    ],
+    "noticeSaves": [
+      "server/routers/notices.ts"
+    ],
+    "noticeReviewEvents": [
+      "server/routers/notices.ts"
+    ],
+    "consultations": [
+      "server/routers/participation.ts",
+      "server/routers/cipe.ts"
+    ],
+    "consultationAuditEvents": [
+      "server/routers/participation.ts"
+    ],
+    "offlineResponseRecords": [
+      "server/routers/participation.ts"
+    ],
+    "consultationQuestions": [
+      "server/routers/participation.ts"
+    ],
+    "participationResponses": [
+      "server/routers/participation.ts",
+      "server/routers/cipe.ts"
+    ],
+    "responseAnswers": [
+      "server/routers/participation.ts"
+    ],
+    "responseReceipts": [
+      "server/routers/participation.ts"
+    ],
+    "moderationReports": [
+      "server/routers/participation.ts"
+    ],
+    "aggregatePublications": [
+      "server/routers/participation.ts"
+    ],
+    "cipeDiscussions": [
+      "server/routers/cipe.ts"
+    ],
+    "cipeMemoranda": [
+      "server/routers/cipe.ts"
+    ],
+    "cipeIdentityVerifications": [
+      "server/routers/participation.ts",
+      "server/routers/cipe.ts"
+    ],
+    "cipeAnalyticsDaily": [
+      "server/routers/cipe.ts"
+    ],
+    "servicePartners": [
+      "server/routers/partners.ts"
+    ],
+    "partnerLocations": [
+      "server/routers/partners.ts"
+    ],
+    "partnerServices": [
+      "server/routers/partners.ts"
+    ],
+    "partnerReviews": [
+      "server/routers/partners.ts"
+    ],
+    "resourceCategories": [
+      "server/routers/resources.ts"
+    ],
+    "resources": [
+      "server/routers/situation.ts",
+      "server/routers/founder.ts",
+      "server/routers/resources.ts",
+      "server/routers/analytics.ts"
+    ],
+    "resourceTags": [
+      "server/routers/resources.ts"
+    ],
+    "resourcesToTags": [
+      "server/routers/resources.ts"
+    ],
+    "supportTickets": [
+      "server/routers/support.ts"
+    ],
+    "ticketMessages": [
+      "server/routers/support.ts"
+    ],
+    "platformFeedback": [
+      "server/routers/support.ts"
+    ],
+    "institutions": [
+      "server/routers/situation.ts",
+      "server/routers/institutions.ts",
+      "server/routers/cipe.ts",
+      "server/routers/pel.ts"
+    ],
+    "serviceCatalogue": [
+      "server/routers/institutions.ts"
+    ],
+    "serviceMetricDefinitions": [
+      "server/routers/institutions.ts"
+    ],
+    "metricObservations": [
+      "server/routers/institutions.ts",
+      "server/routers/citizen.ts"
+    ],
+    "institutionResponses": [],
+    "correctionRequests": [],
+    "businessProfiles": [
+      "server/routers/businesses.ts",
+      "server/routers/notifications.ts"
+    ],
+    "businessClaims": [
+      "server/routers/businesses.ts"
+    ],
+    "businessServiceOfferings": [
+      "server/routers/businesses.ts"
+    ],
+    "businessFeedback": [
+      "server/routers/businesses.ts"
+    ],
+    "businessInquiries": [
+      "server/routers/businesses.ts"
+    ],
+    "businessResponses": [
+      "server/routers/businesses.ts"
+    ],
+    "businessModerationEvents": [
+      "server/routers/businesses.ts"
+    ],
+    "accessibilityReports": [
+      "server/routers/accessibility.ts"
+    ],
+    "inclusionProfiles": [
+      "server/routers/accessibility.ts"
+    ],
+    "inclusiveContentVariants": [
+      "server/routers/accessibility.ts"
+    ],
+    "officialDocuments": [],
+    "serviceQualityScores": [],
+    "nationalRelationshipGraph": [
+      "server/routers/situation.ts"
+    ],
+    "knowledgeGovernanceLogs": [],
+    "analyticsEvents": [
+      "server/routers/analytics.ts"
+    ],
+    "reportSnapshots": [
+      "server/routers/analytics.ts"
+    ],
+    "noticeSubscriptions": [],
+    "userArchetypes": [
+      "server/routers/userArchetypes.ts"
+    ],
+    "userArchetypeJourneyMappings": []
+  },
+  "migrations": [
+    "drizzle/0000_salty_sunfire.sql",
+    "drizzle/0001_green_frank_castle.sql",
+    "drizzle/0002_bent_junta.sql",
+    "drizzle/0003_worthless_mongu.sql",
+    "drizzle/0004_certain_johnny_storm.sql",
+    "drizzle/0004_taxonomy.sql",
+    "drizzle/0005_ckm_foundation.sql",
+    "drizzle/0006_ckm_certification.sql",
+    "drizzle/0007_knowledge_governance.sql",
+    "drizzle/0008_operational_intelligence.sql",
+    "drizzle/0009_udre.sql",
+    "drizzle/0010_platform_control_plane.sql",
+    "drizzle/0011_founder_roadmap.sql",
+    "drizzle/0012_trusted_notice_board.sql",
+    "drizzle/0013_community_pulse.sql",
+    "drizzle/0014_partner_directory.sql",
+    "drizzle/0015_resource_hub.sql",
+    "drizzle/0016_feedback_support.sql",
+    "drizzle/0017_institutional_intelligence.sql",
+    "drizzle/0018_business_directory.sql",
+    "drizzle/0019_accessibility_inclusion.sql",
+    "drizzle/0020_official_consultation.sql",
+    "drizzle/0021_human_navigation_contract_rollout.sql",
+    "drizzle/0022_analytics_reporting.sql",
+    "drizzle/0022_national_knowledge_service_expansion.sql",
+    "drizzle/seed_health_facilities_1.sql",
+    "drizzle/seed_health_facilities_10.sql",
+    "drizzle/seed_health_facilities_11.sql",
+    "drizzle/seed_health_facilities_2.sql",
+    "drizzle/seed_health_facilities_3.sql",
+    "drizzle/seed_health_facilities_4.sql",
+    "drizzle/seed_health_facilities_5.sql",
+    "drizzle/seed_health_facilities_6.sql",
+    "drizzle/seed_health_facilities_7.sql",
+    "drizzle/seed_health_facilities_8.sql",
+    "drizzle/seed_health_facilities_9.sql",
+    "drizzle/seed_journey_data.sql",
+    "drizzle/seed_schools_1.sql",
+    "drizzle/seed_schools_10.sql",
+    "drizzle/seed_schools_11.sql",
+    "drizzle/seed_schools_12.sql",
+    "drizzle/seed_schools_13.sql",
+    "drizzle/seed_schools_14.sql",
+    "drizzle/seed_schools_15.sql",
+    "drizzle/seed_schools_16.sql",
+    "drizzle/seed_schools_17.sql",
+    "drizzle/seed_schools_18.sql",
+    "drizzle/seed_schools_19.sql",
+    "drizzle/seed_schools_2.sql",
+    "drizzle/seed_schools_20.sql",
+    "drizzle/seed_schools_21.sql",
+    "drizzle/seed_schools_22.sql",
+    "drizzle/seed_schools_23.sql",
+    "drizzle/seed_schools_24.sql",
+    "drizzle/seed_schools_25.sql",
+    "drizzle/seed_schools_26.sql",
+    "drizzle/seed_schools_27.sql",
+    "drizzle/seed_schools_28.sql",
+    "drizzle/seed_schools_29.sql",
+    "drizzle/seed_schools_3.sql",
+    "drizzle/seed_schools_30.sql",
+    "drizzle/seed_schools_4.sql",
+    "drizzle/seed_schools_5.sql",
+    "drizzle/seed_schools_6.sql",
+    "drizzle/seed_schools_7.sql",
+    "drizzle/seed_schools_8.sql",
+    "drizzle/seed_schools_9.sql",
+    "drizzle/seed_state_corps.sql",
+    "supabase/migrations/0000_extensions.sql",
+    "supabase/migrations/0001_master_data_foundation.sql",
+    "supabase/migrations/0002_audit_foundation.sql",
+    "supabase/migrations/0003_knowledge_governance_foundation.sql",
+    "supabase/migrations/0004_shared_functions.sql",
+    "supabase/migrations/0005_identity_schema.sql",
+    "supabase/migrations/0006_ckm_schema.sql",
+    "supabase/migrations/0007_taxonomy_schema.sql",
+    "supabase/migrations/0008_knowledge_governance_schema.sql",
+    "supabase/migrations/0009_udre_schema.sql",
+    "supabase/migrations/0010_trust_schema.sql",
+    "supabase/migrations/0011_geospatial_schema.sql",
+    "supabase/migrations/0012_search_schema.sql",
+    "supabase/migrations/0013_engagement_schema.sql",
+    "supabase/migrations/0014_communication_schema.sql",
+    "supabase/migrations/0015_emergency_schema.sql",
+    "supabase/migrations/0016_analytics_schema.sql",
+    "supabase/migrations/0017_ai_schema.sql",
+    "supabase/migrations/0018_platform_config_schema.sql",
+    "supabase/migrations/0019_i18n_schema.sql",
+    "supabase/migrations/0020_integration_schema.sql",
+    "supabase/migrations/0021_security_schema.sql",
+    "supabase/migrations/0022_dpi_schema.sql",
+    "supabase/migrations/0023_admin_schema.sql",
+    "supabase/migrations/0024_documents_schema.sql",
+    "supabase/migrations/0025_forms_schema.sql",
+    "supabase/migrations/0026_fees_schema.sql",
+    "supabase/migrations/0027_workflow_queue_schema.sql",
+    "supabase/migrations/0028_audit_schema_remainder.sql",
+    "supabase/migrations/0029_temporal_schema.sql",
+    "supabase/migrations/0030_consent_schema.sql",
+    "supabase/migrations/0031_master_data_schema.sql",
+    "supabase/migrations/0032_reference_data_schema.sql",
+    "supabase/migrations/0033_data_sovereignty_schema.sql",
+    "supabase/migrations/0034_institutional_hierarchy_schema.sql",
+    "supabase/migrations/0035_citizen_contributed_knowledge.sql",
+    "supabase/migrations/0035_identity_federation_schema.sql",
+    "supabase/migrations/0036_citizen_knowledge_schema.sql",
+    "supabase/migrations/0037_invariant_constraints_schema.sql",
+    "supabase/migrations/0037_signature_notarization.sql",
+    "supabase/migrations/0038_non_repudiation_schema.sql",
+    "supabase/migrations/0039_open_data_schema.sql",
+    "supabase/migrations/0040_legacy_coexistence_schema.sql",
+    "supabase/migrations/0041_constitutional_amendment_schema.sql",
+    "supabase/migrations/0042_deferred_fk_completion.sql",
+    "supabase/migrations/0042_security_architecture.sql",
+    "supabase/migrations/0043_schema_validation.sql",
+    "supabase/migrations/0051_citizen_navigation.sql",
+    "supabase/migrations/0052_entity_comparisons.sql"
+  ]
+}

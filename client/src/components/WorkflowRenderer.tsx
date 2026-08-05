@@ -10,7 +10,7 @@ import {
   Globe, Users, Scale, ShieldCheck, ThumbsUp, ThumbsDown,
   HelpCircle, ExternalLink, Wifi, WifiOff, Share2,
 } from "lucide-react";
-import { useState } from "react";
+import React, { useState } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -42,7 +42,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 // ─── Step Card ────────────────────────────────────────────────────────────────
-function StepCard({
+const StepCard = React.memo(function StepCard({
   step,
   index,
   isCompleted,
@@ -179,7 +179,7 @@ function StepCard({
       )}
     </div>
   );
-}
+});
 
 // ─── WorkflowRenderer Props ───────────────────────────────────────────────────
 export interface WorkflowRendererProps {
