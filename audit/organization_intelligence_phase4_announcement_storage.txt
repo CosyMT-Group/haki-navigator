@@ -1,0 +1,381 @@
+=== sample announcements ===
+100-    isVerified,
+101-    primaryColor,
+102-    secondaryColor,
+103-    accentColor,
+104-    coverImageUrl: companyData?.coverImageUrl || announcement.imageUrl,
+105-    industry: companyData?.industry || companyData?.category || "General Business",
+106-    profileSlug: slug,
+107-    websiteUrl: companyData?.websiteUrl || announcement.websiteUrl,
+108-    contactEmail: companyData?.contactEmail || announcement.contactEmail,
+109-    contactPhone: companyData?.contactPhone || announcement.contactPhone,
+110-    county: companyData?.county || announcement.county,
+111-    physicalAddress: companyData?.physicalAddress || announcement.physicalAddress,
+112-  };
+113-}
+114-
+115:const SAMPLE_ANNOUNCEMENTS: BusinessAnnouncementDetail[] = [
+116-  {
+117-    id: 201,
+118-    businessProfileId: 1,
+119-    businessName: "SafBuild Construction & Supplies",
+120-    businessLogoUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=200&q=80",
+121-    isVerified: true,
+122-    title: "SafBuild Construction & Supplies Verified (Level 3 NCA Accreditation)",
+123-    category: "Company Verification & Compliance",
+124-    summary: "SafBuild Construction has successfully passed Level 3 NCA Accreditation & Verified Business Badge evaluation by the Ministry of Public Works.",
+125-    content: `SafBuild Construction & Supplies is proud to announce the formal award of National Construction Authority (NCA) Level 3 Building & Infrastructure Accreditation.
+126-
+127-This verification certifies our compliance with national safety standards, transparent local contractor pre-qualification frameworks, occupational health guidelines, and community grievance mechanisms.
+128-
+129-### Key Verification Metrics:
+130-- **NCA Contractor Class**: Building Works Class 3 (Unlimited commercial & residential height)
+131-- **KRA Tax Compliance**: Valid Tax Compliance Certificate (TCC 2026/2027)
+132-- **Safety Rating**: Zero lost-time incidents across 14 active site projects in Nairobi and Kiambu counties
+133-- **Community Grievance Resolution**: 100% public consultation response rate on local tender notices
+134-
+135-We invite local subcontractors, suppliers, and government agencies to review our open pre-qualification list for Q3/Q4 2026 upcoming infrastructure developments.`,
+136-    imageUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=80",
+137-    attachments: [
+138-      { name: "NCA_Class3_Certificate_2026.pdf", url: "#", size: "1.4 MB" },
+139-      { name: "SafBuild_Tender_Prequalification_Guide.pdf", url: "#", size: "2.8 MB" }
+140-    ],
+141-    websiteUrl: "https://safbuild.co.ke",
+142-    contactEmail: "tenders@safbuild.co.ke",
+143-    contactPhone: "+254 700 123 456",
+144-    county: "Nairobi",
+145-    physicalAddress: "SafBuild Towers, Commercial Street, Industrial Area, Nairobi",
+146-    deliveryCount: 1850,
+147-    viewsCount: 780,
+148-    uniqueViewersCount: 690,
+149-    readCompletionCount: 610,
+150-    clickThroughCount: 312,
+151-    totalTimeSpentSeconds: 31200,
+152-    returningViewsCount: 140,
+153-    publishedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
+154-  },
+155-  {
+156-    id: 202,
+157-    businessProfileId: 2,
+158-    businessName: "Nairobi Agri-Logistics Hub",
+159-    businessLogoUrl: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=200&q=80",
+160-    isVerified: true,
+161-    title: "New Directory Listing: Nairobi Agri-Logistics Hub (Embakasi Facility)",
+162-    category: "Directory & Facility Launch",
+163-    summary: "Nairobi Agri-Logistics Hub has opened state-of-the-art cold storage and export processing facilities in Embakasi, Nairobi.",
+164-    content: `The Nairobi Agri-Logistics Hub has officially joined the Kenya Trade & Logistics Directory following the commissioning of our 15,000 sq meter cold-chain storage facility near JKA Airport, Embakasi.
+165-
+166-Our facility provides temperature-controlled storage, phytosanitary inspection bays, and automated dispatch management for horticultural and fresh produce exporters.
+167-
+168-### Core Capabilities:
+169-- **Cold Chain Temperature Range**: -20°C to +8°C dual-zone chambers
+170-- **Customs & KEPHIS On-site Clearance**: Expedited export documentation processing
+171-- **Solar-powered Zero-Carbon Operation**: 1.2MW solar rooftop installation
+172-
+173-Suppliers, logistics managers, and smallholder farmer cooperatives can reserve storage allocations directly via our portal.`,
+174-    imageUrl: "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80",
+175-    attachments: [
+176-      { name: "Agri_Logistics_Fee_Schedule_2026.pdf", url: "#", size: "980 KB" }
+177-    ],
+178-    websiteUrl: "https://nairobagrilogistics.co.ke",
+179-    contactEmail: "info@nairobagrilogistics.co.ke",
+180-    contactPhone: "+254 711 987 654",
+181-    county: "Nairobi",
+182-    physicalAddress: "North Airport Road, Embakasi Industrial Zone, Nairobi",
+183-    deliveryCount: 2400,
+184-    viewsCount: 940,
+185-    uniqueViewersCount: 820,
+186-    readCompletionCount: 710,
+187-    clickThroughCount: 395,
+188-    totalTimeSpentSeconds: 39400,
+189-    returningViewsCount: 185,
+190-    publishedAt: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
+191-  },
+192-  {
+193-    id: 203,
+194-    businessProfileId: 3,
+195-    businessName: "Kenya Revenue Authority (eTIMS Notice)",
+196-    businessLogoUrl: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=200&q=80",
+197-    isVerified: true,
+198-    title: "KRA eTIMS Tax Compliance Requirement Update for Contractors",
+199-    category: "Tax & Statutory Notice",
+200-    summary: "All registered construction & supply contractors must update eTIMS system API integration keys before the end of current month.",
+201-    content: `Attention all registered contractors, suppliers, and service providers listed on Haki Navigator:
+202-
+203-The Kenya Revenue Authority (KRA) reminds all taxpayers operating under mandatory eTIMS electronic invoicing to update their system API keys to version 2.4.
+204-
+205-Failure to upgrade API credentials before the deadline may result in invoice validation delays for public sector tender claims.
+206-
+207-### Action Required:
+208-1. Log into your KRA iTax portal or eTIMS client application.
+209-2. Navigate to System Settings -> API Integration Keys.
+210-3. Download and register the 2026 Security Certificate.
+211-4. Test eTIMS signature generation on sample transactions.`,
+212-    imageUrl: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=1200&q=80",
+213-    attachments: [
+214-      { name: "KRA_eTIMS_v2.4_Integration_Guide.pdf", url: "#", size: "3.1 MB" }
+215-    ],
+216-    websiteUrl: "https://etims.kra.go.ke",
+217-    contactEmail: "etimshelp@kra.go.ke",
+218-    contactPhone: "+254 20 281 0000",
+219-    county: "Nairobi",
+220-    physicalAddress: "Times Tower, Haile Selassie Avenue, Nairobi",
+221-    deliveryCount: 5200,
+222-    viewsCount: 2890,
+223-    uniqueViewersCount: 2410,
+224-    readCompletionCount: 2310,
+225-    clickThroughCount: 1240,
+226-    totalTimeSpentSeconds: 115600,
+227-    returningViewsCount: 480,
+228-    publishedAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
+229-  },
+230-  {
+231-    id: 204,
+232-    businessProfileId: 4,
+233-    businessName: "East Africa Infrastructure Summit Committee",
+234-    businessLogoUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=200&q=80",
+235-    isVerified: true,
+236-    title: "East Africa Infrastructure Summit 2026 Registration Open",
+237-    category: "Trade & Business Event",
+238-    summary: "Join over 500 verified businesses, contractors, and public leaders at KICC Nairobi for the annual infrastructure and trade expo.",
+239-    content: `Registration is officially open for the East Africa Infrastructure & Trade Summit 2026, taking place at the Kenyatta International Convention Centre (KICC) Nairobi.
+240-
+241-### Event Highlights:
+242-- **Over 500 Verified Exhibitors**: Construction, logistics, energy, legal tech, and financial services
+243-- **B2B Matchmaking Sessions**: Direct meetings with county procurement officers and development finance partners
+244-- **Policy Roundtables**: Public-Private Partnership (PPP) regulation updates and AFCFTA trade facilitation
+245-
+246-Early bird delegate registration is available until August 15, 2026.`,
+247-    imageUrl: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=1200&q=80",
+248-    attachments: [
+249-      { name: "EA_Infra_Summit_Brochure_2026.pdf", url: "#", size: "4.5 MB" }
+250-    ],
+251-    websiteUrl: "https://eainfrasummit.org",
+252-    contactEmail: "register@eainfrasummit.org",
+253-    contactPhone: "+254 722 000 111",
+254-    county: "Nairobi",
+255-    physicalAddress: "KICC, Harambee Avenue, Nairobi",
+256-    deliveryCount: 3100,
+257-    viewsCount: 1420,
+258-    uniqueViewersCount: 1250,
+259-    readCompletionCount: 1120,
+260-    clickThroughCount: 580,
+261-    totalTimeSpentSeconds: 56800,
+262-    returningViewsCount: 210,
+263-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
+264-  }
+265-];
+266-
+267-// Memory fallback store initialized with rich realistic notifications
+268-const MEMORY_NOTIFICATIONS: NotificationItem[] = [
+269-  // General Notifications
+270-  {
+271-    id: 101,
+272-    userId: 0,
+273-    category: "general",
+274-    notificationType: "journey_update",
+275-    title: "National ID Replacement - Step Completed",
+276-    body: "Your fingerprint verification step at Huduma Centre GPO Nairobi has been verified successfully.",
+277-    isRead: false,
+278-    entityType: "journey",
+279-    entityId: "1",
+280-    actionUrl: "/my-journeys",
+281-    priority: "high",
+282-    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+283-    updatedAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+284-  },
+285-  {
+286-    id: 102,
+287-    userId: 0,
+288-    category: "general",
+289-    notificationType: "request",
+290-    title: "Public Consultation Invited: Nairobi Land Policy 2026",
+291-    body: "The Ministry of Lands invites public feedback on the revised Sectional Properties framework.",
+292-    isRead: false,
+293-    entityType: "cipe",
+294-    entityId: "nairobi-land-policy-2026",
+295-    actionUrl: "/cipe",
+--
+610-      } catch (err) {
+611-        console.warn("[notifications.archive] DB write fallback used:", (err as Error).message);
+612-      }
+613-
+614-      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+615-      if (item) (item as any).isArchived = true;
+616-
+617-      return { success: true };
+618-    }),
+619-
+620-  // ─── Business Announcements & Analytics API ─────────────────────────────
+621-
+622-  getAnnouncementDetails: publicProcedure
+623-    .input(z.object({ id: z.number() }))
+624-    .query(async ({ input }) => {
+625:      const base = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.id) || SAMPLE_ANNOUNCEMENTS[0];
+626-      return await resolveAnnouncementBranding(base);
+627-    }),
+628-
+629-  trackAnnouncementEvent: publicProcedure
+630-    .input(
+631-      z.object({
+632-        announcementId: z.number(),
+633-        eventType: z.enum(["view", "read_completion", "click_through", "time_spent"]),
+634-        durationSeconds: z.number().optional(),
+635-      })
+636-    )
+637-    .mutation(async ({ input }) => {
+638:      const item = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.announcementId);
+639-      if (item) {
+640-        if (input.eventType === "view") {
+641-          item.viewsCount += 1;
+642-        } else if (input.eventType === "read_completion") {
+643-          item.readCompletionCount += 1;
+644-        } else if (input.eventType === "click_through") {
+645-          item.clickThroughCount += 1;
+646-        } else if (input.eventType === "time_spent" && input.durationSeconds) {
+647-          item.totalTimeSpentSeconds += input.durationSeconds;
+648-        }
+649-      }
+650-      return { success: true, item };
+651-    }),
+652-
+
+=== announcement-related schema ===
+drizzle/schema.ts:793:  notificationType: varchar("notificationType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+drizzle/schema.ts:808:// ─── Business Announcements & Analytics ───────────────────────────────────────
+drizzle/schema.ts:809:export const businessAnnouncements = pgTable("business_announcements", {
+drizzle/schema.ts:816:  category: varchar("category", { length: 64 }).default("Announcements").notNull(),
+drizzle/schema.ts:829:  readCompletionCount: integer("readCompletionCount").default(0).notNull(),
+drizzle/schema.ts:830:  clickThroughCount: integer("clickThroughCount").default(0).notNull(),
+drizzle/schema.ts:831:  totalTimeSpentSeconds: integer("totalTimeSpentSeconds").default(0).notNull(),
+drizzle/schema.ts:838:export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
+drizzle/schema.ts:839:export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
+drizzle/0008_operational_intelligence.sql:98:    'citizen_report','official_announcement','government_api','organisation_update',
+drizzle/0010_platform_control_plane.sql:2:-- Phase 25: Feature Flags, Remote Configuration, Announcements, Experiments
+drizzle/0010_platform_control_plane.sql:74:-- ── Operational Announcements ─────────────────────────────────────────────────
+drizzle/0010_platform_control_plane.sql:75:CREATE TABLE IF NOT EXISTS `pcp_announcements` (
+drizzle/0010_platform_control_plane.sql:153:CREATE INDEX IF NOT EXISTS `idx_pcp_announcements_active` ON `pcp_announcements` (`isActive`, `jurisdictionCode`, `startsAt`);
+drizzle/migrations/0001_volume_i_human_intent_model.sql:56:  ('participate-in-community','Participate in community','community','Find community participation, civic engagement, and mutual-support pathways.','["community","participation","civic","volunteer"]','configured','{"volume":"I","chapter":3}'),
+drizzle/migrations/0002_volume_i_user_archetypes.sql:58:('ngo','NGO / Civil Society','civic','A non-governmental or civil society organisation navigating registration, compliance, and service delivery.','["NGO registration","compliance","funding","community engagement","advocacy"]','["full platform access","search","journey completion","save progress"]','["regulatory scrutiny","funding uncertainty","complex compliance requirements"]','["search","touch","offline"]','[]','["access-public-services","understand-rights-and-law","participate-in-community","start-or-grow-a-business"]','{"volume":"I","chapter":4}'),
+drizzle/migrations/0002_volume_i_user_archetypes.sql:68:('community-leader','Community Leader','civic','A community representative navigating civic engagement, dispute resolution, and local governance.','["civic rights","community dispute resolution","local governance","resource mobilisation"]','["full platform access","offline access","search","save progress"]','["limited formal authority","resource constraints","complex community dynamics"]','["offline","simplified_language","touch"]','["offline","simplified_language"]','["participate-in-community","resolve-a-dispute","access-public-services","find-trusted-information"]','{"volume":"I","chapter":4}'),
+drizzle/schema.ts.ours:816:  notificationType: varchar("notificationType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+drizzle/schema.ts.ours:831:// ─── Business Announcements & Analytics ───────────────────────────────────────
+drizzle/schema.ts.ours:832:export const businessAnnouncements = pgTable("business_announcements", {
+drizzle/schema.ts.ours:839:  category: varchar("category", { length: 64 }).default("Announcements").notNull(),
+drizzle/schema.ts.ours:852:  readCompletionCount: integer("readCompletionCount").default(0).notNull(),
+drizzle/schema.ts.ours:853:  clickThroughCount: integer("clickThroughCount").default(0).notNull(),
+drizzle/schema.ts.ours:854:  totalTimeSpentSeconds: integer("totalTimeSpentSeconds").default(0).notNull(),
+drizzle/schema.ts.ours:861:export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
+drizzle/schema.ts.ours:862:export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
+drizzle/schema.ts.ours:1878:  // "weekly_summary" | "journey_completion" | "search_trends" | "engagement"
+server/routers/notifications.ts:24:export interface BusinessAnnouncementDetail {
+server/routers/notifications.ts:52:  readCompletionCount: number;
+server/routers/notifications.ts:53:  clickThroughCount: number;
+server/routers/notifications.ts:54:  totalTimeSpentSeconds: number;
+server/routers/notifications.ts:59:async function resolveAnnouncementBranding(announcement: BusinessAnnouncementDetail): Promise<BusinessAnnouncementDetail> {
+server/routers/notifications.ts:60:  const profileId = announcement.businessProfileId;
+server/routers/notifications.ts:72:    console.warn("[resolveAnnouncementBranding] DB query fallback used:", (err as Error).message);
+server/routers/notifications.ts:97:    ...announcement,
+server/routers/notifications.ts:98:    businessName: companyData?.name || announcement.businessName,
+server/routers/notifications.ts:99:    businessLogoUrl: companyData?.logoUrl || announcement.businessLogoUrl,
+server/routers/notifications.ts:104:    coverImageUrl: companyData?.coverImageUrl || announcement.imageUrl,
+server/routers/notifications.ts:107:    websiteUrl: companyData?.websiteUrl || announcement.websiteUrl,
+server/routers/notifications.ts:108:    contactEmail: companyData?.contactEmail || announcement.contactEmail,
+server/routers/notifications.ts:109:    contactPhone: companyData?.contactPhone || announcement.contactPhone,
+server/routers/notifications.ts:110:    county: companyData?.county || announcement.county,
+server/routers/notifications.ts:111:    physicalAddress: companyData?.physicalAddress || announcement.physicalAddress,
+server/routers/notifications.ts:115:const SAMPLE_ANNOUNCEMENTS: BusinessAnnouncementDetail[] = [
+server/routers/notifications.ts:149:    readCompletionCount: 610,
+server/routers/notifications.ts:150:    clickThroughCount: 312,
+server/routers/notifications.ts:151:    totalTimeSpentSeconds: 31200,
+server/routers/notifications.ts:186:    readCompletionCount: 710,
+server/routers/notifications.ts:187:    clickThroughCount: 395,
+server/routers/notifications.ts:188:    totalTimeSpentSeconds: 39400,
+server/routers/notifications.ts:224:    readCompletionCount: 2310,
+server/routers/notifications.ts:225:    clickThroughCount: 1240,
+server/routers/notifications.ts:226:    totalTimeSpentSeconds: 115600,
+server/routers/notifications.ts:259:    readCompletionCount: 1120,
+server/routers/notifications.ts:260:    clickThroughCount: 580,
+server/routers/notifications.ts:261:    totalTimeSpentSeconds: 56800,
+server/routers/notifications.ts:331:  // Business Notifications & Announcements
+server/routers/notifications.ts:366:    notificationType: "business_announcement",
+server/routers/notifications.ts:620:  // ─── Business Announcements & Analytics API ─────────────────────────────
+server/routers/notifications.ts:622:  getAnnouncementDetails: publicProcedure
+server/routers/notifications.ts:625:      const base = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.id) || SAMPLE_ANNOUNCEMENTS[0];
+server/routers/notifications.ts:626:      return await resolveAnnouncementBranding(base);
+server/routers/notifications.ts:629:  trackAnnouncementEvent: publicProcedure
+server/routers/notifications.ts:632:        announcementId: z.number(),
+server/routers/notifications.ts:638:      const item = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.announcementId);
+server/routers/notifications.ts:643:          item.readCompletionCount += 1;
+server/routers/notifications.ts:645:          item.clickThroughCount += 1;
+server/routers/notifications.ts:647:          item.totalTimeSpentSeconds += input.durationSeconds;
+server/routers/notifications.ts:656:      const announcements = SAMPLE_ANNOUNCEMENTS;
+server/routers/notifications.ts:658:      const totalAnnouncements = announcements.length;
+server/routers/notifications.ts:659:      const totalRecipients = announcements.reduce((sum, a) => sum + a.deliveryCount, 0);
+server/routers/notifications.ts:660:      const totalViews = announcements.reduce((sum, a) => sum + a.viewsCount, 0);
+server/routers/notifications.ts:661:      const uniqueViewers = announcements.reduce((sum, a) => sum + a.uniqueViewersCount, 0);
+server/routers/notifications.ts:662:      const totalReadCompletions = announcements.reduce((sum, a) => sum + a.readCompletionCount, 0);
+server/routers/notifications.ts:663:      const totalClickThroughs = announcements.reduce((sum, a) => sum + a.clickThroughCount, 0);
+server/routers/notifications.ts:664:      const totalTimeSpentSeconds = announcements.reduce((sum, a) => sum + a.totalTimeSpentSeconds, 0);
+server/routers/notifications.ts:665:      const totalReturningViews = announcements.reduce((sum, a) => sum + a.returningViewsCount, 0);
+server/routers/notifications.ts:668:      const engagementRate = totalRecipients > 0 ? ((totalViews / totalRecipients) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:669:      const readCompletionRate = totalViews > 0 ? ((totalReadCompletions / totalViews) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:670:      const websiteConversionRate = totalViews > 0 ? ((totalClickThroughs / totalViews) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:672:      const avgTimeSpentSeconds = totalViews > 0 ? Math.round(totalTimeSpentSeconds / totalViews) : 0;
+server/routers/notifications.ts:675:      const sortedByCtr = [...announcements].sort((a, b) => {
+server/routers/notifications.ts:676:        const ctrA = a.viewsCount > 0 ? (a.clickThroughCount / a.viewsCount) : 0;
+server/routers/notifications.ts:677:        const ctrB = b.viewsCount > 0 ? (b.clickThroughCount / b.viewsCount) : 0;
+server/routers/notifications.ts:683:        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:684:        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:689:        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:690:        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:693:      // Engagement Trends
+server/routers/notifications.ts:694:      const engagementTrends = [
+server/routers/notifications.ts:695:        { month: "Jan", recipients: 2100, views: 980, clickThroughs: 340, ctr: "34.7" },
+server/routers/notifications.ts:696:        { month: "Feb", recipients: 2800, views: 1340, clickThroughs: 480, ctr: "35.8" },
+server/routers/notifications.ts:697:        { month: "Mar", recipients: 3400, views: 1680, clickThroughs: 610, ctr: "36.3" },
+server/routers/notifications.ts:698:        { month: "Apr", recipients: 4200, views: 2150, clickThroughs: 820, ctr: "38.1" },
+server/routers/notifications.ts:699:        { month: "May", recipients: 4900, views: 2640, clickThroughs: 1040, ctr: "39.4" },
+server/routers/notifications.ts:700:        { month: "Jun", recipients: 5800, views: 3210, clickThroughs: 1380, ctr: "43.0" },
+server/routers/notifications.ts:701:        { month: "Jul", recipients: 6540, views: 3670, clickThroughs: 1545, ctr: "42.1" },
+server/routers/notifications.ts:705:        totalAnnouncements,
+server/routers/notifications.ts:709:        totalReadCompletions,
+server/routers/notifications.ts:710:        totalClickThroughs,
+server/routers/notifications.ts:711:        engagementRate,
+server/routers/notifications.ts:712:        readCompletionRate,
+server/routers/notifications.ts:715:        avgTimeSpentSeconds,
+server/routers/notifications.ts:719:        engagementTrends,
+server/routers/notifications.ts:720:        announcements: announcements.map((a: any) => ({
+server/routers/notifications.ts:722:          ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:723:          readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:724:          engagementRate: a.deliveryCount > 0 ? ((a.viewsCount / a.deliveryCount) * 100).toFixed(1) : "0.0",
+server/routers/analytics.ts:144:  // ── adminGetEngagementTimeline ───────────────────────────────────────────────
+server/routers/analytics.ts:146:  adminGetEngagementTimeline: adminProcedure.query(async () => {
+server/routers/analytics.ts:178:      reportType: z.enum(["weekly_summary", "journey_completion", "search_trends", "engagement"]),
+server/routers/founder.ts:258:          { title: "Identify advisors", description: "List the advisors, mentors, or experts you plan to engage.", evidencePrompt: "Record advisor names, roles, and engagement terms." },
+server/routers/pcp.ts:3: * Phase 25: Feature Flags, Remote Config, Kill Switches, Announcements, Experiments
+server/routers/pcp.ts:104:      CREATE TABLE IF NOT EXISTS pcp_announcements (
+server/routers/pcp.ts:252:          return { flags: {}, config: {}, killSwitches: {}, announcements: [], bundledAt: now, ttlSeconds: 300 };
+server/routers/pcp.ts:306:        // Active announcements
+server/routers/pcp.ts:307:        const announcements = (await db.execute(sql.raw(`
+server/routers/pcp.ts:308:          SELECT * FROM pcp_announcements
+server/routers/pcp.ts:321:          announcements,
+server/routers/pcp.ts:331:          announcements: [],
+server/routers/pcp.ts:573:  // ── Stage 6: Announcements ────────────────────────────────────────────────────
+server/routers/pcp.ts:574:  listAnnouncements: adminProcedure
+server/routers/pcp.ts:581:        let sqlStr = `SELECT * FROM pcp_announcements WHERE 1=1`;
+server/routers/pcp.ts:590:  getActiveAnnouncements: publicProcedure
+server/routers/pcp.ts:599:          SELECT * FROM pcp_announcements
+server/routers/pcp.ts:611:  upsertAnnouncement: adminProcedure
+server/routers/pcp.ts:634:      const existing = (await db.execute(sql.raw(`SELECT id FROM pcp_announcements WHERE key = ${s(input.key)}`))).rows[0];
+server/routers/pcp.ts:637:          UPDATE pcp_announcements SET type=${s(input.type)}, priority=${input.priority}, titleEn=${s(input.titleEn)}, titleSw=${s(input.titleSw)}, bodyEn=${s(input.bodyEn)}, bodySw=${s(input.bodySw)}, ctaLabel=${s(input.ctaLabel)}, ctaUrl=${s(input.ctaUrl)}, isDismissible=${input.isDismissible ? 1 : 0}, jurisdictionCode=${s(input.jurisdictionCode)}, county=${s(input.county)}, audience=${s(input.audience ? JSON.stringify(input.audience) : null)}, startsAt=${s(input.startsAt)}, endsAt=${s(input.endsAt)}, isActive=${input.isActive ? 1 : 0}, updatedAt=${s(now)}
+server/routers/pcp.ts:642:          INSERT INTO pcp_announcements (key, type, priority, titleEn, titleSw, bodyEn, bodySw, ctaLabel, ctaUrl, isDismissible, jurisdictionCode, county, audience, startsAt, endsAt, isActive, createdAt, updatedAt)
+server/routers/pcp.ts:649:  deactivateAnnouncement: adminProcedure
+server/routers/pcp.ts:654:      await db.execute(sql.raw(`UPDATE pcp_announcements SET isActive = 0, updatedAt = ${s(new Date().toISOString())} WHERE key = ${s(input.key)}`));
+server/routers/pcp.ts:761:    const [totalFlags, enabledFlags, totalConfig, activeAnnouncements, runningExperiments, killedSwitches] = await Promise.all([
+server/routers/pcp.ts:765:      (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_announcements WHERE isActive = 1`))).rows[0],
+server/routers/pcp.ts:773:      activeAnnouncements: (activeAnnouncements as any)?.count ?? 0,
+server/seeds/businesses.ts:41:      "Statutory Public Notice & Announcement Tracking",
+server/seeds/businesses.ts:53:    specializations: ["Civic Guidance", "Legal Aid Navigation", "Public Consultations", "Statutory Announcements"],
+server/utils/businessIntelligence.ts:119:  // 5. Response & Engagement Score (10% Weight)
+server/utils/businessIntelligence.ts:245:      category: "Response & Engagement",

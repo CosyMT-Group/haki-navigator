@@ -8,6 +8,8 @@ import { seedCkm } from "./ckm";
 import { seedBusinesses } from "./businesses";
 import { seedConstitution } from "./constitution";
 import { seedSituations } from "./situations";
+import { seedPolls } from "./polls";
+import { seedParticipation } from "./participation";
 
 export async function runMasterSeed(overrideDb?: any) {
   console.log("[MasterSeed] Running complete database seed sequence...");
@@ -22,6 +24,8 @@ export async function runMasterSeed(overrideDb?: any) {
     await seedBusinesses(overrideDb);
     await seedConstitution(overrideDb);
     await seedSituations(overrideDb);
+    await seedPolls(overrideDb);
+    await seedParticipation(overrideDb);
     console.log("[MasterSeed] All seeds executed successfully.");
   } catch (error) {
     console.warn("[MasterSeed] Seed execution warning:", (error as Error).message);

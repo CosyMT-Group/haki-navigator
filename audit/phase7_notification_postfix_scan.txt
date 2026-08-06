@@ -1,0 +1,41 @@
+=== notification procedure visibility ===
+427:  getUnreadCounts: protectedProcedure.query(async ({ ctx }) => {
+457:  listNotifications: protectedProcedure
+500:  markRead: protectedProcedure
+547:  markUnread: protectedProcedure
+568:  delete: protectedProcedure
+601:  archive: protectedProcedure
+817:  addNotification: protectedProcedure
+
+=== remaining broad notification queries ===
+432:        const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id));
+473:          const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id)).orderBy(desc(platformNotifications.createdAt)).limit(input?.limit ?? 50);
+513:              .update(platformNotifications)
+518:              .update(platformNotifications)
+523:              .update(platformNotifications)
+554:            .update(platformNotifications)
+580:          const [dbItem] = await db.select().from(platformNotifications).where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id))).limit(1);
+585:            .delete(platformNotifications)
+608:            .update(platformNotifications)
+
+=== scope predicates ===
+432:        const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id));
+448:    const general = MEMORY_NOTIFICATIONS.filter(r => r.userId === ctx.user.id && r.category === "general" && !r.isRead).length;
+449:    const business = MEMORY_NOTIFICATIONS.filter(r => r.userId === ctx.user.id && r.category === "business" && !r.isRead).length;
+473:          const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id)).orderBy(desc(platformNotifications.createdAt)).limit(input?.limit ?? 50);
+490:      let filtered = MEMORY_NOTIFICATIONS.filter((notification) => notification.userId === ctx.user.id);
+515:              .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id)));
+520:              .where(and(eq(platformNotifications.category, input.category), eq(platformNotifications.userId, ctx.user.id)));
+525:              .where(eq(platformNotifications.userId, ctx.user.id));
+534:        const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === ctx.user.id);
+538:          if (n.userId === ctx.user.id && n.category === input.category) n.isRead = true;
+541:        MEMORY_NOTIFICATIONS.forEach(n => { if (n.userId === ctx.user.id) n.isRead = true; });
+556:            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id)));
+562:      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === ctx.user.id);
+572:      const memItem = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === ctx.user.id);
+580:          const [dbItem] = await db.select().from(platformNotifications).where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id))).limit(1);
+586:            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id)));
+595:      const idx = MEMORY_NOTIFICATIONS.findIndex(n => n.id === input.id && n.userId === ctx.user.id);
+610:            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, ctx.user.id)));
+616:      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === ctx.user.id);
+833:        userId: ctx.user.id,

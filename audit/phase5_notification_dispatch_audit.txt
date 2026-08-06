@@ -1,0 +1,878 @@
+=== civic publisher ===
+import { getDb } from "../db";
+import { platformNotifications } from "../../drizzle/schema";
+
+export type CivicNotificationInput = {
+  userId: number;
+  notificationType: string;
+  title: string;
+  body: string;
+  actionUrl?: string | null;
+  entityType?: string | null;
+  entityId?: string | null;
+  priority?: "low" | "normal" | "high" | "urgent";
+};
+
+/**
+ * Publish a user-scoped civic event through the existing platform notification
+ * store. This helper intentionally does nothing for anonymous recipients.
+ */
+export async function publishCivicNotification(input: CivicNotificationInput): Promise<void> {
+  if (!Number.isInteger(input.userId) || input.userId <= 0) return;
+  const db = await getDb();
+  if (!db) return;
+
+  await db.insert(platformNotifications).values({
+    userId: input.userId,
+    category: "general",
+    notificationType: input.notificationType,
+    title: input.title,
+    body: input.body,
+    actionUrl: input.actionUrl ?? null,
+    entityType: input.entityType ?? null,
+    entityId: input.entityId ?? null,
+    priority: input.priority ?? "normal",
+    isRead: false,
+    isArchived: false,
+  });
+}
+
+=== notification context ===
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+
+export interface PlatformNotification {
+  id: number;
+  userId: number;
+  category: "general" | "business";
+  notificationType: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  entityType?: string | null;
+  entityId?: string | null;
+  actionUrl?: string | null;
+  priority: "low" | "normal" | "high" | "urgent";
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface NotificationContextType {
+  notifications: PlatformNotification[];
+  generalNotifications: PlatformNotification[];
+  businessNotifications: PlatformNotification[];
+  unreadGeneralCount: number;
+  unreadBusinessCount: number;
+  statutoryUnreadCount: number;
+  totalUnreadCount: number;
+  isLoading: boolean;
+  markAsRead: (id?: number, category?: "general" | "business" | "all") => Promise<void>;
+  markAsUnread: (id: number) => Promise<void>;
+  deleteNotification: (id: number) => Promise<void>;
+  addNotification: (payload: {
+    category: "general" | "business";
+    notificationType?: string;
+    title: string;
+    body: string;
+    actionUrl?: string;
+    entityType?: string;
+    entityId?: string;
+    priority?: "low" | "normal" | "high" | "urgent";
+  }) => Promise<void>;
+  refetch: () => void;
+}
+
+const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+
+export function NotificationProvider({ children }: { children: React.ReactNode }) {
+  const utils = trpc.useContext();
+  const [localItems, setLocalItems] = useState<PlatformNotification[]>([]);
+
+  // Query tRPC endpoints
+  const { data: serverNotifications, isLoading, refetch } = trpc.notifications.listNotifications.useQuery(
+    { category: "all" },
+    { refetchInterval: 8000 }
+  );
+
+  const { data: serverCounts } = trpc.notifications.getUnreadCounts.useQuery(
+    undefined,
+    { refetchInterval: 8000 }
+  );
+
+  const { data: statutoryUnreadCountData } = trpc.notices.getUnreadCount.useQuery(
+    undefined,
+    { refetchInterval: 8000 }
+  );
+
+  // Sync server items to local state when updated
+  useEffect(() => {
+    if (serverNotifications) {
+      setLocalItems(serverNotifications as PlatformNotification[]);
+    }
+  }, [serverNotifications]);
+
+  // Mutations
+  const markReadMutation = trpc.notifications.markRead.useMutation({
+    onSuccess: () => {
+      utils.notifications.getUnreadCounts.invalidate();
+      utils.notifications.listNotifications.invalidate();
+    },
+  });
+
+  const markUnreadMutation = trpc.notifications.markUnread.useMutation({
+    onSuccess: () => {
+      utils.notifications.getUnreadCounts.invalidate();
+      utils.notifications.listNotifications.invalidate();
+    },
+  });
+
+  const deleteMutation = trpc.notifications.delete.useMutation({
+    onSuccess: () => {
+      utils.notifications.getUnreadCounts.invalidate();
+      utils.notifications.listNotifications.invalidate();
+    },
+  });
+
+  const addMutation = trpc.notifications.addNotification.useMutation({
+    onSuccess: () => {
+      utils.notifications.getUnreadCounts.invalidate();
+      utils.notifications.listNotifications.invalidate();
+    },
+  });
+
+  // Optimistic Handlers
+  const markAsRead = useCallback(
+    async (id?: number, category?: "general" | "business" | "all") => {
+      setLocalItems((prev) =>
+        prev.map((item) => {
+          if (id) {
+            return item.id === id ? { ...item, isRead: true } : item;
+          }
+          if (category && category !== "all") {
+            return item.category === category ? { ...item, isRead: true } : item;
+          }
+          return { ...item, isRead: true };
+        })
+      );
+      await markReadMutation.mutateAsync({ id, category });
+    },
+    [markReadMutation]
+  );
+
+  const markAsUnread = useCallback(
+    async (id: number) => {
+      setLocalItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, isRead: false } : item))
+      );
+      await markUnreadMutation.mutateAsync({ id });
+    },
+    [markUnreadMutation]
+  );
+
+  const deleteNotification = useCallback(
+    async (id: number) => {
+      const target = localItems.find((item) => item.id === id);
+      if (target && target.category === "business") {
+        toast.error("Business notifications are official communications and cannot be deleted. You may archive them.");
+        return;
+      }
+      setLocalItems((prev) => prev.filter((item) => item.id !== id));
+      try {
+        await deleteMutation.mutateAsync({ id });
+        toast.success("Notification removed");
+      } catch (err) {
+        toast.error((err as Error).message || "Cannot delete notification");
+      }
+    },
+    [localItems, deleteMutation]
+  );
+
+  const addNotification = useCallback(
+    async (payload: {
+      category: "general" | "business";
+      notificationType?: string;
+      title: string;
+      body: string;
+      actionUrl?: string;
+      entityType?: string;
+      entityId?: string;
+      priority?: "low" | "normal" | "high" | "urgent";
+    }) => {
+      const tempId = Date.now();
+      const newItem: PlatformNotification = {
+        id: tempId,
+        userId: 0,
+        category: payload.category,
+        notificationType: payload.notificationType || "alert",
+        title: payload.title,
+        body: payload.body,
+        isRead: false,
+        actionUrl: payload.actionUrl || null,
+        entityType: payload.entityType || null,
+        entityId: payload.entityId || null,
+        priority: payload.priority || "normal",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      setLocalItems((prev) => [newItem, ...prev]);
+
+      await addMutation.mutateAsync({
+        category: payload.category,
+        notificationType: payload.notificationType,
+        title: payload.title,
+        body: payload.body,
+        actionUrl: payload.actionUrl,
+        entityType: payload.entityType,
+        entityId: payload.entityId,
+        priority: payload.priority,
+      });
+
+      toast.info(`New ${payload.category === "business" ? "Business" : "Notification"}: ${payload.title}`);
+    },
+    [addMutation]
+  );
+
+  // Derived memoized counts & filtered lists
+  const generalNotifications = useMemo(
+    () => localItems.filter((n) => n.category === "general"),
+    [localItems]
+  );
+
+  const businessNotifications = useMemo(
+    () => localItems.filter((n) => n.category === "business"),
+    [localItems]
+  );
+
+  const unreadGeneralCount = useMemo(
+    () => generalNotifications.filter((n) => !n.isRead).length,
+    [generalNotifications]
+  );
+
+  const unreadBusinessCount = useMemo(
+    () => businessNotifications.filter((n) => !n.isRead).length,
+    [businessNotifications]
+  );
+
+  const statutoryUnreadCount = statutoryUnreadCountData ?? 0;
+
+  const totalUnreadCount = useMemo(
+    () => unreadGeneralCount + unreadBusinessCount + statutoryUnreadCount,
+    [unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount]
+  );
+
+  return (
+    <NotificationContext.Provider
+      value={{
+        notifications: localItems,
+        generalNotifications,
+        businessNotifications,
+        unreadGeneralCount,
+        unreadBusinessCount,
+        statutoryUnreadCount,
+        totalUnreadCount,
+        isLoading,
+        markAsRead,
+        markAsUnread,
+        deleteNotification,
+        addNotification,
+        refetch,
+      }}
+    >
+      {children}
+    </NotificationContext.Provider>
+  );
+}
+
+export function useNotifications() {
+  const context = useContext(NotificationContext);
+  if (!context) {
+    throw new Error("useNotifications must be used within a NotificationProvider");
+  }
+  return context;
+}
+
+=== realtime references ===
+server/routers/accessibility.ts:101:      status: z.enum(['reported', 'under_review', 'action_taken', 'dismissed'])
+server/routers/situation.ts:40:const SYSTEM_PROMPT = `You are Haki Navigator's AI orchestration layer for Kenya ("Ask Haki"). Your role is to help users navigate complex life situations by searching the platform's verified local knowledge base first (laws, procedures, services, emergency guides, notices, civic participation, CIPE, workflows, government processes, internal knowledge).
+server/routers/situation.ts:46:4. NEVER fabricate fees, timelines, office addresses, or legal requirements.
+server/routers/situation.ts:278:        zeroNewTablesConstraint: "PASSED — Zero new tables created. Extended existing CKM, Human Intent, and National Relationship Graph.",
+server/routers/situation.ts:279:        backwardsCompatibility: "PASSED — All pre-existing endpoints and schemas intact.",
+server/routers/situation.ts:415:        zeroNewTablesConstraint: "PASSED — Zero new tables created. Fully reused existing Journey Engine, CKM, and TRPC Router.",
+server/routers/situation.ts:416:        backwardsCompatibility: "PASSED — All pre-existing Phase 1-3 APIs and UI components intact.",
+server/routers/situation.ts:705:Essential Rules: ${matchedDomain.beforeYouBegin.essentialRules.join("; ")}
+server/routers/situation.ts:730:        aiAdvice = `Before proceeding with ${matchedDomain.title}, ensure you review the statutory rules under ${matchedDomain.beforeYouBegin.governingLaws[0]}. Key steps: ${matchedDomain.beforeYouBegin.essentialRules.join(" ")}`;
+server/routers/cipe.ts:45:    verifiedIssuerName: "National Assembly Standing Committee on Finance & National Planning",
+server/routers/cipe.ts:53:    issueSummary: "The National Assembly is reviewing tax measure proposals to fund the KES 4.2 Trillion budget while maintaining debt sustainability and promoting domestic manufacturing.",
+server/routers/cipe.ts:55:    currentPosition: "Current tax laws govern VAT exemptions on essential food items, digital asset transaction taxes at 1.5%, and standard personal income tax brackets up to 35%.",
+server/routers/cipe.ts:60:      "Incentives for local electronic assembly and green technology manufacturers",
+server/routers/cipe.ts:79:      { journeySlug: "finance-bill-memorandum-submission", journeyTitle: "Submit Memorandum to National Assembly Finance Committee" },
+server/routers/cipe.ts:94:      { id: 2, questionText: "Which economic sector should the National Assembly prioritize for tax incentives?", questionType: "single_choice", optionsJson: ["Agriculture & Agribusiness", "Digital Economy & Tech", "Manufacturing", "Renewable Energy"], isRequired: true },
+server/routers/cipe.ts:114:    verifiedIssuerName: "Nairobi City County Executive & County Assembly Transport Committee",
+server/routers/cipe.ts:185:    proposedChanges: "1. Mandatory Algorithmic Impact Assessments (AIA) for high-risk AI deployments in finance, health, and law enforcement.\n2. Right to human intervention in automated credit scoring or benefit eligibility decisions.\n3. Ethical standards for training AI models on Kenyan indigenous languages and cultural datasets.\n4. Framework for AI regulatory sandbox testing managed by CAK and ODPC.",
+server/routers/cipe.ts:211:      { question: "Does this code apply to small businesses using off-the-shelf AI tools like ChatGPT?", answer: "No. General administrative use of commercial software is not classified as high-risk unless it involves automated decision-making on sensitive personal data." }
+server/routers/cipe.ts:227:    description: "National Assembly Departmental Committee on Health public hearing on contribution rates, chronic disease benefit packages, and primary care network tariffs.",
+server/routers/cipe.ts:233:    verifiedIssuerName: "National Assembly Departmental Committee on Health",
+server/routers/cipe.ts:251:      "Verification accuracy for informal income assessments",
+server/routers/cipe.ts:347:    mandateSource: "Public Procurement and Asset Disposal Act & National Construction Authority Standards",
+server/routers/cipe.ts:353:    issueSummary: "SAFBUILD is inviting sub-contractors, artisans, suppliers, and local community members to review its upgraded 2026 supplier diversity, tender notification, and site safety protocols.",
+server/routers/cipe.ts:356:    proposedChanges: "1. Prompt 14-day invoice settlements for youth, women, and PWD-owned contractor firms.\n2. Mandatory local labor hiring threshold of 40% for site operations.\n3. Real-time digital whistleblowing and grievance tracking portal on HAKI Navigator.\n4. National Construction Authority (NCA) Level 1 safety certification for all site workers.",
+server/routers/cipe.ts:369:      { lawName: "Public Procurement and Asset Disposal Act", capNumber: "Cap 412C", summary: "Governs public procurement procedures and preference groups", link: "https://kenyalaw.org" },
+server/routers/cipe.ts:385:      { id: 1, questionText: "Which area of SAFBUILD site operations requires immediate improvement?", questionType: "single_choice", optionsJson: ["Payment Promptness", "Tender Opportunity Notification", "Site Safety & Noise Control", "Local Labor Recruitment"], isRequired: true },
+server/routers/cipe.ts:415:    proposedChanges: "Real-time digital rating via HAKI Navigator with instant follow-up ticket generation.",
+server/routers/cipe.ts:458:    verifiedIssuerName: "Mombasa County Department of Economic Planning & County Assembly",
+server/routers/cipe.ts:482:      { lawName: "Public Finance Management Act", capNumber: "Sec. 125", summary: "Governs county budget formulation processes", link: "https://kenyalaw.org" }
+server/routers/cipe.ts:517:      respondedBy: "National Assembly Budget Office Representative",
+server/routers/cipe.ts:531:      respondedBy: "Clerk of the National Assembly",
+server/routers/cipe.ts:665:        ? "Aggregates are derived from stored participation responses and CIPE daily telemetry; low-count geographic and theme values remain suppressed. Support ratios are returned only when an approved aggregate publication provides them."
+server/routers/cipe.ts:1242:      submitterType: z.enum(["individual", "ngo", "professional_body", "business", "academic", "county_assembly"]),
+server/routers/notices.ts:5:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/notices.ts:131:    previousPosition: "Standard penalty assessment and manual relief application.",
+server/routers/notices.ts:154:    bodyHtml: "<p>The Ministry of Health issues official notification mandating all employers to complete registration on the SHA digital portal.</p>",
+server/routers/notices.ts:244:    bodyHtml: "<p>Central Bank of Kenya publishes statutory guidelines for capital thresholds and real-time transaction reporting.</p>",
+server/routers/notices.ts:329:    title: "NEMA Environmental Impact Assessment (EIA) Regulations for High-Rise Developments",
+server/routers/notices.ts:330:    slug: "nema-environmental-impact-assessment-highrise",
+server/routers/notices.ts:399:    affectedGroups: "Youth Entrepreneurs, Women-Owned Businesses, PWD Suppliers",
+server/routers/notices.ts:901:          await publishCivicNotification({
+server/routers/notices.ts:903:            notificationType: "notice_published",
+server/routers/notifications.ts:4:import { platformNotifications, businessProfiles, organizationAnnouncementEvents } from "../../drizzle/schema";
+server/routers/notifications.ts:6:import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+server/routers/notifications.ts:8:export interface NotificationItem {
+server/routers/notifications.ts:12:  notificationType: string;
+server/routers/notifications.ts:77:    companyData = SAMPLE_BUSINESSES[sampleIndex] || SAMPLE_BUSINESSES[0];
+server/routers/notifications.ts:124:    summary: "SafBuild Construction has successfully passed Level 3 NCA Accreditation & Verified Business Badge evaluation by the Ministry of Public Works.",
+server/routers/notifications.ts:166:Our facility provides temperature-controlled storage, phytosanitary inspection bays, and automated dispatch management for horticultural and fresh produce exporters.
+server/routers/notifications.ts:238:    summary: "Join over 500 verified businesses, contractors, and public leaders at KICC Nairobi for the annual infrastructure and trade expo.",
+server/routers/notifications.ts:267:// Memory fallback store initialized with rich realistic notifications
+server/routers/notifications.ts:268:const MEMORY_NOTIFICATIONS: NotificationItem[] = [
+server/routers/notifications.ts:269:  // General Notifications
+server/routers/notifications.ts:274:    notificationType: "journey_update",
+server/routers/notifications.ts:289:    notificationType: "request",
+server/routers/notifications.ts:304:    notificationType: "message",
+server/routers/notifications.ts:319:    notificationType: "system",
+server/routers/notifications.ts:331:  // Business Notifications & Announcements
+server/routers/notifications.ts:336:    notificationType: "company_verification",
+server/routers/notifications.ts:351:    notificationType: "directory_change",
+server/routers/notifications.ts:366:    notificationType: "business_announcement",
+server/routers/notifications.ts:381:    notificationType: "business_event",
+server/routers/notifications.ts:383:    body: "Join over 500 verified businesses at KICC Nairobi for the annual infrastructure and trade expo.",
+server/routers/notifications.ts:396:let notificationsTableInitialized = false;
+server/routers/notifications.ts:398:async function ensureNotificationsTable(db: any) {
+server/routers/notifications.ts:399:  if (notificationsTableInitialized || !db) return;
+server/routers/notifications.ts:402:      CREATE TABLE IF NOT EXISTS platform_notifications (
+server/routers/notifications.ts:406:        "notificationType" VARCHAR(64) NOT NULL DEFAULT 'system',
+server/routers/notifications.ts:419:    notificationsTableInitialized = true;
+server/routers/notifications.ts:425:export const notificationsRouter = router({
+server/routers/notifications.ts:430:        await ensureNotificationsTable(db);
+server/routers/notifications.ts:431:        const rows = await db.select().from(platformNotifications);
+server/routers/notifications.ts:447:    const general = MEMORY_NOTIFICATIONS.filter(r => r.category === "general" && !r.isRead).length;
+server/routers/notifications.ts:448:    const business = MEMORY_NOTIFICATIONS.filter(r => r.category === "business" && !r.isRead).length;
+server/routers/notifications.ts:456:  listNotifications: publicProcedure
+server/routers/notifications.ts:471:          await ensureNotificationsTable(db);
+server/routers/notifications.ts:472:          const rows = await db.select().from(platformNotifications).orderBy(desc(platformNotifications.createdAt));
+server/routers/notifications.ts:489:      let filtered = [...MEMORY_NOTIFICATIONS];
+server/routers/notifications.ts:512:              .update(platformNotifications)
+server/routers/notifications.ts:514:              .where(eq(platformNotifications.id, input.id));
+server/routers/notifications.ts:517:              .update(platformNotifications)
+server/routers/notifications.ts:519:              .where(eq(platformNotifications.category, input.category));
+server/routers/notifications.ts:522:              .update(platformNotifications)
+server/routers/notifications.ts:527:        console.warn("[notifications.markRead] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:532:        const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+server/routers/notifications.ts:535:        MEMORY_NOTIFICATIONS.forEach(n => {
+server/routers/notifications.ts:539:        MEMORY_NOTIFICATIONS.forEach(n => { n.isRead = true; });
+server/routers/notifications.ts:552:            .update(platformNotifications)
+server/routers/notifications.ts:554:            .where(eq(platformNotifications.id, input.id));
+server/routers/notifications.ts:557:        console.warn("[notifications.markUnread] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:560:      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+server/routers/notifications.ts:569:      // Prevent deletion for business category notifications
+server/routers/notifications.ts:570:      const memItem = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+server/routers/notifications.ts:572:        throw new Error("Business notifications are official communications and cannot be deleted. You may mark them as read or archive them.");
+server/routers/notifications.ts:578:          const [dbItem] = await db.select().from(platformNotifications).where(eq(platformNotifications.id, input.id)).limit(1);
+server/routers/notifications.ts:580:            throw new Error("Business notifications are official communications and cannot be deleted.");
+server/routers/notifications.ts:583:            .delete(platformNotifications)
+server/routers/notifications.ts:584:            .where(eq(platformNotifications.id, input.id));
+server/routers/notifications.ts:590:        console.warn("[notifications.delete] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:593:      const idx = MEMORY_NOTIFICATIONS.findIndex(n => n.id === input.id);
+server/routers/notifications.ts:594:      if (idx !== -1) MEMORY_NOTIFICATIONS.splice(idx, 1);
+server/routers/notifications.ts:606:            .update(platformNotifications)
+server/routers/notifications.ts:608:            .where(eq(platformNotifications.id, input.id));
+server/routers/notifications.ts:611:        console.warn("[notifications.archive] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:614:      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+server/routers/notifications.ts:653:        console.warn("[notifications.trackAnnouncementEvent] Event persistence fallback used:", (error as Error).message);
+server/routers/notifications.ts:683:        console.warn("[notifications.getOrganizationAnalytics] Event query fallback used:", (error as Error).message);
+server/routers/notifications.ts:815:  addNotification: publicProcedure
+server/routers/notifications.ts:819:        notificationType: z.string().default("alert"),
+server/routers/notifications.ts:829:      const newItem: NotificationItem = {
+server/routers/notifications.ts:833:        notificationType: input.notificationType,
+server/routers/notifications.ts:848:          await db.insert(platformNotifications).values({
+server/routers/notifications.ts:850:            notificationType: newItem.notificationType,
+server/routers/notifications.ts:861:        console.warn("[notifications.addNotification] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:864:      MEMORY_NOTIFICATIONS.unshift(newItem);
+server/routers/participation.ts:9:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/participation.ts:144:        await publishCivicNotification({
+server/routers/participation.ts:146:          notificationType: "participation_response_receipt",
+server/routers/polls.ts:8:  civicPollNotificationSubscriptions,
+server/routers/polls.ts:15:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/polls.ts:41:  essentialBackground: string;
+server/routers/polls.ts:91:      name: "National Assembly Standing Committee on Finance",
+server/routers/polls.ts:97:    essentialBackground: "Under Article 201 of the Constitution of Kenya, public finance principles mandate openness and public consultation before revenue bills are enacted. The 2026 proposal aims to raise KES 140 Billion while providing incentives for domestic assembly.",
+server/routers/polls.ts:104:        "Tax rebate incentives for certified green electronics assemblers"
+server/routers/polls.ts:141:      name: "Nairobi City County Executive & Assembly",
+server/routers/polls.ts:146:    essentialBackground: "Nairobi accommodates 4.5M daily commuters, 70% walking or using public transit. This quick poll informs SACCO drop-off terminal zoning before the official August 30 deadline.",
+server/routers/polls.ts:207:    essentialBackground: "Artificial intelligence is expanding into clinic triage across 47 counties. This poll gathers public consensus on mandatory consent forms and local cloud storage rules.",
+server/routers/polls.ts:217:      { id: "yes", label: "Yes — Mandatory Opt-In Consent Required", description: "Patients must explicitly consent before AI processes medical records" },
+server/routers/polls.ts:241:    essentialBackground: "SHA is balancing fund sustainability with household affordability. Your input guides subsidy prioritization for maternal care, dialysis, and oncology.",
+server/routers/polls.ts:252:      { id: "chronic", label: "Chronic Illnesses (Cancer, Dialysis, Diabetes)", currentAllocPct: 35 },
+server/routers/polls.ts:334:    essentialBackground: row.essentialBackground,
+server/routers/polls.ts:544:      enableNotifications: z.boolean().optional().default(false),
+server/routers/polls.ts:566:          enableNotifications: input.enableNotifications,
+server/routers/polls.ts:574:        if (input.enableNotifications && (ctx.user?.id || input.sessionToken)) {
+server/routers/polls.ts:575:          await db.insert(civicPollNotificationSubscriptions).values({
+server/routers/polls.ts:582:          await publishCivicNotification({
+server/routers/polls.ts:584:            notificationType: "poll_response_receipt",
+server/routers/polls.ts:624:  // 4. Get Real-Time Aggregated Analytics
+server/routers/polls.ts:679:Background: ${poll?.essentialBackground}
+server/routers/admin.ts:216:      status: z.enum(["open", "in_review", "resolved", "dismissed", "all"]).default("open"),
+server/routers/admin.ts:287:      status: z.enum(["resolved", "dismissed"]),
+server/routers/businesses.ts:4:import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents } from "../../drizzle/schema";
+server/routers/businesses.ts:7:import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+server/routers/businesses.ts:10:export const businessesRouter = router({
+server/routers/businesses.ts:11:  searchBusinesses: publicProcedure
+server/routers/businesses.ts:86:          console.warn("[searchBusinesses] DB query failed, falling back to memory:", err);
+server/routers/businesses.ts:90:      // Fallback to SAMPLE_BUSINESSES if DB returns empty or unavailable
+server/routers/businesses.ts:92:        let mem = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
+server/routers/businesses.ts:188:              .from(businessServiceOfferings)
+server/routers/businesses.ts:189:              .where(eq(businessServiceOfferings.businessProfileId, profile.id));
+server/routers/businesses.ts:213:        let sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug.toLowerCase() === rawSlug.toLowerCase());
+server/routers/businesses.ts:216:          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
+server/routers/businesses.ts:223:        if (sampleIndex < 0 || sampleIndex >= SAMPLE_BUSINESSES.length) {
+server/routers/businesses.ts:225:          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
+server/routers/businesses.ts:229:        if (sampleIndex >= 0 && sampleIndex < SAMPLE_BUSINESSES.length) {
+server/routers/businesses.ts:230:          const sample = SAMPLE_BUSINESSES[sampleIndex];
+server/routers/businesses.ts:402:      .from(businessServiceOfferings)
+server/routers/businesses.ts:403:      .where(eq(businessServiceOfferings.businessProfileId, profile.id));
+server/routers/businesses.ts:453:  adminListBusinesses: adminProcedure.query(async () => {
+server/routers/businesses.ts:540:      allProfiles = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
+server/routers/ckm.ts:486:            { id: 104, workflowId: 1, stepOrder: 4, title: "Step 4: Biometric Enrollment & Final Dispatch", description: "Visit Huduma Centre or agency office for fingerprint capture and physical pickup.", actionType: "attend", timeEstimate: "2-3 days", isMandatory: true },
+server/routers/ckm.ts:506:      notificationSupported: z.boolean().default(true),
+server/routers/clcf.ts:60:    "Notifications",
+server/routers/clcf.ts:74:    Notifications: { dimension: "Notifications", supported: true, qualityScore: 90, notes: "Event-driven milestone and expiry notifications scheduled" },
+server/routers/clcf.ts:130:   * Get Domain Readiness Assessment for each of the 16 life stage domains
+server/routers/emergency.ts:86:    color: colorClass, // Tailwind CSS classes for UI rendering
+server/routers/founder.ts:27:async function assertWorkspaceAccess(
+server/routers/founder.ts:242:          { title: "Define what may be shared", description: "Decide which parts of the idea can be discussed with advisors, partners, or the public.", evidencePrompt: "Record your sharing policy as a note." },
+server/routers/founder.ts:334:          { title: "Review equity and accessibility", description: "Assess whether the product is equitably accessible to all intended users, including those with disabilities, low literacy, or limited connectivity.", evidencePrompt: "Attach your equity and accessibility review." },
+server/routers/founder.ts:431:      await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/founder.ts:497:      await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/founder.ts:538:      await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/founder.ts:565:      await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/founder.ts:582:      await assertWorkspaceAccess(db, input.workspaceId, userId, true);
+server/routers/founder.ts:601:      await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/founder.ts:636:      await assertWorkspaceAccess(db, input.workspaceId, userId, true);
+server/routers/founder.ts:691:      await assertWorkspaceAccess(db, input.workspaceId, userId, true);
+server/routers/founder.ts:843:      const ws = await assertWorkspaceAccess(db, input.workspaceId, userId);
+server/routers/governance.ts:592:      status:           z.enum(["resolved","dismissed","under_review"]),
+server/routers/offline.ts:131:          slug: "ke-essentials",
+server/routers/offline.ts:133:          name: "Kenya Essentials",
+server/routers/ops.ts:466:  // ── Stage 4: Real-Time Status Events ─────────────────────────────────────────
+server/routers/ops.ts:1299:                confidenceScore, impactAssessment
+server/routers/ops.ts:1353:      const vsSector  = orgScore > sectorAvg + 5 ? "above_sector"
+server/routers/ops.ts:1360:        vsSector,
+server/routers/pcp.ts:72:        isSecret INTEGER DEFAULT 0,
+server/routers/pcp.ts:475:        let sqlStr = `SELECT id, key, scope, jurisdictionCode, county, valueType, description, isSecret, version, updatedAt FROM pcp_config WHERE 1=1`;
+server/routers/pcp.ts:496:      isSecret:          z.boolean().default(false),
+server/routers/pcp.ts:509:            UPDATE pcp_config SET value = ${s(input.value)}, description = ${s(input.description)}, isSecret = ${input.isSecret ? 1 : 0}, version = ${(existing.version as number) + 1}, updatedAt = ${s(now)}
+server/routers/pcp.ts:515:            INSERT INTO pcp_config (key, scope, jurisdictionCode, county, organisationSlug, featureKey, valueType, value, description, isSecret, version, createdAt, updatedAt)
+server/routers/pcp.ts:516:            VALUES (${s(input.key)}, ${s(input.scope)}, ${s(input.jurisdictionCode)}, ${s(input.county)}, ${s(input.organisationSlug)}, ${s(input.featureKey)}, ${s(input.valueType)}, ${s(input.value)}, ${s(input.description)}, ${input.isSecret ? 1 : 0}, 1, ${s(now)}, ${s(now)})
+server/routers/pcp.ts:528:    const capabilities = ["ai", "notifications", "search", "maps", "offline_downloads", "reporting", "analytics", "marketplace", "premium_services", "experiments", "knowledge_base", "emergency_engine", "udre"];
+server/routers/pel.ts:32:  type PelNotificationItem,
+server/routers/pel.ts:38:  DOMAIN_READINESS_ASSESSMENT,
+server/routers/pel.ts:99:    plannedNotifications: [],
+server/routers/pel.ts:218:    // STEP 9: NOTIFICATION PLANNING
+server/routers/pel.ts:220:    context.state = "NOTIFICATIONS_PLANNED";
+server/routers/pel.ts:221:    context.plannedNotifications = planNotifications(context.journeyBundle, matchedIntent);
+server/routers/pel.ts:775:function planNotifications(journeyBundle?: PelJourneyBundle, intent?: any): PelNotificationItem[] {
+server/routers/pel.ts:776:  const notifications: PelNotificationItem[] = [];
+server/routers/pel.ts:778:  notifications.push({
+server/routers/pel.ts:786:    notifications.push({
+server/routers/pel.ts:795:  notifications.push({
+server/routers/pel.ts:802:  return notifications;
+server/routers/pel.ts:960:        hasNotifications: Boolean(res.context.plannedNotifications.length > 0),
+server/routers/pel.ts:965:        tracePassed: res.status === "COMPLETED" || res.status === "PARTIAL",
+server/routers/pel.ts:969:    const allPassed = traces.every((t) => t.tracePassed);
+server/routers/pel.ts:976:      status: allPassed ? "VERIFIED_AND_FROZEN" : "AUDIT_WARNINGS",
+server/routers/pel.ts:981:      domainReadiness: DOMAIN_READINESS_ASSESSMENT,
+server/routers/pel.ts:985:        passedScenariosCount: traces.filter((t) => t.tracePassed).length,
+server/routers/psa.ts:162:      report.platformCoverageAudit.allChecksPassed;
+server/routers/taxonomy.ts:262:   * Record that the current user accessed a category.
+server/routers/taxonomy.ts:263:   * Used to build the "Recently accessed" section.
+server/routers/taxonomy.ts:277:        await db.update(taxonomyUserRecents).set({ accessedAt: new Date() }).where(eq(taxonomyUserRecents.id, existingRecent.id));
+server/routers/taxonomy.ts:284:   * Get the current user's recently accessed categories (last 6).
+server/routers/taxonomy.ts:294:      .orderBy(desc(taxonomyUserRecents.accessedAt))
+server/routers/udre.ts:218:// ── Action Dispatcher ─────────────────────────────────────────────────────────
+server/routers/udre.ts:220:async function dispatchAction(
+server/routers/udre.ts:256:      case "send_notification":
+server/routers/udre.ts:257:        return { actionType, parameters, result: { notificationQueued: true, channel: parameters.channel ?? "in_app" }, success: true };
+server/routers/udre.ts:433:      // Dispatch actions
+server/routers/udre.ts:438:        const actionResult = await dispatchAction(
+server/seeds/businesses.ts:2:import { businessProfiles, businessServiceOfferings, businessFeedback } from "../../drizzle/schema";
+server/seeds/businesses.ts:5:export const SAMPLE_BUSINESSES = [
+server/seeds/businesses.ts:97:    marketsServed: ["Kenyan Citizens", "SMEs & Businesses", "Legal Aid Seekers", "Public Institutions"],
+server/seeds/businesses.ts:100:      { question: "What is Haki Navigator?", answer: "Haki Navigator is Kenya's comprehensive civic and legal navigation platform that guides citizens and businesses step-by-step through official administrative procedures, statutory public notices, and legal rights." },
+server/seeds/businesses.ts:310:      description: "Safaricom PLC is the leading telecommunications provider and fintech pioneer in East Africa. Powering M-Pesa mobile money, high-speed Fibre-to-the-Business, enterprise cloud hosting, IoT solutions, and digital transformation for millions of businesses.",
+server/seeds/businesses.ts:341:      pricingInfo: "Transparent tariff plans for small businesses, SMEs, and corporate enterprises.",
+server/seeds/businesses.ts:380:      description: "KCB Bank Kenya is the largest commercial banking network in East Africa. Providing full-suite corporate and SME banking, trade finance, business asset financing, mortgages, treasury management, and digital business solutions across hundreds of branches.",
+server/seeds/businesses.ts:398:        "SME Working Capital & Asset Financing Loans",
+server/seeds/businesses.ts:411:      pricingInfo: "Standard CBK regulated tariffs, zero monthly maintenance fee options for growing businesses.",
+server/seeds/businesses.ts:698:      description: "Naivas Supermarket is Kenya's largest retail grocery chain with over 100 outlets across the nation. Offering fresh agricultural produce, meat butchery, bakery, household electronics, clothing, and daily consumer essentials at everyday affordable prices.",
+server/seeds/businesses.ts:809:        { question: "How long does customs clearing take at Mombasa Port?", answer: "Standard clear time is 48-72 hours upon vessel discharge with complete documentation." }
+server/seeds/businesses.ts:849:      productsOffered: ["Executive Conference Packages", "Wedding Banquet Experiences", "Kempinski Spa Day Passes"],
+server/seeds/businesses.ts:1080:      description: "Kenya Revenue Authority (KRA) is the semi-autonomous government agency responsible for assessing, collecting, and accounting for all revenues due to the National Government of Kenya under tax laws.",
+server/seeds/businesses.ts:1160:      marketsServed: ["Kenya National Taxpayers", "Importer & Exporters", "Multinational Corporations"],
+server/seeds/businesses.ts:1261:      marketsServed: ["Vehicle Owners", "Commercial Drivers", "Transport Operators"],
+server/seeds/businesses.ts:1271:export async function seedBusinesses(overrideDb?: any) {
+server/seeds/businesses.ts:1275:  console.log("[SeedBusinesses] Seeding rich Business Directory profiles...");
+server/seeds/businesses.ts:1277:  for (const b of SAMPLE_BUSINESSES) {
+server/seeds/businesses.ts:1322:  console.log("[SeedBusinesses] Business Directory seeding complete.");
+server/seeds/polls.ts:15:    essentialBackground: "This is demonstration layout data. It is not a real government proposal or policy result.",
+server/seeds/polls.ts:43:    essentialBackground: "This is demonstration layout data. It is not a county plan, transport directive, or official consultation.",
+server/seeds/polls.ts:74:    essentialBackground: "This is demonstration layout data. It does not describe a current health policy or official position.",
+server/seeds/polls.ts:100:    essentialBackground: "This is demonstration layout data. The values do not represent a real budget or funding allocation.",
+server/seeds/polls.ts:164:          enableNotifications: false,
+server/seeds/index.ts:8:import { seedBusinesses } from "./businesses";
+server/seeds/index.ts:24:    await seedBusinesses(overrideDb);
+server/seeds/cipe.ts:18:      verifiedIssuerName: "National Assembly Departmental Committee on Finance & Planning",
+server/seeds/notices.ts:264:      title: "NEMA Environmental Impact Assessment (EIA) Regulations for High-Rise Developments",
+server/seeds/notices.ts:265:      slug: "nema-environmental-impact-assessment-highrise",
+server/seeds/ckm.ts:47:    description: "National tax administration agency responsible for assessing, collecting, and accounting for revenue.",
+server/seeds/ckm.ts:131:    description: "Regulator of public procurement and disposal of assets across national government entities.",
+server/seeds/ckm.ts:256:    slug: "public-procurement-asset-disposal-act-2015",
+server/seeds/ckm.ts:258:    title: "Public Procurement and Asset Disposal Act, No. 33 of 2015",
+server/seeds/ckm.ts:262:    summary: "Provides procedures for procurement and asset disposal by public entities, enforcing transparency, fairness, and 30% AGPO preference reservation.",
+server/seeds/ckm.ts:263:    fullTextUrl: "http://kenyalaw.org/kl/fileadmin/pdfdownloads/Acts/PublicProcurementandAssetDisposalActNo33of2015.pdf",
+server/seeds/ckm.ts:283:    notificationSupported: true,
+server/seeds/ckm.ts:300:    notificationSupported: true,
+server/seeds/ckm.ts:317:    notificationSupported: true,
+
+=== notices router writes ===
+1-import { z } from "zod";
+2:import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
+3-import { getDb } from "../db";
+4-import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
+5:import { publishCivicNotification } from "../_core/civicNotifications";
+6-import { eq, and, desc, count, sql, gte } from "drizzle-orm";
+7-import { TRPCError } from "@trpc/server";
+8-
+9-const FALLBACK_SOURCES = [
+10-  { id: 1, name: "National Transport and Safety Authority", shortName: "NTSA", isVerified: true },
+11-  { id: 2, name: "The Judiciary of Kenya", shortName: "Judiciary", isVerified: true },
+12-  { id: 3, name: "Directorate of Immigration Services", shortName: "Immigration", isVerified: true },
+13-  { id: 4, name: "Kenya Revenue Authority", shortName: "KRA", isVerified: true },
+14-  { id: 5, name: "Ministry of Health", shortName: "MoH", isVerified: true },
+15-  { id: 6, name: "Ministry of Lands & Physical Planning", shortName: "Lands", isVerified: true },
+16-  { id: 7, name: "Central Bank of Kenya", shortName: "CBK", isVerified: true },
+17-  { id: 8, name: "Nairobi City County Government", shortName: "NCCG", isVerified: true },
+18-  { id: 9, name: "Communications Authority of Kenya", shortName: "CAK", isVerified: true },
+19-  { id: 10, name: "National Environment Management Authority", shortName: "NEMA", isVerified: true },
+20-  { id: 11, name: "Ministry of Energy & Petroleum", shortName: "Energy", isVerified: true },
+21-  { id: 12, name: "Public Procurement Regulatory Authority", shortName: "PPRA", isVerified: true },
+22-  { id: 13, name: "Mombasa County Government", shortName: "Mombasa", isVerified: true },
+23-];
+24-
+25-const FALLBACK_NOTICES = [
+26-  {
+27-    id: 1,
+28-    sourceId: 1,
+29-    title: "Digital Driving License Transition Guidelines",
+30-    slug: "digital-driving-license-transition",
+31-    category: "regulation" as const,
+32-    headline: "NTSA releases updated timeline for smart DL migration across Kenya.",
+33-    plainLanguageSummary: "All drivers in Kenya holding old physical licenses should transition to smart digital driving licenses via eCitizen.",
+34:    bodyHtml: "<p>The National Transport and Safety Authority (NTSA) has published updated guidance for smart DL issuance.</p>",
+35-    originalUrl: "https://ntsa.go.ke",
+36-    publicationDate: new Date("2026-01-15"),
+37-    effectiveDate: new Date("2026-02-01"),
+38-    deadlineDate: new Date("2026-12-31"),
+39-    affectedGroups: "Motorists, Drivers, PSV Operators",
+40-    whatChanged: "License application and renewal is now fully digital via eCitizen.",
+41-    previousPosition: "Physical paper/card licenses issued manually at HUDUMA centers.",
+42-    whatToDoNext: "Log into your eCitizen account and request Smart DL renewal.",
+43-    verificationStatus: "verified" as const,
+44-    reviewedBy: 1,
+45-    reviewedAt: new Date("2026-01-16"),
+46-    supersededById: null,
+47-    isPublished: true,
+48:    publishedAt: new Date("2026-01-15"),
+49-    createdAt: new Date("2026-01-15"),
+50-    updatedAt: new Date("2026-01-15"),
+51-    isRead: false,
+52-    isSaved: false,
+53-    sourceName: "NTSA",
+54-    county: "Nationwide",
+55-  },
+56-  {
+57-    id: 2,
+58-    sourceId: 2,
+59-    title: "Judiciary Small Claims Court Filing Fee Schedule 2026",
+60-    slug: "judiciary-small-claims-court-fees-2026",
+61-    category: "court_order" as const,
+62-    headline: "Revised schedule of fees for commercial and civil filings up to KES 1,000,000.",
+63-    plainLanguageSummary: "Filing fees for small claims cases have been standardized to improve access to quick justice.",
+64-    bodyHtml: "<p>The Judiciary of Kenya announces updated filing fee tiers for Small Claims Courts across all 47 counties.</p>",
+65-    originalUrl: "https://judiciary.go.ke",
+66-    publicationDate: new Date("2026-01-10"),
+67-    effectiveDate: new Date("2026-01-15"),
+68-    deadlineDate: null,
+69-    affectedGroups: "Litigants, Small Business Owners, Tenants",
+70-    whatChanged: "Standardized lower filing fees for claims under KES 100,000.",
+71-    previousPosition: "Varying fee scales across sub-county registries.",
+72-    whatToDoNext: "Review fee chart when filing a claim via e-filing.",
+73-    verificationStatus: "verified" as const,
+74-    reviewedBy: 1,
+75-    reviewedAt: new Date("2026-01-11"),
+76-    supersededById: null,
+77-    isPublished: true,
+78:    publishedAt: new Date("2026-01-10"),
+79-    createdAt: new Date("2026-01-10"),
+80-    updatedAt: new Date("2026-01-10"),
+81-    isRead: false,
+82-    isSaved: false,
+83-    sourceName: "Judiciary",
+84-    county: "All Counties",
+85-  },
+86-  {
+87-    id: 3,
+88-    sourceId: 3,
+89-    title: "Maisha Namba Digital ID System Citizen Rollout (Gazette Notice No. 104)",
+90-    slug: "maisha-namba-digital-id-rollout",
+91-    category: "identity" as const,
+92-    headline: "Mandatory issuance of Unique Personal Identifier (UPI) for all citizen registrations.",
+93-    plainLanguageSummary: "Citizens renewing National IDs or registering newborns will automatically receive a permanent Maisha Namba for civil service access.",
+94-    bodyHtml: "<p>The State Department for Immigration and Citizen Services notifies the public of full operationalization of the Maisha Namba system under Gazette Notice No. 104.</p>",
+95-    originalUrl: "https://immigration.go.ke",
+96-    publicationDate: new Date("2026-03-01"),
+97-    effectiveDate: new Date("2026-03-01"),
+98-    deadlineDate: null,
+99-    affectedGroups: "Citizens, Parents, ID Applicants",
+100-    whatChanged: "Lifetime single identifier (UPI) replaces multiple separate ID numbers.",
+101-    previousPosition: "Separate ID numbers, birth certificate serial numbers, and tax numbers.",
+102-    whatToDoNext: "Apply for Maisha Card at any Huduma Centre or online portal.",
+103-    verificationStatus: "verified" as const,
+104-    reviewedBy: 1,
+105-    reviewedAt: new Date("2026-03-02"),
+106-    supersededById: null,
+107-    isPublished: true,
+108:    publishedAt: new Date("2026-03-01"),
+109-    createdAt: new Date("2026-03-01"),
+110-    updatedAt: new Date("2026-03-01"),
+111-    isRead: false,
+112-    isSaved: false,
+113-    sourceName: "Immigration",
+114-    county: "Nationwide",
+115-  },
+116-  {
+117-    id: 4,
+118-    sourceId: 4,
+119-    title: "KRA Tax Amnesty Programme Open (Gazette Notice No. 1290)",
+120-    slug: "kra-tax-amnesty-programme-2026",
+121-    category: "levy" as const,
+122-    headline: "Full waiver of penalties and interest for taxpayers clearing principal tax arrears.",
+123-    plainLanguageSummary: "Taxpayers with accrued penalties prior to Dec 2024 can apply for 100% penalty waiver by settling outstanding principal debts.",
+124:    bodyHtml: "<p>Kenya Revenue Authority publishes execution guidelines for the 2026 Tax Amnesty extension authorized under Finance Act regulations.</p>",
+125-    originalUrl: "https://kra.go.ke",
+126-    publicationDate: new Date("2026-01-15"),
+127-    effectiveDate: new Date("2026-01-15"),
+128-    deadlineDate: new Date("2026-06-30"),
+129-    affectedGroups: "Taxpayers, SME Owners, Corporations",
+130-    whatChanged: "Automatic penalty relief upon principal tax settlement on iTax.",
+131-    previousPosition: "Standard penalty assessment and manual relief application.",
+132-    whatToDoNext: "Log into iTax portal under Amnesty Menu and submit settlement request.",
+133-    verificationStatus: "verified" as const,
+134-    reviewedBy: 1,
+135-    reviewedAt: new Date("2026-01-16"),
+136-    supersededById: null,
+137-    isPublished: true,
+138:    publishedAt: new Date("2026-01-15"),
+139-    createdAt: new Date("2026-01-15"),
+140-    updatedAt: new Date("2026-01-15"),
+141-    isRead: false,
+142-    isSaved: false,
+143-    sourceName: "KRA",
+144-    county: "Nationwide",
+145-  },
+146-  {
+147-    id: 5,
+148-    sourceId: 5,
+149-    title: "Social Health Authority (SHA) Mandatory Employer Registration Notice",
+150-    slug: "sha-mandatory-employer-registration",
+151-    category: "health" as const,
+152-    headline: "Transition from NHIF to SHA: Mandatory registration of all employees under Social Health Insurance Fund.",
+153-    plainLanguageSummary: "All formal and informal employers must transition worker payroll contributions to the new SHA portal.",
+154:    bodyHtml: "<p>The Ministry of Health issues official notification mandating all employers to complete registration on the SHA digital portal.</p>",
+155-    originalUrl: "https://sha.go.ke",
+156-    publicationDate: new Date("2025-10-01"),
+157-    effectiveDate: new Date("2025-10-01"),
+158-    deadlineDate: null,
+159-    affectedGroups: "Employers, Employees, Self-employed",
+160-    whatChanged: "SHIF contribution rate set at 2.75% replacing statutory NHIF flat rate brackets.",
+161-    previousPosition: "Graduated NHIF monthly contribution schedule.",
+162-    whatToDoNext: "Register firm profile on sha.go.ke and upload monthly employee schedule.",
+163-    verificationStatus: "verified" as const,
+164-    reviewedBy: 1,
+165-    reviewedAt: new Date("2025-10-02"),
+166-    supersededById: null,
+167-    isPublished: true,
+168:    publishedAt: new Date("2025-10-01"),
+169-    createdAt: new Date("2025-10-01"),
+170-    updatedAt: new Date("2025-10-01"),
+171-    isRead: false,
+172-    isSaved: false,
+173-    sourceName: "MoH",
+174-    county: "Nationwide",
+175-  },
+176-  {
+177-    id: 6,
+178-    sourceId: 6,
+179-    title: "Kenya Gazette Vol. CXXVIII: Issue of Replacement Land Title Deed (LR 209/18422)",
+180-    slug: "land-title-deed-replacement-nairobi",
+181-    category: "land" as const,
+182-    headline: "Public notice of lost certificate of title and intention to issue provisional title after 60 days.",
+183-    plainLanguageSummary: "Notice is given that the original land title for LR No. 209/18422 Nairobi is declared lost. Objections must be lodged within 60 days.",
+184:    bodyHtml: "<p>The Land Registrar, Nairobi Registry, publishes notice under Section 33 of Land Registration Act regarding loss of Title Deed LR No. 209/18422.</p>",
+185-    originalUrl: "https://lands.go.ke",
+186-    publicationDate: new Date("2026-02-14"),
+187-    effectiveDate: new Date("2026-02-14"),
+188-    deadlineDate: new Date("2026-04-14"),
+189-    affectedGroups: "Property Owners, Conveyancers, Lenders",
+190-    whatChanged: "Provisional title issued if no valid objection lodged within statutory notice window.",
+191-    previousPosition: "Original title deed registered in 2012.",
+192-    whatToDoNext: "File written notice of objection with Registrar of Titles if interest exists.",
+193-    verificationStatus: "verified" as const,
+194-    reviewedBy: 1,
+195-    reviewedAt: new Date("2026-02-15"),
+196-    supersededById: null,
+197-    isPublished: true,
+198:    publishedAt: new Date("2026-02-14"),
+199-    createdAt: new Date("2026-02-14"),
+200-    updatedAt: new Date("2026-02-14"),
+201-    isRead: false,
+202-    isSaved: false,
+203-    sourceName: "Lands",
+204-    county: "Nairobi",
+205-  },
+206-  {
+207-    id: 7,
+208-    sourceId: 3,
+209-    title: "Passport Applications & Biometric Scheduling Gazette Notice 2026",
+210-    slug: "passport-applications-ecitizen-schedule",
+211-    category: "immigration" as const,
+212-    headline: "Directorate of Immigration opens decentralized regional biometric capture stations in Eldoret and Embu.",
+213-    plainLanguageSummary: "Passport processing is streamlined with online eCitizen booking and new regional collection centers to eliminate backlogs.",
+214-    bodyHtml: "<p>The Directorate of Immigration Services announces opening of sub-county biometric appointment slots and ePassport tracking.</p>",
+215-    originalUrl: "https://immigration.go.ke",
+216-    publicationDate: new Date("2025-08-01"),
+217-    effectiveDate: new Date("2025-08-01"),
+218-    deadlineDate: null,
+219-    affectedGroups: "Travelers, Passport Applicants, Students",
+220-    whatChanged: "Strict appointment booking enforced; walk-ins restricted to medical emergencies.",
+221-    previousPosition: "Manual queueing at Nyayo House, Nairobi.",
+222-    whatToDoNext: "Complete application on eCitizen, pay fees, and select nearest biometric location.",
+223-    verificationStatus: "verified" as const,
+224-    reviewedBy: 1,
+225-    reviewedAt: new Date("2025-08-02"),
+226-    supersededById: null,
+227-    isPublished: true,
+228:    publishedAt: new Date("2025-08-01"),
+229-    createdAt: new Date("2025-08-01"),
+230-    updatedAt: new Date("2025-08-01"),
+231-    isRead: false,
+232-    isSaved: false,
+233-    sourceName: "Immigration",
+234-    county: "Nationwide",
+235-  },
+236-  {
+237-    id: 8,
+238-    sourceId: 7,
+239-    title: "CBK Foreign Exchange Bureau Licensing Regulations (Gazette Notice No. 2045)",
+240-    slug: "cbk-foreign-exchange-bureau-licensing-2026",
+241-    category: "regulation" as const,
+242-    headline: "New capital adequacy requirements and digital AML compliance standards for licensed FX bureaus in Kenya.",
+243-    plainLanguageSummary: "The Central Bank of Kenya introduces strict digital anti-money laundering controls and capital rules for foreign exchange operators.",
+244:    bodyHtml: "<p>Central Bank of Kenya publishes statutory guidelines for capital thresholds and real-time transaction reporting.</p>",
+245-    originalUrl: "https://centralbank.go.ke",
+246-    publicationDate: new Date("2026-02-20"),
+247-    effectiveDate: new Date("2026-02-20"),
+248-    deadlineDate: new Date("2026-06-30"),
+249-    affectedGroups: "FX Bureaus, Commercial Banks, Money Remitters",
+250-    whatChanged: "Minimum core capital raised to KES 50 Million; mandatory API reporting.",
+251-    previousPosition: "Previous KES 20 Million capital requirement.",
+252-    whatToDoNext: "Submit compliance audit to Banking Supervision Department by June 2026.",
+253-    verificationStatus: "verified" as const,
+254-    reviewedBy: 1,
+255-    reviewedAt: new Date("2026-02-21"),
+256-    supersededById: null,
+257-    isPublished: true,
+258:    publishedAt: new Date("2026-02-20"),
+259-    createdAt: new Date("2026-02-20"),
+260-    updatedAt: new Date("2026-02-20"),
+261-    isRead: false,
+262-    isSaved: false,
+263-    sourceName: "CBK",
+264-    county: "Nationwide",
+265-  },
+266-  {
+267-    id: 9,
+268-    sourceId: 8,
+269-    title: "Nairobi City County Unified Business Permit (UBP) Rates & Digital Clearance 2026",
+270-    slug: "nairobi-county-unified-business-permit-2026",
+271-    category: "county" as const,
+272-    headline: "Integration of single business permits, fire safety, and health certificates on NairobiPay portal.",
+273-    plainLanguageSummary: "Nairobi business owners can now renew all commercial licenses under one unified permit fee structure.",
+274-    bodyHtml: "<p>Nairobi City County Government notifies business operators of streamlined single business permit portal.</p>",
+275-    originalUrl: "https://nairobi.go.ke",
+276-    publicationDate: new Date("2026-01-05"),
+277-    effectiveDate: new Date("2026-01-05"),
+278-    deadlineDate: new Date("2026-03-31"),
+279-    affectedGroups: "Traders, Retailers, Commercial Premises",
+280-    whatChanged: "Consolidated digital payment invoice generated via NairobiPay.",
+281-    previousPosition: "Separate physical applications for fire, health, and trade licenses.",
+282-    whatToDoNext: "Download QR-coded electronic permit upon online payment completion.",
+283-    verificationStatus: "verified" as const,
+284-    reviewedBy: 1,
+285-    reviewedAt: new Date("2026-01-06"),
+286-    supersededById: null,
+287-    isPublished: true,
+288:    publishedAt: new Date("2026-01-05"),
+289-    createdAt: new Date("2026-01-05"),
+290-    updatedAt: new Date("2026-01-05"),
+291-    isRead: false,
+292-    isSaved: false,
+293-    sourceName: "NCCG",
+294-    county: "Nairobi",
+295-  },
+296-  {
+297-    id: 10,
+298-    sourceId: 9,
+299-    title: "CAK SIM Card Registration Verification (Gazette Notice No. 3110)",
+300-    slug: "cak-sim-card-registration-verification",
+301-    category: "gazette" as const,
+302:    headline: "Mandatory biometric verification for corporate SIM cards and foreign subscriber lines in Kenya.",
+303-    plainLanguageSummary: "Telecommunications operators must complete identity audit for multi-SIM corporate lines to enhance cyber security.",
+304-    bodyHtml: "<p>Communications Authority of Kenya issues Gazette Notice No. 3110 mandating re-verification of corporate lines.</p>",
+305-    originalUrl: "https://ca.go.ke",
+306-    publicationDate: new Date("2025-11-12"),
+307-    effectiveDate: new Date("2025-11-12"),
+308-    deadlineDate: new Date("2026-05-31"),
+309-    affectedGroups: "Corporate Subscribers, Mobile Operators, Foreign Travelers",
+310-    whatChanged: "Unverified bulk corporate SIM cards face automatic deactivation.",
+311-    previousPosition: "Standard corporate registration without biometric linkage.",
+312:    whatToDoNext: "Verify mobile numbers on subscriber portal or authorized dealer center.",
+313-    verificationStatus: "verified" as const,
+314-    reviewedBy: 1,
+315-    reviewedAt: new Date("2025-11-13"),
+316-    supersededById: null,
+317-    isPublished: true,
+318:    publishedAt: new Date("2025-11-12"),
+319-    createdAt: new Date("2025-11-12"),
+320-    updatedAt: new Date("2025-11-12"),

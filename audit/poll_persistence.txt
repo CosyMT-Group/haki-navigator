@@ -1,0 +1,26 @@
+=== poll/survey database artifacts ===
+
+=== poll/survey files ===
+client/src/components/IntelligentPollExperience.tsx
+client/src/pages/PollsHub.tsx
+server/routers/polls.ts
+
+=== auto-migration capability tables ===
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m96[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_sources" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m110[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[ms" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m136[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_reads" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m138[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m142[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_saves" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m144[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m388[m[36m:[m  const [1;31mnotice[msAdditions = [
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m414[m[36m:[m  const create[1;31mNotice[mTables = [
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m415[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_sources" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m429[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[ms" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m455[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_reads" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m457[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m461[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_saves" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m463[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m469[m[36m:[m  for (const ddl of create[1;31mNotice[mTables) {
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m504[m[36m:[m  for (const statement of [1;31mnotice[msAdditions) {
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m506[m[36m:[m      await pool.query(`ALTER TABLE IF EXISTS "[1;31mnotice[ms" ${statement};`);
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m511[m[36m:[m  console.log("[AutoMigrate] [1;31mnotice[ms columns verified successfully.");

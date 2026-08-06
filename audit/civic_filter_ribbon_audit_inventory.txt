@@ -1,0 +1,73 @@
+=== panel files ===
+client/src/pages/CipeHub.tsx
+client/src/pages/Home.tsx
+client/src/pages/Home.tsx.ours
+client/src/pages/NoticeDetail.tsx
+client/src/components/HomeNoticePanel.tsx
+client/src/components/DesktopWorkspaceDock.tsx
+client/src/components/HomeCipePanel.tsx
+client/src/components/OrganizationDocumentsRepository.tsx
+client/src/components/OrganizationLocationsNetwork.tsx
+client/src/lib/ecosystemIntelligence.ts
+server/routers/cipe.ts
+server/seeds/businesses.ts
+server/seeds/cipe.ts
+server/seeds/constitution.ts
+
+=== panel references ===
+client/src/pages/CipeHub.tsx:74:      backgroundText: "Published under statutory public participation requirement.",
+client/src/pages/CipeHub.tsx:78:      benefits: ["Enhanced public participation", "Evidence-based decision making"],
+client/src/pages/CipeHub.tsx:96:                Public Participation Engine
+client/src/pages/CipeHub.tsx:254:                    Try resetting your filters or search terms to explore available public participation windows.
+client/src/pages/Home.tsx:390:      {/* ── Public Participation (CIPE) & Notice Board Gateway Cards (2-Column Grid) ── */}
+client/src/pages/Home.tsx.ours:634:      {/* ── Trusted Notice Board ── */}
+client/src/pages/Home.tsx.ours:754:      {/* ── Public Participation (CIPE) & Notice Board Gateway Cards (2-Column Grid) ── */}
+client/src/pages/NoticeDetail.tsx:156:            <Link href="/notices">Return to Notice Board</Link>
+client/src/pages/PulseInbox.tsx:98:              public participation process under the Constitution of Kenya. For official consultations, please visit the
+client/src/components/HomeNoticePanel.tsx:46:              PUBLIC NOTICE BOARD
+client/src/components/DesktopWorkspaceDock.tsx:125:        { label: "Public Participation (CIPE)", href: "/cipe" },
+client/src/components/GuidedParticipationJourney.tsx:204:              Pursuant to Article 118 of the Constitution of Kenya and Section 87 of the County Governments Act, your submission has been stamped into the official public participation record provided to the issuing committee.
+client/src/components/GuidedParticipationJourney.tsx:686:                Confirm your response completeness before cryptographic registration into the public participation record.
+client/src/components/GuidedParticipationJourney.tsx:765:                    To preserve public participation legal defensibility and audit integrity, official contributions require mobile phone OTP identity verification.
+client/src/components/HomeCipePanel.tsx:37:              PUBLIC PARTICIPATION
+client/src/components/HomeCipePanel.tsx:40:              Constitution Arts. 10, 118 & 196 Public Participation Engine
+client/src/components/OrganisationProfile.tsx:302:            {org.name} publishes official consultations, surveys, and policy feedback mechanisms on HAKI Navigator pursuant to constitutional public participation requirements.
+client/src/components/OrganizationDocumentsRepository.tsx:436:2. CIVIC INTELLIGENCE & PUBLIC PARTICIPATION ENGINE (CIPE):
+client/src/components/OrganizationDocumentsRepository.tsx:449:        relatedServices: ["Public Participation", "Statutory Process Verification"],
+client/src/components/OrganizationDocumentsRepository.tsx:460:        keywords: ["architecture", "haki navigator", "civic twin", "public participation"]
+client/src/components/OrganizationLocationsNetwork.tsx:465:          "CIPE Civic Intelligence & Public Participation",
+client/src/lib/ecosystemIntelligence.ts:202:        label: "Public Participation Status",
+server/routers/cipe.ts:37:    title: "National Finance Bill 2026/2027 Public Participation & Stakeholder Consultation",
+server/routers/cipe.ts:54:    backgroundText: "Under Article 201 of the Constitution, public finance principles mandate openness, accountability, and public participation in all tax legislation. Following parliamentary first reading, stakeholders have 30 days to submit oral and written memoranda.",
+server/routers/cipe.ts:69:      { lawName: "Constitution of Kenya 2010", capNumber: "Art. 201 & 118", summary: "Mandates public participation and openness in finance legislation", link: "https://kenyalaw.org/kl/index.php?id=398" },
+server/routers/cipe.ts:137:      { lawName: "County Governments Act 2012", capNumber: "Sec. 87-91", summary: "Establishes mandatory public participation mechanisms in county governance", link: "https://kenyalaw.org" },
+server/routers/cipe.ts:451:    description: "Mombasa County Government 5-Year Strategic Investment Plan public participation on port logistics, blue economy, urban sanitation, and youth empowerment.",
+server/routers/cipe.ts:466:    backgroundText: "Under Section 108 of the County Governments Act, no public funds can be appropriated without an approved County Integrated Development Plan (CIDP) subjected to public participation.",
+server/routers/cipe.ts:765:              backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+server/routers/cipe.ts:826:              backgroundText: record.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+server/routers/notices.ts:332:    headline: "Enhanced public participation requirements and mandatory eco-audits for commercial buildings in urban hubs.",
+server/routers/notices.ts:461:    previousPosition: "Manual physical notice boards at court registries.",
+server/seeds/businesses.ts:23:    description: "Haki Navigator is Kenya's premier civic and legal navigation intelligence platform, turning complex institutional procedures, statutory requirements, public participation consultations, and legal aid rights into transparent, verified step-by-step guidance.",
+server/seeds/businesses.ts:42:      "CIPE Civic Intelligence & Public Participation Engine",
+server/seeds/cipe.ts:9:  console.log("[SeedCipe] Seeding CIPE Public Participation Consultations...");
+server/seeds/cipe.ts:41:      description: "Ministry of Health public participation notice on the operational rules, benefit packages, and primary care provider rates under Social Health Authority (SHA).",
+server/seeds/notices.ts:267:      headline: "Enhanced public participation requirements and mandatory eco-audits for commercial buildings in urban hubs.",
+server/seeds/constitution.ts:93:      plainLanguageExplanation: "Government leaders do not possess absolute power; power originates from the citizens. Citizens can exercise power directly through public participation, referendums, and petitions, or indirectly through elections.",
+server/seeds/constitution.ts:94:      keywords: ["sovereignty", "people power", "direct democracy", "elections", "public participation"],
+server/seeds/constitution.ts:98:      constitutionalValues: ["Democracy", "Public Participation"],
+server/seeds/constitution.ts:182:      officialText: "The national values and principles of governance include: patriotism, national unity, sharing and devolution of power, rule of law, democracy, public participation, human dignity, equity, social justice, inclusiveness, equality, human rights, non-discrimination, protection of the marginalised, good governance, integrity, transparency and accountability, and sustainable development.",
+server/seeds/constitution.ts:183:      plainLanguageExplanation: "Every government decision, law passed, or public expenditure must embody these values: honesty, public participation, fairness, inclusion, protection of the vulnerable, and transparency.",
+server/seeds/constitution.ts:184:      keywords: ["national values", "public participation", "transparency", "integrity", "equity", "social justice"],
+server/seeds/constitution.ts:185:      legalConcepts: ["Constitutional Principles", "Standards of Good Governance", "Public Participation Mandate"],
+server/seeds/constitution.ts:624:      constitutionalValues: ["Democracy", "Public Participation"],
+server/seeds/constitution.ts:977:  // ─── CHAPTER 8 & 12: PUBLIC PARTICIPATION & FINANCE (ART. 118, 201) ───────
+server/seeds/constitution.ts:988:      "Parliament shall conduct its business in an open manner and facilitate public participation and involvement in the legislative and other business of Parliament and its committees.",
+server/seeds/constitution.ts:998:      officialText: "(1) Parliament shall— (a) conduct its business in an open manner, and its sittings and those of its committees shall be in public; and (b) facilitate public participation and involvement in the legislative and other business of Parliament and its committees.",
+server/seeds/constitution.ts:999:      plainLanguageExplanation: "Before Parliament or County Assemblies pass any law or Finance Bill, they must invite citizens to submit memoranda and participate in public hearings. Passing laws without public participation makes them unconstitutional.",
+server/seeds/constitution.ts:1000:      keywords: ["public participation", "finance bill", "parliamentary hearing", "memorandum", "cipe hub"],
+server/seeds/constitution.ts:1001:      legalConcepts: ["Mandatory Public Participation", "Legislative Openness"],
+server/seeds/constitution.ts:1004:      constitutionalValues: ["Democracy", "Public Participation", "Transparency"],
+server/seeds/constitution.ts:1019:      "Public finance principles mandate openness, accountability, public participation in financial matters, equitable tax burden, and prudent use of public resources.",
+server/seeds/constitution.ts:1029:      officialText: "The following principles shall guide all aspects of public finance in the Republic— (a) there shall be openness and accountability, including public participation in financial matters; (b) the public finance system shall promote an equitable society... (d) public money shall be used in a prudent and responsible way; and (e) financial management shall be responsible, and fiscal reporting shall be clear.",
+server/seeds/constitution.ts:1474:    notificationTemplate: "Public Participation: Submit your memorandum on open public bills under Article 118 & 201.",
+server/seeds/constitution.ts:1477:    aiGuidancePrompt: "User wants to participate in public finance bill hearings. Reference Article 118 and Article 201 public participation mandates and provide CIPE memorandum guidelines.",

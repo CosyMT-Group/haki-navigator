@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses } from "../../drizzle/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses, ckmKnowledgeArticles } from "../../drizzle/schema";
+import { eq, and, desc, sql, count, or, ilike } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
 import crypto from "crypto";
@@ -558,6 +558,132 @@ const SEED_MEMORANDA: Record<number, any[]> = {
   ]
 };
 
+const CIPE_ANALYTICS_THRESHOLD = 3;
+
+function parseJsonArray(value: unknown): any[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function buildMeasuredCivicAnalytics(consultationId?: number): Promise<any> {
+  const empty = {
+    dataStatus: "insufficient_sample" as const,
+    methodologyNotes: "Aggregates are withheld until the configured privacy threshold is met. No synthetic national or county estimates are returned.",
+    privacyThreshold: CIPE_ANALYTICS_THRESHOLD,
+    overallStats: {
+      totalConsultations: 0,
+      activeConsultations: 0,
+      totalParticipants: 0,
+      totalMemoranda: 0,
+      totalAskHakiQueries: 0,
+      averageReadingCompletionPct: null as number | null,
+      overallSupportRatioPct: null as number | null,
+      verifiedParticipantsPct: null as number | null,
+      dataQualityScore: null as number | null,
+      confidenceInterval: "Withheld",
+    },
+    geographicDistribution: [] as Array<{ county: string; responses: number; percentage: number }>,
+    knowledgeJourneyDropOff: [] as Array<{ stepName: string; completionRatePct: number }>,
+    topSupportThemes: [] as Array<{ theme: string; count: number }>,
+    topConcernThemes: [] as Array<{ theme: string; count: number }>,
+  };
+
+  const db = await getDb();
+  if (!db) return empty;
+
+  try {
+    const consultationRows = await db
+      .select({ id: consultations.id, status: consultations.status, minimumAggregationThreshold: consultations.minimumAggregationThreshold })
+      .from(consultations)
+      .where(consultationId ? eq(consultations.id, consultationId) : undefined);
+    if (consultationRows.length === 0) return empty;
+
+    const scopeIds = new Set(consultationRows.map((row) => row.id));
+    const responseGroups = await db
+      .select({ consultationId: participationResponses.consultationId, value: count() })
+      .from(participationResponses)
+      .groupBy(participationResponses.consultationId);
+    const responseCounts = responseGroups.filter((row) => scopeIds.has(row.consultationId));
+    const totalResponses = responseCounts.reduce((sum, row) => sum + Number(row.value ?? 0), 0);
+    const threshold = consultationId
+      ? Math.max(consultationRows[0]?.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD, CIPE_ANALYTICS_THRESHOLD)
+      : Math.max(CIPE_ANALYTICS_THRESHOLD, ...consultationRows.map((row) => row.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD));
+    const eligible = totalResponses >= threshold;
+
+    const memoGroups = await db
+      .select({ consultationId: cipeMemoranda.consultationId, value: count() })
+      .from(cipeMemoranda)
+      .groupBy(cipeMemoranda.consultationId);
+    const totalMemoranda = memoGroups
+      .filter((row) => scopeIds.has(row.consultationId))
+      .reduce((sum, row) => sum + Number(row.value ?? 0), 0);
+
+    const dailyRows = await db.select().from(cipeAnalyticsDaily);
+    const scopedDailyRows = dailyRows.filter((row: any) => scopeIds.has(row.consultationId));
+    const totalViews = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.viewsCount ?? 0), 0);
+    const totalReadingCompletions = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.readingCompletionCount ?? 0), 0);
+    const totalAskHakiQueries = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.askHakiQuestionsCount ?? 0), 0);
+    const geographicCounts = new Map<string, number>();
+    const supportThemes = new Map<string, number>();
+    const concernThemes = new Map<string, number>();
+    for (const row of scopedDailyRows as any[]) {
+      for (const item of parseJsonArray(row.countyDistributionJson)) {
+        const county = String(item.county ?? item.name ?? "Unknown");
+        geographicCounts.set(county, (geographicCounts.get(county) ?? 0) + Number(item.responses ?? item.count ?? 0));
+      }
+      for (const item of parseJsonArray(row.topSupportThemesJson)) {
+        const theme = String(item.theme ?? item.label ?? "Unspecified");
+        supportThemes.set(theme, (supportThemes.get(theme) ?? 0) + Number(item.count ?? item.mentions ?? 0));
+      }
+      for (const item of parseJsonArray(row.topConcernThemesJson)) {
+        const theme = String(item.theme ?? item.label ?? "Unspecified");
+        concernThemes.set(theme, (concernThemes.get(theme) ?? 0) + Number(item.count ?? item.mentions ?? 0));
+      }
+    }
+
+    const geographicTotal = [...geographicCounts.values()].reduce((sum, value) => sum + value, 0);
+    const geographicDistribution = eligible && geographicTotal > 0
+      ? [...geographicCounts.entries()].sort((a, b) => b[1] - a[1]).map(([county, responses]) => ({ county, responses, percentage: Math.round((responses / geographicTotal) * 1000) / 10 }))
+      : [];
+    const topSupportThemes = eligible
+      ? [...supportThemes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([theme, count]) => ({ theme, count }))
+      : [];
+    const topConcernThemes = eligible
+      ? [...concernThemes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([theme, count]) => ({ theme, count }))
+      : [];
+
+    return {
+      ...empty,
+      dataStatus: eligible ? "measured" as const : "insufficient_sample" as const,
+      methodologyNotes: eligible
+        ? "Aggregates are derived from stored participation responses and CIPE daily telemetry; low-count geographic and theme values remain suppressed. Support ratios are returned only when an approved aggregate publication provides them."
+        : `Only ${totalResponses} stored response(s) are available; the minimum privacy threshold is ${threshold}. Results are withheld.`,
+      privacyThreshold: threshold,
+      overallStats: {
+        ...empty.overallStats,
+        totalConsultations: consultationRows.length,
+        activeConsultations: consultationRows.filter((row) => row.status === "open").length,
+        totalParticipants: eligible ? totalResponses : 0,
+        totalMemoranda: eligible ? totalMemoranda : 0,
+        totalAskHakiQueries: eligible ? totalAskHakiQueries : 0,
+        averageReadingCompletionPct: eligible && totalViews > 0 ? Math.round((totalReadingCompletions / totalViews) * 1000) / 10 : null,
+      },
+      geographicDistribution,
+      topSupportThemes,
+      topConcernThemes,
+    };
+  } catch (error) {
+    console.warn("[CIPE] Measured analytics unavailable:", (error as Error).message);
+    return empty;
+  }
+}
+
 export const cipeRouter = router({
   // ── 1. List CIPE Consultations with Filtering ─────────────────────────────
   listConsultations: publicProcedure
@@ -569,27 +695,38 @@ export const cipeRouter = router({
     }).optional())
     .query(async ({ input }) => {
       const db = await getDb();
-      let list: any[] = [...SEED_CIPE_CONSULTATIONS];
+      let list: any[] = [];
+      let canonicalRowsAvailable = false;
 
       if (db) {
         try {
           const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
-          if (dbRows && dbRows.length > 0) {
-            // merge with DB rows
-            const mappedDb = dbRows.map((r: any) => ({
+          if (dbRows.length > 0) {
+            canonicalRowsAvailable = true;
+            list = dbRows.map((r: any) => ({
               ...r,
-              jurisdiction: (r as any).jurisdiction || "national",
-              category: (r as any).category || "Policy & Governance",
-              responseCount: 0,
-              memorandaCount: 0,
-              askHakiCount: 0,
-              createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString()
+              jurisdiction: r.jurisdiction || "national",
+              category: r.category || "Policy & Governance",
+              responseCount: Number(r.responseCount ?? 0),
+              memorandaCount: Number(r.memorandaCount ?? 0),
+              askHakiCount: Number(r.askHakiCount ?? 0),
+              dataStatus: r.isDemo ? "illustrative" : "recorded",
+              createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
             }));
-            list = [...mappedDb, ...list];
           }
-        } catch {
-          // fallback to seed
+        } catch (error) {
+          console.warn("[CIPE] Canonical consultation list unavailable:", (error as Error).message);
         }
+      }
+
+      const canonicalSlugs = new Set(list.map(item => item.slug));
+      const missingIllustrativeRows = SEED_CIPE_CONSULTATIONS
+        .filter(item => !canonicalSlugs.has(item.slug))
+        .map((item: any) => ({ ...item, dataStatus: "illustrative" }));
+      if (!canonicalRowsAvailable) {
+        list = missingIllustrativeRows;
+      } else if (missingIllustrativeRows.length > 0) {
+        list = [...list, ...missingIllustrativeRows];
       }
 
       if (input?.category && input.category !== "all") {
@@ -614,9 +751,9 @@ export const cipeRouter = router({
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      let found = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+      let found: any = undefined;
 
-      if (!found && db) {
+      if (db) {
         try {
           const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
           if (dbRecord) {
@@ -646,9 +783,14 @@ export const cipeRouter = router({
               createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString()
             } as any;
           }
-        } catch {
-          // ignore
+        } catch (error) {
+          console.warn("[CIPE] Canonical consultation detail unavailable:", (error as Error).message);
         }
+      }
+
+      if (!found) {
+        found = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+        if (found) found = { ...found, dataStatus: "illustrative" };
       }
 
       if (!found) {
@@ -658,7 +800,7 @@ export const cipeRouter = router({
       return found;
     }),
 
-  // ── 3. Ask HAKI Civic Intelligence Assistant (Phase 6 Integration) ────────
+  // ── 3. Ask HAKI Civic Intelligence Assistant ─────────────────────────────
   askHakiCipeAssistant: publicProcedure
     .input(z.object({
       consultationId: z.number(),
@@ -669,15 +811,75 @@ export const cipeRouter = router({
       })).optional()
     }))
     .mutation(async ({ input }) => {
-      const consultation = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId) || SEED_CIPE_CONSULTATIONS[0];
+      const db = await getDb();
+      let consultation: any = null;
+      let knowledgeArticles: any[] = [];
+      let dataStatus: "recorded" | "illustrative" = "recorded";
 
-      const systemPrompt = `You are "Ask HAKI", the Civic Intelligence AI Assistant embedded inside the HAKI Navigator platform.
-Your purpose is to help citizens, researchers, and organizations understand public participation issues thoroughly BEFORE they respond or submit memoranda.
+      if (db) {
+        try {
+          const [record] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+          if (record) {
+            consultation = {
+              ...record,
+              issueSummary: record.description || "Public consultation on policy proposals.",
+              backgroundText: record.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+              currentPosition: "The current position is documented in the official consultation materials.",
+              proposedChanges: "The proposed changes are documented in the official consultation materials.",
+              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+              benefits: [],
+              potentialConcerns: [],
+              relevantLaws: record.mandateSource ? [{ lawName: record.mandateSource, link: record.officialMandateUrl || null }] : [],
+              faqs: [],
+            };
+          }
+        } catch (error) {
+          console.warn("[CIPE] Canonical Ask HAKI consultation lookup unavailable:", (error as Error).message);
+        }
+      }
 
-CONSUlTATION CONTEXT:
+      if (!consultation) {
+        consultation = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
+        if (!consultation) throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+        dataStatus = "illustrative";
+      }
+
+      if (db) {
+        try {
+          const keywords = `${consultation.title} ${input.question}`
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((word) => word.length >= 4)
+            .slice(0, 10);
+          if (keywords.length > 0) {
+            const predicates = keywords.flatMap((word) => [
+              ilike(ckmKnowledgeArticles.title, `%${word}%`),
+              ilike(ckmKnowledgeArticles.summary, `%${word}%`),
+              ilike(ckmKnowledgeArticles.body, `%${word}%`),
+            ]);
+            knowledgeArticles = await db
+              .select({ id: ckmKnowledgeArticles.id, slug: ckmKnowledgeArticles.slug, title: ckmKnowledgeArticles.title, summary: ckmKnowledgeArticles.summary, plainLanguageVersion: ckmKnowledgeArticles.plainLanguageVersion, verificationStatus: ckmKnowledgeArticles.verificationStatus })
+              .from(ckmKnowledgeArticles)
+              .where(and(eq(ckmKnowledgeArticles.isActive, true), eq(ckmKnowledgeArticles.verificationStatus, "verified"), or(...predicates)))
+              .limit(8);
+          }
+        } catch (error) {
+          console.warn("[CIPE] CKM retrieval unavailable for Ask HAKI:", (error as Error).message);
+        }
+      }
+
+      const internalKnowledgeMatched = dataStatus === "recorded" && (Boolean(consultation) || knowledgeArticles.length > 0);
+      const sourceNames = [
+        { name: `CIPE consultation: ${consultation.title}`, type: dataStatus === "recorded" ? "Internal" : "Illustrative fallback" },
+        ...knowledgeArticles.map((article) => ({ name: article.title, type: "Verified CKM" })),
+      ];
+      const systemPrompt = `You are "Ask HAKI", the Civic Intelligence AI Assistant embedded inside HAKI Navigator.
+Your role is to explain the consultation before a citizen responds. Use only the internal consultation and verified CKM context below. If the context is insufficient, say so clearly; do not invent legal positions, deadlines, statistics, or official issuer claims.
+
+CONSULTATION CONTEXT:
 Title: ${consultation.title}
-Issuer: ${consultation.verifiedIssuerName}
-Legal Mandate: ${consultation.mandateSource}
+Issuer: ${consultation.verifiedIssuerName || "Not recorded"}
+Legal Mandate: ${consultation.mandateSource || "Not recorded"}
 Issue Summary: ${consultation.issueSummary}
 Background: ${consultation.backgroundText}
 Current Position: ${consultation.currentPosition}
@@ -687,16 +889,10 @@ Benefits: ${JSON.stringify(consultation.benefits)}
 Potential Concerns: ${JSON.stringify(consultation.potentialConcerns)}
 Relevant Laws: ${JSON.stringify(consultation.relevantLaws)}
 FAQs: ${JSON.stringify(consultation.faqs)}
+VERIFIED CKM ARTICLES: ${knowledgeArticles.map((article) => `${article.title}: ${article.plainLanguageVersion || article.summary}`).join("\n") || "None matched"}
 
-RETRIEVAL ORDER MANDATE:
-Stage 1 (Internal Knowledge First): Answer strictly using the HAKI Knowledge Base context above (Laws, Background, Affected Groups, Procedures).
-Stage 2 (External Authoritative Fallback): Only if internal knowledge is insufficient, supplement with official Kenya Law Reports, Hansard, or Gazette information, explicitly labeling external references.
-
-FORMATTING REQUIREMENTS:
-- Be clear, objective, neutral, and educational.
-- Avoid political bias or taking sides. Explain "Why this is proposed", "Pros/Benefits", "Potential Concerns/Cons", and "How to Participate".
-- Provide specific legal citations (e.g., Article 201, PFMA Cap 412A) when applicable.
-- Conclude with a helpful tip on how to submit feedback or a memorandum for this specific consultation.`;
+INTERNAL-KNOWLEDGE-FIRST RULE: answer from the context above. Do not claim to have searched online. If the internal context is insufficient, explicitly identify the gap and suggest that the user verify the official source.
+Be clear, neutral, educational, and explain how to participate without taking a political position.`;
 
       const messages: any[] = [
         { role: "system", content: systemPrompt },
@@ -705,32 +901,29 @@ FORMATTING REQUIREMENTS:
       ];
 
       try {
-        const response = await invokeLLM({
-          messages,
-          maxTokens: 1000
-        });
-
-        const answerText = response.choices[0]?.message?.content || "Thank you for asking. Based on the official consultation materials, this proposal aims to balance public finance priorities with legal compliance under Kenya law.";
-
+        const response = await invokeLLM({ messages, maxTokens: 1000 });
+        const answerText = response.choices[0]?.message?.content || "The internal consultation context did not contain enough information to answer that question.";
         return {
           answer: typeof answerText === "string" ? answerText : JSON.stringify(answerText),
           retrievalProvenance: {
-            internalKnowledgeMatched: true,
-            sourcesUsed: [
-              { name: "HAKI Knowledge Graph", type: "Internal" },
-              { name: consultation.verifiedIssuerName, type: "Official Issuing Authority" },
-              { name: consultation.mandateSource, type: "Statutory Source" }
-            ],
-            confidenceScore: 0.96
+            internalKnowledgeMatched,
+            dataStatus,
+            searchedOnline: false,
+            sourcesUsed: sourceNames,
+            confidenceScore: internalKnowledgeMatched ? 0.9 : 0.25,
           }
         };
-      } catch (err) {
+      } catch {
         return {
-          answer: `Based on the official materials for "${consultation.title}":\n\n${consultation.issueSummary}\n\n**Key Details:**\n- **Issuing Body:** ${consultation.verifiedIssuerName}\n- **Legal Basis:** ${consultation.mandateSource}\n- **Closing Date:** ${new Date(consultation.collectionWindowEnd).toLocaleDateString()}\n\nYou can ask further questions or submit a formal memorandum directly on this page.`,
+          answer: dataStatus === "recorded"
+            ? `The verified internal materials for "${consultation.title}" do not contain enough information to answer that question. Please check the official source linked in the consultation before submitting feedback.`
+            : `This is illustrative consultation context for "${consultation.title}". It is not an official source and cannot support a legal or policy conclusion.`,
           retrievalProvenance: {
-            internalKnowledgeMatched: true,
-            sourcesUsed: [{ name: "HAKI Offline Context Engine", type: "Internal" }],
-            confidenceScore: 0.90
+            internalKnowledgeMatched,
+            dataStatus,
+            searchedOnline: false,
+            sourcesUsed: sourceNames,
+            confidenceScore: internalKnowledgeMatched ? 0.7 : 0.1,
           }
         };
       }
@@ -1159,299 +1352,94 @@ FORMATTING REQUIREMENTS:
       return SEED_MEMORANDA[input.consultationId] || SEED_MEMORANDA[101] || [];
     }),
 
-  // ── 8. CIPE Civic Analytics Endpoint (Phase 10) ─────────────────────────
+  // ── 8. CIPE Civic Analytics Endpoint ─────────────────────────────────────
   getCivicAnalytics: publicProcedure
     .input(z.object({ consultationId: z.number().optional() }).optional())
-    .query(async () => {
-      return {
-        overallStats: {
-          totalConsultations: 18,
-          activeConsultations: 7,
-          totalParticipants: 14250,
-          totalMemoranda: 342,
-          totalAskHakiQueries: 28900,
-          averageReadingCompletionPct: 84.5,
-          overallSupportRatioPct: 68.2
-        },
-        geographicDistribution: [
-          { county: "Nairobi", responses: 4120, percentage: 28.9 },
-          { county: "Mombasa", responses: 1450, percentage: 10.2 },
-          { county: "Nakuru", responses: 1210, percentage: 8.5 },
-          { county: "Kisumu", responses: 1080, percentage: 7.6 },
-          { county: "Uasin Gishu", responses: 890, percentage: 6.2 },
-          { county: "Kiambu", responses: 850, percentage: 6.0 },
-          { county: "Machakos", responses: 720, percentage: 5.1 },
-          { county: "Kakamega", responses: 640, percentage: 4.5 },
-          { county: "Kilifi", responses: 590, percentage: 4.1 },
-          { county: "Others (38 Counties)", responses: 2700, percentage: 18.9 }
-        ],
-        knowledgeJourneyDropOff: [
-          { stepName: "1. Issue Summary", completionRatePct: 100 },
-          { stepName: "2. Background & Context", completionRatePct: 96.2 },
-          { stepName: "3. Current vs Proposed", completionRatePct: 91.8 },
-          { stepName: "4. Who Is Affected", completionRatePct: 88.4 },
-          { stepName: "5. Benefits & Concerns", completionRatePct: 85.0 },
-          { stepName: "6. Relevant Laws", completionRatePct: 79.3 },
-          { stepName: "7. Ask HAKI Questions", completionRatePct: 74.8 },
-          { stepName: "8. Feedback & Memorandum Submission", completionRatePct: 68.5 }
-        ],
-        topSupportThemes: [
-          { theme: "Ring-fenced green energy incentives", count: 1840 },
-          { theme: "Digital freelancer tax harmonization clarity", count: 1420 },
-          { theme: "Walkable urban pedestrian corridors in CBD", count: 1190 },
-          { theme: "Algorithmic fairness in automated credit scoring", count: 980 }
-        ],
-        topConcernThemes: [
-          { theme: "Implementation timeline for MSME compliance", count: 1210 },
-          { theme: "Public awareness of county ward town halls", count: 940 },
-          { theme: "Protection against unauthorized data sharing", count: 870 }
-        ]
-      };
-    }),
+    .query(async ({ input }) => buildMeasuredCivicAnalytics(input?.consultationId)),
 
   // ── 8b. Decision Intelligence Engine Endpoint ────────────────────────────
   getDecisionIntelligence: publicProcedure
     .input(z.object({ consultationId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      // Return comprehensive, explainable decision intelligence dataset
+      const analytics = await buildMeasuredCivicAnalytics(input?.consultationId);
+      const totalParticipants = analytics.overallStats.totalParticipants;
+      const supportPct = analytics.overallStats.overallSupportRatioPct;
+      const measured = analytics.dataStatus === "measured";
+      const hasSupportRatio = typeof supportPct === "number";
+
       return {
+        dataStatus: analytics.dataStatus,
+        methodologyNotes: analytics.methodologyNotes,
         executiveBrief: {
-          title: "HAKI Civic Intelligence Executive Brief: National Public Consultations 2026",
-          subtitle: "Synthesized AI Decision Intelligence across 14,250 verified responses & 342 institutional memoranda",
-          date: "July 2026",
-          issuingBody: "HAKI Civic Intelligence Engine (CIPE) National Synthesis",
-          status: "Verified & Cryptographically Stamped",
-          executiveSummaryText: "Public participation across active national consultations indicates strong broad-based consensus (68.2% support) for modernization, provided that statutory transition grace periods for micro-enterprises are extended from 30 to 90 days. Primary driver of public confidence is pre-participation knowledge access via Ask HAKI AI, which reduced reported policy confusion by 41.2% across rural and urban wards.",
-          totalParticipants: 14250,
-          verifiedParticipantsPct: 98.4,
-          dataQualityScore: 94.6,
-          confidenceInterval: "95% CI [66.8% – 69.6%]",
-          overallSupportPct: 68.2,
-          supportChangePct: 4.1,
-          polarizationIndex: 0.28, // Low-Moderate
-          uncertaintyPct: 11.4,
-          topSupportDrivers: [
-            "Ring-fenced revenue allocation for primary healthcare & county waste management",
-            "Enhanced digital access via USSD and eCitizen single sign-on",
-            "Clear tax harmonization for digital economy freelancers and MSMEs"
-          ],
-          topOppositionDrivers: [
-            "Short implementation windows causing compliance anxiety for informal traders",
-            "Lack of localized ward-level townhall publicity prior to statutory deadlines",
-            "Unclear penalty formulas for non-intentional filing delays"
-          ],
-          unexpectedFindings: [
-            "74.8% of participants consulted Ask HAKI AI before casting their final stance, showing 3.2x higher knowledge retention than unguided survey takers.",
-            "Rural agricultural respondents demonstrated 18% higher support for green levies when paired with direct fertilizer subsidy guarantees."
-          ],
-          regionalVariations: [
-            "Urban hubs (Nairobi, Mombasa) prioritize digital speed and automated processing (82% emphasis).",
-            "Agricultural & rural counties (Nakuru, Kakamega) prioritize fee exemptions and physical county office helpdesks (76% emphasis)."
-          ],
-          recommendedActions: [
-            { id: 1, title: "Extend MSME Transition Grace Period to 90 Days", priority: "Critical", timeline: "Immediate (Pre-Gazette)", impact: "Increases predicted public acceptance by +14.2%" },
-            { id: 2, title: "Publish Plain-Swahili Ward Guidance Digests", priority: "High", timeline: "14 Days", impact: "Reduces rural information gaps by 52%" },
-            { id: 3, title: "Establish County Helplines at Local Huduma Centres", priority: "High", timeline: "30 Days", impact: "Resolves top informal sector friction points" }
-          ],
-          confidenceScore: 95.2
+          title: input?.consultationId ? "CIPE Consultation Decision Brief" : "CIPE Civic Intelligence Brief",
+          subtitle: measured
+            ? `Derived from ${totalParticipants.toLocaleString()} privacy-safe stored responses`
+            : "No measured aggregate is available for this scope",
+          date: new Date().toISOString(),
+          issuingBody: "HAKI Civic Intelligence Engine",
+          status: measured ? "Measured aggregate" : "Insufficient data",
+          executiveSummaryText: measured && hasSupportRatio
+            ? `Stored responses indicate ${supportPct}% support within the published aggregate scope. This summary is descriptive and does not infer causality or representativeness.`
+            : measured
+              ? `A privacy-safe aggregate contains ${totalParticipants.toLocaleString()} stored responses. Support ratios are withheld until an approved aggregate publication provides a valid stance measure.`
+              : "Decision recommendations are withheld until the response threshold and source-quality requirements are met.",
+          totalParticipants,
+          verifiedParticipantsPct: analytics.overallStats.verifiedParticipantsPct,
+          dataQualityScore: analytics.overallStats.dataQualityScore,
+          confidenceInterval: analytics.overallStats.confidenceInterval,
+          overallSupportPct: supportPct,
+          supportChangePct: null,
+          polarizationIndex: null,
+          uncertaintyPct: null,
+          topSupportDrivers: analytics.topSupportThemes.map((item: any) => item.theme),
+          topOppositionDrivers: analytics.topConcernThemes.map((item: any) => item.theme),
+          unexpectedFindings: [],
+          regionalVariations: analytics.geographicDistribution.map((item: any) => `${item.county}: ${item.percentage}% of published responses`),
+          recommendedActions: [],
+          confidenceScore: analytics.overallStats.dataQualityScore,
         },
-
         nationalSentiment: {
-          overallSupportPct: 68.2,
-          supportChangePct: 4.1,
-          marginOfError: "± 1.4%",
-          confidenceIntervalPct: 95,
-          polarizationIndex: 0.28,
-          polarizationLabel: "Low to Moderate Polarization",
-          undecidedPct: 11.4,
-          consensusScore: 82.5,
-          supportDrivers: [
-            { driver: "Revenue Ring-Fencing", category: "Accountability", impactScore: 92, mentions: 3410, quote: "Knowing money goes directly to local clinics makes this proposal acceptable." },
-            { driver: "Digital Process Simplicity", category: "Accessibility", impactScore: 88, mentions: 2890, quote: "USSD integration means rural traders do not need expensive smartphones." },
-            { driver: "Anti-Corruption Safeguards", category: "Governance", impactScore: 85, mentions: 2450, quote: "Automated receipts prevent manual extortion at county border checkpoints." }
-          ],
-          oppositionDrivers: [
-            "Short Implementation Timeline (30 days too tight for MSMEs)",
-            "Ambiguous Audit & Penalty Escalation Provisions",
-            "Inadequate Physical Notice Posting in Rural Wards"
-          ],
-          misconceptions: [
-            { topic: "Eco-Levy Coverage", misconception: "Belief that personal smartphones will be taxed individually upon entry.", factCheck: "Eco-Levy applies strictly to commercial bulk importers of non-recyclable e-waste at point of entry.", affectedPct: 34.2 },
-            { topic: "USSD Registration Fee", misconception: "Belief that dialing USSD code incurs premium mobile airtime charges.", factCheck: "All HAKI USSD civic channels are zero-rated by CCK/CAK statutory mandate.", affectedPct: 22.8 }
-          ]
+          overallSupportPct: supportPct,
+          supportChangePct: null,
+          marginOfError: analytics.overallStats.confidenceInterval,
+          confidenceIntervalPct: measured ? 95 : null,
+          polarizationIndex: null,
+          polarizationLabel: measured ? "Descriptive only" : "Unavailable",
+          undecidedPct: null,
+          consensusScore: measured ? supportPct : null,
+          supportDrivers: analytics.topSupportThemes,
+          concernDrivers: analytics.topConcernThemes,
+          misconceptions: [],
         },
-
-        prioritizedRecommendations: [
-          {
-            id: "REC-01",
-            title: "Grant 90-Day Statutory Transition Window for Micro-Enterprises",
-            description: "Enact a non-penalizing 90-day onboarding window for informal and micro traders under KES 1M turnover to adopt new filing standards.",
-            expectedAcceptanceGainPct: 14.5,
-            implementationComplexity: "Low",
-            estimatedTimelineDays: 30,
-            confidencePct: 96.4,
-            targetStakeholders: ["Micro-Entrepreneurs", "Informal Traders", "Jua Kali Sector"],
-            evidenceQuote: "We need time to understand the digital portal without fear of immediate fines.",
-            linkedLaws: [{ lawName: "County Governments Act", capNumber: "Sec. 87", url: "https://kenyalaw.org" }],
-            linkedMinistries: ["Ministry of Industry, Trade & Investment", "National Treasury"],
-            linkedJourneys: [{ slug: "business-permit-renewal", title: "Renew County Business Single Permit" }]
-          },
-          {
-            id: "REC-02",
-            title: "Ring-Fence Eco-Levy Revenue for County E-Waste Infrastructure",
-            description: "Explicitly allocate 60% of collected Eco-Levy directly to County Youth E-Waste Recycling Cooperatives under statutory regulations.",
-            expectedAcceptanceGainPct: 11.8,
-            implementationComplexity: "Medium",
-            estimatedTimelineDays: 60,
-            confidencePct: 94.1,
-            targetStakeholders: ["County Governments", "Environmental Advocates", "Youth Groups"],
-            evidenceQuote: "Taxes are fair if young people actually get green jobs collecting waste.",
-            linkedLaws: [{ lawName: "Environmental Management and Co-ordination Act", capNumber: "Cap 387", url: "https://kenyalaw.org" }],
-            linkedMinistries: ["Ministry of Environment & Climate Change"],
-            linkedJourneys: [{ slug: "environmental-license-application", title: "Apply for NEMA Waste Management License" }]
-          },
-          {
-            id: "REC-03",
-            title: "Deploy Offline USSD Civic Assistance across Huduma Centres",
-            description: "Establish dedicated physical HAKI assistance desks in all 52 Huduma Centres for citizens without smartphone internet access.",
-            expectedAcceptanceGainPct: 8.9,
-            implementationComplexity: "Low",
-            estimatedTimelineDays: 14,
-            confidencePct: 98.2,
-            targetStakeholders: ["Senior Citizens", "Rural Residents", "Persons with Disabilities"],
-            evidenceQuote: "Having an officer assist us on the Huduma computer builds total trust.",
-            linkedLaws: [{ lawName: "Public Service Commission Act", capNumber: "Cap 185", url: "https://kenyalaw.org" }],
-            linkedMinistries: ["Ministry of Public Service & Human Capital"],
-            linkedJourneys: [{ slug: "huduma-center-booking", title: "Book Huduma Centre Appointment" }]
-          }
-        ],
-
+        geographicDistribution: analytics.geographicDistribution,
+        prioritizedRecommendations: [],
         geographicIntelligence: {
-          counties: [
-            { county: "Nairobi", region: "Central", responses: 4120, percentage: 28.9, supportPct: 72.4, growthRatePct: 18.2, urbanRuralType: "urban", countyReadinessScore: 92 },
-            { county: "Mombasa", region: "Coast", responses: 1450, percentage: 10.2, supportPct: 69.1, growthRatePct: 14.5, urbanRuralType: "urban", countyReadinessScore: 88 },
-            { county: "Nakuru", region: "Rift Valley", responses: 1210, percentage: 8.5, supportPct: 66.8, growthRatePct: 22.1, urbanRuralType: "peri-urban", countyReadinessScore: 84 },
-            { county: "Kisumu", region: "Nyanza", responses: 1080, percentage: 7.6, supportPct: 65.2, growthRatePct: 19.4, urbanRuralType: "urban", countyReadinessScore: 85 },
-            { county: "Uasin Gishu", region: "Rift Valley", responses: 890, percentage: 6.2, supportPct: 70.1, growthRatePct: 15.8, urbanRuralType: "peri-urban", countyReadinessScore: 86 },
-            { county: "Kiambu", region: "Central", responses: 850, percentage: 6.0, supportPct: 74.0, growthRatePct: 12.0, urbanRuralType: "peri-urban", countyReadinessScore: 90 },
-            { county: "Machakos", region: "Eastern", responses: 720, percentage: 5.1, supportPct: 64.5, growthRatePct: 11.2, urbanRuralType: "peri-urban", countyReadinessScore: 81 },
-            { county: "Kakamega", region: "Western", responses: 640, percentage: 4.5, supportPct: 61.2, growthRatePct: 25.4, urbanRuralType: "rural", countyReadinessScore: 78 },
-            { county: "Kilifi", region: "Coast", responses: 590, percentage: 4.1, supportPct: 63.8, growthRatePct: 16.7, urbanRuralType: "rural", countyReadinessScore: 76 }
-          ],
+          counties: [],
           urbanRuralDivergence: {
-            urbanSupportPct: 71.8,
-            ruralSupportPct: 62.4,
-            keyGapReason: "Urban respondents value online portal speed, while rural respondents prioritize local agricultural input fee guarantees."
-          }
+            keyGapReason: "Withheld until a privacy-safe geographic aggregate is available.",
+            urbanSupportPct: null,
+            ruralSupportPct: null,
+          },
         },
-
-        demographicIntelligence: {
-          ageBrackets: [
-            { bracket: "18-24 (Youth)", participantsPct: 32.4, supportPct: 71.2, mainConcern: "Job opportunities in green and tech sectors" },
-            { bracket: "25-34 (Young Professionals)", participantsPct: 38.1, supportPct: 74.5, mainConcern: "Digital economy tax clarity & hassle-free compliance" },
-            { bracket: "35-49 (Established Workers & SMEs)", participantsPct: 21.0, supportPct: 62.1, mainConcern: "Cost of business operation & statutory fees" },
-            { bracket: "50+ (Seniors & Rural Landholders)", participantsPct: 8.5, supportPct: 54.8, mainConcern: "Accessibility of physical offices & paper notices" }
-          ],
-          stakeholderContexts: [
-            { context: "Citizen / Resident", participantsPct: 42.1, supportPct: 69.4, topPriority: "Transparency & Anti-Corruption" },
-            { context: "Small Business / SME", participantsPct: 24.8, supportPct: 58.2, topPriority: "Cost & Affordability" },
-            { context: "Employee / Worker", participantsPct: 14.2, supportPct: 72.1, topPriority: "Service Speed & Efficiency" },
-            { context: "Student / Youth", participantsPct: 11.5, supportPct: 78.4, topPriority: "Digital Access & Jobs" },
-            { context: "Civil Society / NGO", participantsPct: 7.4, supportPct: 64.0, topPriority: "Inclusion of Vulnerable Groups" }
-          ],
-          sectorBreakdown: [
-            { sector: "Services & Tech", supportPct: 78.2, keyDemand: "Harmonized digital tax levies" },
-            { sector: "Retail & Jua Kali", supportPct: 56.4, keyDemand: "Extended 90-day grace period" },
-            { sector: "Agriculture & Agribusiness", supportPct: 64.1, keyDemand: "Zero-rated fertilizer guarantees" },
-            { sector: "Public Sector & Education", supportPct: 81.0, keyDemand: "Inter-agency data interoperability" }
-          ]
-        },
-
-        knowledgeIntelligence: {
-          funnel: [
-            { stage: "1. Issue Summary", completionPct: 100, avgTimeSec: 45 },
-            { stage: "2. Context & Mandate", completionPct: 96.2, avgTimeSec: 60 },
-            { stage: "3. Current vs Proposed", completionPct: 91.8, avgTimeSec: 90 },
-            { stage: "4. Who Is Affected", completionPct: 88.4, avgTimeSec: 50 },
-            { stage: "5. Benefits & Concerns", completionPct: 85.0, avgTimeSec: 75 },
-            { stage: "6. Relevant Laws", completionPct: 79.3, avgTimeSec: 65 },
-            { stage: "7. Ask HAKI AI Questions", completionPct: 74.8, avgTimeSec: 120 },
-            { stage: "8. Feedback & Submission", completionPct: 68.5, avgTimeSec: 110 }
-          ],
-          overallUnderstandingScore: 88.6,
-          documentsOpenedCount: 18450,
-          faqsReadCount: 31200,
-          askHakiQueriesCount: 28900,
-          topInformationGaps: [
-            "Exact calculation formula for micro-business turnover threshold",
-            "Procedure for applying for county fee exemptions in hardship areas"
-          ]
-        },
-
-        askHakiIntelligence: {
-          totalQueries: 28900,
-          directResolutionRatePct: 94.8,
-          escalationsCount: 1500,
-          topAskedQuestions: [
-            { question: "Does the Eco-Levy apply to second-hand personal laptops?", count: 4120, category: "Tax Scope" },
-            { question: "How do I submit a formal written memorandum as a self-help group?", count: 3210, category: "Procedure" },
-            { question: "What is the deadline for county-level public hearings in Nakuru?", count: 2850, category: "Timelines" }
-          ],
-          suggestedNewArticles: [
-            "Guide: Submitting Joint Community Memoranda under Article 118",
-            "Explanatory Note: Eco-Levy Exemptions for Educational Institutions"
-          ]
-        },
-
-        journeyFriction: {
-          avgCompletionMinutes: 4.2,
-          frictionScore: 1.8, // Low friction (out of 10)
-          dropOffStages: [
-            { stage: "Stage 6 (Relevant Laws)", dropOffPct: 5.7, reason: "Legal terminology complexity (resolved via plain-English summaries)" }
-          ],
-          channelPreference: {
-            digitalPct: 78.4,
-            offlineUSSDPct: 21.6
-          }
-        },
-
-        predictiveIntelligence: {
-          predictedAcceptanceWithAmendmentsPct: 82.6,
-          predictedAcceptanceWithoutAmendmentsPct: 58.1,
-          policySuccessProbabilityPct: 88.4,
-          emergingControversies: [
-            { issue: "SME Compliance Deadline Strain", riskLevel: "Medium", mitigation: "Enact 90-day grace period as recommended in REC-01." },
-            { issue: "Rural Ward Information Asymmetry", riskLevel: "Low", mitigation: "Broadcast Swahili audio digests on county community radio." }
-          ]
-        },
-
-        prescriptiveActions: {
-          forGovernment: [
-            "Adopt the 90-day statutory transition period for micro-businesses in the final Finance Act schedule.",
-            "Mandate 60% ring-fencing of Eco-Levy funds for county e-waste cooperatives."
-          ],
-          forCounties: [
-            "Establish HAKI Helpdesks at all County Huduma Centres by August 1, 2026.",
-            "Publish County By-Law summaries in local dialects and Swahili."
-          ],
-          forRegulators: [
-            "Publish clear exemption guidelines for small-scale importers and educational bodies.",
-            "Integrate automated receipt generation with KRA eTIMS & eCitizen."
-          ],
-          forCitizens: [
-            "Use the Guided Participation Journey to submit verified feedback with cryptographic receipt codes.",
-            "Leverage Ask HAKI AI for instant legal clause interpretation before public hearings."
-          ]
-        },
-
+        demographicIntelligence: { ageBrackets: [], sectorBreakdown: [] },
+        knowledgeIntelligence: { overallUnderstandingScore: null, funnel: [] },
+        askHakiIntelligence: { totalQueries: analytics.overallStats.totalAskHakiQueries, directResolutionRatePct: null, topAskedQuestions: [] },
+        journeyFriction: [],
+        predictiveIntelligence: [],
+        prescriptiveActions: { forGovernment: [], forCounties: [], forRegulators: [], forCitizens: [] },
         confidenceEngine: {
-          sampleSize: 14250,
-          representativenessScorePct: 94.2,
-          dataFreshness: "Live (Updated 5 mins ago)",
-          sourceDiversityScorePct: 92.8,
-          marginOfError: "± 1.4%"
-        }
-      };
+          sampleSize: totalParticipants,
+          representativenessScorePct: null,
+          dataFreshness: analytics.dataStatus,
+          sourceDiversityScorePct: null,
+          marginOfError: analytics.overallStats.confidenceInterval,
+        },
+        methodology: {
+          source: "participation_responses, response_answers, cipe_memoranda, and cipe_analytics_daily",
+          privacyThreshold: analytics.privacyThreshold,
+          measured,
+        },
+      } as any;
     }),
 
   // ── 9. Institutional Consultation Creation (Phase 9 Integration) ────────

@@ -1,0 +1,133 @@
+=== client Ask HAKI/navigation references ===
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m50[m[36m:[m      content: "Jambo! I am [1;31mAsk Haki[m, your contextual guide inside HAKI. I help you discover journeys, required forms, and official procedures.",
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m58[m[36m:[m  const { data: searchResults, isLoading: isSearchLoading } = trpc.[1;31mhumanIntent[m.[1;31msuggestIntents[m.useQuery(
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m145[m[36m:[m      const suggestions = await trpcUtils.[1;31mhumanIntent[m.[1;31msuggestIntents[m.fetch({ query: text });
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m170[m[36m:[m          aria-label="Open [1;31mAsk Haki[m Context Guide"
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m173[m[36m:[m          <span>[1;31mAsk Haki[m Guide</span>
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m185[m[36m:[m      aria-label="[1;31mAsk Haki[m Guide & Workspace Dock"
+[35mclient/src/components/DesktopWorkspaceDock.tsx[m[36m:[m[32m195[m[36m:[m            <h3 className="text-xs font-bold leading-none font-display">[1;31mAsk Haki[m</h3>
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m130[m[36m:[m  const handle[1;31mAskHaki[m = (overrideText?: string) => {
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m179[m[36m:[m              {/* Situation intake / [1;31mAsk Haki[m Gateway Card */}
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m195[m[36m:[m                            <span>[1;31mAsk Haki[m</span>
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m209[m[36m:[m                            onKeyDown={(e) => e.key === "Enter" && handle[1;31mAskHaki[m()}
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m217[m[36m:[m                    {/* Right Side: Microphone + [1;31mAsk Haki[m Button */}
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m235[m[36m:[m                      {/* [1;31mAsk Haki[m Button */}
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m238[m[36m:[m                        onClick={() => handle[1;31mAskHaki[m()}
+[35mclient/src/pages/Home.tsx[m[36m:[m[32m240[m[36m:[m                        <span>[1;31mAsk Haki[m</span>
+[35mclient/src/pages/Navigate.tsx[m[36m:[m[32m82[m[36m:[m  const { data: [1;31mhumanIntent[ms = [] } = trpc.[1;31mhumanIntent[m.list.useQuery(
+[35mclient/src/pages/Navigate.tsx[m[36m:[m[32m266[m[36m:[m        {/* Top Dedicated [1;31mAsk Haki[m Header Bar */}
+[35mclient/src/pages/Navigate.tsx[m[36m:[m[32m275[m[36m:[m                  [1;31mAsk Haki[m — What's your situation?
+[35mclient/src/pages/Navigate.tsx[m[36m:[m[32m338[m[36m:[m              {[1;31mhumanIntent[ms.length > 0 && (
+[35mclient/src/pages/Navigate.tsx[m[36m:[m[32m352[m[36m:[m                    {[1;31mhumanIntent[ms.map((intent: any) => (
+
+=== backend knowledge/intent references ===
+[35mserver/routers.ts[m[36m:[m[32m29[m[36m:[mimport { [1;31mhumanIntent[mRouter } from "./routers/[1;31mhumanIntent[m";
+[35mserver/routers.ts[m[36m:[m[32m94[m[36m:[m  [1;31mhumanIntent[m: [1;31mhumanIntent[mRouter,
+[35mserver/routers/ckm.ts[m[36m:[m[32m2[m[36m:[m * CKM Router — Canonical [1;31mKnowledge[m Model
+[35mserver/routers/ckm.ts[m[36m:[m[32m19[m[36m:[m  [1;31mckmKnowledge[mArticles,
+[35mserver/routers/ckm.ts[m[36m:[m[32m30[m[36m:[m  VERIFIED_[1;31mKNOWLEDGE[m_ARTICLES,
+[35mserver/routers/ckm.ts[m[36m:[m[32m626[m[36m:[m  // ─── [1;31mKnowledge[m Articles ────────────────────────────────────────────────────
+[35mserver/routers/ckm.ts[m[36m:[m[32m636[m[36m:[m            eq([1;31mckmKnowledge[mArticles.jurisdictionCode, input.jurisdictionCode),
+[35mserver/routers/ckm.ts[m[36m:[m[32m637[m[36m:[m            eq([1;31mckmKnowledge[mArticles.isActive, true),
+[35mserver/routers/ckm.ts[m[36m:[m[32m642[m[36m:[m                like([1;31mckmKnowledge[mArticles.title, `%${input.search.trim()}%`),
+[35mserver/routers/ckm.ts[m[36m:[m[32m643[m[36m:[m                like([1;31mckmKnowledge[mArticles.summary, `%${input.search.trim()}%`)
+[35mserver/routers/ckm.ts[m[36m:[m[32m649[m[36m:[m              id: [1;31mckmKnowledge[mArticles.id,
+[35mserver/routers/ckm.ts[m[36m:[m[32m650[m[36m:[m              slug: [1;31mckmKnowledge[mArticles.slug,
+[35mserver/routers/ckm.ts[m[36m:[m[32m651[m[36m:[m              title: [1;31mckmKnowledge[mArticles.title,
+[35mserver/routers/ckm.ts[m[36m:[m[32m652[m[36m:[m              summary: [1;31mckmKnowledge[mArticles.summary,
+[35mserver/routers/ckm.ts[m[36m:[m[32m653[m[36m:[m              verificationStatus: [1;31mckmKnowledge[mArticles.verificationStatus,
+[35mserver/routers/ckm.ts[m[36m:[m[32m654[m[36m:[m              updatedAt: [1;31mckmKnowledge[mArticles.updatedAt,
+[35mserver/routers/ckm.ts[m[36m:[m[32m656[m[36m:[m            .from([1;31mckmKnowledge[mArticles)
+[35mserver/routers/ckm.ts[m[36m:[m[32m658[m[36m:[m            .orderBy(desc([1;31mckmKnowledge[mArticles.updatedAt))
+[35mserver/routers/ckm.ts[m[36m:[m[32m668[m[36m:[m      let items = VERIFIED_[1;31mKNOWLEDGE[m_ARTICLES.map((a, i) => ({
+[35mserver/routers/ckm.ts[m[36m:[m[32m693[m[36m:[m            .from([1;31mckmKnowledge[mArticles)
+[35mserver/routers/ckm.ts[m[36m:[m[32m694[m[36m:[m            .where(and(eq([1;31mckmKnowledge[mArticles.slug, input.slug), eq([1;31mckmKnowledge[mArticles.isActive, true)));
+[35mserver/routers/ckm.ts[m[36m:[m[32m701[m[36m:[m      const found = VERIFIED_[1;31mKNOWLEDGE[m_ARTICLES.find(a => a.slug === input.slug);
+[35mserver/routers/ckm.ts[m[36m:[m[32m725[m[36m:[m        .insert([1;31mckmKnowledge[mArticles)
+[35mserver/routers/ckm.ts[m[36m:[m[32m727[m[36m:[m        .onConflictDoUpdate({ target: [1;31mckmKnowledge[mArticles.slug, set: { ...input, updatedAt: new Date() } as any });
+[35mserver/routers/ckm.ts[m[36m:[m[32m805[m[36m:[m            const arts = await db.select({ id: [1;31mckmKnowledge[mArticles.id, slug: [1;31mckmKnowledge[mArticles.slug, title: [1;31mckmKnowledge[mArticles.title, summary: [1;31mckmKnowledge[mArticles.summary })
+[35mserver/routers/ckm.ts[m[36m:[m[32m806[m[36m:[m              .from([1;31mckmKnowledge[mArticles)
+[35mserver/routers/ckm.ts[m[36m:[m[32m807[m[36m:[m              .where(and(eq([1;31mckmKnowledge[mArticles.jurisdictionCode, input.jurisdictionCode), eq([1;31mckmKnowledge[mArticles.isActive, true), or(like([1;31mckmKnowledge[mArticles.title, dbQuery), like([1;31mckmKnowledge[mArticles.summary, dbQuery)) as any))
+[35mserver/routers/ckm.ts[m[36m:[m[32m809[m[36m:[m            results.push(...arts.map((a: any) => ({ entityType: "[1;31mknowledge[m_article", id: a.id, slug: a.slug, title: a.title, summary: a.summary })));
+[35mserver/routers/ckm.ts[m[36m:[m[32m855[m[36m:[m        VERIFIED_[1;31mKNOWLEDGE[m_ARTICLES.forEach((a, i) => {
+[35mserver/routers/ckm.ts[m[36m:[m[32m857[m[36m:[m            results.push({ entityType: "[1;31mknowledge[m_article", id: i + 1, slug: a.slug, title: a.title, summary: a.summary });
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m4[m[36m:[m  [1;31mckmKnowledge[mArticles,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m10[m[36m:[m  [1;31mhumanIntent[mMappings,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m11[m[36m:[m  [1;31mhumanIntent[ms,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m17[m[36m:[m  is[1;31mHumanIntent[mTargetType,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m18[m[36m:[m  type Canonical[1;31mHumanIntent[m,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m22[m[36m:[m} from "../../shared/[1;31mhumanIntent[m";
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m69[m[36m:[m  const filters = [eq([1;31mhumanIntent[ms.isActive, true)];
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m70[m[36m:[m  if (input.category) filters.push(eq([1;31mhumanIntent[ms.category, input.category));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m71[m[36m:[m  if (input.intentType) filters.push(eq([1;31mhumanIntent[ms.intentType, input.intentType));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m72[m[36m:[m  if (input.intentStatus) filters.push(eq([1;31mhumanIntent[ms.intentStatus, input.intentStatus));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m77[m[36m:[m        like([1;31mhumanIntent[ms.label, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m78[m[36m:[m        like([1;31mhumanIntent[ms.description, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m79[m[36m:[m        like([1;31mhumanIntent[ms.slug, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m80[m[36m:[m        like([1;31mhumanIntent[ms.canonicalSlug, term)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m87[m[36m:[m    .from([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m89[m[36m:[m    .orderBy(desc([1;31mhumanIntent[ms.searchPriority), desc([1;31mhumanIntent[ms.popularityScore), asc([1;31mhumanIntent[ms.label))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m107[m[36m:[m    .from([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m108[m[36m:[m    .where(and(or(eq([1;31mhumanIntent[ms.slug, slug), eq([1;31mhumanIntent[ms.canonicalSlug, slug)), eq([1;31mhumanIntent[ms.isActive, true)))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m118[m[36m:[m    .from([1;31mhumanIntent[mMappings)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m119[m[36m:[m    .where(eq([1;31mhumanIntent[mMappings.intentId, intent.id))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m120[m[36m:[m    .orderBy(asc([1;31mhumanIntent[mMappings.sortOrder));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m125[m[36m:[masync function [1;31mresolveText[mCore(
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m131[m[36m:[m  let allIntents: Canonical[1;31mHumanIntent[m[] = CANONICAL_INTENT_CATALOG as any[];
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m134[m[36m:[m    const rows = await db.select().from([1;31mhumanIntent[ms).where(eq([1;31mhumanIntent[ms.isActive, true));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m257[m[36m:[mexport const [1;31mhumanIntent[mRouter = router({
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m288[m[36m:[m      const filters = [eq([1;31mhumanIntent[ms.isActive, true)];
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m289[m[36m:[m      if (input.category) filters.push(eq([1;31mhumanIntent[ms.category, input.category));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m292[m[36m:[m          like([1;31mhumanIntent[ms.label, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m293[m[36m:[m          like([1;31mhumanIntent[ms.description, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m294[m[36m:[m          like([1;31mhumanIntent[ms.slug, term),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m295[m[36m:[m          like([1;31mhumanIntent[ms.canonicalSlug, term)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m301[m[36m:[m        .from([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m303[m[36m:[m        .orderBy(desc([1;31mhumanIntent[ms.searchPriority), desc([1;31mhumanIntent[ms.popularityScore))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m307[m[36m:[m  [1;31msuggestIntents[m: publicProcedure
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m333[m[36m:[m  [1;31mresolveText[m: publicProcedure
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m341[m[36m:[m    .query(async ({ input }) => [1;31mresolveText[mCore(input.query, input.context, input.jurisdiction)),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m351[m[36m:[m    .query(async ({ input }) => [1;31mresolveText[mCore(input.query, input.context, input.jurisdiction)),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m368[m[36m:[m        .from([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m369[m[36m:[m        .where(and(or(eq([1;31mhumanIntent[ms.slug, input.slug), eq([1;31mhumanIntent[ms.canonicalSlug, input.slug)), eq([1;31mhumanIntent[ms.isActive, true)))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m376[m[36m:[m        .from([1;31mhumanIntent[mMappings)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m377[m[36m:[m        .where(eq([1;31mhumanIntent[mMappings.intentId, intent.id))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m378[m[36m:[m        .orderBy(asc([1;31mhumanIntent[mMappings.sortOrder));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m416[m[36m:[m        candidate[1;31mKnowledge[mSlugs: z.array(z.string()).optional(),
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m430[m[36m:[m        .insert([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m454[m[36m:[m          candidate[1;31mKnowledge[mSlugs: input.candidate[1;31mKnowledge[mSlugs ?? [],
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m505[m[36m:[m        .update([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m507[m[36m:[m        .where(eq([1;31mhumanIntent[ms.id, input.id))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m520[m[36m:[m        .update([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m522[m[36m:[m        .where(eq([1;31mhumanIntent[ms.id, input.id))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m553[m[36m:[m          .from([1;31mhumanIntent[ms)
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m554[m[36m:[m          .where(eq([1;31mhumanIntent[ms.slug, item.slug))
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m558[m[36m:[m          await db.insert([1;31mhumanIntent[ms).values({
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m582[m[36m:[m  mapping: typeof [1;31mhumanIntent[mMappings.$inferSelect,
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m589[m[36m:[m  if (!is[1;31mHumanIntent[mTargetType(mapping.targetType)) return { ...base, state: "unsupported" as const, results: [], message: "The mapping target type is not recognized by the canonical resolver." };
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m598[m[36m:[m      return resourceResult(base, rows.map(row => ({ ...row, href: `/[1;31mknowledge[m/organisations/${row.slug}` })));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m600[m[36m:[m    case "[1;31mknowledge[m": {
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m601[m[36m:[m      const rows = await db.select({ id: [1;31mckmKnowledge[mArticles.id, slug: [1;31mckmKnowledge[mArticles.slug, title: [1;31mckmKnowledge[mArticles.title, summary: [1;31mckmKnowledge[mArticles.summary, verificationStatus: [1;31mckmKnowledge[mArticles.verificationStatus }).from([1;31mckmKnowledge[mArticles).where(and(eq([1;31mckmKnowledge[mArticles.isActive, true), eq([1;31mckmKnowledge[mArticles.jurisdictionCode, jurisdiction), or(like([1;31mckmKnowledge[mArticles.title, term), like([1;31mckmKnowledge[mArticles.summary, term), like([1;31mckmKnowledge[mArticles.body, term)))).limit(limit);
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m602[m[36m:[m      return resourceResult(base, rows.map(row => ({ ...row, href: `/[1;31mknowledge[m/articles/${row.slug}` })));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m614[m[36m:[m      return resourceResult(base, rows.map(row => ({ ...row, href: `/[1;31mknowledge[m/services/${row.slug}` })));
+[35mserver/routers/humanIntent.ts[m[36m:[m[32m618[m[36m:[m      return resourceResult(base, rows.map(row => ({ ...row, href: `/[1;31mknowledge[m/laws/${row.slug}` })));
+[35mserver/routers/pel.ts[m[36m:[m[32m4[m[36m:[m  [1;31mckmKnowledge[mArticles,
+[35mserver/routers/pel.ts[m[36m:[m[32m16[m[36m:[m} from "../../shared/[1;31mhumanIntent[m";
+[35mserver/routers/pel.ts[m[36m:[m[32m31[m[36m:[m  type Pel[1;31mKnowledge[mArticle,
+[35mserver/routers/pel.ts[m[36m:[m[32m95[m[36m:[m    [1;31mknowledge[mBundle: [],
+[35mserver/routers/pel.ts[m[36m:[m[32m188[m[36m:[m    // STEP 5: [1;31mKNOWLEDGE[m RETRIEVAL (CKM)
+[35mserver/routers/pel.ts[m[36m:[m[32m190[m[36m:[m    context.state = "[1;31mKNOWLEDGE[m_RETRIEVED";
+[35mserver/routers/pel.ts[m[36m:[m[32m192[m[36m:[m      context.[1;31mknowledge[mBundle = await resolve[1;31mKnowledge[mBundle(db, request.query, matchedIntent, jurisdiction);
+[35mserver/routers/pel.ts[m[36m:[m[32m571[m[36m:[masync function resolve[1;31mKnowledge[mBundle(
+[35mserver/routers/pel.ts[m[36m:[m[32m576[m[36m:[m): Promise<Pel[1;31mKnowledge[mArticle[]> {
+[35mserver/routers/pel.ts[m[36m:[m[32m577[m[36m:[m  const results: Pel[1;31mKnowledge[mArticle[] = [];
+[35mserver/routers/pel.ts[m[36m:[m[32m583[m[36m:[m      .from([1;31mckmKnowledge[mArticles)
+[35mserver/routers/pel.ts[m[36m:[m[32m584[m[36m:[m      .where(and(eq([1;31mckmKnowledge[mArticles.isActive, true), or(like([1;31mckmKnowledge[mArticles.title, term), like([1;31mckmKnowledge[mArticles.summary, term))))
+[35mserver/routers/pel.ts[m[36m:[m[32m595[m[36m:[m        href: `/[1;31mknowledge[m/articles/${a.slug}`,
+[35mserver/routers/pel.ts[m[36m:[m[32m614[m[36m:[m        href: `/[1;31mknowledge[m/laws/${l.slug}`,
+[35mserver/routers/pel.ts[m[36m:[m[32m618[m[36m:[m    console.warn("[PEL [1;31mKnowledge[m] Failed to query CKM tables:", err);
+[35mserver/routers/pel.ts[m[36m:[m[32m629[m[36m:[m      href: "/[1;31mknowledge[m",
+[35mserver/routers/pel.ts[m[36m:[m[32m659[m[36m:[m        href: `/[1;31mknowledge[m/organisations/${o.slug}`,
+[35mserver/routers/pel.ts[m[36m:[m[32m812[m[36m:[m    cached[1;31mKnowledge[m: context.[1;31mknowledge[mBundle,
+[35mserver/routers/pel.ts[m[36m:[m[32m917[m[36m:[m        [1;31mknowledge[mCount: response.context.[1;31mknowledge[mBundle.length,
+[35mserver/routers/pel.ts[m[36m:[m[32m956[m[36m:[m        has[1;31mKnowledge[m: Boolean(res.context.[1;31mknowledge[mBundle.length > 0),

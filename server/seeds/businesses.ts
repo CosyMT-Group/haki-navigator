@@ -212,6 +212,19 @@ export const SAMPLE_BUSINESSES = [
         youtube: "https://youtube.com/c/muthokonjo",
         whatsapp: "254722123456"
       },
+      contactVerification: {
+        verificationState: "reference_only",
+        sourceLabel: "Profile contact record",
+        sourceUrl: "https://www.muthokonjo.co.ke",
+        lastVerifiedAt: null,
+        channels: {
+          phone: { value: "0722 123 456", status: "reference_only", source: "Profile contact record" },
+          email: { value: "info@muthokonjo.co.ke", status: "reference_only", source: "Profile contact record" },
+          whatsapp: { value: "254722123456", status: "reference_only", source: "Profile contact record" },
+          website: { value: "https://www.muthokonjo.co.ke", status: "reference_only", source: "Profile contact record" }
+        },
+        antiScamNote: "Use only channels marked Verified by HAKI. This showcase record requires source confirmation before public reliance."
+      },
       servicesOffered: [
         "Cement (Strong. Durable. Trusted.)",
         "Emulsion Paints (Premium quality interior & exterior paints)",
@@ -268,8 +281,6 @@ export const SAMPLE_BUSINESSES = [
       intelligenceMetrics: {
         profileViews: 12450,
         profileViewsTrend: "+18%",
-        journeyReferrals: 3240,
-        journeyReferralsTrend: "+22%",
         websiteClicks: 1105,
         websiteClicksTrend: "+15%",
         phoneCalls: 870,
@@ -286,13 +297,6 @@ export const SAMPLE_BUSINESSES = [
         { name: "Wall Putty", requests: "1,950 requests" },
         { name: "Waterproofing Solutions", requests: "1,430 requests" }
       ],
-      humanJourneys: [
-        { title: "Build a House", desc: "Complete guidance from planning to finishing", slug: "build-house" },
-        { title: "Renovate a Home", desc: "Step-by-step renovation made easy", slug: "renovate-home" },
-        { title: "Start Construction Business", desc: "Start, register & grow your business", slug: "start-construction" },
-        { title: "Buy Building Materials", desc: "Find quality materials near you", slug: "buy-materials" },
-        { title: "Waterproof Your Property", desc: "Protect your property", slug: "waterproof-property" }
-      ]
     },
     {
       name: "Safaricom PLC",
@@ -315,13 +319,31 @@ export const SAMPLE_BUSINESSES = [
       verificationStatus: "verified",
       claimStatus: "verified",
       contactEmail: "customercare@safaricom.co.ke",
-      contactPhone: "+254 722 000 000 / 100",
+      contactPhone: "+254 722 000 000 (official calls) / 100 (PrePay) / +254 722 002 100",
       websiteUrl: "https://safaricom.co.ke",
       socialLinks: {
         twitter: "https://twitter.com/SafaricomPLC",
         linkedin: "https://linkedin.com/company/safaricom",
         facebook: "https://facebook.com/SafaricomPLC",
-        whatsapp: "+254 722 000 000"
+        whatsapp: "25472200100"
+      },
+      contactVerification: {
+        verificationState: "verified",
+        sourceLabel: "Safaricom official contact and fraud-awareness pages",
+        sourceUrl: "https://www.safaricom.co.ke/about/contact-us",
+        lastVerifiedAt: "2026-08-06",
+        channels: {
+          phone: { value: "+254 722 000 000 (official calls) / 100 (PrePay) / +254 722 002 100", status: "verified", source: "https://www.safaricom.co.ke/about/contact-us" },
+          email: { value: "customercare@safaricom.co.ke", status: "verified", source: "https://www.safaricom.co.ke/about/contact-us" },
+          whatsapp: { value: "0722 000 100 (Zuri)", status: "verified", source: "https://www.safaricom.co.ke/media-center-landing/press-releases/safaricom-s-zuri-now-available-on-whatsapp" },
+          website: { value: "https://www.safaricom.co.ke", status: "verified", source: "https://www.safaricom.co.ke/about/contact-us" }
+        },
+        antiScamNote: "Safaricom states that it only calls from 0722000000 and will never ask for an M-PESA PIN, SIM passcode, password, OTP, or payment. Suspicious messages can be forwarded to 333.",
+        supportingSources: [
+          "https://www.safaricom.co.ke/about/contact-us",
+          "https://www.safaricom.co.ke/fraud-awareness/tips-tricks",
+          "https://www.safaricom.co.ke/media-center-landing/press-releases/safaricom-s-zuri-now-available-on-whatsapp"
+        ]
       },
       servicesOffered: [
         "M-Pesa Business Till & Paybill Services",

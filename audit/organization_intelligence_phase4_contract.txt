@@ -1,0 +1,460 @@
+=== schema organization fields ===
+382-  isActive: boolean("isActive").notNull().default(true),
+383-  metadata: json("metadata"),
+384-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+385-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+386-});
+387-export type CKMJurisdictionRow = typeof ckmJurisdictions.$inferSelect;
+388-
+389-// ─── CKM Organisations ────────────────────────────────────────────────────────
+390:export const ckmOrganisations = pgTable("ckm_organisations", {
+391-  id: serial("id").primaryKey(),
+392-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+393-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+394-  name: text("name").notNull(),
+395-  acronym: varchar("acronym", { length: 32 }),
+396-  orgType: text("orgType").notNull().default("government"), // "government" | "private" | "ngo" | ...
+397-  description: text("description"),
+398-  registrationNumber: varchar("registrationNumber", { length: 128 }),
+399-  status: text("status").notNull().default("active"), // "active" | "suspended" | "dissolved"
+400-  website: text("website"),
+401-  logoUrl: text("logoUrl"),
+402-  parentOrganisationId: integer("parentOrganisationId"),
+403-  verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
+404-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+405-  schemaVersion: integer("schemaVersion").notNull().default(1),
+406-  isActive: boolean("isActive").notNull().default(true),
+407-  metadata: json("metadata"),
+408-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+409-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+410-});
+411-export type CKMOrganisationRow = typeof ckmOrganisations.$inferSelect;
+412-export type InsertCKMOrganisation = typeof ckmOrganisations.$inferInsert;
+413-
+414-// ─── CKM Locations ────────────────────────────────────────────────────────────
+415-export const ckmLocations = pgTable("ckm_locations", {
+416-  id: serial("id").primaryKey(),
+417-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+418-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+419-  name: text("name").notNull(),
+420-  locationType: text("locationType").notNull().default("office"), // "office" | "hospital" | ...
+421-  addressStreet: text("addressStreet"),
+422-  addressCity: text("addressCity").notNull(),
+423-  addressCounty: text("addressCounty"),
+424-  addressCountry: varchar("addressCountry", { length: 64 }).notNull().default("Kenya"),
+425-  lat: decimal("lat", { precision: 10, scale: 7 }),
+426-  lng: decimal("lng", { precision: 10, scale: 7 }),
+427-  administrativeArea: varchar("administrativeArea", { length: 128 }),
+428-  openingHoursJson: json("openingHoursJson"),
+429-  accessibilityJson: json("accessibilityJson"),
+430-  operationalInsightsJson: json("operationalInsightsJson"),
+431-  isEmergencyAccessible: boolean("isEmergencyAccessible").notNull().default(false),
+432:  organisationId: integer("organisationId"),
+433-  googleMapsUrl: text("googleMapsUrl"),
+434-  offlineDirections: text("offlineDirections"),
+435-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+436-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+437-  schemaVersion: integer("schemaVersion").notNull().default(1),
+438-  isActive: boolean("isActive").notNull().default(true),
+439-  metadata: json("metadata"),
+440-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+441-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+442-});
+443-export type CKMLocationRow = typeof ckmLocations.$inferSelect;
+444-export type InsertCKMLocation = typeof ckmLocations.$inferInsert;
+445-
+446-// ─── CKM Contacts ─────────────────────────────────────────────────────────────
+447-export const ckmContacts = pgTable("ckm_contacts", {
+448-  id: serial("id").primaryKey(),
+449-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+450-  contactType: text("contactType").notNull().default("phone"), // "phone" | "whatsapp" | "sms" | "email" | "website" | "social"
+451-  value: text("value").notNull(),
+452-  label: text("label"),
+453-  isTollFree: boolean("isTollFree").notNull().default(false),
+454-  isEmergency: boolean("isEmergency").notNull().default(false),
+455-  operatingHours: text("operatingHours"),
+456-  responseStatus: text("responseStatus").notNull().default("live"), // "live" | "delayed" | "unavailable"
+457-  isPreferred: boolean("isPreferred").notNull().default(false),
+458-  lastConfirmedAt: timestamp("lastConfirmedAt"),
+459-  verifiedBy: text("verifiedBy"),
+460:  organisationId: integer("organisationId"),
+461-  locationId: integer("locationId"),
+462-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+463-  schemaVersion: integer("schemaVersion").notNull().default(1),
+464-  isActive: boolean("isActive").notNull().default(true),
+465-  metadata: json("metadata"),
+466-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+467-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+468-});
+469-export type CKMContactRow = typeof ckmContacts.$inferSelect;
+470-export type InsertCKMContact = typeof ckmContacts.$inferInsert;
+471-
+472-// ─── CKM Laws ─────────────────────────────────────────────────────────────────
+473-export const ckmLaws = pgTable("ckm_laws", {
+474-  id: serial("id").primaryKey(),
+475-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+476-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+477-  title: text("title").notNull(),
+478-  citation: varchar("citation", { length: 256 }).notNull(),
+479-  lawType: text("lawType").notNull().default("act"), // "act" | "regulation" | "policy" | "constitution" | "treaty" | "bylaw"
+480-  effectiveDate: date("effectiveDate"),
+481-  status: text("status").notNull().default("active"), // "active" | "repealed" | "amended" | "superseded"
+482-  summary: text("summary").notNull(),
+483-  fullTextUrl: text("fullTextUrl"),
+484-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+485-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+486-  schemaVersion: integer("schemaVersion").notNull().default(1),
+487-  isActive: boolean("isActive").notNull().default(true),
+488-  metadata: json("metadata"),
+489-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+490-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+491-});
+492-export type CKMLawRow = typeof ckmLaws.$inferSelect;
+493-export type InsertCKMLaw = typeof ckmLaws.$inferInsert;
+494-
+495-// ─── CKM Workflows ────────────────────────────────────────────────────────────
+496-export const ckmWorkflows = pgTable("ckm_workflows", {
+497-  id: serial("id").primaryKey(),
+498-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+499-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+500-  title: text("title").notNull(),
+501-  situation: text("situation").notNull(),
+502-  purpose: text("purpose").notNull(),
+503-  eligibility: text("eligibility"),
+504-  estimatedDays: integer("estimatedDays"),
+505-  expectedOutputs: json("expectedOutputs"),
+506-  citizenRights: text("citizenRights"),
+507-  citizenObligations: text("citizenObligations"),
+508-  warnings: json("warnings"),
+509-  dos: json("dos"),
+510-  donts: json("donts"),
+511-  completionCriteria: text("completionCriteria"),
+512-  officialFeesJson: json("officialFeesJson"),
+513-  riskIndicators: json("riskIndicators"),
+514-  successIndicators: json("successIndicators"),
+515-  faqs: json("faqs"),
+516-  sourceReferences: json("sourceReferences"),
+517-  offlineAvailable: boolean("offlineAvailable").notNull().default(false),
+518-  trackingSupported: boolean("trackingSupported").notNull().default(true),
+519-  notificationSupported: boolean("notificationSupported").notNull().default(true),
+520-  taxonomyCategorySlug: varchar("taxonomyCategorySlug", { length: 128 }),
+521-  domainTag: varchar("domainTag", { length: 64 }),
+522-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+523-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+524-  schemaVersion: integer("schemaVersion").notNull().default(1),
+525-  isActive: boolean("isActive").notNull().default(true),
+526-  metadata: json("metadata"),
+527-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+528-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+529-});
+530-export type CKMWorkflowRow = typeof ckmWorkflows.$inferSelect;
+531-export type InsertCKMWorkflow = typeof ckmWorkflows.$inferInsert;
+532-
+533-// ─── CKM Workflow Steps ───────────────────────────────────────────────────────
+534-export const ckmWorkflowSteps = pgTable("ckm_workflow_steps", {
+535-  id: serial("id").primaryKey(),
+536-  workflowId: integer("workflowId").notNull(),
+537-  title: text("title").notNull(),
+538-  description: text("description").notNull(),
+539-  stepOrder: integer("stepOrder").notNull().default(0),
+540-  isMandatory: boolean("isMandatory").notNull().default(true),
+541-  actionType: text("actionType").notNull().default("submit"), // "submit" | "pay" | "attend" | "wait" | "download" | "upload" | "call" | "online"
+542-  timeEstimate: varchar("timeEstimate", { length: 128 }),
+543-  institution: text("institution"),
+544-  requiredDocumentsJson: json("requiredDocumentsJson"),
+545-  feesJson: json("feesJson"),
+546-  commonFailures: json("commonFailures"),
+547-  officialUrl: text("officialUrl"),
+548-  provenanceSource: text("provenanceSource"),
+549-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+550-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+--
+556-export const ckmServices = pgTable("ckm_services", {
+557-  id: serial("id").primaryKey(),
+558-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+559-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+560-  name: text("name").notNull(),
+561-  description: text("description"),
+562-  serviceType: text("serviceType").notNull().default("administrative"), // "administrative" | "healthcare" | "legal" | "financial" | "educational" | "utility"
+563-  availability: text("availability").notNull().default("available"), // "available" | "suspended" | "seasonal"
+564:  organisationId: integer("organisationId"),
+565-  workflowId: integer("workflowId"),
+566-  digitalChannelUrl: text("digitalChannelUrl"),
+567-  isFullyDigital: boolean("isFullyDigital").notNull().default(false),
+568-  baseFeeAmount: decimal("baseFeeAmount", { precision: 10, scale: 2 }).default("0.00"),
+569-  feeCurrency: varchar("feeCurrency", { length: 3 }).default("KES"),
+570-  estProcessingDays: integer("estProcessingDays").default(1),
+571-  requiredDocuments: json("requiredDocuments").$type<string[]>(),
+572-  commonPitfalls: json("commonPitfalls").$type<string[]>(),
+573-  alternativeServiceIds: json("alternativeServiceIds").$type<string[]>(),
+574-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+575-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+576-  schemaVersion: integer("schemaVersion").notNull().default(1),
+577-  isActive: boolean("isActive").notNull().default(true),
+578-  metadata: json("metadata"),
+579-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+580-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+581-});
+582-export type CKMServiceRow = typeof ckmServices.$inferSelect;
+583-
+584-// ─── Citizen Intelligence: Entity Performance Rankings ──────────────────────
+585-export const ckmEntityPerformanceRankings = pgTable("ckm_entity_performance_rankings", {
+586-  id: serial("id").primaryKey(),
+587:  organisationId: integer("organisationId"),
+588-  category: varchar("category", { length: 100 }).notNull(), // 'HOSPITAL' | 'UNIVERSITY' | 'BANK' | 'LAW_FIRM' | 'COUNTY_OFFICE'
+589-  avgProcessingTimeHours: decimal("avgProcessingTimeHours", { precision: 8, scale: 2 }),
+590-  satisfactionRate: decimal("satisfactionRate", { precision: 5, scale: 2 }),
+591-  specializations: json("specializations").$type<string[]>(),
+592-  speedRank: integer("speedRank"),
+593-  trustRank: integer("trustRank"),
+594-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+595-});
+596-
+597-export type CKMEntityPerformanceRankingRow = typeof ckmEntityPerformanceRankings.$inferSelect;
+598-export type InsertCKMEntityPerformanceRanking = typeof ckmEntityPerformanceRankings.$inferInsert;
+599-
+600-// ─── CKM Life Events ──────────────────────────────────────────────────────────
+601-export const ckmLifeEvents = pgTable("ckm_life_events", {
+602-  id: serial("id").primaryKey(),
+603-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+604-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+605-  name: text("name").notNull(),
+606-  description: text("description"),
+607-  urgency: text("urgency").notNull().default("anytime"), // "immediate" | "within_30_days" | "within_90_days" | "anytime"
+608-  icon: varchar("icon", { length: 64 }),
+609-  relatedWorkflowIds: json("relatedWorkflowIds"),
+610-  schemaVersion: integer("schemaVersion").notNull().default(1),
+611-  isActive: boolean("isActive").notNull().default(true),
+612-  metadata: json("metadata"),
+613-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+614-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+615-});
+616-export type CKMLifeEventRow = typeof ckmLifeEvents.$inferSelect;
+617-
+618-// ─── CKM Knowledge Articles ───────────────────────────────────────────────────
+619-export const ckmKnowledgeArticles = pgTable("ckm_knowledge_articles", {
+620-  id: serial("id").primaryKey(),
+621-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+622-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+623-  title: text("title").notNull(),
+624-  summary: text("summary").notNull(),
+625-  body: text("body").notNull(),
+626-  plainLanguageVersion: text("plainLanguageVersion"),
+627-  faqs: json("faqs"),
+628-  relatedLawIds: json("relatedLawIds"),
+629-  relatedWorkflowIds: json("relatedWorkflowIds"),
+630-  relatedOrganisationIds: json("relatedOrganisationIds"),
+631-  mediaUrls: json("mediaUrls"),
+632-  downloadUrls: json("downloadUrls"),
+633-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+634-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+635-  schemaVersion: integer("schemaVersion").notNull().default(1),
+636-  isActive: boolean("isActive").notNull().default(true),
+637-  metadata: json("metadata"),
+638-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+639-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+640-});
+641-export type CKMKnowledgeArticleRow = typeof ckmKnowledgeArticles.$inferSelect;
+642-
+643-// ─── CKM Offline Packs ────────────────────────────────────────────────────────
+644-export const ckmOfflinePacks = pgTable("ckm_offline_packs", {
+645-  id: serial("id").primaryKey(),
+
+=== institution router exports ===
+server/routers/institutions.ts:8:export const institutionsRouter = router({
+server/routers/institutions.ts:9:  getMyInstitution: protectedProcedure.query(async ({ ctx }) => {
+server/routers/institutions.ts:20:  updateServiceCatalogue: protectedProcedure
+server/routers/institutions.ts:60:  addMetricDefinition: protectedProcedure
+server/routers/institutions.ts:88:  recordObservation: protectedProcedure
+server/routers/institutions.ts:127:  getDashboard: protectedProcedure.query(async ({ ctx }) => {
+server/routers/institutions.ts:161:  adminListInstitutions: adminProcedure.query(async () => {
+server/routers/institutions.ts:167:  adminVerifyInstitution: adminProcedure
+server/routers/institutions.ts:180:  adminAssignAdmin: adminProcedure
+server/routers/institutions.ts:189:  adminUpdateMetric: adminProcedure
+server/routers/institutions.ts:201:  adminModerateMetric: adminProcedure
+server/routers/partners.ts:8:export const partnersRouter = router({
+server/routers/partners.ts:9:  listPartners: publicProcedure
+server/routers/partners.ts:42:  getPartnerDetail: publicProcedure
+server/routers/partners.ts:62:  submitReview: protectedProcedure
+server/routers/partners.ts:83:  adminCreatePartner: adminProcedure
+server/routers/partners.ts:105:  adminAddLocation: adminProcedure
+server/routers/partners.ts:122:  adminAddService: adminProcedure
+
+=== organization UI queries ===
+client/src/components/OrganizationAnalyticsDashboard.tsx:40:export function OrganizationAnalyticsDashboard() {
+client/src/components/OrganizationAnalyticsDashboard.tsx:43:  const { data: analytics, isLoading, refetch } = trpc.notifications.getOrganizationAnalytics.useQuery({
+client/src/components/OrganizationAnalyticsDashboard.tsx:47:  if (isLoading || !analytics) {
+client/src/components/OrganizationAnalyticsDashboard.tsx:51:        <p className="text-xs font-semibold text-muted-foreground">Calculating Organization Announcement Intelligence & CTR...</p>
+client/src/components/OrganizationAnalyticsDashboard.tsx:66:              Organization Announcement Analytics & CTR Dashboard
+client/src/components/OrganizationAnalyticsDashboard.tsx:98:              {analytics.totalRecipients.toLocaleString()}
+client/src/components/OrganizationAnalyticsDashboard.tsx:103:              <span>Across {analytics.totalAnnouncements} Published Announcements</span>
+client/src/components/OrganizationAnalyticsDashboard.tsx:119:              {analytics.totalViews.toLocaleString()}
+client/src/components/OrganizationAnalyticsDashboard.tsx:124:              <span>Unique: {analytics.uniqueViewers.toLocaleString()}</span>
+client/src/components/OrganizationAnalyticsDashboard.tsx:126:                {analytics.engagementRate}% Engagement
+client/src/components/OrganizationAnalyticsDashboard.tsx:140:              {analytics.readCompletionRate}%
+client/src/components/OrganizationAnalyticsDashboard.tsx:145:              <span>{analytics.totalReadCompletions.toLocaleString()} Full Reads</span>
+client/src/components/OrganizationAnalyticsDashboard.tsx:148:                {Math.floor(analytics.avgTimeSpentSeconds / 60)}m {analytics.avgTimeSpentSeconds % 60}s avg
+client/src/components/OrganizationAnalyticsDashboard.tsx:162:              <span>{analytics.ctr}%</span>
+client/src/components/OrganizationAnalyticsDashboard.tsx:170:              <span>{analytics.totalClickThroughs.toLocaleString()} Website Visits</span>
+client/src/components/OrganizationAnalyticsDashboard.tsx:209:              <AreaChart data={analytics.engagementTrends}>
+client/src/components/OrganizationAnalyticsDashboard.tsx:230:                    name === "clickThroughs" ? `${val} (${analytics.ctr}% CTR)` : val,
+client/src/components/OrganizationAnalyticsDashboard.tsx:257:            {analytics.mostSuccessful.map((item, idx) => (
+client/src/components/OrganizationAnalyticsDashboard.tsx:306:            {analytics.leastEngaged.map((item, idx) => (
+client/src/components/OrganizationDocumentsRepository.tsx:51:export interface OrganizationDocument {
+client/src/components/OrganizationDocumentsRepository.tsx:79:  relatedLocations?: string[];
+client/src/components/OrganizationDocumentsRepository.tsx:85:interface OrganizationDocumentsRepositoryProps {
+client/src/components/OrganizationDocumentsRepository.tsx:87:  documents?: any[];
+client/src/components/OrganizationDocumentsRepository.tsx:92:export function OrganizationDocumentsRepository({
+client/src/components/OrganizationDocumentsRepository.tsx:94:  documents = [],
+client/src/components/OrganizationDocumentsRepository.tsx:97:}: OrganizationDocumentsRepositoryProps) {
+client/src/components/OrganizationDocumentsRepository.tsx:105:  const [previewDocument, setPreviewDocument] = useState<OrganizationDocument | null>(null);
+client/src/components/OrganizationDocumentsRepository.tsx:109:  const orgName = profile?.name || "Organization";
+client/src/components/OrganizationDocumentsRepository.tsx:113:  const synthesizedDocs = useMemo<OrganizationDocument[]>(() => {
+client/src/components/OrganizationDocumentsRepository.tsx:114:    if (documents && documents.length > 0) {
+client/src/components/OrganizationDocumentsRepository.tsx:115:      return documents.map((doc, idx) => ({
+client/src/components/OrganizationDocumentsRepository.tsx:121:        shortSummary: doc.shortSummary || doc.desc || doc.summary || "Official publication provided by the organization.",
+client/src/components/OrganizationDocumentsRepository.tsx:130:        relatedLocations: doc.relatedLocations || ["Headquarters", "Regional Depots"],
+client/src/components/OrganizationDocumentsRepository.tsx:151:    // Default Domain-Specific Knowledge Documents (Muthokonjo Paints & Cement / Construction / SAFBUILD)
+client/src/components/OrganizationDocumentsRepository.tsx:192:          relatedLocations: ["Headquarters & Factory Complex", "Donholm Depot"],
+client/src/components/OrganizationDocumentsRepository.tsx:251:          relatedLocations: ["Headquarters & Factory Complex", "Ruiru Industrial Depot"],
+client/src/components/OrganizationDocumentsRepository.tsx:302:          relatedLocations: ["Donholm Depot", "Headquarters & Factory Complex"],
+client/src/components/OrganizationDocumentsRepository.tsx:342:          relatedLocations: ["Headquarters & Factory Complex"],
+client/src/components/OrganizationDocumentsRepository.tsx:380:          relatedLocations: ["Headquarters & Factory Complex", "Donholm Depot"],
+client/src/components/OrganizationDocumentsRepository.tsx:407:          relatedLocations: ["Headquarters & Factory Complex", "Donholm Depot", "Ruiru Industrial Depot"],
+client/src/components/OrganizationDocumentsRepository.tsx:422:    // Default Platform Knowledge Documents (Haki Navigator / Govt / Civic)
+client/src/components/OrganizationDocumentsRepository.tsx:434:   Connects citizen life intents directly to verified state institutions, statutory steps, required credentials, fee structures, and physical offices.
+client/src/components/OrganizationDocumentsRepository.tsx:437:   Provides structured public feedback channels, gazette notice verification, and institutional accountability scorecards.
+client/src/components/OrganizationDocumentsRepository.tsx:450:        relatedLocations: ["Central Secretariat"],
+client/src/components/OrganizationDocumentsRepository.tsx:464:        title: "Citizen Process Intake & Required Documents Checklist Template",
+client/src/components/OrganizationDocumentsRepository.tsx:488:  }, [documents, orgName, orgIndustry, profile]);
+client/src/components/OrganizationDocumentsRepository.tsx:520:  // Filtered Documents
+client/src/components/OrganizationDocumentsRepository.tsx:549:  const handleDownload = (doc: OrganizationDocument, versionStr?: string) => {
+client/src/components/OrganizationDocumentsRepository.tsx:571:  const handleCopyLink = (doc: OrganizationDocument) => {
+client/src/components/OrganizationDocumentsRepository.tsx:572:    const url = `${window.location.origin}${window.location.pathname}?tab=documents&docId=${doc.id}`;
+client/src/components/OrganizationDocumentsRepository.tsx:580:  const handleShare = (doc: OrganizationDocument) => {
+client/src/components/OrganizationDocumentsRepository.tsx:610:                    Documents & Knowledge Resources
+client/src/components/OrganizationDocumentsRepository.tsx:628:              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Total Documents</span>
+client/src/components/OrganizationDocumentsRepository.tsx:772:          <h3 className="text-base font-black text-slate-800">No documents found matching criteria</h3>
+client/src/components/OrganizationDocumentsRepository.tsx:1042:      {/* FOOTER ASK HAKI ASSISTANT PROMPT FOR DOCUMENTS */}
+client/src/components/OrganizationLocationsNetwork.tsx:85:interface OrganizationLocationsNetworkProps {
+client/src/components/OrganizationLocationsNetwork.tsx:87:  locations?: any[];
+client/src/components/OrganizationLocationsNetwork.tsx:92:export function OrganizationLocationsNetwork({
+client/src/components/OrganizationLocationsNetwork.tsx:94:  locations = [],
+client/src/components/OrganizationLocationsNetwork.tsx:97:}: OrganizationLocationsNetworkProps) {
+client/src/components/OrganizationLocationsNetwork.tsx:115:  const orgName = profile?.name || "Organization";
+client/src/components/OrganizationLocationsNetwork.tsx:118:  // Synthesize rich organization location dataset
+client/src/components/OrganizationLocationsNetwork.tsx:119:  const synthesizedLocations = useMemo<BranchLocation[]>(() => {
+client/src/components/OrganizationLocationsNetwork.tsx:120:    if (locations && locations.length > 0) {
+client/src/components/OrganizationLocationsNetwork.tsx:121:      return locations.map((loc, idx) => ({
+client/src/components/OrganizationLocationsNetwork.tsx:132:        email: loc.email || profile?.contactEmail || "info@organization.co.ke",
+client/src/components/OrganizationLocationsNetwork.tsx:155:    // Default High-Precision Locations for Muthokonjo Paints & Cement / SAFBUILD / Construction
+client/src/components/OrganizationLocationsNetwork.tsx:439:    // Default Civic / Platform Locations (for Haki Navigator / Govt / Legal Aid)
+client/src/components/OrganizationLocationsNetwork.tsx:463:          "Step-by-Step Institutional Journey Navigation",
+client/src/components/OrganizationLocationsNetwork.tsx:546:  }, [locations, orgName, orgIndustry, profile]);
+client/src/components/OrganizationLocationsNetwork.tsx:551:    synthesizedLocations.forEach((loc) => set.add(loc.county));
+client/src/components/OrganizationLocationsNetwork.tsx:553:  }, [synthesizedLocations]);
+client/src/components/OrganizationLocationsNetwork.tsx:557:    synthesizedLocations.forEach((loc) => {
+client/src/components/OrganizationLocationsNetwork.tsx:563:  }, [synthesizedLocations, selectedCounty]);
+client/src/components/OrganizationLocationsNetwork.tsx:567:    synthesizedLocations.forEach((loc) => set.add(loc.type));
+client/src/components/OrganizationLocationsNetwork.tsx:569:  }, [synthesizedLocations]);
+client/src/components/OrganizationLocationsNetwork.tsx:573:    const totalOutlets = synthesizedLocations.length;
+client/src/components/OrganizationLocationsNetwork.tsx:574:    const countySet = new Set(synthesizedLocations.map((l) => l.county));
+client/src/components/OrganizationLocationsNetwork.tsx:575:    const citySet = new Set(synthesizedLocations.map((l) => l.city));
+client/src/components/OrganizationLocationsNetwork.tsx:576:    const hqCount = synthesizedLocations.filter((l) => l.type === "Headquarters").length;
+client/src/components/OrganizationLocationsNetwork.tsx:577:    const depotsCount = synthesizedLocations.filter(
+client/src/components/OrganizationLocationsNetwork.tsx:580:    const dealersCount = synthesizedLocations.filter(
+client/src/components/OrganizationLocationsNetwork.tsx:593:  }, [synthesizedLocations]);
+client/src/components/OrganizationLocationsNetwork.tsx:595:  // Filter Locations
+client/src/components/OrganizationLocationsNetwork.tsx:596:  const filteredLocations = useMemo(() => {
+client/src/components/OrganizationLocationsNetwork.tsx:597:    return synthesizedLocations.filter((loc) => {
+client/src/components/OrganizationLocationsNetwork.tsx:629:    synthesizedLocations,
+client/src/components/OrganizationLocationsNetwork.tsx:640:    if (!selectedMapLocationId) return filteredLocations[0] || synthesizedLocations[0];
+client/src/components/OrganizationLocationsNetwork.tsx:642:      synthesizedLocations.find((l) => l.id === selectedMapLocationId) ||
+client/src/components/OrganizationLocationsNetwork.tsx:643:      filteredLocations[0] ||
+client/src/components/OrganizationLocationsNetwork.tsx:644:      synthesizedLocations[0]
+client/src/components/OrganizationLocationsNetwork.tsx:646:  }, [selectedMapLocationId, filteredLocations, synthesizedLocations]);
+client/src/components/OrganizationLocationsNetwork.tsx:657:        toast({ title: "Saved Location", description: `${name} added to your saved locations.` });
+client/src/components/OrganizationLocationsNetwork.tsx:705:                    Locations & Branch Network
+client/src/components/OrganizationLocationsNetwork.tsx:864:                  Select Location Marker on Map ({filteredLocations.length} Visible)
+client/src/components/OrganizationLocationsNetwork.tsx:867:                  {filteredLocations.map((loc) => {
+client/src/components/OrganizationLocationsNetwork.tsx:917:            Showing <strong className="text-slate-900">{filteredLocations.length}</strong> of {synthesizedLocations.length} locations
+client/src/components/OrganizationLocationsNetwork.tsx:1043:      {filteredLocations.length === 0 ? (
+client/src/components/OrganizationLocationsNetwork.tsx:1046:          <h3 className="text-base font-black text-slate-800">No branch locations found</h3>
+client/src/components/OrganizationLocationsNetwork.tsx:1067:          {filteredLocations.map((loc) => {
+client/src/components/OrganizationWorkspacePanel.tsx:50:interface OrganizationWorkspacePanelProps {
+client/src/components/OrganizationWorkspacePanel.tsx:57:export function OrganizationWorkspacePanel({
+client/src/components/OrganizationWorkspacePanel.tsx:62:}: OrganizationWorkspacePanelProps) {
+client/src/components/OrganizationWorkspacePanel.tsx:68:  // Mode: Simulated Staff Workspace vs Guest / Unclaimed View
+client/src/components/OrganizationWorkspacePanel.tsx:75:    | "documents text"
+client/src/components/OrganizationWorkspacePanel.tsx:85:  // Local Editable States for Demo / Interactive Workspace Management
+client/src/components/OrganizationWorkspacePanel.tsx:126:      title: "Organization Profile Updated",
+client/src/components/OrganizationWorkspacePanel.tsx:127:      description: "Changes to your organization profile have been saved to the HAKI Knowledge Graph."
+client/src/components/OrganizationWorkspacePanel.tsx:190:            Secure Organization Workspace
+client/src/components/OrganizationWorkspacePanel.tsx:193:            This workspace is reserved for authorized executives and staff of <strong className="text-slate-900">{orgName}</strong> to manage locations, products, statutory certificates, team roles, and public inquiries.
+client/src/components/OrganizationWorkspacePanel.tsx:222:      {/* WORKSPACE HEADER BAR */}
+client/src/components/OrganizationWorkspacePanel.tsx:234:                  {orgName} Workspace
+client/src/components/OrganizationWorkspacePanel.tsx:241:                Central management portal for organization profile, products, branches, knowledge documents, and governance.
+client/src/components/OrganizationWorkspacePanel.tsx:268:      {/* WORKSPACE SUB-NAVIGATION TABS */}
+client/src/components/OrganizationWorkspacePanel.tsx:272:          { id: "profile", label: "Organization Profile", icon: Building2 },
+client/src/components/OrganizationWorkspacePanel.tsx:275:          { id: "documents text", label: "Document Library", icon: FileText },
+client/src/components/OrganizationWorkspacePanel.tsx:393:                  <h3 className="text-sm font-black text-slate-900">Quick Workspace Shortcuts</h3>
+client/src/components/OrganizationWorkspacePanel.tsx:439:      {/* SUB-TAB 2: ORGANIZATION PROFILE EDIT */}
+client/src/components/OrganizationWorkspacePanel.tsx:444:              <h3 className="text-base font-black text-slate-900">Organization Identity & Details</h3>
+client/src/components/OrganizationWorkspacePanel.tsx:453:                <label className="text-xs font-bold text-slate-700">Organization Name</label>
+client/src/components/OrganizationWorkspacePanel.tsx:594:      {activeSubTab === "documents text" && (
+client/src/components/OrganizationWorkspacePanel.tsx:691:                <p className="text-xs font-black text-blue-950">eCitizen Institutional Registration Sync</p>
+client/src/components/OrganizationWorkspacePanel.tsx:763:              <span className="text-xs font-bold text-slate-300">Organization API Secret Key</span>
+client/src/pages/InstitutionDashboard.tsx:24:export default function InstitutionDashboard() {
+client/src/pages/InstitutionDashboard.tsx:25:  const { data, isLoading } = trpc.institutions.getDashboard.useQuery();
+client/src/pages/InstitutionDashboard.tsx:39:              You are not registered as an institution administrator. If you believe this is an error, please contact the Haki Navigator governance team.
+client/src/pages/InstitutionDashboard.tsx:50:  const { institution, catalogue, metrics, observations } = data;
+client/src/pages/InstitutionDashboard.tsx:65:                    {institution.institutionType.replace("_", " ")}
+client/src/pages/InstitutionDashboard.tsx:67:                  {institution.isVerified && (
+client/src/pages/InstitutionDashboard.tsx:74:                <h1 className="text-3xl font-black uppercase tracking-tight">{institution.name}</h1>
+client/src/pages/InstitutionDashboard.tsx:83:            {institution.websiteUrl && (
+client/src/pages/InstitutionDashboard.tsx:85:                <a href={institution.websiteUrl} target="_blank" rel="noopener noreferrer">
+client/src/pages/InstitutionDashboard.tsx:99:            This view is for internal institutional management only. Service catalogue and metric data is not visible to the public until explicitly approved for publication in the public transparency hub.
+server/routers/institutions.ts:4:import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations } from "../../drizzle/schema";
+server/routers/institutions.ts:8:export const institutionsRouter = router({
+server/routers/institutions.ts:9:  getMyInstitution: protectedProcedure.query(async ({ ctx }) => {
+server/routers/institutions.ts:12:    const [institution] = await db
+server/routers/institutions.ts:14:      .from(institutions)
+server/routers/institutions.ts:15:      .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:17:    return institution || null;
+server/routers/institutions.ts:36:      const [institution] = await db
+server/routers/institutions.ts:38:        .from(institutions)
+server/routers/institutions.ts:39:        .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:42:      if (!institution) throw new TRPCError({ code: "FORBIDDEN", message: "User is not an institution admin" });
+server/routers/institutions.ts:48:        }).where(and(eq(serviceCatalogue.id, input.id), eq(serviceCatalogue.institutionId, institution.id)));
+server/routers/institutions.ts:52:          institutionId: institution.id,
+server/routers/institutions.ts:72:      const [institution] = await db
+server/routers/institutions.ts:74:        .from(institutions)
+server/routers/institutions.ts:75:        .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:78:      if (!institution) throw new TRPCError({ code: "FORBIDDEN", message: "User is not an institution admin" });
+server/routers/institutions.ts:82:        institutionId: institution.id
+server/routers/institutions.ts:108:      const [institution] = await db
+server/routers/institutions.ts:110:        .from(institutions)
+server/routers/institutions.ts:111:        .where(and(eq(institutions.id, definition.institutionId), eq(institutions.adminUserId, ctx.user.id)))
+server/routers/institutions.ts:114:      if (!institution) throw new TRPCError({ code: "FORBIDDEN" });
+server/routers/institutions.ts:131:    const [institution] = await db
+server/routers/institutions.ts:133:      .from(institutions)
+server/routers/institutions.ts:134:      .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:137:    if (!institution) return null;
+server/routers/institutions.ts:142:      .where(eq(serviceCatalogue.institutionId, institution.id))
+server/routers/institutions.ts:148:      .where(eq(serviceMetricDefinitions.institutionId, institution.id));
+server/routers/institutions.ts:154:      .where(eq(serviceMetricDefinitions.institutionId, institution.id))
+server/routers/institutions.ts:158:    return { institution, catalogue, metrics, observations };
+server/routers/institutions.ts:161:  adminListInstitutions: adminProcedure.query(async () => {
+server/routers/institutions.ts:164:    return db.select().from(institutions).orderBy(institutions.name);
+server/routers/institutions.ts:167:  adminVerifyInstitution: adminProcedure
+server/routers/institutions.ts:172:      await db.update(institutions).set({
+server/routers/institutions.ts:176:      }).where(eq(institutions.id, input.id));
+server/routers/institutions.ts:185:      await db.update(institutions).set({ adminUserId: input.adminUserId }).where(eq(institutions.id, input.id));
+server/routers/partners.ts:4:import { servicePartners, partnerLocations, partnerServices, partnerReviews } from "../../drizzle/schema";
+server/routers/partners.ts:22:          primaryLocation: partnerLocations,
+server/routers/partners.ts:26:        .leftJoin(partnerLocations, and(eq(partnerLocations.partnerId, servicePartners.id), eq(partnerLocations.isPrimary, true)))
+server/routers/partners.ts:28:        .groupBy(servicePartners.id, partnerLocations.id);
+server/routers/partners.ts:32:      if (input.county) conditions.push(eq(partnerLocations.county, input.county));
+server/routers/partners.ts:51:      const locations = await db.select().from(partnerLocations).where(eq(partnerLocations.partnerId, partner.id));
+server/routers/partners.ts:59:      return { partner, locations, services, reviews };
+server/routers/partners.ts:118:      await db.insert(partnerLocations).values(input);
