@@ -1,0 +1,288 @@
+=== subscription transport ===
+
+=== router composition ===
+import { COOKIE_NAME } from "@shared/const";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { systemRouter } from "./_core/systemRouter";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { journeyRouter } from "./routers/journey";
+import { situationRouter } from "./routers/situation";
+import { profileRouter } from "./routers/profile";
+import { householdRouter } from "./routers/household";
+import { opportunityRouter } from "./routers/opportunity";
+import { feedbackRouter } from "./routers/feedback";
+import { emergencyRouter } from "./routers/emergency";
+import { adminRouter } from "./routers/admin";
+import { taxonomyRouter } from "./routers/taxonomy";
+import { ckmRouter } from "./routers/ckm";
+import { offlineRouter } from "./routers/offline";
+import { governanceRouter } from "./routers/governance";
+import { opsRouter } from "./routers/ops";
+import { udreRouter } from "./routers/udre";
+import { pcpRouter } from "./routers/pcp";
+import { founderRouter } from "./routers/founder";
+import { noticesRouter } from "./routers/notices";
+import { participationRouter } from "./routers/participation";
+import { partnersRouter } from "./routers/partners";
+import { resourcesRouter } from "./routers/resources";
+import { supportRouter } from "./routers/support";
+import { institutionsRouter } from "./routers/institutions";
+import { businessesRouter } from "./routers/businesses";
+import { accessibilityRouter } from "./routers/accessibility";
+import { humanIntentRouter } from "./routers/humanIntent";
+import { pelRouter } from "./routers/pel";
+import { clcfRouter } from "./routers/clcf";
+import { acpRouter } from "./routers/acp";
+import { uprRouter } from "./routers/upr";
+import { psaRouter } from "./routers/psa";
+import { citizenRouter } from "./routers/citizen";
+import { cipeRouter } from "./routers/cipe";
+import { pollsRouter } from "./routers/polls";
+import { notificationsRouter } from "./routers/notifications";
+
+import { navigationEngineRouter } from "./routers/navigationEngine";
+import { userArchetypesRouter } from "./routers/userArchetypes";
+import { searchExperienceRouter } from "./routers/searchExperience";
+import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
+import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities";
+import { personalWorkspaceRouter } from "./routers/personalWorkspace";
+import { guidanceModelRouter } from "./routers/guidanceModel";
+import { analyticsRouter } from "./routers/analytics";
+
+export const appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query(opts => opts.ctx.user),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      return { success: true } as const;
+    }),
+  }),
+  navigationEngine: navigationEngineRouter,
+  userArchetypes: userArchetypesRouter,
+  searchExperience: searchExperienceRouter,
+  journeyArchitecture: journeyArchitectureRouter,
+  interactionCapabilities: interactionCapabilitiesRouter,
+  personalWorkspace: personalWorkspaceRouter,
+  guidanceModel: guidanceModelRouter,
+  analytics: analyticsRouter,
+  notifications: notificationsRouter,
+  journey: journeyRouter,
+  situation: situationRouter,
+  profile: profileRouter,
+  household: householdRouter,
+  opportunity: opportunityRouter,
+  feedback: feedbackRouter,
+  emergency: emergencyRouter,
+  admin: adminRouter,
+  taxonomy: taxonomyRouter,
+  ckm: ckmRouter,
+  offline: offlineRouter,
+  governance: governanceRouter,
+  ops: opsRouter,
+  udre: udreRouter,
+  pcp: pcpRouter,
+  founder: founderRouter,
+  notices: noticesRouter,
+  participation: participationRouter,
+  cipe: cipeRouter,
+  polls: pollsRouter,
+  partners: partnersRouter,
+  resources: resourcesRouter,
+  support: supportRouter,
+  institutions: institutionsRouter,
+  businesses: businessesRouter,
+  accessibility: accessibilityRouter,
+  humanIntent: humanIntentRouter,
+  pel: pelRouter,
+  clcf: clcfRouter,
+  acp: acpRouter,
+  upr: uprRouter,
+  psa: psaRouter,
+  citizen: citizenRouter,
+});
+
+export type AppRouter = typeof appRouter;
+
+=== trpc core ===
+server/_core/context.ts:11:export async function createContext(
+server/_core/index.ts:10:import { createContext } from "./context";
+server/_core/index.ts:45:      createContext,
+server/_core/llm.ts:289:// delay so a misbehaving caller loop slows down instead of hammering the
+server/_core/map.ts:132:  rows: Array<{
+server/_core/map.ts:192:    reviews?: Array<{
+server/_core/map.ts:256: * Output: DistanceMatrixResult  // rows[0].elements[1] = first origin to second destination
+server/_core/sdk.ts:264:    //    sessionStorage), used when the browser blocks iframe cookies such as
+server/_core/sdk.ts:265:    //    Safari ITP, private browsing, or iOS/Android WebView.
+server/routers/situation.ts:13:  ckmLaws,
+server/routers/situation.ts:40:const SYSTEM_PROMPT = `You are Haki Navigator's AI orchestration layer for Kenya ("Ask Haki"). Your role is to help users navigate complex life situations by searching the platform's verified local knowledge base first (laws, procedures, services, emergency guides, notices, civic participation, CIPE, workflows, government processes, internal knowledge).
+server/routers/situation.ts:43:1. First, evaluate if the user's situation matches any verified local platform resources provided in the context (journey templates, laws, procedures, services, emergency guides, notices, CIPE, workflows).
+server/routers/situation.ts:222:        groundedLaws: primarySituation ? primarySituation.supportingLaws : [],
+server/routers/situation.ts:238:    const allLaws = new Set<string>();
+server/routers/situation.ts:245:      s.supportingLaws.forEach((l) => allLaws.add(l.title));
+server/routers/situation.ts:272:      uniqueSupportingLawsMapped: Array.from(allLaws),
+server/routers/situation.ts:524:          `Workflows & Procedures:\n${templates.map((t) =>
+server/routers/situation.ts:703:Governing Laws: ${matchedDomain.beforeYouBegin.governingLaws.join(", ")}
+server/routers/situation.ts:730:        aiAdvice = `Before proceeding with ${matchedDomain.title}, ensure you review the statutory rules under ${matchedDomain.beforeYouBegin.governingLaws[0]}. Key steps: ${matchedDomain.beforeYouBegin.essentialRules.join(" ")}`;
+server/routers/situation.ts:761:        d.beforeYouBegin.governingLaws.length > 0 &&
+server/routers/cipe.ts:49:    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+server/routers/cipe.ts:55:    currentPosition: "Current tax laws govern VAT exemptions on essential food items, digital asset transaction taxes at 1.5%, and standard personal income tax brackets up to 35%.",
+server/routers/cipe.ts:68:    relevantLaws: [
+server/routers/cipe.ts:118:    collectionWindowStart: new Date("2026-07-10T00:00:00Z").toISOString(),
+server/routers/cipe.ts:123:    currentPosition: "Existing 1998 transport by-laws lack provisions for electric vehicle infrastructure, micro-mobility, dedicated cycling lanes, or low-emission CBD zones.",
+server/routers/cipe.ts:136:    relevantLaws: [
+server/routers/cipe.ts:179:    collectionWindowStart: new Date("2026-06-15T00:00:00Z").toISOString(),
+server/routers/cipe.ts:197:    relevantLaws: [
+server/routers/cipe.ts:237:    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+server/routers/cipe.ts:255:    relevantLaws: [
+server/routers/cipe.ts:294:    collectionWindowStart: new Date("2026-06-20T00:00:00Z").toISOString(),
+server/routers/cipe.ts:312:    relevantLaws: [
+server/routers/cipe.ts:350:    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+server/routers/cipe.ts:365:      "Ensuring prompt payment flows down to site laborers and artisans",
+server/routers/cipe.ts:368:    relevantLaws: [
+server/routers/cipe.ts:409:    collectionWindowStart: new Date("2026-07-05T00:00:00Z").toISOString(),
+server/routers/cipe.ts:425:    relevantLaws: [
+server/routers/cipe.ts:462:    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+server/routers/cipe.ts:480:    relevantLaws: [
+server/routers/cipe.ts:601:    const consultationRows = await db
+server/routers/cipe.ts:605:    if (consultationRows.length === 0) return empty;
+server/routers/cipe.ts:607:    const scopeIds = new Set(consultationRows.map((row) => row.id));
+server/routers/cipe.ts:615:      ? Math.max(consultationRows[0]?.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD, CIPE_ANALYTICS_THRESHOLD)
+server/routers/cipe.ts:616:      : Math.max(CIPE_ANALYTICS_THRESHOLD, ...consultationRows.map((row) => row.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD));
+server/routers/cipe.ts:627:    const dailyRows = await db.select().from(cipeAnalyticsDaily);
+server/routers/cipe.ts:628:    const scopedDailyRows = dailyRows.filter((row: any) => scopeIds.has(row.consultationId));
+server/routers/cipe.ts:629:    const totalViews = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.viewsCount ?? 0), 0);
+server/routers/cipe.ts:630:    const totalReadingCompletions = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.readingCompletionCount ?? 0), 0);
+server/routers/cipe.ts:631:    const totalAskHakiQueries = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.askHakiQuestionsCount ?? 0), 0);
+server/routers/cipe.ts:635:    for (const row of scopedDailyRows as any[]) {
+server/routers/cipe.ts:670:        totalConsultations: consultationRows.length,
+server/routers/cipe.ts:671:        activeConsultations: consultationRows.filter((row) => row.status === "open").length,
+server/routers/cipe.ts:675:        averageReadingCompletionPct: eligible && totalViews > 0 ? Math.round((totalReadingCompletions / totalViews) * 1000) / 10 : null,
+server/routers/cipe.ts:699:      let canonicalRowsAvailable = false;
+server/routers/cipe.ts:703:          const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
+server/routers/cipe.ts:704:          if (dbRows.length > 0) {
+server/routers/cipe.ts:705:            canonicalRowsAvailable = true;
+server/routers/cipe.ts:706:            list = dbRows.map((r: any) => ({
+server/routers/cipe.ts:723:      const missingIllustrativeRows = SEED_CIPE_CONSULTATIONS
+server/routers/cipe.ts:726:      if (!canonicalRowsAvailable) {
+server/routers/cipe.ts:727:        list = missingIllustrativeRows;
+server/routers/cipe.ts:728:      } else if (missingIllustrativeRows.length > 0) {
+server/routers/cipe.ts:729:        list = [...list, ...missingIllustrativeRows];
+server/routers/cipe.ts:771:              relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
+server/routers/cipe.ts:832:              relevantLaws: record.mandateSource ? [{ lawName: record.mandateSource, link: record.officialMandateUrl || null }] : [],
+server/routers/cipe.ts:890:Relevant Laws: ${JSON.stringify(consultation.relevantLaws)}
+server/routers/cipe.ts:939:          const rows = await db
+server/routers/cipe.ts:944:          if (rows && rows.length > 0) return rows;
+server/routers/cipe.ts:1342:          const rows = await db
+server/routers/cipe.ts:1347:          if (rows && rows.length > 0) return rows;
+server/routers/cipe.ts:1479:            collectionWindowStart: now,
+server/routers/cipe.ts:1511:        collectionWindowStart: now.toISOString(),
+server/routers/cipe.ts:1520:        relevantLaws: [{ lawName: input.mandateSource, capNumber: "Mandate", summary: "Legal Mandate", link: "#" }],
+server/routers/notifications.ts:50:  viewsCount: number;
+server/routers/notifications.ts:55:  returningViewsCount: number;
+server/routers/notifications.ts:66:      const rows = await db.select().from(businessProfiles).where(eq(businessProfiles.id, profileId));
+server/routers/notifications.ts:67:      if (rows && rows.length > 0) {
+server/routers/notifications.ts:68:        companyData = rows[0];
+server/routers/notifications.ts:147:    viewsCount: 780,
+server/routers/notifications.ts:152:    returningViewsCount: 140,
+server/routers/notifications.ts:184:    viewsCount: 940,
+server/routers/notifications.ts:189:    returningViewsCount: 185,
+server/routers/notifications.ts:222:    viewsCount: 2890,
+server/routers/notifications.ts:227:    returningViewsCount: 480,
+server/routers/notifications.ts:257:    viewsCount: 1420,
+server/routers/notifications.ts:262:    returningViewsCount: 210,
+server/routers/notifications.ts:431:        const rows = await db.select().from(platformNotifications);
+server/routers/notifications.ts:432:        if (rows.length > 0) {
+server/routers/notifications.ts:433:          const general = rows.filter(r => r.category === "general" && !r.isRead).length;
+server/routers/notifications.ts:434:          const business = rows.filter(r => r.category === "business" && !r.isRead).length;
+server/routers/notifications.ts:472:          const rows = await db.select().from(platformNotifications).orderBy(desc(platformNotifications.createdAt));
+server/routers/notifications.ts:473:          if (rows.length > 0) {
+server/routers/notifications.ts:474:            let filtered = rows;
+server/routers/notifications.ts:657:          item.viewsCount += 1;
+server/routers/notifications.ts:672:      let eventRows: any[] = [];
+server/routers/notifications.ts:676:          eventRows = await db
+server/routers/notifications.ts:686:      const hasRecordedEvents = eventRows.length > 0;
+server/routers/notifications.ts:689:        viewsCount: number;
+server/routers/notifications.ts:694:        returningViewsCount: number;
+server/routers/notifications.ts:697:      for (const event of eventRows) {
+server/routers/notifications.ts:700:          viewsCount: 0,
+server/routers/notifications.ts:705:          returningViewsCount: 0,
+server/routers/notifications.ts:710:          current.viewsCount += 1;
+server/routers/notifications.ts:712:          if (current.viewerKeys.has(viewerKey)) current.returningViewsCount += 1;
+server/routers/notifications.ts:733:      const totalViews = announcements.reduce((sum, a) => sum + a.viewsCount, 0);
+server/routers/notifications.ts:738:      const totalReturningViews = announcements.reduce((sum, a) => sum + a.returningViewsCount, 0);
+server/routers/notifications.ts:741:      const engagementRate = totalRecipients > 0 ? ((totalViews / totalRecipients) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:742:      const readCompletionRate = totalViews > 0 ? ((totalReadCompletions / totalViews) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:743:      const websiteConversionRate = totalViews > 0 ? ((totalClickThroughs / totalViews) * 100).toFixed(1) : "0.0";
+server/routers/notifications.ts:745:      const avgTimeSpentSeconds = totalViews > 0 ? Math.round(totalTimeSpentSeconds / totalViews) : 0;
+server/routers/notifications.ts:749:        const ctrA = a.viewsCount > 0 ? (a.clickThroughCount / a.viewsCount) : 0;
+server/routers/notifications.ts:750:        const ctrB = b.viewsCount > 0 ? (b.clickThroughCount / b.viewsCount) : 0;
+server/routers/notifications.ts:756:        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:757:        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:762:        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:763:        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:767:      const trendByMonth = new Map<string, { sortKey: number; recipients: number; views: number; clickThroughs: number }>();
+server/routers/notifications.ts:768:      for (const event of eventRows) {
+server/routers/notifications.ts:771:        const current = trendByMonth.get(month) ?? { sortKey: occurredAt.getTime(), recipients: 0, views: 0, clickThroughs: 0 };
+server/routers/notifications.ts:773:        if (event.eventType === "view") current.views += 1;
+server/routers/notifications.ts:782:          views: trend.views,
+server/routers/notifications.ts:784:          ctr: trend.views > 0 ? ((trend.clickThroughs / trend.views) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:790:        totalViews,
+server/routers/notifications.ts:799:        totalReturningViews,
+server/routers/notifications.ts:802:        recordedEventCount: eventRows.length,
+server/routers/notifications.ts:808:          ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:809:          readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
+server/routers/notifications.ts:810:          engagementRate: a.deliveryCount > 0 ? ((a.viewsCount / a.deliveryCount) * 100).toFixed(1) : "0.0",
+server/routers/participation.ts:226:        collectionWindowStart: new Date()
+server/routers/participation.ts:330:        collectionWindowStart: new Date()
+server/routers/polls.ts:392:    const rows = await db.select().from(civicPolls).where(or(...predicates)).limit(1);
+server/routers/polls.ts:393:    return { available: true, row: rows[0] ?? null };
+server/routers/polls.ts:422:    const rows = await db
+server/routers/polls.ts:427:    return rows.length ? rows.map(mapCanonicalPoll) : null;
+server/routers/humanIntent.ts:5:  ckmLaws,
+server/routers/humanIntent.ts:9:  ckmWorkflowSteps,
+server/routers/humanIntent.ts:85:  const rows = await db
+server/routers/humanIntent.ts:92:  if (rows.length === 0) {
+server/routers/humanIntent.ts:95:  return rows;
+server/routers/humanIntent.ts:134:    const rows = await db.select().from(humanIntents).where(eq(humanIntents.isActive, true));
+server/routers/humanIntent.ts:135:    if (rows.length > 0) {
+server/routers/humanIntent.ts:136:      allIntents = rows as any[];
+server/routers/humanIntent.ts:593:      const rows = await db.select({ id: journeyTemplates.id, slug: journeyTemplates.slug, title: journeyTemplates.title, summary: journeyTemplates.description }).from(journeyTemplates).where(and(eq(journeyTemplates.isActive, true), eq(journeyTemplates.jurisdiction, jurisdiction), or(like(journeyTemplates.title, term), like(journeyTemplates.description, term), like(journeyTemplates.domain, term)))).limit(limit);
+server/routers/humanIntent.ts:594:      return resourceResult(base, rows.map(row => ({ ...row, href: `/journey/template/${row.id}` })));
+server/routers/humanIntent.ts:597:      const rows = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, title: ckmOrganisations.name, summary: ckmOrganisations.description, verificationStatus: ckmOrganisations.verificationStatus }).from(ckmOrganisations).where(and(eq(ckmOrganisations.isActive, true), eq(ckmOrganisations.jurisdictionCode, jurisdiction), or(like(ckmOrganisations.name, term), like(ckmOrganisations.description, term), like(ckmOrganisations.orgType, term)))).limit(limit);
+server/routers/humanIntent.ts:598:      return resourceResult(base, rows.map(row => ({ ...row, href: `/knowledge/organisations/${row.slug}` })));
+server/routers/humanIntent.ts:601:      const rows = await db.select({ id: ckmKnowledgeArticles.id, slug: ckmKnowledgeArticles.slug, title: ckmKnowledgeArticles.title, summary: ckmKnowledgeArticles.summary, verificationStatus: ckmKnowledgeArticles.verificationStatus }).from(ckmKnowledgeArticles).where(and(eq(ckmKnowledgeArticles.isActive, true), eq(ckmKnowledgeArticles.jurisdictionCode, jurisdiction), or(like(ckmKnowledgeArticles.title, term), like(ckmKnowledgeArticles.summary, term), like(ckmKnowledgeArticles.body, term)))).limit(limit);
+server/routers/humanIntent.ts:602:      return resourceResult(base, rows.map(row => ({ ...row, href: `/knowledge/articles/${row.slug}` })));
+server/routers/humanIntent.ts:605:      const rows = await db.select({ id: ckmWorkflowSteps.id, title: ckmWorkflowSteps.title, summary: ckmWorkflowSteps.description, requirements: ckmWorkflowSteps.requiredDocumentsJson }).from(ckmWorkflowSteps).where(or(like(ckmWorkflowSteps.title, term), like(ckmWorkflowSteps.description, term))).limit(limit);
+server/routers/humanIntent.ts:606:      return resourceResult(base, rows.map(row => ({ ...row, slug: String(row.id), href: `/search?q=${encodeURIComponent(row.title)}`, summary: row.requirements ? `${row.summary} Document requirements available.` : row.summary })));
+server/routers/humanIntent.ts:609:      const rows = await db.select({ id: ckmLocations.id, slug: ckmLocations.slug, title: ckmLocations.name, city: ckmLocations.addressCity, summary: ckmLocations.addressStreet, verificationStatus: ckmLocations.verificationStatus }).from(ckmLocations).where(and(eq(ckmLocations.isActive, true), eq(ckmLocations.jurisdictionCode, jurisdiction), or(like(ckmLocations.name, term), like(ckmLocations.locationType, term), like(ckmLocations.addressCity, term)))).limit(limit);
+server/routers/humanIntent.ts:610:      return resourceResult(base, rows.map(row => ({ ...row, summary: row.summary ?? row.city, href: `/location/${row.slug}` })));
+server/routers/humanIntent.ts:613:      const rows = await db.select({ id: ckmServices.id, slug: ckmServices.slug, title: ckmServices.name, summary: ckmServices.description, verificationStatus: ckmServices.verificationStatus }).from(ckmServices).where(and(eq(ckmServices.isActive, true), eq(ckmServices.jurisdictionCode, jurisdiction), or(like(ckmServices.name, term), like(ckmServices.description, term), like(ckmServices.serviceType, term)))).limit(limit);
+server/routers/humanIntent.ts:614:      return resourceResult(base, rows.map(row => ({ ...row, href: `/knowledge/services/${row.slug}` })));
+server/routers/humanIntent.ts:617:      const rows = await db.select({ id: ckmLaws.id, slug: ckmLaws.slug, title: ckmLaws.title, summary: ckmLaws.summary, citation: ckmLaws.citation, verificationStatus: ckmLaws.verificationStatus }).from(ckmLaws).where(and(eq(ckmLaws.isActive, true), eq(ckmLaws.jurisdictionCode, jurisdiction), or(like(ckmLaws.title, term), like(ckmLaws.summary, term), like(ckmLaws.citation, term), like(ckmLaws.lawType, term)))).limit(limit);
+server/routers/humanIntent.ts:618:      return resourceResult(base, rows.map(row => ({ ...row, href: `/knowledge/laws/${row.slug}` })));
+server/routers/admin.ts:49:    const [nodeRows, templateRows, openRequests, feedbackRows, journeyRows, userRows] = await Promise.all([
+server/routers/admin.ts:62:    for (const node of nodeRows) {
+server/routers/admin.ts:68:      totalNodes: nodeRows.length,
+server/routers/admin.ts:69:      totalTemplates: templateRows.length,
+server/routers/admin.ts:71:      openFeedback: feedbackRows.length,
+server/routers/admin.ts:72:      activeJourneys: journeyRows.length,
+server/routers/admin.ts:73:      totalUsers: userRows.length,
+server/routers/admin.ts:75:      stalenessScore: nodeRows.length > 0
+server/routers/admin.ts:76:        ? Math.round(((freshnessCounts.fresh + freshnessCounts.aging * 0.5) / nodeRows.length) * 100)
+server/routers/admin.ts:96:      const rows = await db
+server/routers/admin.ts:125:      let enriched = rows.map(({ node, template }) => ({
+server/routers/admin.ts:222:      const rows = await db
+server/routers/admin.ts:248:        ? rows
+server/routers/admin.ts:249:        : rows.filter((r: any) => r.req.status === input.status);
+server/routers/admin.ts:378:      const rows = await db
+server/routers/admin.ts:391:        ? rows
+server/routers/admin.ts:392:        : rows.filter((r: any) => r.fb.status === input.status);
+server/routers/admin.ts:405:      const nodeRows = await db
+server/routers/admin.ts:412:      if (!nodeRows.length || !nodeRows[0].node) {
+server/routers/admin.ts:416:      const { node, template } = nodeRows[0];
+server/routers/analytics.ts:109:    const rows = await db
+server/routers/analytics.ts:117:    return rows.map((r: any) => ({ state: r.state, count: Number(r.count) }));
+server/routers/analytics.ts:126:    const rows = await db
+server/routers/analytics.ts:139:    return rows

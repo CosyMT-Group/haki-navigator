@@ -1,0 +1,128 @@
+import { COOKIE_NAME } from "@shared/const";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { systemRouter } from "./_core/systemRouter";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { journeyRouter } from "./routers/journey";
+import { situationRouter } from "./routers/situation";
+import { profileRouter } from "./routers/profile";
+import { householdRouter } from "./routers/household";
+import { opportunityRouter } from "./routers/opportunity";
+import { feedbackRouter } from "./routers/feedback";
+import { emergencyRouter } from "./routers/emergency";
+import { adminRouter } from "./routers/admin";
+import { taxonomyRouter } from "./routers/taxonomy";
+import { ckmRouter } from "./routers/ckm";
+import { offlineRouter } from "./routers/offline";
+import { governanceRouter } from "./routers/governance";
+import { opsRouter } from "./routers/ops";
+import { udreRouter } from "./routers/udre";
+import { pcpRouter } from "./routers/pcp";
+import { founderRouter } from "./routers/founder";
+import { noticesRouter } from "./routers/notices";
+import { participationRouter } from "./routers/participation";
+import { partnersRouter } from "./routers/partners";
+import { resourcesRouter } from "./routers/resources";
+import { supportRouter } from "./routers/support";
+import { institutionsRouter } from "./routers/institutions";
+import { businessesRouter } from "./routers/businesses";
+import { accessibilityRouter } from "./routers/accessibility";
+import { humanIntentRouter } from "./routers/humanIntent";
+<<<<<<< HEAD
+import { userArchetypesRouter } from "./routers/userArchetypes";
+import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities";
+import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
+import { navigationEngineRouter } from "./routers/navigationEngine";
+import { searchExperienceRouter } from "./routers/searchExperience";
+=======
+import { pelRouter } from "./routers/pel";
+import { clcfRouter } from "./routers/clcf";
+import { acpRouter } from "./routers/acp";
+import { uprRouter } from "./routers/upr";
+import { psaRouter } from "./routers/psa";
+import { citizenRouter } from "./routers/citizen";
+import { cipeRouter } from "./routers/cipe";
+import { pollsRouter } from "./routers/polls";
+import { notificationsRouter } from "./routers/notifications";
+
+import { navigationEngineRouter } from "./routers/navigationEngine";
+import { userArchetypesRouter } from "./routers/userArchetypes";
+import { searchExperienceRouter } from "./routers/searchExperience";
+import { journeyArchitectureRouter } from "./routers/journeyArchitecture";
+import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities";
+>>>>>>> origin/phase2-workflow-filters-freeze
+import { personalWorkspaceRouter } from "./routers/personalWorkspace";
+import { guidanceModelRouter } from "./routers/guidanceModel";
+import { analyticsRouter } from "./routers/analytics";
+
+export const appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query(opts => opts.ctx.user),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      return { success: true } as const;
+    }),
+  }),
+<<<<<<< HEAD
+=======
+  navigationEngine: navigationEngineRouter,
+  userArchetypes: userArchetypesRouter,
+  searchExperience: searchExperienceRouter,
+  journeyArchitecture: journeyArchitectureRouter,
+  interactionCapabilities: interactionCapabilitiesRouter,
+  personalWorkspace: personalWorkspaceRouter,
+  guidanceModel: guidanceModelRouter,
+  analytics: analyticsRouter,
+  notifications: notificationsRouter,
+>>>>>>> origin/phase2-workflow-filters-freeze
+  journey: journeyRouter,
+  situation: situationRouter,
+  profile: profileRouter,
+  household: householdRouter,
+  opportunity: opportunityRouter,
+  feedback: feedbackRouter,
+  emergency: emergencyRouter,
+  admin: adminRouter,
+  taxonomy: taxonomyRouter,
+  ckm: ckmRouter,
+  offline: offlineRouter,
+  governance: governanceRouter,
+  ops: opsRouter,
+  udre: udreRouter,
+  pcp: pcpRouter,
+  founder: founderRouter,
+  notices: noticesRouter,
+  participation: participationRouter,
+<<<<<<< HEAD
+=======
+  cipe: cipeRouter,
+  polls: pollsRouter,
+>>>>>>> origin/phase2-workflow-filters-freeze
+  partners: partnersRouter,
+  resources: resourcesRouter,
+  support: supportRouter,
+  institutions: institutionsRouter,
+  businesses: businessesRouter,
+  accessibility: accessibilityRouter,
+  humanIntent: humanIntentRouter,
+<<<<<<< HEAD
+  userArchetypes: userArchetypesRouter,
+  interactionCapabilities: interactionCapabilitiesRouter,
+  journeyArchitecture: journeyArchitectureRouter,
+  navigationEngine: navigationEngineRouter,
+  searchExperience: searchExperienceRouter,
+  personalWorkspace: personalWorkspaceRouter,
+  guidanceModel: guidanceModelRouter,
+  analytics: analyticsRouter,
+=======
+  pel: pelRouter,
+  clcf: clcfRouter,
+  acp: acpRouter,
+  upr: uprRouter,
+  psa: psaRouter,
+  citizen: citizenRouter,
+>>>>>>> origin/phase2-workflow-filters-freeze
+});
+
+export type AppRouter = typeof appRouter;

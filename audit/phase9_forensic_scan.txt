@@ -1,0 +1,38 @@
+=== test result ===
+23 test files passed; 307 tests passed; serial Vitest run.
+=== diff check ===
+=== potential secret-bearing files (paths only) ===
+=== residual synthetic analytics markers ===
+server/routers/cipe.ts:184:    currentPosition: "Data Protection Act 2019 provides general principles for automated decision-making but lacks specific risk categorizations, watermarking rules for synthetic media, or auditing standards for AI models.",
+server/routers/cipe.ts:190:      "Safeguards against deepfakes and manipulative synthetic content in civic spaces"
+server/routers/cipe.ts:577:    methodologyNotes: "Aggregates are withheld until the configured privacy threshold is met. No synthetic national or county estimates are returned.",
+=== new migration files ===
+0023_civic_polls_and_surveys.sql
+0024_consultation_demo_state.sql
+0025_participation_identity_fields.sql
+0026_platform_notifications.sql
+0027_cipe_analytics_contract.sql
+=== modified tracked files ===
+ [31mM[m client/src/components/AppLayout.tsx
+ [31mM[m client/src/components/HomeNoticePanel.tsx
+ [31mM[m client/src/components/IntelligentPollExperience.tsx
+ [31mM[m client/src/components/PulseCard.tsx
+ [31mM[m client/src/pages/PollsHub.tsx
+ [31mM[m drizzle/schema.ts
+ [31mM[m server/routers/cipe.ts
+ [31mM[m server/routers/notices.ts
+ [31mM[m server/routers/participation.ts
+ [31mM[m server/routers/polls.ts
+ [31mM[m server/routers/situation.ts
+ [31mM[m server/seeds/index.ts
+[31m??[m audit/
+[31m??[m drizzle/0023_civic_polls_and_surveys.sql
+[31m??[m drizzle/0024_consultation_demo_state.sql
+[31m??[m drizzle/0025_participation_identity_fields.sql
+[31m??[m drizzle/0026_platform_notifications.sql
+[31m??[m drizzle/0027_cipe_analytics_contract.sql
+[31m??[m server/_core/civicNotifications.ts
+[31m??[m server/civicParticipation.test.ts
+[31m??[m server/navigationRegistry.test.ts
+[31m??[m server/seeds/participation.ts
+[31m??[m server/seeds/polls.ts

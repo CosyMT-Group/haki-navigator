@@ -8,6 +8,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { subscribeRealtimeNotifications } from "./realtimeNotifications";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -37,6 +38,45 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // Additive realtime notification stream. Durable platform_notifications remain
+  // the source of truth; SSE only delivers newly dispatched user-scoped events.
+  app.get("/api/notifications/stream", async (req, res) => {
+    const context = await createContext({ req, res } as any);
+    if (!context.user) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+
+    res.status(200);
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    let closed = false;
+    const writeEvent = (eventName: string, payload: unknown) => {
+      if (closed || res.writableEnded) return;
+      res.write(`event: ${eventName}\\ndata: ${JSON.stringify(payload)}\\n\\n`);
+    };
+
+    const unsubscribe = subscribeRealtimeNotifications(context.user.id, (event) => {
+      writeEvent("notification", event);
+    });
+    const heartbeat = setInterval(() => writeEvent("heartbeat", { at: new Date().toISOString() }), 25000);
+    writeEvent("ready", { at: new Date().toISOString() });
+
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      unsubscribe();
+    };
+    req.on("close", close);
+    res.on("close", close);
+  });
+
   // tRPC API
   app.use(
     "/api/trpc",

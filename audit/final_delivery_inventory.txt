@@ -1,0 +1,18 @@
+=== branch and head ===
+feature/master-reconstruction-dpi
+c333966
+=== change summary ===
+ client/src/components/AppLayout.tsx                |  38 [32m+[m[31m-[m
+ client/src/components/HomeNoticePanel.tsx          |  12 [32m+[m[31m-[m
+ .../src/components/IntelligentPollExperience.tsx   |   5 [32m+[m
+ client/src/components/PulseCard.tsx                |   6 [32m+[m
+ client/src/pages/PollsHub.tsx                      |   5 [32m+[m
+ drizzle/schema.ts                                  |  93 [32m+++[m
+ server/routers/cipe.ts                             | 648 [32m++++++++++[m[31m-----------[m
+ server/routers/notices.ts                          |  40 [32m+[m[31m-[m
+ server/routers/participation.ts                    |  13 [32m+[m
+ server/routers/polls.ts                            | 451 [32m+++++++++++[m[31m---[m
+ server/routers/situation.ts                        |  47 [32m+[m[31m-[m
+ server/seeds/index.ts                              |   4 [32m+[m
+ 12 files changed, 905 insertions(+), 457 deletions(-)
+=== untracked deliverables ===

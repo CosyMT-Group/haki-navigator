@@ -24,7 +24,7 @@ export const resourcesRouter = router({
       if (!db) return [];
 
       let query = db.select().from(resources);
-      const conditions = [];
+      const conditions: any[] = [];
 
       if (input.categoryId) conditions.push(eq(resources.categoryId, input.categoryId));
       if (input.resourceType) conditions.push(eq(resources.resourceType, input.resourceType as any));

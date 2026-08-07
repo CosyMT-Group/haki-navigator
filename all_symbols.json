@@ -1,0 +1,6196 @@
+{
+  "drizzle.config.ts": [
+    {
+      "type": "default",
+      "name": "defineConfig"
+    }
+  ],
+  "vite.config.ts": [
+    {
+      "type": "default",
+      "name": "defineConfig"
+    }
+  ],
+  "vitest.config.ts": [
+    {
+      "type": "default",
+      "name": "defineConfig"
+    }
+  ],
+  "client/src/App.tsx": [
+    {
+      "type": "default",
+      "name": "App"
+    }
+  ],
+  "client/src/const.ts": [
+    {
+      "type": "const",
+      "name": "getLoginUrl"
+    },
+    {
+      "type": "named_block",
+      "name": "COOKIE_NAME"
+    },
+    {
+      "type": "named_block",
+      "name": "ONE_YEAR_MS"
+    }
+  ],
+  "client/src/_core/hooks/useAuth.ts": [
+    {
+      "type": "function",
+      "name": "useAuth"
+    }
+  ],
+  "client/src/components/AIChatBox.tsx": [
+    {
+      "type": "type",
+      "name": "Message"
+    },
+    {
+      "type": "type",
+      "name": "AIChatBoxProps"
+    },
+    {
+      "type": "function",
+      "name": "AIChatBox"
+    }
+  ],
+  "client/src/components/AIDraftModal.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AIDraftModal"
+    }
+  ],
+  "client/src/components/AppLayout.tsx": [
+    {
+      "type": "const",
+      "name": "NAV_CONFIG"
+    },
+    {
+      "type": "const",
+      "name": "KENYA_EMERGENCY_CONTACTS"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AppLayout"
+    }
+  ],
+  "client/src/components/CKMBreadcrumb.tsx": [
+    {
+      "type": "interface",
+      "name": "BreadcrumbItem"
+    },
+    {
+      "type": "function",
+      "name": "CKMBreadcrumb"
+    }
+  ],
+  "client/src/components/DashboardLayout.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "DashboardLayout"
+    }
+  ],
+  "client/src/components/DashboardLayoutSkeleton.tsx": [
+    {
+      "type": "function",
+      "name": "DashboardLayoutSkeleton"
+    }
+  ],
+  "client/src/components/DecisionExplainer.tsx": [
+    {
+      "type": "function",
+      "name": "DecisionExplainer"
+    }
+  ],
+  "client/src/components/DomainBadge.tsx": [
+    {
+      "type": "type",
+      "name": "Domain"
+    },
+    {
+      "type": "const",
+      "name": "DOMAIN_CONFIG"
+    },
+    {
+      "type": "function",
+      "name": "DomainBadge"
+    }
+  ],
+  "client/src/components/EmergencyEngine.tsx": [
+    {
+      "type": "interface",
+      "name": "EmergencyEngineProps"
+    },
+    {
+      "type": "function",
+      "name": "EmergencyEngine"
+    }
+  ],
+  "client/src/components/EmergencyModal.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "EmergencyModal"
+    }
+  ],
+  "client/src/components/EntityCard.tsx": [
+    {
+      "type": "interface",
+      "name": "EntityCardProps"
+    },
+    {
+      "type": "function",
+      "name": "EntityCard"
+    },
+    {
+      "type": "function",
+      "name": "EntityList"
+    }
+  ],
+  "client/src/components/ErrorBoundary.tsx": [
+    {
+      "type": "default",
+      "name": "ErrorBoundary"
+    }
+  ],
+  "client/src/components/InstitutionCard.tsx": [
+    {
+      "type": "type",
+      "name": "TrafficLevel"
+    },
+    {
+      "type": "type",
+      "name": "OpenStatus"
+    },
+    {
+      "type": "interface",
+      "name": "InstitutionFee"
+    },
+    {
+      "type": "interface",
+      "name": "OperationalInsight"
+    },
+    {
+      "type": "interface",
+      "name": "InstitutionContact"
+    },
+    {
+      "type": "interface",
+      "name": "InstitutionCardProps"
+    },
+    {
+      "type": "function",
+      "name": "InstitutionCard"
+    }
+  ],
+  "client/src/components/JourneyOrchestrator.tsx": [
+    {
+      "type": "function",
+      "name": "JourneyOrchestrator"
+    }
+  ],
+  "client/src/components/JourneyStateChip.tsx": [
+    {
+      "type": "type",
+      "name": "JourneyState"
+    },
+    {
+      "type": "function",
+      "name": "JourneyStateChip"
+    }
+  ],
+  "client/src/components/LocationFinder.tsx": [
+    {
+      "type": "interface",
+      "name": "LocationFinderProps"
+    },
+    {
+      "type": "function",
+      "name": "LocationFinder"
+    }
+  ],
+  "client/src/components/ManusDialog.tsx": [
+    {
+      "type": "function",
+      "name": "ManusDialog"
+    }
+  ],
+  "client/src/components/Map.tsx": [
+    {
+      "type": "function",
+      "name": "MapView"
+    }
+  ],
+  "client/src/components/OpsEntityPanel.tsx": [
+    {
+      "type": "function",
+      "name": "OpsEntityPanel"
+    }
+  ],
+  "client/src/components/OpsStatusBadge.tsx": [
+    {
+      "type": "function",
+      "name": "OpsStatusBadge"
+    },
+    {
+      "type": "function",
+      "name": "OpsStatusDot"
+    }
+  ],
+  "client/src/components/OrganisationProfile.tsx": [
+    {
+      "type": "interface",
+      "name": "OrganisationProfileProps"
+    },
+    {
+      "type": "function",
+      "name": "OrganisationProfile"
+    }
+  ],
+  "client/src/components/OrganisationTrustProfile.tsx": [
+    {
+      "type": "function",
+      "name": "OrganisationTrustProfile"
+    }
+  ],
+  "client/src/components/ProvenanceChip.tsx": [
+    {
+      "type": "type",
+      "name": "VerificationTier"
+    },
+    {
+      "type": "function",
+      "name": "ProvenanceChip"
+    }
+  ],
+  "client/src/components/TaxonomyNav.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "TaxonomyNav"
+    }
+  ],
+  "client/src/components/TrustIntelligenceDashboard.tsx": [
+    {
+      "type": "function",
+      "name": "TrustIntelligenceDashboard"
+    },
+    {
+      "type": "default",
+      "name": "TrustIntelligenceDashboard"
+    }
+  ],
+  "client/src/components/UDREResultRenderer.tsx": [
+    {
+      "type": "type",
+      "name": "UDREQueryResultItem"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UDREResultRenderer"
+    }
+  ],
+  "client/src/components/WorkflowRenderer.tsx": [
+    {
+      "type": "interface",
+      "name": "WorkflowRendererProps"
+    },
+    {
+      "type": "function",
+      "name": "WorkflowRenderer"
+    }
+  ],
+  "client/src/components/ContextualBackButton.tsx": [
+    {
+      "type": "function",
+      "name": "ContextualBackButton"
+    },
+    {
+      "type": "default",
+      "name": "ContextualBackButton"
+    }
+  ],
+  "client/src/components/EvidencePanel.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "EvidencePanel"
+    }
+  ],
+  "client/src/components/ExportRoadmap.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ExportRoadmap"
+    }
+  ],
+  "client/src/components/HomeNoticePanel.tsx": [
+    {
+      "type": "function",
+      "name": "HomeNoticePanel"
+    }
+  ],
+  "client/src/components/InviteCollaborator.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "InviteCollaborator"
+    }
+  ],
+  "client/src/components/NoticeCard.tsx": [
+    {
+      "type": "function",
+      "name": "NoticeCard"
+    }
+  ],
+  "client/src/components/WorkspaceAuditTrail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "WorkspaceAuditTrail"
+    }
+  ],
+  "client/src/components/GuidanceDisclosure.tsx": [
+    {
+      "type": "function",
+      "name": "GuidanceDisclosure"
+    }
+  ],
+  "client/src/components/NavigationUtilityBar.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "NavigationUtilityBar"
+    }
+  ],
+  "client/src/components/PulseCard.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PulseCard"
+    }
+  ],
+  "client/src/components/AdaptiveProductsServicesCatalogue.tsx": [
+    {
+      "type": "interface",
+      "name": "IntelligentOffering"
+    },
+    {
+      "type": "function",
+      "name": "AdaptiveProductsServicesCatalogue"
+    }
+  ],
+  "client/src/components/AnnouncementDetailsModal.tsx": [
+    {
+      "type": "function",
+      "name": "AnnouncementDetailsModal"
+    }
+  ],
+  "client/src/components/Business360IntelligencePanel.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Business360IntelligencePanel"
+    }
+  ],
+  "client/src/components/CategoryFilterBar.tsx": [
+    {
+      "type": "interface",
+      "name": "ActiveFiltersState"
+    },
+    {
+      "type": "function",
+      "name": "CategoryFilterBar"
+    }
+  ],
+  "client/src/components/CipeDecisionIntelligence.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "CipeDecisionIntelligence"
+    }
+  ],
+  "client/src/components/CipeIdentityVerificationModal.tsx": [
+    {
+      "type": "const",
+      "name": "CipeIdentityVerificationModal"
+    }
+  ],
+  "client/src/components/DesktopWorkspaceDock.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "DesktopWorkspaceDock"
+    }
+  ],
+  "client/src/components/GuidedParticipationJourney.tsx": [
+    {
+      "type": "function",
+      "name": "GuidedParticipationJourney"
+    }
+  ],
+  "client/src/components/HomeCipePanel.tsx": [
+    {
+      "type": "function",
+      "name": "HomeCipePanel"
+    }
+  ],
+  "client/src/components/IntelligentPollExperience.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "IntelligentPollExperience"
+    }
+  ],
+  "client/src/components/OrganizationAnalyticsDashboard.tsx": [
+    {
+      "type": "function",
+      "name": "OrganizationAnalyticsDashboard"
+    }
+  ],
+  "client/src/components/OrganizationDocumentsRepository.tsx": [
+    {
+      "type": "interface",
+      "name": "DocumentVersion"
+    },
+    {
+      "type": "interface",
+      "name": "OrganizationDocument"
+    },
+    {
+      "type": "function",
+      "name": "OrganizationDocumentsRepository"
+    }
+  ],
+  "client/src/components/OrganizationLocationsNetwork.tsx": [
+    {
+      "type": "interface",
+      "name": "BranchLocation"
+    },
+    {
+      "type": "function",
+      "name": "OrganizationLocationsNetwork"
+    }
+  ],
+  "client/src/components/OrganizationWorkspacePanel.tsx": [
+    {
+      "type": "function",
+      "name": "OrganizationWorkspacePanel"
+    }
+  ],
+  "client/src/components/Phase2WorkflowFilter.tsx": [
+    {
+      "type": "interface",
+      "name": "Phase2WorkflowFilterState"
+    },
+    {
+      "type": "const",
+      "name": "WORKFLOW_ECOSYSTEM_OPTIONS"
+    },
+    {
+      "type": "function",
+      "name": "Phase2WorkflowFilter"
+    }
+  ],
+  "client/src/components/StructuredFeedbackModal.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "StructuredFeedbackModal"
+    }
+  ],
+  "client/src/components/TrustGovernanceDashboard.tsx": [
+    {
+      "type": "function",
+      "name": "TrustGovernanceDashboard"
+    },
+    {
+      "type": "default",
+      "name": "TrustGovernanceDashboard"
+    }
+  ],
+  "client/src/components/UnifiedJourneyCard.tsx": [
+    {
+      "type": "interface",
+      "name": "UnifiedJourneyCardProps"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UnifiedJourneyCard"
+    }
+  ],
+  "client/src/components/UnifiedKnowledgeCard.tsx": [
+    {
+      "type": "interface",
+      "name": "UnifiedKnowledgeCardProps"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UnifiedKnowledgeCard"
+    }
+  ],
+  "client/src/components/UnifiedOrgCard.tsx": [
+    {
+      "type": "interface",
+      "name": "UnifiedOrgCardProps"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UnifiedOrgCard"
+    }
+  ],
+  "client/src/components/UnifiedServiceCard.tsx": [
+    {
+      "type": "interface",
+      "name": "UnifiedServiceCardProps"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UnifiedServiceCard"
+    }
+  ],
+  "client/src/components/ui/accordion.tsx": [
+    {
+      "type": "named_block",
+      "name": "Accordion"
+    },
+    {
+      "type": "named_block",
+      "name": "AccordionItem"
+    },
+    {
+      "type": "named_block",
+      "name": "AccordionTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "AccordionContent"
+    }
+  ],
+  "client/src/components/ui/alert-dialog.tsx": [
+    {
+      "type": "named_block",
+      "name": "AlertDialog"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogOverlay"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogContent"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogAction"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDialogCancel"
+    }
+  ],
+  "client/src/components/ui/alert.tsx": [
+    {
+      "type": "named_block",
+      "name": "Alert"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "AlertDescription"
+    }
+  ],
+  "client/src/components/ui/aspect-ratio.tsx": [
+    {
+      "type": "named_block",
+      "name": "AspectRatio"
+    }
+  ],
+  "client/src/components/ui/avatar.tsx": [
+    {
+      "type": "named_block",
+      "name": "Avatar"
+    },
+    {
+      "type": "named_block",
+      "name": "AvatarImage"
+    },
+    {
+      "type": "named_block",
+      "name": "AvatarFallback"
+    }
+  ],
+  "client/src/components/ui/badge.tsx": [
+    {
+      "type": "named_block",
+      "name": "Badge"
+    },
+    {
+      "type": "named_block",
+      "name": "badgeVariants"
+    }
+  ],
+  "client/src/components/ui/breadcrumb.tsx": [
+    {
+      "type": "named_block",
+      "name": "Breadcrumb"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbList"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbItem"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbLink"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbPage"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "BreadcrumbEllipsis"
+    }
+  ],
+  "client/src/components/ui/button-group.tsx": [
+    {
+      "type": "named_block",
+      "name": "ButtonGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "ButtonGroupSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "ButtonGroupText"
+    },
+    {
+      "type": "named_block",
+      "name": "buttonGroupVariants"
+    }
+  ],
+  "client/src/components/ui/button.tsx": [
+    {
+      "type": "named_block",
+      "name": "Button"
+    },
+    {
+      "type": "named_block",
+      "name": "buttonVariants"
+    }
+  ],
+  "client/src/components/ui/calendar.tsx": [
+    {
+      "type": "named_block",
+      "name": "Calendar"
+    },
+    {
+      "type": "named_block",
+      "name": "CalendarDayButton"
+    }
+  ],
+  "client/src/components/ui/card.tsx": [
+    {
+      "type": "named_block",
+      "name": "Card"
+    },
+    {
+      "type": "named_block",
+      "name": "CardHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "CardFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "CardTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "CardAction"
+    },
+    {
+      "type": "named_block",
+      "name": "CardDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "CardContent"
+    }
+  ],
+  "client/src/components/ui/carousel.tsx": [
+    {
+      "type": "named_block",
+      "name": "type CarouselApi"
+    },
+    {
+      "type": "named_block",
+      "name": "Carousel"
+    },
+    {
+      "type": "named_block",
+      "name": "CarouselContent"
+    },
+    {
+      "type": "named_block",
+      "name": "CarouselItem"
+    },
+    {
+      "type": "named_block",
+      "name": "CarouselPrevious"
+    },
+    {
+      "type": "named_block",
+      "name": "CarouselNext"
+    }
+  ],
+  "client/src/components/ui/chart.tsx": [
+    {
+      "type": "type",
+      "name": "ChartConfig"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartContainer"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartTooltip"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartTooltipContent"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartLegend"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartLegendContent"
+    },
+    {
+      "type": "named_block",
+      "name": "ChartStyle"
+    }
+  ],
+  "client/src/components/ui/checkbox.tsx": [
+    {
+      "type": "named_block",
+      "name": "Checkbox"
+    }
+  ],
+  "client/src/components/ui/collapsible.tsx": [
+    {
+      "type": "named_block",
+      "name": "Collapsible"
+    },
+    {
+      "type": "named_block",
+      "name": "CollapsibleTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "CollapsibleContent"
+    }
+  ],
+  "client/src/components/ui/command.tsx": [
+    {
+      "type": "named_block",
+      "name": "Command"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandDialog"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandInput"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandList"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandEmpty"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandItem"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandShortcut"
+    },
+    {
+      "type": "named_block",
+      "name": "CommandSeparator"
+    }
+  ],
+  "client/src/components/ui/context-menu.tsx": [
+    {
+      "type": "named_block",
+      "name": "ContextMenu"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuContent"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuItem"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuCheckboxItem"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuRadioItem"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuShortcut"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuSub"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuSubContent"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuSubTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "ContextMenuRadioGroup"
+    }
+  ],
+  "client/src/components/ui/dialog.tsx": [
+    {
+      "type": "const",
+      "name": "useDialogComposition"
+    },
+    {
+      "type": "named_block",
+      "name": "Dialog"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogClose"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogContent"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogOverlay"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "DialogTrigger"
+    }
+  ],
+  "client/src/components/ui/drawer.tsx": [
+    {
+      "type": "named_block",
+      "name": "Drawer"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerOverlay"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerClose"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerContent"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "DrawerDescription"
+    }
+  ],
+  "client/src/components/ui/dropdown-menu.tsx": [
+    {
+      "type": "named_block",
+      "name": "DropdownMenu"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuContent"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuItem"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuCheckboxItem"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuRadioGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuRadioItem"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuShortcut"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuSub"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuSubTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "DropdownMenuSubContent"
+    }
+  ],
+  "client/src/components/ui/empty.tsx": [
+    {
+      "type": "named_block",
+      "name": "Empty"
+    },
+    {
+      "type": "named_block",
+      "name": "EmptyHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "EmptyTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "EmptyDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "EmptyContent"
+    },
+    {
+      "type": "named_block",
+      "name": "EmptyMedia"
+    }
+  ],
+  "client/src/components/ui/field.tsx": [
+    {
+      "type": "named_block",
+      "name": "Field"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldError"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldLegend"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldSet"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldContent"
+    },
+    {
+      "type": "named_block",
+      "name": "FieldTitle"
+    }
+  ],
+  "client/src/components/ui/form.tsx": [
+    {
+      "type": "named_block",
+      "name": "useFormField"
+    },
+    {
+      "type": "named_block",
+      "name": "Form"
+    },
+    {
+      "type": "named_block",
+      "name": "FormItem"
+    },
+    {
+      "type": "named_block",
+      "name": "FormLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "FormControl"
+    },
+    {
+      "type": "named_block",
+      "name": "FormDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "FormMessage"
+    },
+    {
+      "type": "named_block",
+      "name": "FormField"
+    }
+  ],
+  "client/src/components/ui/hover-card.tsx": [
+    {
+      "type": "named_block",
+      "name": "HoverCard"
+    },
+    {
+      "type": "named_block",
+      "name": "HoverCardTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "HoverCardContent"
+    }
+  ],
+  "client/src/components/ui/input-group.tsx": [
+    {
+      "type": "named_block",
+      "name": "InputGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "InputGroupAddon"
+    },
+    {
+      "type": "named_block",
+      "name": "InputGroupButton"
+    },
+    {
+      "type": "named_block",
+      "name": "InputGroupText"
+    },
+    {
+      "type": "named_block",
+      "name": "InputGroupInput"
+    },
+    {
+      "type": "named_block",
+      "name": "InputGroupTextarea"
+    }
+  ],
+  "client/src/components/ui/input-otp.tsx": [
+    {
+      "type": "named_block",
+      "name": "InputOTP"
+    },
+    {
+      "type": "named_block",
+      "name": "InputOTPGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "InputOTPSlot"
+    },
+    {
+      "type": "named_block",
+      "name": "InputOTPSeparator"
+    }
+  ],
+  "client/src/components/ui/input.tsx": [
+    {
+      "type": "named_block",
+      "name": "Input"
+    }
+  ],
+  "client/src/components/ui/item.tsx": [
+    {
+      "type": "named_block",
+      "name": "Item"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemMedia"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemContent"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemActions"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemDescription"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "ItemFooter"
+    }
+  ],
+  "client/src/components/ui/kbd.tsx": [
+    {
+      "type": "named_block",
+      "name": "Kbd"
+    },
+    {
+      "type": "named_block",
+      "name": "KbdGroup"
+    }
+  ],
+  "client/src/components/ui/label.tsx": [
+    {
+      "type": "named_block",
+      "name": "Label"
+    }
+  ],
+  "client/src/components/ui/menubar.tsx": [
+    {
+      "type": "named_block",
+      "name": "Menubar"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarPortal"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarMenu"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarContent"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarItem"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarShortcut"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarCheckboxItem"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarRadioGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarRadioItem"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarSub"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarSubTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "MenubarSubContent"
+    }
+  ],
+  "client/src/components/ui/navigation-menu.tsx": [
+    {
+      "type": "named_block",
+      "name": "NavigationMenu"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuList"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuItem"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuContent"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuLink"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuIndicator"
+    },
+    {
+      "type": "named_block",
+      "name": "NavigationMenuViewport"
+    },
+    {
+      "type": "named_block",
+      "name": "navigationMenuTriggerStyle"
+    }
+  ],
+  "client/src/components/ui/pagination.tsx": [
+    {
+      "type": "named_block",
+      "name": "Pagination"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationContent"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationLink"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationItem"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationPrevious"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationNext"
+    },
+    {
+      "type": "named_block",
+      "name": "PaginationEllipsis"
+    }
+  ],
+  "client/src/components/ui/popover.tsx": [
+    {
+      "type": "named_block",
+      "name": "Popover"
+    },
+    {
+      "type": "named_block",
+      "name": "PopoverTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "PopoverContent"
+    },
+    {
+      "type": "named_block",
+      "name": "PopoverAnchor"
+    }
+  ],
+  "client/src/components/ui/progress.tsx": [
+    {
+      "type": "named_block",
+      "name": "Progress"
+    }
+  ],
+  "client/src/components/ui/radio-group.tsx": [
+    {
+      "type": "named_block",
+      "name": "RadioGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "RadioGroupItem"
+    }
+  ],
+  "client/src/components/ui/resizable.tsx": [
+    {
+      "type": "named_block",
+      "name": "ResizablePanelGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "ResizablePanel"
+    },
+    {
+      "type": "named_block",
+      "name": "ResizableHandle"
+    }
+  ],
+  "client/src/components/ui/scroll-area.tsx": [
+    {
+      "type": "named_block",
+      "name": "ScrollArea"
+    },
+    {
+      "type": "named_block",
+      "name": "ScrollBar"
+    }
+  ],
+  "client/src/components/ui/select.tsx": [
+    {
+      "type": "named_block",
+      "name": "Select"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectContent"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectItem"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectScrollDownButton"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectScrollUpButton"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "SelectValue"
+    }
+  ],
+  "client/src/components/ui/separator.tsx": [
+    {
+      "type": "named_block",
+      "name": "Separator"
+    }
+  ],
+  "client/src/components/ui/sheet.tsx": [
+    {
+      "type": "named_block",
+      "name": "Sheet"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetClose"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetContent"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetTitle"
+    },
+    {
+      "type": "named_block",
+      "name": "SheetDescription"
+    }
+  ],
+  "client/src/components/ui/sidebar.tsx": [
+    {
+      "type": "named_block",
+      "name": "Sidebar"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarContent"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarGroupAction"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarGroupContent"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarGroupLabel"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarInput"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarInset"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenu"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuAction"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuBadge"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuButton"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuItem"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuSkeleton"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuSub"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuSubButton"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarMenuSubItem"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarProvider"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarRail"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarSeparator"
+    },
+    {
+      "type": "named_block",
+      "name": "SidebarTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "useSidebar"
+    }
+  ],
+  "client/src/components/ui/skeleton.tsx": [
+    {
+      "type": "named_block",
+      "name": "Skeleton"
+    }
+  ],
+  "client/src/components/ui/slider.tsx": [
+    {
+      "type": "named_block",
+      "name": "Slider"
+    }
+  ],
+  "client/src/components/ui/sonner.tsx": [
+    {
+      "type": "named_block",
+      "name": "Toaster"
+    }
+  ],
+  "client/src/components/ui/spinner.tsx": [
+    {
+      "type": "named_block",
+      "name": "Spinner"
+    }
+  ],
+  "client/src/components/ui/switch.tsx": [
+    {
+      "type": "named_block",
+      "name": "Switch"
+    }
+  ],
+  "client/src/components/ui/table.tsx": [
+    {
+      "type": "named_block",
+      "name": "Table"
+    },
+    {
+      "type": "named_block",
+      "name": "TableHeader"
+    },
+    {
+      "type": "named_block",
+      "name": "TableBody"
+    },
+    {
+      "type": "named_block",
+      "name": "TableFooter"
+    },
+    {
+      "type": "named_block",
+      "name": "TableHead"
+    },
+    {
+      "type": "named_block",
+      "name": "TableRow"
+    },
+    {
+      "type": "named_block",
+      "name": "TableCell"
+    },
+    {
+      "type": "named_block",
+      "name": "TableCaption"
+    }
+  ],
+  "client/src/components/ui/tabs.tsx": [
+    {
+      "type": "named_block",
+      "name": "Tabs"
+    },
+    {
+      "type": "named_block",
+      "name": "TabsList"
+    },
+    {
+      "type": "named_block",
+      "name": "TabsTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "TabsContent"
+    }
+  ],
+  "client/src/components/ui/textarea.tsx": [
+    {
+      "type": "named_block",
+      "name": "Textarea"
+    }
+  ],
+  "client/src/components/ui/toggle-group.tsx": [
+    {
+      "type": "named_block",
+      "name": "ToggleGroup"
+    },
+    {
+      "type": "named_block",
+      "name": "ToggleGroupItem"
+    }
+  ],
+  "client/src/components/ui/toggle.tsx": [
+    {
+      "type": "named_block",
+      "name": "Toggle"
+    },
+    {
+      "type": "named_block",
+      "name": "toggleVariants"
+    }
+  ],
+  "client/src/components/ui/tooltip.tsx": [
+    {
+      "type": "named_block",
+      "name": "Tooltip"
+    },
+    {
+      "type": "named_block",
+      "name": "TooltipTrigger"
+    },
+    {
+      "type": "named_block",
+      "name": "TooltipContent"
+    },
+    {
+      "type": "named_block",
+      "name": "TooltipProvider"
+    }
+  ],
+  "client/src/components/citizen/CitizenChoiceMatrix.tsx": [
+    {
+      "type": "const",
+      "name": "CitizenChoiceMatrix"
+    }
+  ],
+  "client/src/components/citizen/JourneyFrictionAlert.tsx": [
+    {
+      "type": "const",
+      "name": "JourneyFrictionAlert"
+    }
+  ],
+  "client/src/contexts/ThemeContext.tsx": [
+    {
+      "type": "function",
+      "name": "ThemeProvider"
+    },
+    {
+      "type": "function",
+      "name": "useTheme"
+    }
+  ],
+  "client/src/contexts/NotificationContext.tsx": [
+    {
+      "type": "interface",
+      "name": "PlatformNotification"
+    },
+    {
+      "type": "function",
+      "name": "NotificationProvider"
+    },
+    {
+      "type": "function",
+      "name": "useNotifications"
+    }
+  ],
+  "client/src/contexts/UserPlatformContext.tsx": [
+    {
+      "type": "interface",
+      "name": "ActiveJourneyContext"
+    },
+    {
+      "type": "interface",
+      "name": "ActiveIntentContext"
+    },
+    {
+      "type": "interface",
+      "name": "SavedItem"
+    },
+    {
+      "type": "interface",
+      "name": "RecentOrg"
+    },
+    {
+      "type": "interface",
+      "name": "AccessibilitySettings"
+    },
+    {
+      "type": "interface",
+      "name": "UserPlatformContextType"
+    },
+    {
+      "type": "function",
+      "name": "UserPlatformProvider"
+    },
+    {
+      "type": "function",
+      "name": "useUserPlatform"
+    }
+  ],
+  "client/src/hooks/use-toast.ts": [
+    {
+      "type": "function",
+      "name": "useToast"
+    }
+  ],
+  "client/src/hooks/useComposition.ts": [
+    {
+      "type": "interface",
+      "name": "UseCompositionReturn"
+    },
+    {
+      "type": "interface",
+      "name": "UseCompositionOptions"
+    },
+    {
+      "type": "function",
+      "name": "useComposition"
+    }
+  ],
+  "client/src/hooks/useMobile.tsx": [
+    {
+      "type": "function",
+      "name": "useIsMobile"
+    }
+  ],
+  "client/src/hooks/usePersistFn.ts": [
+    {
+      "type": "function",
+      "name": "usePersistFn"
+    }
+  ],
+  "client/src/hooks/useHumanNavigationContract.ts": [
+    {
+      "type": "function",
+      "name": "useHumanNavigationContract"
+    }
+  ],
+  "client/src/hooks/useHumanNavigationDisclosureTelemetry.ts": [
+    {
+      "type": "function",
+      "name": "useHumanNavigationDisclosureTelemetry"
+    }
+  ],
+  "client/src/hooks/useVoiceNavigation.ts": [
+    {
+      "type": "function",
+      "name": "useVoiceNavigation"
+    }
+  ],
+  "client/src/lib/i18n.ts": [
+    {
+      "type": "type",
+      "name": "SupportedLocale"
+    },
+    {
+      "type": "const",
+      "name": "SUPPORTED_LOCALES"
+    },
+    {
+      "type": "function",
+      "name": "getStoredLocale"
+    },
+    {
+      "type": "function",
+      "name": "setStoredLocale"
+    },
+    {
+      "type": "function",
+      "name": "translate"
+    },
+    {
+      "type": "function",
+      "name": "translateEntity"
+    },
+    {
+      "type": "function",
+      "name": "useI18n"
+    }
+  ],
+  "client/src/lib/trpc.ts": [
+    {
+      "type": "const",
+      "name": "trpc"
+    }
+  ],
+  "client/src/lib/utils.ts": [
+    {
+      "type": "function",
+      "name": "cn"
+    }
+  ],
+  "client/src/lib/categoryFilterMetadata.ts": [
+    {
+      "type": "interface",
+      "name": "CategoryFilterOption"
+    },
+    {
+      "type": "interface",
+      "name": "CategoryFilterConfig"
+    },
+    {
+      "type": "interface",
+      "name": "CategoryFilterDefinition"
+    },
+    {
+      "type": "const",
+      "name": "CATEGORY_FILTER_REGISTRY"
+    },
+    {
+      "type": "function",
+      "name": "getCategoryFilterDefinition"
+    }
+  ],
+  "client/src/lib/ecosystemIntelligence.ts": [
+    {
+      "type": "interface",
+      "name": "EcosystemSubcategory"
+    },
+    {
+      "type": "interface",
+      "name": "DomainFilterField"
+    },
+    {
+      "type": "interface",
+      "name": "EcosystemDefinition"
+    },
+    {
+      "type": "const",
+      "name": "ECOSYSTEMS"
+    },
+    {
+      "type": "function",
+      "name": "normalizeEcosystemKey"
+    },
+    {
+      "type": "function",
+      "name": "getEcosystem"
+    },
+    {
+      "type": "function",
+      "name": "buildEcosystemBreadcrumbs"
+    }
+  ],
+  "client/src/pages/AdminCKM.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminCKM"
+    }
+  ],
+  "client/src/pages/AdminControlPlane.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminControlPlane"
+    }
+  ],
+  "client/src/pages/AdminDashboard.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminDashboard"
+    }
+  ],
+  "client/src/pages/AdminGovernance.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminGovernance"
+    }
+  ],
+  "client/src/pages/AdminOps.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminOps"
+    }
+  ],
+  "client/src/pages/AdminUDRE.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminUDRE"
+    }
+  ],
+  "client/src/pages/ComponentShowcase.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ComponentsShowcase"
+    }
+  ],
+  "client/src/pages/ContextIntakePage.tsx": [
+    {
+      "type": "const",
+      "name": "INTAKE_CONTEXT_KEY"
+    },
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ContextIntakePage"
+    }
+  ],
+  "client/src/pages/Emergency.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Emergency"
+    }
+  ],
+  "client/src/pages/Home.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Home"
+    }
+  ],
+  "client/src/pages/Household.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Household"
+    }
+  ],
+  "client/src/pages/IdentityDomain.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "IdentityDomain"
+    }
+  ],
+  "client/src/pages/JourneyTemplatePreview.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "JourneyTemplatePreview"
+    }
+  ],
+  "client/src/pages/JourneyView.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "JourneyView"
+    }
+  ],
+  "client/src/pages/KnowledgeBase.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "KnowledgeBase"
+    }
+  ],
+  "client/src/pages/MyJourneys.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "MyJourneys"
+    }
+  ],
+  "client/src/pages/Navigate.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Navigate"
+    }
+  ],
+  "client/src/pages/NotFound.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "NotFound"
+    }
+  ],
+  "client/src/pages/OfflinePacks.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "OfflinePacks"
+    }
+  ],
+  "client/src/pages/Opportunities.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Opportunities"
+    }
+  ],
+  "client/src/pages/OrchestratorPage.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "OrchestratorPage"
+    }
+  ],
+  "client/src/pages/OrganisationDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "OrganisationDetail"
+    }
+  ],
+  "client/src/pages/OrganisationTrustProfilePage.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "OrganisationTrustProfilePage"
+    }
+  ],
+  "client/src/pages/Profile.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "Profile"
+    }
+  ],
+  "client/src/pages/ResumeJourney.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ResumeJourney"
+    }
+  ],
+  "client/src/pages/TrustIntelligenceDashboardPage.tsx": [
+    {
+      "type": "function",
+      "name": "TrustIntelligenceDashboardPage"
+    },
+    {
+      "type": "default",
+      "name": "TrustIntelligenceDashboardPage"
+    }
+  ],
+  "client/src/pages/UniversalSearch.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UniversalSearch"
+    }
+  ],
+  "client/src/pages/WorkflowDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "WorkflowDetail"
+    }
+  ],
+  "client/src/pages/AccessibilityHub.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AccessibilityHub"
+    }
+  ],
+  "client/src/pages/AdminBusinesses.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminBusinesses"
+    }
+  ],
+  "client/src/pages/AdminFounderRoadmap.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminFounderRoadmap"
+    }
+  ],
+  "client/src/pages/AdminInstitutions.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminInstitutions"
+    }
+  ],
+  "client/src/pages/AdminNotices.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminNotices"
+    }
+  ],
+  "client/src/pages/AdminOfficialConsultations.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminOfficialConsultations"
+    }
+  ],
+  "client/src/pages/BusinessDashboard.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "BusinessDashboard"
+    }
+  ],
+  "client/src/pages/BusinessDirectory.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "BusinessDirectory"
+    }
+  ],
+  "client/src/pages/BusinessProfile.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "BusinessProfile"
+    }
+  ],
+  "client/src/pages/FounderRoadmap.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "FounderRoadmap"
+    }
+  ],
+  "client/src/pages/InstitutionDashboard.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "InstitutionDashboard"
+    }
+  ],
+  "client/src/pages/NoticeDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "NoticeDetail"
+    }
+  ],
+  "client/src/pages/NoticeInbox.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "NoticeInbox"
+    }
+  ],
+  "client/src/pages/OfficialConsultationDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "OfficialConsultationDetail"
+    }
+  ],
+  "client/src/pages/ParticipationDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ParticipationDetail"
+    }
+  ],
+  "client/src/pages/ParticipationHub.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ParticipationHub"
+    }
+  ],
+  "client/src/pages/PartnerDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PartnerDetail"
+    }
+  ],
+  "client/src/pages/PartnerDirectory.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PartnerDirectory"
+    }
+  ],
+  "client/src/pages/ResourceDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ResourceDetail"
+    }
+  ],
+  "client/src/pages/ResourceHub.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "ResourceHub"
+    }
+  ],
+  "client/src/pages/SupportCenter.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "SupportCenter"
+    }
+  ],
+  "client/src/pages/TicketDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "TicketDetail"
+    }
+  ],
+  "client/src/pages/GuidanceModelMatrix.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "GuidanceModelMatrix"
+    }
+  ],
+  "client/src/pages/HumanIntentExplorer.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "HumanIntentExplorer"
+    }
+  ],
+  "client/src/pages/InteractionCapabilityMatrix.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "InteractionCapabilityMatrix"
+    }
+  ],
+  "client/src/pages/JourneyArchitectureMatrix.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "JourneyArchitectureMatrix"
+    }
+  ],
+  "client/src/pages/NavigationEngineContract.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "NavigationEngineContract"
+    }
+  ],
+  "client/src/pages/PersonalWorkspaceContract.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PersonalWorkspaceContract"
+    }
+  ],
+  "client/src/pages/SearchExperienceMatrix.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "SearchExperienceMatrix"
+    }
+  ],
+  "client/src/pages/UserArchetypeDirectory.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "UserArchetypeDirectory"
+    }
+  ],
+  "client/src/pages/PulseInbox.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PulseInbox"
+    }
+  ],
+  "client/src/pages/PulseDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PulseDetail"
+    }
+  ],
+  "client/src/pages/AdminAccessibility.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminAccessibility"
+    }
+  ],
+  "client/src/pages/AdminAnalytics.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminAnalytics"
+    }
+  ],
+  "client/src/pages/AdminFeedback.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminFeedback"
+    }
+  ],
+  "client/src/pages/AdminArchitectureAudit.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "AdminArchitectureAudit"
+    }
+  ],
+  "client/src/pages/BusinessDirectoryExplore.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "BusinessDirectoryExplore"
+    }
+  ],
+  "client/src/pages/BusinessDirectorySearch.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "BusinessDirectorySearch"
+    }
+  ],
+  "client/src/pages/CipeConsultationDetail.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "CipeConsultationDetail"
+    }
+  ],
+  "client/src/pages/CipeHub.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "CipeHub"
+    }
+  ],
+  "client/src/pages/PollsHub.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PollsHub"
+    }
+  ],
+  "client/src/pages/PreventiveGuidance.tsx": [
+    {
+      "type": "default",
+      "name": "function"
+    },
+    {
+      "type": "function",
+      "name": "PreventiveGuidance"
+    }
+  ],
+  "client/src/pages/TrustGovernanceDashboardPage.tsx": [
+    {
+      "type": "function",
+      "name": "TrustGovernanceDashboardPage"
+    },
+    {
+      "type": "default",
+      "name": "TrustGovernanceDashboardPage"
+    }
+  ],
+  "drizzle/schema.ts": [
+    {
+      "type": "const",
+      "name": "users"
+    },
+    {
+      "type": "type",
+      "name": "User"
+    },
+    {
+      "type": "type",
+      "name": "InsertUser"
+    },
+    {
+      "type": "const",
+      "name": "householdMembers"
+    },
+    {
+      "type": "type",
+      "name": "HouseholdMember"
+    },
+    {
+      "type": "const",
+      "name": "delegations"
+    },
+    {
+      "type": "const",
+      "name": "journeyTemplates"
+    },
+    {
+      "type": "type",
+      "name": "JourneyTemplate"
+    },
+    {
+      "type": "const",
+      "name": "journeyNodes"
+    },
+    {
+      "type": "type",
+      "name": "JourneyNode"
+    },
+    {
+      "type": "const",
+      "name": "activeJourneys"
+    },
+    {
+      "type": "type",
+      "name": "ActiveJourney"
+    },
+    {
+      "type": "const",
+      "name": "actionCompletions"
+    },
+    {
+      "type": "const",
+      "name": "opportunities"
+    },
+    {
+      "type": "type",
+      "name": "Opportunity"
+    },
+    {
+      "type": "const",
+      "name": "conversationMessages"
+    },
+    {
+      "type": "const",
+      "name": "feedback"
+    },
+    {
+      "type": "const",
+      "name": "verificationRequests"
+    },
+    {
+      "type": "type",
+      "name": "VerificationRequest"
+    },
+    {
+      "type": "const",
+      "name": "institutionCountyOffices"
+    },
+    {
+      "type": "type",
+      "name": "InstitutionCountyOffice"
+    },
+    {
+      "type": "const",
+      "name": "emergencyContacts"
+    },
+    {
+      "type": "const",
+      "name": "taxonomyCategories"
+    },
+    {
+      "type": "type",
+      "name": "TaxonomyCategory"
+    },
+    {
+      "type": "type",
+      "name": "InsertTaxonomyCategory"
+    },
+    {
+      "type": "const",
+      "name": "humanIntents"
+    },
+    {
+      "type": "type",
+      "name": "HumanIntentRow"
+    },
+    {
+      "type": "const",
+      "name": "humanIntentMappings"
+    },
+    {
+      "type": "type",
+      "name": "HumanIntentMappingRow"
+    },
+    {
+      "type": "const",
+      "name": "taxonomyUserRecents"
+    },
+    {
+      "type": "type",
+      "name": "TaxonomyUserRecent"
+    },
+    {
+      "type": "const",
+      "name": "taxonomyUserPins"
+    },
+    {
+      "type": "type",
+      "name": "TaxonomyUserPin"
+    },
+    {
+      "type": "const",
+      "name": "ckmJurisdictions"
+    },
+    {
+      "type": "type",
+      "name": "CKMJurisdictionRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmOrganisations"
+    },
+    {
+      "type": "type",
+      "name": "CKMOrganisationRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMOrganisation"
+    },
+    {
+      "type": "const",
+      "name": "ckmLocations"
+    },
+    {
+      "type": "type",
+      "name": "CKMLocationRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMLocation"
+    },
+    {
+      "type": "const",
+      "name": "ckmContacts"
+    },
+    {
+      "type": "type",
+      "name": "CKMContactRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMContact"
+    },
+    {
+      "type": "const",
+      "name": "ckmLaws"
+    },
+    {
+      "type": "type",
+      "name": "CKMLawRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMLaw"
+    },
+    {
+      "type": "const",
+      "name": "ckmWorkflows"
+    },
+    {
+      "type": "type",
+      "name": "CKMWorkflowRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMWorkflow"
+    },
+    {
+      "type": "const",
+      "name": "ckmWorkflowSteps"
+    },
+    {
+      "type": "type",
+      "name": "CKMWorkflowStepRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmServices"
+    },
+    {
+      "type": "type",
+      "name": "CKMServiceRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmEntityPerformanceRankings"
+    },
+    {
+      "type": "type",
+      "name": "CKMEntityPerformanceRankingRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertCKMEntityPerformanceRanking"
+    },
+    {
+      "type": "const",
+      "name": "ckmLifeEvents"
+    },
+    {
+      "type": "type",
+      "name": "CKMLifeEventRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmKnowledgeArticles"
+    },
+    {
+      "type": "type",
+      "name": "CKMKnowledgeArticleRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmOfflinePacks"
+    },
+    {
+      "type": "type",
+      "name": "CKMOfflinePackRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmAdministrativeAreas"
+    },
+    {
+      "type": "type",
+      "name": "CKMAdministrativeAreaRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmCases"
+    },
+    {
+      "type": "type",
+      "name": "CKMCaseRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmComplaints"
+    },
+    {
+      "type": "type",
+      "name": "CKMComplaintRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmAppeals"
+    },
+    {
+      "type": "type",
+      "name": "CKMAppealRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmAnalyticsRecords"
+    },
+    {
+      "type": "type",
+      "name": "CKMAnalyticsRecordRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmVerificationRecords"
+    },
+    {
+      "type": "type",
+      "name": "CKMVerificationRecordRow"
+    },
+    {
+      "type": "const",
+      "name": "ckmNotifications"
+    },
+    {
+      "type": "type",
+      "name": "CKMNotificationRow"
+    },
+    {
+      "type": "const",
+      "name": "platformNotifications"
+    },
+    {
+      "type": "type",
+      "name": "PlatformNotificationRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertPlatformNotification"
+    },
+    {
+      "type": "const",
+      "name": "businessAnnouncements"
+    },
+    {
+      "type": "type",
+      "name": "BusinessAnnouncementRow"
+    },
+    {
+      "type": "type",
+      "name": "InsertBusinessAnnouncement"
+    },
+    {
+      "type": "const",
+      "name": "founderWorkspaces"
+    },
+    {
+      "type": "type",
+      "name": "FounderWorkspace"
+    },
+    {
+      "type": "type",
+      "name": "InsertFounderWorkspace"
+    },
+    {
+      "type": "const",
+      "name": "workspaceMembers"
+    },
+    {
+      "type": "type",
+      "name": "WorkspaceMember"
+    },
+    {
+      "type": "const",
+      "name": "roadmapStages"
+    },
+    {
+      "type": "type",
+      "name": "RoadmapStage"
+    },
+    {
+      "type": "type",
+      "name": "InsertRoadmapStage"
+    },
+    {
+      "type": "const",
+      "name": "roadmapTasks"
+    },
+    {
+      "type": "type",
+      "name": "RoadmapTask"
+    },
+    {
+      "type": "type",
+      "name": "InsertRoadmapTask"
+    },
+    {
+      "type": "const",
+      "name": "taskEvidence"
+    },
+    {
+      "type": "type",
+      "name": "TaskEvidence"
+    },
+    {
+      "type": "type",
+      "name": "InsertTaskEvidence"
+    },
+    {
+      "type": "const",
+      "name": "stageGates"
+    },
+    {
+      "type": "type",
+      "name": "StageGate"
+    },
+    {
+      "type": "const",
+      "name": "workspaceAuditEvents"
+    },
+    {
+      "type": "type",
+      "name": "WorkspaceAuditEvent"
+    },
+    {
+      "type": "const",
+      "name": "noticeSources"
+    },
+    {
+      "type": "const",
+      "name": "notices"
+    },
+    {
+      "type": "const",
+      "name": "noticeVersions"
+    },
+    {
+      "type": "const",
+      "name": "noticeTags"
+    },
+    {
+      "type": "const",
+      "name": "noticeReads"
+    },
+    {
+      "type": "const",
+      "name": "noticeSaves"
+    },
+    {
+      "type": "const",
+      "name": "noticeReviewEvents"
+    },
+    {
+      "type": "type",
+      "name": "NoticeSource"
+    },
+    {
+      "type": "type",
+      "name": "Notice"
+    },
+    {
+      "type": "type",
+      "name": "NoticeRead"
+    },
+    {
+      "type": "type",
+      "name": "NoticeSave"
+    },
+    {
+      "type": "const",
+      "name": "consultations"
+    },
+    {
+      "type": "const",
+      "name": "consultationAuditEvents"
+    },
+    {
+      "type": "const",
+      "name": "offlineResponseRecords"
+    },
+    {
+      "type": "const",
+      "name": "consultationQuestions"
+    },
+    {
+      "type": "const",
+      "name": "participationResponses"
+    },
+    {
+      "type": "const",
+      "name": "responseAnswers"
+    },
+    {
+      "type": "const",
+      "name": "responseReceipts"
+    },
+    {
+      "type": "const",
+      "name": "moderationReports"
+    },
+    {
+      "type": "const",
+      "name": "aggregatePublications"
+    },
+    {
+      "type": "type",
+      "name": "Consultation"
+    },
+    {
+      "type": "type",
+      "name": "ConsultationQuestion"
+    },
+    {
+      "type": "type",
+      "name": "ParticipationResponse"
+    },
+    {
+      "type": "const",
+      "name": "cipeDiscussions"
+    },
+    {
+      "type": "const",
+      "name": "cipeMemoranda"
+    },
+    {
+      "type": "const",
+      "name": "cipeIdentityVerifications"
+    },
+    {
+      "type": "type",
+      "name": "CipeIdentityVerification"
+    },
+    {
+      "type": "type",
+      "name": "InsertCipeIdentityVerification"
+    },
+    {
+      "type": "const",
+      "name": "cipeAnalyticsDaily"
+    },
+    {
+      "type": "const",
+      "name": "servicePartners"
+    },
+    {
+      "type": "const",
+      "name": "partnerLocations"
+    },
+    {
+      "type": "const",
+      "name": "partnerServices"
+    },
+    {
+      "type": "const",
+      "name": "partnerReviews"
+    },
+    {
+      "type": "type",
+      "name": "ServicePartner"
+    },
+    {
+      "type": "type",
+      "name": "PartnerLocation"
+    },
+    {
+      "type": "type",
+      "name": "PartnerService"
+    },
+    {
+      "type": "type",
+      "name": "PartnerReview"
+    },
+    {
+      "type": "const",
+      "name": "resourceCategories"
+    },
+    {
+      "type": "const",
+      "name": "resources"
+    },
+    {
+      "type": "const",
+      "name": "resourceTags"
+    },
+    {
+      "type": "const",
+      "name": "resourcesToTags"
+    },
+    {
+      "type": "type",
+      "name": "ResourceCategory"
+    },
+    {
+      "type": "type",
+      "name": "Resource"
+    },
+    {
+      "type": "type",
+      "name": "ResourceTag"
+    },
+    {
+      "type": "const",
+      "name": "supportTickets"
+    },
+    {
+      "type": "const",
+      "name": "ticketMessages"
+    },
+    {
+      "type": "const",
+      "name": "platformFeedback"
+    },
+    {
+      "type": "type",
+      "name": "SupportTicket"
+    },
+    {
+      "type": "type",
+      "name": "TicketMessage"
+    },
+    {
+      "type": "type",
+      "name": "PlatformFeedback"
+    },
+    {
+      "type": "const",
+      "name": "institutions"
+    },
+    {
+      "type": "const",
+      "name": "serviceCatalogue"
+    },
+    {
+      "type": "const",
+      "name": "serviceMetricDefinitions"
+    },
+    {
+      "type": "const",
+      "name": "metricObservations"
+    },
+    {
+      "type": "const",
+      "name": "institutionResponses"
+    },
+    {
+      "type": "const",
+      "name": "correctionRequests"
+    },
+    {
+      "type": "type",
+      "name": "Institution"
+    },
+    {
+      "type": "type",
+      "name": "ServiceCatalogueItem"
+    },
+    {
+      "type": "type",
+      "name": "ServiceMetricDefinition"
+    },
+    {
+      "type": "type",
+      "name": "MetricObservation"
+    },
+    {
+      "type": "const",
+      "name": "businessProfiles"
+    },
+    {
+      "type": "const",
+      "name": "businessClaims"
+    },
+    {
+      "type": "const",
+      "name": "businessServiceOfferings"
+    },
+    {
+      "type": "const",
+      "name": "businessFeedback"
+    },
+    {
+      "type": "const",
+      "name": "businessInquiries"
+    },
+    {
+      "type": "const",
+      "name": "businessResponses"
+    },
+    {
+      "type": "const",
+      "name": "businessModerationEvents"
+    },
+    {
+      "type": "type",
+      "name": "BusinessProfile"
+    },
+    {
+      "type": "type",
+      "name": "BusinessClaim"
+    },
+    {
+      "type": "type",
+      "name": "BusinessServiceOffering"
+    },
+    {
+      "type": "type",
+      "name": "BusinessFeedback"
+    },
+    {
+      "type": "type",
+      "name": "BusinessInquiry"
+    },
+    {
+      "type": "const",
+      "name": "accessibilityReports"
+    },
+    {
+      "type": "const",
+      "name": "inclusionProfiles"
+    },
+    {
+      "type": "const",
+      "name": "inclusiveContentVariants"
+    },
+    {
+      "type": "type",
+      "name": "AccessibilityReport"
+    },
+    {
+      "type": "type",
+      "name": "InclusionProfile"
+    },
+    {
+      "type": "type",
+      "name": "InclusiveContentVariant"
+    },
+    {
+      "type": "const",
+      "name": "officialDocuments"
+    },
+    {
+      "type": "type",
+      "name": "OfficialDocument"
+    },
+    {
+      "type": "const",
+      "name": "serviceQualityScores"
+    },
+    {
+      "type": "type",
+      "name": "ServiceQualityScore"
+    },
+    {
+      "type": "const",
+      "name": "nationalRelationshipGraph"
+    },
+    {
+      "type": "type",
+      "name": "NationalRelationshipGraphNode"
+    },
+    {
+      "type": "const",
+      "name": "knowledgeGovernanceLogs"
+    },
+    {
+      "type": "type",
+      "name": "KnowledgeGovernanceLog"
+    },
+    {
+      "type": "const",
+      "name": "analyticsEvents"
+    },
+    {
+      "type": "type",
+      "name": "AnalyticsEvent"
+    },
+    {
+      "type": "const",
+      "name": "reportSnapshots"
+    },
+    {
+      "type": "type",
+      "name": "ReportSnapshot"
+    },
+    {
+      "type": "const",
+      "name": "noticeSubscriptions"
+    },
+    {
+      "type": "type",
+      "name": "NoticeSubscription"
+    },
+    {
+      "type": "type",
+      "name": "InsertNoticeSubscription"
+    },
+    {
+      "type": "const",
+      "name": "userArchetypes"
+    },
+    {
+      "type": "type",
+      "name": "UserArchetypeRow"
+    },
+    {
+      "type": "const",
+      "name": "userArchetypeJourneyMappings"
+    },
+    {
+      "type": "type",
+      "name": "UserArchetypeJourneyMappingRow"
+    },
+    {
+      "type": "type",
+      "name": "ReportSnapshotRow"
+    }
+  ],
+  "scripts/seed-taxonomy-pg.ts": [
+    {
+      "type": "const",
+      "name": "EMERGENCY_TAXONOMY"
+    }
+  ],
+  "server/db.ts": [
+    {
+      "type": "const",
+      "name": "db"
+    }
+  ],
+  "server/routers.ts": [
+    {
+      "type": "const",
+      "name": "appRouter"
+    },
+    {
+      "type": "type",
+      "name": "AppRouter"
+    }
+  ],
+  "server/pelEventBus.ts": [
+    {
+      "type": "type",
+      "name": "PelEventType"
+    },
+    {
+      "type": "interface",
+      "name": "PelEventPayload"
+    },
+    {
+      "type": "const",
+      "name": "pelEventBus"
+    }
+  ],
+  "server/_core/context.ts": [
+    {
+      "type": "type",
+      "name": "TrpcContext"
+    }
+  ],
+  "server/_core/cookies.ts": [
+    {
+      "type": "function",
+      "name": "getSessionCookieOptions"
+    }
+  ],
+  "server/_core/dataApi.ts": [
+    {
+      "type": "type",
+      "name": "DataApiCallOptions"
+    }
+  ],
+  "server/_core/env.ts": [
+    {
+      "type": "const",
+      "name": "ENV"
+    }
+  ],
+  "server/_core/heartbeat.ts": [
+    {
+      "type": "type",
+      "name": "HeartbeatJob"
+    },
+    {
+      "type": "type",
+      "name": "HeartbeatJobUpdate"
+    },
+    {
+      "type": "type",
+      "name": "HeartbeatJobInfo"
+    }
+  ],
+  "server/_core/imageGeneration.ts": [
+    {
+      "type": "type",
+      "name": "GenerateImageOptions"
+    },
+    {
+      "type": "type",
+      "name": "GenerateImageResponse"
+    }
+  ],
+  "server/_core/llm.ts": [
+    {
+      "type": "type",
+      "name": "Role"
+    },
+    {
+      "type": "type",
+      "name": "TextContent"
+    },
+    {
+      "type": "type",
+      "name": "ImageContent"
+    },
+    {
+      "type": "type",
+      "name": "FileContent"
+    },
+    {
+      "type": "type",
+      "name": "MessageContent"
+    },
+    {
+      "type": "type",
+      "name": "Message"
+    },
+    {
+      "type": "type",
+      "name": "Tool"
+    },
+    {
+      "type": "type",
+      "name": "ToolChoicePrimitive"
+    },
+    {
+      "type": "type",
+      "name": "ToolChoiceByName"
+    },
+    {
+      "type": "type",
+      "name": "ToolChoiceExplicit"
+    },
+    {
+      "type": "type",
+      "name": "ToolChoice"
+    },
+    {
+      "type": "type",
+      "name": "InvokeParams"
+    },
+    {
+      "type": "type",
+      "name": "ToolCall"
+    },
+    {
+      "type": "type",
+      "name": "InvokeResult"
+    },
+    {
+      "type": "type",
+      "name": "JsonSchema"
+    },
+    {
+      "type": "type",
+      "name": "OutputSchema"
+    },
+    {
+      "type": "type",
+      "name": "ResponseFormat"
+    },
+    {
+      "type": "type",
+      "name": "ModelInfo"
+    },
+    {
+      "type": "type",
+      "name": "ModelsResponse"
+    }
+  ],
+  "server/_core/map.ts": [
+    {
+      "type": "type",
+      "name": "TravelMode"
+    },
+    {
+      "type": "type",
+      "name": "MapType"
+    },
+    {
+      "type": "type",
+      "name": "SpeedUnit"
+    },
+    {
+      "type": "type",
+      "name": "LatLng"
+    },
+    {
+      "type": "type",
+      "name": "DirectionsResult"
+    },
+    {
+      "type": "type",
+      "name": "DistanceMatrixResult"
+    },
+    {
+      "type": "type",
+      "name": "GeocodingResult"
+    },
+    {
+      "type": "type",
+      "name": "PlacesSearchResult"
+    },
+    {
+      "type": "type",
+      "name": "PlaceDetailsResult"
+    },
+    {
+      "type": "type",
+      "name": "ElevationResult"
+    },
+    {
+      "type": "type",
+      "name": "TimeZoneResult"
+    },
+    {
+      "type": "type",
+      "name": "RoadsResult"
+    }
+  ],
+  "server/_core/notification.ts": [
+    {
+      "type": "type",
+      "name": "NotificationPayload"
+    }
+  ],
+  "server/_core/oauth.ts": [
+    {
+      "type": "function",
+      "name": "registerOAuthRoutes"
+    }
+  ],
+  "server/_core/sdk.ts": [
+    {
+      "type": "type",
+      "name": "SessionPayload"
+    },
+    {
+      "type": "type",
+      "name": "AuthenticatedUser"
+    },
+    {
+      "type": "const",
+      "name": "sdk"
+    }
+  ],
+  "server/_core/storageProxy.ts": [
+    {
+      "type": "function",
+      "name": "registerStorageProxy"
+    }
+  ],
+  "server/_core/systemRouter.ts": [
+    {
+      "type": "const",
+      "name": "systemRouter"
+    }
+  ],
+  "server/_core/trpc.ts": [
+    {
+      "type": "const",
+      "name": "router"
+    },
+    {
+      "type": "const",
+      "name": "publicProcedure"
+    },
+    {
+      "type": "const",
+      "name": "protectedProcedure"
+    },
+    {
+      "type": "const",
+      "name": "adminProcedure"
+    }
+  ],
+  "server/_core/vite.ts": [
+    {
+      "type": "function",
+      "name": "serveStatic"
+    }
+  ],
+  "server/_core/voiceTranscription.ts": [
+    {
+      "type": "type",
+      "name": "TranscribeOptions"
+    },
+    {
+      "type": "type",
+      "name": "WhisperSegment"
+    },
+    {
+      "type": "type",
+      "name": "WhisperResponse"
+    },
+    {
+      "type": "type",
+      "name": "TranscriptionResponse"
+    },
+    {
+      "type": "type",
+      "name": "TranscriptionError"
+    },
+    {
+      "type": "const",
+      "name": "voiceRouter"
+    }
+  ],
+  "server/_core/types/cookie.d.ts": [
+    {
+      "type": "function",
+      "name": "parse"
+    }
+  ],
+  "server/_core/types/manusTypes.ts": [
+    {
+      "type": "interface",
+      "name": "AuthorizeRequest"
+    },
+    {
+      "type": "interface",
+      "name": "AuthorizeResponse"
+    },
+    {
+      "type": "interface",
+      "name": "ExchangeTokenRequest"
+    },
+    {
+      "type": "interface",
+      "name": "ExchangeTokenResponse"
+    },
+    {
+      "type": "interface",
+      "name": "GetUserInfoRequest"
+    },
+    {
+      "type": "interface",
+      "name": "GetUserInfoResponse"
+    },
+    {
+      "type": "interface",
+      "name": "CanAccessRequest"
+    },
+    {
+      "type": "interface",
+      "name": "CanAccessResponse"
+    },
+    {
+      "type": "interface",
+      "name": "GetUserInfoWithJwtRequest"
+    },
+    {
+      "type": "interface",
+      "name": "GetUserInfoWithJwtResponse"
+    }
+  ],
+  "server/routers/admin.ts": [
+    {
+      "type": "const",
+      "name": "STALENESS"
+    },
+    {
+      "type": "type",
+      "name": "StalenessLabel"
+    },
+    {
+      "type": "function",
+      "name": "getStaleness"
+    },
+    {
+      "type": "function",
+      "name": "getDaysSince"
+    },
+    {
+      "type": "const",
+      "name": "adminRouter"
+    }
+  ],
+  "server/routers/ckm.ts": [
+    {
+      "type": "const",
+      "name": "ckmRouter"
+    }
+  ],
+  "server/routers/emergency.ts": [
+    {
+      "type": "const",
+      "name": "emergencyRouter"
+    }
+  ],
+  "server/routers/feedback.ts": [
+    {
+      "type": "const",
+      "name": "feedbackRouter"
+    }
+  ],
+  "server/routers/governance.ts": [
+    {
+      "type": "const",
+      "name": "governanceRouter"
+    }
+  ],
+  "server/routers/household.ts": [
+    {
+      "type": "const",
+      "name": "householdRouter"
+    }
+  ],
+  "server/routers/journey.ts": [
+    {
+      "type": "const",
+      "name": "journeyRouter"
+    }
+  ],
+  "server/routers/offline.ts": [
+    {
+      "type": "const",
+      "name": "offlineRouter"
+    }
+  ],
+  "server/routers/opportunity.ts": [
+    {
+      "type": "const",
+      "name": "opportunityRouter"
+    }
+  ],
+  "server/routers/ops.ts": [
+    {
+      "type": "const",
+      "name": "opsRouter"
+    }
+  ],
+  "server/routers/pcp.ts": [
+    {
+      "type": "const",
+      "name": "pcpRouter"
+    }
+  ],
+  "server/routers/profile.ts": [
+    {
+      "type": "const",
+      "name": "profileRouter"
+    }
+  ],
+  "server/routers/situation.ts": [
+    {
+      "type": "const",
+      "name": "situationRouter"
+    }
+  ],
+  "server/routers/taxonomy.ts": [
+    {
+      "type": "const",
+      "name": "taxonomyRouter"
+    }
+  ],
+  "server/routers/udre.ts": [
+    {
+      "type": "const",
+      "name": "udreRouter"
+    }
+  ],
+  "server/routers/accessibility.ts": [
+    {
+      "type": "const",
+      "name": "accessibilityRouter"
+    }
+  ],
+  "server/routers/businesses.ts": [
+    {
+      "type": "const",
+      "name": "businessesRouter"
+    }
+  ],
+  "server/routers/founder.ts": [
+    {
+      "type": "const",
+      "name": "founderRouter"
+    }
+  ],
+  "server/routers/institutions.ts": [
+    {
+      "type": "const",
+      "name": "institutionsRouter"
+    }
+  ],
+  "server/routers/notices.ts": [
+    {
+      "type": "const",
+      "name": "noticesRouter"
+    }
+  ],
+  "server/routers/participation.ts": [
+    {
+      "type": "const",
+      "name": "participationRouter"
+    }
+  ],
+  "server/routers/partners.ts": [
+    {
+      "type": "const",
+      "name": "partnersRouter"
+    }
+  ],
+  "server/routers/resources.ts": [
+    {
+      "type": "const",
+      "name": "resourcesRouter"
+    }
+  ],
+  "server/routers/support.ts": [
+    {
+      "type": "const",
+      "name": "supportRouter"
+    }
+  ],
+  "server/routers/guidanceModel.ts": [
+    {
+      "type": "const",
+      "name": "guidanceModelRouter"
+    }
+  ],
+  "server/routers/humanIntent.ts": [
+    {
+      "type": "const",
+      "name": "humanIntentRouter"
+    }
+  ],
+  "server/routers/interactionCapabilities.ts": [
+    {
+      "type": "const",
+      "name": "interactionCapabilitiesRouter"
+    }
+  ],
+  "server/routers/journeyArchitecture.ts": [
+    {
+      "type": "const",
+      "name": "journeyArchitectureRouter"
+    }
+  ],
+  "server/routers/navigationEngine.ts": [
+    {
+      "type": "const",
+      "name": "navigationEngineRouter"
+    }
+  ],
+  "server/routers/personalWorkspace.ts": [
+    {
+      "type": "const",
+      "name": "personalWorkspaceRouter"
+    }
+  ],
+  "server/routers/searchExperience.ts": [
+    {
+      "type": "const",
+      "name": "searchExperienceRouter"
+    }
+  ],
+  "server/routers/userArchetypes.ts": [
+    {
+      "type": "const",
+      "name": "userArchetypesRouter"
+    }
+  ],
+  "server/routers/analytics.ts": [
+    {
+      "type": "const",
+      "name": "analyticsRouter"
+    }
+  ],
+  "server/routers/acp.ts": [
+    {
+      "type": "const",
+      "name": "acpRouter"
+    }
+  ],
+  "server/routers/cipe.ts": [
+    {
+      "type": "const",
+      "name": "cipeRouter"
+    }
+  ],
+  "server/routers/citizen.ts": [
+    {
+      "type": "const",
+      "name": "citizenRouter"
+    }
+  ],
+  "server/routers/clcf.ts": [
+    {
+      "type": "const",
+      "name": "clcfRouter"
+    }
+  ],
+  "server/routers/notifications.ts": [
+    {
+      "type": "interface",
+      "name": "NotificationItem"
+    },
+    {
+      "type": "interface",
+      "name": "BusinessAnnouncementDetail"
+    },
+    {
+      "type": "const",
+      "name": "notificationsRouter"
+    }
+  ],
+  "server/routers/pel.ts": [
+    {
+      "type": "const",
+      "name": "pelRouter"
+    }
+  ],
+  "server/routers/polls.ts": [
+    {
+      "type": "interface",
+      "name": "IntelligentPoll"
+    },
+    {
+      "type": "const",
+      "name": "pollsRouter"
+    }
+  ],
+  "server/routers/psa.ts": [
+    {
+      "type": "const",
+      "name": "psaRouter"
+    }
+  ],
+  "server/routers/upr.ts": [
+    {
+      "type": "const",
+      "name": "uprRouter"
+    }
+  ],
+  "server/seeds/businesses.ts": [
+    {
+      "type": "const",
+      "name": "SAMPLE_BUSINESSES"
+    }
+  ],
+  "server/seeds/ckm.ts": [
+    {
+      "type": "const",
+      "name": "VERIFIED_ORGANISATIONS"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_LAWS"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_WORKFLOWS"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_LOCATIONS"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_SERVICES"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_LIFE_EVENTS"
+    },
+    {
+      "type": "const",
+      "name": "VERIFIED_KNOWLEDGE_ARTICLES"
+    }
+  ],
+  "server/seeds/constitution.ts": [
+    {
+      "type": "const",
+      "name": "CONSTITUTIONAL_LAWS"
+    },
+    {
+      "type": "const",
+      "name": "CONSTITUTIONAL_KNOWLEDGE_ARTICLES"
+    },
+    {
+      "type": "const",
+      "name": "CONSTITUTIONAL_GRAPH_NODES"
+    }
+  ],
+  "server/utils/businessIntelligence.ts": [
+    {
+      "type": "interface",
+      "name": "Business360Score"
+    },
+    {
+      "type": "function",
+      "name": "calculateBusinessIntelligenceScore"
+    }
+  ],
+  "shared/ckm.ts": [
+    {
+      "type": "interface",
+      "name": "CKMBase"
+    },
+    {
+      "type": "interface",
+      "name": "CKMJurisdiction"
+    },
+    {
+      "type": "type",
+      "name": "OrgType"
+    },
+    {
+      "type": "interface",
+      "name": "CKMOrganisation"
+    },
+    {
+      "type": "interface",
+      "name": "CKMAddress"
+    },
+    {
+      "type": "interface",
+      "name": "CKMCoordinates"
+    },
+    {
+      "type": "interface",
+      "name": "CKMOpeningHours"
+    },
+    {
+      "type": "interface",
+      "name": "CKMAccessibility"
+    },
+    {
+      "type": "interface",
+      "name": "CKMOperationalInsights"
+    },
+    {
+      "type": "type",
+      "name": "LocationType"
+    },
+    {
+      "type": "interface",
+      "name": "CKMLocation"
+    },
+    {
+      "type": "type",
+      "name": "ContactType"
+    },
+    {
+      "type": "type",
+      "name": "ResponseStatus"
+    },
+    {
+      "type": "interface",
+      "name": "CKMContact"
+    },
+    {
+      "type": "type",
+      "name": "LawType"
+    },
+    {
+      "type": "type",
+      "name": "LawStatus"
+    },
+    {
+      "type": "interface",
+      "name": "CKMLaw"
+    },
+    {
+      "type": "interface",
+      "name": "CKMRequiredDocument"
+    },
+    {
+      "type": "interface",
+      "name": "CKMForm"
+    },
+    {
+      "type": "interface",
+      "name": "CKMFee"
+    },
+    {
+      "type": "type",
+      "name": "EligibilityField"
+    },
+    {
+      "type": "type",
+      "name": "EligibilityOperator"
+    },
+    {
+      "type": "interface",
+      "name": "CKMEligibilityRule"
+    },
+    {
+      "type": "type",
+      "name": "WorkflowStatus"
+    },
+    {
+      "type": "interface",
+      "name": "CKMWorkflowStep"
+    },
+    {
+      "type": "interface",
+      "name": "CKMWorkflow"
+    },
+    {
+      "type": "type",
+      "name": "ServiceType"
+    },
+    {
+      "type": "type",
+      "name": "ServiceAvailability"
+    },
+    {
+      "type": "interface",
+      "name": "CKMService"
+    },
+    {
+      "type": "type",
+      "name": "LifeEventUrgency"
+    },
+    {
+      "type": "interface",
+      "name": "CKMLifeEvent"
+    },
+    {
+      "type": "type",
+      "name": "EmergencySeverity"
+    },
+    {
+      "type": "interface",
+      "name": "CKMEmergency"
+    },
+    {
+      "type": "type",
+      "name": "OpportunityType"
+    },
+    {
+      "type": "interface",
+      "name": "CKMOpportunity"
+    },
+    {
+      "type": "interface",
+      "name": "CKMKnowledgeArticle"
+    },
+    {
+      "type": "type",
+      "name": "NotificationType"
+    },
+    {
+      "type": "type",
+      "name": "DeliveryChannel"
+    },
+    {
+      "type": "interface",
+      "name": "CKMNotification"
+    },
+    {
+      "type": "type",
+      "name": "CaseStatus"
+    },
+    {
+      "type": "interface",
+      "name": "CKMCase"
+    },
+    {
+      "type": "interface",
+      "name": "CKMOfflinePack"
+    },
+    {
+      "type": "type",
+      "name": "RecommendedAction"
+    },
+    {
+      "type": "interface",
+      "name": "CKMAIRecommendation"
+    },
+    {
+      "type": "type",
+      "name": "CKMEntity"
+    },
+    {
+      "type": "type",
+      "name": "CKMEntityType"
+    },
+    {
+      "type": "const",
+      "name": "CKM_ENTITY_TYPES"
+    }
+  ],
+  "shared/const.ts": [
+    {
+      "type": "const",
+      "name": "COOKIE_NAME"
+    },
+    {
+      "type": "const",
+      "name": "ONE_YEAR_MS"
+    },
+    {
+      "type": "const",
+      "name": "AXIOS_TIMEOUT_MS"
+    },
+    {
+      "type": "const",
+      "name": "UNAUTHED_ERR_MSG"
+    },
+    {
+      "type": "const",
+      "name": "NOT_ADMIN_ERR_MSG"
+    }
+  ],
+  "shared/governance.ts": [
+    {
+      "type": "type",
+      "name": "KnowledgeLifecycleStatus"
+    },
+    {
+      "type": "const",
+      "name": "LIFECYCLE_ORDER"
+    },
+    {
+      "type": "const",
+      "name": "LIFECYCLE_LABELS"
+    },
+    {
+      "type": "const",
+      "name": "LIFECYCLE_COLORS"
+    },
+    {
+      "type": "type",
+      "name": "SourceType"
+    },
+    {
+      "type": "type",
+      "name": "SourceReliability"
+    },
+    {
+      "type": "type",
+      "name": "SourceStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GovSource"
+    },
+    {
+      "type": "type",
+      "name": "EvidenceType"
+    },
+    {
+      "type": "interface",
+      "name": "GovEvidence"
+    },
+    {
+      "type": "type",
+      "name": "VersionStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GovVersion"
+    },
+    {
+      "type": "type",
+      "name": "VerificationStatus"
+    },
+    {
+      "type": "type",
+      "name": "VerificationMethod"
+    },
+    {
+      "type": "type",
+      "name": "ReviewFrequency"
+    },
+    {
+      "type": "type",
+      "name": "ConfidenceLevel"
+    },
+    {
+      "type": "type",
+      "name": "ApprovalStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GovVerificationMetadata"
+    },
+    {
+      "type": "interface",
+      "name": "GovVerificationHistoryEntry"
+    },
+    {
+      "type": "type",
+      "name": "EditorialTaskType"
+    },
+    {
+      "type": "type",
+      "name": "EditorialTaskStatus"
+    },
+    {
+      "type": "type",
+      "name": "EditorialPriority"
+    },
+    {
+      "type": "interface",
+      "name": "GovEditorialTask"
+    },
+    {
+      "type": "type",
+      "name": "AuditAction"
+    },
+    {
+      "type": "interface",
+      "name": "GovAuditEntry"
+    },
+    {
+      "type": "interface",
+      "name": "GovQualityScore"
+    },
+    {
+      "type": "const",
+      "name": "QUALITY_WEIGHTS"
+    },
+    {
+      "type": "function",
+      "name": "computeQualityScore"
+    },
+    {
+      "type": "type",
+      "name": "ChangeFlagType"
+    },
+    {
+      "type": "type",
+      "name": "ChangeFlagSeverity"
+    },
+    {
+      "type": "type",
+      "name": "ChangeFlagStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GovChangeFlag"
+    },
+    {
+      "type": "type",
+      "name": "ImportFormat"
+    },
+    {
+      "type": "type",
+      "name": "ImportStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GovImportJob"
+    },
+    {
+      "type": "type",
+      "name": "RelationshipType"
+    },
+    {
+      "type": "interface",
+      "name": "GovKnowledgeEdge"
+    },
+    {
+      "type": "interface",
+      "name": "GovEntitySummary"
+    },
+    {
+      "type": "type",
+      "name": "EditorialRole"
+    },
+    {
+      "type": "const",
+      "name": "ROLE_PERMISSIONS"
+    }
+  ],
+  "shared/ops.ts": [
+    {
+      "type": "interface",
+      "name": "OpsInsightMetadata"
+    },
+    {
+      "type": "type",
+      "name": "OpsVerificationLevel"
+    },
+    {
+      "type": "type",
+      "name": "OpsStatisticalReliability"
+    },
+    {
+      "type": "type",
+      "name": "OpsEntityStatus"
+    },
+    {
+      "type": "const",
+      "name": "OPS_STATUS_LABELS"
+    },
+    {
+      "type": "const",
+      "name": "OPS_STATUS_COLORS"
+    },
+    {
+      "type": "interface",
+      "name": "OpsEntityObservability"
+    },
+    {
+      "type": "interface",
+      "name": "OpsPeakPeriod"
+    },
+    {
+      "type": "interface",
+      "name": "OpsDisruption"
+    },
+    {
+      "type": "interface",
+      "name": "OpsAdvisory"
+    },
+    {
+      "type": "interface",
+      "name": "OpsAlternativeLocation"
+    },
+    {
+      "type": "type",
+      "name": "OpsSignalSource"
+    },
+    {
+      "type": "type",
+      "name": "OpsSignalSeverity"
+    },
+    {
+      "type": "interface",
+      "name": "OpsSignal"
+    },
+    {
+      "type": "interface",
+      "name": "OpsEvidence"
+    },
+    {
+      "type": "interface",
+      "name": "OpsLocation"
+    },
+    {
+      "type": "interface",
+      "name": "OpsEntityRef"
+    },
+    {
+      "type": "interface",
+      "name": "OpsServicePerformance"
+    },
+    {
+      "type": "type",
+      "name": "OpsCitizenOutcome"
+    },
+    {
+      "type": "const",
+      "name": "OUTCOME_SENTIMENT"
+    },
+    {
+      "type": "type",
+      "name": "OpsChangeType"
+    },
+    {
+      "type": "type",
+      "name": "OpsRecommendationType"
+    },
+    {
+      "type": "interface",
+      "name": "OpsRecommendation"
+    },
+    {
+      "type": "interface",
+      "name": "OpsAlternativeRecommendation"
+    },
+    {
+      "type": "type",
+      "name": "OpsAnalyticsAudience"
+    },
+    {
+      "type": "interface",
+      "name": "OpsAnalyticsSnapshot"
+    },
+    {
+      "type": "type",
+      "name": "OpsAILearningType"
+    },
+    {
+      "type": "interface",
+      "name": "OpsAILearningEvent"
+    },
+    {
+      "type": "interface",
+      "name": "OpsEnrichedEntity"
+    },
+    {
+      "type": "function",
+      "name": "createEnrichedEntity"
+    }
+  ],
+  "shared/pcp.ts": [
+    {
+      "type": "type",
+      "name": "PCPRolloutMode"
+    },
+    {
+      "type": "interface",
+      "name": "PCPFeatureFlag"
+    },
+    {
+      "type": "interface",
+      "name": "PCPFlagEvaluationContext"
+    },
+    {
+      "type": "interface",
+      "name": "PCPFlagEvaluationResult"
+    },
+    {
+      "type": "type",
+      "name": "PCPConfigScope"
+    },
+    {
+      "type": "type",
+      "name": "PCPConfigValueType"
+    },
+    {
+      "type": "interface",
+      "name": "PCPConfig"
+    },
+    {
+      "type": "interface",
+      "name": "PCPResolvedConfig"
+    },
+    {
+      "type": "type",
+      "name": "PCPAnnouncementType"
+    },
+    {
+      "type": "interface",
+      "name": "PCPAnnouncement"
+    },
+    {
+      "type": "type",
+      "name": "PCPExperimentStatus"
+    },
+    {
+      "type": "type",
+      "name": "PCPExperimentType"
+    },
+    {
+      "type": "interface",
+      "name": "PCPExperiment"
+    },
+    {
+      "type": "interface",
+      "name": "PCPExperimentVariant"
+    },
+    {
+      "type": "type",
+      "name": "PCPCapability"
+    },
+    {
+      "type": "interface",
+      "name": "PCPKillSwitch"
+    },
+    {
+      "type": "interface",
+      "name": "PCPRuntimeBundle"
+    }
+  ],
+  "shared/udre.ts": [
+    {
+      "type": "type",
+      "name": "UDREDecisionCategory"
+    },
+    {
+      "type": "type",
+      "name": "UDREDecisionStatus"
+    },
+    {
+      "type": "type",
+      "name": "UDREVerificationStatus"
+    },
+    {
+      "type": "type",
+      "name": "UDRERuleDecisionType"
+    },
+    {
+      "type": "type",
+      "name": "UDREConditionOperator"
+    },
+    {
+      "type": "type",
+      "name": "UDRELogicalOperator"
+    },
+    {
+      "type": "type",
+      "name": "UDREValueType"
+    },
+    {
+      "type": "type",
+      "name": "UDREActionType"
+    },
+    {
+      "type": "type",
+      "name": "UDREInputType"
+    },
+    {
+      "type": "type",
+      "name": "UDREInputDataType"
+    },
+    {
+      "type": "type",
+      "name": "UDREEmergencyType"
+    },
+    {
+      "type": "type",
+      "name": "UDREJourneyStepType"
+    },
+    {
+      "type": "type",
+      "name": "UDREAIInteractionType"
+    },
+    {
+      "type": "type",
+      "name": "UDREConflictType"
+    },
+    {
+      "type": "interface",
+      "name": "UDREExecutionContext"
+    },
+    {
+      "type": "interface",
+      "name": "UDREConditionResult"
+    },
+    {
+      "type": "interface",
+      "name": "UDRERuleResult"
+    },
+    {
+      "type": "interface",
+      "name": "UDREActionResult"
+    },
+    {
+      "type": "interface",
+      "name": "UDREDecisionOutput"
+    },
+    {
+      "type": "interface",
+      "name": "AlternativePath"
+    },
+    {
+      "type": "interface",
+      "name": "UDREJourneyPlan"
+    },
+    {
+      "type": "interface",
+      "name": "UDREJourneyStep"
+    },
+    {
+      "type": "interface",
+      "name": "UDREEmergencyRoute"
+    },
+    {
+      "type": "interface",
+      "name": "EmergencyContact"
+    },
+    {
+      "type": "interface",
+      "name": "EscalationStep"
+    },
+    {
+      "type": "interface",
+      "name": "UDRERuleTest"
+    },
+    {
+      "type": "interface",
+      "name": "UDRERuleTestResult"
+    },
+    {
+      "type": "interface",
+      "name": "UDREConflict"
+    },
+    {
+      "type": "interface",
+      "name": "UDREAIRequest"
+    },
+    {
+      "type": "interface",
+      "name": "UDREAIResponse"
+    },
+    {
+      "type": "const",
+      "name": "UDRE_EMERGENCY_CONTACTS_KE"
+    },
+    {
+      "type": "const",
+      "name": "UDRE_ACTION_LABELS"
+    }
+  ],
+  "shared/guidanceModel.ts": [
+    {
+      "type": "const",
+      "name": "GUIDANCE_MODES"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceMode"
+    },
+    {
+      "type": "const",
+      "name": "GUIDANCE_TRIGGER_TYPES"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceTriggerType"
+    },
+    {
+      "type": "const",
+      "name": "GUIDANCE_IMPLEMENTATION_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceImplementationStatus"
+    },
+    {
+      "type": "interface",
+      "name": "GuidanceCapabilityEntry"
+    },
+    {
+      "type": "const",
+      "name": "GUIDANCE_CAPABILITY_CATALOG"
+    },
+    {
+      "type": "function",
+      "name": "getGuidanceStats"
+    },
+    {
+      "type": "function",
+      "name": "isGuidanceMode"
+    },
+    {
+      "type": "function",
+      "name": "isGuidanceTriggerType"
+    }
+  ],
+  "shared/humanIntent.ts": [
+    {
+      "type": "const",
+      "name": "HUMAN_INTENT_TARGET_TYPES"
+    },
+    {
+      "type": "type",
+      "name": "HumanIntentTargetType"
+    },
+    {
+      "type": "type",
+      "name": "IntentType"
+    },
+    {
+      "type": "type",
+      "name": "IntentStatus"
+    },
+    {
+      "type": "interface",
+      "name": "ContextProfile"
+    },
+    {
+      "type": "interface",
+      "name": "DisambiguationOption"
+    },
+    {
+      "type": "interface",
+      "name": "DisambiguationQuestion"
+    },
+    {
+      "type": "interface",
+      "name": "CanonicalHumanIntent"
+    },
+    {
+      "type": "interface",
+      "name": "IntentMatchResult"
+    },
+    {
+      "type": "interface",
+      "name": "IntentResolutionResult"
+    },
+    {
+      "type": "const",
+      "name": "CANONICAL_INTENT_CATALOG"
+    },
+    {
+      "type": "const",
+      "name": "HUMAN_INTENT_CATALOG"
+    },
+    {
+      "type": "function",
+      "name": "isHumanIntentTargetType"
+    },
+    {
+      "type": "function",
+      "name": "humanIntentMappingBlueprints"
+    }
+  ],
+  "shared/humanNavigation.ts": [
+    {
+      "type": "const",
+      "name": "HUMAN_NAVIGATION_PRINCIPLES"
+    },
+    {
+      "type": "type",
+      "name": "HumanNavigationPrinciple"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceVerification"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceAvailability"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceDisclosureInput"
+    },
+    {
+      "type": "type",
+      "name": "GuidanceDisclosure"
+    },
+    {
+      "type": "function",
+      "name": "buildGuidanceDisclosure"
+    },
+    {
+      "type": "function",
+      "name": "normalizeHumanIntent"
+    }
+  ],
+  "shared/interactionCapabilities.ts": [
+    {
+      "type": "const",
+      "name": "INTERACTION_MODE_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "InteractionModeStatus"
+    },
+    {
+      "type": "const",
+      "name": "INTERACTION_CATEGORIES"
+    },
+    {
+      "type": "type",
+      "name": "InteractionCategory"
+    },
+    {
+      "type": "const",
+      "name": "OFFLINE_BEHAVIOURS"
+    },
+    {
+      "type": "type",
+      "name": "OfflineBehaviour"
+    },
+    {
+      "type": "interface",
+      "name": "InteractionCapabilityEntry"
+    },
+    {
+      "type": "const",
+      "name": "INTERACTION_CAPABILITY_MATRIX"
+    },
+    {
+      "type": "function",
+      "name": "isInteractionCategory"
+    },
+    {
+      "type": "function",
+      "name": "isInteractionModeStatus"
+    },
+    {
+      "type": "function",
+      "name": "getCapabilitiesByCategory"
+    },
+    {
+      "type": "function",
+      "name": "getCapabilitiesByStatus"
+    },
+    {
+      "type": "function",
+      "name": "getCapabilityById"
+    },
+    {
+      "type": "function",
+      "name": "getCategoryStats"
+    }
+  ],
+  "shared/journeyArchitecture.ts": [
+    {
+      "type": "const",
+      "name": "JOURNEY_COMPONENT_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "JourneyComponentStatus"
+    },
+    {
+      "type": "const",
+      "name": "JOURNEY_COMPONENT_CATEGORIES"
+    },
+    {
+      "type": "type",
+      "name": "JourneyComponentCategory"
+    },
+    {
+      "type": "interface",
+      "name": "JourneyComponentEntry"
+    },
+    {
+      "type": "const",
+      "name": "JOURNEY_COMPONENT_MATRIX"
+    },
+    {
+      "type": "function",
+      "name": "isJourneyComponentCategory"
+    },
+    {
+      "type": "function",
+      "name": "isJourneyComponentStatus"
+    },
+    {
+      "type": "function",
+      "name": "getComponentsByCategory"
+    },
+    {
+      "type": "function",
+      "name": "getComponentsByStatus"
+    },
+    {
+      "type": "function",
+      "name": "getComponentById"
+    },
+    {
+      "type": "function",
+      "name": "getJourneyCoverageStats"
+    },
+    {
+      "type": "function",
+      "name": "getOverallCoverageScore"
+    }
+  ],
+  "shared/navigationEngine.ts": [
+    {
+      "type": "const",
+      "name": "RESOLUTION_STRATEGIES"
+    },
+    {
+      "type": "type",
+      "name": "ResolutionStrategy"
+    },
+    {
+      "type": "const",
+      "name": "ROUTING_MODES"
+    },
+    {
+      "type": "type",
+      "name": "RoutingMode"
+    },
+    {
+      "type": "const",
+      "name": "RESOLUTION_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "ResolutionStatus"
+    },
+    {
+      "type": "interface",
+      "name": "NavigationEngineContractEntry"
+    },
+    {
+      "type": "const",
+      "name": "NAVIGATION_ENGINE_CONTRACT"
+    },
+    {
+      "type": "function",
+      "name": "isResolutionStrategy"
+    },
+    {
+      "type": "function",
+      "name": "isRoutingMode"
+    },
+    {
+      "type": "function",
+      "name": "getContractByStrategy"
+    },
+    {
+      "type": "function",
+      "name": "getContractsByMode"
+    },
+    {
+      "type": "function",
+      "name": "getNavigationEngineStats"
+    }
+  ],
+  "shared/navigationUtility.ts": [
+    {
+      "type": "const",
+      "name": "PAGE_SPECIFIC_BREADCRUMB_PREFIXES"
+    },
+    {
+      "type": "function",
+      "name": "shouldShowGlobalNavigationTrail"
+    }
+  ],
+  "shared/personalWorkspace.ts": [
+    {
+      "type": "const",
+      "name": "WORKSPACE_DATA_CATEGORIES"
+    },
+    {
+      "type": "type",
+      "name": "WorkspaceDataCategory"
+    },
+    {
+      "type": "const",
+      "name": "CONSENT_BASIS_TYPES"
+    },
+    {
+      "type": "type",
+      "name": "ConsentBasisType"
+    },
+    {
+      "type": "const",
+      "name": "DATA_RETENTION_POLICIES"
+    },
+    {
+      "type": "type",
+      "name": "DataRetentionPolicy"
+    },
+    {
+      "type": "const",
+      "name": "WORKSPACE_IMPLEMENTATION_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "WorkspaceImplementationStatus"
+    },
+    {
+      "type": "interface",
+      "name": "WorkspaceDataEntry"
+    },
+    {
+      "type": "const",
+      "name": "WORKSPACE_DATA_CATALOG"
+    },
+    {
+      "type": "function",
+      "name": "getWorkspaceStats"
+    },
+    {
+      "type": "function",
+      "name": "isWorkspaceDataCategory"
+    },
+    {
+      "type": "function",
+      "name": "isConsentBasisType"
+    }
+  ],
+  "shared/searchExperience.ts": [
+    {
+      "type": "const",
+      "name": "SEARCH_MODALITIES"
+    },
+    {
+      "type": "type",
+      "name": "SearchModality"
+    },
+    {
+      "type": "const",
+      "name": "SEARCH_CORPUS_TYPES"
+    },
+    {
+      "type": "type",
+      "name": "SearchCorpusType"
+    },
+    {
+      "type": "const",
+      "name": "SEARCH_RANKING_SIGNALS"
+    },
+    {
+      "type": "type",
+      "name": "SearchRankingSignal"
+    },
+    {
+      "type": "const",
+      "name": "SEARCH_IMPLEMENTATION_STATUSES"
+    },
+    {
+      "type": "type",
+      "name": "SearchImplementationStatus"
+    },
+    {
+      "type": "interface",
+      "name": "SearchCapabilityEntry"
+    },
+    {
+      "type": "const",
+      "name": "SEARCH_CAPABILITY_CATALOG"
+    },
+    {
+      "type": "function",
+      "name": "getCorpusCoverageStats"
+    },
+    {
+      "type": "function",
+      "name": "getSearchStats"
+    },
+    {
+      "type": "function",
+      "name": "isSearchModality"
+    },
+    {
+      "type": "function",
+      "name": "isSearchCorpusType"
+    }
+  ],
+  "shared/userArchetypes.ts": [
+    {
+      "type": "const",
+      "name": "USER_ARCHETYPE_GROUPS"
+    },
+    {
+      "type": "type",
+      "name": "UserArchetypeGroup"
+    },
+    {
+      "type": "const",
+      "name": "USER_ARCHETYPE_ACCESSIBILITY_FLAGS"
+    },
+    {
+      "type": "type",
+      "name": "UserArchetypeAccessibilityFlag"
+    },
+    {
+      "type": "const",
+      "name": "USER_ARCHETYPE_CATALOG"
+    },
+    {
+      "type": "type",
+      "name": "UserArchetypeSlug"
+    },
+    {
+      "type": "function",
+      "name": "isUserArchetypeSlug"
+    },
+    {
+      "type": "function",
+      "name": "isUserArchetypeGroup"
+    },
+    {
+      "type": "function",
+      "name": "isUserArchetypeAccessibilityFlag"
+    },
+    {
+      "type": "function",
+      "name": "archetypeSupportedIntents"
+    }
+  ],
+  "shared/voiceNavigation.ts": [
+    {
+      "type": "type",
+      "name": "VoiceNavigationStatus"
+    },
+    {
+      "type": "function",
+      "name": "hasVoiceNavigationFallback"
+    },
+    {
+      "type": "type",
+      "name": "VoiceNavigationTarget"
+    },
+    {
+      "type": "function",
+      "name": "resolveVoiceNavigationCommand"
+    }
+  ],
+  "shared/acp.ts": [
+    {
+      "type": "interface",
+      "name": "ConstitutionAuditRecord"
+    },
+    {
+      "type": "interface",
+      "name": "DependencyGraphNode"
+    },
+    {
+      "type": "interface",
+      "name": "CanonicalEntityRegistration"
+    },
+    {
+      "type": "interface",
+      "name": "SubsystemOwnershipRecord"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformDataConstitutionStandard"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformEvolutionRule"
+    },
+    {
+      "type": "interface",
+      "name": "ArchitectureFreezePackage"
+    },
+    {
+      "type": "const",
+      "name": "PLATFORM_CONSTITUTION_AUDIT"
+    },
+    {
+      "type": "const",
+      "name": "PLATFORM_DEPENDENCY_GRAPH"
+    },
+    {
+      "type": "const",
+      "name": "CANONICAL_ENTITY_REGISTER"
+    },
+    {
+      "type": "const",
+      "name": "PLATFORM_OWNERSHIP_MATRIX"
+    },
+    {
+      "type": "const",
+      "name": "PLATFORM_DATA_CONSTITUTION"
+    },
+    {
+      "type": "const",
+      "name": "PLATFORM_EVOLUTION_CONSTITUTION"
+    },
+    {
+      "type": "function",
+      "name": "generateArchitectureFreezePackage"
+    }
+  ],
+  "shared/ckp.ts": [
+    {
+      "type": "interface",
+      "name": "CkpKnowledgeMapping"
+    },
+    {
+      "type": "interface",
+      "name": "CkpAuditSummary"
+    },
+    {
+      "type": "const",
+      "name": "CKP_LIFE_EVENT_MAPPINGS"
+    }
+  ],
+  "shared/clcf.ts": [
+    {
+      "type": "type",
+      "name": "LifeStage"
+    },
+    {
+      "type": "interface",
+      "name": "LifeEvent"
+    },
+    {
+      "type": "type",
+      "name": "CoverageDimension"
+    },
+    {
+      "type": "interface",
+      "name": "DimensionScore"
+    },
+    {
+      "type": "interface",
+      "name": "LifeEventCoverage"
+    },
+    {
+      "type": "interface",
+      "name": "DomainReadiness"
+    },
+    {
+      "type": "const",
+      "name": "NATIONAL_LIFE_EVENT_CATALOGUE"
+    }
+  ],
+  "shared/clcfDigitalTwin.ts": [
+    {
+      "type": "interface",
+      "name": "CitizenDocumentStatus"
+    },
+    {
+      "type": "interface",
+      "name": "DigitalTwinAction"
+    },
+    {
+      "type": "interface",
+      "name": "CitizenDigitalTwinProfile"
+    },
+    {
+      "type": "function",
+      "name": "buildSampleCitizenDigitalTwinProfile"
+    }
+  ],
+  "shared/clcfKnowledgeGraph.ts": [
+    {
+      "type": "type",
+      "name": "GraphNodeType"
+    },
+    {
+      "type": "interface",
+      "name": "GraphNode"
+    },
+    {
+      "type": "interface",
+      "name": "GraphEdge"
+    },
+    {
+      "type": "interface",
+      "name": "KnowledgeGraphData"
+    },
+    {
+      "type": "interface",
+      "name": "PrerequisiteChainResult"
+    },
+    {
+      "type": "function",
+      "name": "buildNationalKnowledgeGraph"
+    }
+  ],
+  "shared/clcfPir.ts": [
+    {
+      "type": "interface",
+      "name": "SubsystemImpactAudit"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformImpactReport"
+    },
+    {
+      "type": "function",
+      "name": "generateSprint4PlatformImpactReport"
+    }
+  ],
+  "shared/pel.ts": [
+    {
+      "type": "const",
+      "name": "PEL_EXECUTION_STATES"
+    },
+    {
+      "type": "type",
+      "name": "PelExecutionState"
+    },
+    {
+      "type": "interface",
+      "name": "PelCitizenContext"
+    },
+    {
+      "type": "interface",
+      "name": "PelExecutionRequest"
+    },
+    {
+      "type": "interface",
+      "name": "PelJourneyStep"
+    },
+    {
+      "type": "interface",
+      "name": "PelJourneyBundle"
+    },
+    {
+      "type": "interface",
+      "name": "PelUdreEvaluation"
+    },
+    {
+      "type": "interface",
+      "name": "PelKnowledgeArticle"
+    },
+    {
+      "type": "interface",
+      "name": "PelInstitutionItem"
+    },
+    {
+      "type": "interface",
+      "name": "PelFacilityItem"
+    },
+    {
+      "type": "interface",
+      "name": "PelDocumentItem"
+    },
+    {
+      "type": "interface",
+      "name": "PelNotificationItem"
+    },
+    {
+      "type": "interface",
+      "name": "PelAnalyticsLog"
+    },
+    {
+      "type": "interface",
+      "name": "PelOfflineBundle"
+    },
+    {
+      "type": "interface",
+      "name": "PelAiGuidance"
+    },
+    {
+      "type": "interface",
+      "name": "PelExecutionContext"
+    },
+    {
+      "type": "interface",
+      "name": "PelExecutionResponse"
+    }
+  ],
+  "shared/pelVerification.ts": [
+    {
+      "type": "interface",
+      "name": "ScenarioTraceResult"
+    },
+    {
+      "type": "interface",
+      "name": "BypassAuditItem"
+    },
+    {
+      "type": "interface",
+      "name": "DuplicateLogicItem"
+    },
+    {
+      "type": "interface",
+      "name": "DomainReadinessItem"
+    },
+    {
+      "type": "interface",
+      "name": "IntegrationCoverageItem"
+    },
+    {
+      "type": "const",
+      "name": "BYPASS_VERIFICATION_AUDIT"
+    },
+    {
+      "type": "const",
+      "name": "DUPLICATE_LOGIC_AUDIT"
+    },
+    {
+      "type": "const",
+      "name": "INTEGRATION_COVERAGE_MATRIX"
+    },
+    {
+      "type": "const",
+      "name": "DOMAIN_READINESS_ASSESSMENT"
+    },
+    {
+      "type": "const",
+      "name": "SPRINT_3_BASELINE_FREEZE"
+    }
+  ],
+  "shared/preventive.ts": [
+    {
+      "type": "type",
+      "name": "DomainCategory"
+    },
+    {
+      "type": "type",
+      "name": "RiskSeverity"
+    },
+    {
+      "type": "interface",
+      "name": "RiskItem"
+    },
+    {
+      "type": "interface",
+      "name": "PreventiveChecklist"
+    },
+    {
+      "type": "interface",
+      "name": "EarlyWarningAlert"
+    },
+    {
+      "type": "interface",
+      "name": "DomainPreventiveGuidance"
+    },
+    {
+      "type": "const",
+      "name": "PREVENTIVE_GUIDANCE_LIBRARY"
+    },
+    {
+      "type": "function",
+      "name": "getPreventiveGuidanceByDomain"
+    },
+    {
+      "type": "function",
+      "name": "getAllPreventiveDomains"
+    },
+    {
+      "type": "function",
+      "name": "searchPreventiveGuidance"
+    }
+  ],
+  "shared/psa.ts": [
+    {
+      "type": "interface",
+      "name": "AirDefinition"
+    },
+    {
+      "type": "interface",
+      "name": "CdirDefinition"
+    },
+    {
+      "type": "interface",
+      "name": "AgfDefinition"
+    },
+    {
+      "type": "interface",
+      "name": "DatabaseEvolutionRuleDefinition"
+    },
+    {
+      "type": "interface",
+      "name": "MigrationLogEntry"
+    },
+    {
+      "type": "interface",
+      "name": "MigrationRegistryAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformCoverageCheckItem"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformCoverageAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "DatabaseImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "RegistryImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "ConstitutionImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "ConsumerImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "KnowledgeImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "AiImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "TestImpactReportData"
+    },
+    {
+      "type": "interface",
+      "name": "ImpactReportSuite"
+    },
+    {
+      "type": "interface",
+      "name": "DefinitionOfDoneCheckItem"
+    },
+    {
+      "type": "interface",
+      "name": "DefinitionOfDoneReport"
+    },
+    {
+      "type": "interface",
+      "name": "DatabaseAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "RegistryAttributeAudit"
+    },
+    {
+      "type": "interface",
+      "name": "RegistryAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "IntegrationMappingItem"
+    },
+    {
+      "type": "interface",
+      "name": "PlatformIntegrationAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "ConstitutionAuditItem"
+    },
+    {
+      "type": "interface",
+      "name": "ConstitutionComplianceAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "DuplicateLogicAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "ReferenceChainStep"
+    },
+    {
+      "type": "interface",
+      "name": "ReferenceIntegrityAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "BuildIntegrityAuditReport"
+    },
+    {
+      "type": "interface",
+      "name": "PreSprintFreezeSummary"
+    },
+    {
+      "type": "interface",
+      "name": "PreSprintAuditReport"
+    },
+    {
+      "type": "const",
+      "name": "ARCHITECTURE_INTEGRITY_RULE"
+    },
+    {
+      "type": "const",
+      "name": "CROSS_DOCUMENT_INTEGRITY_RULE"
+    },
+    {
+      "type": "const",
+      "name": "ARCHITECTURE_GOVERNANCE_FRAMEWORK"
+    },
+    {
+      "type": "const",
+      "name": "DATABASE_EVOLUTION_RULE"
+    },
+    {
+      "type": "const",
+      "name": "UNIVERSAL_MIGRATION_REGISTRY"
+    },
+    {
+      "type": "function",
+      "name": "runDatabaseAudit"
+    },
+    {
+      "type": "function",
+      "name": "runRegistryAudit"
+    },
+    {
+      "type": "function",
+      "name": "runPlatformIntegrationAudit"
+    },
+    {
+      "type": "function",
+      "name": "runConstitutionComplianceAudit"
+    },
+    {
+      "type": "function",
+      "name": "runMigrationRegistryAudit"
+    },
+    {
+      "type": "function",
+      "name": "runPlatformCoverageAudit"
+    },
+    {
+      "type": "function",
+      "name": "runDuplicateLogicAudit"
+    },
+    {
+      "type": "function",
+      "name": "runReferenceIntegrityAudit"
+    },
+    {
+      "type": "function",
+      "name": "runBuildIntegrityAudit"
+    },
+    {
+      "type": "function",
+      "name": "runImpactReportSuite"
+    },
+    {
+      "type": "function",
+      "name": "runDefinitionOfDoneAudit"
+    },
+    {
+      "type": "function",
+      "name": "generatePreSprintAuditReport"
+    }
+  ],
+  "shared/resolutions.ts": [
+    {
+      "type": "type",
+      "name": "ResolutionTimeframe"
+    },
+    {
+      "type": "type",
+      "name": "EvidenceCategory"
+    },
+    {
+      "type": "interface",
+      "name": "ResolutionStep"
+    },
+    {
+      "type": "interface",
+      "name": "EscalationLevel"
+    },
+    {
+      "type": "interface",
+      "name": "OfficialFormRequirement"
+    },
+    {
+      "type": "interface",
+      "name": "EvidenceRequirement"
+    },
+    {
+      "type": "interface",
+      "name": "DecisionOption"
+    },
+    {
+      "type": "interface",
+      "name": "SituationResolution"
+    },
+    {
+      "type": "const",
+      "name": "SITUATION_RESOLUTIONS"
+    },
+    {
+      "type": "function",
+      "name": "getSituationResolution"
+    },
+    {
+      "type": "function",
+      "name": "getAllResolutions"
+    }
+  ],
+  "shared/situations.ts": [
+    {
+      "type": "type",
+      "name": "SituationCategory"
+    },
+    {
+      "type": "type",
+      "name": "SituationSeverity"
+    },
+    {
+      "type": "interface",
+      "name": "ConstitutionalMapping"
+    },
+    {
+      "type": "interface",
+      "name": "LegalMapping"
+    },
+    {
+      "type": "interface",
+      "name": "InstitutionMapping"
+    },
+    {
+      "type": "interface",
+      "name": "ServiceMapping"
+    },
+    {
+      "type": "interface",
+      "name": "CanonicalSituation"
+    },
+    {
+      "type": "const",
+      "name": "CANONICAL_SITUATIONS"
+    },
+    {
+      "type": "function",
+      "name": "getAllSituations"
+    },
+    {
+      "type": "function",
+      "name": "getSituationBySlug"
+    },
+    {
+      "type": "function",
+      "name": "findSituationsByCategory"
+    },
+    {
+      "type": "function",
+      "name": "matchSituationsByQuery"
+    }
+  ],
+  "shared/taxonomyData.ts": [
+    {
+      "type": "interface",
+      "name": "TaxonomyCategoryItem"
+    },
+    {
+      "type": "const",
+      "name": "CANONICAL_TAXONOMY_CATEGORIES"
+    }
+  ],
+  "shared/upr.ts": [
+    {
+      "type": "type",
+      "name": "RegistryObjectType"
+    },
+    {
+      "type": "type",
+      "name": "LifecycleStatus"
+    },
+    {
+      "type": "interface",
+      "name": "UprIdentity"
+    },
+    {
+      "type": "interface",
+      "name": "UprOwnership"
+    },
+    {
+      "type": "interface",
+      "name": "UprGovernance"
+    },
+    {
+      "type": "interface",
+      "name": "UprJurisdiction"
+    },
+    {
+      "type": "interface",
+      "name": "UprAiMetadata"
+    },
+    {
+      "type": "interface",
+      "name": "UprPlatformMetadata"
+    },
+    {
+      "type": "interface",
+      "name": "UprRelationships"
+    },
+    {
+      "type": "interface",
+      "name": "UprVerification"
+    },
+    {
+      "type": "interface",
+      "name": "UprRegistryEntry"
+    },
+    {
+      "type": "interface",
+      "name": "UprValidationResult"
+    },
+    {
+      "type": "interface",
+      "name": "UprDependencyGraphNode"
+    },
+    {
+      "type": "const",
+      "name": "INITIAL_UPR_REGISTRY"
+    },
+    {
+      "type": "class",
+      "name": "UniversalPlatformRegistry"
+    },
+    {
+      "type": "const",
+      "name": "uprInstance"
+    }
+  ],
+  "shared/uprPir.ts": [
+    {
+      "type": "interface",
+      "name": "UprSubsystemAudit"
+    },
+    {
+      "type": "interface",
+      "name": "UprPlatformImpactReport"
+    },
+    {
+      "type": "function",
+      "name": "generateUprPlatformImpactReport"
+    }
+  ],
+  "shared/_core/errors.ts": [
+    {
+      "type": "class",
+      "name": "HttpError"
+    },
+    {
+      "type": "const",
+      "name": "BadRequestError"
+    },
+    {
+      "type": "const",
+      "name": "UnauthorizedError"
+    },
+    {
+      "type": "const",
+      "name": "ForbiddenError"
+    },
+    {
+      "type": "const",
+      "name": "NotFoundError"
+    }
+  ]
+}

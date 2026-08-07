@@ -440,6 +440,7 @@ Return concise, actionable markdown.`;
       let categories: any[] = [];
       let emergencyGuides: any[] = [];
       let institutions: any[] = [];
+      let knowledgeArticles: any[] = [];
 
       if (db) {
         try {
@@ -485,6 +486,36 @@ Return concise, actionable markdown.`;
             })
             .from(institutionCountyOffices)
             .limit(10);
+
+          const keywords = input.situationText
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((word) => word.length >= 4)
+            .slice(0, 8);
+          if (keywords.length > 0) {
+            const articlePredicates = keywords.flatMap((word) => [
+              ilike(ckmKnowledgeArticles.title, `%${word}%`),
+              ilike(ckmKnowledgeArticles.summary, `%${word}%`),
+              ilike(ckmKnowledgeArticles.body, `%${word}%`),
+            ]);
+            knowledgeArticles = await db
+              .select({
+                id: ckmKnowledgeArticles.id,
+                slug: ckmKnowledgeArticles.slug,
+                title: ckmKnowledgeArticles.title,
+                summary: ckmKnowledgeArticles.summary,
+                plainLanguageVersion: ckmKnowledgeArticles.plainLanguageVersion,
+                verificationStatus: ckmKnowledgeArticles.verificationStatus,
+                lastVerifiedAt: ckmKnowledgeArticles.lastVerifiedAt,
+              })
+              .from(ckmKnowledgeArticles)
+              .where(and(
+                eq(ckmKnowledgeArticles.isActive, true),
+                eq(ckmKnowledgeArticles.verificationStatus, "verified"),
+                or(...articlePredicates),
+              ))
+              .limit(8);
+          }
         } catch (_) {}
       }
 
@@ -494,8 +525,11 @@ Return concise, actionable markdown.`;
             `- Slug: ${t.slug} | Domain: ${t.domain} | Title: ${t.title} | Triggers: ${(t.situationTriggers as string[])?.join(", ") ?? ""}`
           ).join("\n")}\n\n` +
           `Taxonomy & Services:\n${categories.map((c) => `- ${c.label} (${c.slug}): ${c.description ?? ""}`).join("\n")}\n\n` +
-          `Emergency Guides:\n${emergencyGuides.slice(0, 8).map((e) => `- ${e.name} (${e.category}): ${e.phone}`).join("\n")}`
-        : "\nNo local journey templates loaded. Use fallback / search online transition.";
+          `Emergency Guides:\n${emergencyGuides.slice(0, 8).map((e) => `- ${e.name} (${e.category}): ${e.phone}`).join("\n")}\n\n` +
+          `Verified CKM Knowledge Articles:\n${knowledgeArticles.map((article) => `- ${article.title} [${article.slug}]: ${article.plainLanguageVersion || article.summary}`).join("\n")}`
+        : knowledgeArticles.length > 0
+          ? `\nVERIFIED CKM KNOWLEDGE:\n${knowledgeArticles.map((article) => `- ${article.title} [${article.slug}]: ${article.plainLanguageVersion || article.summary}`).join("\n")}`
+          : "\nNo verified local journey or CKM knowledge matched. Use fallback / search online transition.";
 
       const messages = [
         { role: "system" as const, content: SYSTEM_PROMPT + templatesContext },
@@ -571,9 +605,14 @@ Return concise, actionable markdown.`;
       let searchedOnline = Boolean(aiResponse.searchedOnline);
       let fallbackNotice = aiResponse.fallbackNotice;
 
-      if (matchedTemplates.length === 0 && !aiResponse.isEmergency && aiResponse.turnType === "honest_gap") {
+      const internalKnowledgeSufficient = matchedTemplates.length > 0 || knowledgeArticles.length > 0;
+      if (!internalKnowledgeSufficient && !aiResponse.isEmergency) {
         searchedOnline = true;
         fallbackNotice = "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.";
+        aiResponse.turnType = "honest_gap";
+      } else if (internalKnowledgeSufficient) {
+        searchedOnline = false;
+        fallbackNotice = null;
       }
 
       // Save conversation to DB if available
@@ -603,6 +642,8 @@ Return concise, actionable markdown.`;
         turnType: aiResponse.turnType,
         message: aiResponse.message,
         matchedTemplates,
+        internalKnowledgeArticles: knowledgeArticles,
+        internalKnowledgeSufficient,
         confidence: aiResponse.confidence,
         needsDisambiguation: aiResponse.needsDisambiguation,
         disambiguationQuestion: aiResponse.disambiguationQuestion,

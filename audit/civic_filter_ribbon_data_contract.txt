@@ -1,0 +1,357 @@
+=== CIPE list ===
+669-        ...empty.overallStats,
+670-        totalConsultations: consultationRows.length,
+671-        activeConsultations: consultationRows.filter((row) => row.status === "open").length,
+672-        totalParticipants: eligible ? totalResponses : 0,
+673-        totalMemoranda: eligible ? totalMemoranda : 0,
+674-        totalAskHakiQueries: eligible ? totalAskHakiQueries : 0,
+675-        averageReadingCompletionPct: eligible && totalViews > 0 ? Math.round((totalReadingCompletions / totalViews) * 1000) / 10 : null,
+676-      },
+677-      geographicDistribution,
+678-      topSupportThemes,
+679-      topConcernThemes,
+680-    };
+681-  } catch (error) {
+682-    console.warn("[CIPE] Measured analytics unavailable:", (error as Error).message);
+683-    return empty;
+684-  }
+685-}
+686-
+687-export const cipeRouter = router({
+688-  // ── 1. List CIPE Consultations with Filtering ─────────────────────────────
+689:  listConsultations: publicProcedure
+690-    .input(z.object({
+691-      category: z.string().optional(),
+692-      jurisdiction: z.string().optional(),
+693-      status: z.string().optional(),
+694-      search: z.string().optional()
+695-    }).optional())
+696-    .query(async ({ input }) => {
+697-      const db = await getDb();
+698-      let list: any[] = [];
+699-      let canonicalRowsAvailable = false;
+700-
+701-      if (db) {
+702-        try {
+703-          const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
+704-          if (dbRows.length > 0) {
+705-            canonicalRowsAvailable = true;
+706-            list = dbRows.map((r: any) => ({
+707-              ...r,
+708-              jurisdiction: r.jurisdiction || "national",
+709-              category: r.category || "Policy & Governance",
+710-              responseCount: Number(r.responseCount ?? 0),
+711-              memorandaCount: Number(r.memorandaCount ?? 0),
+712-              askHakiCount: Number(r.askHakiCount ?? 0),
+713-              dataStatus: r.isDemo ? "illustrative" : "recorded",
+714-              createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+715-            }));
+716-          }
+717-        } catch (error) {
+718-          console.warn("[CIPE] Canonical consultation list unavailable:", (error as Error).message);
+719-        }
+720-      }
+721-
+722-      const canonicalSlugs = new Set(list.map(item => item.slug));
+723-      const missingIllustrativeRows = SEED_CIPE_CONSULTATIONS
+724-        .filter(item => !canonicalSlugs.has(item.slug))
+725-        .map((item: any) => ({ ...item, dataStatus: "illustrative" }));
+726-      if (!canonicalRowsAvailable) {
+727-        list = missingIllustrativeRows;
+728-      } else if (missingIllustrativeRows.length > 0) {
+729-        list = [...list, ...missingIllustrativeRows];
+730-      }
+731-
+732-      if (input?.category && input.category !== "all") {
+733-        list = list.filter(c => c.category.toLowerCase() === input.category!.toLowerCase());
+734-      }
+735-      if (input?.jurisdiction && input.jurisdiction !== "all") {
+736-        list = list.filter(c => c.jurisdiction.toLowerCase() === input.jurisdiction!.toLowerCase());
+737-      }
+738-      if (input?.status && input.status !== "all") {
+739-        list = list.filter(c => c.status === input.status);
+740-      }
+741-      if (input?.search) {
+742-        const q = input.search.toLowerCase();
+743-        list = list.filter(c => c.title.toLowerCase().includes(q) || c.description?.toLowerCase().includes(q) || c.verifiedIssuerName?.toLowerCase().includes(q));
+744-      }
+745-
+746-      return list;
+747-    }),
+748-
+749-  // ── 2. Get CIPE Consultation Details (Knowledge Before Participation) ────
+750-  getConsultationBySlug: publicProcedure
+751-    .input(z.object({ slug: z.string() }))
+752-    .query(async ({ input }) => {
+753-      const db = await getDb();
+754-      let found: any = undefined;
+755-
+756-      if (db) {
+757-        try {
+758-          const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
+759-          if (dbRecord) {
+760-            found = {
+761-              ...dbRecord,
+762-              jurisdiction: (dbRecord as any).jurisdiction || "national",
+763-              category: (dbRecord as any).category || "General Policy",
+764-              issueSummary: dbRecord.description || "Public consultation on policy proposals.",
+765-              backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+766-              currentPosition: "Standard regulatory framework currently applies.",
+767-              proposedChanges: "Proposed statutory adjustments under public review.",
+768-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+769-              benefits: ["Enhanced governance and transparency", "Citizen-centered public service delivery"],
+770-              potentialConcerns: ["Implementation timelines", "Administrative compliance costs"],
+771-              relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
+772-              relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
+773-              relatedJourneys: [],
+774-              supportingDocuments: dbRecord.officialMandateUrl ? [{ title: "Official Mandate Document", url: dbRecord.officialMandateUrl, fileType: "URL" }] : [],
+775-              faqs: [{ question: "Who can participate?", answer: "All citizens, institutions, organizations, and affected parties are welcome to submit responses and memoranda." }],
+776-              questions: [
+777-                { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
+778-                { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
+779-              ],
+780-              responseCount: 15,
+781-              memorandaCount: 2,
+782-              askHakiCount: 45,
+783-              createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString()
+784-            } as any;
+785-          }
+786-        } catch (error) {
+787-          console.warn("[CIPE] Canonical consultation detail unavailable:", (error as Error).message);
+788-        }
+789-      }
+790-
+791-      if (!found) {
+792-        found = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+793-        if (found) found = { ...found, dataStatus: "illustrative" };
+794-      }
+795-
+796-      if (!found) {
+797-        throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+798-      }
+799-
+800-      return found;
+801-    }),
+802-
+803-  // ── 3. Ask HAKI Civic Intelligence Assistant ─────────────────────────────
+804-  askHakiCipeAssistant: publicProcedure
+805-    .input(z.object({
+806-      consultationId: z.number(),
+807-      question: z.string(),
+808-      conversationHistory: z.array(z.object({
+809-        role: z.enum(["user", "assistant", "system"]),
+810-        content: z.string()
+811-      })).optional()
+812-    }))
+813-    .mutation(async ({ input }) => {
+814-      const db = await getDb();
+815-      let consultation: any = null;
+816-      let knowledgeArticles: any[] = [];
+817-      let dataStatus: "recorded" | "illustrative" = "recorded";
+818-
+819-      if (db) {
+820-        try {
+821-          const [record] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+822-          if (record) {
+823-            consultation = {
+824-              ...record,
+825-              issueSummary: record.description || "Public consultation on policy proposals.",
+826-              backgroundText: record.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+827-              currentPosition: "The current position is documented in the official consultation materials.",
+828-              proposedChanges: "The proposed changes are documented in the official consultation materials.",
+829-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+830-              benefits: [],
+831-              potentialConcerns: [],
+832-              relevantLaws: record.mandateSource ? [{ lawName: record.mandateSource, link: record.officialMandateUrl || null }] : [],
+833-              faqs: [],
+834-            };
+835-          }
+836-        } catch (error) {
+837-          console.warn("[CIPE] Canonical Ask HAKI consultation lookup unavailable:", (error as Error).message);
+838-        }
+839-      }
+
+=== notice home list ===
+459-    affectedGroups: "Heirs, Beneficiaries, Legal Representatives",
+460-    whatChanged: "30-day statutory notice period before final confirmation of grant.",
+461-    previousPosition: "Manual physical notice boards at court registries.",
+462-    whatToDoNext: "Check deceased family name listing and submit objection at relevant High Court Registry.",
+463-    verificationStatus: "verified" as const,
+464-    reviewedBy: 1,
+465-    reviewedAt: new Date("2026-03-06"),
+466-    supersededById: null,
+467-    isPublished: true,
+468-    publishedAt: new Date("2026-03-05"),
+469-    createdAt: new Date("2026-03-05"),
+470-    updatedAt: new Date("2026-03-05"),
+471-    isRead: false,
+472-    isSaved: false,
+473-    sourceName: "Judiciary",
+474-    county: "All Counties",
+475-  }
+476-];
+477-
+478-export const noticesRouter = router({
+479:  getHomeNotices: publicProcedure.query(async ({ ctx }) => {
+480-    try {
+481-      const db = await getDb();
+482-      const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+483-
+484-      if (db) {
+485-        const results = await db
+486-          .select()
+487-          .from(notices)
+488-          .where(
+489-            and(
+490-              eq(notices.isPublished, true),
+491-              gte(notices.publishedAt, twelveHoursAgo)
+492-            )
+493-          )
+494-          .orderBy(desc(notices.publishedAt))
+495-          .limit(3);
+496-
+497-        if (results.length > 0) {
+498-          if (!ctx.user) return results.map((n: any) => ({ ...n, isRead: false, isSaved: false }));
+499-
+500-          const readIds = await db
+501-            .select({ noticeId: noticeReads.noticeId })
+502-            .from(noticeReads)
+503-            .where(eq(noticeReads.userId, ctx.user.id));
+504-
+505-          const savedIds = await db
+506-            .select({ noticeId: noticeSaves.noticeId })
+507-            .from(noticeSaves)
+508-            .where(eq(noticeSaves.userId, ctx.user.id));
+509-
+510-          const readSet = new Set(readIds.map((r: any) => r.noticeId));
+511-          const savedSet = new Set(savedIds.map((s: any) => s.noticeId));
+512-
+513-          return results.map((n: any) => ({
+514-            ...n,
+515-            isRead: readSet.has(n.id),
+516-            isSaved: savedSet.has(n.id)
+517-          }));
+518-        }
+519-      }
+520-    } catch (err) {
+521:      console.warn("[notices.getHomeNotices] DB error, using fallback:", (err as Error).message);
+522-    }
+523-
+524-    const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+525-    const dynamicFallbacks = FALLBACK_NOTICES.map((n: any, idx: number) => ({
+526-      ...n,
+527-      publishedAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
+528-      createdAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
+529-    }));
+530-    return dynamicFallbacks.filter((n: any) => new Date(n.publishedAt) >= twelveHoursAgo);
+531-  }),
+532-
+533-  getUnreadCount: publicProcedure.query(async ({ ctx }) => {
+534-    try {
+535-      const db = await getDb();
+536-      if (db) {
+537-        const [totalPublished] = await db
+538-          .select({ value: count() })
+539-          .from(notices)
+540-          .where(eq(notices.isPublished, true));
+541-
+542-        const publishedCount = totalPublished?.value || 0;
+543-
+544-        // Unread state is personal. Public callers must not receive a fabricated user-specific count.
+545-        if (!ctx.user) return 0;
+546-
+547-        const [totalRead] = await db
+548-          .select({ value: count() })
+549-          .from(noticeReads)
+550-          .where(eq(noticeReads.userId, ctx.user.id));
+551-
+552-        return Math.max(0, publishedCount - (totalRead?.value || 0));
+553-      }
+554-    } catch (err) {
+555-      console.warn("[notices.getUnreadCount] DB error, returning fallback:", (err as Error).message);
+556-    }
+557-    return 0;
+558-  }),
+559-
+560-  listNotices: publicProcedure
+561-    .input(z.object({
+562-      sourceId: z.number().optional(),
+563-      category: z.string().optional(),
+564-      search: z.string().optional(),
+565-      page: z.number().default(1),
+566-      limit: z.number().default(20)
+567-    }))
+568-    .query(async ({ ctx, input }) => {
+569-      try {
+570-        const db = await getDb();
+571-        if (db) {
+572-          const offset = (input.page - 1) * input.limit;
+573-          const conditions = [eq(notices.isPublished, true)];
+574-
+575-          if (input.sourceId) {
+576-            conditions.push(eq(notices.sourceId, input.sourceId));
+577-          }
+578-          if (input.category && input.category !== "all") {
+579-            const cat = input.category.toLowerCase();
+580-            if (cat === "levy" || cat === "tax") {
+581-              conditions.push(sql`(${notices.category} = 'levy' OR ${notices.category} = 'tax')`);
+582-            } else if (cat === "regulation" || cat === "business") {
+583-              conditions.push(sql`(${notices.category} = 'regulation' OR ${notices.category} = 'business')`);
+584-            } else if (cat === "gazette" || cat === "policy") {
+585-              conditions.push(sql`(${notices.category} = 'gazette' OR ${notices.category} = 'policy')`);
+586-            } else if (cat === "court_order" || cat === "court") {
+587-              conditions.push(sql`(${notices.category} = 'court_order' OR ${notices.category} = 'court')`);
+588-            } else {
+589-              conditions.push(eq(notices.category, input.category as any));
+590-            }
+591-          }
+592-          if (input.search && input.search.trim()) {
+593-            const searchTerm = `%${input.search.trim().toLowerCase()}%`;
+594-            conditions.push(
+595-              sql`(LOWER(${notices.title}) LIKE ${searchTerm} OR LOWER(${notices.headline}) LIKE ${searchTerm} OR LOWER(${notices.plainLanguageSummary}) LIKE ${searchTerm} OR LOWER(${notices.whatChanged}) LIKE ${searchTerm})`
+596-            );
+597-          }
+598-
+599-          const [total] = await db
+600-            .select({ value: count() })
+601-            .from(notices)
+602-            .where(and(...conditions));
+603-
+604-          const results = await db
+605-            .select({
+606-              id: notices.id,
+607-              sourceId: notices.sourceId,
+608-              title: notices.title,
+609-              slug: notices.slug,
+610-              category: notices.category,
+611-              headline: notices.headline,
+612-              plainLanguageSummary: notices.plainLanguageSummary,
+613-              bodyHtml: notices.bodyHtml,
+614-              originalUrl: notices.originalUrl,
+615-              publicationDate: notices.publicationDate,
+616-              effectiveDate: notices.effectiveDate,
+617-              deadlineDate: notices.deadlineDate,
+618-              affectedGroups: notices.affectedGroups,
+619-              whatChanged: notices.whatChanged,
+620-              previousPosition: notices.previousPosition,
+621-              whatToDoNext: notices.whatToDoNext,
+622-              verificationStatus: notices.verificationStatus,
+623-              supersededById: notices.supersededById,
+624-              isPublished: notices.isPublished,
+625-              publishedAt: notices.publishedAt,
+626-              createdAt: notices.createdAt,
+627-              updatedAt: notices.updatedAt,
+628-              sourceName: noticeSources.shortName,
+629-            })
+630-            .from(notices)
+631-            .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
+632-            .where(and(...conditions))
+633-            .orderBy(desc(notices.publishedAt))
+634-            .limit(input.limit)
+635-            .offset(offset);
+636-
+637-          let readSet = new Set<number>();
+638-          let savedSet = new Set<number>();
+639-
+640-          if (ctx.user) {
+641-            const readIds = await db

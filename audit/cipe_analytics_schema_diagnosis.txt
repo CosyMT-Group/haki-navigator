@@ -1,0 +1,88 @@
+=== CIPE tables in migrations ===
+
+=== canonical schema declarations ===
+1258:export const cipeMemoranda = pgTable("cipe_memoranda", {
+1259-  id: serial("id").primaryKey(),
+1260-  consultationId: integer("consultationId").notNull(),
+1261-  submitterName: varchar("submitterName", { length: 255 }).notNull(),
+1262-  organizationName: varchar("organizationName", { length: 255 }),
+1263-  submitterType: varchar("submitterType", { length: 64 }).notNull().default("individual"),
+1264-  title: varchar("title", { length: 512 }).notNull(),
+1265-  executiveSummary: text("executiveSummary").notNull(),
+1266-  fullText: text("fullText"),
+1267-  documentUrl: varchar("documentUrl", { length: 512 }),
+1268-  keyRecommendations: json("keyRecommendations"),
+1269-  status: varchar("status", { length: 64 }).notNull().default("submitted"),
+1270-  submittedAt: timestamp("submittedAt").defaultNow(),
+1271-  verificationId: integer("verificationId"),
+1272-  identityHash: varchar("identityHash", { length: 128 }),
+1273-  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+1274-});
+1275-
+1276-// ─── CIPE Identity Verification & Privacy Protection ──────────────────────────
+1277-export const cipeIdentityVerifications = pgTable("cipe_identity_verifications", {
+1278-  id: serial("id").primaryKey(),
+1279-  userId: integer("userId"),
+1280-  sessionToken: varchar("sessionToken", { length: 128 }),
+1281-  nationalIdHash: varchar("nationalIdHash", { length: 128 }).notNull(),
+1282-  maskedNationalId: varchar("maskedNationalId", { length: 32 }).notNull(),
+1283-  phoneHash: varchar("phoneHash", { length: 128 }).notNull(),
+1284-  maskedPhone: varchar("maskedPhone", { length: 32 }).notNull(),
+1285-  otpCode: varchar("otpCode", { length: 12 }).notNull(),
+1286-  otpExpiresAt: timestamp("otpExpiresAt").notNull(),
+1287-  status: varchar("status", { length: 32 }).notNull().default("pending"), // "pending" | "verified" | "expired" | "failed"
+1288-  attempts: integer("attempts").notNull().default(0),
+1289-  verificationToken: varchar("verificationToken", { length: 128 }).unique(),
+1290-  verifiedAt: timestamp("verifiedAt"),
+1291-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+1292-});
+1293-
+1294-export type CipeIdentityVerification = typeof cipeIdentityVerifications.$inferSelect;
+1295-export type InsertCipeIdentityVerification = typeof cipeIdentityVerifications.$inferInsert;
+1296-
+1297:export const cipeAnalyticsDaily = pgTable("cipe_analytics_daily", {
+1298-  id: serial("id").primaryKey(),
+1299-  consultationId: integer("consultationId").notNull(),
+1300-  date: varchar("date", { length: 32 }).notNull(),
+1301-  viewsCount: integer("viewsCount").notNull().default(0),
+1302-  readingCompletionCount: integer("readingCompletionCount").notNull().default(0),
+1303-  askHakiQuestionsCount: integer("askHakiQuestionsCount").notNull().default(0),
+1304-  responsesCount: integer("responsesCount").notNull().default(0),
+1305-  memorandaCount: integer("memorandaCount").notNull().default(0),
+1306-  countyDistributionJson: json("countyDistributionJson"),
+1307-  topConcernThemesJson: json("topConcernThemesJson"),
+1308-  topSupportThemesJson: json("topSupportThemesJson"),
+1309-});
+1310-
+1311-// ─── Service Partner Directory ───────────────────────────────────────────────
+1312-export const servicePartners = pgTable("service_partners", {
+1313-  id: serial("id").primaryKey(),
+1314-  name: varchar("name", { length: 255 }).notNull(),
+1315-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1316-  partnerType: text("partnerType").notNull().default("other"), // "legal_aid" | "medical" | "counseling" | "government_agency" | "ngo" | "other"
+1317-  description: text("description"),
+1318-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+1319-  logoUrl: varchar("logoUrl", { length: 512 }),
+1320-  isVerified: boolean("isVerified").notNull().default(false),
+1321-  verificationDate: timestamp("verificationDate"),
+1322-  createdAt: timestamp("createdAt").defaultNow(),
+1323-  updatedAt: timestamp("updatedAt").defaultNow(),
+1324-});
+1325-
+1326-export const partnerLocations = pgTable("partner_locations", {
+1327-  id: serial("id").primaryKey(),
+1328-  partnerId: integer("partnerId").notNull(),
+1329-  name: varchar("name", { length: 255 }),
+1330-  address: text("address").notNull(),
+1331-  county: varchar("county", { length: 100 }).notNull(),
+1332-  subCounty: varchar("subCounty", { length: 100 }),
+1333-  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+1334-  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+1335-  phone: varchar("phone", { length: 50 }),
+1336-  email: varchar("email", { length: 255 }),
+1337-  operatingHours: json("operatingHours"),
+1338-  isPrimary: boolean("isPrimary").notNull().default(false),
+1339-  createdAt: timestamp("createdAt").defaultNow(),
+1340-});
+1341-
+1342-export const partnerServices = pgTable("partner_services", {

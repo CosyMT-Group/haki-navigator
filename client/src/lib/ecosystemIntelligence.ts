@@ -901,7 +901,7 @@ export function buildEcosystemBreadcrumbs(params: {
   subcategory?: string;
   orgName?: string;
 }): { label: string; href?: string }[] {
-  const items = [
+  const items: any[] = [
     { label: "Home", href: "/" },
     { label: "Organization Intelligence", href: "/directory" }
   ];

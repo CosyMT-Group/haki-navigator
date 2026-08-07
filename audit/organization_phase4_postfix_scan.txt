@@ -1,0 +1,34 @@
+=== phase 4 profile journey scan ===
+server/seeds/businesses.ts:40:      "Step-by-Step Institutional Journey Navigation",
+
+=== global journey preservation scan ===
+11:import JourneyView from "./pages/JourneyView";
+12:import JourneyTemplatePreview from "./pages/JourneyTemplatePreview";
+95:      <Route path="/journey/:id" component={JourneyView} />
+97:      <Route path="/journey/template/:id" component={JourneyTemplatePreview} />
+102:      {/* /journeys and /my-journeys both work */}
+103:      <Route path="/journeys">
+104:        {() => <Redirect to="/my-journeys" />}
+106:      <Route path="/my-journeys" component={MyJourneys} />
+
+=== contact verification scan ===
+client/src/pages/BusinessProfile.tsx:236:  const contactVerification = (profile as any)?.contactVerification || {};
+client/src/pages/BusinessProfile.tsx:237:  const contactChannels = contactVerification.channels || {};
+client/src/pages/BusinessProfile.tsx:1309:                        <CardTitle className="text-base font-black text-slate-900">Official Contact Reference</CardTitle>
+client/src/pages/BusinessProfile.tsx:1350:                      <AlertCircle className="w-3.5 h-3.5" /> Anti-scam reminder
+client/src/pages/BusinessProfile.tsx:1352:                    <p>{contactVerification.antiScamNote || "Only trust a channel after HAKI marks it Verified and the domain matches the official website. Report suspicious requests through HAKI."}</p>
+client/src/pages/BusinessProfile.tsx:1353:                    <a href={contactVerification.sourceUrl || displayWebsiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-2 font-bold text-amber-800 hover:underline">
+server/seeds/businesses.ts:215:      contactVerification: {
+server/seeds/businesses.ts:216:        verificationState: "reference_only",
+server/seeds/businesses.ts:221:          phone: { value: "0722 123 456", status: "reference_only", source: "Profile contact record" },
+server/seeds/businesses.ts:222:          email: { value: "info@muthokonjo.co.ke", status: "reference_only", source: "Profile contact record" },
+server/seeds/businesses.ts:223:          whatsapp: { value: "254722123456", status: "reference_only", source: "Profile contact record" },
+server/seeds/businesses.ts:224:          website: { value: "https://www.muthokonjo.co.ke", status: "reference_only", source: "Profile contact record" }
+server/seeds/businesses.ts:330:      contactVerification: {
+server/seeds/businesses.ts:331:        verificationState: "reference_only",
+server/seeds/businesses.ts:336:          phone: { value: "+254 722 000 000 / 100", status: "reference_only", source: "Safaricom official website reference" },
+server/seeds/businesses.ts:337:          email: { value: "customercare@safaricom.co.ke", status: "reference_only", source: "Safaricom official website reference" },
+server/seeds/businesses.ts:338:          whatsapp: { value: "+254 722 000 000", status: "reference_only", source: "Safaricom official website reference" },
+server/seeds/businesses.ts:339:          website: { value: "https://safaricom.co.ke", status: "reference_only", source: "Safaricom official website reference" }
+drizzle/schema.ts:1562:  contactVerification: json("contactVerification"), // { phone, email, whatsapp, website, lastVerifiedAt, sourceUrl, notes }
+drizzle/0029_business_contact_verification.sql:2:  ADD COLUMN IF NOT EXISTS "contactVerification" JSON;

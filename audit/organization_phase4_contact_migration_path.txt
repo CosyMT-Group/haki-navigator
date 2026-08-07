@@ -1,0 +1,592 @@
+=== business seed insert ===
+1-import { getDb } from "../db";
+2:import { businessProfiles, businessServiceOfferings, businessFeedback } from "../../drizzle/schema";
+3-import { eq } from "drizzle-orm";
+4-
+5-export const SAMPLE_BUSINESSES = [
+6-  {
+7-    name: "Haki Navigator Platform",
+8-    tradingName: "Haki Navigator Legal & Civic Tech",
+9-    slug: "haki-navigator",
+10-    logoUrl: "/haki-logo.svg",
+11-    primaryColor: "#002B49",
+12-    secondaryColor: "#2E8B3D",
+13-    accentColor: "#0284C7",
+14-    coverImageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+15-    industry: "Civic Technology & Legal Intelligence",
+16-    category: "Legal & Governance",
+17-    subcategory: "Public Navigation & Civic Technology",
+18-    area: "Nairobi CBD & Digital Infrastructure",
+19-    county: "Nairobi",
+20-    town: "Nairobi",
+21-    physicalAddress: "Haki Navigator Secretariat, Upper Hill & Digital Cloud Infrastructure, Nairobi",
+22-    googleMapsUrl: "https://maps.google.com/?q=-1.286389,36.817223",
+23-    description: "Haki Navigator is Kenya's premier civic and legal navigation intelligence platform, turning complex institutional procedures, statutory requirements, public participation consultations, and legal aid rights into transparent, verified step-by-step guidance.",
+24-    yearEstablished: 2024,
+25-    ownership: "Civic Technology Secretariat",
+26-    companySize: "50-200 Contributors",
+27-    registrationStatus: "Verified Platform (Ministry of ICT & BRS Verified)",
+28-    verificationStatus: "verified",
+29-    claimStatus: "verified",
+30-    contactEmail: "hakinavigator@gmail.com",
+31-    contactPhone: "+254 700 000 000",
+32-    websiteUrl: "https://hakinavigator.org",
+33-    socialLinks: {
+34-      twitter: "https://x.com/hakinavigator",
+35-      linkedin: "https://linkedin.com/company/haki-navigator",
+36-      facebook: "https://facebook.com/hakinavigator",
+37-      whatsapp: "+254700000000",
+38-    },
+39-    servicesOffered: [
+40-      "Step-by-Step Institutional Journey Navigation",
+41-      "Statutory Public Notice & Announcement Tracking",
+42-      "CIPE Civic Intelligence & Public Participation Engine",
+43-      "Verified Business & Partner Directory",
+44-      "Offline Knowledge & Service Navigation Packs"
+45-    ],
+46-    productsOffered: [
+47-      "Haki Navigator Web App",
+48-      "Ask Haki AI Assistant",
+49-      "Public Notice Intelligence Board",
+50-      "CIPE Civic Participation Portal"
+51-    ],
+52-    brandsCarried: ["Haki Navigator", "Ask Haki Guide", "CIPE Civic Engine", "CKM Knowledge Base"],
+53-    specializations: ["Civic Guidance", "Legal Aid Navigation", "Public Consultations", "Statutory Announcements"],
+54-    pricingInfo: "Free public service. Fully accessible to all citizens and organizations.",
+55-    operatingHours: "Mon-Sun: 24 Hours (Digital Platform Always Online)",
+56-    deliveryOptions: ["Web Application", "Mobile PWA", "Offline Knowledge Packs", "SMS / USSD Gateway"],
+57-    paymentMethods: ["Free Public Platform"],
+58-    accessibilityInfo: "Full WCAG AA compliance, screen reader optimized, Swahili & English translation, offline mode.",
+59-    languagesSpoken: ["English", "Swahili"],
+60-    headquarters: "Upper Hill, Nairobi, Kenya",
+61-    branches: [
+62-      { name: "Nairobi Digital Secretariat", address: "Upper Hill Digital Hub", town: "Nairobi", phone: "+254 700 000 000" },
+63-      { name: "Mombasa Regional Desk", address: "Huduma Center Desk", town: "Mombasa", phone: "+254 700 000 001" },
+64-      { name: "Kisumu Regional Desk", address: "Mega City Civic Hub", town: "Kisumu", phone: "+254 700 000 002" }
+65-    ],
+66-    cxMetrics: {
+67-      issueResolutionRate: 98.5,
+68-      avgResponseSpeed: "Instant AI & < 1 Hour Support",
+69-      serviceClarityScore: 4.9,
+70-      staffHelpfulnessScore: 4.9,
+71-      easeOfAccessScore: 5.0,
+72-      digitalAvailabilityScore: 5.0,
+73-      avgVisitsRequired: 1.0,
+74-      unexpectedRequirementsRate: 0.5,
+75-      csatScore: 98,
+76-      reliabilityScore: 99,
+77-      accessibilityScore: 98,
+78-      experienceScore: 98
+79-    },
+80-    performanceMetrics: {
+81-      avgResponseTime: "< 1 second for AI guidance",
+82-      avgProcessingTime: "Instant digital navigation",
+83-      resolutionRate: "98.5%",
+84-      reliabilityScore: 99,
+85-      transparencyScore: 100,
+86-      digitalMaturity: "Level 5.0 - Full Civic Digital Twin",
+87-      serviceQualityScore: 99,
+88-      demandTrends: "+45% MoM Active Users",
+89-      peakUsageTimes: "Daily 8 AM - 8 PM"
+90-    },
+91-    relationships: [
+92-      { targetOrgName: "Huduma Kenya Secretariat", relationshipType: "Partners With", notes: "Public service process verification" },
+93-      { targetOrgName: "Law Society of Kenya", relationshipType: "Collaborates With", notes: "Legal aid pro-bono advocate integration" },
+94-      { targetOrgName: "Business Registration Service", relationshipType: "Integrates With", notes: "Entity verification cross-checks" }
+95-    ],
+96-    industryPosition: "National Civic & Legal Navigation Platform",
+97-    marketsServed: ["Kenyan Citizens", "SMEs & Businesses", "Legal Aid Seekers", "Public Institutions"],
+--
+1253-        peakUsageTimes: "Mondays & End of Month Licensing Expiries"
+1254-      },
+1255-      relationships: [
+1256-        { targetOrgName: "National Police Service (Traffic Dept)", relationshipType: "Collaborates With", notes: "Joint road safety operations & enforcement" },
+1257-        { targetOrgName: "Ministry of Roads and Transport", relationshipType: "Regulated By", notes: "Parent Ministry" },
+1258-        { targetOrgName: "Kenya Revenue Authority", relationshipType: "Partners With", notes: "Customs duty verification for motor transfers" }
+1259-      ],
+1260-      industryPosition: "National Road Transport Regulator",
+1261-      marketsServed: ["Vehicle Owners", "Commercial Drivers", "Transport Operators"],
+1262-      procurementEligibility: "Statutory Government Authority",
+1263-      faqs: [
+1264-        { question: "How do I book a motor vehicle inspection?", answer: "Log in to your eCitizen account, select NTSA service, choose Motor Vehicle Inspection, select your preferred station and date, pay the fee, and print your appointment booking slip." }
+1265-      ],
+1266-      rating: 4.6,
+1267-      reviewCount: 290
+1268-    }
+1269-  ];
+1270-
+1271:export async function seedBusinesses(overrideDb?: any) {
+1272-  const db = overrideDb || (await getDb());
+1273-  if (!db) return;
+1274-
+1275-  console.log("[SeedBusinesses] Seeding rich Business Directory profiles...");
+1276-
+1277-  for (const b of SAMPLE_BUSINESSES) {
+1278-    try {
+1279-      const [existing] = await db
+1280-        .select()
+1281:        .from(businessProfiles)
+1282:        .where(eq(businessProfiles.slug, b.slug))
+1283-        .limit(1);
+1284-
+1285-      if (!existing) {
+1286:        const [inserted] = await db.insert(businessProfiles).values(b as any).returning();
+1287-        if (inserted) {
+1288-          // Seed sample feedback/reviews for the business
+1289-          await db.insert(businessFeedback).values([
+1290-            {
+1291-              businessProfileId: inserted.id,
+1292-              authorName: "David Ochieng",
+1293-              rating: 5,
+1294-              experienceType: "positive",
+1295-              feedbackText: `Excellent service from ${b.name}! Prompt response, clear communication, and high professional standards. Highly recommended.`,
+1296-              isPrivateToBusinessOnly: false,
+1297-              moderationStatus: "approved",
+1298-              submittedAt: new Date(Date.now() - 7 * 86400000)
+1299-            },
+1300-            {
+1301-              businessProfileId: inserted.id,
+1302-              authorName: "Wambui Njeri",
+1303-              rating: 5,
+1304-              experienceType: "positive",
+1305-              feedbackText: `Very satisfied with their services in ${b.county}. Efficient staff and clear details on their offerings.`,
+1306-              isPrivateToBusinessOnly: false,
+1307-              moderationStatus: "approved",
+1308-              submittedAt: new Date(Date.now() - 2 * 86400000)
+1309-            }
+1310-          ]);
+1311-        }
+1312-      } else {
+1313-        // Update existing to ensure rich data
+1314:        await db.update(businessProfiles).set(b as any).where(eq(businessProfiles.id, existing.id));
+1315-      }
+1316-    } catch (_err: any) {
+1317-      // Table uninitialized or DB unavailable, skip quietly
+1318-      break;
+1319-    }
+1320-  }
+1321-
+1322-  console.log("[SeedBusinesses] Business Directory seeding complete.");
+1323-}
+
+=== migration bootstrap ===
+server/db.ts-52-        }
+server/db.ts-53-
+server/db.ts-54-        _db = dbInstance;
+server/db.ts-55-        return _db;
+server/db.ts-56-      } catch (error) {
+server/db.ts-57-        console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
+server/db.ts-58-      }
+server/db.ts-59-    }
+server/db.ts-60-
+server/db.ts-61-    // Fallback: embedded PGlite in-memory database engine
+server/db.ts-62-    try {
+server/db.ts-63-      console.log("[Database] Initializing embedded PGlite in-memory database fallback...");
+server/db.ts-64-      _pglite = new PGlite();
+server/db.ts-65-      const dbInstance = drizzlePglite({ client: _pglite });
+server/db.ts-66-
+server/db.ts:67:      // Apply migrations & seed data to PGlite synchronously before returning
+server/db.ts-68-      await initPgliteSchema(_pglite, dbInstance);
+server/db.ts-69-
+server/db.ts-70-      _db = dbInstance;
+server/db.ts-71-      return _db;
+server/db.ts-72-    } catch (e: any) {
+server/db.ts-73-      console.error("[Database] Failed to initialize PGlite fallback:", e.message);
+server/db.ts-74-      _db = null;
+server/db.ts-75-      return null;
+server/db.ts-76-    }
+server/db.ts-77-  })();
+server/db.ts-78-
+server/db.ts-79-  const res = await _initializingPromise;
+server/db.ts-80-  _initializingPromise = null;
+server/db.ts-81-  return res;
+server/db.ts-82-}
+server/db.ts-83-
+server/db.ts-84-function convertMysqlToPostgres(sql: string): string {
+server/db.ts-85-  let res = sql;
+server/db.ts-86-  // Convert backticks to double quotes
+server/db.ts-87-  res = res.replace(/`([^`]+)`/g, '"$1"');
+server/db.ts-88-  // Remove COMMENT strings
+server/db.ts-89-  res = res.replace(/COMMENT\s+'[^']*'/gi, "");
+server/db.ts-90-  res = res.replace(/COMMENT\s+"[^"]*"/gi, "");
+server/db.ts-91-  // Convert AUTO_INCREMENT / AUTOINCREMENT to SERIAL
+server/db.ts-92-  res = res.replace(/(?:integer|int)\s+(?:PRIMARY\s+KEY\s+AUTOINCREMENT|AUTO_INCREMENT\s+PRIMARY\s+KEY|PRIMARY\s+KEY\s+AUTO_INCREMENT|AUTOINCREMENT\s+PRIMARY\s+KEY)/gi, "SERIAL PRIMARY KEY");
+server/db.ts-93-  res = res.replace(/(?:integer|int)\s+AUTO_INCREMENT\s+NOT\s+NULL/gi, "SERIAL");
+server/db.ts-94-  res = res.replace(/(?:integer|int)\s+(?:AUTO_INCREMENT|AUTOINCREMENT)/gi, "SERIAL");
+server/db.ts-95-  res = res.replace(/AUTO_INCREMENT/gi, "");
+server/db.ts-96-  res = res.replace(/AUTOINCREMENT/gi, "");
+server/db.ts-97-  res = res.replace(/\bUNSIGNED\b/gi, "");
+server/db.ts-98-  res = res.replace(/ENUM\([^)]+\)/gi, "TEXT");
+server/db.ts-99-  res = res.replace(/ON\s+UPDATE\s+(CURRENT_TIMESTAMP|NOW\(\))/gi, "");
+server/db.ts-100-  res = res.replace(/DEFAULT\s+\(now\(\)\)/gi, "DEFAULT NOW()");
+server/db.ts-101-  res = res.replace(/DEFAULT\s+datetime\([^)]*\)/gi, "DEFAULT NOW()");
+server/db.ts-102-  res = res.replace(/datetime\([^)]*\)/gi, "NOW()");
+--
+server/db.ts-104-  // Convert UNIQUE KEY / UNIQUE INDEX with quotes or word chars
+server/db.ts-105-  res = res.replace(/UNIQUE\s+(KEY|INDEX)\s+["\w]+\s*\(([^)]+)\)/gi, "UNIQUE ($2)");
+server/db.ts-106-  // Remove inline INDEX or KEY statements inside CREATE TABLE
+server/db.ts-107-  res = res.replace(/,\s*(INDEX|KEY)\s+["\w]+\s*\([^)]+\)/gi, "");
+server/db.ts-108-  // Remove standalone inline INDEX or KEY statements
+server/db.ts-109-  res = res.replace(/^\s*(INDEX|KEY)\s+["\w]+\s*\([^)]+\),?/gm, "");
+server/db.ts-110-  // Remove ON DUPLICATE KEY UPDATE statements
+server/db.ts-111-  res = res.replace(/ON\s+DUPLICATE\s+KEY\s+UPDATE[\s\S]*?;/gi, ";");
+server/db.ts-112-  res = res.split("--> statement-breakpoint").join(";");
+server/db.ts-113-  return res;
+server/db.ts-114-}
+server/db.ts-115-
+server/db.ts-116-async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
+server/db.ts-117-  try {
+server/db.ts-118-    const drizzleDir = path.join(process.cwd(), "drizzle");
+server/db.ts:119:    const migrationsDir = path.join(drizzleDir, "migrations");
+server/db.ts-120-
+server/db.ts:121:    const directoriesToScan = [migrationsDir, drizzleDir];
+server/db.ts-122-
+server/db.ts-123-    for (const dir of directoriesToScan) {
+server/db.ts-124-      if (!fs.existsSync(dir)) continue;
+server/db.ts-125-
+server/db.ts-126-      const files = fs.readdirSync(dir)
+server/db.ts-127-        .filter((f) => f.endsWith(".sql") && !f.startsWith("seed_"))
+server/db.ts-128-        .sort();
+server/db.ts-129-
+server/db.ts-130-      for (const file of files) {
+server/db.ts-131-        const filePath = path.join(dir, file);
+server/db.ts-132-
+server/db.ts-133-        try {
+server/db.ts-134-          if (fs.statSync(filePath).isDirectory()) continue;
+server/db.ts-135-
+server/db.ts-136-          const rawSql = fs.readFileSync(filePath, "utf8");
+server/db.ts-137-          const cleanSql = convertMysqlToPostgres(rawSql);
+server/db.ts-138-          const statements = cleanSql.split(";");
+server/db.ts-139-
+server/db.ts-140-          for (const stmt of statements) {
+server/db.ts-141-            const trimmed = stmt.trim();
+server/db.ts-142-            if (!trimmed) continue;
+server/db.ts-143-            try {
+server/db.ts-144-              await pglite.exec(trimmed);
+server/db.ts-145-            } catch (err: any) {
+server/db.ts-146-              // ignore duplicate table or already existing constraint warnings
+server/db.ts-147-            }
+server/db.ts-148-          }
+server/db.ts-149-        } catch (err: any) {
+server/db.ts-150-          // ignore individual file errors
+server/db.ts-151-        }
+server/db.ts-152-      }
+server/db.ts-153-    }
+server/db.ts-154-
+server/db.ts-155-    console.log("[Database] PGlite schema initialization completed.");
+server/db.ts-156-
+server/db.ts-157-    // Ensure all additional columns exist on human_intents & taxonomy_categories
+server/db.ts-158-    const extraColumns = [
+server/db.ts:159:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "tradingName" varchar(255);`,
+server/db.ts:160:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "logoUrl" varchar(512);`,
+server/db.ts:161:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industry" varchar(128);`,
+server/db.ts:162:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "subcategory" varchar(128);`,
+server/db.ts:163:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "county" varchar(128);`,
+server/db.ts:164:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "town" varchar(128);`,
+server/db.ts:165:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "physicalAddress" text;`,
+server/db.ts:166:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "googleMapsUrl" varchar(512);`,
+server/db.ts:167:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "description" text;`,
+server/db.ts:168:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "yearEstablished" integer;`,
+server/db.ts:169:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "ownership" varchar(128);`,
+server/db.ts:170:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "companySize" varchar(128);`,
+server/db.ts:171:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "registrationStatus" varchar(128);`,
+server/db.ts:172:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "verificationStatus" varchar(64) DEFAULT 'unverified';`,
+server/db.ts:173:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "contactEmail" varchar(320);`,
+server/db.ts:174:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "contactPhone" varchar(64);`,
+server/db.ts:175:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "websiteUrl" varchar(512);`,
+server/db.ts:176:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "socialLinks" json;`,
+server/db.ts:177:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "servicesOffered" json;`,
+server/db.ts:178:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "productsOffered" json;`,
+server/db.ts:179:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "brandsCarried" json;`,
+server/db.ts:180:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "specializations" json;`,
+server/db.ts:181:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "pricingInfo" text;`,
+server/db.ts:182:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "operatingHours" varchar(255);`,
+server/db.ts:183:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "deliveryOptions" json;`,
+server/db.ts:184:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "paymentMethods" json;`,
+server/db.ts:185:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accessibilityInfo" text;`,
+server/db.ts:186:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "languagesSpoken" json;`,
+server/db.ts:187:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "headquarters" text;`,
+server/db.ts:188:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "branchLocations" json;`,
+server/db.ts:189:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "serviceCoverageAreas" json;`,
+server/db.ts:190:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "licenses" json;`,
+server/db.ts:191:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "certifications" json;`,
+server/db.ts:192:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accreditations" json;`,
+server/db.ts:193:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "awards" json;`,
+server/db.ts:194:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "memberships" json;`,
+server/db.ts:195:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "coverImageUrl" varchar(512);`,
+server/db.ts:196:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "primaryColor" varchar(32) DEFAULT '#0f172a';`,
+server/db.ts:197:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "secondaryColor" varchar(32) DEFAULT '#1e293b';`,
+server/db.ts:198:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "accentColor" varchar(32) DEFAULT '#f59e0b';`,
+server/db.ts:199:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "acronym" varchar(64);`,
+server/db.ts:200:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "alternativeNames" json;`,
+server/db.ts:201:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "missionVision" text;`,
+server/db.ts:202:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "organizationType" varchar(128);`,
+server/db.ts:203:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "legalStatus" varchar(128);`,
+server/db.ts:204:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "country" varchar(128) DEFAULT 'Kenya';`,
+server/db.ts:205:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "region" varchar(128);`,
+server/db.ts:206:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "solutionsOffered" json;`,
+server/db.ts:207:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industriesServed" json;`,
+server/db.ts:208:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "customerGroupsServed" json;`,
+server/db.ts:209:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "appointmentRequirements" varchar(255);`,
+server/db.ts:210:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "responseChannels" json;`,
+server/db.ts:211:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "digitalChannels" json;`,
+server/db.ts:212:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "officialWebsiteVerification" varchar(255);`,
+server/db.ts:213:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "complianceInfo" text;`,
+server/db.ts:214:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "trustBadges" json;`,
+server/db.ts:215:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "cxMetrics" json;`,
+server/db.ts:216:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "performanceMetrics" json;`,
+server/db.ts:217:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "relationships" json;`,
+server/db.ts:218:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "industryPosition" varchar(255);`,
+server/db.ts:219:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "marketsServed" json;`,
+server/db.ts:220:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "distributionNetwork" text;`,
+server/db.ts:221:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "exportMarkets" json;`,
+server/db.ts:222:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "procurementEligibility" text;`,
+server/db.ts:223:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "faqs" json;`,
+server/db.ts:224:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "rating" real DEFAULT 0;`,
+server/db.ts:225:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "reviewCount" integer DEFAULT 0;`,
+server/db.ts:226:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "claimedByUserId" integer;`,
+server/db.ts:227:      `ALTER TABLE IF EXISTS "business_profiles" ADD COLUMN IF NOT EXISTS "claimStatus" varchar(64) DEFAULT 'unclaimed';`,
+server/db.ts-228-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "canonicalSlug" varchar(128);`,
+server/db.ts-229-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentType" varchar(32) DEFAULT 'transactional';`,
+server/db.ts-230-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentStatus" varchar(32) DEFAULT 'active';`,
+server/db.ts-231-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "priority" integer DEFAULT 0;`,
+server/db.ts-232-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "parentIntentSlug" varchar(128);`,
+server/db.ts-233-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "primaryCategorySlug" varchar(128);`,
+server/db.ts-234-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "relatedCategorySlugs" json;`,
+server/db.ts-235-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "keywords" json;`,
+server/db.ts-236-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "synonyms" json;`,
+server/db.ts-237-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "aliases" json;`,
+server/db.ts-238-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "naturalLanguagePhrases" json;`,
+server/db.ts-239-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "contextHints" json;`,
+server/db.ts-240-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "confidenceThreshold" real DEFAULT 0.85;`,
+server/db.ts-241-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "disambiguationQuestions" json;`,
+server/db.ts-242-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "searchPriority" integer DEFAULT 0;`,
+server/db.ts-243-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "boostScore" real DEFAULT 1.0;`,
+server/db.ts-244-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "popularityScore" integer DEFAULT 0;`,
+server/db.ts-245-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "resolutionCount" integer DEFAULT 0;`,
+server/db.ts-246-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "avgConfidenceScore" real DEFAULT 0.0;`,
+server/db.ts-247-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "navigationTarget" text;`,
+server/db.ts-248-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateJourneySlugs" json;`,
+server/db.ts-249-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateUdreRuleCodes" json;`,
+server/db.ts-250-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateKnowledgeSlugs" json;`,
+server/db.ts-251-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateInstitutionKeys" json;`,
+server/db.ts-252-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "candidateFacilityTypes" json;`,
+server/db.ts-253-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "intentVersion" varchar(32) DEFAULT '1.0.0';`,
+server/db.ts-254-      `ALTER TABLE IF EXISTS "human_intents" ADD COLUMN IF NOT EXISTS "schemaVersion" varchar(32) DEFAULT '2.0.0';`,
+server/db.ts-255-      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "synonyms" json;`,
+server/db.ts-256-      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "aliases" json;`,
+server/db.ts-257-      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "searchKeywords" json;`,
+server/db.ts-258-      `ALTER TABLE IF EXISTS "taxonomy_categories" ADD COLUMN IF NOT EXISTS "navigationMetadata" json;`,
+server/db.ts-259-      `CREATE TABLE IF NOT EXISTS "notices" ("id" SERIAL PRIMARY KEY, "title" varchar(512), "isPublished" boolean DEFAULT false);`,
+server/db.ts-260-      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "sourceId" integer;`,
+server/db.ts-261-      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "title" varchar(512);`,
+server/db.ts-262-      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "slug" varchar(512);`,
+--
+server/db/autoMigrate.ts-17-  res = res.replace(/\bUNSIGNED\b/gi, "");
+server/db/autoMigrate.ts-18-  res = res.replace(/DEFAULT\s*\(\s*now\(\)\s*\)/gi, "DEFAULT NOW()");
+server/db/autoMigrate.ts-19-  res = res.replace(/DEFAULT\s+datetime\([^)]*\)/gi, "DEFAULT NOW()");
+server/db/autoMigrate.ts-20-  res = res.replace(/datetime\([^)]*\)/gi, "NOW()");
+server/db/autoMigrate.ts-21-  res = res.replace(/\s+AFTER\s+"?\w+"?/gi, "");
+server/db/autoMigrate.ts-22-  res = res.replace(/UNIQUE\s+(?:KEY|INDEX)\s+(?:"[^"]+"|[\w]+)\s*\(([^)]+)\)/gi, "UNIQUE ($1)");
+server/db/autoMigrate.ts-23-  res = res.replace(/^\s*(?:INDEX|KEY)\s+(?:"[^"]+"|[\w]+)\s*\([^)]+\),?/gm, "");
+server/db/autoMigrate.ts-24-  res = res.replace(/,\s*(?:INDEX|KEY)\s+(?:"[^"]+"|[\w]+)\s*\([^)]+\)/gi, "");
+server/db/autoMigrate.ts-25-  res = res.replace(/,\s*\)/g, ")");
+server/db/autoMigrate.ts-26-  res = res.replace(/ON\s+DUPLICATE\s+KEY\s+UPDATE[\s\S]*?;/gi, ";");
+server/db/autoMigrate.ts-27-  res = res.split("--> statement-breakpoint").join(";");
+server/db/autoMigrate.ts-28-  return res;
+server/db/autoMigrate.ts-29-}
+server/db/autoMigrate.ts-30-
+server/db/autoMigrate.ts-31-export async function autoMigrateDatabase(pool: Pool) {
+server/db/autoMigrate.ts:32:  console.log("[AutoMigrate] Running schema migrations check...");
+server/db/autoMigrate.ts-33-
+server/db/autoMigrate.ts-34-  // Core tables initialization to ensure query stability
+server/db/autoMigrate.ts-35-  const coreTables = [
+server/db/autoMigrate.ts-36-    `CREATE TABLE IF NOT EXISTS "users" (
+server/db/autoMigrate.ts-37-      "id" SERIAL PRIMARY KEY,
+server/db/autoMigrate.ts-38-      "openId" varchar(64) UNIQUE,
+server/db/autoMigrate.ts-39-      "name" text,
+server/db/autoMigrate.ts-40-      "email" varchar(320),
+server/db/autoMigrate.ts-41-      "loginMethod" varchar(64),
+server/db/autoMigrate.ts-42-      "role" text NOT NULL DEFAULT 'user',
+server/db/autoMigrate.ts-43-      "createdAt" timestamp DEFAULT NOW(),
+server/db/autoMigrate.ts-44-      "updatedAt" timestamp DEFAULT NOW(),
+server/db/autoMigrate.ts-45-      "lastSignedIn" timestamp DEFAULT NOW()
+server/db/autoMigrate.ts-46-    );`,
+server/db/autoMigrate.ts-47-    `CREATE TABLE IF NOT EXISTS "taxonomy_categories" (
+server/db/autoMigrate.ts-48-      "id" SERIAL PRIMARY KEY,
+server/db/autoMigrate.ts-49-      "slug" varchar(128) NOT NULL UNIQUE,
+server/db/autoMigrate.ts-50-      "parentSlug" varchar(128),
+server/db/autoMigrate.ts-51-      "jurisdiction" varchar(8) NOT NULL DEFAULT 'KE',
+server/db/autoMigrate.ts-52-      "label" text NOT NULL,
+server/db/autoMigrate.ts-53-      "description" text,
+server/db/autoMigrate.ts-54-      "icon" varchar(64) NOT NULL DEFAULT 'compass',
+server/db/autoMigrate.ts-55-      "colorToken" varchar(64) NOT NULL DEFAULT 'blue',
+server/db/autoMigrate.ts-56-      "sortOrder" integer NOT NULL DEFAULT 0,
+server/db/autoMigrate.ts-57-      "isPinned" boolean NOT NULL DEFAULT FALSE,
+server/db/autoMigrate.ts-58-      "isActive" boolean NOT NULL DEFAULT TRUE,
+server/db/autoMigrate.ts-59-      "exampleQuery" text,
+server/db/autoMigrate.ts-60-      "journeyDomain" varchar(64),
+server/db/autoMigrate.ts-61-      "synonyms" json,
+server/db/autoMigrate.ts-62-      "aliases" json,
+server/db/autoMigrate.ts-63-      "searchKeywords" json,
+server/db/autoMigrate.ts-64-      "navigationMetadata" json,
+server/db/autoMigrate.ts-65-      "createdAt" timestamp DEFAULT NOW(),
+server/db/autoMigrate.ts-66-      "updatedAt" timestamp DEFAULT NOW()
+server/db/autoMigrate.ts-67-    );`,
+--
+server/db/autoMigrate.ts-133-      "createdAt" TIMESTAMP DEFAULT NOW(),
+server/db/autoMigrate.ts-134-      "updatedAt" TIMESTAMP DEFAULT NOW()
+server/db/autoMigrate.ts-135-    );`,
+server/db/autoMigrate.ts-136-    `CREATE TABLE IF NOT EXISTS "notice_reads" (
+server/db/autoMigrate.ts-137-      "id" SERIAL PRIMARY KEY,
+server/db/autoMigrate.ts-138-      "noticeId" INT NOT NULL,
+server/db/autoMigrate.ts-139-      "userId" INT NOT NULL,
+server/db/autoMigrate.ts-140-      "readAt" TIMESTAMP DEFAULT NOW()
+server/db/autoMigrate.ts-141-    );`,
+server/db/autoMigrate.ts-142-    `CREATE TABLE IF NOT EXISTS "notice_saves" (
+server/db/autoMigrate.ts-143-      "id" SERIAL PRIMARY KEY,
+server/db/autoMigrate.ts-144-      "noticeId" INT NOT NULL,
+server/db/autoMigrate.ts-145-      "userId" INT NOT NULL,
+server/db/autoMigrate.ts-146-      "savedAt" TIMESTAMP DEFAULT NOW()
+server/db/autoMigrate.ts-147-    );`,
+server/db/autoMigrate.ts:148:    `CREATE TABLE IF NOT EXISTS "business_profiles" (
+server/db/autoMigrate.ts-149-      "id" SERIAL PRIMARY KEY,
+server/db/autoMigrate.ts-150-      "name" VARCHAR(255) NOT NULL,
+server/db/autoMigrate.ts-151-      "slug" VARCHAR(255) NOT NULL UNIQUE,
+server/db/autoMigrate.ts-152-      "tradingName" VARCHAR(255),
+server/db/autoMigrate.ts-153-      "logoUrl" VARCHAR(512),
+server/db/autoMigrate.ts-154-      "industry" VARCHAR(128),
+server/db/autoMigrate.ts-155-      "category" VARCHAR(128),
+server/db/autoMigrate.ts-156-      "subcategory" VARCHAR(128),
+server/db/autoMigrate.ts-157-      "area" VARCHAR(128),
+server/db/autoMigrate.ts-158-      "county" VARCHAR(128),
+server/db/autoMigrate.ts-159-      "town" VARCHAR(128),
+server/db/autoMigrate.ts-160-      "physicalAddress" TEXT,
+server/db/autoMigrate.ts-161-      "googleMapsUrl" VARCHAR(512),
+server/db/autoMigrate.ts-162-      "description" TEXT,
+server/db/autoMigrate.ts-163-      "yearEstablished" INT,
+server/db/autoMigrate.ts-164-      "ownership" VARCHAR(128),
+server/db/autoMigrate.ts-165-      "companySize" VARCHAR(128),
+server/db/autoMigrate.ts-166-      "registrationStatus" VARCHAR(128),
+server/db/autoMigrate.ts-167-      "verificationStatus" VARCHAR(64) DEFAULT 'unverified',
+server/db/autoMigrate.ts-168-      "contactEmail" VARCHAR(255),
+server/db/autoMigrate.ts-169-      "contactPhone" VARCHAR(128),
+server/db/autoMigrate.ts-170-      "websiteUrl" VARCHAR(512),
+server/db/autoMigrate.ts-171-      "socialLinks" JSON,
+server/db/autoMigrate.ts-172-      "servicesOffered" JSON,
+server/db/autoMigrate.ts-173-      "productsOffered" JSON,
+server/db/autoMigrate.ts-174-      "brandsCarried" JSON,
+server/db/autoMigrate.ts-175-      "specializations" JSON,
+server/db/autoMigrate.ts-176-      "pricingInfo" TEXT,
+server/db/autoMigrate.ts-177-      "operatingHours" JSON,
+server/db/autoMigrate.ts-178-      "deliveryOptions" JSON,
+server/db/autoMigrate.ts-179-      "paymentMethods" JSON,
+server/db/autoMigrate.ts-180-      "accessibilityInfo" JSON,
+server/db/autoMigrate.ts-181-      "languagesSpoken" JSON,
+server/db/autoMigrate.ts-182-      "headquarters" TEXT,
+server/db/autoMigrate.ts-183-      "branchLocations" JSON,
+--
+server/db/autoMigrate.ts-192-      "secondaryColor" VARCHAR(64),
+server/db/autoMigrate.ts-193-      "accentColor" VARCHAR(64),
+server/db/autoMigrate.ts-194-      "acronym" VARCHAR(64),
+server/db/autoMigrate.ts-195-      "alternativeNames" JSON,
+server/db/autoMigrate.ts-196-      "missionVision" TEXT,
+server/db/autoMigrate.ts-197-      "organizationType" VARCHAR(128),
+server/db/autoMigrate.ts-198-      "legalStatus" VARCHAR(128),
+server/db/autoMigrate.ts-199-      "country" VARCHAR(128),
+server/db/autoMigrate.ts-200-      "region" VARCHAR(128),
+server/db/autoMigrate.ts-201-      "solutionsOffered" JSON,
+server/db/autoMigrate.ts-202-      "industriesServed" JSON,
+server/db/autoMigrate.ts-203-      "customerGroupsServed" JSON,
+server/db/autoMigrate.ts-204-      "appointmentRequirements" TEXT,
+server/db/autoMigrate.ts-205-      "responseChannels" JSON,
+server/db/autoMigrate.ts-206-      "digitalChannels" JSON,
+server/db/autoMigrate.ts:207:      "officialWebsiteVerification" JSON,
+server/db/autoMigrate.ts-208-      "complianceInfo" JSON,
+server/db/autoMigrate.ts-209-      "trustBadges" JSON,
+server/db/autoMigrate.ts-210-      "cxMetrics" JSON,
+server/db/autoMigrate.ts-211-      "performanceMetrics" JSON,
+server/db/autoMigrate.ts-212-      "relationships" JSON,
+server/db/autoMigrate.ts-213-      "industryPosition" TEXT,
+server/db/autoMigrate.ts-214-      "marketsServed" JSON,
+server/db/autoMigrate.ts-215-      "distributionNetwork" JSON,
+server/db/autoMigrate.ts-216-      "exportMarkets" JSON,
+server/db/autoMigrate.ts-217-      "procurementEligibility" JSON,
+server/db/autoMigrate.ts-218-      "faqs" JSON,
+server/db/autoMigrate.ts-219-      "rating" NUMERIC(3, 2) DEFAULT 0,
+server/db/autoMigrate.ts-220-      "reviewCount" INT DEFAULT 0,
+server/db/autoMigrate.ts-221-      "claimedByUserId" INT,
+server/db/autoMigrate.ts-222-      "claimStatus" VARCHAR(64) DEFAULT 'unclaimed',
+server/db/autoMigrate.ts-223-      "createdAt" TIMESTAMP DEFAULT NOW(),
+server/db/autoMigrate.ts-224-      "updatedAt" TIMESTAMP DEFAULT NOW()
+server/db/autoMigrate.ts-225-    );`
+server/db/autoMigrate.ts-226-  ];
+server/db/autoMigrate.ts-227-
+server/db/autoMigrate.ts-228-  try {
+server/db/autoMigrate.ts-229-    for (const tableSql of coreTables) {
+server/db/autoMigrate.ts-230-      await pool.query(tableSql);
+server/db/autoMigrate.ts-231-    }
+server/db/autoMigrate.ts-232-  } catch (err: any) {
+server/db/autoMigrate.ts-233-    console.warn("[AutoMigrate] Core tables creation warning:", err?.message || err);
+server/db/autoMigrate.ts-234-  }
+server/db/autoMigrate.ts-235-
+server/db/autoMigrate.ts:236:  // 1. Run raw SQL migrations from drizzle/
+server/db/autoMigrate.ts-237-  try {
+server/db/autoMigrate.ts-238-    const drizzleDir = path.join(process.cwd(), "drizzle");
+server/db/autoMigrate.ts:239:    const migrationsDir = path.join(drizzleDir, "migrations");
+server/db/autoMigrate.ts:240:    const directoriesToScan = [migrationsDir, drizzleDir];
+server/db/autoMigrate.ts-241-
+server/db/autoMigrate.ts-242-    for (const dir of directoriesToScan) {
+server/db/autoMigrate.ts-243-      if (!fs.existsSync(dir)) continue;
+server/db/autoMigrate.ts-244-
+server/db/autoMigrate.ts-245-      const files = fs.readdirSync(dir)
+server/db/autoMigrate.ts-246-        .filter((f) => f.endsWith(".sql") && !f.startsWith("seed_"))
+server/db/autoMigrate.ts-247-        .sort();
+server/db/autoMigrate.ts-248-
+server/db/autoMigrate.ts-249-      for (const file of files) {
+server/db/autoMigrate.ts-250-        const filePath = path.join(dir, file);
+server/db/autoMigrate.ts-251-        try {
+server/db/autoMigrate.ts-252-          if (fs.statSync(filePath).isDirectory()) continue;
+server/db/autoMigrate.ts-253-          const rawSql = fs.readFileSync(filePath, "utf8");
+server/db/autoMigrate.ts-254-          const cleanSql = convertMysqlToPostgres(rawSql);
+server/db/autoMigrate.ts-255-          const statements = cleanSql.split(";");
+server/db/autoMigrate.ts-256-
+server/db/autoMigrate.ts-257-          for (const stmt of statements) {
+server/db/autoMigrate.ts-258-            const trimmed = stmt.trim();
+server/db/autoMigrate.ts-259-            if (!trimmed) continue;
+server/db/autoMigrate.ts-260-            try {
+server/db/autoMigrate.ts-261-              await pool.query(trimmed);
+server/db/autoMigrate.ts-262-            } catch (e: any) {
+server/db/autoMigrate.ts-263-              // ignore duplicate table or column errors
+server/db/autoMigrate.ts-264-            }
+server/db/autoMigrate.ts-265-          }
+server/db/autoMigrate.ts-266-        } catch (err) {
+server/db/autoMigrate.ts-267-          // ignore single file error
+server/db/autoMigrate.ts-268-        }
+server/db/autoMigrate.ts-269-      }
+server/db/autoMigrate.ts-270-    }
+server/db/autoMigrate.ts-271-  } catch (err: any) {
+server/db/autoMigrate.ts-272-    console.warn("[AutoMigrate] Migration SQL file execution warning:", err?.message || err);
+server/db/autoMigrate.ts-273-  }
+server/db/autoMigrate.ts-274-
+server/db/autoMigrate.ts:275:  // List of columns to ensure on business_profiles
+server/db/autoMigrate.ts-276-  const businessProfilesAdditions = [
+server/db/autoMigrate.ts-277-    `ADD COLUMN IF NOT EXISTS "tradingName" varchar(255)`,
+server/db/autoMigrate.ts-278-    `ADD COLUMN IF NOT EXISTS "logoUrl" varchar(512)`,
+server/db/autoMigrate.ts-279-    `ADD COLUMN IF NOT EXISTS "industry" varchar(128)`,
+server/db/autoMigrate.ts-280-    `ADD COLUMN IF NOT EXISTS "subcategory" varchar(128)`,
+server/db/autoMigrate.ts-281-    `ADD COLUMN IF NOT EXISTS "area" varchar(128)`,
+server/db/autoMigrate.ts-282-    `ADD COLUMN IF NOT EXISTS "county" varchar(128)`,
+server/db/autoMigrate.ts-283-    `ADD COLUMN IF NOT EXISTS "town" varchar(128)`,
+server/db/autoMigrate.ts-284-    `ADD COLUMN IF NOT EXISTS "physicalAddress" text`,
+server/db/autoMigrate.ts-285-    `ADD COLUMN IF NOT EXISTS "googleMapsUrl" varchar(512)`,
+server/db/autoMigrate.ts-286-    `ADD COLUMN IF NOT EXISTS "description" text`,
+server/db/autoMigrate.ts-287-    `ADD COLUMN IF NOT EXISTS "yearEstablished" integer`,
+server/db/autoMigrate.ts-288-    `ADD COLUMN IF NOT EXISTS "ownership" varchar(128)`,
+server/db/autoMigrate.ts-289-    `ADD COLUMN IF NOT EXISTS "companySize" varchar(128)`,
+server/db/autoMigrate.ts-290-    `ADD COLUMN IF NOT EXISTS "registrationStatus" varchar(128)`,
+server/db/autoMigrate.ts-291-    `ADD COLUMN IF NOT EXISTS "verificationStatus" varchar(64) DEFAULT 'unverified'`,
+server/db/autoMigrate.ts-292-    `ADD COLUMN IF NOT EXISTS "contactEmail" varchar(320)`,
+server/db/autoMigrate.ts-293-    `ADD COLUMN IF NOT EXISTS "contactPhone" varchar(64)`,
+server/db/autoMigrate.ts-294-    `ADD COLUMN IF NOT EXISTS "websiteUrl" varchar(512)`,
+server/db/autoMigrate.ts-295-    `ADD COLUMN IF NOT EXISTS "socialLinks" json`,

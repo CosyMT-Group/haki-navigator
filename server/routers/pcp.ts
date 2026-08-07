@@ -736,7 +736,7 @@ export const pcpRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       const variants = (await db.execute(sql.raw(`SELECT * FROM pcp_experiment_variants WHERE experimentKey = ${s(input.experimentKey)}`))).rows;
-      const stats = [];
+      const stats: any[] = [];
       for (const v of variants) {
         const impressions = (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='impression'`))).rows[0];
         const conversions = (await db.execute(sql.raw(`SELECT COUNT(*) as count FROM pcp_experiment_events WHERE experimentKey=${s(input.experimentKey)} AND variantKey=${s(v.variantKey)} AND eventType='conversion'`))).rows[0];

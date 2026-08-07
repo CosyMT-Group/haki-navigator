@@ -27,7 +27,7 @@ export const partnersRouter = router({
         .leftJoin(partnerReviews, and(eq(partnerReviews.partnerId, servicePartners.id), eq(partnerReviews.status, "published")))
         .groupBy(servicePartners.id, partnerLocations.id);
 
-      const conditions = [];
+      const conditions: any[] = [];
       if (input.partnerType) conditions.push(eq(servicePartners.partnerType, input.partnerType as any));
       if (input.county) conditions.push(eq(partnerLocations.county, input.county));
       if (input.search) conditions.push(sql`${servicePartners.name} LIKE ${`%${input.search}%`}`);

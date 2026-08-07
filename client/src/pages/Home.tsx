@@ -13,6 +13,7 @@ import { getLoginUrl } from "@/const";
 import {
   ArrowRight,
   Shield,
+  ShieldCheck,
   Compass,
   BookOpen,
   Users,
@@ -427,6 +428,24 @@ export default function Home() {
                   <p className="text-xs text-muted-foreground line-clamp-1">Official service provider directory across Kenya</p>
                   <p className="text-[11px] font-semibold text-primary flex items-center gap-1 pt-0.5">
                     Explore Directory <ChevronRight className="h-3 w-3" />
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Accessibility Hub Entry */}
+          <Link href="/accessibility">
+            <Card className="hover:border-primary/40 hover:shadow-md transition-all cursor-pointer h-full group bg-card">
+              <CardContent className="p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-all">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0 space-y-0.5">
+                  <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors truncate">Accessibility & Inclusion</h3>
+                  <p className="text-xs text-muted-foreground line-clamp-1">Report barriers and customize your experience</p>
+                  <p className="text-[11px] font-semibold text-primary flex items-center gap-1 pt-0.5">
+                    Open Hub <ChevronRight className="h-3 w-3" />
                   </p>
                 </div>
               </CardContent>

@@ -1,0 +1,498 @@
+=== organization profile files ===
+client/src/components/OrganisationProfile.tsx
+client/src/components/OrganisationTrustProfile.tsx
+client/src/components/OrganizationAnalyticsDashboard.tsx
+client/src/components/OrganizationDocumentsRepository.tsx
+client/src/components/OrganizationLocationsNetwork.tsx
+client/src/components/OrganizationWorkspacePanel.tsx
+client/src/pages/BusinessDirectory.tsx
+client/src/pages/BusinessDirectoryExplore.tsx
+client/src/pages/BusinessDirectorySearch.tsx
+client/src/pages/BusinessProfile.tsx
+client/src/pages/OrganisationDetail.tsx
+client/src/pages/OrganisationTrustProfilePage.tsx
+client/src/pages/PartnerDirectory.tsx
+client/src/pages/UserArchetypeDirectory.tsx
+
+=== organization-intelligence references ===
+client/src/pages/AccessibilityHub.tsx:55:              <GuidanceDisclosure verification="needs_confirmation" availability="online" personalized />
+client/src/pages/AccessibilityHub.tsx:162:                  Your profile settings help us prioritize simplified text, audio variants, and specific language content across all journeys and resources.
+client/src/pages/AccessibilityHub.tsx:183:                  <p className="text-xs text-slate-500 leading-relaxed">High contrast modes, screen-reader optimized journeys, and braille-ready document exports.</p>
+client/src/pages/CipeHub.tsx:99:                Transforming public consultations into guided, knowledge-driven human journeys. Understand the issue, laws, and impacts <span className="font-semibold text-blue-600 dark:text-blue-400">before</span> you participate.
+client/src/pages/Home.tsx:11:import { JourneyStateChip } from "@/components/JourneyStateChip";
+client/src/pages/Home.tsx:55:  const { activeJourney, setActiveJourney } = useUserPlatform();
+client/src/pages/Home.tsx:60:  const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
+client/src/pages/Home.tsx:67:  const taxonomyDomains = (taxonomyQuery.data ?? []).filter((c: any) => c.journeyDomain);
+client/src/pages/Home.tsx:69:  // Fetch active (unfinished) journeys for the trail nudge banner
+client/src/pages/Home.tsx:70:  const myJourneysQuery = trpc.journey.myJourneys.useQuery(undefined, {
+client/src/pages/Home.tsx:73:  const activeJourneys = (myJourneysQuery.data ?? []).filter(
+client/src/pages/Home.tsx:74:    (j: any) => j.state !== "S5_JOURNEY_COMPLETE" && j.isActive
+client/src/pages/Home.tsx:76:  const blockedJourneys = activeJourneys.filter((j: any) => j.state === "S3A_BLOCKED");
+client/src/pages/Home.tsx:77:  const inProgressJourneys = activeJourneys.filter((j: any) => j.state !== "S3A_BLOCKED");
+client/src/pages/Home.tsx:78:  // Most recent in-progress journey to nudge
+client/src/pages/Home.tsx:79:  const nudgeJourney = inProgressJourneys[0] ?? blockedJourneys[0] ?? null;
+client/src/pages/Home.tsx:81:  const nudgeJourneyId = nudgeJourney?.id;
+client/src/pages/Home.tsx:83:    if (nudgeJourney && activeJourney?.id !== nudgeJourney.id) {
+client/src/pages/Home.tsx:84:      const nj = nudgeJourney as any;
+client/src/pages/Home.tsx:85:      setActiveJourney({
+client/src/pages/Home.tsx:87:        title: nj.template?.title || nj.title || "Active Public Journey",
+client/src/pages/Home.tsx:93:  }, [nudgeJourneyId, activeJourney?.id, setActiveJourney]);
+client/src/pages/Home.tsx:176:                Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx:256:      {isAuthenticated && nudgeJourney && (
+client/src/pages/Home.tsx:259:          nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx:268:                  nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx:272:                  {nudgeJourney.state === "S3A_BLOCKED" ? (
+client/src/pages/Home.tsx:281:                    nudgeJourney.state === "S3A_BLOCKED" ? "text-orange-700 dark:text-orange-400" : "text-primary"
+client/src/pages/Home.tsx:283:                    {nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx:288:                    {nudgeJourney.template?.title ?? "Journey"}
+client/src/pages/Home.tsx:289:                    {activeJourneys.length > 1 && ` · and ${activeJourneys.length - 1} more active`}
+client/src/pages/Home.tsx:294:                {activeJourneys.length > 1 && (
+client/src/pages/Home.tsx:296:                    onClick={() => navigate("/my-journeys")}
+client/src/pages/Home.tsx:299:                    View all ({activeJourneys.length})
+client/src/pages/Home.tsx:306:                    nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx:310:                  onClick={() => navigate(`/journey/${nudgeJourney.id}`)}
+client/src/pages/Home.tsx:312:                  {nudgeJourney.state === "S3A_BLOCKED" ? "Retry Step" : "Continue"}
+client/src/pages/Home.tsx:461:                  onClick={() => navigate(`/navigate?domain=${cat.journeyDomain}`)}
+client/src/pages/Home.tsx:466:                      <DomainBadge domain={cat.journeyDomain} size="sm" />
+client/src/pages/Home.tsx:481:      {/* ── Featured Action-Plan Journeys Gateway ── */}
+client/src/pages/Home.tsx:489:              <h2 className="font-display text-2xl font-bold text-foreground">Featured Institutional Journeys</h2>
+client/src/pages/Home.tsx:493:              <span>Explore Full Journey Library</span>
+client/src/pages/Home.tsx:504:                    onClick={() => navigate(`/journey/template/${template.id}`)}
+client/src/pages/Home.tsx:588:              verification tier, and freshness date. You can always inspect where the information came from and when it was last verified.
+client/src/pages/Home.tsx:644:            Start by describing what's happening. Haki Navigator will match you to the right journey and guide you through every step.
+client/src/pages/AdminAnalytics.tsx:110:  const funnelQuery = trpc.analytics.adminGetJourneyFunnel.useQuery(undefined, {
+client/src/pages/AdminAnalytics.tsx:146:  // ── Journey state labels ───────────────────────────────────────────────────
+client/src/pages/AdminAnalytics.tsx:149:    S2_JOURNEY_PRESENTED: "Journey Presented",
+client/src/pages/AdminAnalytics.tsx:151:    S3_JOURNEY_STARTED: "Journey Started",
+client/src/pages/AdminAnalytics.tsx:153:    S4_JOURNEY_PAUSED: "Paused",
+client/src/pages/AdminAnalytics.tsx:154:    S5_JOURNEY_COMPLETE: "Completed",
+client/src/pages/AdminAnalytics.tsx:179:              <TrendingUp className="w-3.5 h-3.5" /> Journey Funnel
+client/src/pages/AdminAnalytics.tsx:209:                  label="Journeys Started"
+client/src/pages/AdminAnalytics.tsx:210:                  value={dashboard?.journeysStarted.toLocaleString() ?? "0"}
+client/src/pages/AdminAnalytics.tsx:215:                  label="Journeys Completed"
+client/src/pages/AdminAnalytics.tsx:216:                  value={dashboard?.journeysCompleted.toLocaleString() ?? "0"}
+client/src/pages/AdminAnalytics.tsx:242:            {dashboard && dashboard.journeysStarted > 0 && (
+client/src/pages/AdminAnalytics.tsx:246:                    Journey Completion Rate
+client/src/pages/AdminAnalytics.tsx:254:                            (dashboard.journeysCompleted / dashboard.journeysStarted) * 100,
+client/src/pages/AdminAnalytics.tsx:261:                      {((dashboard.journeysCompleted / dashboard.journeysStarted) * 100).toFixed(1)}%
+client/src/pages/AdminAnalytics.tsx:265:                    {dashboard.journeysCompleted.toLocaleString()} completed of {dashboard.journeysStarted.toLocaleString()} started
+client/src/pages/AdminAnalytics.tsx:272:          {/* ── Journey Funnel ── */}
+client/src/pages/AdminAnalytics.tsx:276:                <h2 className="text-sm font-black uppercase tracking-wide text-foreground">Journey State Distribution</h2>
+client/src/pages/AdminAnalytics.tsx:277:                <p className="text-xs text-muted-foreground">All active journeys grouped by current state</p>
+client/src/pages/AdminAnalytics.tsx:432:                                  <span className="font-bold text-foreground">{snapData.summary.journeysStarted ?? 0}</span> journeys started
+client/src/pages/AdminAnalytics.tsx:435:                                  <span className="font-bold text-foreground">{snapData.summary.journeysCompleted ?? 0}</span> completed
+client/src/pages/AdminArchitectureAudit.tsx:284:                  { step: "6", title: "Coverage Audit (PCA)", desc: "Verifies functional completeness across Journeys, Intents, Taxonomy, and Facilities." },
+client/src/pages/AdminArchitectureAudit.tsx:285:                  { step: "7", title: "Reference Chain Audit", desc: "Validates 7-layer reference chain from Journey down to Facility and Map nodes." },
+client/src/pages/AdminArchitectureAudit.tsx:484:                          <span className="font-semibold text-muted-foreground block text-[10px] uppercase">Journeys</span>
+client/src/pages/AdminArchitectureAudit.tsx:485:                          <span className="font-mono text-foreground">{item.journeys.join(", ") || "N/A"}</span>
+client/src/pages/AdminArchitectureAudit.tsx:505:                <CardDescription>Full verification across DAC, PIC, PEL, CLCF, CKP, ACP, PDC, PEC, UPR, and AIR.</CardDescription>
+client/src/pages/AdminArchitectureAudit.tsx:679:                      <div className="text-emerald-700 font-semibold">Additive Verification & Rollback Safety: Confirmed</div>
+client/src/pages/AdminArchitectureAudit.tsx:768:                  Definition of Done (DoD v2.0) Verification Gate
+client/src/pages/AdminArchitectureAudit.tsx:782:                    <TableHead>Evidence / Verification Status</TableHead>
+client/src/pages/AdminArchitectureAudit.tsx:854:                  Journey → Intent → Taxonomy → Registry → Institution → Facility → Map
+client/src/pages/AdminArchitectureAudit.tsx:916:                  <span className="text-xs text-muted-foreground block">AIR Rule Verification</span>
+client/src/pages/AdminBusinesses.tsx:55:          <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Manage claims, verification, and feedback moderation</p>
+client/src/pages/AdminCKM.tsx:107:                {org.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
+client/src/pages/AdminCKM.tsx:108:                {org.verificationStatus === "stale" && <AlertCircle className="w-3.5 h-3.5 text-orange-500" />}
+client/src/pages/AdminCKM.tsx:163:                {wf.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
+client/src/pages/AdminCKM.tsx:248:              {art.verificationStatus === "verified" && <CheckCircle className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />}
+client/src/pages/AdminCKM.tsx:365:          verified={orgs?.filter((o: any) => o.verificationStatus === "verified").length}
+client/src/pages/AdminCKM.tsx:372:          verified={workflows?.filter((w: any) => w.verificationStatus === "verified").length}
+client/src/pages/AdminCKM.tsx:379:          verified={laws?.filter((l: any) => l.verificationStatus === "verified").length}
+client/src/pages/AdminCKM.tsx:386:          verified={articles?.filter((a: any) => a.verificationStatus === "verified").length}
+client/src/pages/AdminDashboard.tsx:52:    description: "90–180 days since verification",
+client/src/pages/AdminDashboard.tsx:60:    description: "180–365 days since verification",
+client/src/pages/AdminDashboard.tsx:182:      toast.success("Verification request created.");
+client/src/pages/AdminDashboard.tsx:328:              Monitor and maintain the accuracy of all journey guidance across Kenya's institutional domains.
+client/src/pages/AdminDashboard.tsx:343:                    <p className="text-xs text-muted-foreground">Based on {stats.totalNodes} action steps across {stats.totalTemplates} journeys</p>
+client/src/pages/AdminDashboard.tsx:415:                  sub={`across ${stats.totalTemplates} journeys`}
+client/src/pages/AdminDashboard.tsx:420:                  value={stats.openVerificationRequests}
+client/src/pages/AdminDashboard.tsx:423:                  color={stats.openVerificationRequests > 0 ? "text-amber-600" : "text-emerald-600"}
+client/src/pages/AdminDashboard.tsx:424:                  urgent={stats.openVerificationRequests > 5}
+client/src/pages/AdminDashboard.tsx:435:                  label="Active Journeys"
+client/src/pages/AdminDashboard.tsx:436:                  value={stats.activeJourneys}
+client/src/pages/AdminDashboard.tsx:465:              Journeys
+client/src/pages/AdminDashboard.tsx:470:              {stats && stats.openVerificationRequests > 0 && (
+client/src/pages/AdminDashboard.tsx:472:                  {stats.openVerificationRequests}
+client/src/pages/AdminDashboard.tsx:528:                  <SelectValue placeholder="All journeys" />
+client/src/pages/AdminDashboard.tsx:531:                  <SelectItem value="all">All journeys</SelectItem>
+client/src/pages/AdminDashboard.tsx:730:                            title="Flag for re-verification"
+client/src/pages/AdminDashboard.tsx:771:          {/* ── Journeys Tab ─────────────────────────────────────────────── */}
+client/src/pages/AdminDashboard.tsx:775:                <span>Journey</span>
+client/src/pages/AdminDashboard.tsx:829:          {/* ── Verification Requests Tab ─────────────────────────────────── */}
+client/src/pages/AdminDashboard.tsx:856:                <p className="font-semibold text-foreground">No open verification requests</p>
+client/src/pages/AdminDashboard.tsx:988:      {/* ── Create Verification Request Modal ──────────────────────────── */}
+client/src/pages/AdminDashboard.tsx:994:              Flag for Re-verification
+client/src/pages/AdminGovernance.tsx:8: *  3. Verification   — Verification queue, stale entities (Stage 5)
+client/src/pages/AdminGovernance.tsx:143:      {/* Verification Status */}
+client/src/pages/AdminGovernance.tsx:145:        <CardHeader><CardTitle className="text-sm">Verification Status Distribution</CardTitle></CardHeader>
+client/src/pages/AdminGovernance.tsx:148:            {((stats?.verification as any[]) ?? []).map((v: any) => (
+client/src/pages/AdminGovernance.tsx:149:              <div key={v.verificationStatus} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
+client/src/pages/AdminGovernance.tsx:150:                <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[v.verificationStatus] ?? "bg-gray-100 text-gray-700"}`}>
+client/src/pages/AdminGovernance.tsx:151:                  {v.verificationStatus}
+client/src/pages/AdminGovernance.tsx:254:// ─── Verification Tab ─────────────────────────────────────────────────────────
+client/src/pages/AdminGovernance.tsx:256:function VerificationTab() {
+client/src/pages/AdminGovernance.tsx:258:  const upsertVerification = trpc.governance.upsertVerification.useMutation({
+client/src/pages/AdminGovernance.tsx:259:    onSuccess: () => toast.success("Verification updated"),
+client/src/pages/AdminGovernance.tsx:266:        <span>Entities below show their verification status. Any entity with status <strong>stale</strong>, <strong>critical</strong>, or <strong>unverified</strong> must be reviewed before citizens can see it as verified.</span>
+client/src/pages/AdminGovernance.tsx:270:        <div className="text-center py-8 text-gray-400">Loading verification queue...</div>
+client/src/pages/AdminGovernance.tsx:278:                  Method: {v.verificationMethod?.replace(/_/g," ")} ·
+client/src/pages/AdminGovernance.tsx:284:                <Badge className={STATUS_COLORS[v.verificationStatus] ?? ""}>{v.verificationStatus}</Badge>
+client/src/pages/AdminGovernance.tsx:286:                  upsertVerification.mutate({
+client/src/pages/AdminGovernance.tsx:290:                    verificationStatus: "in_review",
+client/src/pages/AdminGovernance.tsx:291:                    verificationMethod: "manual_review",
+client/src/pages/AdminGovernance.tsx:380:    verificationScore: "Verification",
+client/src/pages/AdminGovernance.tsx:700:            <TabsTrigger value="verification"><CheckCircle className="h-3 w-3 mr-1" />Verification</TabsTrigger>
+client/src/pages/AdminGovernance.tsx:711:          <TabsContent value="verification"><VerificationTab /></TabsContent>
+client/src/pages/AdminNotices.tsx:73:                        {notice.verificationStatus.replace("_", " ")}
+client/src/pages/AdminOps.tsx:365:                Performance records are written by the system as journeys complete.
+client/src/pages/AdminUDRE.tsx:16:type Tab = "overview" | "decisions" | "rules" | "simulator" | "conflicts" | "history" | "emergency" | "inputs" | "journeys";
+client/src/pages/AdminUDRE.tsx:27:  journey:        "bg-teal-100 text-teal-700",
+client/src/pages/BusinessDashboard.tsx:167:                  <h3 className="text-xs font-black uppercase tracking-tight text-blue-900">Verification Status</h3>
+client/src/pages/BusinessDashboard.tsx:169:                    Your profile is currently {profile.claimStatus === 'verified' ? 'verified' : 'pending verification'}. Verified profiles appear higher in search results.
+client/src/pages/BusinessDashboard.tsx:175:                  Complete Verification
+client/src/pages/BusinessDirectory.tsx:125:    verificationStatus: showOnlyVerified ? "verified" : undefined,
+client/src/pages/BusinessDirectory.tsx:365:                          {org.verificationStatus === "verified" && (
+client/src/pages/BusinessDirectoryExplore.tsx:348:              Real-time Organization Verification & Trust Streams
+client/src/pages/BusinessDirectorySearch.tsx:78:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:98:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:118:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:138:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:158:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:180:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:200:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:220:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:240:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:262:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:282:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:302:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:324:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:344:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:366:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:386:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:408:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:430:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:452:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:474:      verificationStatus: "verified",
+client/src/pages/BusinessDirectorySearch.tsx:523:    verificationStatus: showOnlyVerified ? "verified" : undefined,
+client/src/pages/BusinessDirectorySearch.tsx:543:        verificationStatus: b.verificationStatus || "verified",
+client/src/pages/BusinessDirectorySearch.tsx:546:        tags: [b.category || "Organization", b.verificationStatus === "verified" ? "Verified" : "Registered"],
+client/src/pages/BusinessDirectorySearch.tsx:552:        phone: b.contactPhone || "+254 700 000 000",
+client/src/pages/BusinessDirectorySearch.tsx:741:              <div className="text-[10px] text-blue-600 font-bold mt-0.5">94% Verification Rate</div>
+client/src/pages/BusinessDirectorySearch.tsx:927:              {/* Verification Status Toggle */}
+client/src/pages/BusinessProfile.tsx:14:import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
+client/src/pages/BusinessProfile.tsx:18:import { OrganizationWorkspacePanel } from "@/components/OrganizationWorkspacePanel";
+client/src/pages/BusinessProfile.tsx:139:      toast({ title: "Claim Request Submitted", description: "Our verification team will review your credentials shortly." });
+client/src/pages/BusinessProfile.tsx:233:  const displayPhone = profile?.contactPhone || "0722 123 456";
+client/src/pages/BusinessProfile.tsx:235:  const displayWhatsapp = "0722 123 456";
+client/src/pages/BusinessProfile.tsx:267:                placeholder="Search services, organizations, journeys..."
+client/src/pages/BusinessProfile.tsx:388:                  { label: "Human Journeys", icon: Users, href: "/journeys" },
+client/src/pages/BusinessProfile.tsx:459:                    title="Share on WhatsApp"
+client/src/pages/BusinessProfile.tsx:463:                    <span className="text-[9px] font-bold mt-1">WhatsApp</span>
+client/src/pages/BusinessProfile.tsx:596:                      {/* Component 7: Action Buttons (Call, WhatsApp, Website, Directions, Share, Save, Follow) */}
+client/src/pages/BusinessProfile.tsx:608:                            WhatsApp
+client/src/pages/BusinessProfile.tsx:1096:                      { title: "Public Advisory: Authorized Dealer Verification", date: "June 2026", cat: "Public Advisory", body: "To ensure genuine quality, always confirm authorized dealer status using the official HAKI Navigator verification badge." },
+client/src/pages/BusinessProfile.tsx:1214:                  <OrganizationAnalyticsDashboard />
+client/src/pages/BusinessProfile.tsx:1220:                <OrganizationWorkspacePanel
+client/src/pages/BusinessProfile.tsx:1305:                    { label: "Journey Referrals", val: "3,240", change: "+22%" },
+client/src/pages/BusinessProfile.tsx:1308:                    { label: "WhatsApp Clicks", val: "2,231", change: "+25%" },
+client/src/pages/BusinessProfile.tsx:1425:                    { label: "Human Journeys & Onboarding", pct: 88 },
+client/src/pages/BusinessProfile.tsx:1528:                        title: "HAKI Verification Inquiry",
+client/src/pages/BusinessProfile.tsx:1529:                        description: "Verification team dispatched. Contacting desk at verification@haki.or.ke",
+client/src/pages/BusinessProfile.tsx:1535:                    Contact Verification Desk
+client/src/pages/BusinessProfile.tsx:1548:                    <span>Last Physical Verification</span>
+client/src/pages/BusinessProfile.tsx:1577:                <span>WhatsApp: <strong className="text-slate-900">{displayWhatsapp}</strong></span>
+client/src/pages/BusinessProfile.tsx:1625:              {claimMutation.isPending ? "Submitting..." : "Submit Verification Request"}
+client/src/pages/BusinessProfile.tsx:1637:              Trust scores are calculated algorithmically based on official statutory cross-checks, physical site verifications, and public notice clarity.
+client/src/pages/CipeConsultationDetail.tsx:11:import { GuidedParticipationJourney } from "@/components/GuidedParticipationJourney";
+client/src/pages/CipeConsultationDetail.tsx:12:import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
+client/src/pages/CipeConsultationDetail.tsx:101:  // Memorandum Identity Verification State
+client/src/pages/CipeConsultationDetail.tsx:102:  const [isMemoVerificationOpen, setIsMemoVerificationOpen] = useState(false);
+client/src/pages/CipeConsultationDetail.tsx:104:    verificationToken: string;
+client/src/pages/CipeConsultationDetail.tsx:105:    verificationId: number;
+client/src/pages/CipeConsultationDetail.tsx:131:      setIsMemoVerificationOpen(true);
+client/src/pages/CipeConsultationDetail.tsx:144:      verificationToken: memoVerifiedIdentity.verificationToken,
+client/src/pages/CipeConsultationDetail.tsx:145:      verificationId: memoVerifiedIdentity.verificationId
+client/src/pages/CipeConsultationDetail.tsx:368:          {/* STAGE 2: LAWS, JOURNEYS & DOCUMENTS */}
+client/src/pages/CipeConsultationDetail.tsx:645:                  {/* Verification Banner */}
+client/src/pages/CipeConsultationDetail.tsx:650:                        Submitter Identity Verification (CIPE Standard)
+client/src/pages/CipeConsultationDetail.tsx:661:                          onClick={() => setIsMemoVerificationOpen(true)}
+client/src/pages/CipeConsultationDetail.tsx:677:                {/* Identity Verification Modal */}
+client/src/pages/CipeConsultationDetail.tsx:679:                  <CipeIdentityVerificationModal
+client/src/pages/CipeConsultationDetail.tsx:680:                    isOpen={isMemoVerificationOpen}
+client/src/pages/CipeConsultationDetail.tsx:681:                    onClose={() => setIsMemoVerificationOpen(false)}
+client/src/pages/CipeConsultationDetail.tsx:695:                        verificationToken: data.verificationToken,
+client/src/pages/CipeConsultationDetail.tsx:696:                        verificationId: data.verificationId
+client/src/pages/CipeConsultationDetail.tsx:707:            <GuidedParticipationJourney consultation={consultation} />
+client/src/pages/ContextIntakePage.tsx:5: * context before launching the Citizen Journey Orchestrator. The collected
+client/src/pages/ContextIntakePage.tsx:404:      journeyState: {
+client/src/pages/ContextIntakePage.tsx:484:            <>Start Journey <ArrowRight className="w-4 h-4 ml-1" /></>
+client/src/pages/Emergency.tsx:27:  whatsapp?: string;
+client/src/pages/Emergency.tsx:43:  journeyDomain?: string | null;
+client/src/pages/Emergency.tsx:65:  { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & ambulance rescue", traffic: "low", category: "rescue" },
+client/src/pages/Emergency.tsx:68:  { name: "GBV Hotline", number: "1195", tollFree: true, whatsapp: "+254719638006", description: "Gender-based violence support", traffic: "moderate", category: "gbv" },
+client/src/pages/Emergency.tsx:554:        journeyDomain: c.journeyDomain,
+client/src/pages/Emergency.tsx:566:        whatsapp: c.altPhone?.includes("+") ? c.altPhone : undefined,
+client/src/pages/Emergency.tsx:616:              <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
+client/src/pages/Emergency.tsx:718:                      {c.whatsapp && (
+client/src/pages/Emergency.tsx:720:                          href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
+client/src/pages/FounderRoadmap.tsx:5: * Shows the 8-stage journey from idea to national project.
+client/src/pages/FounderRoadmap.tsx:475:              Flagship Journey
+client/src/pages/Home.tsx.ours:18:import { JourneyStateChip } from "@/components/JourneyStateChip";
+client/src/pages/Home.tsx.ours:71:  const { activeJourney, setActiveJourney } = useUserPlatform();
+client/src/pages/Home.tsx.ours:77:  const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
+client/src/pages/Home.tsx.ours:84:  const taxonomyDomains = (taxonomyQuery.data ?? []).filter((c: any) => c.journeyDomain);
+client/src/pages/Home.tsx.ours:86:  // Fetch active (unfinished) journeys for the trail nudge banner
+client/src/pages/Home.tsx.ours:87:  const myJourneysQuery = trpc.journey.myJourneys.useQuery(undefined, {
+client/src/pages/Home.tsx.ours:90:  const activeJourneys = (myJourneysQuery.data ?? []).filter(
+client/src/pages/Home.tsx.ours:91:    (j: any) => j.state !== "S5_JOURNEY_COMPLETE" && j.isActive
+client/src/pages/Home.tsx.ours:93:  const blockedJourneys = activeJourneys.filter((j: any) => j.state === "S3A_BLOCKED");
+client/src/pages/Home.tsx.ours:94:  const inProgressJourneys = activeJourneys.filter((j: any) => j.state !== "S3A_BLOCKED");
+client/src/pages/Home.tsx.ours:95:  // Most recent in-progress journey to nudge
+client/src/pages/Home.tsx.ours:96:  const nudgeJourney = inProgressJourneys[0] ?? blockedJourneys[0] ?? null;
+client/src/pages/Home.tsx.ours:100:  const nudgeJourneyId = nudgeJourney?.id;
+client/src/pages/Home.tsx.ours:102:    if (nudgeJourney && activeJourney?.id !== nudgeJourney.id) {
+client/src/pages/Home.tsx.ours:103:      const nj = nudgeJourney as any;
+client/src/pages/Home.tsx.ours:104:      setActiveJourney({
+client/src/pages/Home.tsx.ours:106:        title: nj.template?.title || nj.title || "Active Public Journey",
+client/src/pages/Home.tsx.ours:112:  }, [nudgeJourneyId, activeJourney?.id, setActiveJourney]);
+client/src/pages/Home.tsx.ours:196:              Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx.ours:301:                Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx.ours:383:      {/* Loading skeleton while journeys are fetching */}
+client/src/pages/Home.tsx.ours:384:      {isAuthenticated && myJourneysQuery.isLoading && (
+client/src/pages/Home.tsx.ours:385:        <section className="border-b border-primary/10 bg-primary/3 py-3" aria-busy="true" aria-label="Loading active journeys">
+client/src/pages/Home.tsx.ours:398:      {/* Error state if journey fetch fails */}
+client/src/pages/Home.tsx.ours:399:      {isAuthenticated && myJourneysQuery.isError && (
+client/src/pages/Home.tsx.ours:405:                Could not load your active journeys.
+client/src/pages/Home.tsx.ours:407:                  onClick={() => myJourneysQuery.refetch()}
+client/src/pages/Home.tsx.ours:417:      {isAuthenticated && !myJourneysQuery.isLoading && nudgeJourney && (
+client/src/pages/Home.tsx.ours:419:      {isAuthenticated && nudgeJourney && (
+client/src/pages/Home.tsx.ours:423:          nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx.ours:432:                  nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx.ours:436:                  {nudgeJourney.state === "S3A_BLOCKED" ? (
+client/src/pages/Home.tsx.ours:445:                    nudgeJourney.state === "S3A_BLOCKED" ? "text-orange-700 dark:text-orange-400" : "text-primary"
+client/src/pages/Home.tsx.ours:447:                    {nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx.ours:452:                    {nudgeJourney.template?.title ?? "Journey"}
+client/src/pages/Home.tsx.ours:453:                    {activeJourneys.length > 1 && ` · and ${activeJourneys.length - 1} more active`}
+client/src/pages/Home.tsx.ours:458:                {activeJourneys.length > 1 && (
+client/src/pages/Home.tsx.ours:460:                    onClick={() => navigate("/my-journeys")}
+client/src/pages/Home.tsx.ours:463:                    View all ({activeJourneys.length})
+client/src/pages/Home.tsx.ours:470:                    nudgeJourney.state === "S3A_BLOCKED"
+client/src/pages/Home.tsx.ours:474:                  onClick={() => navigate(`/journey/${nudgeJourney.id}`)}
+client/src/pages/Home.tsx.ours:476:                  {nudgeJourney.state === "S3A_BLOCKED" ? "Retry Step" : "Continue"}
+client/src/pages/Home.tsx.ours:808:                  onClick={() => navigate(`/navigate?domain=${cat.journeyDomain}`)}
+client/src/pages/Home.tsx.ours:813:                    <DomainBadge domain={cat.journeyDomain} size="sm" />
+client/src/pages/Home.tsx.ours:826:                      <DomainBadge domain={cat.journeyDomain} size="sm" />
+client/src/pages/Home.tsx.ours:843:      {/* ── Featured journeys ── */}
+client/src/pages/Home.tsx.ours:848:              <h2 className="font-display text-2xl font-bold text-foreground">Common journeys</h2>
+client/src/pages/Home.tsx.ours:854:      {/* ── Featured Action-Plan Journeys Gateway ── */}
+client/src/pages/Home.tsx.ours:862:              <h2 className="font-display text-2xl font-bold text-foreground">Featured Institutional Journeys</h2>
+client/src/pages/Home.tsx.ours:866:              <span>Explore Full Journey Library</span>
+client/src/pages/Home.tsx.ours:882:                    onClick={() => navigate(`/journey/template/${template.id}`)}
+client/src/pages/Home.tsx.ours:986:              verification tier, and freshness date. You can always inspect where the information came from and when it was last verified.
+client/src/pages/Home.tsx.ours:1042:            Start by describing what's happening. Haki Navigator will match you to the right journey and guide you through every step.
+client/src/pages/Household.tsx:65:            Sign in to manage journeys on behalf of family members and dependants.
+client/src/pages/Household.tsx:88:              Manage journeys on behalf of family members and dependants.
+client/src/pages/Household.tsx:104:            You can navigate journeys on behalf of household members — such as registering a child's birth,
+client/src/pages/Household.tsx:123:              Add a family member to navigate journeys on their behalf.
+client/src/pages/HumanIntentExplorer.tsx:30:              <p className="mt-3 text-muted-foreground">Browse a clear, reusable intent vocabulary. Each intent connects to journeys, organisations, knowledge, documents, locations, services, and regulations when verified canonical records are available.</p>
+client/src/pages/HumanIntentExplorer.tsx:56:      {targets.map(target => <Card key={target.mappingId}><CardHeader className="pb-3"><div className="flex items-center justify-between gap-3"><CardTitle className="capitalize text-base">{target.targetType}s</CardTitle><Badge variant={target.state === "resolved" ? "secondary" : "outline"}>{target.state === "resolved" ? `${target.results.length} verified result${target.results.length === 1 ? "" : "s"}` : "Coverage gap"}</Badge></div></CardHeader><CardContent>{target.state === "resolved" ? <div className="space-y-3">{target.results.map((result: any) => <Link key={`${target.targetType}-${result.id}`} href={result.href} className="block rounded-lg border border-border/70 p-3 transition-smooth hover:border-primary/40"><div className="flex items-center justify-between gap-3"><p className="font-medium text-foreground">{result.title}</p><ArrowRight className="h-4 w-4 text-muted-foreground" /></div>{result.summary && <p className="mt-1.5 text-sm text-muted-foreground">{result.summary}</p>}{result.verificationStatus && <p className="mt-2 text-xs text-primary">Verification: {result.verificationStatus}</p>}</Link>)}</div> : <div className="rounded-lg bg-muted/60 p-4 text-sm text-muted-foreground"><p>{target.message}</p><p className="mt-2 text-xs">This is a recorded coverage gap, not an unavailable or fabricated recommendation.</p></div>}</CardContent></Card>)}</section>
+client/src/pages/JourneyArchitectureMatrix.tsx:2: * Volume I — Chapter 6: Journey Architecture
+client/src/pages/JourneyArchitectureMatrix.tsx:3: * Page: /journey-architecture
+client/src/pages/JourneyArchitectureMatrix.tsx:5: * Displays the canonical journey component coverage matrix with category
+client/src/pages/JourneyArchitectureMatrix.tsx:13:  JOURNEY_COMPONENT_CATEGORIES,
+client/src/pages/JourneyArchitectureMatrix.tsx:14:  JOURNEY_COMPONENT_STATUSES,
+client/src/pages/JourneyArchitectureMatrix.tsx:15:  type JourneyComponentCategory,
+client/src/pages/JourneyArchitectureMatrix.tsx:16:  type JourneyComponentStatus,
+client/src/pages/JourneyArchitectureMatrix.tsx:17:} from "../../../shared/journeyArchitecture";
+client/src/pages/JourneyArchitectureMatrix.tsx:19:const CATEGORY_LABELS: Record<JourneyComponentCategory, string> = {
+client/src/pages/JourneyArchitectureMatrix.tsx:36:  JourneyComponentStatus,
+client/src/pages/JourneyArchitectureMatrix.tsx:61:export default function JourneyArchitectureMatrix() {
+client/src/pages/JourneyArchitectureMatrix.tsx:63:    JourneyComponentCategory | "all"
+client/src/pages/JourneyArchitectureMatrix.tsx:66:    JourneyComponentStatus | "all"
+client/src/pages/JourneyArchitectureMatrix.tsx:69:  const { data, isLoading } = trpc.journeyArchitecture.list.useQuery({
+client/src/pages/JourneyArchitectureMatrix.tsx:76:    trpc.journeyArchitecture.coverageStats.useQuery();
+client/src/pages/JourneyArchitectureMatrix.tsx:89:            Journey Architecture
+client/src/pages/JourneyArchitectureMatrix.tsx:93:            journey to its current implementation status. Gaps are documented
+client/src/pages/JourneyArchitectureMatrix.tsx:103:                Overall Journey Coverage
+client/src/pages/JourneyArchitectureMatrix.tsx:147:          {JOURNEY_COMPONENT_STATUSES.map((s) => (
+client/src/pages/JourneyArchitectureMatrix.tsx:176:          {JOURNEY_COMPONENT_CATEGORIES.map((cat) => (
+client/src/pages/JourneyArchitectureMatrix.tsx:281:          <strong>Volume I · Chapter 6 — Journey Architecture.</strong> This
+client/src/pages/JourneyArchitectureMatrix.tsx:282:          matrix is a governance and reference document. All journey content
+client/src/pages/JourneyTemplatePreview.tsx:6:import { ProvenanceChip, type VerificationTier } from "@/components/ProvenanceChip";
+client/src/pages/JourneyTemplatePreview.tsx:34:export default function JourneyTemplatePreview() {
+client/src/pages/JourneyTemplatePreview.tsx:40:  const templateQuery = trpc.journey.getTemplate.useQuery({ id: numId }, { enabled: !!numId });
+client/src/pages/JourneyTemplatePreview.tsx:41:  const startJourneyMutation = trpc.journey.startJourney.useMutation({
+client/src/pages/JourneyTemplatePreview.tsx:43:      toast.success(`Journey started! Resume code: ${data.resumeCode}`);
+client/src/pages/JourneyTemplatePreview.tsx:44:      navigate(`/journey/${data.id}`);
+client/src/pages/JourneyTemplatePreview.tsx:46:    onError: () => toast.error("Failed to start journey. Please sign in first."),
+client/src/pages/JourneyTemplatePreview.tsx:60:    startJourneyMutation.mutate({ templateId: numId });
+client/src/pages/JourneyTemplatePreview.tsx:77:          <p className="text-muted-foreground">Journey template not found.</p>
+client/src/pages/JourneyTemplatePreview.tsx:292:                        tier={(node.verificationTier ?? "verified") as VerificationTier}
+client/src/pages/JourneyTemplatePreview.tsx:307:          <h3 className="font-display font-semibold text-foreground">Ready to start this journey?</h3>
+client/src/pages/JourneyTemplatePreview.tsx:316:            disabled={startJourneyMutation.isPending}
+client/src/pages/JourneyTemplatePreview.tsx:318:            {startJourneyMutation.isPending ? (
+client/src/pages/JourneyTemplatePreview.tsx:323:            {isAuthenticated ? "Start this journey" : "Sign in to start"}
+client/src/pages/JourneyView.tsx:6:import { ProvenanceChip, type VerificationTier } from "@/components/ProvenanceChip";
+client/src/pages/JourneyView.tsx:8:import { JourneyStateChip } from "@/components/JourneyStateChip";
+client/src/pages/JourneyView.tsx:49:import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
+client/src/pages/JourneyView.tsx:54:export default function JourneyView() {
+client/src/pages/JourneyView.tsx:100:  const templateQuery = trpc.journey.getTemplate.useQuery(
+client/src/pages/JourneyView.tsx:105:  // If authenticated and not preview, load active journey
+client/src/pages/JourneyView.tsx:106:  const activeJourneyQuery = trpc.journey.getActiveJourney.useQuery(
+client/src/pages/JourneyView.tsx:111:  const completeActionMutation = trpc.journey.completeAction.useMutation();
+client/src/pages/JourneyView.tsx:112:  const reportBlockedMutation = trpc.journey.reportBlocked.useMutation();
+client/src/pages/JourneyView.tsx:113:  const clearBlockedMutation = trpc.journey.clearBlocked.useMutation();
+client/src/pages/JourneyView.tsx:141:        journeyId: activeJourneyQuery.data?.id,
+client/src/pages/JourneyView.tsx:152:  const isLoading = isPreview ? templateQuery.isLoading : activeJourneyQuery.isLoading;
+client/src/pages/JourneyView.tsx:157:    : activeJourneyQuery.data?.template;
+client/src/pages/JourneyView.tsx:160:    : activeJourneyQuery.data?.nodes ?? [];
+client/src/pages/JourneyView.tsx:163:    : activeJourneyQuery.data?.completedNodeIds ?? [];
+client/src/pages/JourneyView.tsx:166:    : activeJourneyQuery.data?.currentNodeId;
+client/src/pages/JourneyView.tsx:167:  const resumeCode = isPreview ? null : activeJourneyQuery.data?.resumeCode;
+client/src/pages/JourneyView.tsx:168:  const journeyState = isPreview ? null : activeJourneyQuery.data?.state;
+client/src/pages/JourneyView.tsx:170:    surface: "journey",
+client/src/pages/JourneyView.tsx:184:    if (!pendingNodeId || !activeJourneyQuery.data) return;
+client/src/pages/JourneyView.tsx:188:        journeyId: activeJourneyQuery.data.id,
+client/src/pages/JourneyView.tsx:192:      await activeJourneyQuery.refetch();
+client/src/pages/JourneyView.tsx:197:        toast.success("🎉 Journey complete! Well done.", { duration: 5000 });
+client/src/pages/JourneyView.tsx:221:    if (!blockedNodeId || !activeJourneyQuery.data || !blockReason.trim()) return;
+client/src/pages/JourneyView.tsx:224:        journeyId: activeJourneyQuery.data.id,
+client/src/pages/JourneyView.tsx:228:      await activeJourneyQuery.refetch();
+client/src/pages/JourneyView.tsx:239:    if (!activeJourneyQuery.data) return;
+client/src/pages/JourneyView.tsx:241:      await clearBlockedMutation.mutateAsync({ journeyId: activeJourneyQuery.data.id });
+client/src/pages/JourneyView.tsx:242:      await activeJourneyQuery.refetch();
+client/src/pages/JourneyView.tsx:267:          <p className="text-muted-foreground">Journey not found.</p>
+client/src/pages/JourneyView.tsx:279:        {/* Journey header */}
+client/src/pages/JourneyView.tsx:285:                {journeyState && <JourneyStateChip state={journeyState} />}
+client/src/pages/JourneyView.tsx:298:                  verification="verified"
+client/src/pages/JourneyView.tsx:332:          <JourneyFrictionAlert serviceSlug={template.slug} />
+client/src/pages/JourneyView.tsx:335:          {journeyState === "S3A_BLOCKED" && (
+client/src/pages/JourneyView.tsx:341:                  {activeJourneyQuery.data?.notes && (
+client/src/pages/JourneyView.tsx:342:                    <p className="text-xs text-orange-600 mt-0.5">{activeJourneyQuery.data.notes}</p>
+client/src/pages/JourneyView.tsx:359:          {/* Progress bar (active journeys only) */}
+client/src/pages/JourneyView.tsx:376:                <p className="text-xs text-muted-foreground">Journey Resume Code</p>
+client/src/pages/JourneyView.tsx:424:        {/* Journey complete state — What's Next block */}
+client/src/pages/JourneyView.tsx:425:        {journeyState === "S5_JOURNEY_COMPLETE" && (
+client/src/pages/JourneyView.tsx:432:                <h3 className="font-display font-semibold text-emerald-800 dark:text-emerald-300 text-base">Journey Complete!</h3>
+
+=== business route ===
+14-import Profile from "./pages/Profile";
+15-import Household from "./pages/Household";
+16-import MyJourneys from "./pages/MyJourneys";
+17-import ResumeJourney from "./pages/ResumeJourney";
+18-import AdminDashboard from "@/pages/AdminDashboard";
+19-import Emergency from "./pages/Emergency";
+20-import KnowledgeBase from "./pages/KnowledgeBase";
+21-import WorkflowDetail from "./pages/WorkflowDetail";
+22:import OrganisationDetail from "./pages/OrganisationDetail";
+23-import UniversalSearch from "./pages/UniversalSearch";
+24-import AdminCKM from "./pages/AdminCKM";
+25-import OfflinePacks from "./pages/OfflinePacks";
+26-import AdminGovernance from "./pages/AdminGovernance";
+27-import AdminArchitectureAudit from "./pages/AdminArchitectureAudit";
+28-import AdminOps from "./pages/AdminOps";
+29-import AdminUDRE from "./pages/AdminUDRE";
+30-import AdminControlPlane from "./pages/AdminControlPlane";
+31-import IdentityDomain from "./pages/IdentityDomain";
+32-import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
+33-import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
+34-import OrchestratorPage from "./pages/OrchestratorPage";
+35-import ContextIntakePage from "./pages/ContextIntakePage";
+36-import FounderRoadmap from "./pages/FounderRoadmap";
+37-import AdminFounderRoadmap from "./pages/AdminFounderRoadmap";
+38-import NoticeInbox from "./pages/NoticeInbox";
+39-import NoticeDetail from "./pages/NoticeDetail";
+40-import AdminNotices from "./pages/AdminNotices";
+41-
+42-import ParticipationDetail from "./pages/ParticipationDetail";
+--
+49-import TicketDetail from "./pages/TicketDetail";
+50-import InstitutionDashboard from "./pages/InstitutionDashboard";
+51-import AdminInstitutions from "./pages/AdminInstitutions";
+52-import AdminBusinesses from "./pages/AdminBusinesses";
+53-import BusinessDashboard from "./pages/BusinessDashboard";
+54-import BusinessDirectory from "./pages/BusinessDirectory";
+55-import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
+56-import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
+57:import BusinessProfile from "./pages/BusinessProfile";
+58-import AccessibilityHub from "./pages/AccessibilityHub";
+59-import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
+60-import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
+61-import HumanIntentExplorer from "./pages/HumanIntentExplorer";
+62-import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
+63-import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
+64-import JourneyArchitectureMatrix from "./pages/JourneyArchitectureMatrix";
+65-import NavigationEngineContract from "./pages/NavigationEngineContract";
+66-import SearchExperienceMatrix from "./pages/SearchExperienceMatrix";
+67-import PersonalWorkspaceContract from "./pages/PersonalWorkspaceContract";
+68-import GuidanceModelMatrix from "./pages/GuidanceModelMatrix";
+69-import AdminAccessibility from "./pages/AdminAccessibility";
+70-import AdminAnalytics from "./pages/AdminAnalytics";
+71-import AdminFeedback from "./pages/AdminFeedback";
+72-import PulseInbox from "./pages/PulseInbox";
+73-import PulseDetail from "./pages/PulseDetail";
+74-import CipeHub from "./pages/CipeHub";
+75-import CipeConsultationDetail from "./pages/CipeConsultationDetail";
+76-import PreventiveGuidance from "./pages/PreventiveGuidance";
+77-
+--
+106-      <Route path="/my-journeys" component={MyJourneys} />
+107-      <Route path="/profile" component={Profile} />
+108-      <Route path="/household" component={Household} />
+109-      <Route path="/admin" component={AdminDashboard} />
+110-      <Route path="/emergency" component={Emergency} />
+111-      <Route path="/knowledge" component={KnowledgeBase} />
+112-      <Route path="/knowledge/identity" component={IdentityDomain} />
+113-      <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
+114:      <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+115-      <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
+116-      <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
+117-      {/* FI-02: Citizen Journey Orchestrator — UDRE-driven workflow guidance */}
+118-      <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
+119-      {/* FI-03: Citizen Context Intake — collects persona/county/documents before orchestrating */}
+120-      <Route path="/intake/:workflowSlug" component={ContextIntakePage} />
+121-      {/* Phase 1: Founder Roadmap */}
+122-      <Route path="/roadmap/building-haki-navigator" component={FounderRoadmap} />
+123-      <Route path="/roadmap/:slug" component={FounderRoadmap} />
+124-      <Route path="/knowledge/workflows" component={KnowledgeBase} />
+125-      <Route path="/knowledge/organisations" component={KnowledgeBase} />
+126-      <Route path="/knowledge/laws" component={KnowledgeBase} />
+127-      <Route path="/knowledge/articles" component={KnowledgeBase} />
+128-      <Route path="/knowledge/:section" component={KnowledgeBase} />
+129-      <Route path="/search" component={UniversalSearch} />
+130-      <Route path="/admin/ckm" component={AdminCKM} />
+131-      <Route path="/admin/governance" component={AdminGovernance} />
+132-      <Route path="/admin/architecture-audit" component={AdminArchitectureAudit} />
+133-      <Route path="/admin/ops" component={AdminOps} />
+134-      <Route path="/admin/udre" component={AdminUDRE} />
+--
+155-        <Route path="/support/tickets/:id" component={TicketDetail} />
+156-        <Route path="/institution/dashboard" component={InstitutionDashboard} />
+157-        <Route path="/admin/institutions" component={AdminInstitutions} />
+158-        <Route path="/admin/businesses" component={AdminBusinesses} />
+159-        <Route path="/business/dashboard" component={BusinessDashboard} />
+160-        <Route path="/directory" component={BusinessDirectory} />
+161-        <Route path="/directory/explore" component={BusinessDirectoryExplore} />
+162-        <Route path="/directory/search" component={BusinessDirectorySearch} />
+163:        <Route path="/directory/:slug" component={BusinessProfile} />
+164-        <Route path="/accessibility" component={AccessibilityHub} />
+165-        <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
+166-        <Route path="/admin/consultations" component={AdminOfficialConsultations} />
+167-        <Route path="/admin/feedback" component={AdminFeedback} />
+168-        <Route path="/admin/accessibility" component={AdminAccessibility} />
+169-        <Route path="/admin/analytics" component={AdminAnalytics} />
+170-        <Route path="/pulse" component={PulseInbox} />
+171-        <Route path="/pulse/:slug" component={PulseDetail} />
+172-      <Route path="/offline" component={OfflinePacks} />
+173-      <Route path="/404" component={NotFound} />
+174-      <Route component={NotFound} />
+175-    </Switch>
+176-  );
+177-}
+178-
+179-function App() {
+180-  return (
+181-    <ErrorBoundary>
+182-      <ThemeProvider defaultTheme="light">
+183-        <UserPlatformProvider>

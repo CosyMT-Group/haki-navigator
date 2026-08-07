@@ -1,0 +1,4 @@
+client/src/pages/BusinessProfile.tsx:267:                placeholder="Search services, organizations, journeys..."
+client/src/pages/BusinessProfile.tsx:388:                  { label: "Human Journeys", icon: Users, href: "/journeys" },
+client/src/pages/BusinessProfile.tsx:1305:                    { label: "Journey Referrals", val: "3,240", change: "+22%" },
+client/src/pages/BusinessProfile.tsx:1425:                    { label: "Human Journeys & Onboarding", pct: 88 },

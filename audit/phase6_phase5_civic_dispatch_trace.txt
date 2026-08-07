@@ -1,0 +1,645 @@
+=== publisher call sites ===
+server/routers/notices.ts:5:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/notices.ts:901:          await publishCivicNotification({
+server/routers/notifications.ts:4:import { platformNotifications, businessProfiles, organizationAnnouncementEvents } from "../../drizzle/schema";
+server/routers/notifications.ts:629:  trackAnnouncementEvent: publicProcedure
+server/routers/notifications.ts:643:          await db.insert(organizationAnnouncementEvents).values({
+server/routers/notifications.ts:653:        console.warn("[notifications.trackAnnouncementEvent] Event persistence fallback used:", (error as Error).message);
+server/routers/notifications.ts:678:            .from(organizationAnnouncementEvents)
+server/routers/notifications.ts:679:            .where(input?.businessProfileId ? eq(organizationAnnouncementEvents.businessProfileId, input.businessProfileId) : undefined)
+server/routers/notifications.ts:680:            .orderBy(organizationAnnouncementEvents.occurredAt);
+server/routers/participation.ts:9:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/participation.ts:144:        await publishCivicNotification({
+server/routers/polls.ts:15:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/polls.ts:582:          await publishCivicNotification({
+server/_core/civicNotifications.ts:3:import { dispatchRealtimeNotification } from "./realtimeNotifications";
+server/_core/civicNotifications.ts:20:export async function publishCivicNotification(input: CivicNotificationInput): Promise<void> {
+server/_core/civicNotifications.ts:40:    dispatchRealtimeNotification(created);
+server/_core/realtimeNotifications.ts:46:export function dispatchRealtimeNotification(event: RealtimeNotificationEvent): void {
+server/organizationIntelligence.test.ts:18:    await caller.notifications.trackAnnouncementEvent({ announcementId: 201, eventType: "view", sessionToken });
+server/organizationIntelligence.test.ts:19:    await caller.notifications.trackAnnouncementEvent({ announcementId: 201, eventType: "read_completion", sessionToken });
+server/organizationIntelligence.test.ts:20:    await caller.notifications.trackAnnouncementEvent({ announcementId: 201, eventType: "click_through", sessionToken });
+server/organizationIntelligence.test.ts:21:    await caller.notifications.trackAnnouncementEvent({ announcementId: 201, eventType: "time_spent", durationSeconds: 42, sessionToken });
+server/realtimeNotifications.test.ts:2:import { publishCivicNotification } from "./_core/civicNotifications";
+server/realtimeNotifications.test.ts:4:  dispatchRealtimeNotification,
+server/realtimeNotifications.test.ts:16:    dispatchRealtimeNotification({
+server/realtimeNotifications.test.ts:44:    await publishCivicNotification({
+client/src/components/AnnouncementDetailsModal.tsx:43:  const trackMutation = trpc.notifications.trackAnnouncementEvent.useMutation();
+
+=== poll response flow ===
+1-import { z } from "zod";
+2-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+3-import { router, publicProcedure } from "../_core/trpc";
+4-import { TRPCError } from "@trpc/server";
+5-import { getDb } from "../db";
+6-import {
+7-  civicPollAggregates,
+8-  civicPollNotificationSubscriptions,
+9-  civicPollReceipts,
+10-  civicPollResponses,
+11-  civicPolls,
+12-} from "../../drizzle/schema";
+13-import { invokeLLM } from "../_core/llm";
+14-import { nanoid } from "nanoid";
+15:import { publishCivicNotification } from "../_core/civicNotifications";
+16-
+17-// Seed Intelligent Polls dataset
+18-export interface PollAnalytics {
+19-  pollId: string;
+20-  totalResponses: number;
+21-  distribution: Array<{ optionId: string; label: string; count: number; percentage: number }>;
+22-  topDrivers: Array<{ reason: string; count: number; percentage: number }>;
+23-  regionalBreakdown: Array<{ county: string; count: number; percentage: number }>;
+24-  aiThemes: Array<{ theme: string; sentiment: string; mentionPct: number; summary: string }>;
+25-  lastUpdated: string | null;
+26-  dataStatus: "illustrative" | "recorded";
+27-  methodologyNotes?: string;
+28-}
+29-
+30-export interface IntelligentPoll {
+31-  id: string;
+32-  title: string;
+33-  slug: string;
+34-  organization: {
+35-    name: string;
+36-    verified: boolean;
+37-    type: "parliamentary" | "ministry" | "county" | "independent_agency";
+38-    logoBadge?: string;
+39-  };
+40-  whyItMatters: string;
+41-  essentialBackground: string;
+42-  policyComparison?: {
+43-    currentPolicy: string;
+44-    proposedPolicy: string;
+45-    keyDifferences: string[];
+46-  };
+47-  estimatedTimeSeconds: number;
+48-  closingDate: string;
+49-  timezone: string;
+50-  totalResponses: number;
+51-  category: string;
+52-  jurisdiction: "national" | "county" | "regional";
+53-  county?: string;
+54-  pollType: "scale_5" | "yes_no" | "multiple_choice" | "priority_ranking" | "scenario_comparison" | "budget_allocation";
+55-  question: string;
+56-  options: Array<{
+57-    id: string;
+58-    label: string;
+59-    description?: string;
+60-    icon?: string;
+61-  }>;
+62-  scenarios?: Array<{
+63-    id: string;
+64-    title: string;
+65-    description: string;
+66-    pros: string[];
+67-    cons: string[];
+68-  }>;
+69-  budgetCategories?: Array<{
+70-    id: string;
+71-    label: string;
+72-    currentAllocPct: number;
+73-  }>;
+74-  influenceReasons: string[];
+75-  relatedConsultationSlug?: string;
+76-  relatedJourneySlug?: string;
+77-  relatedLawUrl?: string;
+78-  status: "active" | "closing_soon" | "completed";
+79-  isDemo?: boolean;
+80-  sourceUrl?: string | null;
+81-  verificationStatus?: string;
+82-  dataStatus?: "illustrative" | "recorded";
+83-}
+84-
+85-const SEED_POLLS: IntelligentPoll[] = [
+86-  {
+87-    id: "poll-001",
+88-    title: "Finance Bill 2026 — Digital Services Tax & Eco-Levy",
+89-    slug: "finance-bill-2026-digital-tax",
+90-    organization: {
+91-      name: "National Assembly Standing Committee on Finance",
+92-      verified: true,
+93-      type: "parliamentary",
+94-      logoBadge: "https://parliament.go.ke/logo.png"
+95-    },
+96-    whyItMatters: "The Treasury proposes a 2% Eco-Levy on non-recyclable tech imports and harmonized digital withholding tax to fund primary healthcare while addressing electronic waste.",
+97-    essentialBackground: "Under Article 201 of the Constitution of Kenya, public finance principles mandate openness and public consultation before revenue bills are enacted. The 2026 proposal aims to raise KES 140 Billion while providing incentives for domestic assembly.",
+98-    policyComparison: {
+99-      currentPolicy: "1.5% Digital Service Tax on gross turnover with zero eco-levy charge on electronic items.",
+100-      proposedPolicy: "2.0% Eco-Levy on non-recyclable electronics + withholding tax harmonization for remote digital workers earning over KES 500,000 annually.",
+101-      keyDifferences: [
+102-        "Eco-Levy specifically ring-fenced for e-waste recycling infrastructure",
+103-        "Higher threshold for micro-freelancers to prevent compliance strain",
+104-        "Tax rebate incentives for certified green electronics assemblers"
+105-      ]
+106-    },
+107-    estimatedTimeSeconds: 20,
+108-    closingDate: "2026-08-20T23:59:59Z",
+109-    timezone: "EAT (UTC+3)",
+110-    totalResponses: 14280,
+111-    category: "Finance & Taxation",
+112-    jurisdiction: "national",
+113-    pollType: "scale_5",
+114-    question: "Do you support the proposed 2% Eco-Levy and Digital Withholding Tax framework?",
+115-    options: [
+116-      { id: "strongly_support", label: "Strongly Support", description: "Fully back environmental ring-fencing & healthcare funding" },
+117-      { id: "support", label: "Support", description: "Agree with the principle, but prefer strict revenue oversight" },
+118-      { id: "neutral", label: "Neutral / Undecided", description: "Need more clarity on implementation timeline" },
+119-      { id: "oppose", label: "Oppose", description: "Concerned about increased prices on digital consumer tools" },
+120-      { id: "strongly_oppose", label: "Strongly Oppose", description: "Total opposition to new levies on the digital economy" }
+121-    ],
+122-    influenceReasons: [
+123-      "Economic Growth",
+124-      "Cost of Living",
+125-      "Digital Economy",
+126-      "Government Revenue",
+127-      "Environmental Impact",
+128-      "Business Competitiveness",
+129-      "Transparency & Ring-fencing",
+130-      "Service Delivery"
+131-    ],
+132-    relatedConsultationSlug: "national-finance-bill-2026-2027",
+133-    relatedJourneySlug: "finance-bill-memorandum-submission",
+134-    status: "active"
+135-  },
+--
+512-      search: z.string().optional()
+513-    }).optional())
+514-    .query(async ({ input }) => {
+515-      return (await listCanonicalPolls(input)) ?? filterDemoPolls(input);
+516-    }),
+517-
+518-  // 2. Get Single Poll Detail
+519-  getPollBySlug: publicProcedure
+520-    .input(z.object({ slug: z.string() }))
+521-    .query(async ({ input }) => {
+522-      const canonical = await getCanonicalPoll(input.slug);
+523-      if (canonical.available) {
+524-        if (!canonical.row) {
+525-          throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+526-        }
+527-        return mapCanonicalPoll(canonical.row);
+528-      }
+529-      const poll = SEED_POLLS.find(p => p.slug === input.slug || p.id === input.slug);
+530-      if (!poll) {
+531-        throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+532-      }
+533-      return toDemoPoll(poll);
+534-    }),
+535-
+536-  // 3. Submit Poll Vote & Drivers
+537:  submitResponse: publicProcedure
+538-    .input(z.object({
+539-      pollId: z.string(),
+540-      voteId: z.string().min(1),
+541-      selectedReasons: z.array(z.string()).max(3, "Select up to 3 primary reasons"),
+542-      comment: z.string().max(500).optional(),
+543-      county: z.string().max(128).optional(),
+544-      enableNotifications: z.boolean().optional().default(false),
+545-      consentGiven: z.boolean().optional().default(true),
+546-      sessionToken: z.string().max(128).optional(),
+547-      verificationToken: z.string().optional(),
+548-      verificationId: z.number().optional()
+549-    }))
+550-    .mutation(async ({ input, ctx }) => {
+551-      const canonical = await getCanonicalPoll(input.pollId);
+552-      if (canonical.available) {
+553-        if (!canonical.row) {
+554-          throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+555-        }
+556-        const db = await getDb();
+557-        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Poll responses are temporarily unavailable." });
+558-        const [response] = await db.insert(civicPollResponses).values({
+559-          pollId: canonical.row.id,
+560-          respondentId: ctx.user?.id ?? null,
+561-          sessionToken: input.sessionToken ?? null,
+562-          voteId: input.voteId,
+563-          selectedReasonsJson: input.selectedReasons,
+564-          comment: input.comment ?? null,
+565-          county: input.county ?? null,
+566-          enableNotifications: input.enableNotifications,
+567-          consentGiven: input.consentGiven,
+568-          isAnonymous: !ctx.user,
+569-          verificationId: input.verificationId ?? null,
+570-          identityHash: input.verificationToken ? `token:${input.verificationToken.slice(-12)}` : null,
+571-        }).returning();
+572-        const receiptCode = `HAKI-POLL-${nanoid(12).toUpperCase()}`;
+573-        await db.insert(civicPollReceipts).values({ responseId: response.id, receiptCode });
+574-        if (input.enableNotifications && (ctx.user?.id || input.sessionToken)) {
+575-          await db.insert(civicPollNotificationSubscriptions).values({
+576-            pollId: canonical.row.id,
+577-            userId: ctx.user?.id ?? null,
+578-            sessionToken: input.sessionToken ?? null,
+579-          });
+580-        }
+581-        if (ctx.user?.id) {
+582:          await publishCivicNotification({
+583-            userId: ctx.user.id,
+584-            notificationType: "poll_response_receipt",
+585:            title: "Poll response receipt ready",
+586-            body: `Your response to ${canonical.row.title} has been recorded. Receipt: ${receiptCode}`,
+587-            actionUrl: `/polls/${canonical.row.slug}`,
+588-            entityType: "civic_poll",
+589-            entityId: String(canonical.row.id),
+590-          });
+591-        }
+592-        await db.update(civicPolls)
+593-          .set({ totalResponses: sql`${civicPolls.totalResponses} + 1`, updatedAt: new Date() })
+594-          .where(eq(civicPolls.id, canonical.row.id));
+595-        return {
+596-          success: true,
+597-          receiptId: receiptCode,
+598-          message: "Your voice has been registered in the Civic Intelligence Engine.",
+599-          totalResponsesNow: canonical.row.totalResponses + 1,
+600-          dataStatus: canonical.row.isDemo ? "illustrative" : "recorded",
+601-        };
+602-      }
+603-
+604-      const poll = SEED_POLLS.find(p => p.id === input.pollId);
+605-      if (poll) poll.totalResponses += 1;
+606-      if (!POLL_RESPONSES_STORE[input.pollId]) POLL_RESPONSES_STORE[input.pollId] = [];
+607-      POLL_RESPONSES_STORE[input.pollId].push({
+608-        id: `res-${Date.now()}`,
+609-        voteId: input.voteId,
+610-        selectedReasons: input.selectedReasons,
+611-        comment: input.comment,
+612-        county: input.county || "Nairobi",
+613-        submittedAt: new Date().toISOString(),
+614-      });
+615-      return {
+616-        success: true,
+617-        receiptId: `HAKI-POLL-DEMO-${nanoid(8).toUpperCase()}`,
+618-        message: "Your illustrative response was recorded in the development fallback. It is not a production poll result.",
+619-        totalResponsesNow: poll ? poll.totalResponses : 0,
+620-        dataStatus: "illustrative",
+621-      };
+622-    }),
+623-
+624-  // 4. Get Real-Time Aggregated Analytics
+625-  getPollAnalytics: publicProcedure
+626-    .input(z.object({ pollId: z.string() }))
+627-    .query(async ({ input }) => {
+628-      const canonical = await getCanonicalPoll(input.pollId);
+629-      if (canonical.available) {
+630-        if (!canonical.row) throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+631-        const recorded = await getRecordedPollAnalytics(canonical.row);
+632-        if (recorded) return recorded;
+633-        return {
+634-          pollId: canonical.row.slug,
+635-          totalResponses: 0,
+636-          distribution: [],
+637-          topDrivers: [],
+638-          regionalBreakdown: [],
+639-          aiThemes: [],
+640-          lastUpdated: null,
+641-          dataStatus: canonical.row.isDemo ? "illustrative" : "recorded",
+642-          methodologyNotes: "No published aggregate or response records are available yet; results are withheld.",
+643-        };
+644-      }
+645-
+646-      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
+647-      if (!poll) throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+648-      const responses = POLL_RESPONSES_STORE[poll.id] || [];
+649-      const total = poll.totalResponses + responses.length;
+650-      const weights = [0.38, 0.27, 0.12, 0.15, 0.08];
+651-      const distribution = poll.options.map((opt, idx) => {
+652-        const percentage = Math.round((weights[idx % weights.length] || 0.2) * 100);
+653-        return { optionId: opt.id, label: opt.label, count: Math.round((percentage / 100) * total), percentage };
+654-      });
+655-      return {
+656-        pollId: poll.id,
+657-        totalResponses: total,
+658-        distribution,
+659-        topDrivers: [],
+660-        regionalBreakdown: [],
+661-        aiThemes: [],
+662-        lastUpdated: new Date().toISOString(),
+663-        dataStatus: "illustrative",
+664-        methodologyNotes: "Illustrative development fallback only; not a measured result and not suitable for policy decisions.",
+665-      };
+666-    }),
+667-
+668-  // 5. Ask HAKI AI Instant Pre-Vote Guidance
+669-  askPollHaki: publicProcedure
+670-    .input(z.object({
+671-      pollId: z.string(),
+672-      question: z.string()
+673-    }))
+674-    .mutation(async ({ input }) => {
+675-      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
+
+=== survey/participation flow ===
+server/routers/participation.ts:9:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/participation.ts:61:  submitResponse: publicProcedure
+server/routers/participation.ts:107:            message: "This verified identity has already submitted a response for this consultation. 'One Verified Person, One Participation' is strictly enforced."
+server/routers/participation.ts:144:        await publishCivicNotification({
+server/routers/participation.ts:342:  submitOfficialResponse: protectedProcedure
+server/routers/polls.ts:15:import { publishCivicNotification } from "../_core/civicNotifications";
+server/routers/polls.ts:272:// In-memory store for submitted responses
+server/routers/polls.ts:537:  submitResponse: publicProcedure
+server/routers/polls.ts:582:          await publishCivicNotification({
+client/src/pages/PollsHub.tsx:68:                  Demonstration catalog — illustrative polls are not official surveys, mandates, or measured public-opinion results.
+client/src/pages/ParticipationDetail.tsx:44:  const submitMutation = trpc.participation.submitResponse.useMutation({
+client/src/pages/ParticipationDetail.tsx:240:                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit Response"}
+
+=== notice publication flow ===
+571-        if (db) {
+572-          const offset = (input.page - 1) * input.limit;
+573-          const conditions = [eq(notices.isPublished, true)];
+574-
+575-          if (input.sourceId) {
+576-            conditions.push(eq(notices.sourceId, input.sourceId));
+577-          }
+578-          if (input.category && input.category !== "all") {
+579-            const cat = input.category.toLowerCase();
+580-            if (cat === "levy" || cat === "tax") {
+581-              conditions.push(sql`(${notices.category} = 'levy' OR ${notices.category} = 'tax')`);
+582-            } else if (cat === "regulation" || cat === "business") {
+583-              conditions.push(sql`(${notices.category} = 'regulation' OR ${notices.category} = 'business')`);
+584-            } else if (cat === "gazette" || cat === "policy") {
+585-              conditions.push(sql`(${notices.category} = 'gazette' OR ${notices.category} = 'policy')`);
+586-            } else if (cat === "court_order" || cat === "court") {
+587-              conditions.push(sql`(${notices.category} = 'court_order' OR ${notices.category} = 'court')`);
+588-            } else {
+589-              conditions.push(eq(notices.category, input.category as any));
+590-            }
+591-          }
+592-          if (input.search && input.search.trim()) {
+593-            const searchTerm = `%${input.search.trim().toLowerCase()}%`;
+594-            conditions.push(
+595-              sql`(LOWER(${notices.title}) LIKE ${searchTerm} OR LOWER(${notices.headline}) LIKE ${searchTerm} OR LOWER(${notices.plainLanguageSummary}) LIKE ${searchTerm} OR LOWER(${notices.whatChanged}) LIKE ${searchTerm})`
+596-            );
+597-          }
+598-
+599-          const [total] = await db
+600-            .select({ value: count() })
+601-            .from(notices)
+602-            .where(and(...conditions));
+603-
+604-          const results = await db
+605-            .select({
+606-              id: notices.id,
+607-              sourceId: notices.sourceId,
+608-              title: notices.title,
+609-              slug: notices.slug,
+610-              category: notices.category,
+611-              headline: notices.headline,
+612-              plainLanguageSummary: notices.plainLanguageSummary,
+613-              bodyHtml: notices.bodyHtml,
+614-              originalUrl: notices.originalUrl,
+615-              publicationDate: notices.publicationDate,
+616-              effectiveDate: notices.effectiveDate,
+617-              deadlineDate: notices.deadlineDate,
+618-              affectedGroups: notices.affectedGroups,
+619-              whatChanged: notices.whatChanged,
+620-              previousPosition: notices.previousPosition,
+621-              whatToDoNext: notices.whatToDoNext,
+622-              verificationStatus: notices.verificationStatus,
+623-              supersededById: notices.supersededById,
+624-              isPublished: notices.isPublished,
+625:              publishedAt: notices.publishedAt,
+626-              createdAt: notices.createdAt,
+627-              updatedAt: notices.updatedAt,
+628-              sourceName: noticeSources.shortName,
+629-            })
+630-            .from(notices)
+631-            .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
+632-            .where(and(...conditions))
+633:            .orderBy(desc(notices.publishedAt))
+634-            .limit(input.limit)
+635-            .offset(offset);
+636-
+637-          let readSet = new Set<number>();
+638-          let savedSet = new Set<number>();
+639-
+640-          if (ctx.user) {
+641-            const readIds = await db
+642-              .select({ noticeId: noticeReads.noticeId })
+643-              .from(noticeReads)
+644-              .where(eq(noticeReads.userId, ctx.user.id));
+645-
+646-            const savedIds = await db
+647-              .select({ noticeId: noticeSaves.noticeId })
+648-              .from(noticeSaves)
+649-              .where(eq(noticeSaves.userId, ctx.user.id));
+650-
+651-            readSet = new Set(readIds.map((r: any) => r.noticeId));
+652-            savedSet = new Set(savedIds.map((s: any) => s.noticeId));
+653-          }
+654-
+655-          return {
+656-            items: results.map((n: any) => ({
+657-              ...n,
+658-              isRead: readSet.has(n.id),
+659-              isSaved: savedSet.has(n.id)
+660-            })),
+661-            total: total?.value || 0
+662-          };
+663-        }
+664-      } catch (err) {
+665-        console.warn("[notices.listNotices] DB error, using fallback:", (err as Error).message);
+666-      }
+667-
+668-      // Filter FALLBACK_NOTICES when DB is unavailable or returns error
+669-      let items = FALLBACK_NOTICES;
+670-      if (input.sourceId) {
+671-        items = items.filter((n: any) => n.sourceId === input.sourceId);
+672-      }
+673-      if (input.category && input.category !== "all") {
+674-        const cat = input.category.toLowerCase();
+675-        items = items.filter((n: any) => {
+676-          const nCat = (n.category || "").toLowerCase();
+677-          if (cat === "levy" || cat === "tax") return nCat === "levy" || nCat === "tax";
+678-          if (cat === "regulation" || cat === "business") return nCat === "regulation" || nCat === "business";
+679-          if (cat === "gazette" || cat === "policy") return nCat === "gazette" || nCat === "policy";
+680-          if (cat === "court_order" || cat === "court") return nCat === "court_order" || nCat === "court";
+681-          return nCat === cat;
+682-        });
+683-      }
+684-      if (input.search && input.search.trim()) {
+685-        const q = input.search.trim().toLowerCase();
+686-        items = items.filter((n: any) =>
+687-          n.title.toLowerCase().includes(q) ||
+688-          n.headline.toLowerCase().includes(q) ||
+689-          (n.plainLanguageSummary && n.plainLanguageSummary.toLowerCase().includes(q)) ||
+690-          (n.whatChanged && n.whatChanged.toLowerCase().includes(q))
+691-        );
+692-      }
+693-
+694-      const offset = (input.page - 1) * input.limit;
+695-      const paginatedItems = items.slice(offset, offset + input.limit);
+696-
+697-      return { items: paginatedItems, total: items.length };
+698-    }),
+699-
+700-  getNotice: publicProcedure
+701-    .input(z.object({ slug: z.string() }))
+702-    .query(async ({ ctx, input }) => {
+703-      try {
+704-        const db = await getDb();
+705-        if (db) {
+706-          const [notice] = await db
+707-            .select()
+708-            .from(notices)
+709-            .where(eq(notices.slug, input.slug))
+710-            .limit(1);
+711-
+712-          if (notice) {
+713-            if (ctx.user) {
+714-              const [existing] = await db
+715-                .select({ id: noticeReads.id })
+716-                .from(noticeReads)
+717-                .where(and(eq(noticeReads.noticeId, notice.id), eq(noticeReads.userId, ctx.user.id)))
+718-                .limit(1);
+719-              if (existing) {
+720-                await db.update(noticeReads).set({ readAt: new Date() }).where(eq(noticeReads.id, existing.id));
+721-              } else {
+722-                await db.insert(noticeReads).values({ noticeId: notice.id, userId: ctx.user.id, readAt: new Date() });
+723-              }
+724-            }
+725-            return notice;
+726-          }
+727-        }
+728-      } catch (err) {
+729-        console.warn("[notices.getNotice] DB error, using fallback:", (err as Error).message);
+730-      }
+731-      const item = FALLBACK_NOTICES.find((n) => n.slug === input.slug);
+732-      if (item) return item;
+733-      throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
+734-    }),
+735-
+736-  markRead: publicProcedure
+737-    .input(z.object({ noticeId: z.number() }))
+738-    .mutation(async ({ ctx, input }) => {
+739-      if (!ctx.user) return { success: true };
+740-      try {
+741-        const db = await getDb();
+742-        if (!db) return { success: false };
+743-
+744-        const [existingRead] = await db
+745-          .select({ id: noticeReads.id })
+746-          .from(noticeReads)
+747-          .where(and(eq(noticeReads.noticeId, input.noticeId), eq(noticeReads.userId, ctx.user.id)))
+748-          .limit(1);
+749-        if (existingRead) {
+750-          await db.update(noticeReads).set({ readAt: new Date() }).where(eq(noticeReads.id, existingRead.id));
+751-        } else {
+752-          await db.insert(noticeReads).values({ noticeId: input.noticeId, userId: ctx.user.id, readAt: new Date() });
+753-        }
+754-
+755-        return { success: true };
+756-      } catch (err) {
+757-        console.warn("[notices.markRead] DB error:", (err as Error).message);
+758-        return { success: false };
+759-      }
+760-    }),
+761-
+762-  toggleSave: protectedProcedure
+763-    .input(z.object({ noticeId: z.number() }))
+--
+843-      data: z.any()
+844-    }))
+845-    .mutation(async ({ ctx, input }) => {
+846-      const db = await getDb();
+847-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+848-
+849-      const [existing] = await db.select().from(notices).where(eq(notices.id, input.id)).limit(1);
+850-      if (!existing) throw new TRPCError({ code: "NOT_FOUND" });
+851-
+852-      const [lastVersion] = await db.select({ max: sql<number>`MAX(versionNumber)` }).from(noticeVersions).where(eq(noticeVersions.noticeId, input.id));
+853-      await db.insert(noticeVersions).values({
+854-        noticeId: input.id,
+855-        versionNumber: (lastVersion?.max || 0) + 1,
+856-        snapshotJson: existing,
+857-        createdBy: ctx.user.id,
+858-        changeDescription: "Admin update"
+859-      });
+860-
+861-      await db.update(notices).set(input.data).where(eq(notices.id, input.id));
+862-      return { success: true };
+863-    }),
+864-
+865-  adminPublishNotice: adminProcedure
+866-    .input(z.object({ id: z.number() }))
+867-    .mutation(async ({ ctx, input }) => {
+868-      const db = await getDb();
+869-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+870-
+871-      await db.update(notices).set({
+872-        isPublished: true,
+873:        publishedAt: new Date(),
+874-        verificationStatus: "editor_reviewed"
+875-      }).where(eq(notices.id, input.id));
+876-
+877-      await db.insert(noticeReviewEvents).values({
+878-        noticeId: input.id,
+879-        reviewerId: ctx.user.id,
+880-        action: "approved",
+881-        notes: "Published by admin"
+882-      });
+883-
+884:      const [publishedNotice] = await db
+885-        .select({ id: notices.id, slug: notices.slug, title: notices.title, sourceId: notices.sourceId, category: notices.category })
+886-        .from(notices)
+887-        .where(eq(notices.id, input.id))
+888-        .limit(1);
+889:      if (publishedNotice) {
+890:        const subscriptions = await db.select().from(noticeSubscriptions);
+891-        const recipientIds = new Set<number>(
+892:          subscriptions
+893:            .filter((subscription: any) =>
+894:              (subscription.sourceId == null || subscription.sourceId === publishedNotice.sourceId) &&
+895:              (subscription.category == null || subscription.category === publishedNotice.category)
+896-            )
+897:            .map((subscription: any) => Number(subscription.userId))
+898-            .filter((userId: number) => Number.isInteger(userId) && userId > 0)
+899-        );
+900-        for (const userId of recipientIds) {
+901:          await publishCivicNotification({
+902-            userId,
+903:            notificationType: "notice_published",
+904:            title: "New trusted notice published",
+905:            body: publishedNotice.title,
+906:            actionUrl: `/notices/${publishedNotice.slug}`,
+907-            entityType: "notice",
+908:            entityId: String(publishedNotice.id),
+909-            priority: "high",
+910-          });
+911-        }
+912-      }
+913-
+914-      return { success: true };
+915-    }),
+916-
+917-  adminRetractNotice: adminProcedure
+918-    .input(z.object({ id: z.number(), reason: z.string() }))
+919-    .mutation(async ({ ctx, input }) => {
+920-      const db = await getDb();
+921-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+922-
+923-      await db.update(notices).set({
+924-        verificationStatus: "retracted",
+925-        isPublished: false
+926-      }).where(eq(notices.id, input.id));
+927-
+928-      await db.insert(noticeReviewEvents).values({
+929-        noticeId: input.id,
+930-        reviewerId: ctx.user.id,
+931-        action: "retracted",
+932-        notes: input.reason
+933-      });
+934-
+935-      return { success: true };
+936-    }),
+937-
+938-  adminListNotices: adminProcedure.query(async () => {
+939-    try {
+940-      const db = await getDb();
+941-      if (!db) return [];
+942-      return db.select().from(notices).orderBy(desc(notices.createdAt));
+943-    } catch (err) {
+944-      console.warn("[notices.adminListNotices] DB error:", (err as Error).message);
+945-      return [];
+946-    }
+947-  }),
+948-});

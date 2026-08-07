@@ -11,7 +11,8 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:human-intent-db": "sh -c 'test -n \"$CANONICAL_DATABASE_URL\" || { echo \"CANONICAL_DATABASE_URL is required\" >&2; exit 1; }; DATABASE_URL=\"$CANONICAL_DATABASE_URL\" vitest run server/humanIntent.db.integration.ts'",
+    "test:human-intent-db": "sh -c 'test -n \"$CANONICAL_DATABASE_URL\" || { echo \"CANONICAL_DATABASE_URL is required\" >&2; exit 1; }; DATABASE_URL=\"$CANONICAL_DATABASE_URL\" vitest run --reporter=verbose server/humanIntent.db.integration.ts'",
+    "test:user-archetypes-db": "sh -c 'test -n \"$CANONICAL_DATABASE_URL\" || { echo \"CANONICAL_DATABASE_URL is required\" >&2; exit 1; }; DATABASE_URL=\"$CANONICAL_DATABASE_URL\" vitest run --reporter=verbose server/userArchetypes.db.integration.ts'",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {
@@ -61,7 +62,6 @@
     "drizzle-orm": "^0.44.5",
     "embla-carousel-react": "^8.6.0",
     "express": "^4.21.2",
-    "framer-motion": "^12.23.22",
     "input-otp": "^1.4.2",
     "jose": "6.1.0",
     "lucide-react": "^0.453.0",

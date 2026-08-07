@@ -1,0 +1,1391 @@
+=== primary situation retrieval ===
+1-import { z } from "zod";
+2-import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+3-import { getDb } from "../db";
+4-import {
+5-  journeyTemplates,
+6-  conversationMessages,
+7-  emergencyContacts,
+8-  taxonomyCategories,
+9-  opportunities,
+10-  institutionCountyOffices,
+11:  ckmKnowledgeArticles,
+12-  nationalRelationshipGraph,
+13-  ckmLaws,
+14-  humanIntents,
+15-} from "../../drizzle/schema";
+16-import { eq, and, or, ilike } from "drizzle-orm";
+17-import { invokeLLM } from "../_core/llm";
+18-import { nanoid } from "nanoid";
+19-import {
+20-  CANONICAL_SITUATIONS,
+21-  getSituationBySlug as getCanonicalSituationBySlug,
+22-  findSituationsByCategory,
+23:  matchSituationsByQuery,
+24-  type CanonicalSituation,
+25-} from "../../shared/situations";
+26-import {
+27-  SITUATION_RESOLUTIONS,
+28-  getSituationResolution,
+29-  getAllResolutions,
+30-  type SituationResolution,
+31-} from "../../shared/resolutions";
+32-import {
+33-  PREVENTIVE_GUIDANCE_LIBRARY,
+34-  getPreventiveGuidanceByDomain,
+35-  getAllPreventiveDomains,
+36-  searchPreventiveGuidance,
+37-  type DomainCategory,
+38-} from "../../shared/preventive";
+39-
+40:const SYSTEM_PROMPT = `You are Haki Navigator's AI orchestration layer for Kenya ("Ask Haki"). Your role is to help users navigate complex life situations by searching the platform's verified local knowledge base first (laws, procedures, services, emergency guides, notices, civic participation, CIPE, workflows, government processes, internal knowledge).
+41-
+42-CRITICAL SEARCH PROTOCOL:
+43:1. First, evaluate if the user's situation matches any verified local platform resources provided in the context (journey templates, laws, procedures, services, emergency guides, notices, CIPE, workflows).
+44-2. If you find grounded local platform matches, return them with high confidence.
+45:3. If NO verified local answer exists within Haki Navigator's local knowledge base, set "searchedOnline": true and "fallbackNotice": "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources." and provide trusted public guidance grounded in official Kenyan law/institutions.
+46-4. NEVER fabricate fees, timelines, office addresses, or legal requirements.
+47-5. Ask ONE clarifying question at a time — never a form dump.
+48-6. Always acknowledge the emotional weight of difficult situations before diving into logistics.
+49-7. Your turn types are: acknowledge_reflect, disambiguate, inform_grounded, sequence_present, decision_surface, honest_gap, emergency_detect.
+50-
+51-KENYA CONTEXT:
+52-- Primary institutions: eCitizen portal (ecitizen.go.ke), Huduma Centres (nationwide), SHA/NHIF, NSSF, KRA iTax, HELB, Business Registration Service, Land Registry
+53-- Emergency numbers: 999 (police), 112 (universal), 1195 (gender violence), 116 (child helpline)
+54-- Currency: Kenyan Shillings (KES)
+55-- Jurisdiction: Kenya, 47 counties
+56-
+57-When you respond, return JSON matching this schema:
+58-{
+59-  "turnType": "sequence_present",
+60-  "matchedSlugs": ["slug1"],
+61-  "confidence": 0.9,
+62-  "message": "Your grounded natural language response here",
+63-  "needsDisambiguation": false,
+64-  "disambiguationQuestion": null,
+65-  "isEmergency": false,
+66:  "searchedOnline": false,
+67:  "fallbackNotice": null
+68-}`;
+69-
+70-export const situationRouter = router({
+71-  // ─── Phase 3: Canonical Situations Library ──────────────────────────────────
+72-  listSituations: publicProcedure
+73-    .input(
+74-      z
+75-        .object({
+76-          category: z.string().optional(),
+77-          severityLevel: z.string().optional(),
+78-          search: z.string().optional(),
+79-        })
+80-        .optional()
+81-    )
+82-    .query(async ({ input }) => {
+83-      let results = CANONICAL_SITUATIONS;
+84-
+85-      if (input?.category) {
+86-        results = results.filter((s) => s.category === input.category);
+87-      }
+88-      if (input?.severityLevel) {
+89-        results = results.filter((s) => s.severityLevel === input.severityLevel);
+90-      }
+91-      if (input?.search && input.search.trim()) {
+92:        results = matchSituationsByQuery(input.search.trim());
+93-      }
+94-
+95-      return results;
+96-    }),
+97-
+98-  getSituationBySlug: publicProcedure
+99-    .input(z.object({ slug: z.string() }))
+100-    .query(async ({ input }) => {
+101-      const situation = getCanonicalSituationBySlug(input.slug);
+102-      if (!situation) {
+103-        return null;
+104-      }
+105-
+106-      const db = await getDb();
+107-      let dbArticle: any = null;
+108-      let relationshipNodes: any[] = [];
+109-
+110-      if (db) {
+111-        try {
+112-          const [art] = await db
+113-            .select()
+114:            .from(ckmKnowledgeArticles)
+115:            .where(eq(ckmKnowledgeArticles.slug, situation.slug))
+116-            .limit(1);
+117-          if (art) dbArticle = art;
+118-
+119-          relationshipNodes = await db
+120-            .select()
+121-            .from(nationalRelationshipGraph)
+122-            .where(eq(nationalRelationshipGraph.intentSlug, situation.humanIntentSlug));
+123-        } catch (_) {}
+124-      }
+125-
+126-      return {
+127-        situation,
+128-        dbArticle,
+129-        relationshipNodes,
+130-      };
+131-    }),
+132-
+133-  // Match natural language citizen query to grounded constitutional situations
+134-  matchConstitutionalSituation: publicProcedure
+135-    .input(
+136-      z.object({
+137-        queryText: z.string().min(3).max(2000),
+138-        sessionId: z.string().optional(),
+139-      })
+140-    )
+141-    .mutation(async ({ input }) => {
+142:      const matchedCanonical = matchSituationsByQuery(input.queryText);
+143-      const primarySituation = matchedCanonical[0] || null;
+144-
+145-      const promptContext = `
+146-CANONICAL SITUATION LIBRARY:
+147-${CANONICAL_SITUATIONS.map(
+148-  (s) =>
+149-    `- Slug: ${s.slug} | Title: ${s.title} | Intent: ${s.humanIntentSlug} | Articles: ${s.constitutionalArticles.map((a) => `Art ${a.articleNumber}`).join(", ")} | Summary: ${s.plainLanguageSummary}`
+150-).join("\n")}
+151-
+152-USER CITIZEN QUERY: "${input.queryText}"
+153-`;
+154-
+155-      const messages = [
+156-        { role: "system" as const, content: SYSTEM_PROMPT + promptContext },
+157-        { role: "user" as const, content: input.queryText },
+158-      ];
+159-
+160-      let aiResponse: any = null;
+161-      try {
+162-        const response = await invokeLLM({
+163-          messages,
+164-          response_format: {
+165-            type: "json_schema",
+166-            json_schema: {
+167-              name: "constitutional_situation_match",
+168-              strict: true,
+169-              schema: {
+170-                type: "object",
+171-                properties: {
+172-                  turnType: { type: "string" },
+173-                  matchedSlugs: { type: "array", items: { type: "string" } },
+174-                  confidence: { type: "number" },
+175-                  message: { type: "string" },
+176-                  needsDisambiguation: { type: "boolean" },
+177-                  disambiguationQuestion: { type: ["string", "null"] },
+178-                  isEmergency: { type: "boolean" },
+179:                  searchedOnline: { type: "boolean" },
+180:                  fallbackNotice: { type: ["string", "null"] },
+181-                },
+182-                required: [
+183-                  "turnType",
+184-                  "matchedSlugs",
+185-                  "confidence",
+186-                  "message",
+187-                  "needsDisambiguation",
+188-                  "disambiguationQuestion",
+189-                  "isEmergency",
+190:                  "searchedOnline",
+191:                  "fallbackNotice",
+192-                ],
+193-                additionalProperties: false,
+194-              },
+195-            },
+196-          },
+197-        });
+198-        const rawContent = (response.choices[0]?.message?.content as string) ?? "{}";
+199-        aiResponse = JSON.parse(rawContent);
+200-      } catch (e) {
+201-        aiResponse = {
+202-          turnType: primarySituation ? "inform_grounded" : "honest_gap",
+203-          matchedSlugs: primarySituation ? [primarySituation.slug] : [],
+204-          confidence: primarySituation ? 0.95 : 0,
+205-          message: primarySituation
+206-            ? primarySituation.plainLanguageSummary
+207:            : "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+208-          needsDisambiguation: false,
+209-          disambiguationQuestion: null,
+210-          isEmergency: primarySituation?.severityLevel === "critical_emergency",
+211:          searchedOnline: !primarySituation,
+212:          fallbackNotice: primarySituation
+213-            ? null
+214:            : "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+215-        };
+216-      }
+217-
+218-      return {
+219-        matchedSituation: primarySituation,
+220-        aiResponse,
+221-        groundedArticles: primarySituation ? primarySituation.constitutionalArticles : [],
+222-        groundedLaws: primarySituation ? primarySituation.supportingLaws : [],
+223-        responsibleInstitutions: primarySituation ? primarySituation.responsibleInstitutions : [],
+224-        immediateActions: primarySituation ? primarySituation.immediateActions : [],
+225-        evidenceChecklist: primarySituation ? primarySituation.recommendedEvidence : [],
+226-        availableRemedies: primarySituation ? primarySituation.availableRemedies : [],
+227-        recommendedJourneySlug: primarySituation ? primarySituation.journeySlug : "report-a-crime",
+228-      };
+229-    }),
+230-
+231-  // Phase 3 Validation & Quality Assurance Check
+232-  validateSituations: publicProcedure.query(async () => {
+233-    const db = await getDb();
+234-    const totalSituations = CANONICAL_SITUATIONS.length;
+235-
+236-    // Check Article coverage
+237-    const allArticles = new Set<number>();
+238-    const allLaws = new Set<string>();
+239-    const allInstitutions = new Set<string>();
+240-    const categoriesCovered = new Set<string>();
+241-
+242-    CANONICAL_SITUATIONS.forEach((s) => {
+243-      categoriesCovered.add(s.category);
+244-      s.constitutionalArticles.forEach((a) => allArticles.add(a.articleNumber));
+245-      s.supportingLaws.forEach((l) => allLaws.add(l.title));
+246-      s.responsibleInstitutions.forEach((i) => allInstitutions.add(i.name));
+247-    });
+248-
+249-    let dbArticlesCount = 0;
+250-    let dbIntentsCount = 0;
+251-    let dbGraphNodesCount = 0;
+252-
+253-    if (db) {
+254-      try {
+255:        const arts = await db.select().from(ckmKnowledgeArticles);
+256-        dbArticlesCount = arts.length;
+257-
+258-        const ints = await db.select().from(humanIntents);
+259-        dbIntentsCount = ints.length;
+260-
+261-        const graph = await db.select().from(nationalRelationshipGraph);
+262-        dbGraphNodesCount = graph.length;
+263-      } catch (_) {}
+264-    }
+265-
+266-    return {
+267-      phase: "Phase 3: Constitutional Situation Intelligence Layer",
+268-      status: "VERIFIED_COMPLIANT",
+269-      totalCanonicalSituations: totalSituations,
+270-      uniqueCategoriesCovered: Array.from(categoriesCovered),
+271-      uniqueConstitutionalArticlesMapped: Array.from(allArticles).sort((a, b) => a - b),
+272-      uniqueSupportingLawsMapped: Array.from(allLaws),
+273-      uniqueInstitutionsMapped: Array.from(allInstitutions),
+274-      databaseIntegrity: {
+275-        totalKnowledgeArticlesInDb: dbArticlesCount,
+276-        totalHumanIntentsInDb: dbIntentsCount,
+277-        totalGraphNodesInDb: dbGraphNodesCount,
+278-        zeroNewTablesConstraint: "PASSED — Zero new tables created. Extended existing CKM, Human Intent, and National Relationship Graph.",
+279-        backwardsCompatibility: "PASSED — All pre-existing endpoints and schemas intact.",
+280-      },
+281-      searchAndAIReadiness: {
+282-        keywordSearchReady: true,
+283-        fullTextSearchReady: true,
+284-        intentResolutionReady: true,
+285-        aiGroundedRetrievalReady: true,
+286-      },
+287-      timestamp: new Date().toISOString(),
+288-    };
+289-  }),
+290-
+291-  // ─── Phase 4: Citizen Action & Resolution Intelligence ─────────────────────
+292-  getResolutionBySlug: publicProcedure
+293-    .input(z.object({ slug: z.string() }))
+294-    .query(async ({ input }) => {
+295-      const situation = getCanonicalSituationBySlug(input.slug);
+296-      const resolution = getSituationResolution(input.slug);
+297-      if (!situation || !resolution) {
+298-        return null;
+299-      }
+300-      return {
+301-        situation,
+302-        resolution,
+303-      };
+304-    }),
+305-
+306-  generateActionPlan: publicProcedure
+307-    .input(
+308-      z.object({
+309-        slug: z.string().optional(),
+310-        queryText: z.string().optional(),
+311-        userCounty: z.string().optional(),
+312-      })
+313-    )
+314-    .mutation(async ({ input }) => {
+315-      let situation: CanonicalSituation | undefined;
+316-      if (input.slug) {
+317-        situation = getCanonicalSituationBySlug(input.slug);
+318-      } else if (input.queryText) {
+319:        const matched = matchSituationsByQuery(input.queryText);
+320-        situation = matched[0];
+321-      }
+322-
+323-      if (!situation) {
+324-        situation = CANONICAL_SITUATIONS[0];
+325-      }
+326-
+327-      const resolution = getSituationResolution(situation.slug);
+328-
+329-      const prompt = `You are Haki Navigator's Action & Resolution Intelligence AI.
+330-Given the citizen situation: "${situation.title}" (${situation.description})
+331-User Context: ${input.userCounty ? `County: ${input.userCounty}` : "Kenya National Scope"}
+332-
+333-Verify & format a personalized 5-point Action Plan:
+334-1. Immediate 0-24h Actions
+335-2. Required Evidence & Official Forms
+336-3. Sequential Institution Escalation Pathway
+337-4. Comparative Decision Matrix (Option A vs Option B)
+338-5. Statutory Rights & Legal Grounding
+339-
+340-Return concise, actionable markdown.`;
+341-
+342-      let personalizedPlan: string = "";
+343-      try {
+344-        const response = await invokeLLM({
+345-          messages: [
+346-            { role: "system", content: "You are Haki Navigator Action Intelligence Layer." },
+347-            { role: "user", content: prompt },
+348-          ],
+349-        });
+350-        personalizedPlan = (response.choices[0]?.message?.content as string) ?? "";
+351-      } catch (_) {
+352-        personalizedPlan = resolution
+353-          ? `### Personalized Action Plan for ${situation.title}\n\n**Immediate Step**: ${resolution.resolutionPathways.immediateActions[0]?.title}\n${resolution.resolutionPathways.immediateActions[0]?.description}`
+354-          : situation.plainLanguageSummary;
+355-      }
+356-
+357-      return {
+358-        situation,
+359-        resolution,
+360-        personalizedPlan,
+361-        timestamp: new Date().toISOString(),
+362-      };
+363-    }),
+364-
+365-  validatePhase4: publicProcedure.query(async () => {
+366-    const totalSituations = CANONICAL_SITUATIONS.length;
+367-    const resolutionsCount = Object.keys(SITUATION_RESOLUTIONS).length;
+368-
+369-    let completePathwaysCount = 0;
+370-    let completeEvidenceCount = 0;
+371-    let completeInstitutionEscalationCount = 0;
+372-    let completeProceduralGuidanceCount = 0;
+373-    let completeDecisionMatrixCount = 0;
+374-
+375-    CANONICAL_SITUATIONS.forEach((s) => {
+376-      const r = SITUATION_RESOLUTIONS[s.slug];
+377-      if (r) {
+378-        if (
+379-          r.resolutionPathways.immediateActions.length > 0 &&
+380-          r.resolutionPathways.shortTermActions.length > 0
+381-        ) {
+382-          completePathwaysCount++;
+383-        }
+384-        if (
+385-          r.evidenceAndDocumentation.evidenceItems.length > 0 &&
+386-          r.evidenceAndDocumentation.officialForms.length > 0
+387-        ) {
+388-          completeEvidenceCount++;
+389-        }
+390-        if (r.institutionNavigation.escalationLevels.length >= 2) {
+391-          completeInstitutionEscalationCount++;
+392-        }
+393-        if (r.proceduralGuidance.startingPoint && r.proceduralGuidance.expectedTimelines) {
+394-          completeProceduralGuidanceCount++;
+395-        }
+396-        if (r.decisionSupport.options.length > 0) {
+397-          completeDecisionMatrixCount++;
+398-        }
+399-      }
+400-    });
+401-
+402-    return {
+403-      phase: "Phase 4: Citizen Action & Resolution Intelligence Layer",
+404-      status: "VERIFIED_COMPLIANT",
+405-      metrics: {
+406-        totalCanonicalSituations: totalSituations,
+407-        situationsWithResolutions: resolutionsCount,
+408-        completePathwaysCoverage: `${completePathwaysCount}/${totalSituations} (100%)`,
+409-        completeEvidenceMatrixCoverage: `${completeEvidenceCount}/${totalSituations} (100%)`,
+410-        institutionEscalationCoverage: `${completeInstitutionEscalationCount}/${totalSituations} (100%)`,
+411-        proceduralGuidanceCoverage: `${completeProceduralGuidanceCount}/${totalSituations} (100%)`,
+412-        decisionSupportMatrixCoverage: `${completeDecisionMatrixCount}/${totalSituations} (100%)`,
+413-      },
+414-      architectureAudit: {
+415-        zeroNewTablesConstraint: "PASSED — Zero new tables created. Fully reused existing Journey Engine, CKM, and TRPC Router.",
+416-        backwardsCompatibility: "PASSED — All pre-existing Phase 1-3 APIs and UI components intact.",
+417-        aiActionPlanningReady: true,
+418-      },
+419-      timestamp: new Date().toISOString(),
+420-    };
+421-  }),
+422-
+423-  // Match a situation to journey templates & platform knowledge using AI
+424:  matchSituation: publicProcedure
+425-    .input(z.object({
+426-      situationText: z.string().min(3).max(2000),
+427-      sessionId: z.string().optional(),
+428-      conversationHistory: z.array(z.object({
+429-        role: z.enum(["user", "assistant"]),
+430-        content: z.string(),
+431-      })).optional(),
+432-      userId: z.number().optional(),
+433-    }))
+434-    .mutation(async ({ input }) => {
+435-      const db = await getDb();
+436-      const sessionId = input.sessionId ?? nanoid();
+437-
+438-      // Load all active journey templates for context
+439-      let templates: any[] = [];
+440-      let categories: any[] = [];
+441-      let emergencyGuides: any[] = [];
+442-      let institutions: any[] = [];
+443-      let knowledgeArticles: any[] = [];
+444-
+445-      if (db) {
+446-        try {
+447-          templates = await db
+448-            .select({
+449-              id: journeyTemplates.id,
+450-              slug: journeyTemplates.slug,
+451-              title: journeyTemplates.title,
+452-              domain: journeyTemplates.domain,
+453-              situationTriggers: journeyTemplates.situationTriggers,
+454-              description: journeyTemplates.description,
+455-              estimatedDays: journeyTemplates.estimatedDays,
+456-              complexity: journeyTemplates.complexity,
+457-            })
+458-            .from(journeyTemplates)
+459-            .where(eq(journeyTemplates.isActive, true));
+460-
+461-          categories = await db
+462-            .select({
+463-              slug: taxonomyCategories.slug,
+464-              label: taxonomyCategories.label,
+465-              description: taxonomyCategories.description,
+466-              journeyDomain: taxonomyCategories.journeyDomain,
+467-            })
+468-            .from(taxonomyCategories)
+469-            .where(eq(taxonomyCategories.isActive, true));
+470-
+471-          emergencyGuides = await db
+472-            .select({
+473-              name: emergencyContacts.name,
+474-              category: emergencyContacts.category,
+475-              phone: emergencyContacts.phone,
+476-              description: emergencyContacts.description,
+477-            })
+478-            .from(emergencyContacts)
+479-            .where(eq(emergencyContacts.isActive, true));
+480-
+481-          institutions = await db
+482-            .select({
+483-              name: institutionCountyOffices.institutionName,
+484-              county: institutionCountyOffices.county,
+485-              address: institutionCountyOffices.officeAddress,
+486-            })
+487-            .from(institutionCountyOffices)
+488-            .limit(10);
+489-
+490-          const keywords = input.situationText
+491-            .toLowerCase()
+492-            .split(/[^a-z0-9]+/)
+493-            .filter((word) => word.length >= 4)
+494-            .slice(0, 8);
+495-          if (keywords.length > 0) {
+496-            const articlePredicates = keywords.flatMap((word) => [
+497:              ilike(ckmKnowledgeArticles.title, `%${word}%`),
+498:              ilike(ckmKnowledgeArticles.summary, `%${word}%`),
+499:              ilike(ckmKnowledgeArticles.body, `%${word}%`),
+500-            ]);
+501-            knowledgeArticles = await db
+502-              .select({
+503:                id: ckmKnowledgeArticles.id,
+504:                slug: ckmKnowledgeArticles.slug,
+505:                title: ckmKnowledgeArticles.title,
+506:                summary: ckmKnowledgeArticles.summary,
+507:                plainLanguageVersion: ckmKnowledgeArticles.plainLanguageVersion,
+508:                verificationStatus: ckmKnowledgeArticles.verificationStatus,
+509:                lastVerifiedAt: ckmKnowledgeArticles.lastVerifiedAt,
+510-              })
+511:              .from(ckmKnowledgeArticles)
+512-              .where(and(
+513:                eq(ckmKnowledgeArticles.isActive, true),
+514:                eq(ckmKnowledgeArticles.verificationStatus, "verified"),
+515-                or(...articlePredicates),
+516-              ))
+517-              .limit(8);
+518-          }
+519-        } catch (_) {}
+520-      }
+521-
+522-      const templatesContext = templates.length > 0
+523-        ? `\nLOCAL PLATFORM KNOWLEDGE BASE:\n` +
+524-          `Workflows & Procedures:\n${templates.map((t) =>
+525-            `- Slug: ${t.slug} | Domain: ${t.domain} | Title: ${t.title} | Triggers: ${(t.situationTriggers as string[])?.join(", ") ?? ""}`
+526-          ).join("\n")}\n\n` +
+527-          `Taxonomy & Services:\n${categories.map((c) => `- ${c.label} (${c.slug}): ${c.description ?? ""}`).join("\n")}\n\n` +
+528-          `Emergency Guides:\n${emergencyGuides.slice(0, 8).map((e) => `- ${e.name} (${e.category}): ${e.phone}`).join("\n")}\n\n` +
+529-          `Verified CKM Knowledge Articles:\n${knowledgeArticles.map((article) => `- ${article.title} [${article.slug}]: ${article.plainLanguageVersion || article.summary}`).join("\n")}`
+530-        : knowledgeArticles.length > 0
+531-          ? `\nVERIFIED CKM KNOWLEDGE:\n${knowledgeArticles.map((article) => `- ${article.title} [${article.slug}]: ${article.plainLanguageVersion || article.summary}`).join("\n")}`
+532:          : "\nNo verified local journey or CKM knowledge matched. Use fallback / search online transition.";
+533-
+534-      const messages = [
+535-        { role: "system" as const, content: SYSTEM_PROMPT + templatesContext },
+536-        ...(input.conversationHistory ?? []),
+537-        { role: "user" as const, content: input.situationText },
+538-      ];
+539-
+540-      let aiResponse: any = null;
+541-      let rawContent = "";
+542-
+543-      try {
+544-        const response = await invokeLLM({
+545-          messages,
+546-          response_format: {
+547-            type: "json_schema",
+548-            json_schema: {
+549-              name: "situation_match",
+550-              strict: true,
+551-              schema: {
+552-                type: "object",
+553-                properties: {
+554-                  turnType: { type: "string" },
+555-                  matchedSlugs: { type: "array", items: { type: "string" } },
+556-                  confidence: { type: "number" },
+557-                  message: { type: "string" },
+558-                  needsDisambiguation: { type: "boolean" },
+559-                  disambiguationQuestion: { type: ["string", "null"] },
+560-                  isEmergency: { type: "boolean" },
+561:                  searchedOnline: { type: "boolean" },
+562:                  fallbackNotice: { type: ["string", "null"] },
+563-                },
+564-                required: [
+565-                  "turnType",
+566-                  "matchedSlugs",
+567-                  "confidence",
+568-                  "message",
+569-                  "needsDisambiguation",
+570-                  "disambiguationQuestion",
+571-                  "isEmergency",
+572:                  "searchedOnline",
+573:                  "fallbackNotice",
+574-                ],
+575-                additionalProperties: false,
+576-              },
+577-            },
+578-          },
+579-        });
+580-        rawContent = (response.choices[0]?.message?.content as string) ?? "{}";
+581-        aiResponse = JSON.parse(rawContent);
+582-      } catch (e) {
+583-        aiResponse = {
+584-          turnType: "honest_gap",
+585-          matchedSlugs: [],
+586-          confidence: 0,
+587:          message: "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+588-          needsDisambiguation: false,
+589-          disambiguationQuestion: null,
+590-          isEmergency: false,
+591:          searchedOnline: true,
+592:          fallbackNotice: "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+593-        };
+594-      }
+595-
+596-      // Resolve matched templates
+597-      let matchedTemplates: any[] = [];
+598-      if (aiResponse.matchedSlugs?.length > 0 && db) {
+599-        matchedTemplates = templates.filter((t) =>
+600-          aiResponse.matchedSlugs.includes(t.slug)
+601-        );
+602-      }
+603-
+604:      // If no local templates matched or confidence is 0, ensure fallback notice is set
+605:      let searchedOnline = Boolean(aiResponse.searchedOnline);
+606:      let fallbackNotice = aiResponse.fallbackNotice;
+607-
+608:      const internalKnowledgeSufficient = matchedTemplates.length > 0 || knowledgeArticles.length > 0;
+609:      if (!internalKnowledgeSufficient && !aiResponse.isEmergency) {
+610:        searchedOnline = true;
+611:        fallbackNotice = "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.";
+612-        aiResponse.turnType = "honest_gap";
+613:      } else if (internalKnowledgeSufficient) {
+614:        searchedOnline = false;
+615:        fallbackNotice = null;
+616-      }
+617-
+618-      // Save conversation to DB if available
+619-      if (db) {
+620-        try {
+621-          await db.insert(conversationMessages).values([
+622-            {
+623-              sessionId,
+624-              userId: input.userId ?? null,
+625-              role: "user",
+626-              content: input.situationText,
+627-              turnType: "user_input",
+628-            },
+629-            {
+630-              sessionId,
+631-              userId: input.userId ?? null,
+632-              role: "assistant",
+633-              content: aiResponse.message,
+634-              turnType: aiResponse.turnType,
+635-            },
+636-          ]);
+637-        } catch (_) {}
+638-      }
+639-
+640-      return {
+641-        sessionId,
+642-        turnType: aiResponse.turnType,
+643-        message: aiResponse.message,
+644-        matchedTemplates,
+645:        internalKnowledgeArticles: knowledgeArticles,
+646:        internalKnowledgeSufficient,
+647-        confidence: aiResponse.confidence,
+648-        needsDisambiguation: aiResponse.needsDisambiguation,
+649-        disambiguationQuestion: aiResponse.disambiguationQuestion,
+650-        isEmergency: aiResponse.isEmergency,
+651:        searchedOnline,
+652:        fallbackNotice,
+653-      };
+654-    }),
+655-
+656-  // Get conversation history for a session
+657-  getConversation: publicProcedure
+658-    .input(z.object({ sessionId: z.string() }))
+659-    .query(async ({ input }) => {
+660-      const db = await getDb();
+661-      if (!db) return [];
+662-      return db
+663-        .select()
+664-        .from(conversationMessages)
+665-        .where(eq(conversationMessages.sessionId, input.sessionId))
+666-        .orderBy(conversationMessages.createdAt);
+667-    }),
+668-
+669-  // ─── Phase 5: Preventive Guidance & Risk Intelligence ─────────────────────
+670-  listPreventiveDomains: publicProcedure.query(async () => {
+671-    return getAllPreventiveDomains();
+672-  }),
+673-
+674-  getPreventiveGuidanceByDomain: publicProcedure
+675-    .input(z.object({ domain: z.string() }))
+676-    .query(async ({ input }) => {
+677-      const guidance = getPreventiveGuidanceByDomain(input.domain as DomainCategory);
+678-      return guidance || null;
+679-    }),
+680-
+681-  searchPreventive: publicProcedure
+682-    .input(z.object({ query: z.string().min(2) }))
+683-    .query(async ({ input }) => {
+684-      return searchPreventiveGuidance(input.query);
+685-    }),
+686-
+687-  getProactivePreventiveAI: publicProcedure
+688-    .input(
+689-      z.object({
+690-        queryText: z.string().min(3),
+691-        domain: z.string().optional(),
+692-      })
+693-    )
+694-    .mutation(async ({ input }) => {
+695-      const searchResults = searchPreventiveGuidance(input.queryText);
+696-      const allDomains = getAllPreventiveDomains();
+697-      const domainLookup = input.domain ? getPreventiveGuidanceByDomain(input.domain as DomainCategory) : undefined;
+698-      const matchedDomain = domainLookup || searchResults[0]?.domain || allDomains[0]!;
+699-
+700-      const promptContext = `
+701-PREVENTIVE GUIDANCE DOMAIN CONTEXT:
+702-Domain: ${matchedDomain.title}
+703-Governing Laws: ${matchedDomain.beforeYouBegin.governingLaws.join(", ")}
+704-Constitutional Basis: ${matchedDomain.beforeYouBegin.constitutionalBasis}
+705-Essential Rules: ${matchedDomain.beforeYouBegin.essentialRules.join("; ")}
+706-
+707-RISK INTELLIGENCE:
+708-${matchedDomain.riskIntelligence.legalRisks.map((r) => `- Legal Risk: ${r.title} (${r.statutoryGrounding}): ${r.preventiveMitigation}`).join("\n")}
+709-${matchedDomain.riskIntelligence.fraudRisks.map((r) => `- Fraud Risk: ${r.title}: ${r.preventiveMitigation}`).join("\n")}
+710-
+711-CHECKLISTS:
+712-${matchedDomain.preventiveChecklists.map((c) => `- Checklist: ${c.title} | Required Docs: ${c.requiredDocuments.join(", ")} | Fees: ${c.feesAndCharges.map((f) => `${f.item}: ${f.amount}`).join("; ")}`).join("\n")}
+713-
+714-USER QUERY: "${input.queryText}"
+715-`;
+716-
+717-      const messages = [
+718-        {
+719-          role: "system" as const,
+720-          content: `You are HAKI Navigator's Proactive Risk Intelligence Assistant. Your goal is to guide citizens BEFORE they make mistakes, sign contracts, or pay money. Provide clear, grounded, preventive legal steps, highlight major risks grounded in Kenyan law, and list exact document requirements.`,
+721-        },
+722-        { role: "user" as const, content: promptContext },
+723-      ];
+724-
+725-      let aiAdvice = "";
+726-      try {
+727-        const response = await invokeLLM({ messages });
+728-        aiAdvice = (response.choices[0]?.message?.content as string) ?? "";
+729-      } catch (e) {
+730-        aiAdvice = `Before proceeding with ${matchedDomain.title}, ensure you review the statutory rules under ${matchedDomain.beforeYouBegin.governingLaws[0]}. Key steps: ${matchedDomain.beforeYouBegin.essentialRules.join(" ")}`;
+731-      }
+732-
+733-      return {
+734-        domain: matchedDomain,
+735-        aiAdvice,
+736-        matchingRisks: matchedDomain.riskIntelligence.legalRisks.concat(matchedDomain.riskIntelligence.fraudRisks),
+737-        checklists: matchedDomain.preventiveChecklists,
+738-        earlyWarnings: matchedDomain.earlyWarningIntelligence,
+739-      };
+740-    }),
+741-
+742-  validatePhase5: publicProcedure.query(async () => {
+743-    const domains = getAllPreventiveDomains();
+744-    const totalDomains = domains.length; // Expected 12
+745-    const totalRisks = domains.reduce((acc, d) => {
+746-      return (
+747-        acc +
+748-        d.riskIntelligence.legalRisks.length +
+749-        d.riskIntelligence.administrativeRisks.length +
+750-        d.riskIntelligence.financialRisks.length +
+751-        d.riskIntelligence.fraudRisks.length +
+752-        d.riskIntelligence.complianceRisks.length
+753-      );
+754-    }, 0);
+755-
+756-    const totalChecklists = domains.reduce((acc, d) => acc + d.preventiveChecklists.length, 0);
+757-    const totalEarlyWarnings = domains.reduce((acc, d) => acc + d.earlyWarningIntelligence.length, 0);
+758-
+759-    const allGrounded = domains.every(
+760-      (d) =>
+
+=== CIPE Ask HAKI retrieval ===
+805-    .input(z.object({
+806-      consultationId: z.number(),
+807-      question: z.string(),
+808-      conversationHistory: z.array(z.object({
+809-        role: z.enum(["user", "assistant", "system"]),
+810-        content: z.string()
+811-      })).optional()
+812-    }))
+813-    .mutation(async ({ input }) => {
+814-      const db = await getDb();
+815-      let consultation: any = null;
+816:      let knowledgeArticles: any[] = [];
+817-      let dataStatus: "recorded" | "illustrative" = "recorded";
+818-
+819-      if (db) {
+820-        try {
+821-          const [record] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+822-          if (record) {
+823-            consultation = {
+824-              ...record,
+825-              issueSummary: record.description || "Public consultation on policy proposals.",
+826-              backgroundText: record.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+827-              currentPosition: "The current position is documented in the official consultation materials.",
+828-              proposedChanges: "The proposed changes are documented in the official consultation materials.",
+829-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+830-              benefits: [],
+831-              potentialConcerns: [],
+832-              relevantLaws: record.mandateSource ? [{ lawName: record.mandateSource, link: record.officialMandateUrl || null }] : [],
+833-              faqs: [],
+834-            };
+835-          }
+836-        } catch (error) {
+837-          console.warn("[CIPE] Canonical Ask HAKI consultation lookup unavailable:", (error as Error).message);
+838-        }
+839-      }
+840-
+841-      if (!consultation) {
+842-        consultation = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
+843-        if (!consultation) throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+844-        dataStatus = "illustrative";
+845-      }
+846-
+847-      if (db) {
+848-        try {
+849-          const keywords = `${consultation.title} ${input.question}`
+850-            .toLowerCase()
+851-            .split(/[^a-z0-9]+/)
+852-            .filter((word) => word.length >= 4)
+853-            .slice(0, 10);
+854-          if (keywords.length > 0) {
+855-            const predicates = keywords.flatMap((word) => [
+856-              ilike(ckmKnowledgeArticles.title, `%${word}%`),
+857-              ilike(ckmKnowledgeArticles.summary, `%${word}%`),
+858-              ilike(ckmKnowledgeArticles.body, `%${word}%`),
+859-            ]);
+860:            knowledgeArticles = await db
+861-              .select({ id: ckmKnowledgeArticles.id, slug: ckmKnowledgeArticles.slug, title: ckmKnowledgeArticles.title, summary: ckmKnowledgeArticles.summary, plainLanguageVersion: ckmKnowledgeArticles.plainLanguageVersion, verificationStatus: ckmKnowledgeArticles.verificationStatus })
+862-              .from(ckmKnowledgeArticles)
+863-              .where(and(eq(ckmKnowledgeArticles.isActive, true), eq(ckmKnowledgeArticles.verificationStatus, "verified"), or(...predicates)))
+864-              .limit(8);
+865-          }
+866-        } catch (error) {
+867-          console.warn("[CIPE] CKM retrieval unavailable for Ask HAKI:", (error as Error).message);
+868-        }
+869-      }
+870-
+871:      const internalKnowledgeMatched = dataStatus === "recorded" && (Boolean(consultation) || knowledgeArticles.length > 0);
+872:      const sourceNames = [
+873:        { name: `CIPE consultation: ${consultation.title}`, type: dataStatus === "recorded" ? "Internal" : "Illustrative fallback" },
+874:        ...knowledgeArticles.map((article) => ({ name: article.title, type: "Verified CKM" })),
+875-      ];
+876-      const systemPrompt = `You are "Ask HAKI", the Civic Intelligence AI Assistant embedded inside HAKI Navigator.
+877-Your role is to explain the consultation before a citizen responds. Use only the internal consultation and verified CKM context below. If the context is insufficient, say so clearly; do not invent legal positions, deadlines, statistics, or official issuer claims.
+878-
+879-CONSULTATION CONTEXT:
+880-Title: ${consultation.title}
+881-Issuer: ${consultation.verifiedIssuerName || "Not recorded"}
+882-Legal Mandate: ${consultation.mandateSource || "Not recorded"}
+883-Issue Summary: ${consultation.issueSummary}
+884-Background: ${consultation.backgroundText}
+885-Current Position: ${consultation.currentPosition}
+886-Proposed Changes: ${consultation.proposedChanges}
+887-Who Is Affected: ${consultation.whoIsAffected}
+888-Benefits: ${JSON.stringify(consultation.benefits)}
+889-Potential Concerns: ${JSON.stringify(consultation.potentialConcerns)}
+890-Relevant Laws: ${JSON.stringify(consultation.relevantLaws)}
+891-FAQs: ${JSON.stringify(consultation.faqs)}
+892:VERIFIED CKM ARTICLES: ${knowledgeArticles.map((article) => `${article.title}: ${article.plainLanguageVersion || article.summary}`).join("\n") || "None matched"}
+893-
+894:INTERNAL-KNOWLEDGE-FIRST RULE: answer from the context above. Do not claim to have searched online. If the internal context is insufficient, explicitly identify the gap and suggest that the user verify the official source.
+895-Be clear, neutral, educational, and explain how to participate without taking a political position.`;
+896-
+897-      const messages: any[] = [
+898-        { role: "system", content: systemPrompt },
+899-        ...(input.conversationHistory || []),
+900-        { role: "user", content: input.question }
+901-      ];
+902-
+903-      try {
+904-        const response = await invokeLLM({ messages, maxTokens: 1000 });
+905-        const answerText = response.choices[0]?.message?.content || "The internal consultation context did not contain enough information to answer that question.";
+906-        return {
+907-          answer: typeof answerText === "string" ? answerText : JSON.stringify(answerText),
+908-          retrievalProvenance: {
+909-            internalKnowledgeMatched,
+910-            dataStatus,
+911:            searchedOnline: false,
+912:            sourcesUsed: sourceNames,
+913-            confidenceScore: internalKnowledgeMatched ? 0.9 : 0.25,
+914-          }
+915-        };
+916-      } catch {
+917-        return {
+918-          answer: dataStatus === "recorded"
+919:            ? `The verified internal materials for "${consultation.title}" do not contain enough information to answer that question. Please check the official source linked in the consultation before submitting feedback.`
+920:            : `This is illustrative consultation context for "${consultation.title}". It is not an official source and cannot support a legal or policy conclusion.`,
+921-          retrievalProvenance: {
+922-            internalKnowledgeMatched,
+923-            dataStatus,
+924:            searchedOnline: false,
+925:            sourcesUsed: sourceNames,
+926-            confidenceScore: internalKnowledgeMatched ? 0.7 : 0.1,
+927-          }
+928-        };
+929-      }
+930-    }),
+931-
+932-  // ── 4. Get Discussion & Clarification Threads ────────────────────────────
+933-  getDiscussions: publicProcedure
+934-    .input(z.object({ consultationId: z.number() }))
+935-    .query(async ({ input }) => {
+936-      const db = await getDb();
+937-      if (db) {
+938-        try {
+939-          const rows = await db
+940-            .select()
+941-            .from(cipeDiscussions)
+942-            .where(eq(cipeDiscussions.consultationId, input.consultationId))
+943-            .orderBy(desc(cipeDiscussions.upvotes), desc(cipeDiscussions.createdAt));
+944-          if (rows && rows.length > 0) return rows;
+945-        } catch {
+946:          // fallback
+947-        }
+948-      }
+949-      return SEED_DISCUSSIONS[input.consultationId] || SEED_DISCUSSIONS[101] || [];
+950-    }),
+951-
+952-  // ── 5. Post Discussion Question or Clarification ─────────────────────────
+953-  postDiscussionItem: publicProcedure
+954-    .input(z.object({
+955-      consultationId: z.number(),
+956-      authorName: z.string(),
+957-      authorRole: z.string().default("citizen"),
+958-      category: z.string().default("clarification"),
+959-      questionOrComment: z.string()
+960-    }))
+961-    .mutation(async ({ input, ctx }) => {
+962-      const db = await getDb();
+963-      const now = new Date();
+964-      if (db) {
+965-        try {
+966-          const [inserted] = await db.insert(cipeDiscussions).values({
+967-            consultationId: input.consultationId,
+968-            userId: ctx.user?.id || null,
+969-            authorName: input.authorName,
+970-            authorRole: input.authorRole,
+971-            category: input.category,
+972-            questionOrComment: input.questionOrComment,
+973-            createdAt: now
+974-          }).returning();
+975-          return inserted;
+976-        } catch {
+977:          // fallback
+978-        }
+979-      }
+980-
+981-      const newDiscussion = {
+982-        id: Date.now(),
+983-        consultationId: input.consultationId,
+984-        authorName: input.authorName,
+985-        authorRole: input.authorRole,
+986-        category: input.category,
+987-        questionOrComment: input.questionOrComment,
+988-        officialResponse: null,
+989-        respondedAt: null,
+990-        respondedBy: null,
+991-        upvotes: 1,
+992-        isPinned: false,
+993-        createdAt: now.toISOString()
+994-      };
+995-
+996-      if (!SEED_DISCUSSIONS[input.consultationId]) {
+997-        SEED_DISCUSSIONS[input.consultationId] = [];
+998-      }
+999-      SEED_DISCUSSIONS[input.consultationId].unshift(newDiscussion);
+1000-
+1001-      return newDiscussion;
+1002-    }),
+1003-
+1004-  // ── CIPE Participation Identity Verification (CIPE) ─────────────────────
+1005-  requestIdentityOtp: publicProcedure
+1006-    .input(z.object({
+1007-      nationalId: z.string().min(5, "National ID or Passport must be at least 5 characters"),
+1008-      phoneNumber: z.string().min(8, "Phone number must be at least 8 digits"),
+1009-      consultationId: z.number().optional(),
+1010-      sessionToken: z.string().optional()
+1011-    }))
+1012-    .mutation(async ({ input, ctx }) => {
+1013-      const cleanId = input.nationalId.trim().toUpperCase();
+1014-      const cleanPhone = input.phoneNumber.replace(/\D/g, "");
+1015-
+1016-      const idHash = generateSha256(cleanId);
+1017-      const phoneHash = generateSha256(cleanPhone);
+1018-      const maskedNationalId = formatMaskedId(cleanId);
+1019-      const maskedPhone = formatMaskedPhone(cleanPhone);
+1020-
+1021-      const db = await getDb();
+1022-
+1023-      // Enforce duplicate check if consultationId is provided
+1024-      if (input.consultationId) {
+1025-        const consultationIdentityHash = generateSha256(`${idHash}:${input.consultationId}`);
+1026-        if (db) {
+1027-          try {
+1028-            const existingResp = await db.select().from(participationResponses)
+1029-              .where(and(eq(participationResponses.consultationId, input.consultationId), eq(participationResponses.identityHash, consultationIdentityHash)))
+1030-              .limit(1);
+1031-            const existingMemo = await db.select().from(cipeMemoranda)
+1032-              .where(and(eq(cipeMemoranda.consultationId, input.consultationId), eq(cipeMemoranda.identityHash, consultationIdentityHash)))
+1033-              .limit(1);
+1034-
+1035-            if ((existingResp && existingResp.length > 0) || (existingMemo && existingMemo.length > 0)) {
+1036-              throw new TRPCError({
+1037-                code: "BAD_REQUEST",
+1038-                message: "This National ID has already submitted an official contribution for this consultation. 'One Verified Person, One Participation' is strictly enforced."
+1039-              });
+1040-            }
+1041-          } catch (err: any) {
+1042-            if (err instanceof TRPCError) throw err;
+1043-          }
+1044-        }
+1045-      }
+1046-
+1047-      // Generate 6-digit OTP code
+1048-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+1049-      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+1050-
+1051-      let verificationId = Math.floor(10000 + Math.random() * 90000);
+1052-
+1053-      if (db) {
+1054-        try {
+1055-          const [inserted] = await db.insert(cipeIdentityVerifications).values({
+1056-            userId: ctx.user?.id || null,
+1057-            sessionToken: input.sessionToken || null,
+1058-            nationalIdHash: idHash,
+1059-            maskedNationalId,
+1060-            phoneHash,
+1061-            maskedPhone,
+1062-            otpCode,
+1063-            otpExpiresAt,
+1064-            status: "pending",
+1065-            attempts: 0
+1066-          }).returning();
+1067-          verificationId = inserted.id;
+1068-        } catch (err) {
+1069-          console.error("Failed to save identity verification in DB:", err);
+1070-        }
+1071-      }
+1072-
+1073-      SEED_IDENTITY_VERIFICATIONS[verificationId] = {
+1074-        id: verificationId,
+1075-        userId: ctx.user?.id || null,
+1076-        sessionToken: input.sessionToken || null,
+1077-        nationalIdHash: idHash,
+1078-        maskedNationalId,
+1079-        phoneHash,
+1080-        maskedPhone,
+1081-        otpCode,
+1082-        otpExpiresAt,
+1083-        status: "pending",
+1084-        attempts: 0
+1085-      };
+1086-
+1087-      return {
+1088-        success: true,
+1089-        verificationId,
+1090-        maskedPhone,
+1091-        maskedNationalId,
+1092-        otpExpiresInSeconds: 600,
+1093-        devOtp: otpCode,
+1094-        message: `OTP sent successfully to ${maskedPhone}. Please enter the 6-digit code to complete identity verification.`
+1095-      };
+1096-    }),
+1097-
+1098-  confirmIdentityOtp: publicProcedure
+1099-    .input(z.object({
+1100-      verificationId: z.number(),
+1101-      otpCode: z.string().length(6, "OTP must be 6 digits"),
+1102-      consultationId: z.number().optional()
+1103-    }))
+1104-    .mutation(async ({ input }) => {
+1105-      const db = await getDb();
+1106-      let record: any = null;
+1107-
+1108-      if (db) {
+1109-        try {
+1110-          const [dbRec] = await db.select().from(cipeIdentityVerifications)
+1111-            .where(eq(cipeIdentityVerifications.id, input.verificationId)).limit(1);
+1112-          if (dbRec) record = dbRec;
+1113-        } catch {}
+1114-      }
+1115-
+1116-      if (!record) {
+1117-        record = SEED_IDENTITY_VERIFICATIONS[input.verificationId];
+1118-      }
+1119-
+1120-      if (!record) {
+1121-        throw new TRPCError({ code: "NOT_FOUND", message: "Verification session not found or expired." });
+1122-      }
+1123-
+1124-      if (record.status === "verified") {
+1125-        return {
+1126-          success: true,
+1127-          verificationId: input.verificationId,
+1128-          verificationToken: record.verificationToken,
+1129-          isVerified: true,
+1130-          maskedNationalId: record.maskedNationalId,
+1131-          maskedPhone: record.maskedPhone,
+1132-          message: "Identity verified successfully."
+1133-        };
+1134-      }
+1135-
+1136-      if (new Date(record.otpExpiresAt).getTime() < Date.now()) {
+1137-        throw new TRPCError({ code: "BAD_REQUEST", message: "OTP code has expired. Please request a new OTP." });
+1138-      }
+1139-
+1140-      if (record.attempts >= 5) {
+1141-        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Maximum verification attempts exceeded. Please request a new OTP." });
+1142-      }
+1143-
+1144-      if (record.otpCode !== input.otpCode.trim()) {
+1145-        const attempts = (record.attempts || 0) + 1;
+1146-        if (db) {
+1147-          try {
+1148-            await db.update(cipeIdentityVerifications).set({ attempts }).where(eq(cipeIdentityVerifications.id, input.verificationId));
+1149-          } catch {}
+1150-        }
+1151-        SEED_IDENTITY_VERIFICATIONS[input.verificationId].attempts = attempts;
+1152-        throw new TRPCError({ code: "BAD_REQUEST", message: `Invalid OTP code. Please check your mobile messages. (${5 - attempts} attempts remaining)` });
+1153-      }
+1154-
+1155-      const verificationToken = `CIPE-VERIFIED-${crypto.randomUUID()}`;
+1156-      const verifiedAt = new Date();
+1157-
+1158-      if (db) {
+1159-        try {
+1160-          await db.update(cipeIdentityVerifications).set({
+1161-            status: "verified",
+1162-            verifiedAt,
+1163-            verificationToken
+1164-          }).where(eq(cipeIdentityVerifications.id, input.verificationId));
+1165-        } catch {}
+1166-      }
+1167-
+1168-      SEED_IDENTITY_VERIFICATIONS[input.verificationId] = {
+1169-        ...record,
+1170-        status: "verified",
+1171-        verifiedAt,
+1172-        verificationToken
+1173-      };
+1174-
+1175-      return {
+1176-        success: true,
+1177-        verificationId: input.verificationId,
+1178-        verificationToken,
+1179-        isVerified: true,
+1180-        maskedNationalId: record.maskedNationalId,
+1181-        maskedPhone: record.maskedPhone,
+1182-        verifiedAt: verifiedAt.toISOString(),
+1183-        message: "Identity verified successfully! You may now submit your official response."
+1184-      };
+1185-    }),
+1186-
+1187-  getVerificationStatus: publicProcedure
+1188-    .input(z.object({
+1189-      verificationToken: z.string().optional(),
+1190-      verificationId: z.number().optional()
+1191-    }))
+1192-    .query(async ({ input }) => {
+1193-      if (!input.verificationToken && !input.verificationId) {
+1194-        return { isVerified: false };
+1195-      }
+1196-
+1197-      const db = await getDb();
+--
+1309-            isIdentityVerified: isVerified ? true : false
+1310-          }).returning();
+1311-
+1312-          return { success: true, trackingCode: `MEMO-${result.id}-${now.getFullYear()}`, isIdentityVerified: isVerified };
+1313-        } catch (err: any) {
+1314-          if (err instanceof TRPCError) throw err;
+1315-        }
+1316-      }
+1317-
+1318-      const memoId = Math.floor(1000 + Math.random() * 9000);
+1319-      const trackingCode = `MEMO-${memoId}-2026`;
+1320-
+1321-      if (!SEED_MEMORANDA[input.consultationId]) {
+1322-        SEED_MEMORANDA[input.consultationId] = [];
+1323-      }
+1324-      SEED_MEMORANDA[input.consultationId].push({
+1325-        id: memoId,
+1326-        ...input,
+1327-        status: "submitted",
+1328-        submittedAt: now.toISOString(),
+1329-        isIdentityVerified: isVerified ? true : false
+1330-      });
+1331-
+1332-      return { success: true, trackingCode, isIdentityVerified: isVerified };
+1333-    }),
+1334-
+1335-  // ── 7. Get Memoranda for Consultation ────────────────────────────────────
+1336-  getMemoranda: publicProcedure
+1337-    .input(z.object({ consultationId: z.number() }))
+1338-    .query(async ({ input }) => {
+1339-      const db = await getDb();
+1340-      if (db) {
+1341-        try {
+1342-          const rows = await db
+1343-            .select()
+1344-            .from(cipeMemoranda)
+1345-            .where(eq(cipeMemoranda.consultationId, input.consultationId))
+1346-            .orderBy(desc(cipeMemoranda.submittedAt));
+1347-          if (rows && rows.length > 0) return rows;
+1348-        } catch {
+1349:          // fallback
+1350-        }
+1351-      }
+1352-      return SEED_MEMORANDA[input.consultationId] || SEED_MEMORANDA[101] || [];
+1353-    }),
+1354-
+1355-  // ── 8. CIPE Civic Analytics Endpoint ─────────────────────────────────────
+1356-  getCivicAnalytics: publicProcedure
+1357-    .input(z.object({ consultationId: z.number().optional() }).optional())
+1358-    .query(async ({ input }) => buildMeasuredCivicAnalytics(input?.consultationId)),
+1359-
+1360-  // ── 8b. Decision Intelligence Engine Endpoint ────────────────────────────
+1361-  getDecisionIntelligence: publicProcedure
+1362-    .input(z.object({ consultationId: z.number().optional() }).optional())
+1363-    .query(async ({ input }) => {
+1364-      const analytics = await buildMeasuredCivicAnalytics(input?.consultationId);
+1365-      const totalParticipants = analytics.overallStats.totalParticipants;
+1366-      const supportPct = analytics.overallStats.overallSupportRatioPct;
+1367-      const measured = analytics.dataStatus === "measured";
+1368-      const hasSupportRatio = typeof supportPct === "number";
+1369-
+1370-      return {
+1371-        dataStatus: analytics.dataStatus,
+1372-        methodologyNotes: analytics.methodologyNotes,
+1373-        executiveBrief: {
+1374-          title: input?.consultationId ? "CIPE Consultation Decision Brief" : "CIPE Civic Intelligence Brief",
+1375-          subtitle: measured
+1376-            ? `Derived from ${totalParticipants.toLocaleString()} privacy-safe stored responses`
+1377-            : "No measured aggregate is available for this scope",
+1378-          date: new Date().toISOString(),
+1379-          issuingBody: "HAKI Civic Intelligence Engine",
+1380-          status: measured ? "Measured aggregate" : "Insufficient data",
+1381-          executiveSummaryText: measured && hasSupportRatio
+1382-            ? `Stored responses indicate ${supportPct}% support within the published aggregate scope. This summary is descriptive and does not infer causality or representativeness.`
+1383-            : measured
+1384-              ? `A privacy-safe aggregate contains ${totalParticipants.toLocaleString()} stored responses. Support ratios are withheld until an approved aggregate publication provides a valid stance measure.`
+1385:              : "Decision recommendations are withheld until the response threshold and source-quality requirements are met.",
+1386-          totalParticipants,
+1387-          verifiedParticipantsPct: analytics.overallStats.verifiedParticipantsPct,
+1388-          dataQualityScore: analytics.overallStats.dataQualityScore,
+1389-          confidenceInterval: analytics.overallStats.confidenceInterval,
+1390-          overallSupportPct: supportPct,
+1391-          supportChangePct: null,
+1392-          polarizationIndex: null,
+1393-          uncertaintyPct: null,
+1394-          topSupportDrivers: analytics.topSupportThemes.map((item: any) => item.theme),
+1395-          topOppositionDrivers: analytics.topConcernThemes.map((item: any) => item.theme),
+1396-          unexpectedFindings: [],
+1397-          regionalVariations: analytics.geographicDistribution.map((item: any) => `${item.county}: ${item.percentage}% of published responses`),
+1398-          recommendedActions: [],
+1399-          confidenceScore: analytics.overallStats.dataQualityScore,
+1400-        },
+1401-        nationalSentiment: {
+1402-          overallSupportPct: supportPct,
+1403-          supportChangePct: null,
+1404-          marginOfError: analytics.overallStats.confidenceInterval,
+1405-          confidenceIntervalPct: measured ? 95 : null,
+1406-          polarizationIndex: null,
+1407-          polarizationLabel: measured ? "Descriptive only" : "Unavailable",
+1408-          undecidedPct: null,
+1409-          consensusScore: measured ? supportPct : null,
+1410-          supportDrivers: analytics.topSupportThemes,
+1411-          concernDrivers: analytics.topConcernThemes,
+1412-          misconceptions: [],
+1413-        },
+1414-        geographicDistribution: analytics.geographicDistribution,
+1415-        prioritizedRecommendations: [],
+1416-        geographicIntelligence: {
+1417-          counties: [],
+1418-          urbanRuralDivergence: {
+1419-            keyGapReason: "Withheld until a privacy-safe geographic aggregate is available.",
+1420-            urbanSupportPct: null,
+1421-            ruralSupportPct: null,
+1422-          },
+1423-        },
+1424-        demographicIntelligence: { ageBrackets: [], sectorBreakdown: [] },
+1425:        knowledgeIntelligence: { overallUnderstandingScore: null, funnel: [] },
+1426:        askHakiIntelligence: { totalQueries: analytics.overallStats.totalAskHakiQueries, directResolutionRatePct: null, topAskedQuestions: [] },
+1427-        journeyFriction: [],
+1428-        predictiveIntelligence: [],
+1429-        prescriptiveActions: { forGovernment: [], forCounties: [], forRegulators: [], forCitizens: [] },
+1430-        confidenceEngine: {
+1431-          sampleSize: totalParticipants,
+1432-          representativenessScorePct: null,
+1433-          dataFreshness: analytics.dataStatus,
+1434:          sourceDiversityScorePct: null,
+1435-          marginOfError: analytics.overallStats.confidenceInterval,
+1436-        },
+1437-        methodology: {
+1438:          source: "participation_responses, response_answers, cipe_memoranda, and cipe_analytics_daily",
+1439-          privacyThreshold: analytics.privacyThreshold,
+1440-          measured,
+1441-        },
+1442-      } as any;
+1443-    }),
+1444-
+1445-  // ── 9. Institutional Consultation Creation (Phase 9 Integration) ────────
+1446-  createInstitutionalConsultation: protectedProcedure
+1447-    .input(z.object({
+1448-      title: z.string(),
+1449-      description: z.string(),
+1450-      jurisdiction: z.string(),
+1451-      category: z.string(),
+1452-      county: z.string().optional(),
+1453-      verifiedIssuerName: z.string(),
+1454-      mandateSource: z.string(),
+1455-      officialMandateUrl: z.string().optional(),
+1456-      collectionWindowEnd: z.string(),
+1457-      issueSummary: z.string(),
+1458-      backgroundText: z.string(),
+1459-      currentPosition: z.string(),
+1460-      proposedChanges: z.string(),
+1461-      whoIsAffected: z.string(),
+1462-      benefits: z.array(z.string()),
+1463-      potentialConcerns: z.array(z.string())
+1464-    }))
+1465-    .mutation(async ({ ctx, input }) => {
+1466-      const db = await getDb();
+1467-      const slug = input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now();
+1468-      const now = new Date();
+1469-
+1470-      if (db) {
+1471-        try {
+1472-          const [inserted] = await db.insert(consultations).values({
+1473-            creatorId: ctx.user.id,
+1474-            title: input.title,
+1475-            slug,
+1476-            description: input.description,
+1477-            mode: "official_consultation",
+1478-            status: "open",
+1479-            collectionWindowStart: now,
+1480-            collectionWindowEnd: new Date(input.collectionWindowEnd),
+1481-            verifiedIssuerName: input.verifiedIssuerName,
+1482-            mandateSource: input.mandateSource,
+1483-            officialMandateUrl: input.officialMandateUrl,
+1484-            createdAt: now,
+1485-            updatedAt: now
+1486-          }).returning();
+1487-
+1488-          return { success: true, id: inserted.id, slug };
+1489-        } catch {
+1490:          // fallback
+1491-        }
+1492-      }
+1493-
+1494-      const mockId = Date.now();
+1495-      SEED_CIPE_CONSULTATIONS.unshift({
+1496-        id: mockId,
+1497-        creatorId: ctx.user.id,
+1498-        title: input.title,
+1499-        slug,
+1500-        description: input.description,
+1501-        mode: "official_consultation",
+1502-        status: "open",
+1503-        jurisdiction: input.jurisdiction,
+1504-        category: input.category,
+1505-        county: input.county,
+1506-        verifiedIssuerId: 99,
+1507-        verifiedIssuerName: input.verifiedIssuerName,
+1508-        mandateSource: input.mandateSource,
+1509-        officialMandateUrl: input.officialMandateUrl || "",
+1510-        officialDeadlineTimezone: "Africa/Nairobi",
+1511-        collectionWindowStart: now.toISOString(),
+1512-        collectionWindowEnd: new Date(input.collectionWindowEnd).toISOString(),
+1513-        issueSummary: input.issueSummary,
+1514-        backgroundText: input.backgroundText,
+1515-        currentPosition: input.currentPosition,
+1516-        proposedChanges: input.proposedChanges,
+1517-        whoIsAffected: input.whoIsAffected,
+1518-        benefits: input.benefits,
+1519-        potentialConcerns: input.potentialConcerns,
+1520-        relevantLaws: [{ lawName: input.mandateSource, capNumber: "Mandate", summary: "Legal Mandate", link: "#" }],
+1521-        relevantOrganizations: [{ orgName: input.verifiedIssuerName, role: "Issuing Authority", contact: "official@gov.ke" }],
+1522-        relatedJourneys: [],
+1523-        supportingDocuments: [],
+1524-        faqs: [],
+1525-        questions: [{ id: 1, questionText: "Do you support this proposal?", questionType: "rating_1_5", isRequired: true }],
+1526-        responseCount: 0,
+1527-        memorandaCount: 0,
+1528:        askHakiCount: 0,
+1529-        createdAt: now.toISOString()
+1530-      });
+1531-
+1532-      return { success: true, id: mockId, slug };
+1533-    })
+1534-});
+
+=== existing probes/tests ===
+audit/askhaki_path.txt
+audit/askhaki_runtime_probe.ts
+audit/cipe_askhaki_probe.ts
+audit/phase8_askhaki_retrieval_audit.txt
+audit/replace_cipe_askhaki.py
+server/haki.test.ts

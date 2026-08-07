@@ -385,3 +385,22 @@ See `NEXT_SESSION.md` for the full Phase 2 brief. In summary:
 - `addEvidence` / `getTaskEvidence` wired up in the UI
 - `awaiting_evidence` task status added to the status cycle
 - TypeScript check, commit + push, then stop and ask the user
+
+---
+
+## 15. Unified Platform Status (August 2026)
+
+**The Advanced Phase 2 Merge is COMPLETE.**
+
+The platform has been unified to combine the foundational Volume I/II sequential progress with the advanced DPI features from the `phase2-workflow-filters-freeze` branch.
+
+### **Unified Capabilities:**
+1.  **360° Organization Intelligence:** The Business Directory now supports ecosystem-driven exploration, advanced trust scoring, and owner insights.
+2.  **CIPE (Citizen Intelligence & Participation Engine):** Active and integrated with the Community Pulse system.
+3.  **Global DPI State:** The app is now wrapped in `UserPlatformProvider` and `NotificationProvider` for consistent state across all modules.
+4.  **Integrated Volume I Chapters:** All 10 chapters of Volume I (Human Intent, User Archetypes, Navigation Contract, etc.) are preserved and functional within the new architecture.
+
+### **Developer Note on Conflicts:**
+During the merge, "Theirs" (advanced branch) was preferred for most UI/UX components to ensure the highest quality "masterpiece" experience. However, all Volume I/II specific logic and tables have been manually re-integrated into the unified schema and routers.
+
+**Immediate Next Action:** Phase 14 — Security Hardening (RLS).

@@ -1,0 +1,246 @@
+=== callers ===
+client/src/pages/NoticeInbox.tsx:86:  const archiveMutation = trpc.notifications.archive.useMutation();
+client/src/contexts/NotificationContext.tsx:55:  const { data: serverNotifications, isLoading, refetch } = trpc.notifications.listNotifications.useQuery(
+client/src/contexts/NotificationContext.tsx:60:  const { data: serverCounts } = trpc.notifications.getUnreadCounts.useQuery(
+client/src/contexts/NotificationContext.tsx:92:        utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx:93:        utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx:108:  const markReadMutation = trpc.notifications.markRead.useMutation({
+client/src/contexts/NotificationContext.tsx:110:      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx:111:      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx:115:  const markUnreadMutation = trpc.notifications.markUnread.useMutation({
+client/src/contexts/NotificationContext.tsx:117:      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx:118:      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx:122:  const deleteMutation = trpc.notifications.delete.useMutation({
+client/src/contexts/NotificationContext.tsx:124:      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx:125:      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx:129:  const addMutation = trpc.notifications.addNotification.useMutation({
+client/src/contexts/NotificationContext.tsx:131:      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx:132:      utils.notifications.listNotifications.invalidate();
+server/routers/notifications.ts:527:        console.warn("[notifications.markRead] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:557:        console.warn("[notifications.markUnread] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:590:        console.warn("[notifications.delete] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:611:        console.warn("[notifications.archive] DB write fallback used:", (err as Error).message);
+server/routers/notifications.ts:861:        console.warn("[notifications.addNotification] DB write fallback used:", (err as Error).message);
+server/civicParticipation.test.ts:93:    const counts = await caller.notifications.getUnreadCounts();
+
+=== notification schema ===
+drizzle/schema.ts-779-  entityType: varchar("entityType", { length: 64 }),
+drizzle/schema.ts-780-  entityId: integer("entityId"),
+drizzle/schema.ts-781-  actionUrl: varchar("actionUrl", { length: 512 }),
+drizzle/schema.ts-782-  scheduledAt: timestamp("scheduledAt"),
+drizzle/schema.ts-783-  sentAt: timestamp("sentAt"),
+drizzle/schema.ts-784-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+drizzle/schema.ts-785-});
+drizzle/schema.ts-786-export type CKMNotificationRow = typeof ckmNotifications.$inferSelect;
+drizzle/schema.ts-787-
+drizzle/schema.ts-788-// ─── Platform Notifications (Centralized Notification System) ───────────────
+drizzle/schema.ts:789:export const platformNotifications = pgTable("platform_notifications", {
+drizzle/schema.ts-790-  id: serial("id").primaryKey(),
+drizzle/schema.ts-791-  userId: integer("userId").default(0).notNull(),
+drizzle/schema.ts-792-  category: varchar("category", { length: 32 }).default("general").notNull(), // "general" | "business"
+drizzle/schema.ts-793-  notificationType: varchar("notificationType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+drizzle/schema.ts-794-  title: varchar("title", { length: 255 }).notNull(),
+drizzle/schema.ts-795-  body: text("body").notNull(),
+drizzle/schema.ts-796-  isRead: boolean("isRead").default(false).notNull(),
+drizzle/schema.ts-797-  isArchived: boolean("isArchived").default(false).notNull(),
+drizzle/schema.ts-798-  entityType: varchar("entityType", { length: 64 }),
+drizzle/schema.ts-799-  entityId: varchar("entityId", { length: 128 }),
+drizzle/schema.ts-800-  actionUrl: varchar("actionUrl", { length: 512 }),
+drizzle/schema.ts-801-  priority: varchar("priority", { length: 32 }).default("normal").notNull(), // "low" | "normal" | "high" | "urgent"
+drizzle/schema.ts-802-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+drizzle/schema.ts-803-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+drizzle/schema.ts-804-});
+drizzle/schema.ts:805:export type PlatformNotificationRow = typeof platformNotifications.$inferSelect;
+drizzle/schema.ts:806:export type InsertPlatformNotification = typeof platformNotifications.$inferInsert;
+drizzle/schema.ts-807-
+drizzle/schema.ts-808-// ─── Business Announcements & Analytics ───────────────────────────────────────
+drizzle/schema.ts-809-export const businessAnnouncements = pgTable("business_announcements", {
+drizzle/schema.ts-810-  id: serial("id").primaryKey(),
+drizzle/schema.ts-811-  businessProfileId: integer("businessProfileId").default(1).notNull(),
+drizzle/schema.ts-812-  businessName: varchar("businessName", { length: 255 }).notNull(),
+drizzle/schema.ts-813-  businessLogoUrl: varchar("businessLogoUrl", { length: 512 }),
+drizzle/schema.ts-814-  isVerified: boolean("isVerified").default(true).notNull(),
+drizzle/schema.ts-815-  title: varchar("title", { length: 255 }).notNull(),
+drizzle/schema.ts-816-  category: varchar("category", { length: 64 }).default("Announcements").notNull(),
+drizzle/schema.ts-817-  summary: text("summary").notNull(),
+drizzle/schema.ts-818-  content: text("content").notNull(),
+drizzle/schema.ts-819-  imageUrl: varchar("imageUrl", { length: 512 }),
+drizzle/schema.ts-820-  attachments: json("attachments"),
+drizzle/schema.ts-821-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+drizzle/schema.ts-822-  contactEmail: varchar("contactEmail", { length: 320 }),
+drizzle/schema.ts-823-  contactPhone: varchar("contactPhone", { length: 64 }),
+drizzle/schema.ts-824-
+drizzle/schema.ts-825-  // Aggregated Analytics
+drizzle/schema.ts-826-  deliveryCount: integer("deliveryCount").default(0).notNull(),
+drizzle/schema.ts-827-  viewsCount: integer("viewsCount").default(0).notNull(),
+drizzle/schema.ts-828-  uniqueViewersCount: integer("uniqueViewersCount").default(0).notNull(),
+drizzle/schema.ts-829-  readCompletionCount: integer("readCompletionCount").default(0).notNull(),
+drizzle/schema.ts-830-  clickThroughCount: integer("clickThroughCount").default(0).notNull(),
+drizzle/schema.ts-831-  totalTimeSpentSeconds: integer("totalTimeSpentSeconds").default(0).notNull(),
+drizzle/schema.ts-832-  returningViewsCount: integer("returningViewsCount").default(0).notNull(),
+drizzle/schema.ts-833-
+drizzle/schema.ts-834-  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+drizzle/schema.ts-835-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+drizzle/schema.ts-836-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+drizzle/schema.ts-837-});
+drizzle/schema.ts-838-export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
+drizzle/schema.ts-839-export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
+drizzle/schema.ts-840-
+drizzle/schema.ts-841-// ─── Founder Roadmap — Phase 1 ────────────────────────────────────────────────
+drizzle/schema.ts-842-export const founderWorkspaces = pgTable("founder_workspaces", {
+drizzle/schema.ts-843-  id: serial("id").primaryKey(),
+drizzle/schema.ts-844-  ownerId: integer("ownerId").notNull(), // FK → users.id
+drizzle/schema.ts-845-  slug: varchar("slug", { length: 128 }).notNull().unique(), // e.g. "building-haki-navigator"
+drizzle/schema.ts-846-  title: varchar("title", { length: 255 }).notNull(),
+drizzle/schema.ts-847-  subtitle: varchar("subtitle", { length: 512 }),
+drizzle/schema.ts-848-  templateId: varchar("templateId", { length: 64 }).default("haki-navigator-v1").notNull(),
+drizzle/schema.ts-849-  isArchived: boolean("isArchived").default(false).notNull(),
+drizzle/schema.ts-850-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+drizzle/schema.ts-851-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+--
+server/routers/notifications.ts-1-import { z } from "zod";
+server/routers/notifications.ts-2-import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+server/routers/notifications.ts-3-import { getDb } from "../db";
+server/routers/notifications.ts:4:import { platformNotifications, businessProfiles, organizationAnnouncementEvents } from "../../drizzle/schema";
+server/routers/notifications.ts-5-import { eq, desc, and, sql } from "drizzle-orm";
+server/routers/notifications.ts-6-import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+server/routers/notifications.ts-7-
+server/routers/notifications.ts-8-export interface NotificationItem {
+server/routers/notifications.ts-9-  id: number;
+server/routers/notifications.ts-10-  userId: number;
+server/routers/notifications.ts-11-  category: "general" | "business";
+server/routers/notifications.ts-12-  notificationType: string;
+server/routers/notifications.ts-13-  title: string;
+server/routers/notifications.ts-14-  body: string;
+server/routers/notifications.ts-15-  isRead: boolean;
+server/routers/notifications.ts-16-  entityType?: string | null;
+server/routers/notifications.ts-17-  entityId?: string | null;
+server/routers/notifications.ts-18-  actionUrl?: string | null;
+server/routers/notifications.ts-19-  priority: "low" | "normal" | "high" | "urgent";
+server/routers/notifications.ts-20-  createdAt: string;
+server/routers/notifications.ts-21-  updatedAt: string;
+server/routers/notifications.ts-22-}
+server/routers/notifications.ts-23-
+server/routers/notifications.ts-24-export interface BusinessAnnouncementDetail {
+server/routers/notifications.ts-25-  id: number;
+server/routers/notifications.ts-26-  businessProfileId: number;
+server/routers/notifications.ts-27-  businessName: string;
+server/routers/notifications.ts-28-  businessLogoUrl: string;
+server/routers/notifications.ts-29-  isVerified: boolean;
+server/routers/notifications.ts-30-  primaryColor?: string;
+server/routers/notifications.ts-31-  secondaryColor?: string;
+server/routers/notifications.ts-32-  accentColor?: string;
+server/routers/notifications.ts-33-  coverImageUrl?: string;
+server/routers/notifications.ts-34-  industry?: string;
+server/routers/notifications.ts-35-  profileSlug?: string;
+server/routers/notifications.ts-36-  title: string;
+server/routers/notifications.ts-37-  category: string;
+server/routers/notifications.ts-38-  summary: string;
+server/routers/notifications.ts-39-  content: string;
+server/routers/notifications.ts-40-  imageUrl?: string;
+server/routers/notifications.ts-41-  attachments?: { name: string; url: string; size: string }[];
+server/routers/notifications.ts-42-  websiteUrl: string;
+server/routers/notifications.ts-43-  contactEmail: string;
+server/routers/notifications.ts-44-  contactPhone: string;
+server/routers/notifications.ts-45-  county: string;
+server/routers/notifications.ts-46-  physicalAddress: string;
+server/routers/notifications.ts-47-
+server/routers/notifications.ts-48-  // Analytics Metrics
+server/routers/notifications.ts-49-  deliveryCount: number;
+--
+server/routers/notifications.ts-392-];
+server/routers/notifications.ts-393-
+server/routers/notifications.ts-394-let nextId = 300;
+server/routers/notifications.ts-395-
+server/routers/notifications.ts-396-let notificationsTableInitialized = false;
+server/routers/notifications.ts-397-
+server/routers/notifications.ts-398-async function ensureNotificationsTable(db: any) {
+server/routers/notifications.ts-399-  if (notificationsTableInitialized || !db) return;
+server/routers/notifications.ts-400-  try {
+server/routers/notifications.ts-401-    await db.execute(sql.raw(`
+server/routers/notifications.ts:402:      CREATE TABLE IF NOT EXISTS platform_notifications (
+server/routers/notifications.ts-403-        id SERIAL PRIMARY KEY,
+server/routers/notifications.ts-404-        "userId" INTEGER NOT NULL DEFAULT 1,
+server/routers/notifications.ts-405-        category VARCHAR(32) NOT NULL DEFAULT 'general',
+server/routers/notifications.ts-406-        "notificationType" VARCHAR(64) NOT NULL DEFAULT 'system',
+server/routers/notifications.ts-407-        title VARCHAR(255) NOT NULL,
+server/routers/notifications.ts-408-        body TEXT NOT NULL,
+server/routers/notifications.ts-409-        "isRead" BOOLEAN NOT NULL DEFAULT FALSE,
+server/routers/notifications.ts-410-        "isArchived" BOOLEAN NOT NULL DEFAULT FALSE,
+server/routers/notifications.ts-411-        "entityType" VARCHAR(64),
+server/routers/notifications.ts-412-        "entityId" VARCHAR(64),
+server/routers/notifications.ts-413-        "actionUrl" VARCHAR(512),
+server/routers/notifications.ts-414-        priority VARCHAR(16) NOT NULL DEFAULT 'normal',
+server/routers/notifications.ts-415-        "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+server/routers/notifications.ts-416-        "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+server/routers/notifications.ts-417-      );
+server/routers/notifications.ts-418-    `));
+server/routers/notifications.ts-419-    notificationsTableInitialized = true;
+server/routers/notifications.ts-420-  } catch {
+server/routers/notifications.ts-421-    // table creation silent fallback
+server/routers/notifications.ts-422-  }
+server/routers/notifications.ts-423-}
+server/routers/notifications.ts-424-
+server/routers/notifications.ts-425-export const notificationsRouter = router({
+server/routers/notifications.ts-426-  getUnreadCounts: publicProcedure.query(async ({ ctx }) => {
+server/routers/notifications.ts-427-    try {
+server/routers/notifications.ts-428-      const db = await getDb();
+server/routers/notifications.ts-429-      if (db) {
+server/routers/notifications.ts-430-        await ensureNotificationsTable(db);
+server/routers/notifications.ts:431:        const rows = await db.select().from(platformNotifications);
+server/routers/notifications.ts-432-        if (rows.length > 0) {
+server/routers/notifications.ts-433-          const general = rows.filter(r => r.category === "general" && !r.isRead).length;
+server/routers/notifications.ts-434-          const business = rows.filter(r => r.category === "business" && !r.isRead).length;
+server/routers/notifications.ts-435-          return {
+server/routers/notifications.ts-436-            general,
+server/routers/notifications.ts-437-            business,
+server/routers/notifications.ts-438-            total: general + business,
+server/routers/notifications.ts-439-          };
+server/routers/notifications.ts-440-        }
+server/routers/notifications.ts-441-      }
+server/routers/notifications.ts-442-    } catch {
+server/routers/notifications.ts-443-      // Memory fallback if DB query fails
+server/routers/notifications.ts-444-    }
+server/routers/notifications.ts-445-
+server/routers/notifications.ts-446-    // Memory fallback
+server/routers/notifications.ts-447-    const general = MEMORY_NOTIFICATIONS.filter(r => r.category === "general" && !r.isRead).length;
+server/routers/notifications.ts-448-    const business = MEMORY_NOTIFICATIONS.filter(r => r.category === "business" && !r.isRead).length;
+server/routers/notifications.ts-449-    return {
+server/routers/notifications.ts-450-      general,
+server/routers/notifications.ts-451-      business,
+server/routers/notifications.ts-452-      total: general + business,
+server/routers/notifications.ts-453-    };
+server/routers/notifications.ts-454-  }),
+server/routers/notifications.ts-455-
+server/routers/notifications.ts-456-  listNotifications: publicProcedure
+server/routers/notifications.ts-457-    .input(
+server/routers/notifications.ts-458-      z.object({
+server/routers/notifications.ts-459-        category: z.enum(["all", "general", "business"]).default("all"),
+server/routers/notifications.ts-460-        isRead: z.boolean().optional(),
+server/routers/notifications.ts-461-        limit: z.number().default(50),
+server/routers/notifications.ts-462-      }).optional()
+server/routers/notifications.ts-463-    )
+server/routers/notifications.ts-464-    .query(async ({ input }) => {
+server/routers/notifications.ts-465-      const cat = input?.category ?? "all";
+server/routers/notifications.ts-466-      const isReadFilter = input?.isRead;
+server/routers/notifications.ts-467-
+server/routers/notifications.ts-468-      try {
+server/routers/notifications.ts-469-        const db = await getDb();
+server/routers/notifications.ts-470-        if (db) {
+server/routers/notifications.ts-471-          await ensureNotificationsTable(db);
+server/routers/notifications.ts:472:          const rows = await db.select().from(platformNotifications).orderBy(desc(platformNotifications.createdAt));
+server/routers/notifications.ts-473-          if (rows.length > 0) {
+server/routers/notifications.ts-474-            let filtered = rows;
+server/routers/notifications.ts-475-            if (cat !== "all") {
+server/routers/notifications.ts-476-              filtered = filtered.filter(r => r.category === cat);
+server/routers/notifications.ts-477-            }
+server/routers/notifications.ts-478-            if (isReadFilter !== undefined) {
+server/routers/notifications.ts-479-              filtered = filtered.filter(r => r.isRead === isReadFilter);
+server/routers/notifications.ts-480-            }
+server/routers/notifications.ts-481-            return filtered;
+server/routers/notifications.ts-482-          }
+server/routers/notifications.ts-483-        }
+server/routers/notifications.ts-484-      } catch {
+server/routers/notifications.ts-485-        // Memory fallback if DB query fails
+server/routers/notifications.ts-486-      }
+server/routers/notifications.ts-487-

@@ -1,0 +1,353 @@
+=== dispatcher ===
+export type RealtimeNotificationEvent = {
+  id: number;
+  userId: number;
+  category: "general" | "business";
+  notificationType: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  isArchived: boolean;
+  entityType?: string | null;
+  entityId?: string | null;
+  actionUrl?: string | null;
+  priority: "low" | "normal" | "high" | "urgent";
+  createdAt: Date | string;
+  updatedAt: Date | string;
+};
+
+type RealtimeNotificationListener = (event: RealtimeNotificationEvent) => void;
+
+const listenersByUser = new Map<number, Set<RealtimeNotificationListener>>();
+
+/**
+ * Register an in-process listener for a single authenticated user.
+ * The database remains the durable source of truth; this registry only
+ * accelerates delivery for long-lived server transports such as SSE.
+ */
+export function subscribeRealtimeNotifications(
+  userId: number,
+  listener: RealtimeNotificationListener,
+): () => void {
+  if (!Number.isInteger(userId) || userId <= 0) return () => undefined;
+  const listeners = listenersByUser.get(userId) ?? new Set<RealtimeNotificationListener>();
+  listeners.add(listener);
+  listenersByUser.set(userId, listeners);
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) listenersByUser.delete(userId);
+  };
+}
+
+/**
+ * Fan out a newly persisted notification to the user’s active listeners.
+ * Listener failures are isolated so one broken consumer cannot block delivery.
+ */
+export function dispatchRealtimeNotification(event: RealtimeNotificationEvent): void {
+  if (!Number.isInteger(event.userId) || event.userId <= 0) return;
+  const listeners = listenersByUser.get(event.userId);
+  if (!listeners || listeners.size === 0) return;
+
+  for (const listener of [...listeners]) {
+    try {
+      listener(event);
+    } catch (error) {
+      console.warn("[RealtimeNotifications] Listener dispatch failed:", (error as Error).message);
+    }
+  }
+}
+
+export function getRealtimeListenerCount(userId?: number): number {
+  if (userId !== undefined) return listenersByUser.get(userId)?.size ?? 0;
+  let total = 0;
+  for (const listeners of listenersByUser.values()) total += listeners.size;
+  return total;
+}
+
+=== civic publisher ===
+import { getDb } from "../db";
+import { platformNotifications } from "../../drizzle/schema";
+import { dispatchRealtimeNotification } from "./realtimeNotifications";
+
+export type CivicNotificationInput = {
+  userId: number;
+  notificationType: string;
+  title: string;
+  body: string;
+  actionUrl?: string | null;
+  entityType?: string | null;
+  entityId?: string | null;
+  priority?: "low" | "normal" | "high" | "urgent";
+};
+
+/**
+ * Publish a user-scoped civic event through the existing platform notification
+ * store. This helper intentionally does nothing for anonymous recipients.
+ */
+export async function publishCivicNotification(input: CivicNotificationInput): Promise<void> {
+  if (!Number.isInteger(input.userId) || input.userId <= 0) return;
+  const db = await getDb();
+  if (!db) return;
+
+  const [created] = await db.insert(platformNotifications).values({
+    userId: input.userId,
+    category: "general",
+    notificationType: input.notificationType,
+    title: input.title,
+    body: input.body,
+    actionUrl: input.actionUrl ?? null,
+    entityType: input.entityType ?? null,
+    entityId: input.entityId ?? null,
+    priority: input.priority ?? "normal",
+    isRead: false,
+    isArchived: false,
+  }).returning();
+
+  if (created) {
+    dispatchRealtimeNotification(created);
+  }
+}
+
+=== SSE endpoint references ===
+server/_core/index.ts-1-import dotenv from "dotenv";
+server/_core/index.ts-2-dotenv.config({ override: true });
+server/_core/index.ts-3-import express from "express";
+server/_core/index.ts-4-import { createServer } from "http";
+server/_core/index.ts-5-import net from "net";
+server/_core/index.ts-6-import { createExpressMiddleware } from "@trpc/server/adapters/express";
+server/_core/index.ts-7-import { registerOAuthRoutes } from "./oauth";
+server/_core/index.ts-8-import { registerStorageProxy } from "./storageProxy";
+server/_core/index.ts-9-import { appRouter } from "../routers";
+server/_core/index.ts-10-import { createContext } from "./context";
+server/_core/index.ts:11:import { subscribeRealtimeNotifications } from "./realtimeNotifications";
+server/_core/index.ts-12-import { serveStatic, setupVite } from "./vite";
+server/_core/index.ts-13-
+server/_core/index.ts-14-function isPortAvailable(port: number): Promise<boolean> {
+server/_core/index.ts-15-  return new Promise(resolve => {
+server/_core/index.ts-16-    const server = net.createServer();
+server/_core/index.ts-17-    server.listen(port, () => {
+server/_core/index.ts-18-      server.close(() => resolve(true));
+server/_core/index.ts-19-    });
+server/_core/index.ts-20-    server.on("error", () => resolve(false));
+server/_core/index.ts-21-  });
+server/_core/index.ts-22-}
+server/_core/index.ts-23-
+server/_core/index.ts-24-async function findAvailablePort(startPort: number = 3000): Promise<number> {
+server/_core/index.ts-25-  for (let port = startPort; port < startPort + 20; port++) {
+server/_core/index.ts-26-    if (await isPortAvailable(port)) {
+server/_core/index.ts-27-      return port;
+server/_core/index.ts-28-    }
+server/_core/index.ts-29-  }
+server/_core/index.ts-30-  throw new Error(`No available port found starting from ${startPort}`);
+server/_core/index.ts-31-}
+server/_core/index.ts-32-
+server/_core/index.ts-33-async function startServer() {
+server/_core/index.ts-34-  const app = express();
+server/_core/index.ts-35-  const server = createServer(app);
+server/_core/index.ts-36-  // Configure body parser with larger size limit for file uploads
+server/_core/index.ts-37-  app.use(express.json({ limit: "50mb" }));
+server/_core/index.ts-38-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+server/_core/index.ts-39-  registerStorageProxy(app);
+server/_core/index.ts-40-  registerOAuthRoutes(app);
+server/_core/index.ts-41-
+server/_core/index.ts-42-  // Additive realtime notification stream. Durable platform_notifications remain
+server/_core/index.ts-43-  // the source of truth; SSE only delivers newly dispatched user-scoped events.
+server/_core/index.ts:44:  app.get("/api/notifications/stream", async (req, res) => {
+server/_core/index.ts-45-    const context = await createContext({ req, res } as any);
+server/_core/index.ts-46-    if (!context.user) {
+server/_core/index.ts-47-      res.status(401).json({ error: "Authentication required" });
+server/_core/index.ts-48-      return;
+server/_core/index.ts-49-    }
+server/_core/index.ts-50-
+server/_core/index.ts-51-    res.status(200);
+server/_core/index.ts-52-    res.setHeader("Content-Type", "text/event-stream");
+server/_core/index.ts-53-    res.setHeader("Cache-Control", "no-cache, no-transform");
+server/_core/index.ts-54-    res.setHeader("Connection", "keep-alive");
+server/_core/index.ts-55-    res.setHeader("X-Accel-Buffering", "no");
+server/_core/index.ts-56-    res.flushHeaders?.();
+server/_core/index.ts-57-
+server/_core/index.ts-58-    let closed = false;
+server/_core/index.ts-59-    const writeEvent = (eventName: string, payload: unknown) => {
+server/_core/index.ts-60-      if (closed || res.writableEnded) return;
+server/_core/index.ts-61-      res.write(`event: ${eventName}\\ndata: ${JSON.stringify(payload)}\\n\\n`);
+server/_core/index.ts-62-    };
+server/_core/index.ts-63-
+server/_core/index.ts:64:    const unsubscribe = subscribeRealtimeNotifications(context.user.id, (event) => {
+server/_core/index.ts-65-      writeEvent("notification", event);
+server/_core/index.ts-66-    });
+server/_core/index.ts-67-    const heartbeat = setInterval(() => writeEvent("heartbeat", { at: new Date().toISOString() }), 25000);
+server/_core/index.ts-68-    writeEvent("ready", { at: new Date().toISOString() });
+server/_core/index.ts-69-
+server/_core/index.ts-70-    const close = () => {
+server/_core/index.ts-71-      if (closed) return;
+server/_core/index.ts-72-      closed = true;
+server/_core/index.ts-73-      clearInterval(heartbeat);
+server/_core/index.ts-74-      unsubscribe();
+server/_core/index.ts-75-    };
+server/_core/index.ts-76-    req.on("close", close);
+server/_core/index.ts-77-    res.on("close", close);
+server/_core/index.ts-78-  });
+server/_core/index.ts-79-
+server/_core/index.ts-80-  // tRPC API
+server/_core/index.ts-81-  app.use(
+server/_core/index.ts-82-    "/api/trpc",
+server/_core/index.ts-83-    createExpressMiddleware({
+server/_core/index.ts-84-      router: appRouter,
+server/_core/index.ts-85-      createContext,
+server/_core/index.ts-86-    })
+server/_core/index.ts-87-  );
+server/_core/index.ts-88-
+server/_core/index.ts-89-  // Prevent API requests from falling through to SPA HTML fallback
+server/_core/index.ts-90-  app.use("/api/*", (req, res) => {
+server/_core/index.ts-91-    res.status(404).json({
+server/_core/index.ts-92-      error: {
+server/_core/index.ts-93-        message: `API endpoint ${req.originalUrl} not found`,
+server/_core/index.ts-94-        code: -32004,
+server/_core/index.ts-95-      }
+server/_core/index.ts-96-    });
+server/_core/index.ts-97-  });
+server/_core/index.ts-98-  // development mode uses Vite, production mode uses static files
+server/_core/index.ts-99-  if (process.env.NODE_ENV === "development") {
+server/_core/index.ts-100-    await setupVite(app, server);
+server/_core/index.ts-101-  } else {
+server/_core/index.ts-102-    serveStatic(app);
+server/_core/index.ts-103-  }
+server/_core/index.ts-104-
+server/_core/index.ts-105-  const port = 3000;
+server/_core/index.ts-106-
+server/_core/index.ts-107-  server.listen(port, "0.0.0.0", () => {
+server/_core/index.ts-108-    console.log(`Server running on http://0.0.0.0:${port}/`);
+server/_core/index.ts-109-  });
+server/_core/index.ts-110-}
+server/_core/index.ts-111-
+server/_core/index.ts-112-startServer().catch(console.error);
+--
+client/src/contexts/NotificationContext.tsx-56-    { category: "all" },
+client/src/contexts/NotificationContext.tsx-57-    { refetchInterval: 8000 }
+client/src/contexts/NotificationContext.tsx-58-  );
+client/src/contexts/NotificationContext.tsx-59-
+client/src/contexts/NotificationContext.tsx-60-  const { data: serverCounts } = trpc.notifications.getUnreadCounts.useQuery(
+client/src/contexts/NotificationContext.tsx-61-    undefined,
+client/src/contexts/NotificationContext.tsx-62-    { refetchInterval: 8000 }
+client/src/contexts/NotificationContext.tsx-63-  );
+client/src/contexts/NotificationContext.tsx-64-
+client/src/contexts/NotificationContext.tsx-65-  const { data: statutoryUnreadCountData } = trpc.notices.getUnreadCount.useQuery(
+client/src/contexts/NotificationContext.tsx-66-    undefined,
+client/src/contexts/NotificationContext.tsx-67-    { refetchInterval: 8000 }
+client/src/contexts/NotificationContext.tsx-68-  );
+client/src/contexts/NotificationContext.tsx-69-
+client/src/contexts/NotificationContext.tsx-70-  // Sync server items to local state when updated
+client/src/contexts/NotificationContext.tsx-71-  useEffect(() => {
+client/src/contexts/NotificationContext.tsx-72-    if (serverNotifications) {
+client/src/contexts/NotificationContext.tsx-73-      setLocalItems(serverNotifications as PlatformNotification[]);
+client/src/contexts/NotificationContext.tsx-74-    }
+client/src/contexts/NotificationContext.tsx-75-  }, [serverNotifications]);
+client/src/contexts/NotificationContext.tsx-76-
+client/src/contexts/NotificationContext.tsx-77-  // Realtime delivery is additive to the existing durable query polling. The
+client/src/contexts/NotificationContext.tsx-78-  // SSE stream is authenticated server-side and emits only the current user’s
+client/src/contexts/NotificationContext.tsx-79-  // newly persisted notifications.
+client/src/contexts/NotificationContext.tsx-80-  useEffect(() => {
+client/src/contexts/NotificationContext.tsx:81:    if (!isAuthenticated || typeof window === "undefined" || typeof EventSource === "undefined") return;
+client/src/contexts/NotificationContext.tsx-82-
+client/src/contexts/NotificationContext.tsx:83:    const source = new EventSource("/api/notifications/stream", { withCredentials: true });
+client/src/contexts/NotificationContext.tsx-84-    const onNotification = (event: Event) => {
+client/src/contexts/NotificationContext.tsx-85-      try {
+client/src/contexts/NotificationContext.tsx-86-        const message = event as MessageEvent<string>;
+client/src/contexts/NotificationContext.tsx-87-        const notification = JSON.parse(message.data) as PlatformNotification;
+client/src/contexts/NotificationContext.tsx-88-        setLocalItems((previous) => [
+client/src/contexts/NotificationContext.tsx-89-          notification,
+client/src/contexts/NotificationContext.tsx-90-          ...previous.filter((item) => item.id !== notification.id),
+client/src/contexts/NotificationContext.tsx-91-        ]);
+client/src/contexts/NotificationContext.tsx-92-        utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx-93-        utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx-94-        toast.info(notification.title, { description: notification.body });
+client/src/contexts/NotificationContext.tsx-95-      } catch (error) {
+client/src/contexts/NotificationContext.tsx-96-        console.warn("[NotificationContext] Invalid realtime notification event:", error);
+client/src/contexts/NotificationContext.tsx-97-      }
+client/src/contexts/NotificationContext.tsx-98-    };
+client/src/contexts/NotificationContext.tsx-99-
+client/src/contexts/NotificationContext.tsx-100-    source.addEventListener("notification", onNotification);
+client/src/contexts/NotificationContext.tsx-101-    return () => {
+client/src/contexts/NotificationContext.tsx-102-      source.removeEventListener("notification", onNotification);
+client/src/contexts/NotificationContext.tsx-103-      source.close();
+client/src/contexts/NotificationContext.tsx-104-    };
+client/src/contexts/NotificationContext.tsx-105-  }, [isAuthenticated, utils]);
+client/src/contexts/NotificationContext.tsx-106-
+client/src/contexts/NotificationContext.tsx-107-  // Mutations
+client/src/contexts/NotificationContext.tsx-108-  const markReadMutation = trpc.notifications.markRead.useMutation({
+client/src/contexts/NotificationContext.tsx-109-    onSuccess: () => {
+client/src/contexts/NotificationContext.tsx-110-      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx-111-      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx-112-    },
+client/src/contexts/NotificationContext.tsx-113-  });
+client/src/contexts/NotificationContext.tsx-114-
+client/src/contexts/NotificationContext.tsx-115-  const markUnreadMutation = trpc.notifications.markUnread.useMutation({
+client/src/contexts/NotificationContext.tsx-116-    onSuccess: () => {
+client/src/contexts/NotificationContext.tsx-117-      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx-118-      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx-119-    },
+client/src/contexts/NotificationContext.tsx-120-  });
+client/src/contexts/NotificationContext.tsx-121-
+client/src/contexts/NotificationContext.tsx-122-  const deleteMutation = trpc.notifications.delete.useMutation({
+client/src/contexts/NotificationContext.tsx-123-    onSuccess: () => {
+client/src/contexts/NotificationContext.tsx-124-      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx-125-      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx-126-    },
+client/src/contexts/NotificationContext.tsx-127-  });
+client/src/contexts/NotificationContext.tsx-128-
+client/src/contexts/NotificationContext.tsx-129-  const addMutation = trpc.notifications.addNotification.useMutation({
+client/src/contexts/NotificationContext.tsx-130-    onSuccess: () => {
+client/src/contexts/NotificationContext.tsx-131-      utils.notifications.getUnreadCounts.invalidate();
+client/src/contexts/NotificationContext.tsx-132-      utils.notifications.listNotifications.invalidate();
+client/src/contexts/NotificationContext.tsx-133-    },
+client/src/contexts/NotificationContext.tsx-134-  });
+client/src/contexts/NotificationContext.tsx-135-
+client/src/contexts/NotificationContext.tsx-136-  // Optimistic Handlers
+client/src/contexts/NotificationContext.tsx-137-  const markAsRead = useCallback(
+client/src/contexts/NotificationContext.tsx-138-    async (id?: number, category?: "general" | "business" | "all") => {
+client/src/contexts/NotificationContext.tsx-139-      setLocalItems((prev) =>
+client/src/contexts/NotificationContext.tsx-140-        prev.map((item) => {
+client/src/contexts/NotificationContext.tsx-141-          if (id) {
+client/src/contexts/NotificationContext.tsx-142-            return item.id === id ? { ...item, isRead: true } : item;
+client/src/contexts/NotificationContext.tsx-143-          }
+client/src/contexts/NotificationContext.tsx-144-          if (category && category !== "all") {
+client/src/contexts/NotificationContext.tsx-145-            return item.category === category ? { ...item, isRead: true } : item;
+client/src/contexts/NotificationContext.tsx-146-          }
+client/src/contexts/NotificationContext.tsx-147-          return { ...item, isRead: true };
+client/src/contexts/NotificationContext.tsx-148-        })
+client/src/contexts/NotificationContext.tsx-149-      );
+client/src/contexts/NotificationContext.tsx-150-      await markReadMutation.mutateAsync({ id, category });
+client/src/contexts/NotificationContext.tsx-151-    },
+client/src/contexts/NotificationContext.tsx-152-    [markReadMutation]
+client/src/contexts/NotificationContext.tsx-153-  );
+client/src/contexts/NotificationContext.tsx-154-
+client/src/contexts/NotificationContext.tsx-155-  const markAsUnread = useCallback(
+client/src/contexts/NotificationContext.tsx-156-    async (id: number) => {
+client/src/contexts/NotificationContext.tsx-157-      setLocalItems((prev) =>
+client/src/contexts/NotificationContext.tsx-158-        prev.map((item) => (item.id === id ? { ...item, isRead: false } : item))
+client/src/contexts/NotificationContext.tsx-159-      );
+client/src/contexts/NotificationContext.tsx-160-      await markUnreadMutation.mutateAsync({ id });
+client/src/contexts/NotificationContext.tsx-161-    },
+client/src/contexts/NotificationContext.tsx-162-    [markUnreadMutation]
+client/src/contexts/NotificationContext.tsx-163-  );
+client/src/contexts/NotificationContext.tsx-164-
+client/src/contexts/NotificationContext.tsx-165-  const deleteNotification = useCallback(
+client/src/contexts/NotificationContext.tsx-166-    async (id: number) => {
+client/src/contexts/NotificationContext.tsx-167-      const target = localItems.find((item) => item.id === id);
+client/src/contexts/NotificationContext.tsx-168-      if (target && target.category === "business") {
+client/src/contexts/NotificationContext.tsx-169-        toast.error("Business notifications are official communications and cannot be deleted. You may archive them.");
+client/src/contexts/NotificationContext.tsx-170-        return;
+client/src/contexts/NotificationContext.tsx-171-      }
+client/src/contexts/NotificationContext.tsx-172-      setLocalItems((prev) => prev.filter((item) => item.id !== id));
+client/src/contexts/NotificationContext.tsx-173-      try {
+
+=== existing Phase 5 evidence/tests ===
+audit/phase5_notification_dispatch_audit.txt
+audit/phase5_realtime_dispatch_current_audit.txt
+audit/phase5_realtime_notification_completion.md
+audit/phase5_realtime_transport.txt
+audit/phase6_navigation_and_phase5_dispatch_audit.md
+audit/phase6_phase5_civic_dispatch_trace.txt
+server/phase5CivicDispatchAudit.test.ts
+server/realtimeNotifications.test.ts

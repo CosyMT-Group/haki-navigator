@@ -145,7 +145,7 @@ export const citizenRouter = router({
         );
 
       // Nearest branch lookup
-      let nearestOptimalBranch = null;
+      let nearestOptimalBranch: any = null;
       const locations = await db
         .select()
         .from(ckmLocations)

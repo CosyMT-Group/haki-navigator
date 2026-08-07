@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 
 export interface PlatformNotification {
@@ -47,6 +48,7 @@ const NotificationContext = createContext<NotificationContextType | undefined>(u
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const utils = trpc.useContext();
+  const { isAuthenticated } = useAuth();
   const [localItems, setLocalItems] = useState<PlatformNotification[]>([]);
 
   // Query tRPC endpoints
@@ -71,6 +73,36 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setLocalItems(serverNotifications as PlatformNotification[]);
     }
   }, [serverNotifications]);
+
+  // Realtime delivery is additive to the existing durable query polling. The
+  // SSE stream is authenticated server-side and emits only the current user’s
+  // newly persisted notifications.
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined" || typeof EventSource === "undefined") return;
+
+    const source = new EventSource("/api/notifications/stream", { withCredentials: true });
+    const onNotification = (event: Event) => {
+      try {
+        const message = event as MessageEvent<string>;
+        const notification = JSON.parse(message.data) as PlatformNotification;
+        setLocalItems((previous) => [
+          notification,
+          ...previous.filter((item) => item.id !== notification.id),
+        ]);
+        utils.notifications.getUnreadCounts.invalidate();
+        utils.notifications.listNotifications.invalidate();
+        toast.info(notification.title, { description: notification.body });
+      } catch (error) {
+        console.warn("[NotificationContext] Invalid realtime notification event:", error);
+      }
+    };
+
+    source.addEventListener("notification", onNotification);
+    return () => {
+      source.removeEventListener("notification", onNotification);
+      source.close();
+    };
+  }, [isAuthenticated, utils]);
 
   // Mutations
   const markReadMutation = trpc.notifications.markRead.useMutation({

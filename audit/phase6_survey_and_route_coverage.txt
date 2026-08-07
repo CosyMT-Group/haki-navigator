@@ -1,0 +1,47 @@
+=== survey route references ===
+client/src/components/AppLayout.tsx:69:  { href: "/polls", label: "Polls & Surveys", icon: Vote, mobilePriority: 4, showInHeader: true },
+client/src/components/AppLayout.tsx:768:                  {label === "Polls & Surveys" ? "Polls" : label === "Participation" ? "Participate" : label}
+client/src/pages/PollsHub.tsx:68:                  Demonstration catalog — illustrative polls are not official surveys, mandates, or measured public-opinion results.
+client/src/pages/CipeConsultationDetail.tsx:149:  // Feedback Survey State
+client/src/pages/CipeConsultationDetail.tsx:154:  const handleSurveySubmit = (e: React.FormEvent) => {
+client/src/pages/PulseInbox.tsx:29:              These are informal surveys used to gauge public opinion.
+server/routers/cipe.ts:396:    title: "SAFBUILD Customer Satisfaction & Community Feedback Survey 2026",
+server/routers/cipe.ts:397:    slug: "safbuild-customer-satisfaction-community-survey-2026",
+server/routers/cipe.ts:398:    description: "Annual SAFBUILD customer experience, facility accessibility, and community impact evaluation survey.",
+server/routers/cipe.ts:403:    category: "Organization Survey",
+server/routers/cipe.ts:407:    officialMandateUrl: "https://safbuild.co.ke/customer-survey-2026",
+server/routers/cipe.ts:412:    issueSummary: "SAFBUILD is conducting an anonymous feedback survey to rate customer service responsiveness, office accessibility, project quality, and grievance resolution times.",
+server/routers/cipe.ts:434:      { question: "Is this survey anonymous?", answer: "Yes. All responses are strictly confidential unless you explicitly request a callback from a customer care representative." }
+server/routers/institutions.ts:65:      collectionMethod: z.enum(['self_reported', 'citizen_reported', 'operational_data', 'survey', 'other']),
+
+=== route test coverage ===
+import { describe, expect, it } from "vitest";
+import { MOBILE_BOTTOM_NAV_HREFS, NAV_CONFIG } from "../client/src/components/AppLayout";
+
+describe("shared civic navigation registry", () => {
+  it("exposes participation, polls, notices, and pulse-capable entry points", () => {
+    const hrefs = NAV_CONFIG.map((item) => item.href);
+    expect(hrefs).toContain("/cipe");
+    expect(hrefs).toContain("/polls");
+    expect(hrefs).toContain("/notices");
+    expect(MOBILE_BOTTOM_NAV_HREFS).toEqual(["/", "/navigate", "/cipe", "/polls"]);
+  });
+});
+
+=== navigation utility coverage ===
+import { describe, expect, it } from "vitest";
+import { shouldShowGlobalNavigationTrail } from "../shared/navigationUtility";
+
+describe("global navigation utility route policy", () => {
+  it("renders a global trail for primary journey, search, emergency, offline, and accessibility routes", () => {
+    ["/navigate", "/search", "/journey/42", "/resume/KE-01", "/offline", "/emergency", "/accessibility"].forEach(path => {
+      expect(shouldShowGlobalNavigationTrail(path)).toBe(true);
+    });
+  });
+
+  it("suppresses the global trail where a page-specific CKM breadcrumb is authoritative", () => {
+    ["/knowledge/identity", "/knowledge/workflows/workflow-a", "/knowledge/organisations/org-a", "/trust/organisations/org-a", "/admin/ops"].forEach(path => {
+      expect(shouldShowGlobalNavigationTrail(path)).toBe(false);
+    });
+  });
+});

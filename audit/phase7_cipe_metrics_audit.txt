@@ -1,0 +1,995 @@
+=== CIPE aggregation procedures ===
+1-import { z } from "zod";
+2-import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
+3-import { getDb } from "../db";
+4:import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses, ckmKnowledgeArticles } from "../../drizzle/schema";
+5-import { eq, and, desc, sql, count, or, ilike } from "drizzle-orm";
+6-import { TRPCError } from "@trpc/server";
+7-import { invokeLLM } from "../_core/llm";
+8-import crypto from "crypto";
+9-
+10-const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
+11-
+12-function generateSha256(val: string): string {
+13-  return crypto.createHash("sha256").update(val.trim().toUpperCase() + ":" + HASH_SALT).digest("hex");
+14-}
+15-
+16-function formatMaskedId(idStr: string): string {
+17-  const clean = idStr.trim();
+18-  if (clean.length <= 4) return "****" + clean;
+19-  return "*".repeat(Math.max(4, clean.length - 4)) + clean.slice(-4);
+20-}
+21-
+22-function formatMaskedPhone(phoneStr: string): string {
+23-  const digits = phoneStr.replace(/\D/g, "");
+24-  if (digits.length <= 4) return "+254 ****" + digits;
+25-  const last4 = digits.slice(-4);
+26-  const first3 = digits.length >= 9 ? digits.substring(digits.length >= 12 ? 3 : 0, digits.length >= 12 ? 6 : 3) : "712";
+27-  return `+254 ${first3}****${last4}`;
+28-}
+29-
+30-const SEED_IDENTITY_VERIFICATIONS: Record<number | string, any> = {};
+31-
+32-// Seed consultations providing rich, 13-stage Knowledge Before Participation data
+33-const SEED_CIPE_CONSULTATIONS = [
+34-  {
+35-    id: 101,
+36-    creatorId: 1,
+37-    title: "National Finance Bill 2026/2027 Public Participation & Stakeholder Consultation",
+38-    slug: "national-finance-bill-2026-2027",
+39-    description: "Parliamentary consultation on proposed national tax amendments, digital service levies, and public expenditure priorities for FY 2026/2027.",
+40-    mode: "official_consultation",
+41-    status: "open",
+42-    jurisdiction: "national",
+43-    category: "Finance & Taxation",
+44-    verifiedIssuerId: 10,
+45-    verifiedIssuerName: "National Assembly Standing Committee on Finance & National Planning",
+46-    mandateSource: "Constitution of Kenya (2010) Article 201 & Article 118",
+47-    officialMandateUrl: "https://parliament.go.ke/finance-bill-2026-notice",
+48-    officialDeadlineTimezone: "Africa/Nairobi",
+49-    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+50-    collectionWindowEnd: new Date("2026-08-15T23:59:59Z").toISOString(),
+51-
+52-    // Knowledge Before Participation 13 Sequence Stages
+53-    issueSummary: "The National Assembly is reviewing tax measure proposals to fund the KES 4.2 Trillion budget while maintaining debt sustainability and promoting domestic manufacturing.",
+54-    backgroundText: "Under Article 201 of the Constitution, public finance principles mandate openness, accountability, and public participation in all tax legislation. Following parliamentary first reading, stakeholders have 30 days to submit oral and written memoranda.",
+55-    currentPosition: "Current tax laws govern VAT exemptions on essential food items, digital asset transaction taxes at 1.5%, and standard personal income tax brackets up to 35%.",
+56-    proposedChanges: "1. Rationalization of VAT zero-rating to exempt status for agricultural inputs.\n2. Introduction of a streamlined 2% Eco-Levy on non-recyclable electronic imports.\n3. Digital economy withholding tax harmonization for cross-border freelancing platforms.\n4. Expansion of affordable housing relief eligibility.",
+57-    whoIsAffected: "Smallholder farmers, digital content creators, remote freelancers, manufacturing importers, salary earners, and micro-entrepreneurs.",
+58-    benefits: [
+59-      "KES 140 Billion expected revenue expansion targeted at primary health care & road maintenance",
+60-      "Incentives for local electronic assembly and green technology manufacturers",
+61-      "Enhanced transparency in tax relief applications via eCitizen portal integration"
+62-    ],
+63-    potentialConcerns: [
+64-      "Potential short-term price adjustments on imported farm fertilizers and pesticides",
+65-      "Compliance burden on micro-digital freelancers earning under KES 500,000 annually",
+66-      "Need for strict ring-fencing of Eco-Levy revenue for county waste management"
+67-    ],
+68-    relevantLaws: [
+69-      { lawName: "Constitution of Kenya 2010", capNumber: "Art. 201 & 118", summary: "Mandates public participation and openness in finance legislation", link: "https://kenyalaw.org/kl/index.php?id=398" },
+70-      { lawName: "Public Finance Management Act", capNumber: "Cap 412A", summary: "Governs national budget guidelines and revenue allocation", link: "https://kenyalaw.org/kl/index.php?id=8021" },
+71-      { lawName: "Income Tax Act", capNumber: "Cap 470", summary: "Provides income tax rates, deductions, and withholding tax rules", link: "https://kenyalaw.org" }
+72-    ],
+73-    relevantOrganizations: [
+74-      { orgName: "National Treasury & Economic Planning", role: "Drafting & Implementation Agency", contact: "ps@treasury.go.ke" },
+75-      { orgName: "Kenya Revenue Authority (KRA)", role: "Tax Revenue Collection Authority", contact: "cic@kra.go.ke" },
+76-      { orgName: "Kenya Association of Manufacturers (KAM)", role: "Industry Representative Body", contact: "info@kam.co.ke" }
+77-    ],
+78-    relatedJourneys: [
+79-      { journeySlug: "finance-bill-memorandum-submission", journeyTitle: "Submit Memorandum to National Assembly Finance Committee" },
+80-      { journeySlug: "income-tax-filing", journeyTitle: "File Annual Income Tax Return with KRA" }
+81-    ],
+82-    supportingDocuments: [
+83-      { title: "Finance Bill 2026 Complete Text (PDF)", url: "https://parliament.go.ke/docs/Finance_Bill_2026.pdf", fileType: "PDF", fileSize: "3.4 MB" },
+84-      { title: "National Treasury Explanatory Memorandum", url: "https://treasury.go.ke/docs/Explanatory_Memo_2026.pdf", fileType: "PDF", fileSize: "1.8 MB" },
+85-      { title: "Parliamentary Budget Office Fiscal Impact Matrix", url: "https://parliament.go.ke/pbo/fiscal-matrix-2026.pdf", fileType: "PDF", fileSize: "890 KB" }
+86-    ],
+87-    faqs: [
+88-      { question: "Will VAT on bread and unworked maize flour be increased?", answer: "No. Basic foodstuffs remain exempt from VAT under the proposed schedule to protect household purchasing power." },
+89-      { question: "How can I submit a written memorandum as an individual citizen?", answer: "You can submit directly through HAKI Navigator's Memorandum tool or email clerk@parliament.go.ke before August 15, 2026." },
+90-      { question: "Are digital freelancers required to register for VAT?", answer: "Only digital service providers with annual turnover exceeding KES 5,000,000 are required to register for VAT." }
+91-    ],
+92-    questions: [
+93-      { id: 1, questionText: "To what extent do you support the proposed Eco-Levy on non-recyclable electronic imports?", questionType: "rating_1_5", isRequired: true },
+94-      { id: 2, questionText: "Which economic sector should the National Assembly prioritize for tax incentives?", questionType: "single_choice", optionsJson: ["Agriculture & Agribusiness", "Digital Economy & Tech", "Manufacturing", "Renewable Energy"], isRequired: true },
+95-      { id: 3, questionText: "Please state your specific recommendations or concerns regarding the proposed amendments.", questionType: "text", isRequired: false }
+96-    ],
+97-    responseCount: 1420,
+98-    memorandaCount: 48,
+99-    askHakiCount: 3890,
+100-    createdAt: new Date().toISOString()
+101-  },
+102-  {
+103-    id: 102,
+104-    creatorId: 2,
+105-    title: "Nairobi City County Urban Planning & Sustainable Mobility By-Law 2026",
+106-    slug: "nairobi-county-urban-planning-mobility-bylaw-2026",
+107-    description: "Public consultation on pedestrian walkways, non-motorized transport corridors, matatu terminal zoning, and EV charging infrastructure in Nairobi CBD & Suburbs.",
+108-    mode: "official_consultation",
+109-    status: "open",
+110-    jurisdiction: "county",
+111-    county: "Nairobi",
+112-    category: "Urban Planning & Transport",
+113-    verifiedIssuerId: 12,
+114-    verifiedIssuerName: "Nairobi City County Executive & County Assembly Transport Committee",
+115-    mandateSource: "County Governments Act 2012 Sec. 87 & Urban Areas & Cities Act",
+116-    officialMandateUrl: "https://nairobi.go.ke/public-participation-mobility-2026",
+117-    officialDeadlineTimezone: "Africa/Nairobi",
+118-    collectionWindowStart: new Date("2026-07-10T00:00:00Z").toISOString(),
+119-    collectionWindowEnd: new Date("2026-08-30T23:59:59Z").toISOString(),
+120-
+121-    issueSummary: "Nairobi City County proposes a statutory Framework for dedicated bus rapid transit (BRT) lanes, expanded pedestrian avenues, regulated matatu drop-off zones, and green building parking standards.",
+122-    backgroundText: "Nairobi accommodates 4.5 million daily commuters, with 70% walking or using public transport. Unregulated parking and lack of pedestrian infrastructure result in severe congestion and air quality challenges.",
+123-    currentPosition: "Existing 1998 transport by-laws lack provisions for electric vehicle infrastructure, micro-mobility, dedicated cycling lanes, or low-emission CBD zones.",
+124-    proposedChanges: "1. Designation of Upper Hill & Westlands non-motorized transit corridors.\n2. Phase-in requirement for electric matatu fleets by 2030.\n3. Modernized digital parking fee structures based on congestion zones.\n4. Mandatory pedestrian safety walkways for new commercial developments.",
+125-    whoIsAffected: "Matatu SACCOs, commuters, property developers, traders, cyclists, and urban residents in Nairobi County.",
+126-    benefits: [
+127-      "Estimated 25% reduction in CBD transit congestion times",
+128-      "Safer pedestrian environment and reduced traffic fatalities",
+129-      "Incentives for green logistics and electric motorcycle deliveries"
+130-    ],
+131-    potentialConcerns: [
+132-      "Temporary disruption during corridor construction",
+133-      "Matatu SACCO transition costs for zero-emission vehicle upgrades",
+134-      "Need for adequate loading bays for informal traders"
+135-    ],
+136-    relevantLaws: [
+137-      { lawName: "County Governments Act 2012", capNumber: "Sec. 87-91", summary: "Establishes mandatory public participation mechanisms in county governance", link: "https://kenyalaw.org" },
+138-      { lawName: "Physical & Land Use Planning Act 2019", capNumber: "Cap 286", summary: "Governs urban zoning, development permissions, and transport planning", link: "https://kenyalaw.org" }
+139-    ],
+140-    relevantOrganizations: [
+141-      { orgName: "Nairobi Metropolitan Area Transport Authority (NAMATA)", role: "Metropolitan Transit Regulatory Authority", contact: "info@namata.go.ke" },
+142-      { orgName: "National Transport and Safety Authority (NTSA)", role: "Road Safety & Transport Inspectorate", contact: "info@ntsa.go.ke" }
+143-    ],
+144-    relatedJourneys: [
+145-      { journeySlug: "business-registration-sole-trader", journeyTitle: "Register a Business in Nairobi County" }
+146-    ],
+147-    supportingDocuments: [
+148-      { title: "Draft Urban Mobility By-Law 2026 (PDF)", url: "https://nairobi.go.ke/docs/Draft_Mobility_ByLaw_2026.pdf", fileType: "PDF", fileSize: "2.1 MB" },
+149-      { title: "NAMATA Transport Masterplan Map", url: "https://namata.go.ke/docs/Masterplan_2026.pdf", fileType: "PDF", fileSize: "4.5 MB" }
+150-    ],
+151-    faqs: [
+152-      { question: "Will matatus be banned from entering Nairobi CBD?", answer: "No. Matatus will operate using designated high-capacity feeder terminals with scheduled drop-off slots." },
+153-      { question: "How will small business owners participate in site-specific zoning hearings?", answer: "County ward administrators will host open town hall consultations in all 85 wards starting July 20, 2026." }
+154-    ],
+155-    questions: [
+156-      { id: 1, questionText: "Do you support prioritizing dedicated cycling and walking corridors over expanded private car parking?", questionType: "yes_no", isRequired: true },
+157-      { id: 2, questionText: "How should Nairobi County support matatu SACCOs in transitioning to electric vehicles?", questionType: "text", isRequired: false }
+158-    ],
+159-    responseCount: 890,
+160-    memorandaCount: 22,
+161-    askHakiCount: 1740,
+162-    createdAt: new Date().toISOString()
+163-  },
+164-  {
+165-    id: 103,
+166-    creatorId: 3,
+167-    title: "Kenya National AI Governance & Data Protection Code of Practice 2026",
+168-    slug: "kenya-ai-governance-data-protection-code-2026",
+169-    description: "National public consultation on risk-based artificial intelligence deployment, algorithmic transparency, data privacy safeguards, and AI ethics in Kenya.",
+170-    mode: "official_consultation",
+171-    status: "open",
+172-    jurisdiction: "national",
+173-    category: "Data Privacy & Technology Policy",
+174-    verifiedIssuerId: 15,
+175-    verifiedIssuerName: "Office of the Data Protection Commissioner (ODPC) & Ministry of Information, Communications & The Digital Economy",
+176-    mandateSource: "Data Protection Act 2019 Sec. 9 & National ICT Policy Framework",
+177-    officialMandateUrl: "https://odpc.go.ke/ai-code-of-practice-2026",
+178-    officialDeadlineTimezone: "Africa/Nairobi",
+179-    collectionWindowStart: new Date("2026-06-15T00:00:00Z").toISOString(),
+180-    collectionWindowEnd: new Date("2026-08-31T23:59:59Z").toISOString(),
+181-
+182-    issueSummary: "ODPC and Ministry of ICT have released a draft Code of Practice governing automated decision-making, biometric AI, credit-scoring algorithms, and local language AI models.",
+183-    backgroundText: "Rapid adoption of artificial intelligence in mobile lending, healthcare triage, legal research, and public administration requires clear statutory guidelines to prevent algorithmic bias, secure personal data, and protect constitutional rights under Article 31.",
+184-    currentPosition: "Data Protection Act 2019 provides general principles for automated decision-making but lacks specific risk categorizations, watermarking rules for synthetic media, or auditing standards for AI models.",
+185-    proposedChanges: "1. Mandatory Algorithmic Impact Assessments (AIA) for high-risk AI deployments in finance, health, and law enforcement.\n2. Right to human intervention in automated credit scoring or benefit eligibility decisions.\n3. Ethical standards for training AI models on Kenyan indigenous languages and cultural datasets.\n4. Framework for AI regulatory sandbox testing managed by CAK and ODPC.",
+186-    whoIsAffected: "Software developers, AI startups, banks, fintech lenders, telecom operators, legal practitioners, researchers, and consumers.",
+187-    benefits: [
+188-      "Stronger consumer protection against unjust automated credit denials",
+189-      "Clear legal certainty for tech innovators and venture capital investors in Kenya",
+190-      "Safeguards against deepfakes and manipulative synthetic content in civic spaces"
+191-    ],
+192-    potentialConcerns: [
+193-      "Avoiding over-regulation that could stifle early-stage technology startups",
+194-      "Ensuring ODPC has sufficient technical capacity for fast sandbox evaluations",
+195-      "Harmonizing Kenyan AI standards with EAC and global frameworks"
+196-    ],
+197-    relevantLaws: [
+198-      { lawName: "Data Protection Act 2019", capNumber: "Act No. 24 of 2019", summary: "Establishes data protection principles, data subject rights, and ODPC powers", link: "https://odpc.go.ke" },
+199-      { lawName: "Computer Misuse and Cybercrimes Act", capNumber: "Act No. 5 of 2018", summary: "Protects critical information infrastructure and penalizes cyber offenses", link: "https://kenyalaw.org" }
+200-    ],
+201-    relevantOrganizations: [
+202-      { orgName: "Office of the Data Protection Commissioner (ODPC)", role: "Data Privacy Regulator", contact: "info@odpc.go.ke" },
+203-      { orgName: "Communications Authority of Kenya (CAK)", role: "ICT Sector Regulatory Authority", contact: "info@ca.go.ke" },
+204-      { orgName: "Technology Service Providers Association of Kenya (TESPOK)", role: "Tech Industry Body", contact: "info@tespok.co.ke" }
+205-    ],
+206-    relatedJourneys: [],
+207-    supportingDocuments: [
+208-      { title: "Draft AI Code of Practice 2026 (PDF)", url: "https://odpc.go.ke/docs/AI_Code_2026.pdf", fileType: "PDF", fileSize: "1.5 MB" }
+209-    ],
+210-    faqs: [
+211-      { question: "Does this code apply to small businesses using off-the-shelf AI tools like ChatGPT?", answer: "No. General administrative use of commercial software is not classified as high-risk unless it involves automated decision-making on sensitive personal data." }
+212-    ],
+213-    questions: [
+214-      { id: 1, questionText: "Should credit scoring algorithms be required to provide clear human-understandable explanations for loan denials?", questionType: "yes_no", isRequired: true },
+215-      { id: 2, questionText: "What support measures should government offer to help local tech startups comply with AI safety audits?", questionType: "text", isRequired: false }
+216-    ],
+217-    responseCount: 615,
+218-    memorandaCount: 19,
+219-    askHakiCount: 2110,
+220-    createdAt: new Date().toISOString()
+221-  },
+222-  {
+223-    id: 104,
+224-    creatorId: 4,
+225-    title: "Parliamentary Public Hearing on Social Health Insurance Fund (SHIF) Regulations 2026",
+226-    slug: "parliamentary-hearing-shif-regulations-2026",
+227-    description: "National Assembly Departmental Committee on Health public hearing on contribution rates, chronic disease benefit packages, and primary care network tariffs.",
+228-    mode: "official_consultation",
+229-    status: "open",
+230-    jurisdiction: "national",
+231-    category: "Healthcare & Social Protection",
+232-    verifiedIssuerId: 20,
+233-    verifiedIssuerName: "National Assembly Departmental Committee on Health",
+234-    mandateSource: "Social Health Insurance Act 2023 & Article 118 Constitution of Kenya",
+235-    officialMandateUrl: "https://parliament.go.ke/shif-regulations-2026",
+236-    officialDeadlineTimezone: "Africa/Nairobi",
+237-    collectionWindowStart: new Date("2026-07-01T00:00:00Z").toISOString(),
+238-    collectionWindowEnd: new Date("2026-09-15T23:59:59Z").toISOString(),
+239-
+240-    issueSummary: "Parliament is conducting public hearings on draft regulations governing member registration, contribution thresholds for informal sector earners, and private facility empanelement tariffs under SHIF.",
+241-    backgroundText: "Under the Social Health Insurance Act 2023, universal health coverage relies on three funds: Primary Healthcare Fund, Social Health Insurance Fund, and Emergency, Chronic & Critical Illness Fund.",
+242-    currentPosition: "Standard 2.75% household income contribution applies to formal employees, while informal sector households pay a minimum flat rate of KES 300 per month.",
+243-    proposedChanges: "1. Adjustment of chronic illness emergency coverage thresholds.\n2. Automated eCitizen verification for means-tested subsidies for vulnerable households.\n3. Expedited 14-day claims payout window for Level 4 and Level 5 hospitals.",
+244-    whoIsAffected: "All households, healthcare providers, informal traders, employers, and medical insurance underwriters in Kenya.",
+245-    benefits: [
+246-      "Guaranteed free primary healthcare access at Level 1 to Level 3 health facilities nationwide",
+247-      "Financial protection against catastrophic out-of-pocket medical bills for chronic conditions",
+248-      "Standardized digital claim processing reducing fraudulent billing delays"
+249-    ],
+250-    potentialConcerns: [
+251-      "Verification accuracy for informal income assessments",
+252-      "Ensuring rural faith-based and community clinics receive timely reimbursement",
+253-      "Public awareness on registration and biometric verification procedures"
+254-    ],
+255-    relevantLaws: [
+256-      { lawName: "Social Health Insurance Act 2023", capNumber: "Act No. 16 of 2023", summary: "Establishes SHA, primary care fund, and emergency healthcare coverage", link: "https://kenyalaw.org" },
+257-      { lawName: "Constitution of Kenya 2010", capNumber: "Art. 43(1)(a)", summary: "Guarantees every person the right to the highest attainable standard of health", link: "https://kenyalaw.org" }
+258-    ],
+259-    relevantOrganizations: [
+260-      { orgName: "Social Health Authority (SHA)", role: "Implementing Authority", contact: "customercare@sha.go.ke" },
+261-      { orgName: "Kenya Medical Association (KMA)", role: "Professional Healthcare Body", contact: "nec@kma.co.ke" }
+262-    ],
+263-    relatedJourneys: [],
+264-    supportingDocuments: [
+--
+539-const SEED_MEMORANDA: Record<number, any[]> = {
+540-  101: [
+541-    {
+542-      id: 901,
+543-      consultationId: 101,
+544-      submitterName: "Kenya Association of Manufacturers (KAM)",
+545-      organizationName: "KAM Secretariat",
+546-      submitterType: "professional_body",
+547-      title: "Memorandum on Industrial Tax Measures & Domestic Manufacturing Incentives",
+548-      executiveSummary: "KAM submits 8 key recommendations on duty draw-back schemes, local raw material excise exemptions, and predictable energy tariffs to safeguard 300,000 manufacturing jobs.",
+549-      documentUrl: "https://kam.co.ke/docs/Finance_Bill_2026_Memorandum_KAM.pdf",
+550-      keyRecommendations: [
+551-        "Retain 0% VAT on locally produced agricultural packaging materials",
+552-        "Introduce a 3-year grace period for capital investment deductions on green factories",
+553-        "Establish an expedited 30-day KRA VAT refund window for exporter operations"
+554-      ],
+555-      status: "considered_in_report",
+556-      submittedAt: new Date("2026-07-12T08:00:00Z").toISOString()
+557-    }
+558-  ]
+559-};
+560-
+561-const CIPE_ANALYTICS_THRESHOLD = 3;
+562-
+563-function parseJsonArray(value: unknown): any[] {
+564-  if (Array.isArray(value)) return value;
+565-  if (typeof value !== "string") return [];
+566-  try {
+567-    const parsed = JSON.parse(value);
+568-    return Array.isArray(parsed) ? parsed : [];
+569-  } catch {
+570-    return [];
+571-  }
+572-}
+573-
+574:async function buildMeasuredCivicAnalytics(consultationId?: number): Promise<any> {
+575-  const empty = {
+576-    dataStatus: "insufficient_sample" as const,
+577-    methodologyNotes: "Aggregates are withheld until the configured privacy threshold is met. No synthetic national or county estimates are returned.",
+578-    privacyThreshold: CIPE_ANALYTICS_THRESHOLD,
+579-    overallStats: {
+580-      totalConsultations: 0,
+581-      activeConsultations: 0,
+582-      totalParticipants: 0,
+583-      totalMemoranda: 0,
+584-      totalAskHakiQueries: 0,
+585-      averageReadingCompletionPct: null as number | null,
+586-      overallSupportRatioPct: null as number | null,
+587-      verifiedParticipantsPct: null as number | null,
+588-      dataQualityScore: null as number | null,
+589-      confidenceInterval: "Withheld",
+590-    },
+591-    geographicDistribution: [] as Array<{ county: string; responses: number; percentage: number }>,
+592-    knowledgeJourneyDropOff: [] as Array<{ stepName: string; completionRatePct: number }>,
+593-    topSupportThemes: [] as Array<{ theme: string; count: number }>,
+594-    topConcernThemes: [] as Array<{ theme: string; count: number }>,
+595-  };
+596-
+597-  const db = await getDb();
+598-  if (!db) return empty;
+599-
+600-  try {
+601-    const consultationRows = await db
+602-      .select({ id: consultations.id, status: consultations.status, minimumAggregationThreshold: consultations.minimumAggregationThreshold })
+603-      .from(consultations)
+604-      .where(consultationId ? eq(consultations.id, consultationId) : undefined);
+605-    if (consultationRows.length === 0) return empty;
+606-
+607-    const scopeIds = new Set(consultationRows.map((row) => row.id));
+608-    const responseGroups = await db
+609:      .select({ consultationId: participationResponses.consultationId, value: count() })
+610:      .from(participationResponses)
+611:      .groupBy(participationResponses.consultationId);
+612-    const responseCounts = responseGroups.filter((row) => scopeIds.has(row.consultationId));
+613-    const totalResponses = responseCounts.reduce((sum, row) => sum + Number(row.value ?? 0), 0);
+614-    const threshold = consultationId
+615-      ? Math.max(consultationRows[0]?.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD, CIPE_ANALYTICS_THRESHOLD)
+616-      : Math.max(CIPE_ANALYTICS_THRESHOLD, ...consultationRows.map((row) => row.minimumAggregationThreshold ?? CIPE_ANALYTICS_THRESHOLD));
+617-    const eligible = totalResponses >= threshold;
+618-
+619-    const memoGroups = await db
+620-      .select({ consultationId: cipeMemoranda.consultationId, value: count() })
+621-      .from(cipeMemoranda)
+622-      .groupBy(cipeMemoranda.consultationId);
+623-    const totalMemoranda = memoGroups
+624-      .filter((row) => scopeIds.has(row.consultationId))
+625-      .reduce((sum, row) => sum + Number(row.value ?? 0), 0);
+626-
+627:    const dailyRows = await db.select().from(cipeAnalyticsDaily);
+628-    const scopedDailyRows = dailyRows.filter((row: any) => scopeIds.has(row.consultationId));
+629-    const totalViews = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.viewsCount ?? 0), 0);
+630-    const totalReadingCompletions = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.readingCompletionCount ?? 0), 0);
+631-    const totalAskHakiQueries = scopedDailyRows.reduce((sum: number, row: any) => sum + Number(row.askHakiQuestionsCount ?? 0), 0);
+632-    const geographicCounts = new Map<string, number>();
+633-    const supportThemes = new Map<string, number>();
+634-    const concernThemes = new Map<string, number>();
+635-    for (const row of scopedDailyRows as any[]) {
+636-      for (const item of parseJsonArray(row.countyDistributionJson)) {
+637-        const county = String(item.county ?? item.name ?? "Unknown");
+638-        geographicCounts.set(county, (geographicCounts.get(county) ?? 0) + Number(item.responses ?? item.count ?? 0));
+639-      }
+640-      for (const item of parseJsonArray(row.topSupportThemesJson)) {
+641-        const theme = String(item.theme ?? item.label ?? "Unspecified");
+642-        supportThemes.set(theme, (supportThemes.get(theme) ?? 0) + Number(item.count ?? item.mentions ?? 0));
+643-      }
+644-      for (const item of parseJsonArray(row.topConcernThemesJson)) {
+645-        const theme = String(item.theme ?? item.label ?? "Unspecified");
+646-        concernThemes.set(theme, (concernThemes.get(theme) ?? 0) + Number(item.count ?? item.mentions ?? 0));
+647-      }
+648-    }
+649-
+650-    const geographicTotal = [...geographicCounts.values()].reduce((sum, value) => sum + value, 0);
+651-    const geographicDistribution = eligible && geographicTotal > 0
+652-      ? [...geographicCounts.entries()].sort((a, b) => b[1] - a[1]).map(([county, responses]) => ({ county, responses, percentage: Math.round((responses / geographicTotal) * 1000) / 10 }))
+653-      : [];
+654-    const topSupportThemes = eligible
+655-      ? [...supportThemes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([theme, count]) => ({ theme, count }))
+656-      : [];
+657-    const topConcernThemes = eligible
+658-      ? [...concernThemes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([theme, count]) => ({ theme, count }))
+659-      : [];
+660-
+661-    return {
+662-      ...empty,
+663-      dataStatus: eligible ? "measured" as const : "insufficient_sample" as const,
+664-      methodologyNotes: eligible
+665-        ? "Aggregates are derived from stored participation responses and CIPE daily telemetry; low-count geographic and theme values remain suppressed. Support ratios are returned only when an approved aggregate publication provides them."
+666-        : `Only ${totalResponses} stored response(s) are available; the minimum privacy threshold is ${threshold}. Results are withheld.`,
+667-      privacyThreshold: threshold,
+668-      overallStats: {
+669-        ...empty.overallStats,
+670-        totalConsultations: consultationRows.length,
+671-        activeConsultations: consultationRows.filter((row) => row.status === "open").length,
+672-        totalParticipants: eligible ? totalResponses : 0,
+673-        totalMemoranda: eligible ? totalMemoranda : 0,
+674-        totalAskHakiQueries: eligible ? totalAskHakiQueries : 0,
+675-        averageReadingCompletionPct: eligible && totalViews > 0 ? Math.round((totalReadingCompletions / totalViews) * 1000) / 10 : null,
+676-      },
+677-      geographicDistribution,
+678-      topSupportThemes,
+679-      topConcernThemes,
+680-    };
+681-  } catch (error) {
+682-    console.warn("[CIPE] Measured analytics unavailable:", (error as Error).message);
+683-    return empty;
+684-  }
+685-}
+686-
+687-export const cipeRouter = router({
+688-  // ── 1. List CIPE Consultations with Filtering ─────────────────────────────
+689-  listConsultations: publicProcedure
+690-    .input(z.object({
+691-      category: z.string().optional(),
+692-      jurisdiction: z.string().optional(),
+693-      status: z.string().optional(),
+694-      search: z.string().optional()
+695-    }).optional())
+696-    .query(async ({ input }) => {
+697-      const db = await getDb();
+698-      let list: any[] = [];
+699-      let canonicalRowsAvailable = false;
+700-
+701-      if (db) {
+702-        try {
+703-          const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
+704-          if (dbRows.length > 0) {
+705-            canonicalRowsAvailable = true;
+706-            list = dbRows.map((r: any) => ({
+707-              ...r,
+708-              jurisdiction: r.jurisdiction || "national",
+709-              category: r.category || "Policy & Governance",
+710-              responseCount: Number(r.responseCount ?? 0),
+711-              memorandaCount: Number(r.memorandaCount ?? 0),
+712-              askHakiCount: Number(r.askHakiCount ?? 0),
+713-              dataStatus: r.isDemo ? "illustrative" : "recorded",
+714-              createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+715-            }));
+716-          }
+717-        } catch (error) {
+718-          console.warn("[CIPE] Canonical consultation list unavailable:", (error as Error).message);
+719-        }
+720-      }
+721-
+722-      const canonicalSlugs = new Set(list.map(item => item.slug));
+723-      const missingIllustrativeRows = SEED_CIPE_CONSULTATIONS
+724-        .filter(item => !canonicalSlugs.has(item.slug))
+725-        .map((item: any) => ({ ...item, dataStatus: "illustrative" }));
+726-      if (!canonicalRowsAvailable) {
+727-        list = missingIllustrativeRows;
+728-      } else if (missingIllustrativeRows.length > 0) {
+729-        list = [...list, ...missingIllustrativeRows];
+730-      }
+731-
+732-      if (input?.category && input.category !== "all") {
+733-        list = list.filter(c => c.category.toLowerCase() === input.category!.toLowerCase());
+734-      }
+735-      if (input?.jurisdiction && input.jurisdiction !== "all") {
+736-        list = list.filter(c => c.jurisdiction.toLowerCase() === input.jurisdiction!.toLowerCase());
+737-      }
+738-      if (input?.status && input.status !== "all") {
+739-        list = list.filter(c => c.status === input.status);
+740-      }
+741-      if (input?.search) {
+742-        const q = input.search.toLowerCase();
+743-        list = list.filter(c => c.title.toLowerCase().includes(q) || c.description?.toLowerCase().includes(q) || c.verifiedIssuerName?.toLowerCase().includes(q));
+744-      }
+745-
+746-      return list;
+747-    }),
+748-
+749-  // ── 2. Get CIPE Consultation Details (Knowledge Before Participation) ────
+750-  getConsultationBySlug: publicProcedure
+751-    .input(z.object({ slug: z.string() }))
+752-    .query(async ({ input }) => {
+753-      const db = await getDb();
+754-      let found: any = undefined;
+755-
+756-      if (db) {
+757-        try {
+758-          const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
+759-          if (dbRecord) {
+760-            found = {
+761-              ...dbRecord,
+762-              jurisdiction: (dbRecord as any).jurisdiction || "national",
+763-              category: (dbRecord as any).category || "General Policy",
+764-              issueSummary: dbRecord.description || "Public consultation on policy proposals.",
+765-              backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+766-              currentPosition: "Standard regulatory framework currently applies.",
+767-              proposedChanges: "Proposed statutory adjustments under public review.",
+768-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+769-              benefits: ["Enhanced governance and transparency", "Citizen-centered public service delivery"],
+770-              potentialConcerns: ["Implementation timelines", "Administrative compliance costs"],
+771-              relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
+772-              relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
+773-              relatedJourneys: [],
+774-              supportingDocuments: dbRecord.officialMandateUrl ? [{ title: "Official Mandate Document", url: dbRecord.officialMandateUrl, fileType: "URL" }] : [],
+775-              faqs: [{ question: "Who can participate?", answer: "All citizens, institutions, organizations, and affected parties are welcome to submit responses and memoranda." }],
+776-              questions: [
+777-                { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
+778-                { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
+779-              ],
+780-              responseCount: 15,
+781-              memorandaCount: 2,
+782-              askHakiCount: 45,
+783-              createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString()
+784-            } as any;
+785-          }
+786-        } catch (error) {
+787-          console.warn("[CIPE] Canonical consultation detail unavailable:", (error as Error).message);
+788-        }
+789-      }
+790-
+791-      if (!found) {
+792-        found = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+793-        if (found) found = { ...found, dataStatus: "illustrative" };
+794-      }
+795-
+796-      if (!found) {
+797-        throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+798-      }
+799-
+800-      return found;
+801-    }),
+802-
+803-  // ── 3. Ask HAKI Civic Intelligence Assistant ─────────────────────────────
+804-  askHakiCipeAssistant: publicProcedure
+805-    .input(z.object({
+806-      consultationId: z.number(),
+807-      question: z.string(),
+808-      conversationHistory: z.array(z.object({
+809-        role: z.enum(["user", "assistant", "system"]),
+810-        content: z.string()
+811-      })).optional()
+812-    }))
+813-    .mutation(async ({ input }) => {
+814-      const db = await getDb();
+815-      let consultation: any = null;
+816-      let knowledgeArticles: any[] = [];
+817-      let dataStatus: "recorded" | "illustrative" = "recorded";
+818-
+819-      if (db) {
+820-        try {
+821-          const [record] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+822-          if (record) {
+823-            consultation = {
+824-              ...record,
+825-              issueSummary: record.description || "Public consultation on policy proposals.",
+826-              backgroundText: record.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+827-              currentPosition: "The current position is documented in the official consultation materials.",
+828-              proposedChanges: "The proposed changes are documented in the official consultation materials.",
+829-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+830-              benefits: [],
+831-              potentialConcerns: [],
+832-              relevantLaws: record.mandateSource ? [{ lawName: record.mandateSource, link: record.officialMandateUrl || null }] : [],
+833-              faqs: [],
+834-            };
+835-          }
+836-        } catch (error) {
+837-          console.warn("[CIPE] Canonical Ask HAKI consultation lookup unavailable:", (error as Error).message);
+838-        }
+839-      }
+840-
+841-      if (!consultation) {
+842-        consultation = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
+843-        if (!consultation) throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+844-        dataStatus = "illustrative";
+845-      }
+846-
+847-      if (db) {
+848-        try {
+849-          const keywords = `${consultation.title} ${input.question}`
+850-            .toLowerCase()
+851-            .split(/[^a-z0-9]+/)
+852-            .filter((word) => word.length >= 4)
+853-            .slice(0, 10);
+854-          if (keywords.length > 0) {
+855-            const predicates = keywords.flatMap((word) => [
+856-              ilike(ckmKnowledgeArticles.title, `%${word}%`),
+857-              ilike(ckmKnowledgeArticles.summary, `%${word}%`),
+858-              ilike(ckmKnowledgeArticles.body, `%${word}%`),
+859-            ]);
+860-            knowledgeArticles = await db
+861-              .select({ id: ckmKnowledgeArticles.id, slug: ckmKnowledgeArticles.slug, title: ckmKnowledgeArticles.title, summary: ckmKnowledgeArticles.summary, plainLanguageVersion: ckmKnowledgeArticles.plainLanguageVersion, verificationStatus: ckmKnowledgeArticles.verificationStatus })
+862-              .from(ckmKnowledgeArticles)
+863-              .where(and(eq(ckmKnowledgeArticles.isActive, true), eq(ckmKnowledgeArticles.verificationStatus, "verified"), or(...predicates)))
+864-              .limit(8);
+865-          }
+866-        } catch (error) {
+867-          console.warn("[CIPE] CKM retrieval unavailable for Ask HAKI:", (error as Error).message);
+868-        }
+869-      }
+870-
+871-      const internalKnowledgeMatched = dataStatus === "recorded" && (Boolean(consultation) || knowledgeArticles.length > 0);
+872-      const sourceNames = [
+873-        { name: `CIPE consultation: ${consultation.title}`, type: dataStatus === "recorded" ? "Internal" : "Illustrative fallback" },
+874-        ...knowledgeArticles.map((article) => ({ name: article.title, type: "Verified CKM" })),
+875-      ];
+876-      const systemPrompt = `You are "Ask HAKI", the Civic Intelligence AI Assistant embedded inside HAKI Navigator.
+877-Your role is to explain the consultation before a citizen responds. Use only the internal consultation and verified CKM context below. If the context is insufficient, say so clearly; do not invent legal positions, deadlines, statistics, or official issuer claims.
+878-
+879-CONSULTATION CONTEXT:
+880-Title: ${consultation.title}
+881-Issuer: ${consultation.verifiedIssuerName || "Not recorded"}
+882-Legal Mandate: ${consultation.mandateSource || "Not recorded"}
+883-Issue Summary: ${consultation.issueSummary}
+884-Background: ${consultation.backgroundText}
+885-Current Position: ${consultation.currentPosition}
+886-Proposed Changes: ${consultation.proposedChanges}
+887-Who Is Affected: ${consultation.whoIsAffected}
+--
+993-        createdAt: now.toISOString()
+994-      };
+995-
+996-      if (!SEED_DISCUSSIONS[input.consultationId]) {
+997-        SEED_DISCUSSIONS[input.consultationId] = [];
+998-      }
+999-      SEED_DISCUSSIONS[input.consultationId].unshift(newDiscussion);
+1000-
+1001-      return newDiscussion;
+1002-    }),
+1003-
+1004-  // ── CIPE Participation Identity Verification (CIPE) ─────────────────────
+1005-  requestIdentityOtp: publicProcedure
+1006-    .input(z.object({
+1007-      nationalId: z.string().min(5, "National ID or Passport must be at least 5 characters"),
+1008-      phoneNumber: z.string().min(8, "Phone number must be at least 8 digits"),
+1009-      consultationId: z.number().optional(),
+1010-      sessionToken: z.string().optional()
+1011-    }))
+1012-    .mutation(async ({ input, ctx }) => {
+1013-      const cleanId = input.nationalId.trim().toUpperCase();
+1014-      const cleanPhone = input.phoneNumber.replace(/\D/g, "");
+1015-
+1016-      const idHash = generateSha256(cleanId);
+1017-      const phoneHash = generateSha256(cleanPhone);
+1018-      const maskedNationalId = formatMaskedId(cleanId);
+1019-      const maskedPhone = formatMaskedPhone(cleanPhone);
+1020-
+1021-      const db = await getDb();
+1022-
+1023-      // Enforce duplicate check if consultationId is provided
+1024-      if (input.consultationId) {
+1025-        const consultationIdentityHash = generateSha256(`${idHash}:${input.consultationId}`);
+1026-        if (db) {
+1027-          try {
+1028:            const existingResp = await db.select().from(participationResponses)
+1029:              .where(and(eq(participationResponses.consultationId, input.consultationId), eq(participationResponses.identityHash, consultationIdentityHash)))
+1030-              .limit(1);
+1031-            const existingMemo = await db.select().from(cipeMemoranda)
+1032-              .where(and(eq(cipeMemoranda.consultationId, input.consultationId), eq(cipeMemoranda.identityHash, consultationIdentityHash)))
+1033-              .limit(1);
+1034-
+1035-            if ((existingResp && existingResp.length > 0) || (existingMemo && existingMemo.length > 0)) {
+1036-              throw new TRPCError({
+1037-                code: "BAD_REQUEST",
+1038-                message: "This National ID has already submitted an official contribution for this consultation. 'One Verified Person, One Participation' is strictly enforced."
+1039-              });
+1040-            }
+1041-          } catch (err: any) {
+1042-            if (err instanceof TRPCError) throw err;
+1043-          }
+1044-        }
+1045-      }
+1046-
+1047-      // Generate 6-digit OTP code
+1048-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+1049-      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+1050-
+1051-      let verificationId = Math.floor(10000 + Math.random() * 90000);
+1052-
+1053-      if (db) {
+1054-        try {
+1055-          const [inserted] = await db.insert(cipeIdentityVerifications).values({
+1056-            userId: ctx.user?.id || null,
+1057-            sessionToken: input.sessionToken || null,
+1058-            nationalIdHash: idHash,
+1059-            maskedNationalId,
+1060-            phoneHash,
+1061-            maskedPhone,
+1062-            otpCode,
+1063-            otpExpiresAt,
+1064-            status: "pending",
+1065-            attempts: 0
+1066-          }).returning();
+1067-          verificationId = inserted.id;
+1068-        } catch (err) {
+1069-          console.error("Failed to save identity verification in DB:", err);
+1070-        }
+1071-      }
+1072-
+1073-      SEED_IDENTITY_VERIFICATIONS[verificationId] = {
+1074-        id: verificationId,
+1075-        userId: ctx.user?.id || null,
+1076-        sessionToken: input.sessionToken || null,
+1077-        nationalIdHash: idHash,
+
+=== CIPE schema and migrations ===
+1092-  receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
+1093-  issuedAt: timestamp("issuedAt").defaultNow().notNull(),
+1094-});
+1095-
+1096-export const civicPollAggregates = pgTable("civic_poll_aggregates", {
+1097-  id: serial("id").primaryKey(),
+1098-  pollId: integer("pollId").notNull(),
+1099-  totalResponses: integer("totalResponses").notNull().default(0),
+1100-  distributionJson: json("distributionJson").notNull(),
+1101-  topDriversJson: json("topDriversJson").notNull(),
+1102-  regionalBreakdownJson: json("regionalBreakdownJson").notNull(),
+1103-  aiThemesJson: json("aiThemesJson"),
+1104:  minimumAggregationThreshold: integer("minimumAggregationThreshold").notNull().default(10),
+1105-  methodologyNotes: text("methodologyNotes"),
+1106-  isPublished: boolean("isPublished").notNull().default(false),
+1107-  publishedAt: timestamp("publishedAt"),
+1108-  publishedBy: integer("publishedBy"),
+1109-  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+1110-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+1111-});
+1112-
+1113-export const civicPollNotificationSubscriptions = pgTable("civic_poll_notification_subscriptions", {
+1114-  id: serial("id").primaryKey(),
+1115-  pollId: integer("pollId").notNull(),
+1116-  userId: integer("userId"),
+1117-  sessionToken: varchar("sessionToken", { length: 128 }),
+1118-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+1119-});
+1120-
+1121-export type CivicPoll = typeof civicPolls.$inferSelect;
+1122-export type CivicPollResponse = typeof civicPollResponses.$inferSelect;
+1123-export type CivicPollReceipt = typeof civicPollReceipts.$inferSelect;
+1124-export type CivicPollAggregate = typeof civicPollAggregates.$inferSelect;
+1125-export type CivicPollNotificationSubscription = typeof civicPollNotificationSubscriptions.$inferSelect;
+1126-
+1127-// ─── Community Pulse & Participation ──────────────────────────────────────────
+1128-export const consultations = pgTable("consultations", {
+1129-  id: serial("id").primaryKey(),
+1130-  creatorId: integer("creatorId").notNull(),
+1131-  title: varchar("title", { length: 512 }).notNull(),
+1132-  slug: varchar("slug", { length: 512 }).notNull().unique(),
+1133-  description: text("description"),
+1134-  mode: text("mode").notNull().default("community_pulse"), // "community_pulse" | "official_consultation"
+1135-  isDemo: boolean("isDemo").notNull().default(false),
+1136-  status: text("status").notNull().default("draft"), // "draft" | "open" | "closed" | "archived"
+1137-  collectionWindowStart: timestamp("collectionWindowStart"),
+1138-  collectionWindowEnd: timestamp("collectionWindowEnd"),
+1139:  minimumAggregationThreshold: integer("minimumAggregationThreshold").notNull().default(10),
+1140-  isAnonymousAllowed: boolean("isAnonymousAllowed").notNull().default(true),
+1141-  privacyNoticeText: text("privacyNoticeText"),
+1142-  methodologyNotes: text("methodologyNotes"),
+1143-  verifiedIssuerId: integer("verifiedIssuerId"),
+1144-  verifiedIssuerName: varchar("verifiedIssuerName", { length: 255 }),
+1145-  mandateSource: varchar("mandateSource", { length: 512 }),
+1146-  officialMandateUrl: varchar("officialMandateUrl", { length: 512 }),
+1147-  officialDeadlineTimezone: varchar("officialDeadlineTimezone", { length: 64 }),
+1148-  accessibilityPlan: text("accessibilityPlan"),
+1149-  offlineEntryAllowed: boolean("offlineEntryAllowed").notNull().default(false),
+1150-  governanceApprovalRef: varchar("governanceApprovalRef", { length: 255 }),
+1151-  dataGovernanceApprovedAt: timestamp("dataGovernanceApprovedAt"),
+1152-  dataGovernanceApprovedBy: integer("dataGovernanceApprovedBy"),
+1153-  createdAt: timestamp("createdAt").defaultNow(),
+1154-  updatedAt: timestamp("updatedAt").defaultNow(),
+1155-});
+1156-
+1157-export const consultationAuditEvents = pgTable("consultation_audit_events", {
+1158-  id: serial("id").primaryKey(),
+1159-  consultationId: integer("consultationId").notNull(),
+1160-  actorId: integer("actorId").notNull(),
+1161-  eventType: varchar("eventType", { length: 128 }).notNull(),
+1162-  metadata: json("metadata"),
+1163-  createdAt: timestamp("createdAt").defaultNow(),
+1164-});
+1165-
+1166-export const offlineResponseRecords = pgTable("offline_response_records", {
+1167-  id: serial("id").primaryKey(),
+1168-  consultationId: integer("consultationId").notNull(),
+1169-  enteredByUserId: integer("enteredByUserId").notNull(),
+1170-  respondentReference: varchar("respondentReference", { length: 128 }),
+1171-  provenanceNote: text("provenanceNote"),
+1172-  submittedAt: timestamp("submittedAt").defaultNow(),
+1173-});
+1174-
+1175-export const consultationQuestions = pgTable("consultation_questions", {
+1176-  id: serial("id").primaryKey(),
+1177-  consultationId: integer("consultationId").notNull(),
+1178-  questionNumber: integer("questionNumber").notNull(),
+1179-  questionText: text("questionText").notNull(),
+1180-  questionType: text("questionType").notNull().default("text"), // "text" | "single_choice" | "multiple_choice" | "rating_1_5" | "yes_no"
+1181-  optionsJson: json("optionsJson"),
+1182-  isRequired: boolean("isRequired").notNull().default(true),
+1183-  createdAt: timestamp("createdAt").defaultNow(),
+1184-});
+1185-
+1186:export const participationResponses = pgTable("participation_responses", {
+1187-  id: serial("id").primaryKey(),
+1188-  consultationId: integer("consultationId").notNull(),
+1189-  respondentId: integer("respondentId"),
+1190-  sessionToken: varchar("sessionToken", { length: 128 }),
+1191-  isAnonymous: boolean("isAnonymous").notNull().default(false),
+1192-  submittedAt: timestamp("submittedAt").defaultNow(),
+1193-  ipHash: varchar("ipHash", { length: 64 }),
+1194-  consentGiven: boolean("consentGiven").notNull().default(false),
+1195-  verificationId: integer("verificationId"),
+1196-  identityHash: varchar("identityHash", { length: 128 }),
+1197-  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+1198-});
+1199-
+1200:export const responseAnswers = pgTable("response_answers", {
+1201-  id: serial("id").primaryKey(),
+1202-  responseId: integer("responseId").notNull(),
+1203-  questionId: integer("questionId").notNull(),
+1204-  answerText: text("answerText"),
+1205-  answerChoicesJson: json("answerChoicesJson"),
+1206-});
+1207-
+1208-export const responseReceipts = pgTable("response_receipts", {
+1209-  id: serial("id").primaryKey(),
+1210-  responseId: integer("responseId").notNull().unique(),
+1211-  receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
+1212-  issuedAt: timestamp("issuedAt").defaultNow(),
+1213-});
+1214-
+1215-export const moderationReports = pgTable("moderation_reports", {
+1216-  id: serial("id").primaryKey(),
+1217-  consultationId: integer("consultationId").notNull(),
+1218-  reportedBy: integer("reportedBy"),
+1219-  reportType: text("reportType").notNull().default("other"), // "spam" | "abusive" | "misinformation" | "other"
+1220-  description: text("description"),
+1221-  status: text("status").notNull().default("open"), // "open" | "reviewed" | "dismissed" | "actioned"
+1222-  reviewedBy: integer("reviewedBy"),
+1223-  reviewedAt: timestamp("reviewedAt"),
+1224-  createdAt: timestamp("createdAt").defaultNow(),
+1225-});
+1226-
+1227-export const aggregatePublications = pgTable("aggregate_publications", {
+1228-  id: serial("id").primaryKey(),
+1229-  consultationId: integer("consultationId").notNull(),
+1230-  publishedAt: timestamp("publishedAt").defaultNow(),
+1231-  aggregateJson: json("aggregateJson").notNull(),
+1232-  responseCount: integer("responseCount").notNull(),
+1233-  methodologyNotes: text("methodologyNotes"),
+1234-  publishedBy: integer("publishedBy"),
+1235-});
+1236-
+1237-export type Consultation = typeof consultations.$inferSelect;
+1238-export type ConsultationQuestion = typeof consultationQuestions.$inferSelect;
+1239:export type ParticipationResponse = typeof participationResponses.$inferSelect;
+1240-
+1241-// ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
+1242-export const cipeDiscussions = pgTable("cipe_discussions", {
+1243-  id: serial("id").primaryKey(),
+1244-  consultationId: integer("consultationId").notNull(),
+1245-  userId: integer("userId"),
+1246-  authorName: varchar("authorName", { length: 255 }).notNull(),
+1247-  authorRole: varchar("authorRole", { length: 64 }).notNull().default("citizen"),
+1248-  questionOrComment: text("questionOrComment").notNull(),
+1249-  category: varchar("category", { length: 64 }).notNull().default("clarification"),
+1250-  officialResponse: text("officialResponse"),
+1251-  respondedAt: timestamp("respondedAt"),
+1252-  respondedBy: varchar("respondedBy", { length: 255 }),
+1253-  upvotes: integer("upvotes").notNull().default(0),
+1254-  isPinned: boolean("isPinned").notNull().default(false),
+1255-  createdAt: timestamp("createdAt").defaultNow(),
+1256-});
+1257-
+1258-export const cipeMemoranda = pgTable("cipe_memoranda", {
+1259-  id: serial("id").primaryKey(),
+1260-  consultationId: integer("consultationId").notNull(),
+1261-  submitterName: varchar("submitterName", { length: 255 }).notNull(),
+1262-  organizationName: varchar("organizationName", { length: 255 }),
+1263-  submitterType: varchar("submitterType", { length: 64 }).notNull().default("individual"),
+1264-  title: varchar("title", { length: 512 }).notNull(),
+1265-  executiveSummary: text("executiveSummary").notNull(),
+1266-  fullText: text("fullText"),
+1267-  documentUrl: varchar("documentUrl", { length: 512 }),
+1268-  keyRecommendations: json("keyRecommendations"),
+1269-  status: varchar("status", { length: 64 }).notNull().default("submitted"),
+1270-  submittedAt: timestamp("submittedAt").defaultNow(),
+1271-  verificationId: integer("verificationId"),
+1272-  identityHash: varchar("identityHash", { length: 128 }),
+1273-  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+1274-});
+1275-
+1276-// ─── CIPE Identity Verification & Privacy Protection ──────────────────────────
+1277-export const cipeIdentityVerifications = pgTable("cipe_identity_verifications", {
+1278-  id: serial("id").primaryKey(),
+1279-  userId: integer("userId"),
+1280-  sessionToken: varchar("sessionToken", { length: 128 }),
+1281-  nationalIdHash: varchar("nationalIdHash", { length: 128 }).notNull(),
+1282-  maskedNationalId: varchar("maskedNationalId", { length: 32 }).notNull(),
+1283-  phoneHash: varchar("phoneHash", { length: 128 }).notNull(),
+1284-  maskedPhone: varchar("maskedPhone", { length: 32 }).notNull(),
+1285-  otpCode: varchar("otpCode", { length: 12 }).notNull(),
+1286-  otpExpiresAt: timestamp("otpExpiresAt").notNull(),
+1287-  status: varchar("status", { length: 32 }).notNull().default("pending"), // "pending" | "verified" | "expired" | "failed"
+1288-  attempts: integer("attempts").notNull().default(0),
+1289-  verificationToken: varchar("verificationToken", { length: 128 }).unique(),
+1290-  verifiedAt: timestamp("verifiedAt"),
+1291-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+1292-});
+1293-
+1294-export type CipeIdentityVerification = typeof cipeIdentityVerifications.$inferSelect;
+1295-export type InsertCipeIdentityVerification = typeof cipeIdentityVerifications.$inferInsert;
+1296-
+1297:export const cipeAnalyticsDaily = pgTable("cipe_analytics_daily", {
+1298-  id: serial("id").primaryKey(),
+1299-  consultationId: integer("consultationId").notNull(),
+1300-  date: varchar("date", { length: 32 }).notNull(),
+1301-  viewsCount: integer("viewsCount").notNull().default(0),
+1302-  readingCompletionCount: integer("readingCompletionCount").notNull().default(0),
+1303-  askHakiQuestionsCount: integer("askHakiQuestionsCount").notNull().default(0),
+1304-  responsesCount: integer("responsesCount").notNull().default(0),
+1305-  memorandaCount: integer("memorandaCount").notNull().default(0),
+1306-  countyDistributionJson: json("countyDistributionJson"),
+1307-  topConcernThemesJson: json("topConcernThemesJson"),
+1308-  topSupportThemesJson: json("topSupportThemesJson"),
+1309-});
+1310-
+1311-// ─── Service Partner Directory ───────────────────────────────────────────────
+1312-export const servicePartners = pgTable("service_partners", {
+1313-  id: serial("id").primaryKey(),
+1314-  name: varchar("name", { length: 255 }).notNull(),
+1315-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1316-  partnerType: text("partnerType").notNull().default("other"), // "legal_aid" | "medical" | "counseling" | "government_agency" | "ngo" | "other"
+1317-  description: text("description"),
+1318-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+1319-  logoUrl: varchar("logoUrl", { length: 512 }),
+1320-  isVerified: boolean("isVerified").notNull().default(false),
+1321-  verificationDate: timestamp("verificationDate"),
+1322-  createdAt: timestamp("createdAt").defaultNow(),
+1323-  updatedAt: timestamp("updatedAt").defaultNow(),
+1324-});
+1325-
+1326-export const partnerLocations = pgTable("partner_locations", {
+1327-  id: serial("id").primaryKey(),
+1328-  partnerId: integer("partnerId").notNull(),
+1329-  name: varchar("name", { length: 255 }),
+1330-  address: text("address").notNull(),
+1331-  county: varchar("county", { length: 100 }).notNull(),
+1332-  subCounty: varchar("subCounty", { length: 100 }),
+1333-  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+1334-  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+1335-  phone: varchar("phone", { length: 50 }),
+1336-  email: varchar("email", { length: 255 }),
+1337-  operatingHours: json("operatingHours"),
+1338-  isPrimary: boolean("isPrimary").notNull().default(false),
+1339-  createdAt: timestamp("createdAt").defaultNow(),
+1340-});
+1341-
+1342-export const partnerServices = pgTable("partner_services", {
+1343-  id: serial("id").primaryKey(),
+1344-  partnerId: integer("partnerId").notNull(),
+1345-  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+1346-  serviceDescription: text("serviceDescription"),
+1347-  costType: text("costType").notNull().default("free"), // "free" | "sliding_scale" | "fixed_fee" | "variable"
+1348-  costAmount: decimal("costAmount", { precision: 15, scale: 2 }),
+1349-  costNotes: text("costNotes"),
+1350-  timelineEstimate: varchar("timelineEstimate", { length: 255 }),
+1351-  createdAt: timestamp("createdAt").defaultNow(),
+1352-});
+1353-
+1354-export const partnerReviews = pgTable("partner_reviews", {
+1355-  id: serial("id").primaryKey(),
+1356-  partnerId: integer("partnerId").notNull(),
+1357-  userId: integer("userId").notNull(),
+1358-  rating: integer("rating").notNull(),
+1359-  comment: text("comment"),
+1360-  isVerifiedStay: boolean("isVerifiedStay").notNull().default(false),
+1361-  status: text("status").notNull().default("pending"), // "pending" | "published" | "flagged" | "removed"
+1362-  createdAt: timestamp("createdAt").defaultNow(),
+1363-});
+1364-
+1365-export type ServicePartner = typeof servicePartners.$inferSelect;
+1366-export type PartnerLocation = typeof partnerLocations.$inferSelect;
+1367-export type PartnerService = typeof partnerServices.$inferSelect;
+1368-export type PartnerReview = typeof partnerReviews.$inferSelect;
+1369-
+1370-// ─── Resource Hub & Document Library ─────────────────────────────────────────
+1371-export const resourceCategories = pgTable("resource_categories", {
+1372-  id: serial("id").primaryKey(),
+1373-  name: varchar("name", { length: 255 }).notNull(),
+1374-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1375-  description: text("description"),
+1376-  iconName: varchar("iconName", { length: 50 }),
+1377-  createdAt: timestamp("createdAt").defaultNow(),
+
+=== CIPE client consumers ===
+client/src/components/CipeDecisionIntelligence.tsx:18:  const { data: analytics, isLoading, refetch } = trpc.cipe.getDecisionIntelligence.useQuery();
+client/src/pages/CipeHub.tsx:34:  const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
+client/src/pages/CipeHub.tsx:295:          {/* TAB 2: CIVIC DECISION INTELLIGENCE PLATFORM */}
+client/src/pages/PollsHub.tsx:296:          {/* TAB 2: CIVIC DECISION INTELLIGENCE BRIEFINGS */}

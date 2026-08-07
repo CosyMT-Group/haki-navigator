@@ -1,0 +1,852 @@
+=== drizzle files ===
+drizzle/0000_salty_sunfire.sql
+drizzle/0001_green_frank_castle.sql
+drizzle/0002_bent_junta.sql
+drizzle/0003_worthless_mongu.sql
+drizzle/0004_certain_johnny_storm.sql
+drizzle/0004_taxonomy.sql
+drizzle/0005_ckm_foundation.sql
+drizzle/0006_ckm_certification.sql
+drizzle/0007_knowledge_governance.sql
+drizzle/0008_operational_intelligence.sql
+drizzle/0009_udre.sql
+drizzle/0010_platform_control_plane.sql
+drizzle/0011_founder_roadmap.sql
+drizzle/0012_trusted_notice_board.sql
+drizzle/0013_community_pulse.sql
+drizzle/0014_partner_directory.sql
+drizzle/0015_resource_hub.sql
+drizzle/0016_feedback_support.sql
+drizzle/0017_institutional_intelligence.sql
+drizzle/0018_business_directory.sql
+drizzle/0019_accessibility_inclusion.sql
+drizzle/0020_official_consultation.sql
+drizzle/0021_human_navigation_contract_rollout.sql
+drizzle/0022_analytics_reporting.sql
+drizzle/0022_national_knowledge_service_expansion.sql
+drizzle/migrations/.gitkeep
+drizzle/migrations/0000_last_clea.sql
+drizzle/migrations/0001_volume_i_human_intent_model.sql
+drizzle/migrations/0002_volume_i_user_archetypes.sql
+drizzle/migrations/0003_open_vance_astro.sql
+drizzle/migrations/0012_trusted_notice_board.sql
+drizzle/relations.ts
+drizzle/schema.ts
+drizzle/schema.ts.ours
+drizzle/seed_health_facilities_1.sql
+drizzle/seed_health_facilities_10.sql
+drizzle/seed_health_facilities_11.sql
+drizzle/seed_health_facilities_2.sql
+drizzle/seed_health_facilities_3.sql
+drizzle/seed_health_facilities_4.sql
+drizzle/seed_health_facilities_5.sql
+drizzle/seed_health_facilities_6.sql
+drizzle/seed_health_facilities_7.sql
+drizzle/seed_health_facilities_8.sql
+drizzle/seed_health_facilities_9.sql
+drizzle/seed_journey_data.sql
+drizzle/seed_schools_1.sql
+drizzle/seed_schools_10.sql
+drizzle/seed_schools_11.sql
+drizzle/seed_schools_12.sql
+drizzle/seed_schools_13.sql
+drizzle/seed_schools_14.sql
+drizzle/seed_schools_15.sql
+drizzle/seed_schools_16.sql
+drizzle/seed_schools_17.sql
+drizzle/seed_schools_18.sql
+drizzle/seed_schools_19.sql
+drizzle/seed_schools_2.sql
+drizzle/seed_schools_20.sql
+drizzle/seed_schools_21.sql
+drizzle/seed_schools_22.sql
+drizzle/seed_schools_23.sql
+drizzle/seed_schools_24.sql
+drizzle/seed_schools_25.sql
+drizzle/seed_schools_26.sql
+drizzle/seed_schools_27.sql
+drizzle/seed_schools_28.sql
+drizzle/seed_schools_29.sql
+drizzle/seed_schools_3.sql
+drizzle/seed_schools_30.sql
+drizzle/seed_schools_4.sql
+drizzle/seed_schools_5.sql
+drizzle/seed_schools_6.sql
+drizzle/seed_schools_7.sql
+drizzle/seed_schools_8.sql
+drizzle/seed_schools_9.sql
+drizzle/seed_state_corps.sql
+seeds/001_global_reference.sql
+seeds/002_geography.sql
+seeds/002_geography_subcounties.sql
+seeds/002_geography_wards_part1.sql
+seeds/002_geography_wards_part2.sql
+seeds/003_organizations.sql
+seeds/004_services.sql
+seeds/005_regulations.sql
+seeds/006_trust.sql
+seeds/007_relationships.sql
+server/db/autoMigrate.ts
+server/seeds/businesses.ts
+server/seeds/cipe.ts
+server/seeds/ckm.ts
+server/seeds/constitution.ts
+server/seeds/emergencies.ts
+server/seeds/index.ts
+server/seeds/intents.ts
+server/seeds/journeys.ts
+server/seeds/notices.ts
+server/seeds/partners.ts
+server/seeds/situations.ts
+
+=== relevant schema/table declarations ===
+[35mdrizzle/0005_ckm_foundation.sql[m[36m:[m[32m149[m[36m:[m  `[1;31mnotification[mSupported` boolean NOT NULL DEFAULT true,
+[35mdrizzle/0006_ckm_certification.sql[m[36m:[m[32m117[m[36m:[m-- ─── [1;31mNotification[ms ────────────────────────────────────────────────────────────
+[35mdrizzle/0006_ckm_certification.sql[m[36m:[m[32m118[m[36m:[mCREATE TABLE IF NOT EXISTS `ckm_[1;31mnotification[ms` (
+[35mdrizzle/0006_ckm_certification.sql[m[36m:[m[32m121[m[36m:[m  `[1;31mnotification[mType` ENUM('reminder','alert','opportunity_match','system_update','blocked_case') NOT NULL DEFAULT 'alert',
+[35mdrizzle/0006_ckm_certification.sql[m[36m:[m[32m132[m[36m:[m  INDEX `idx_[1;31mnotification[ms_user` (`userId`),
+[35mdrizzle/0006_ckm_certification.sql[m[36m:[m[32m133[m[36m:[m  INDEX `idx_[1;31mnotification[ms_unread` (`userId`, `isRead`)
+[35mdrizzle/0007_knowledge_governance.sql[m[36m:[m[32m15[m[36m:[m    'act_of_parliament','regulation','legal_[1;31mnotice[m','circular',
+[35mdrizzle/0007_knowledge_governance.sql[m[36m:[m[32m16[m[36m:[m    'ministry_guideline','county_[1;31mnotice[m','public_[1;31mnotice[m',
+[35mdrizzle/0007_knowledge_governance.sql[m[36m:[m[32m218[m[36m:[m    'website_changed','gazette_update','legal_[1;31mnotice[m','api_change',
+[35mdrizzle/0009_udre.sql[m[36m:[m[32m17[m[36m:[m  category              TEXT NOT NULL, -- 'eligibility'|'routing'|'document'|'fee'|'timeline'|'emergency'|'[1;31mnotification[m'|'recommendation'|'journey'|'escalation'
+[35mdrizzle/0009_udre.sql[m[36m:[m[32m121[m[36m:[m  actionType            TEXT NOT NULL, -- 'select_workflow'|'branch_workflow'|'request_document'|'recommend_office'|'escalate_emergency'|'recommend_hospital'|'recommend_org'|'recommend_alternative'|'send_[1;31mnotification[m'|'set_reminder'|'suggest_appointment'|'return_eligibility'|'calculate_fee'|'estimate_timeline'|'navigate'|'recommend_offline_pack'|'create_case'|'recommend_appeal'|'recommend_article'|'explain_with_ai'|'record_analytics'|'set_variable'|'trigger_decision'
+[35mdrizzle/0009_udre.sql[m[36m:[m[32m151[m[36m:[m  stepType              TEXT NOT NULL, -- 'decision'|'workflow'|'document'|'office_visit'|'online_service'|'wait'|'[1;31mnotification[m'|'checkpoint'
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m1[m[36m:[mCREATE TABLE [1;31mnotice[m_sources (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m16[m[36m:[mCREATE TABLE [1;31mnotice[ms (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m18[m[36m:[m  sourceId INT NOT NULL,  -- FK [1;31mnotice[m_sources.id
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m36[m[36m:[m  supersededById INT,     -- FK [1;31mnotice[ms.id (self-ref)
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m43[m[36m:[mCREATE TABLE [1;31mnotice[m_versions (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m45[m[36m:[m  [1;31mnotice[mId INT NOT NULL,  -- FK [1;31mnotice[ms.id
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m53[m[36m:[mCREATE TABLE [1;31mnotice[m_tags (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m55[m[36m:[m  [1;31mnotice[mId INT NOT NULL,
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m59[m[36m:[mCREATE TABLE [1;31mnotice[m_reads (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m61[m[36m:[m  [1;31mnotice[mId INT NOT NULL,
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m64[m[36m:[m  UNIQUE KEY uq_[1;31mnotice[m_user ([1;31mnotice[mId, userId)
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m67[m[36m:[mCREATE TABLE [1;31mnotice[m_saves (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m69[m[36m:[m  [1;31mnotice[mId INT NOT NULL,
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m72[m[36m:[m  UNIQUE KEY uq_[1;31mnotice[m_save_user ([1;31mnotice[mId, userId)
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m75[m[36m:[mCREATE TABLE [1;31mnotice[m_review_events (
+[35mdrizzle/0012_trusted_notice_board.sql[m[36m:[m[32m77[m[36m:[m  [1;31mnotice[mId INT NOT NULL,
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m1[m[36m:[mCREATE TABLE [1;31mconsultation[ms (
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m7[m[36m:[m  mode ENUM('community_pulse','official_[1;31mconsultation[m') NOT NULL DEFAULT 'community_pulse',
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m13[m[36m:[m  privacy[1;31mNotice[mText TEXT,
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m15[m[36m:[m  verifiedIssuerId INT,             -- FK users.id — only for official_[1;31mconsultation[m mode
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m22[m[36m:[mCREATE TABLE [1;31mconsultation[m_questions (
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m24[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m33[m[36m:[mCREATE TABLE [1;31mparticipation[m_responses (
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m35[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m46[m[36m:[m  responseId INT NOT NULL,          -- FK [1;31mparticipation[m_responses.id
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m61[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0013_community_pulse.sql[m[36m:[m[32m73[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0017_institutional_intelligence.sql[m[36m:[m[32m39[m[36m:[m  collectionMethod ENUM('self_reported','citizen_reported','operational_data','[1;31msurvey[m','other') NOT NULL DEFAULT 'self_reported',
+[35mdrizzle/0017_institutional_intelligence.sql[m[36m:[m[32m61[m[36m:[m  relatedEntityType ENUM('metric_observation','moderation_report','[1;31mnotice[m','other') NOT NULL DEFAULT 'other',
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m1[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN officialMandateUrl VARCHAR(512);
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m2[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN officialDeadlineTimezone VARCHAR(64);
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m3[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN accessibilityPlan TEXT;
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m4[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN offlineEntryAllowed BOOLEAN NOT NULL DEFAULT FALSE;
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m5[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN governanceApprovalRef VARCHAR(255);
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m6[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN dataGovernanceApprovedAt TIMESTAMP;
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m7[m[36m:[mALTER TABLE [1;31mconsultation[ms ADD COLUMN dataGovernanceApprovedBy INT;
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m9[m[36m:[mCREATE TABLE [1;31mconsultation[m_audit_events (
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m11[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0020_official_consultation.sql[m[36m:[m[32m20[m[36m:[m  [1;31mconsultation[mId INT NOT NULL,
+[35mdrizzle/0022_national_knowledge_service_expansion.sql[m[36m:[m[32m53[m[36m:[m  `[1;31mnotification[mTemplate` TEXT,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m44[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m342[m[36m:[mCREATE TABLE "ckm_[1;31mnotification[ms" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m345[m[36m:[m	"[1;31mnotification[mType" text DEFAULT 'alert' NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m473[m[36m:[m	"[1;31mnotification[mSupported" boolean DEFAULT true NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m486[m[36m:[mCREATE TABLE "[1;31mconsultation[m_audit_events" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m488[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m495[m[36m:[mCREATE TABLE "[1;31mconsultation[m_questions" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m497[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m506[m[36m:[mCREATE TABLE "[1;31mconsultation[ms" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m518[m[36m:[m	"privacy[1;31mNotice[mText" text,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m532[m[36m:[m	CONSTRAINT "[1;31mconsultation[ms_slug_unique" UNIQUE("slug")
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m752[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m762[m[36m:[mCREATE TABLE "[1;31mnotice[m_reads" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m764[m[36m:[m	"[1;31mnotice[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m769[m[36m:[mCREATE TABLE "[1;31mnotice[m_review_events" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m771[m[36m:[m	"[1;31mnotice[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m778[m[36m:[mCREATE TABLE "[1;31mnotice[m_saves" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m780[m[36m:[m	"[1;31mnotice[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m785[m[36m:[mCREATE TABLE "[1;31mnotice[m_sources" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m800[m[36m:[mCREATE TABLE "[1;31mnotice[m_tags" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m802[m[36m:[m	"[1;31mnotice[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m806[m[36m:[mCREATE TABLE "[1;31mnotice[m_versions" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m808[m[36m:[m	"[1;31mnotice[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m816[m[36m:[mCREATE TABLE "[1;31mnotice[ms" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m841[m[36m:[m	CONSTRAINT "[1;31mnotice[ms_slug_unique" UNIQUE("slug")
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m846[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m878[m[36m:[mCREATE TABLE "[1;31mparticipation[m_responses" (
+[35mdrizzle/migrations/0000_last_clea.sql[m[36m:[m[32m880[m[36m:[m	"[1;31mconsultation[mId" integer NOT NULL,
+[35mdrizzle/migrations/0001_volume_i_human_intent_model.sql[m[36m:[m[32m56[m[36m:[m  ('participate-in-community','Participate in community','community','Find community [1;31mparticipation[m, [1;31mcivic[m engagement, and mutual-support pathways.','["community","[1;31mparticipation[m","[1;31mcivic[m","volunteer"]','configured','{"volume":"I","chapter":3}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m41[m[36m:[m('youth','Youth','life_stage','A person aged 18–35 navigating education, employment, and [1;31mcivic[m [1;31mparticipation[m.','["employment","education","housing","digital access","[1;31mcivic[m [1;31mparticipation[m"]','["full platform access","journey completion","search","save progress"]','["limited financial history","limited formal work experience"]','["touch","search","offline"]','[]','["find-work-and-income","learn-and-build-skills","start-or-grow-a-business","participate-in-community","access-digital-support"]','{"volume":"I","chapter":4}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m42[m[36m:[m('student','Student','life_stage','A person enrolled in formal or informal education seeking academic and [1;31mcivic[m support.','["scholarships","education rights","student services","research access"]','["full platform access","search","save progress","offline access"]','["limited income","time constraints","institutional dependency"]','["search","offline","simplified_language"]','[]','["learn-and-build-skills","access-public-services","find-trusted-information","manage-money-and-debt"]','{"volume":"I","chapter":4}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m58[m[36m:[m('ngo','NGO / Civil Society','[1;31mcivic[m','A non-governmental or civil society organisation navigating registration, compliance, and service delivery.','["NGO registration","compliance","funding","community engagement","advocacy"]','["full platform access","search","journey completion","save progress"]','["regulatory scrutiny","funding uncertainty","complex compliance requirements"]','["search","touch","offline"]','[]','["access-public-services","understand-rights-and-law","participate-in-community","start-or-grow-a-business"]','{"volume":"I","chapter":4}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m67[m[36m:[m('government-officer','Government Officer','[1;31mcivic[m','A public servant navigating service delivery, compliance, and inter-agency coordination.','["service delivery standards","inter-agency coordination","compliance guidance","public records"]','["full platform access","advanced search","knowledge base access","save progress"]','["bureaucratic constraints","inter-agency information silos","public accountability requirements"]','["search","touch"]','[]','["access-public-services","understand-rights-and-law","find-trusted-information","participate-in-community"]','{"volume":"I","chapter":4}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m68[m[36m:[m('community-leader','Community Leader','[1;31mcivic[m','A community representative navigating [1;31mcivic[m engagement, dispute resolution, and local governance.','["[1;31mcivic[m rights","community dispute resolution","local governance","resource mobilisation"]','["full platform access","offline access","search","save progress"]','["limited formal authority","resource constraints","complex community dynamics"]','["offline","simplified_language","touch"]','["offline","simplified_language"]','["participate-in-community","resolve-a-dispute","access-public-services","find-trusted-information"]','{"volume":"I","chapter":4}'),
+[35mdrizzle/migrations/0002_volume_i_user_archetypes.sql[m[36m:[m[32m69[m[36m:[m('emergency-responder','Emergency Responder','[1;31mcivic[m','A first responder or emergency coordinator navigating crisis information and response protocols.','["emergency protocols","resource coordination","real-time information","legal authority"]','["full platform access","offline access","emergency search","save progress"]','["time-critical decisions","connectivity gaps in emergencies","multi-agency coordination"]','["offline","voice_navigation","touch"]','["offline","voice_navigation"]','["recover-from-an-emergency","prepare-for-risk","protect-personal-safety","find-nearby-support"]','{"volume":"I","chapter":4}')
+[35mdrizzle/migrations/0012_trusted_notice_board.sql[m[36m:[m[32m1[m[36m:[mCREATE TABLE "[1;31mnotice[m_subscriptions" (
+[35mdrizzle/migrations/0012_trusted_notice_board.sql[m[36m:[m[32m9[m[36m:[mALTER TABLE "[1;31mnotice[m_reads" ADD CONSTRAINT "uq_[1;31mnotice[m_user" UNIQUE("[1;31mnotice[mId","userId");--> statement-breakpoint
+[35mdrizzle/migrations/0012_trusted_notice_board.sql[m[36m:[m[32m10[m[36m:[mALTER TABLE "[1;31mnotice[m_saves" ADD CONSTRAINT "uq_[1;31mnotice[m_save" UNIQUE("[1;31mnotice[mId","userId");
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m258[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m259[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2060[m[36m:[m    "public.ckm_[1;31mnotification[ms": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2061[m[36m:[m      "name": "ckm_[1;31mnotification[ms",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2076[m[36m:[m        "[1;31mnotification[mType": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2077[m[36m:[m          "name": "[1;31mnotification[mType",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2855[m[36m:[m        "[1;31mnotification[mSupported": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2856[m[36m:[m          "name": "[1;31mnotification[mSupported",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2938[m[36m:[m    "public.[1;31mconsultation[m_audit_events": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2939[m[36m:[m      "name": "[1;31mconsultation[m_audit_events",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2948[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2949[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2988[m[36m:[m    "public.[1;31mconsultation[m_questions": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2989[m[36m:[m      "name": "[1;31mconsultation[m_questions",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2998[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m2999[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3052[m[36m:[m    "public.[1;31mconsultation[ms": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3053[m[36m:[m      "name": "[1;31mconsultation[ms",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3126[m[36m:[m        "privacy[1;31mNotice[mText": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3127[m[36m:[m          "name": "privacy[1;31mNotice[mText",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3218[m[36m:[m        "[1;31mconsultation[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m3219[m[36m:[m          "name": "[1;31mconsultation[ms_slug_unique",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4507[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4508[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4567[m[36m:[m    "public.[1;31mnotice[m_reads": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4568[m[36m:[m      "name": "[1;31mnotice[m_reads",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4577[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4578[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4605[m[36m:[m    "public.[1;31mnotice[m_review_events": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4606[m[36m:[m      "name": "[1;31mnotice[m_review_events",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4615[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4616[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4655[m[36m:[m    "public.[1;31mnotice[m_saves": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4656[m[36m:[m      "name": "[1;31mnotice[m_saves",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4665[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4666[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4693[m[36m:[m    "public.[1;31mnotice[m_sources": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4694[m[36m:[m      "name": "[1;31mnotice[m_sources",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4782[m[36m:[m    "public.[1;31mnotice[m_tags": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4783[m[36m:[m      "name": "[1;31mnotice[m_tags",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4792[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4793[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4813[m[36m:[m    "public.[1;31mnotice[m_versions": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4814[m[36m:[m      "name": "[1;31mnotice[m_versions",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4823[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4824[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4870[m[36m:[m    "public.[1;31mnotice[ms": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m4871[m[36m:[m      "name": "[1;31mnotice[ms",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5028[m[36m:[m        "[1;31mnotice[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5029[m[36m:[m          "name": "[1;31mnotice[ms_slug_unique",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5050[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5051[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5241[m[36m:[m    "public.[1;31mparticipation[m_responses": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5242[m[36m:[m      "name": "[1;31mparticipation[m_responses",
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5251[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0000_snapshot.json[m[36m:[m[32m5252[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m258[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m259[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2060[m[36m:[m    "public.ckm_[1;31mnotification[ms": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2061[m[36m:[m      "name": "ckm_[1;31mnotification[ms",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2076[m[36m:[m        "[1;31mnotification[mType": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2077[m[36m:[m          "name": "[1;31mnotification[mType",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2855[m[36m:[m        "[1;31mnotification[mSupported": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2856[m[36m:[m          "name": "[1;31mnotification[mSupported",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2938[m[36m:[m    "public.[1;31mconsultation[m_audit_events": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2939[m[36m:[m      "name": "[1;31mconsultation[m_audit_events",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2948[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2949[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2988[m[36m:[m    "public.[1;31mconsultation[m_questions": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2989[m[36m:[m      "name": "[1;31mconsultation[m_questions",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2998[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m2999[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3052[m[36m:[m    "public.[1;31mconsultation[ms": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3053[m[36m:[m      "name": "[1;31mconsultation[ms",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3126[m[36m:[m        "privacy[1;31mNotice[mText": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3127[m[36m:[m          "name": "privacy[1;31mNotice[mText",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3218[m[36m:[m        "[1;31mconsultation[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m3219[m[36m:[m          "name": "[1;31mconsultation[ms_slug_unique",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4683[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4684[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4743[m[36m:[m    "public.[1;31mnotice[m_reads": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4744[m[36m:[m      "name": "[1;31mnotice[m_reads",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4753[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4754[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4781[m[36m:[m    "public.[1;31mnotice[m_review_events": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4782[m[36m:[m      "name": "[1;31mnotice[m_review_events",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4791[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4792[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4831[m[36m:[m    "public.[1;31mnotice[m_saves": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4832[m[36m:[m      "name": "[1;31mnotice[m_saves",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4841[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4842[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4869[m[36m:[m    "public.[1;31mnotice[m_sources": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4870[m[36m:[m      "name": "[1;31mnotice[m_sources",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4958[m[36m:[m    "public.[1;31mnotice[m_tags": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4959[m[36m:[m      "name": "[1;31mnotice[m_tags",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4968[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4969[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4989[m[36m:[m    "public.[1;31mnotice[m_versions": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4990[m[36m:[m      "name": "[1;31mnotice[m_versions",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m4999[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5000[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5046[m[36m:[m    "public.[1;31mnotice[ms": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5047[m[36m:[m      "name": "[1;31mnotice[ms",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5204[m[36m:[m        "[1;31mnotice[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5205[m[36m:[m          "name": "[1;31mnotice[ms_slug_unique",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5226[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5227[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5417[m[36m:[m    "public.[1;31mparticipation[m_responses": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5418[m[36m:[m      "name": "[1;31mparticipation[m_responses",
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5427[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0003_snapshot.json[m[36m:[m[32m5428[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m258[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m259[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2060[m[36m:[m    "public.ckm_[1;31mnotification[ms": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2061[m[36m:[m      "name": "ckm_[1;31mnotification[ms",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2076[m[36m:[m        "[1;31mnotification[mType": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2077[m[36m:[m          "name": "[1;31mnotification[mType",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2855[m[36m:[m        "[1;31mnotification[mSupported": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2856[m[36m:[m          "name": "[1;31mnotification[mSupported",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2938[m[36m:[m    "public.[1;31mconsultation[m_audit_events": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2939[m[36m:[m      "name": "[1;31mconsultation[m_audit_events",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2948[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2949[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2988[m[36m:[m    "public.[1;31mconsultation[m_questions": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2989[m[36m:[m      "name": "[1;31mconsultation[m_questions",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2998[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m2999[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3052[m[36m:[m    "public.[1;31mconsultation[ms": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3053[m[36m:[m      "name": "[1;31mconsultation[ms",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3126[m[36m:[m        "privacy[1;31mNotice[mText": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3127[m[36m:[m          "name": "privacy[1;31mNotice[mText",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3218[m[36m:[m        "[1;31mconsultation[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m3219[m[36m:[m          "name": "[1;31mconsultation[ms_slug_unique",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4683[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4684[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4743[m[36m:[m    "public.[1;31mnotice[m_reads": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4744[m[36m:[m      "name": "[1;31mnotice[m_reads",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4753[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4754[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4777[m[36m:[m        "uq_[1;31mnotice[m_user": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4778[m[36m:[m          "name": "uq_[1;31mnotice[m_user",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4781[m[36m:[m            "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4790[m[36m:[m    "public.[1;31mnotice[m_review_events": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4791[m[36m:[m      "name": "[1;31mnotice[m_review_events",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4800[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4801[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4840[m[36m:[m    "public.[1;31mnotice[m_saves": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4841[m[36m:[m      "name": "[1;31mnotice[m_saves",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4850[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4851[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4874[m[36m:[m        "uq_[1;31mnotice[m_save": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4875[m[36m:[m          "name": "uq_[1;31mnotice[m_save",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4878[m[36m:[m            "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4887[m[36m:[m    "public.[1;31mnotice[m_sources": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4888[m[36m:[m      "name": "[1;31mnotice[m_sources",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4976[m[36m:[m    "public.[1;31mnotice[m_subscriptions": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m4977[m[36m:[m      "name": "[1;31mnotice[m_subscriptions",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5020[m[36m:[m    "public.[1;31mnotice[m_tags": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5021[m[36m:[m      "name": "[1;31mnotice[m_tags",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5030[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5031[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5051[m[36m:[m    "public.[1;31mnotice[m_versions": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5052[m[36m:[m      "name": "[1;31mnotice[m_versions",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5061[m[36m:[m        "[1;31mnotice[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5062[m[36m:[m          "name": "[1;31mnotice[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5108[m[36m:[m    "public.[1;31mnotice[ms": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5109[m[36m:[m      "name": "[1;31mnotice[ms",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5266[m[36m:[m        "[1;31mnotice[ms_slug_unique": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5267[m[36m:[m          "name": "[1;31mnotice[ms_slug_unique",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5288[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5289[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5479[m[36m:[m    "public.[1;31mparticipation[m_responses": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5480[m[36m:[m      "name": "[1;31mparticipation[m_responses",
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5489[m[36m:[m        "[1;31mconsultation[mId": {
+[35mdrizzle/migrations/meta/0004_snapshot.json[m[36m:[m[32m5490[m[36m:[m          "name": "[1;31mconsultation[mId",
+[35mdrizzle/schema.ts[m[36m:[m[32m519[m[36m:[m  [1;31mnotification[mSupported: boolean("[1;31mnotification[mSupported").notNull().default(true),
+[35mdrizzle/schema.ts[m[36m:[m[32m770[m[36m:[m// ─── CKM [1;31mNotification[ms ────────────────────────────────────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m771[m[36m:[mexport const ckm[1;31mNotification[ms = pgTable("ckm_[1;31mnotification[ms", {
+[35mdrizzle/schema.ts[m[36m:[m[32m774[m[36m:[m  [1;31mnotification[mType: text("[1;31mnotification[mType").notNull().default("alert"), // "reminder" | "alert" | "opportunity_match" | "system_update" | "blocked_case"
+[35mdrizzle/schema.ts[m[36m:[m[32m786[m[36m:[mexport type CKM[1;31mNotification[mRow = typeof ckm[1;31mNotification[ms.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m788[m[36m:[m// ─── Platform [1;31mNotification[ms (Centralized [1;31mNotification[m System) ───────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m789[m[36m:[mexport const platform[1;31mNotification[ms = pgTable("platform_[1;31mnotification[ms", {
+[35mdrizzle/schema.ts[m[36m:[m[32m793[m[36m:[m  [1;31mnotification[mType: varchar("[1;31mnotification[mType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+[35mdrizzle/schema.ts[m[36m:[m[32m805[m[36m:[mexport type Platform[1;31mNotification[mRow = typeof platform[1;31mNotification[ms.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m806[m[36m:[mexport type InsertPlatform[1;31mNotification[m = typeof platform[1;31mNotification[ms.$inferInsert;
+[35mdrizzle/schema.ts[m[36m:[m[32m948[m[36m:[m// ─── Trusted [1;31mNotice[m Board ──────────────────────────────────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m949[m[36m:[mexport const [1;31mnotice[mSources = pgTable("[1;31mnotice[m_sources", {
+[35mdrizzle/schema.ts[m[36m:[m[32m964[m[36m:[mexport const [1;31mnotice[ms = pgTable("[1;31mnotice[ms", {
+[35mdrizzle/schema.ts[m[36m:[m[32m966[m[36m:[m  sourceId: integer("sourceId").notNull(), // FK [1;31mnotice[m_sources.id
+[35mdrizzle/schema.ts[m[36m:[m[32m984[m[36m:[m  supersededById: integer("supersededById"), // FK [1;31mnotice[ms.id (self-ref)
+[35mdrizzle/schema.ts[m[36m:[m[32m991[m[36m:[mexport const [1;31mnotice[mVersions = pgTable("[1;31mnotice[m_versions", {
+[35mdrizzle/schema.ts[m[36m:[m[32m993[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(), // FK [1;31mnotice[ms.id
+[35mdrizzle/schema.ts[m[36m:[m[32m1001[m[36m:[mexport const [1;31mnotice[mTags = pgTable("[1;31mnotice[m_tags", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1003[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1007[m[36m:[mexport const [1;31mnotice[mReads = pgTable("[1;31mnotice[m_reads", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1009[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1014[m[36m:[mexport const [1;31mnotice[mSaves = pgTable("[1;31mnotice[m_saves", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1016[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1021[m[36m:[mexport const [1;31mnotice[mReviewEvents = pgTable("[1;31mnotice[m_review_events", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1023[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1030[m[36m:[mexport type [1;31mNotice[mSource = typeof [1;31mnotice[mSources.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1031[m[36m:[mexport type [1;31mNotice[m = typeof [1;31mnotice[ms.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1032[m[36m:[mexport type [1;31mNotice[mRead = typeof [1;31mnotice[mReads.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1033[m[36m:[mexport type [1;31mNotice[mSave = typeof [1;31mnotice[mSaves.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1035[m[36m:[m// ─── Community Pulse & [1;31mParticipation[m ──────────────────────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m1036[m[36m:[mexport const [1;31mconsultation[ms = pgTable("[1;31mconsultation[ms", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1042[m[36m:[m  mode: text("mode").notNull().default("community_pulse"), // "community_pulse" | "official_[1;31mconsultation[m"
+[35mdrizzle/schema.ts[m[36m:[m[32m1048[m[36m:[m  privacy[1;31mNotice[mText: text("privacy[1;31mNotice[mText"),
+[35mdrizzle/schema.ts[m[36m:[m[32m1064[m[36m:[mexport const [1;31mconsultation[mAuditEvents = pgTable("[1;31mconsultation[m_audit_events", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1066[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1075[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1082[m[36m:[mexport const [1;31mconsultation[mQuestions = pgTable("[1;31mconsultation[m_questions", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1084[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1093[m[36m:[mexport const [1;31mparticipation[mResponses = pgTable("[1;31mparticipation[m_responses", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1095[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1124[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1136[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1144[m[36m:[mexport type [1;31mConsultation[m = typeof [1;31mconsultation[ms.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1145[m[36m:[mexport type [1;31mConsultation[mQuestion = typeof [1;31mconsultation[mQuestions.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1146[m[36m:[mexport type [1;31mParticipation[mResponse = typeof [1;31mparticipation[mResponses.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1148[m[36m:[m// ─── [1;31mCIPE[m: [1;31mCivic[m Intelligence & [1;31mParticipation[m Engine ──────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m1149[m[36m:[mexport const [1;31mcipe[mDiscussions = pgTable("[1;31mcipe[m_discussions", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1151[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1165[m[36m:[mexport const [1;31mcipe[mMemoranda = pgTable("[1;31mcipe[m_memoranda", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1167[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1183[m[36m:[m// ─── [1;31mCIPE[m Identity Verification & Privacy Protection ──────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m1184[m[36m:[mexport const [1;31mcipe[mIdentityVerifications = pgTable("[1;31mcipe[m_identity_verifications", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1201[m[36m:[mexport type [1;31mCipe[mIdentityVerification = typeof [1;31mcipe[mIdentityVerifications.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1202[m[36m:[mexport type Insert[1;31mCipe[mIdentityVerification = typeof [1;31mcipe[mIdentityVerifications.$inferInsert;
+[35mdrizzle/schema.ts[m[36m:[m[32m1204[m[36m:[mexport const [1;31mcipe[mAnalyticsDaily = pgTable("[1;31mcipe[m_analytics_daily", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1206[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts[m[36m:[m[32m1210[m[36m:[m  [1;31maskHaki[mQuestionsCount: integer("[1;31maskHaki[mQuestionsCount").notNull().default(0),
+[35mdrizzle/schema.ts[m[36m:[m[32m1395[m[36m:[m  collectionMethod: text("collectionMethod").notNull().default("self_reported"), // "self_reported" | "citizen_reported" | "operational_data" | "[1;31msurvey[m" | "other"
+[35mdrizzle/schema.ts[m[36m:[m[32m1417[m[36m:[m  relatedEntityType: text("relatedEntityType").notNull().default("other"), // "metric_observation" | "moderation_report" | "[1;31mnotice[m" | "other"
+[35mdrizzle/schema.ts[m[36m:[m[32m1708[m[36m:[m  [1;31mnotification[mTemplate: text("[1;31mnotification[mTemplate"),
+[35mdrizzle/schema.ts[m[36m:[m[32m1762[m[36m:[m// ─── Volume II Phase 5 — [1;31mNotice[m Subscriptions ────────────────────────────────
+[35mdrizzle/schema.ts[m[36m:[m[32m1763[m[36m:[mexport const [1;31mnotice[mSubscriptions = pgTable("[1;31mnotice[m_subscriptions", {
+[35mdrizzle/schema.ts[m[36m:[m[32m1771[m[36m:[mexport type [1;31mNotice[mSubscription = typeof [1;31mnotice[mSubscriptions.$inferSelect;
+[35mdrizzle/schema.ts[m[36m:[m[32m1772[m[36m:[mexport type Insert[1;31mNotice[mSubscription = typeof [1;31mnotice[mSubscriptions.$inferInsert;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m534[m[36m:[m  [1;31mnotification[mSupported: boolean("[1;31mnotification[mSupported").notNull().default(true),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m791[m[36m:[m// ─── CKM [1;31mNotification[ms ────────────────────────────────────────────────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m792[m[36m:[mexport const ckm[1;31mNotification[ms = pgTable("ckm_[1;31mnotification[ms", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m795[m[36m:[m  [1;31mnotification[mType: text("[1;31mnotification[mType").notNull().default("alert"), // "reminder" | "alert" | "opportunity_match" | "system_update" | "blocked_case"
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m807[m[36m:[mexport type CKM[1;31mNotification[mRow = typeof ckm[1;31mNotification[ms.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m811[m[36m:[m// ─── Platform [1;31mNotification[ms (Centralized [1;31mNotification[m System) ───────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m812[m[36m:[mexport const platform[1;31mNotification[ms = pgTable("platform_[1;31mnotification[ms", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m816[m[36m:[m  [1;31mnotification[mType: varchar("[1;31mnotification[mType", { length: 64 }).default("alert").notNull(), // "message" | "journey_update" | "request" | "alert" | "system" | "company_update" | "company_verification" | "business_approval" | "directory_change" | "business_event" | "business_announcement"
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m828[m[36m:[mexport type Platform[1;31mNotification[mRow = typeof platform[1;31mNotification[ms.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m829[m[36m:[mexport type InsertPlatform[1;31mNotification[m = typeof platform[1;31mNotification[ms.$inferInsert;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m972[m[36m:[m// ─── Trusted [1;31mNotice[m Board ──────────────────────────────────────────────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m973[m[36m:[mexport const [1;31mnotice[mSources = pgTable("[1;31mnotice[m_sources", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m988[m[36m:[mexport const [1;31mnotice[ms = pgTable("[1;31mnotice[ms", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m990[m[36m:[m  sourceId: integer("sourceId").notNull(), // FK [1;31mnotice[m_sources.id
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1008[m[36m:[m  supersededById: integer("supersededById"), // FK [1;31mnotice[ms.id (self-ref)
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1015[m[36m:[mexport const [1;31mnotice[mVersions = pgTable("[1;31mnotice[m_versions", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1017[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(), // FK [1;31mnotice[ms.id
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1025[m[36m:[mexport const [1;31mnotice[mTags = pgTable("[1;31mnotice[m_tags", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1027[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1031[m[36m:[mexport const [1;31mnotice[mReads = pgTable("[1;31mnotice[m_reads", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1033[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1038[m[36m:[m  uq[1;31mNotice[mUser: unique("uq_[1;31mnotice[m_user").on(table.[1;31mnotice[mId, table.userId),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1044[m[36m:[mexport const [1;31mnotice[mSaves = pgTable("[1;31mnotice[m_saves", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1046[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1051[m[36m:[m  uq[1;31mNotice[mSave: unique("uq_[1;31mnotice[m_save").on(table.[1;31mnotice[mId, table.userId),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1056[m[36m:[mexport const [1;31mnotice[mSubscriptions = pgTable("[1;31mnotice[m_subscriptions", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1064[m[36m:[mexport type [1;31mNotice[mSubscription = typeof [1;31mnotice[mSubscriptions.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1065[m[36m:[mexport type Insert[1;31mNotice[mSubscription = typeof [1;31mnotice[mSubscriptions.$inferInsert;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1072[m[36m:[mexport const [1;31mnotice[mReviewEvents = pgTable("[1;31mnotice[m_review_events", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1074[m[36m:[m  [1;31mnotice[mId: integer("[1;31mnotice[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1081[m[36m:[mexport type [1;31mNotice[mSource = typeof [1;31mnotice[mSources.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1082[m[36m:[mexport type [1;31mNotice[m = typeof [1;31mnotice[ms.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1083[m[36m:[mexport type [1;31mNotice[mRead = typeof [1;31mnotice[mReads.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1084[m[36m:[mexport type [1;31mNotice[mSave = typeof [1;31mnotice[mSaves.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1086[m[36m:[m// ─── Community Pulse & [1;31mParticipation[m ──────────────────────────────────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1087[m[36m:[mexport const [1;31mconsultation[ms = pgTable("[1;31mconsultation[ms", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1093[m[36m:[m  mode: text("mode").notNull().default("community_pulse"), // "community_pulse" | "official_[1;31mconsultation[m"
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1099[m[36m:[m  privacy[1;31mNotice[mText: text("privacy[1;31mNotice[mText"),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1115[m[36m:[mexport const [1;31mconsultation[mAuditEvents = pgTable("[1;31mconsultation[m_audit_events", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1117[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1126[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1133[m[36m:[mexport const [1;31mconsultation[mQuestions = pgTable("[1;31mconsultation[m_questions", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1135[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1144[m[36m:[mexport const [1;31mparticipation[mResponses = pgTable("[1;31mparticipation[m_responses", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1146[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1178[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1190[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1198[m[36m:[mexport type [1;31mConsultation[m = typeof [1;31mconsultation[ms.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1199[m[36m:[mexport type [1;31mConsultation[mQuestion = typeof [1;31mconsultation[mQuestions.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1200[m[36m:[mexport type [1;31mParticipation[mResponse = typeof [1;31mparticipation[mResponses.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1204[m[36m:[m// ─── [1;31mCIPE[m: [1;31mCivic[m Intelligence & [1;31mParticipation[m Engine ──────────────────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1205[m[36m:[mexport const [1;31mcipe[mDiscussions = pgTable("[1;31mcipe[m_discussions", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1207[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1221[m[36m:[mexport const [1;31mcipe[mMemoranda = pgTable("[1;31mcipe[m_memoranda", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1223[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1239[m[36m:[m// ─── [1;31mCIPE[m Identity Verification & Privacy Protection ──────────────────────────
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1240[m[36m:[mexport const [1;31mcipe[mIdentityVerifications = pgTable("[1;31mcipe[m_identity_verifications", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1257[m[36m:[mexport type [1;31mCipe[mIdentityVerification = typeof [1;31mcipe[mIdentityVerifications.$inferSelect;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1258[m[36m:[mexport type Insert[1;31mCipe[mIdentityVerification = typeof [1;31mcipe[mIdentityVerifications.$inferInsert;
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1260[m[36m:[mexport const [1;31mcipe[mAnalyticsDaily = pgTable("[1;31mcipe[m_analytics_daily", {
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1262[m[36m:[m  [1;31mconsultation[mId: integer("[1;31mconsultation[mId").notNull(),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1266[m[36m:[m  [1;31maskHaki[mQuestionsCount: integer("[1;31maskHaki[mQuestionsCount").notNull().default(0),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1452[m[36m:[m  collectionMethod: text("collectionMethod").notNull().default("self_reported"), // "self_reported" | "citizen_reported" | "operational_data" | "[1;31msurvey[m" | "other"
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1474[m[36m:[m  relatedEntityType: text("relatedEntityType").notNull().default("other"), // "metric_observation" | "moderation_report" | "[1;31mnotice[m" | "other"
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1827[m[36m:[m  [1;31mnotification[mTemplate: text("[1;31mnotification[mTemplate"),
+[35mdrizzle/schema.ts.ours[m[36m:[m[32m1864[m[36m:[m  // "journey" | "resource" | "institution" | "[1;31mconsultation[m" | "[1;31mnotice[m" | "business"
+[35mdrizzle/seed_health_facilities_1.sql[m[36m:[m[32m406[m[36m:[m('ar[1;31mpoll[mo-dispensary-405', 'Ar[1;31mpoll[mo Dispensary', 'hospital', 'West Pokot', 'West Pokot', '1.19554', '35.36162', '{"type":"Dispensary","owner":"Ministry of Health","subCounty":"Pokot Central","constituency":"SIGOR"}', 1, 'unverified'),
+[35mdrizzle/seed_health_facilities_10.sql[m[36m:[m[32m68[m[36m:[m('st-jude-health-centre-i[1;31mcipe[m-9067', 'St Jude Health Centre (I[1;31mcipe[m)', 'hospital', 'Homa Bay', 'Homa Bay', '-0.4303', '34.20602', '{"type":"Health Centre","owner":"Private Enterprise (Institution)","subCounty":"Mbita","constituency":"MBITA"}', 1, 'unverified'),
+[35mdrizzle/seed_health_facilities_10.sql[m[36m:[m[32m359[m[36m:[m('[1;31msurvey[m-dispensary-9358', '[1;31mSurvey[m Dispensary', 'hospital', 'Laikipia', 'Laikipia', '0.58255', '36.55362', '{"type":"Dispensary","owner":"Ministry of Health","subCounty":"Laikipia West","constituency":"LAIKIPIA WEST"}', 1, 'unverified'),
+[35mdrizzle/seed_health_facilities_9.sql[m[36m:[m[32m10[m[36m:[m('[1;31mpoll[men-medical-clinic-8009', '[1;31mPoll[men Medical Clinic', 'hospital', 'Kiambu', 'Kiambu', '-1.14533', '36.9143', '{"type":"Dispensary","owner":"Company Medical Service","subCounty":"Ruiru","constituency":"JUJA"}', 1, 'unverified'),
+[35mdrizzle/seed_health_facilities_9.sql[m[36m:[m[32m11[m[36m:[m('[1;31mpoll[my-jam-medical-clinic-8010', '[1;31mPoll[my Jam Medical Clinic', 'hospital', 'Murang''a', 'Murang''a', '-0.816981', '37.0375', '{"type":"Medical Clinic","owner":"Private Practice - Nurse / Midwife","subCounty":"Muranga South","constituency":"MARAGWA"}', 1, 'unverified'),
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m15[m[36m:[m(6, 'employment-labor', NULL, 'KE', 'Employment & Labor', 'Job rights, contracts, and workplace disputes', 'users', 'bg-orange-50', 6, true, true, 'I was fired without proper [1;31mnotice[m', 'employment', NOW(), NOW()),
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m28[m[36m:[m(1, 'eviction-defense', 'Defend Against Unlawful Eviction', 'housing', '["landlord eviction [1;31mnotice[m", "tenant rights violation"]',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m83[m[36m:[m(2, 1, 2, 'Gather Eviction [1;31mNotice[m & Documentation', 'Collect the eviction [1;31mnotice[m and any related correspondence',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m84[m[36m:[m 'Your home', 'personal', '["eviction-[1;31mnotice[m", "lease-agreement", "payment-records"]', 1, NOW(), NOW()),
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m86[m[36m:[m(3, 1, 3, 'Assess Legality of Eviction', 'Review [1;31mnotice[m period, grounds, and compliance with legal requirements',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m87[m[36m:[m 'Legal Aid Center', 'legal-aid', '["eviction-[1;31mnotice[m", "lease-agreement"]', 2, NOW(), NOW()),
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m105[m[36m:[m 'My landlord gave me a 7-day eviction [1;31mnotice[m without proper legal grounds. I have lived here for 3 years and paid rent on time.',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m106[m[36m:[m '{"node_1": "completed", "node_2": "completed", "node_3": "in_progress", "has_lease": "yes", "[1;31mnotice[m_period": "7_days"}',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m107[m[36m:[m 'Tenant claims [1;31mnotice[m period is too short and no valid grounds provided. Reviewed lease agreement - appears to be valid.',
+[35mdrizzle/seed_journey_data.sql[m[36m:[m[32m140[m[36m:[m(2, 1, 2, 1, NOW(), 'Eviction [1;31mnotice[m and lease agreement collected', false, NULL),
+[35mdrizzle/seed_schools_11.sql[m[36m:[m[32m187[m[36m:[m('[1;31msurvey[m-primary-15516', '[1;31mSURVEY[m PRIMARY', 'school', 'Laikipia', 'Laikipia', '0.580786', '36.549536', '{"level":"Primary","status":"Public","district":"LAIKIPIA WEST","zone":"OL-MORAN","ward":"Sosian"}', 1, 'unverified'),
+[35mdrizzle/seed_schools_22.sql[m[36m:[m[32m199[m[36m:[m('ar[1;31mpoll[mo-primary-ecde-44354', 'AR[1;31mPOLL[mO PRIMARY & ECDE', 'school', 'West Pokot', 'West Pokot', '1.31649', '35.62583', '{"level":"Primary","status":"Public","district":"POKOT CENTRAL","zone":"CHEPTULEL","ward":"Lomut"}', 1, 'unverified'),
+[35mdrizzle/seed_schools_28.sql[m[36m:[m[32m688[m[36m:[m('a[1;31mpoll[mo-aca-pri-sch-oyugis-200720400', 'A[1;31mPOLL[mO  ACA PRI SCH OYUGIS', 'school', 'HOMA BAY', 'HOMA BAY', '-0.49467', '34.73157', '{"level":"Primary","status":null,"district":null,"zone":null,"ward":"WEST KAMAGAK"}', 1, 'unverified'),
+[35mseeds/001_global_reference.sql[m[36m:[m[32m170[m[36m:[m('c0000001-0000-0000-0000-000000000127', 'STN', 'São Tomé and Prín[1;31mcipe[m Dobra',   'Db',   2),
+[35mseeds/002_geography.sql[m[36m:[m[32m4[m[36m:[m-- SOURCES:   Kenya KNBS (2019 Census), Kenya Gazette [1;31mNotice[m 2012,
+[35mseeds/004_services.sql[m[36m:[m[32m224[m[36m:[m('srd-013', 'svc-id-004', 'Hospital birth [1;31mnotification[m',           TRUE,  'From hospital of birth'),
+[35mseeds/006_trust.sql[m[36m:[m[32m24[m[36m:[m('org-ke-pro-009', 'a0000001-0000-0000-0000-000000000001', 'j-ke-047', 'Architects and Quantity [1;31mSurvey[mors Registration Board',    'AQSRB',  'PROFESSIONAL_BODY',  'ACTIVE', 'VERIFIED', 'https://www.aqsrb.go.ke',     TRUE),
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m96[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_sources" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m110[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[ms" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m136[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_reads" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m138[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m142[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_saves" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m144[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m388[m[36m:[m  const [1;31mnotice[msAdditions = [
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m414[m[36m:[m  const create[1;31mNotice[mTables = [
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m415[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_sources" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m429[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[ms" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m455[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_reads" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m457[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m461[m[36m:[m    `CREATE TABLE IF NOT EXISTS "[1;31mnotice[m_saves" (
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m463[m[36m:[m      "[1;31mnotice[mId" INT NOT NULL,
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m469[m[36m:[m  for (const ddl of create[1;31mNotice[mTables) {
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m504[m[36m:[m  for (const statement of [1;31mnotice[msAdditions) {
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m506[m[36m:[m      await pool.query(`ALTER TABLE IF EXISTS "[1;31mnotice[ms" ${statement};`);
+[35mserver/db/autoMigrate.ts[m[36m:[m[32m511[m[36m:[m  console.log("[AutoMigrate] [1;31mnotice[ms columns verified successfully.");
+[35mserver/seeds/businesses.ts[m[36m:[m[32m8[m[36m:[m    tradingName: "Haki Navigator Legal & [1;31mCivic[m Tech",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m15[m[36m:[m    industry: "[1;31mCivic[m Technology & Legal Intelligence",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m17[m[36m:[m    subcategory: "Public Navigation & [1;31mCivic[m Technology",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m23[m[36m:[m    description: "Haki Navigator is Kenya's premier [1;31mcivic[m and legal navigation intelligence platform, turning complex institutional procedures, statutory requirements, public [1;31mparticipation[m [1;31mconsultation[ms, and legal aid rights into transparent, verified step-by-step guidance.",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m25[m[36m:[m    ownership: "[1;31mCivic[m Technology Secretariat",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m41[m[36m:[m      "Statutory Public [1;31mNotice[m & Announcement Tracking",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m42[m[36m:[m      "[1;31mCIPE[m [1;31mCivic[m Intelligence & Public [1;31mParticipation[m Engine",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m49[m[36m:[m      "Public [1;31mNotice[m Intelligence Board",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m50[m[36m:[m      "[1;31mCIPE[m [1;31mCivic[m [1;31mParticipation[m Portal"
+[35mserver/seeds/businesses.ts[m[36m:[m[32m52[m[36m:[m    brandsCarried: ["Haki Navigator", "Ask Haki Guide", "[1;31mCIPE[m [1;31mCivic[m Engine", "CKM Knowledge Base"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m53[m[36m:[m    specializations: ["[1;31mCivic[m Guidance", "Legal Aid Navigation", "Public [1;31mConsultation[ms", "Statutory Announcements"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m64[m[36m:[m      { name: "Kisumu Regional Desk", address: "Mega City [1;31mCivic[m Hub", town: "Kisumu", phone: "+254 700 000 002" }
+[35mserver/seeds/businesses.ts[m[36m:[m[32m86[m[36m:[m      digitalMaturity: "Level 5.0 - Full [1;31mCivic[m Digital Twin",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m96[m[36m:[m    industryPosition: "National [1;31mCivic[m & Legal Navigation Platform",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m98[m[36m:[m    procurementEligibility: "Verified [1;31mCivic[m Tech Platform",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m100[m[36m:[m      { question: "What is Haki Navigator?", answer: "Haki Navigator is Kenya's comprehensive [1;31mcivic[m and legal navigation platform that guides citizens and businesses step-by-step through official administrative procedures, statutory public [1;31mnotice[ms, and legal rights." },
+[35mserver/seeds/businesses.ts[m[36m:[m[32m169[m[36m:[m      accreditations: ["Kenya Association of Manufacturers (KAM)", "Architects & Quantity [1;31mSurvey[mors Guild"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m222[m[36m:[m        "On-Site Technical [1;31mConsultation[ms",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m664[m[36m:[m      deliveryOptions: ["In-Person Client [1;31mConsultation[ms", "Secure Digital Client Portal"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m925[m[36m:[m      certifications: ["Royal Institution of Chartered [1;31mSurvey[mors (RICS) Certified Firm"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m926[m[36m:[m      accreditations: ["Institution of [1;31mSurvey[mors of Kenya (ISK)"],
+[35mserver/seeds/businesses.ts[m[36m:[m[32m948[m[36m:[m      description: "GoodLife Pharmacy is the largest pharmacy and health-wellness retail chain in East Africa. Operating over 100 outlets offering prescription medications, over-the-counter wellness products, personal care, blood pressure check-ups, and telehealth [1;31mconsultation[ms.",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m967[m[36m:[m        "Telehealth Virtual Doctor [1;31mConsultation[ms",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m1017[m[36m:[m      description: "Triad Architects is East Africa's longest-established architectural practice. Designing iconic commercial towers, [1;31mcivic[m headquarters, educational campuses, and sustainable urban developments across East Africa for over 60 years.",
+[35mserver/seeds/businesses.ts[m[36m:[m[32m1054[m[36m:[m      licenses: ["Board of Registration of Architects and Quantity [1;31mSurvey[mors (BORAQS) License #A-008"],
+[35mserver/seeds/cipe.ts[m[36m:[m[32m2[m[36m:[mimport { [1;31mconsultation[ms, [1;31mconsultation[mQuestions } from "../../drizzle/schema";
+[35mserver/seeds/cipe.ts[m[36m:[m[32m5[m[36m:[mexport async function seed[1;31mCipe[m(overrideDb?: any) {
+[35mserver/seeds/cipe.ts[m[36m:[m[32m9[m[36m:[m  console.log("[Seed[1;31mCipe[m] Seeding [1;31mCIPE[m Public [1;31mParticipation[m [1;31mConsultation[ms...");
+[35mserver/seeds/cipe.ts[m[36m:[m[32m16[m[36m:[m      mode: "official_[1;31mconsultation[m",
+[35mserver/seeds/cipe.ts[m[36m:[m[32m39[m[36m:[m      title: "Public [1;31mConsultation[m: National Digital Health Insurance Regulations 2026",
+[35mserver/seeds/cipe.ts[m[36m:[m[32m41[m[36m:[m      description: "Ministry of Health public [1;31mparticipation[m [1;31mnotice[m on the operational rules, benefit packages, and primary care provider rates under Social Health Authority (SHA).",
+[35mserver/seeds/cipe.ts[m[36m:[m[32m42[m[36m:[m      mode: "official_[1;31mconsultation[m",
+[35mserver/seeds/cipe.ts[m[36m:[m[32m63[m[36m:[m      .from([1;31mconsultation[ms)
+[35mserver/seeds/cipe.ts[m[36m:[m[32m64[m[36m:[m      .where(eq([1;31mconsultation[ms.slug, item.slug))
+[35mserver/seeds/cipe.ts[m[36m:[m[32m67[m[36m:[m    let [1;31mconsultation[mId = existing?.id;
+[35mserver/seeds/cipe.ts[m[36m:[m[32m71[m[36m:[m        .insert([1;31mconsultation[ms)
+[35mserver/seeds/cipe.ts[m[36m:[m[32m87[m[36m:[m      [1;31mconsultation[mId = inserted?.id;
+[35mserver/seeds/cipe.ts[m[36m:[m[32m90[m[36m:[m    if ([1;31mconsultation[mId) {
+[35mserver/seeds/cipe.ts[m[36m:[m[32m95[m[36m:[m            .from([1;31mconsultation[mQuestions)
+[35mserver/seeds/cipe.ts[m[36m:[m[32m97[m[36m:[m              eq([1;31mconsultation[mQuestions.[1;31mconsultation[mId, [1;31mconsultation[mId)
+[35mserver/seeds/cipe.ts[m[36m:[m[32m102[m[36m:[m            await db.insert([1;31mconsultation[mQuestions).values({
+[35mserver/seeds/cipe.ts[m[36m:[m[32m103[m[36m:[m              [1;31mconsultation[mId,
+[35mserver/seeds/cipe.ts[m[36m:[m[32m112[m[36m:[m          console.warn("[Seed[1;31mCipe[m] Question insert note:", e.message);
+[35mserver/seeds/cipe.ts[m[36m:[m[32m118[m[36m:[m  console.log("[Seed[1;31mCipe[m] Seeding completed.");
+[35mserver/seeds/ckm.ts[m[36m:[m[32m283[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m300[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m317[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m334[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m351[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m368[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/ckm.ts[m[36m:[m[32m385[m[36m:[m    [1;31mnotification[mSupported: true,
+[35mserver/seeds/constitution.ts[m[36m:[m[32m93[m[36m:[m      plainLanguageExplanation: "Government leaders do not possess absolute power; power originates from the citizens. Citizens can exercise power directly through public [1;31mparticipation[m, referendums, and petitions, or indirectly through elections.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m94[m[36m:[m      keywords: ["sovereignty", "people power", "direct democracy", "elections", "public [1;31mparticipation[m"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m98[m[36m:[m      constitutionalValues: ["Democracy", "Public [1;31mParticipation[m"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m182[m[36m:[m      officialText: "The national values and principles of governance include: patriotism, national unity, sharing and devolution of power, rule of law, democracy, public [1;31mparticipation[m, human dignity, equity, social justice, inclusiveness, equality, human rights, non-discrimination, protection of the marginalised, good governance, integrity, transparency and accountability, and sustainable development.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m183[m[36m:[m      plainLanguageExplanation: "Every government decision, law passed, or public expenditure must embody these values: honesty, public [1;31mparticipation[m, fairness, inclusion, protection of the vulnerable, and transparency.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m184[m[36m:[m      keywords: ["national values", "public [1;31mparticipation[m", "transparency", "integrity", "equity", "social justice"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m185[m[36m:[m      legalConcepts: ["Constitutional Principles", "Standards of Good Governance", "Public [1;31mParticipation[m Mandate"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m624[m[36m:[m      constitutionalValues: ["Democracy", "Public [1;31mParticipation[m"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m977[m[36m:[m  // ─── CHAPTER 8 & 12: PUBLIC [1;31mPARTICIPATION[m & FINANCE (ART. 118, 201) ───────
+[35mserver/seeds/constitution.ts[m[36m:[m[32m980[m[36m:[m    slug: "constitution-art-118-public-[1;31mparticipation[m",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m982[m[36m:[m    title: "Article 118 — Public Access and [1;31mParticipation[m in Legislative Process",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m988[m[36m:[m      "Parliament shall conduct its business in an open manner and facilitate public [1;31mparticipation[m and involvement in the legislative and other business of Parliament and its committees.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m998[m[36m:[m      officialText: "(1) Parliament shall— (a) conduct its business in an open manner, and its sittings and those of its committees shall be in public; and (b) facilitate public [1;31mparticipation[m and involvement in the legislative and other business of Parliament and its committees.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m999[m[36m:[m      plainLanguageExplanation: "Before Parliament or County Assemblies pass any law or Finance Bill, they must invite citizens to submit memoranda and participate in public hearings. Passing laws without public [1;31mparticipation[m makes them unconstitutional.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1000[m[36m:[m      keywords: ["public [1;31mparticipation[m", "finance bill", "parliamentary hearing", "memorandum", "[1;31mcipe[m hub"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1001[m[36m:[m      legalConcepts: ["Mandatory Public [1;31mParticipation[m", "Legislative Openness"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1004[m[36m:[m      constitutionalValues: ["Democracy", "Public [1;31mParticipation[m", "Transparency"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1019[m[36m:[m      "Public finance principles mandate openness, accountability, public [1;31mparticipation[m in financial matters, equitable tax burden, and prudent use of public resources.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1029[m[36m:[m      officialText: "The following principles shall guide all aspects of public finance in the Republic— (a) there shall be openness and accountability, including public [1;31mparticipation[m in financial matters; (b) the public finance system shall promote an equitable society... (d) public money shall be used in a prudent and responsible way; and (e) financial management shall be responsible, and fiscal reporting shall be clear.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1031[m[36m:[m      keywords: ["public finance", "taxation", "budget [1;31mparticipation[m", "equitable sharing", "prudent spending", "kra"],
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1160[m[36m:[m- **Civil & Political Rights**: Right to life (Art. 26), human dignity (Art. 28), freedom and security (Art. 29), privacy (Art. 31), free expression (Art. 33), access to information (Art. 35), peaceful assembly (Art. 37), and political [1;31mparticipation[m (Art. 38).
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1362[m[36m:[m- **[1;31mNotice[m Period**: Landlords must issue a statutory written [1;31mnotice[m (typically 30 days under rent restriction laws).
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1410[m[36m:[m    [1;31mnotification[mTemplate: "Reminder: Police must produce you in court within 24 hours under Article 49(1)(f).",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1426[m[36m:[m    [1;31mnotification[mTemplate: "[1;31mNotice[m: Under Article 26(4), no hospital may deny you emergency medical treatment.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1440[m[36m:[m    documentSlug: "tenancy-agreement-[1;31mnotice[m",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1442[m[36m:[m    [1;31mnotification[mTemplate: "Alert: Self-help eviction by landlords violates Article 40. Demand a court order.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1458[m[36m:[m    [1;31mnotification[mTemplate: "Guidance: Under Article 47(2), you have a constitutional right to written reasons if your service request is denied.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1460[m[36m:[m    offlineBundleKey: "bundle_[1;31mcivic[m_rights_ke",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1467[m[36m:[m    lifeEventSlug: "[1;31mcivic[m-[1;31mparticipation[m",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1468[m[36m:[m    serviceSlug: "[1;31mcipe[m-public-[1;31mparticipation[m-portal",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1473[m[36m:[m    lawSlug: "constitution-art-118-public-[1;31mparticipation[m",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1474[m[36m:[m    [1;31mnotification[mTemplate: "Public [1;31mParticipation[m: Submit your memorandum on open public bills under Article 118 & 201.",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1475[m[36m:[m    analyticsEvent: "constitutional_intent_public_[1;31mparticipation[m",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1476[m[36m:[m    offlineBundleKey: "bundle_[1;31mcipe[m_[1;31mconsultation[ms_ke",
+[35mserver/seeds/constitution.ts[m[36m:[m[32m1477[m[36m:[m    aiGuidancePrompt: "User wants to participate in public finance bill hearings. Reference Article 118 and Article 201 public [1;31mparticipation[m mandates and provide [1;31mCIPE[m memorandum guidelines.",
+[35mserver/seeds/index.ts[m[36m:[m[32m2[m[36m:[mimport { seed[1;31mNotice[ms } from "./[1;31mnotice[ms";
+[35mserver/seeds/index.ts[m[36m:[m[32m5[m[36m:[mimport { seed[1;31mCipe[m } from "./[1;31mcipe[m";
+[35mserver/seeds/index.ts[m[36m:[m[32m16[m[36m:[m    await seed[1;31mNotice[ms(overrideDb);
+[35mserver/seeds/index.ts[m[36m:[m[32m19[m[36m:[m    await seed[1;31mCipe[m(overrideDb);
+[35mserver/seeds/journeys.ts[m[36m:[m[32m185[m[36m:[m          description: "Receive SMS [1;31mnotification[m when your card is ready (usually 10-14 business days). Present your waiting slip at Huduma Center.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m2[m[36m:[mimport { [1;31mnotice[ms, [1;31mnotice[mSources } from "../../drizzle/schema";
+[35mserver/seeds/notices.ts[m[36m:[m[32m5[m[36m:[mexport async function seed[1;31mNotice[ms(overrideDb?: any) {
+[35mserver/seeds/notices.ts[m[36m:[m[32m109[m[36m:[m    const [existing] = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.name, s.name)).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m111[m[36m:[m      await db.insert([1;31mnotice[mSources).values(s);
+[35mserver/seeds/notices.ts[m[36m:[m[32m115[m[36m:[m  const ntsaSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "NTSA")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m116[m[36m:[m  const judiciarySource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "Judiciary")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m117[m[36m:[m  const kraSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "KRA")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m118[m[36m:[m  const landsSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "Lands")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m119[m[36m:[m  const mohSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "MoH")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m120[m[36m:[m  const immSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "Immigration")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m121[m[36m:[m  const cbkSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "CBK")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m122[m[36m:[m  const nccgSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "NCCG")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m123[m[36m:[m  const cakSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "CAK")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m124[m[36m:[m  const nemaSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "NEMA")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m125[m[36m:[m  const energySource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "Energy")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m126[m[36m:[m  const ppraSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "PPRA")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m127[m[36m:[m  const mombasaSource = await db.select().from([1;31mnotice[mSources).where(eq([1;31mnotice[mSources.shortName, "Mombasa")).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m131[m[36m:[m  const example[1;31mNotice[ms = [
+[35mserver/seeds/notices.ts[m[36m:[m[32m160[m[36m:[m      title: "Maisha Namba Digital ID System Citizen Rollout (Gazette [1;31mNotice[m No. 104)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m173[m[36m:[m      title: "KRA Tax Amnesty Programme Open (Gazette [1;31mNotice[m No. 1290)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m186[m[36m:[m      title: "Social Health Authority (SHA) Mandatory Employer Registration [1;31mNotice[m",
+[35mserver/seeds/notices.ts[m[36m:[m[32m202[m[36m:[m      headline: "Public [1;31mnotice[m of lost certificate of title and intention to issue provisional title after 60 days.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m203[m[36m:[m      plainLanguageSummary: "[1;31mNotice[m is given that the original land title for LR No. 209/18422 Nairobi is declared lost. Objections must be lodged within 60 days.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m207[m[36m:[m      whatChanged: "Provisional title issued if no valid objection lodged within statutory [1;31mnotice[m window.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m208[m[36m:[m      whatToDoNext: "File written [1;31mnotice[m of objection with Registrar of Titles if interest exists.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m212[m[36m:[m      title: "Passport Applications & Biometric Scheduling Gazette [1;31mNotice[m 2026",
+[35mserver/seeds/notices.ts[m[36m:[m[32m225[m[36m:[m      title: "CBK Foreign Exchange Bureau Licensing Regulations (Gazette [1;31mNotice[m No. 2045)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m251[m[36m:[m      title: "CAK SIM Card Registration Verification (Gazette [1;31mNotice[m No. 3110)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m267[m[36m:[m      headline: "Enhanced public [1;31mparticipation[m requirements and mandatory eco-audits for commercial buildings in urban hubs.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m268[m[36m:[m      plainLanguageSummary: "Developers constructing high-rise residential or commercial buildings must lodge 30-day public [1;31mnotice[ms before groundbreaking.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m277[m[36m:[m      title: "Ministry of Energy Solar Power Net Metering Policy [1;31mNotice[m 2026",
+[35mserver/seeds/notices.ts[m[36m:[m[32m290[m[36m:[m      title: "Public Procurement (PPRA) 30% AGPO Preference Allocation [1;31mNotice[m",
+[35mserver/seeds/notices.ts[m[36m:[m[32m303[m[36m:[m      title: "Mombasa County Land Rates Draft Valuation Roll [1;31mNotice[m (Gazette [1;31mNotice[m No. 892)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m316[m[36m:[m      title: "High Court Probate and Succession Petitions List (Gazette [1;31mNotice[m No. 4501)",
+[35mserver/seeds/notices.ts[m[36m:[m[32m324[m[36m:[m      whatChanged: "30-day statutory [1;31mnotice[m period before final confirmation of grant.",
+[35mserver/seeds/notices.ts[m[36m:[m[32m329[m[36m:[m  for (const n of example[1;31mNotice[ms) {
+[35mserver/seeds/notices.ts[m[36m:[m[32m330[m[36m:[m    const [existing] = await db.select().from([1;31mnotice[ms).where(eq([1;31mnotice[ms.slug, n.slug)).limit(1);
+[35mserver/seeds/notices.ts[m[36m:[m[32m332[m[36m:[m      await db.insert([1;31mnotice[ms).values(n as any);
+[35mserver/seeds/partners.ts[m[36m:[m[32m9[m[36m:[m  console.log("[SeedPartners] Seeding verified partners & [1;31mcivic[m institutions...");
+[35mserver/seeds/partners.ts[m[36m:[m[32m17[m[36m:[m      description: "Kenya's premier [1;31mcivic[m and legal navigation platform guiding citizens and organizations through official statutory processes, public [1;31mconsultation[ms, and legal aid rights.",
+[35mserver/seeds/partners.ts[m[36m:[m[32m86[m[36m:[m      description: "National [1;31mcivic[m and legal navigation platform secretariat.",
+[35mserver/seeds/situations.ts[m[36m:[m[32m195[m[36m:[m            description: "Compile proof of tenancy, lease agreement, M-Pesa receipts, eviction [1;31mnotice[ms, and photos of locked doors.",
+[35mserver/seeds/situations.ts[m[36m:[m[32m198[m[36m:[m            requiredDocuments: ["M-Pesa Rent Statements", "Photos/Videos", "Written [1;31mNotice[ms"],
+[35mserver/seeds/situations.ts[m[36m:[m[32m311[m[36m:[m            description: "Send formal written [1;31mnotice[m detailing outstanding wages, [1;31mnotice[m pay, leave arrears, and requesting full settlement.",
+[35mshared/acp.ts[m[36m:[m[32m276[m[36m:[m      "[1;31mNotification[ms",
+[35mshared/acp.ts[m[36m:[m[32m325[m[36m:[m    subsystemId: "sub-[1;31mnotification[ms",
+[35mshared/acp.ts[m[36m:[m[32m326[m[36m:[m    subsystemName: "Event-Driven [1;31mNotification[ms",
+[35mshared/acp.ts[m[36m:[m[32m329[m[36m:[m    canonicalOwner: "[1;31mNotification[ms Domain",
+[35mshared/ckm.ts[m[36m:[m[32m286[m[36m:[m  [1;31mnotification[mSupported: boolean;
+[35mshared/ckm.ts[m[36m:[m[32m374[m[36m:[m// ─── [1;31mNotification[m ─────────────────────────────────────────────────────────────
+[35mshared/ckm.ts[m[36m:[m[32m376[m[36m:[mexport type [1;31mNotification[mType = "reminder" | "alert" | "opportunity_match" | "system_update" | "blocked_case";
+[35mshared/ckm.ts[m[36m:[m[32m379[m[36m:[mexport interface CKM[1;31mNotification[m extends CKMBase {
+[35mshared/ckm.ts[m[36m:[m[32m380[m[36m:[m  entityType: "[1;31mnotification[m";
+[35mshared/ckm.ts[m[36m:[m[32m382[m[36m:[m  [1;31mnotification[mType: [1;31mNotification[mType;
+[35mshared/ckm.ts[m[36m:[m[32m453[m[36m:[m  | CKM[1;31mNotification[m
+[35mshared/ckm.ts[m[36m:[m[32m473[m[36m:[m  [1;31mnotification[m: { label: "[1;31mNotification[m", icon: "bell", color: "amber" },
+[35mshared/ckp.ts[m[36m:[m[32m38[m[36m:[m    requiredDocumentCkmIds: ["ckm-doc-birth-[1;31mnotification[m", "ckm-doc-parent-id"],
+[35mshared/clcf.ts[m[36m:[m[32m51[m[36m:[m  | "[1;31mNotification[ms"
+[35mshared/clcf.ts[m[36m:[m[32m90[m[36m:[m    title: "Birth [1;31mNotification[m & Record",
+[35mshared/clcf.ts[m[36m:[m[32m91[m[36m:[m    slug: "birth-[1;31mnotification[m",
+[35mshared/clcf.ts[m[36m:[m[32m92[m[36m:[m    description: "Official hospital or assistant county commissioner [1;31mnotification[m of birth",
+[35mshared/clcf.ts[m[36m:[m[32m280[m[36m:[m    description: "[1;31mNotice[m of marriage, civil ceremony booking, and marriage certificate issuance",
+[35mshared/clcf.ts[m[36m:[m[32m393[m[36m:[m    title: "Death [1;31mNotification[m & Burial Permit",
+[35mshared/clcf.ts[m[36m:[m[32m394[m[36m:[m    slug: "death-[1;31mnotification[m-permit",
+[35mshared/clcf.ts[m[36m:[m[32m395[m[36m:[m    description: "Official hospital/chief [1;31mnotification[m of death and burial permit issuance",
+[35mshared/governance.ts[m[36m:[m[32m67[m[36m:[m  | "act_of_parliament" | "regulation" | "legal_[1;31mnotice[m" | "circular"
+[35mshared/governance.ts[m[36m:[m[32m68[m[36m:[m  | "ministry_guideline" | "county_[1;31mnotice[m" | "public_[1;31mnotice[m"
+[35mshared/governance.ts[m[36m:[m[32m305[m[36m:[m  | "website_changed" | "gazette_update" | "legal_[1;31mnotice[m" | "api_change"
+[35mshared/guidanceModel.ts[m[36m:[m[32m22[m[36m:[m  "offline_[1;31mnotice[m",
+[35mshared/guidanceModel.ts[m[36m:[m[32m186[m[36m:[m    id: "offline-[1;31mnotice[m",
+[35mshared/guidanceModel.ts[m[36m:[m[32m187[m[36m:[m    mode: "offline_[1;31mnotice[m",
+[35mshared/guidanceModel.ts[m[36m:[m[32m188[m[36m:[m    label: "Offline Mode [1;31mNotice[m",
+[35mshared/guidanceModel.ts[m[36m:[m[32m190[m[36m:[m      "Clear [1;31mnotice[m when the citizen is in offline mode, with indication of what content is available locally.",
+[35mshared/humanIntent.ts[m[36m:[m[32m622[m[36m:[m    description: "Find community [1;31mparticipation[m, [1;31mcivic[m engagement, and mutual-support pathways.",
+[35mshared/humanIntent.ts[m[36m:[m[32m627[m[36m:[m    keywords: ["community", "[1;31mparticipation[m", "[1;31mcivic[m", "volunteer"],
+[35mshared/humanIntent.ts[m[36m:[m[32m628[m[36m:[m    synonyms: ["public [1;31mparticipation[m", "county budget public [1;31mparticipation[m"],
+[35mshared/humanIntent.ts[m[36m:[m[32m630[m[36m:[m    naturalLanguagePhrases: ["How to attend county public [1;31mparticipation[m forums"],
+[35mshared/humanIntent.ts[m[36m:[m[32m637[m[36m:[m    searchTerms: ["community", "[1;31mparticipation[m", "[1;31mcivic[m", "volunteer"],
+[35mshared/humanIntent.ts[m[36m:[m[32m680[m[36m:[m    synonyms: ["official government [1;31mnotice[ms", "verified facts"],
+[35mshared/humanIntent.ts[m[36m:[m[32m682[m[36m:[m    naturalLanguagePhrases: ["Check verified official government [1;31mnotice[m"],
+[35mshared/humanNavigation.ts[m[36m:[m[32m4[m[36m:[m * This file deliberately contains interaction semantics rather than [1;31mcivic[m facts.
+[35mshared/humanNavigation.ts[m[36m:[m[32m5[m[36m:[m * [1;31mCivic[m knowledge remains in CKM and deterministic decisions remain in UDRE.
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m35[m[36m:[m  "[1;31mnotification[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m362[m[36m:[m  // ── [1;31mNotification[ms ────────────────────────────────────────────────────────
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m364[m[36m:[m    id: "in-app-[1;31mnotice[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m365[m[36m:[m    category: "[1;31mnotification[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m366[m[36m:[m    label: "In-App [1;31mNotice[m Board",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m367[m[36m:[m    description: "Trusted [1;31mnotice[ms from verified government and regulatory sources.",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m371[m[36m:[m    existingArtifacts: ["[1;31mNotice[mInbox.tsx", "[1;31mNotice[mDetail.tsx", "server/routers/[1;31mnotice[ms.ts"],
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m376[m[36m:[m    id: "push-[1;31mnotification[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m377[m[36m:[m    category: "[1;31mnotification[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m378[m[36m:[m    label: "Push [1;31mNotification[ms",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m379[m[36m:[m    description: "Browser push [1;31mnotification[ms for deadline reminders and [1;31mnotice[m updates.",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m384[m[36m:[m    gapNote: "Push [1;31mnotification[ms not yet implemented. Requires explicit opt-in consent.",
+[35mshared/interactionCapabilities.ts[m[36m:[m[32m385[m[36m:[m    privacyNote: "Push [1;31mnotification[m tokens must never be shared with third parties.",
+[35mshared/pcp.ts[m[36m:[m[32m151[m[36m:[m  | "[1;31mnotification[ms"
+[35mshared/pel.ts[m[36m:[m[32m17[m[36m:[m  "[1;31mNOTIFICATION[mS_PLANNED",
+[35mshared/pel.ts[m[36m:[m[32m123[m[36m:[mexport interface Pel[1;31mNotification[mItem {
+[35mshared/pel.ts[m[36m:[m[32m178[m[36m:[m  planned[1;31mNotification[ms: Pel[1;31mNotification[mItem[];
+[35mshared/pelVerification.ts[m[36m:[m[32m15[m[36m:[m  has[1;31mNotification[ms: boolean;
+[35mshared/pelVerification.ts[m[36m:[m[32m56[m[36m:[m  { subsystem: "[1;31mNotification[ms Engine", status: "PEL-Enforced", evidence: "pelRouter.execute() plans event-driven [1;31mnotification[ms" },
+[35mshared/pelVerification.ts[m[36m:[m[32m85[m[36m:[m    category: "[1;31mNotification[m Triggers",
+[35mshared/pelVerification.ts[m[36m:[m[32m88[m[36m:[m    canonicalPelReplacement: "pelEventBus.onPelEvent('[1;31mNotification[mTriggered')",
+[35mshared/pelVerification.ts[m[36m:[m[32m100[m[36m:[m  { consumer: "[1;31mNotification[ms System", integrated: true, notes: "Full integration via pelEventBus [1;31mnotification[ms" },
+[35mshared/personalWorkspace.ts[m[36m:[m[32m22[m[36m:[m  "[1;31mnotification[m_preferences",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m192[m[36m:[m    id: "[1;31mnotification[m-preferences",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m193[m[36m:[m    category: "[1;31mnotification[m_preferences",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m194[m[36m:[m    label: "[1;31mNotification[m Preferences",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m196[m[36m:[m      "The citizen's opt-in/opt-out settings for in-app [1;31mnotification[ms, email digests, and [1;31mnotice[m alerts.",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m203[m[36m:[m    existingArtifacts: ["Profile.tsx ([1;31mnotification[m section)"],
+[35mshared/personalWorkspace.ts[m[36m:[m[32m205[m[36m:[m      "[1;31mNotification[m preference UI exists. A dedicated preferences table and tRPC procedures are not yet implemented.",
+[35mshared/personalWorkspace.ts[m[36m:[m[32m206[m[36m:[m    privacyNote: "All [1;31mnotification[ms require explicit opt-in. No push [1;31mnotification[ms without consent.",
+[35mshared/preventive.ts[m[36m:[m[32m127[m[36m:[m          description: "Lease clauses permitting arbitrary rent increases without 90-day statutory [1;31mnotice[m.",
+[35mshared/preventive.ts[m[36m:[m[32m130[m[36m:[m          preventiveMitigation: "Ensure lease mandates written 90-day [1;31mnotice[m for any rent adjustment.",
+[35mshared/preventive.ts[m[36m:[m[32m161[m[36m:[m        "Right to 30 days statutory [1;31mnotice[m before any peaceful eviction for non-payment under Cap 296.",
+[35mshared/preventive.ts[m[36m:[m[32m194[m[36m:[m        triggerCondition: "Landlord issues verbal [1;31mnotice[m to vacate within 24-48 hours.",
+[35mshared/preventive.ts[m[36m:[m[32m196[m[36m:[m        warningMessage: "Verbal eviction [1;31mnotice[ms are legally void under Kenyan Law. Landlords must give written statutory [1;31mnotice[m.",
+[35mshared/preventive.ts[m[36m:[m[32m197[m[36m:[m        recommendedAction: "Issue written response citing Cap 296 / Cap 301 demanding statutory written [1;31mnotice[m.",
+[35mshared/preventive.ts[m[36m:[m[32m233[m[36m:[m          preventiveMitigation: "Always request written [1;31mnotice[m of disciplinary allegations and attend hearing with co-worker or union rep.",
+[35mshared/preventive.ts[m[36m:[m[32m282[m[36m:[m        "Resigning orally without submitting written 30-day [1;31mnotice[m or [1;31mnotice[m pay.",
+[35mshared/preventive.ts[m[36m:[m[32m320[m[36m:[m        warningMessage: "You are entitled to at least 24-48 hours written [1;31mnotice[m and the right to be accompanied by a colleague or union official.",
+[35mshared/preventive.ts[m[36m:[m[32m409[m[36m:[m        "Right to written [1;31mnotice[m of inspection from regulatory bodies under Fair Administrative Action Act 2015.",
+[35mshared/preventive.ts[m[36m:[m[32m797[m[36m:[m          { item: "[1;31mNotice[m of Marriage Fee", amount: "KES 600", statutoryRef: "Marriage Tariff" },
+[35mshared/preventive.ts[m[36m:[m[32m801[m[36m:[m        timelines: "[1;31mNotice[m Window: 21 days. Customary Registration: 14 days.",
+[35mshared/preventive.ts[m[36m:[m[32m804[m[36m:[m          { stepNumber: 1, action: "Submit Marriage [1;31mNotice[m on eCitizen 21 days prior", tip: "Ensure no existing subsistence marriage exists." },
+[35mshared/preventive.ts[m[36m:[m[32m983[m[36m:[m          preventiveMitigation: "Issue [1;31mNotice[m of Dispute to CRB within 30 days; CRB must flag record within 5 days.",
+[35mshared/preventive.ts[m[36m:[m[32m1059[m[36m:[m        warningMessage: "Lender will issue 30-day pre-listing [1;31mnotice[m before submitting default data to CRB.",
+[35mshared/preventive.ts[m[36m:[m[32m1062[m[36m:[m        timeframeWindow: "30-day pre-listing [1;31mnotice[m window",
+[35mshared/preventive.ts[m[36m:[m[32m1129[m[36m:[m          preventiveMitigation: "Perform digital ArdhiSasa search and physically inspect ground boundaries with [1;31msurvey[mor.",
+[35mshared/preventive.ts[m[36m:[m[32m1145[m[36m:[m        "Failing to conduct a physical beacon boundary verification [1;31msurvey[m.",
+[35mshared/preventive.ts[m[36m:[m[32m1178[m[36m:[m          { stepNumber: 2, action: "Hire licensed [1;31msurvey[mor to verify beacons", tip: "Ensure land does not encroach public road/riparian reserve." },
+[35mshared/preventive.ts[m[36m:[m[32m1428[m[36m:[m        triggerCondition: "Personal data breach or unauthorized login [1;31mnotification[m received.",
+[35mshared/preventive.ts[m[36m:[m[32m1477[m[36m:[m          preventiveMitigation: "Execute a Deed [1;31mPoll[m and Gazette [1;31mNotice[m for official name alignment prior to university/job entry.",
+[35mshared/psa.ts[m[36m:[m[32m153[m[36m:[m  gazette[1;31mNotice[msReferenced: number;
+[35mshared/psa.ts[m[36m:[m[32m496[m[36m:[m    "[1;31mnotice[ms",
+[35mshared/psa.ts[m[36m:[m[32m497[m[36m:[m    "[1;31mparticipation[ms",
+[35mshared/psa.ts[m[36m:[m[32m726[m[36m:[m      details: "Acts of Parliament & gazette [1;31mnotice[ms maintain canonical CKM articles.",
+[35mshared/psa.ts[m[36m:[m[32m863[m[36m:[m      gazette[1;31mNotice[msReferenced: 12,
+[35mshared/psa.ts[m[36m:[m[32m909[m[36m:[m    { code: "DOD-12", title: "Knowledge Impact Report Completed", verified: true, evidence: "CKP, laws, and gazette [1;31mnotice[ms verified with zero orphans" },
+[35mshared/resolutions.ts[m[36m:[m[32m99[m[36m:[m  "HAKI Navigator provides legal information, statutory guidance, and procedural decision support to empower citizen [1;31mcivic[m action. This information does not constitute formal legal representation or personalized attorney-client advice.";
+[35mshared/resolutions.ts[m[36m:[m[32m157[m[36m:[m          title: "Issue Statutory [1;31mNotice[m to Landlord",
+[35mshared/resolutions.ts[m[36m:[m[32m262[m[36m:[m          triggerCondition: "Unlawful rent increase, illegal eviction [1;31mnotice[m, or lock out.",
+[35mshared/resolutions.ts[m[36m:[m[32m558[m[36m:[m            "ODPC can issue administrative enforcement [1;31mnotice[ms against rogue police units.",
+[35mshared/resolutions.ts[m[36m:[m[32m660[m[36m:[m          typicalOutcome: "ODPC enforcement [1;31mnotice[m issued to Police Service.",
+[35mshared/resolutions.ts[m[36m:[m[32m711[m[36m:[m          prerequisites: ["Discharge Summary", "Detention [1;31mNotice[m"],
+[35mshared/resolutions.ts[m[36m:[m[32m867[m[36m:[m          description: "Send formal written [1;31mnotice[m detailing outstanding wage arrears, [1;31mnotice[m pay, severance, and accrued leave pay.",
+[35mshared/resolutions.ts[m[36m:[m[32m1213[m[36m:[m            "CAJ will issue a formal inquiry [1;31mnotice[m to the Principal Secretary or County Executive.",
+[35mshared/resolutions.ts[m[36m:[m[32m1388[m[36m:[m          title: "Discriminatory Letters, Rejection [1;31mNotice[ms, or Emails",
+[35mshared/resolutions.ts[m[36m:[m[32m1390[m[36m:[m          howToObtain: "Retain copies of job rejections, tenancy refusals, or [1;31mnotice[ms.",
+[35mshared/resolutions.ts[m[36m:[m[32m1541[m[36m:[m          formName: "ELC Certificate of Urgency & [1;31mNotice[m of Motion",
+[35mshared/resolutions.ts[m[36m:[m[32m1557[m[36m:[m          item: "Land Act Section 152G [1;31mNotice[m Period",
+[35mshared/resolutions.ts[m[36m:[m[32m1558[m[36m:[m          deadlineWindow: "3 months statutory [1;31mnotice[m required before public land eviction",
+[35mshared/resolutions.ts[m[36m:[m[32m1559[m[36m:[m          consequence: "Demolitions conducted without 3-month written [1;31mnotice[m are illegal.",
+[35mshared/resolutions.ts[m[36m:[m[32m1620[m[36m:[m      emergencyActionText: "Cite Article 37. Display stamped Public Order Act 3-day [1;31mnotification[m letter. Contact LSK Legal Aid helpline if teargassed or arrested.",
+[35mshared/resolutions.ts[m[36m:[m[32m1627[m[36m:[m          title: "Produce Stamped Public Order Act 3-Day [1;31mNotification[m Letter",
+[35mshared/resolutions.ts[m[36m:[m[32m1628[m[36m:[m          description: "Show police officers the official station receiving stamp confirming 3 days prior [1;31mnotification[m under Section 5 Public Order Act (Cap 56).",
+[35mshared/resolutions.ts[m[36m:[m[32m1656[m[36m:[m          prerequisites: ["Police [1;31mNotification[m Stamp", "Officer Names / Station"],
+[35mshared/resolutions.ts[m[36m:[m[32m1683[m[36m:[m          title: "Stamped Public Order Act 3-Day [1;31mNotification[m Letter",
+[35mshared/resolutions.ts[m[36m:[m[32m1684[m[36m:[m          description: "Official written [1;31mnotification[m submitted to Regulating Officer 3 days prior.",
+[35mshared/resolutions.ts[m[36m:[m[32m1697[m[36m:[m          formName: "Public Order Act Section 5 [1;31mNotification[m Form",
+[35mshared/resolutions.ts[m[36m:[m[32m1700[m[36m:[m          purpose: "Statutory [1;31mnotice[m to police of intended public march or petition.",
+[35mshared/resolutions.ts[m[36m:[m[32m1706[m[36m:[m          item: "3-Day Statutory [1;31mNotification[m Period",
+[35mshared/resolutions.ts[m[36m:[m[32m1708[m[36m:[m          consequence: "[1;31mNotice[m delivered under 3 days allows police to cite statutory non-compliance.",
+[35mshared/resolutions.ts[m[36m:[m[32m1751[m[36m:[m      startingPoint: "Public Order Act [1;31mNotification[m -> LSK Emergency Line 0800 720434 -> IPOA Complaint.",
+[35mshared/resolutions.ts[m[36m:[m[32m1752[m[36m:[m      prerequisites: ["Stamped [1;31mNotification[m Copy", "National ID"],
+[35mshared/searchExperience.ts[m[36m:[m[32m36[m[36m:[m  "[1;31mnotice[ms",
+[35mshared/searchExperience.ts[m[36m:[m[32m130[m[36m:[m    corpusCoverage: ["workflows", "organisations", "laws", "[1;31mnotice[ms"],
+[35mshared/searchExperience.ts[m[36m:[m[32m182[m[36m:[m    id: "[1;31mnotice[m-search",
+[35mshared/searchExperience.ts[m[36m:[m[32m184[m[36m:[m    label: "[1;31mNotice[m Board Search",
+[35mshared/searchExperience.ts[m[36m:[m[32m186[m[36m:[m      "Search trusted [1;31mnotice[ms by keyword, institution, category, and date.",
+[35mshared/searchExperience.ts[m[36m:[m[32m187[m[36m:[m    corpusCoverage: ["[1;31mnotice[ms"],
+[35mshared/searchExperience.ts[m[36m:[m[32m192[m[36m:[m      "[1;31mNotice[mInbox.tsx",
+[35mshared/searchExperience.ts[m[36m:[m[32m193[m[36m:[m      "server/routers/[1;31mnotice[ms.ts",
+[35mshared/searchExperience.ts[m[36m:[m[32m198[m[36m:[m      "[1;31mNotice[ms must come from verified sources only — never user-generated.",
+[35mshared/searchExperience.ts[m[36m:[m[32m297[m[36m:[m    corpusCoverage: ["workflows", "life_events", "organisations", "[1;31mnotice[ms"],
+[35mshared/situations.ts[m[36m:[m[32m22[m[36m:[m  | "[1;31mcivic[m_advisory";
+[35mshared/situations.ts[m[36m:[m[32m92[m[36m:[m      "Landlord locked my house without [1;31mnotice[m",
+[35mshared/situations.ts[m[36m:[m[32m94[m[36m:[m      "Landlord doubled rent without [1;31mnotice[m"
+[35mshared/situations.ts[m[36m:[m[32m97[m[36m:[m      "can a landlord evict me without [1;31mnotice[m kenya",
+[35mshared/situations.ts[m[36m:[m[32m125[m[36m:[m        whyRelevant: "Eviction [1;31mnotice[ms must strictly follow statutory timelines (minimum 1 to 3 months [1;31mnotice[m depending on tenancy type) and due process."
+[35mshared/situations.ts[m[36m:[m[32m139[m[36m:[m        summary: "Regulates controlled commercial tenancies, requiring formal [1;31mnotice[m of termination and reference to the Business Premises Rent Tribunal (BPRT)."
+[35mshared/situations.ts[m[36m:[m[32m192[m[36m:[m      "Written eviction [1;31mnotice[ms, WhatsApp messages, or SMS threats from landlord",
+[35mshared/situations.ts[m[36m:[m[32m540[m[36m:[m    description: "Your employer has withheld your salary for months, terminated your employment contract without written [1;31mnotice[m/reasons, or dismissed you unfairly due to pregnancy, illness, or reporting grievances.",
+[35mshared/situations.ts[m[36m:[m[32m545[m[36m:[m      "labour office", "elrc", "employment act", "article 41", "severance pay", "[1;31mnotice[m pay"
+[35mshared/situations.ts[m[36m:[m[32m584[m[36m:[m        summary: "Mandates timely payment of wages, procedural fairness prior to termination ([1;31mnotice[m + hearing), and up to 12 months salary compensation for unfair dismissal."
+[35mshared/situations.ts[m[36m:[m[32m617[m[36m:[m      "Statutory [1;31mnotice[m pay (1 month) and severance pay (15 days per year served)",
+[35mshared/situations.ts[m[36m:[m[32m635[m[36m:[m    plainLanguageSummary: "Under Article 41 of the Constitution and the Employment Act 2007, your employer MUST pay your wages on time and cannot fire you without giving written [1;31mnotice[m and a fair hearing. You can recover all unpaid salaries and up to 12 months extra pay for unfair termination."
+[35mshared/situations.ts[m[36m:[m[32m689[m[36m:[m        summary: "Enforces child protection, welfare, and non-discrimination in access to [1;31mcivic[m and social services."
+[35mshared/situations.ts[m[36m:[m[32m765[m[36m:[m    applicableLifeEvent: "[1;31mcivic[m-service-access",
+[35mshared/situations.ts[m[36m:[m[32m939[m[36m:[m      "Emails, letters, or job rejection [1;31mnotice[ms containing discriminatory language",
+[35mshared/situations.ts[m[36m:[m[32m951[m[36m:[m    description: "Government agencies or private developers are attempting to demolish your home, seize your ancestral land, or execute forced mass evictions without statutory [1;31mnotice[m or compensation.",
+[35mshared/situations.ts[m[36m:[m[32m959[m[36m:[m      "Government demolishing my home without [1;31mnotice[m",
+[35mshared/situations.ts[m[36m:[m[32m965[m[36m:[m      "land act eviction [1;31mnotice[m requirements kenya",
+[35mshared/situations.ts[m[36m:[m[32m978[m[36m:[m        whyRelevant: "Guarantees that land acquisitions or demolitions require mandatory statutory [1;31mnotice[m and fair prior compensation."
+[35mshared/situations.ts[m[36m:[m[32m993[m[36m:[m        summary: "Sets out strict unlawful occupation eviction procedures: mandatory written [1;31mnotice[m (at least 3 months), public announcements, prohibition of night/bad weather demolitions, and presence of government observers."
+[35mshared/situations.ts[m[36m:[m[32m1032[m[36m:[m      "Lodge a land dispute [1;31mnotice[m with the National Land Commission."
+[35mshared/situations.ts[m[36m:[m[32m1038[m[36m:[m      "Photographs/videos of bulldozers, [1;31mnotice[ms, or damaged property"
+[35mshared/situations.ts[m[36m:[m[32m1041[m[36m:[m    plainLanguageSummary: "Under Sections 152A-152G of the Land Act 2012 and Article 40 of the Constitution, evictions and demolitions require mandatory written [1;31mnotice[m (at least 90 days) and compensation. Night demolitions and unnotified evictions are strictly illegal."
+[35mshared/situations.ts[m[36m:[m[32m1047[m[36m:[m    description: "Police officers have teargassed, blocked, or arrested citizens participating in a peaceful, unarmed public demonstration, picket, or presentation of a [1;31mcivic[m petition.",
+[35mshared/situations.ts[m[36m:[m[32m1063[m[36m:[m      "public order act [1;31mnotification[m requirements",
+[35mshared/situations.ts[m[36m:[m[32m1067[m[36m:[m    applicableLifeEvent: "[1;31mcivic[m-[1;31mparticipation[m",
+[35mshared/situations.ts[m[36m:[m[32m1083[m[36m:[m        summary: "Requires organizers to give 3 days [1;31mNOTIFICATION[m (not request permission) to the Regulating Officer prior to a public meeting."
+[35mshared/situations.ts[m[36m:[m[32m1115[m[36m:[m      "Ensure you have a copy of the 3-day Police [1;31mNotification[m letter with the official station receiving stamp.",
+[35mshared/situations.ts[m[36m:[m[32m1120[m[36m:[m      "Stamped copy of Public Order Act [1;31mNotification[m letter",
+[35mshared/situations.ts[m[36m:[m[32m1242[m[36m:[m    applicableLifeEvent: "[1;31mcivic[m-transparency",
+[35mshared/situations.ts[m[36m:[m[32m1289[m[36m:[m      "Written refusal [1;31mnotice[m if received"
+[35mshared/taxonomyData.ts[m[36m:[m[32m270[m[36m:[m  { slug: "identity-voter-reg", parentSlug: "identity", jurisdiction: "KE", label: "Voter Registration", description: "IEBC voter registration and [1;31mpoll[ming station status", icon: "check-square", colorToken: "blue", sortOrder: 120, isPinned: false, isActive: true, exampleQuery: "I want to register as a voter", journeyDomain: "government" },
+[35mshared/udre.ts[m[36m:[m[32m20[m[36m:[m  | "[1;31mnotification[m"
+[35mshared/udre.ts[m[36m:[m[32m70[m[36m:[m  | "send_[1;31mnotification[m"
+[35mshared/udre.ts[m[36m:[m[32m128[m[36m:[m  | "[1;31mnotification[m"
+[35mshared/udre.ts[m[36m:[m[32m416[m[36m:[m  send_[1;31mnotification[m:      "Send [1;31mNotification[m",
+[35mshared/upr.ts[m[36m:[m[32m65[m[36m:[m  | "[1;31mNotification[m"
+[35mshared/upr.ts[m[36m:[m[32m1048[m[36m:[m      description: "Statute governing compulsory birth and death [1;31mnotification[ms and certificates.",
+[35mshared/userArchetypes.ts[m[36m:[m[32m19[m[36m:[m  "[1;31mcivic[m",
+[35mshared/userArchetypes.ts[m[36m:[m[32m56[m[36m:[m    "A person aged 18–35 navigating education, employment, and [1;31mcivic[m [1;31mparticipation[m.",
+[35mshared/userArchetypes.ts[m[36m:[m[32m57[m[36m:[m    ["employment", "education", "housing", "digital access", "[1;31mcivic[m [1;31mparticipation[m"],
+[35mshared/userArchetypes.ts[m[36m:[m[32m68[m[36m:[m    "A person enrolled in formal or informal education seeking academic and [1;31mcivic[m support.",
+[35mshared/userArchetypes.ts[m[36m:[m[32m259[m[36m:[m    "[1;31mcivic[m",
+[35mshared/userArchetypes.ts[m[36m:[m[32m367[m[36m:[m    "[1;31mcivic[m",
+[35mshared/userArchetypes.ts[m[36m:[m[32m379[m[36m:[m    "[1;31mcivic[m",
+[35mshared/userArchetypes.ts[m[36m:[m[32m380[m[36m:[m    "A community representative navigating [1;31mcivic[m engagement, dispute resolution, and local governance.",
+[35mshared/userArchetypes.ts[m[36m:[m[32m381[m[36m:[m    ["[1;31mcivic[m rights", "community dispute resolution", "local governance", "resource mobilisation"],
+[35mshared/userArchetypes.ts[m[36m:[m[32m391[m[36m:[m    "[1;31mcivic[m",

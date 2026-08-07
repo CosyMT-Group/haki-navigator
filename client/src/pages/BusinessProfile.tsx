@@ -229,10 +229,19 @@ export default function BusinessProfile() {
   const displayType = profile?.companyType || "Private Limited";
   const displayIndustry = profile?.industry || "Building & Construction";
   const displayHq = profile?.headquarters || "Mombasa Road, Nairobi";
-  const displayWebsite = profile?.websiteUrl || "www.muthokonjo.co.ke";
+  const displayWebsiteUrl = profile?.websiteUrl || "https://www.muthokonjo.co.ke";
+  const displayWebsite = displayWebsiteUrl.replace(/^https?:\/\//, "");
   const displayPhone = profile?.contactPhone || "0722 123 456";
   const displayEmail = profile?.contactEmail || "info@muthokonjo.co.ke";
-  const displayWhatsapp = "0722 123 456";
+  const contactVerification = (profile as any)?.contactVerification || {};
+  const contactChannels = contactVerification.channels || {};
+  const getContactValue = (channel: string, fallback: string) => contactChannels[channel]?.value || fallback;
+  const displayWhatsapp = getContactValue("whatsapp", profile?.socialLinks?.whatsapp || displayPhone);
+  const whatsappNumber = displayWhatsapp.replace(/\D/g, "");
+  const contactStatus = (channel: string) => contactChannels[channel]?.status === "verified" ? "Verified" : "Reference only";
+  const contactStatusClass = (channel: string) => contactChannels[channel]?.status === "verified"
+    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+    : "bg-amber-50 text-amber-700 border-amber-200";
 
   return (
     <AppLayout hideHeader={true}>
@@ -264,7 +273,7 @@ export default function BusinessProfile() {
                     navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
                   }
                 }}
-                placeholder="Search services, organizations, journeys..."
+                placeholder="Search services and organizations..."
                 className="bg-transparent text-xs md:text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none w-full min-w-0"
               />
 
@@ -385,7 +394,6 @@ export default function BusinessProfile() {
                   { label: "Explore", icon: Compass, href: "/" },
                   { label: "Home", icon: Home, href: "/" },
                   { label: "Organizations", icon: Building2, href: "/directory", active: true },
-                  { label: "Human Journeys", icon: Users, href: "/journeys" },
                   { label: "Notices", icon: Bell, href: "/notices" },
                   { label: "Ask HAKI", icon: MessageSquare, href: "/ask-haki" },
                   { label: "News & Insights", icon: FileText, href: "/news" },
@@ -602,14 +610,14 @@ export default function BusinessProfile() {
                           </Button>
                         </a>
 
-                        <a href={`https://wa.me/254722123456`} target="_blank" rel="noopener noreferrer">
+                        <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">
                           <Button className="bg-green-600 hover:bg-green-700 text-white font-bold text-xs gap-1.5 h-9 sm:h-10 rounded-xl px-3.5 shadow-xs transition-all">
                             <MessageCircle className="w-3.5 h-3.5" />
                             WhatsApp
                           </Button>
                         </a>
 
-                        <a href={`https://${displayWebsite}`} target="_blank" rel="noopener noreferrer">
+                        <a href={displayWebsiteUrl} target="_blank" rel="noopener noreferrer">
                           <Button className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs gap-1.5 h-9 sm:h-10 rounded-xl px-3.5 shadow-xs transition-all">
                             <ExternalLink className="w-3.5 h-3.5" />
                             Website
@@ -821,12 +829,12 @@ export default function BusinessProfile() {
                             { label: "Type", val: displayType },
                             { label: "Industry", val: displayIndustry },
                             { label: "Headquarters", val: displayHq },
-                            { label: "Website", val: displayWebsite, isLink: true }
+                            { label: "Website", val: displayWebsite, href: displayWebsiteUrl, isLink: true }
                           ].map((info, idx) => (
                             <div key={idx} className="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
                               <span className="font-bold text-slate-500">{info.label}</span>
                               {info.isLink ? (
-                                <a href={`https://${info.val}`} target="_blank" rel="noopener noreferrer" className="font-extrabold text-blue-600 hover:underline">
+                                <a href={info.href} target="_blank" rel="noopener noreferrer" className="font-extrabold text-blue-600 hover:underline">
                                   {info.val}
                                 </a>
                               ) : (
@@ -1289,7 +1297,67 @@ export default function BusinessProfile() {
                 </CardContent>
               </Card>
 
-              {/* CARD 2: ORGANIZATION INTELLIGENCE (30 DAYS) */}
+              {/* CARD 2: VERIFIED CONTACT REFERENCE */}
+              <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
+                <CardHeader className="pb-3 border-b border-slate-100 bg-blue-50/60">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 rounded-xl bg-blue-100 text-blue-800 border border-blue-200">
+                        <ShieldCheck className="w-5 h-5 text-blue-700" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base font-black text-slate-900">Official Contact Reference</CardTitle>
+                        <p className="text-[10px] font-bold text-blue-700">Use this to check impersonation claims</p>
+                      </div>
+                    </div>
+                    <Badge className="text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
+                      Reference first
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-3">
+                  <p className="text-[11px] leading-relaxed text-slate-600">
+                    Compare callers, emails, WhatsApp numbers, and websites with the channels below. HAKI never asks for an OTP, PIN, password, or payment through an unlisted contact.
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      { channel: "phone", label: "Phone / Customer Care", value: getContactValue("phone", displayPhone), href: `tel:${getContactValue("phone", displayPhone)}`, icon: Phone },
+                      { channel: "email", label: "Official Email", value: getContactValue("email", displayEmail), href: `mailto:${getContactValue("email", displayEmail)}`, icon: Mail },
+                      { channel: "whatsapp", label: "WhatsApp", value: displayWhatsapp, href: `https://wa.me/${whatsappNumber}`, icon: MessageCircle },
+                      { channel: "website", label: "Official Website", value: displayWebsite, href: displayWebsiteUrl, icon: Globe },
+                    ].map((contact) => {
+                      const ContactIcon = contact.icon;
+                      return (
+                        <div key={contact.channel} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-2 text-[11px] font-black text-slate-800">
+                              <ContactIcon className="w-3.5 h-3.5 text-blue-600" />
+                              {contact.label}
+                            </span>
+                            <span className={cn("text-[9px] font-extrabold px-1.5 py-0.5 rounded-md border", contactStatusClass(contact.channel))}>
+                              {contactStatus(contact.channel)}
+                            </span>
+                          </div>
+                          <a href={contact.href} target={contact.channel === "website" || contact.channel === "whatsapp" ? "_blank" : undefined} rel={contact.channel === "website" || contact.channel === "whatsapp" ? "noopener noreferrer" : undefined} className="block text-[11px] font-bold text-blue-700 hover:underline break-all pl-5">
+                            {contact.value}
+                          </a>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-relaxed text-amber-900">
+                    <div className="flex items-center gap-1.5 font-black uppercase tracking-wide mb-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> Anti-scam reminder
+                    </div>
+                    <p>{contactVerification.antiScamNote || "Only trust a channel after HAKI marks it Verified and the domain matches the official website. Report suspicious requests through HAKI."}</p>
+                    <a href={contactVerification.sourceUrl || displayWebsiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-2 font-bold text-amber-800 hover:underline">
+                      <ExternalLink className="w-3 h-3" /> Review source record
+                    </a>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* CARD 3: ORGANIZATION INTELLIGENCE (30 DAYS) */}
               <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
                 <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
                   <div>
@@ -1302,7 +1370,6 @@ export default function BusinessProfile() {
                 <CardContent className="pt-4 space-y-3">
                   {[
                     { label: "Profile Views", val: "12,450", change: "+18%" },
-                    { label: "Journey Referrals", val: "3,240", change: "+22%" },
                     { label: "Website Clicks", val: "1,105", change: "+15%" },
                     { label: "Phone Calls", val: "870", change: "+12%" },
                     { label: "WhatsApp Clicks", val: "2,231", change: "+25%" },
@@ -1422,7 +1489,6 @@ export default function BusinessProfile() {
                     { label: "Organization Profile & Executive", pct: 100 },
                     { label: "Products & Technical Catalogs", pct: 95 },
                     { label: "Services & Compliance Specs", pct: 92 },
-                    { label: "Human Journeys & Onboarding", pct: 88 },
                     { label: "Branch & Depot Network", pct: 90 },
                     { label: "Certifications & Standards", pct: 85 },
                     { label: "Public Notices & Bulletins", pct: 94 },

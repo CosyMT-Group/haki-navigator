@@ -1,0 +1,475 @@
+=== App route registry ===
+4:import { Route, Switch, Redirect } from "wouter";
+40:import AdminNotices from "./pages/AdminNotices";
+42:import ParticipationDetail from "./pages/ParticipationDetail";
+43:import PollsHub from "./pages/PollsHub";
+54:import BusinessDirectory from "./pages/BusinessDirectory";
+55:import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
+56:import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
+74:import CipeHub from "./pages/CipeHub";
+78:function Router() {
+81:      <Route path="/" component={Home} />
+82:      <Route path="/preventive" component={PreventiveGuidance} />
+83:      <Route path="/navigate" component={Navigate} />
+84:      <Route path="/intents/:slug" component={HumanIntentExplorer} />
+85:      <Route path="/intents" component={HumanIntentExplorer} />
+86:      <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />
+87:      <Route path="/archetypes" component={UserArchetypeDirectory} />
+88:      <Route path="/interaction-capabilities" component={InteractionCapabilityMatrix} />
+89:      <Route path="/journey-architecture" component={JourneyArchitectureMatrix} />
+90:      <Route path="/navigation-engine" component={NavigationEngineContract} />
+91:      <Route path="/search-experience" component={SearchExperienceMatrix} />
+92:      <Route path="/personal-workspace" component={PersonalWorkspaceContract} />
+93:      <Route path="/guidance-model" component={GuidanceModelMatrix} />
+95:      <Route path="/journey/:id" component={JourneyView} />
+97:      <Route path="/journey/template/:id" component={JourneyTemplatePreview} />
+99:      <Route path="/resume" component={ResumeJourney} />
+100:      <Route path="/resume/:code" component={ResumeJourney} />
+101:      <Route path="/opportunities" component={Opportunities} />
+103:      <Route path="/journeys">
+105:      </Route>
+106:      <Route path="/my-journeys" component={MyJourneys} />
+107:      <Route path="/profile" component={Profile} />
+108:      <Route path="/household" component={Household} />
+109:      <Route path="/admin" component={AdminDashboard} />
+110:      <Route path="/emergency" component={Emergency} />
+111:      <Route path="/knowledge" component={KnowledgeBase} />
+112:      <Route path="/knowledge/identity" component={IdentityDomain} />
+113:      <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
+114:      <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+115:      <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
+116:      <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
+118:      <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
+120:      <Route path="/intake/:workflowSlug" component={ContextIntakePage} />
+122:      <Route path="/roadmap/building-haki-navigator" component={FounderRoadmap} />
+123:      <Route path="/roadmap/:slug" component={FounderRoadmap} />
+124:      <Route path="/knowledge/workflows" component={KnowledgeBase} />
+125:      <Route path="/knowledge/organisations" component={KnowledgeBase} />
+126:      <Route path="/knowledge/laws" component={KnowledgeBase} />
+127:      <Route path="/knowledge/articles" component={KnowledgeBase} />
+128:      <Route path="/knowledge/:section" component={KnowledgeBase} />
+129:      <Route path="/search" component={UniversalSearch} />
+130:      <Route path="/admin/ckm" component={AdminCKM} />
+131:      <Route path="/admin/governance" component={AdminGovernance} />
+132:      <Route path="/admin/architecture-audit" component={AdminArchitectureAudit} />
+133:      <Route path="/admin/ops" component={AdminOps} />
+134:      <Route path="/admin/udre" component={AdminUDRE} />
+135:      <Route path="/admin/pcp" component={AdminControlPlane} />
+136:      <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
+137:      <Route path="/notices" component={NoticeInbox} />
+138:      <Route path="/notices/:slug" component={NoticeDetail} />
+139:        <Route path="/admin/notices" component={AdminNotices} />
+140:        <Route path="/cipe" component={CipeHub} />
+141:        <Route path="/cipe/:slug" component={CipeConsultationDetail} />
+142:        <Route path="/polls" component={PollsHub} />
+143:        <Route path="/polls/:slug" component={PollsHub} />
+144:        <Route path="/participation">
+146:        </Route>
+147:        <Route path="/participation/:slug">
+149:        </Route>
+150:        <Route path="/partners" component={PartnerDirectory} />
+151:        <Route path="/partners/:slug" component={PartnerDetail} />
+152:        <Route path="/resources" component={ResourceHub} />
+153:        <Route path="/resources/:slug" component={ResourceDetail} />
+154:        <Route path="/support" component={SupportCenter} />
+155:        <Route path="/support/tickets/:id" component={TicketDetail} />
+156:        <Route path="/institution/dashboard" component={InstitutionDashboard} />
+157:        <Route path="/admin/institutions" component={AdminInstitutions} />
+158:        <Route path="/admin/businesses" component={AdminBusinesses} />
+159:        <Route path="/business/dashboard" component={BusinessDashboard} />
+160:        <Route path="/directory" component={BusinessDirectory} />
+161:        <Route path="/directory/explore" component={BusinessDirectoryExplore} />
+162:        <Route path="/directory/search" component={BusinessDirectorySearch} />
+163:        <Route path="/directory/:slug" component={BusinessProfile} />
+164:        <Route path="/accessibility" component={AccessibilityHub} />
+165:        <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
+166:        <Route path="/admin/consultations" component={AdminOfficialConsultations} />
+167:        <Route path="/admin/feedback" component={AdminFeedback} />
+168:        <Route path="/admin/accessibility" component={AdminAccessibility} />
+169:        <Route path="/admin/analytics" component={AdminAnalytics} />
+170:        <Route path="/pulse" component={PulseInbox} />
+171:        <Route path="/pulse/:slug" component={PulseDetail} />
+172:      <Route path="/offline" component={OfflinePacks} />
+173:      <Route path="/404" component={NotFound} />
+174:      <Route component={NotFound} />
+187:              <Router />
+
+=== NAV_CONFIG and bottom navigation ===
+1-/**
+2- * AppLayout — Single Persistent Application Shell
+3- *
+4- * All authenticated and public application routes render within this shell.
+5- * It owns: header, primary navigation, Browse control, search entry point,
+6- * emergency control, account control, mobile navigation, and footer.
+7- *
+8: * Navigation source of truth: NAV_CONFIG below.
+9- * Browse menu is database-backed via taxonomy.list tRPC procedure.
+10- */
+11-import { useEffect, useRef, useState } from "react";
+12-import { Link, useLocation } from "wouter";
+13-import { useAuth } from "@/_core/hooks/useAuth";
+14-import { getLoginUrl } from "@/const";
+15-import { trpc } from "@/lib/trpc";
+16-import { Button } from "@/components/ui/button";
+17-import {
+18-  DropdownMenu,
+19-  DropdownMenuContent,
+20-  DropdownMenuItem,
+21-  DropdownMenuSeparator,
+22-  DropdownMenuTrigger,
+23-} from "@/components/ui/dropdown-menu";
+24-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+25-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+26-import { Skeleton } from "@/components/ui/skeleton";
+27-import {
+28-  Compass,
+29-  AlertTriangle,
+30-  Menu,
+31-  User,
+32-  Home,
+33-  BookOpen,
+34-  Briefcase,
+35-  Users,
+36-  LogOut,
+37-  ChevronRight,
+38-  ChevronDown,
+39-  X,
+40-  Search,
+41-  Mic,
+42-  MapPin,
+43-  ShieldCheck,
+44-  Phone,
+45-  Shield,
+46-  Heart,
+47-  Scale,
+48-  Flame,
+49-  MessageSquare,
+50-  Vote
+51-} from "lucide-react";
+52-import { cn } from "@/lib/utils";
+53-import TaxonomyNav from "@/components/TaxonomyNav";
+--
+56-import { hasVoiceNavigationFallback } from "@shared/voiceNavigation";
+57-import EmergencyModal from "./EmergencyModal";
+58-import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
+59-import { useUserPlatform } from "@/contexts/UserPlatformContext";
+60-import { useNotifications } from "@/contexts/NotificationContext";
+61-import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
+62-
+63-// ─── Navigation Configuration (single source of truth for all clients) ───────
+64:export const NAV_CONFIG = [
+65-  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
+66-  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
+67-  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
+68-  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+69-  { href: "/polls", label: "Polls & Surveys", icon: Vote, mobilePriority: 4, showInHeader: true },
+70-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 5, showInHeader: true },
+71-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
+72-  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
+73-  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
+74-  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
+75-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
+76-  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
+77-] as const;
+78-
+79:export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
+80-
+81-// ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
+82-export const KENYA_EMERGENCY_CONTACTS = [
+83-  {
+84-    name: "Police Emergency",
+85-    number: "999",
+86-    dialNumber: "999",
+87-    description: "National Police Service — any emergency",
+88-    icon: Shield,
+89-    color: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800",
+90-    priority: 1,
+91-  },
+92-  {
+93-    name: "General Emergency",
+94-    number: "112",
+95-    dialNumber: "112",
+96-    description: "Universal emergency number — all networks",
+97-    icon: AlertTriangle,
+98-    color: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
+99-    priority: 2,
+100-  },
+101-  {
+102-    name: "Ambulance / Kenya Red Cross",
+103-    number: "1199",
+104-    dialNumber: "1199",
+105-    description: "Kenya Red Cross emergency medical & ambulance services",
+106-    icon: Heart,
+107-    color: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800",
+108-    priority: 3,
+109-  },
+110-  {
+111-    name: "Child Helpline",
+112-    number: "116",
+113-    dialNumber: "116",
+114-    description: "Childline Kenya — child abuse & protection (free, 24/7)",
+115-    icon: Shield,
+116-    color: "bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950 dark:text-pink-300 dark:border-pink-800",
+117-    priority: 4,
+118-  },
+119-  {
+120-    name: "Gender Violence Hotline",
+121-    number: "1195",
+122-    dialNumber: "1195",
+123-    description: "Domestic violence & gender-based violence support (24/7, free)",
+124-    icon: Users,
+--
+349-    ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
+350-    : "HN";
+351-
+352-  const isActive = (href: string, matchExact = false) => {
+353-    if (matchExact) return location === href;
+354-    return location === href || (href !== "/" && location.startsWith(href));
+355-  };
+356-
+357:  const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
+358-
+359-  return (
+360-    <div
+361-      className="min-h-screen bg-background flex flex-col"
+362-      onPointerDown={event => {
+363-        if (event.pointerType === "touch" && event.clientX <= 28) edgeSwipeStart.current = { x: event.clientX, y: event.clientY };
+364-      }}
+365-      onPointerUp={event => {
+366-        const start = edgeSwipeStart.current;
+367-        edgeSwipeStart.current = null;
+368-        if (!start || event.pointerType !== "touch") return;
+369-        const horizontalDistance = event.clientX - start.x;
+370-        const verticalDistance = Math.abs(event.clientY - start.y);
+371-        if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
+372-      }}
+373-      onPointerCancel={() => { edgeSwipeStart.current = null; }}
+374-    >
+375-      {/* ── Skip to content (accessibility) ── */}
+376-      <a
+377-        href="#main-content"
+378-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm"
+379-      >
+380-        Skip to main content
+381-      </a>
+382-
+383-      {/* ── Standard Platform or Focus Mode Header ── */}
+384-      {!hideHeader && (
+385-        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
+386-          {isFocusMode ? (
+387-            /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
+388-            <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
+389-              {/* Left Group: Menu, Home, Logo */}
+390-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+391-                {/* ☰ Application Menu button */}
+392-                <Button
+393-                  variant="ghost"
+394-                  size="icon"
+395-                  className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+396-                  onClick={() => setBrowseOpen(true)}
+397-                  aria-label="Open Application Menu"
+398-                  title="Application Navigation Menu"
+399-                >
+400-                  <Menu className="h-4 w-4" />
+401-                </Button>
+402-
+--
+528-              <SheetContent side="left" className="w-80 p-0 flex flex-col">
+529-                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+530-                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+531-              </SheetContent>
+532-            </Sheet>
+533-
+534-            {/* Primary nav — desktop */}
+535-            <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
+536:              {headerNavLinks.map(({ href, label }) => {
+537-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+538-                return (
+539-                  <Link key={href} href={href}>
+540-                    <span className={cn(
+541-                      "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+542-                      isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+543-                    )}>
+544-                      {label}
+545-                      {count > 0 && (
+546-                        <span className={cn(
+547-                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+548-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+549-                        )}>
+550-                          {count > 99 ? "99+" : count}
+551-                        </span>
+552-                      )}
+553-                    </span>
+554-                  </Link>
+555-                );
+556-              })}
+557-            </nav>
+558-
+559-            <div className="flex-1 md:hidden" />
+560-
+561-            {/* Global Search */}
+562-            <GlobalSearchTrigger />
+563-
+564-            {/* Emergency button — desktop header */}
+565-            <Button
+566-              variant="ghost"
+567-              size="sm"
+568-              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
+569-              onClick={() => setEmergencyOpen(true)}
+570-              aria-label="Emergency contacts"
+571-            >
+572-              <AlertTriangle className="h-4 w-4" />
+573-              <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
+574-            </Button>
+575-
+576-            {/* Account */}
+577-            {isAuthenticated ? (
+578-              <DropdownMenu>
+579-                <DropdownMenuTrigger asChild>
+580-                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
+581-                    <Avatar className="h-7 w-7">
+--
+648-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+649-              <X className="h-4 w-4" />
+650-            </Button>
+651-          </SheetHeader>
+652-
+653-          <div className="flex-1 overflow-y-auto">
+654-            {/* Primary navigation links */}
+655-            <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
+656:              {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+657-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+658-                return (
+659-                  <Link key={href} href={href}>
+660-                    <div
+661-                      className={cn(
+662-                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
+663-                        isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+664-                      )}
+665-                      onClick={() => setMobileMenuOpen(false)}
+666-                    >
+667-                      <div className="flex items-center gap-3">
+668-                        <Icon className="h-5 w-5 flex-shrink-0" />
+669-                        <span>{label}</span>
+670-                      </div>
+671-                      {count > 0 && (
+672-                        <span className={cn(
+673-                          "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
+674-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+675-                        )}>
+676-                          {count > 99 ? "99+" : count}
+677-                        </span>
+678-                      )}
+679-                    </div>
+680-                  </Link>
+681-                );
+682-              })}
+683-            </nav>
+684-
+685-            <div className="border-t mx-3 my-1" />
+686-
+687-            {/* Browse categories */}
+688-            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
+689-
+690-            <div className="border-t mx-3 my-1" />
+691-
+692-            {/* ── Emergency Section — full contact list, tap to call ── */}
+693-            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
+694-          </div>
+695-
+696-          {/* Account footer */}
+697-          {isAuthenticated && (
+698-            <div className="border-t p-3">
+699-              <div className="flex items-center gap-3 px-3 py-2">
+700-                <Avatar className="h-8 w-8">
+701-                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+--
+744-                Emergency: 999 / 112
+745-              </span>
+746-            </div>
+747-            <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
+748-          </div>
+749-        </div>
+750-      </footer>
+751-
+752:      {/* ── Persistent Mobile Bottom Nav ── */}
+753-      <nav
+754-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60"
+755-        aria-label="Mobile bottom navigation"
+756-      >
+757-        <div className="grid grid-cols-5 h-16">
+758:          {MOBILE_BOTTOM_NAV_HREFS
+759:            .map((href) => NAV_CONFIG.find((item) => item.href === href))
+760:            .filter((item): item is typeof NAV_CONFIG[number] => Boolean(item))
+761-            .map(({ href, label, icon: Icon }) => (
+762-              <Link key={href} href={href}>
+763-                <div className={cn(
+764-                  "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+765-                  isActive(href) ? "text-primary" : "text-muted-foreground"
+766-                )}>
+767-                  <Icon className="h-5 w-5" />
+768-                  {label === "Polls & Surveys" ? "Polls" : label === "Participation" ? "Participate" : label}
+769-                </div>
+770-              </Link>
+771-            ))}
+772-          {/* Emergency tab — opens modal, not a page navigation */}
+773-          <button
+774-            className={cn(
+775-              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors text-destructive/80 hover:text-destructive active:scale-95"
+776-            )}
+777-            onClick={() => setEmergencyOpen(true)}
+778-            aria-label="Open emergency contacts"
+779-          >
+780-            <div className="relative">
+781-              <AlertTriangle className="h-5 w-5" />
+782-              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-destructive animate-pulse" />
+783-            </div>
+784-            Emergency
+785-          </button>
+786-        </div>
+787-      </nav>
+788-
+789-      {/* ── Desktop Workspace Dock & AI Guidance ── */}
+790-      <DesktopWorkspaceDock />
+791-
+792-      {/* ── Emergency Modal (global) ── */}
+793-      <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
+794-    </div>
+795-  );
+796-}
+
+=== links to audited civic routes ===
+client/src/pages/CipeHub.tsx:284:              <Link href="/polls">
+client/src/pages/BusinessDirectory.tsx:205:              <Link href="/notices?tab=business">
+client/src/pages/BusinessDirectory.tsx:298:              <Link href="/notices?tab=business">
+client/src/pages/BusinessProfile.tsx:315:            <Link href="/notices">
+client/src/pages/CipeConsultationDetail.tsx:177:          <Link href="/cipe">
+client/src/pages/CipeConsultationDetail.tsx:189:        <Link href="/cipe">
+client/src/pages/NoticeDetail.tsx:156:            <Link href="/notices">Return to Notice Board</Link>
+client/src/pages/NoticeDetail.tsx:232:          <ContextualBackButton fallbackHref="/notices?tab=statutory" />
+client/src/pages/ParticipationDetail.tsx:98:          <Button onClick={() => navigate("/participation")} variant="outline" className="w-full h-12 uppercase font-bold tracking-wider">
+client/src/pages/ParticipationDetail.tsx:110:          <ContextualBackButton fallbackHref="/participation" />
+client/src/components/AppLayout.tsx:447:                <Link href="/notices">
+client/src/components/HomeNoticePanel.tsx:60:          <Link href="/notices" className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-0.5 whitespace-nowrap">
+client/src/components/HomeNoticePanel.tsx:113:          <Link href="/notices" className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-0.5">
+client/src/components/GuidedParticipationJourney.tsx:182:              <Link href="/cipe?tab=analytics" className="font-bold text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer">
+client/src/components/GuidedParticipationJourney.tsx:209:            <Link href="/cipe?tab=analytics">
+client/src/components/HomeCipePanel.tsx:49:          <Link href="/cipe" className="text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 flex items-center gap-0.5 whitespace-nowrap">
+client/src/components/HomeCipePanel.tsx:96:        <Link href="/polls" className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1">
+client/src/App.tsx:145:          {() => <Redirect to="/cipe" />}
+
+=== router composition ===
+21:import { noticesRouter } from "./routers/notices";
+22:import { participationRouter } from "./routers/participation";
+26:import { institutionsRouter } from "./routers/institutions";
+27:import { businessesRouter } from "./routers/businesses";
+36:import { cipeRouter } from "./routers/cipe";
+37:import { pollsRouter } from "./routers/polls";
+38:import { notificationsRouter } from "./routers/notifications";
+67:  notifications: notificationsRouter,
+84:  notices: noticesRouter,
+85:  participation: participationRouter,
+86:  cipe: cipeRouter,
+87:  polls: pollsRouter,
+91:  institutions: institutionsRouter,
+92:  businesses: businessesRouter,
