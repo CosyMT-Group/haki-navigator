@@ -31,7 +31,15 @@ function documentLabel(document: any): string {
 }
 
 function uniqueLabels(values: unknown[]): string[] {
-  return Array.from(new Set(values.map(documentLabel).map((value) => value.trim()).filter(Boolean)));
+  return Array.from(
+    new Set(
+      values
+        .filter((value) => value !== null && value !== undefined)
+        .map(documentLabel)
+        .map((value) => value.trim())
+        .filter(Boolean)
+    )
+  );
 }
 
 export function JourneyReadinessPanel({ workflow, steps, isPreview = false }: JourneyReadinessPanelProps) {
@@ -161,10 +169,14 @@ export function JourneyReadinessPanel({ workflow, steps, isPreview = false }: Jo
           </section>
         )}
 
-        {showProfessional && sourceReferences.length > 0 && (
-          <section aria-labelledby="journey-sources-heading">
+        {showProfessional && (
+          <section aria-labelledby="journey-sources-heading" className="rounded-xl border border-border bg-muted/20 p-4">
             <h3 id="journey-sources-heading" className="flex items-center gap-2 text-sm font-semibold text-foreground"><ExternalLink className="h-4 w-4 text-primary" aria-hidden="true" />Professional source trail</h3>
-            <ul className="mt-2 space-y-1">{sourceReferences.slice(0, 8).map((source) => <li key={source} className="truncate text-xs text-muted-foreground"><a href={source.startsWith("http") ? source : undefined} target={source.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={source.startsWith("http") ? "text-primary hover:underline" : undefined}>{source}</a></li>)}</ul>
+            {sourceReferences.length > 0 ? (
+              <ul className="mt-2 space-y-1">{sourceReferences.slice(0, 8).map((source) => <li key={source} className="truncate text-xs text-muted-foreground"><a href={source.startsWith("http") ? source : undefined} target={source.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={source.startsWith("http") ? "text-primary hover:underline" : undefined}>{source}</a></li>)}</ul>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground">No source URL is available for this journey yet. HAKI has not added one, so verify the current requirement with the responsible institution before acting.</p>
+            )}
           </section>
         )}
 
