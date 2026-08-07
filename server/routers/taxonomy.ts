@@ -47,6 +47,23 @@ function getCanonicalCategoriesFallback(input: {
   });
 }
 
+function hasCompleteTaxonomyTree(rows: any[], jurisdiction: string) {
+  const canonical = getCanonicalCategoriesFallback({ jurisdiction });
+  const rowSlugs = new Set(rows.map((row) => row.slug));
+  const canonicalSlugs = new Set(canonical.map((row) => row.slug));
+  const hasRoot = rows.some((row) => row.parentSlug === null);
+  const hasOrphan = rows.some((row) => row.parentSlug && !rowSlugs.has(row.parentSlug));
+  const hasAllCanonicalRows = [...canonicalSlugs].every((slug) => rowSlugs.has(slug));
+  return hasRoot && !hasOrphan && hasAllCanonicalRows;
+}
+
+function resolveTaxonomyRows(rows: any[], input: { jurisdiction: string; parentSlug?: string | null; includeChildren: boolean }) {
+  if (input.parentSlug !== undefined) return rows;
+  if (!input.includeChildren || hasCompleteTaxonomyTree(rows, input.jurisdiction)) return rows;
+  console.warn("[taxonomy] Incomplete database taxonomy tree; using canonical taxonomy fallback");
+  return getCanonicalCategoriesFallback({ jurisdiction: input.jurisdiction });
+}
+
 export const taxonomyRouter = router({
   listTaxonomy: publicProcedure
     .input(
@@ -71,7 +88,11 @@ export const taxonomyRouter = router({
             .where(and(...conditions))
             .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
 
-          if (rows.length > 0) return rows;
+          if (rows.length > 0) return resolveTaxonomyRows(rows, {
+            jurisdiction: input.jurisdiction ?? "KE",
+            parentSlug: input.parentSlug,
+            includeChildren: input.includeChildren,
+          });
         }
       } catch (err) {
         console.warn("[taxonomy.listTaxonomy] DB query failed, using canonical fallback:", (err as Error).message);
@@ -155,7 +176,11 @@ export const taxonomyRouter = router({
             .where(and(...conditions))
             .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
 
-          if (rows.length > 0) return rows;
+          if (rows.length > 0) return resolveTaxonomyRows(rows, {
+            jurisdiction: input.jurisdiction ?? "KE",
+            parentSlug: input.parentSlug,
+            includeChildren: input.includeChildren,
+          });
         }
       } catch (err) {
         console.warn("[taxonomy.list] DB query failed, using canonical fallback:", (err as Error).message);

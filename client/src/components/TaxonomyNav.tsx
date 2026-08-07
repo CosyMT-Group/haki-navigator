@@ -273,6 +273,8 @@ function CategoryItem({
   onUnpin,
   isPinned,
   isAuthenticated,
+  expandedSlugs,
+  onToggle,
 }: {
   category: Category;
   children?: Category[];
@@ -282,73 +284,66 @@ function CategoryItem({
   onUnpin: (slug: string) => void;
   isPinned: boolean;
   isAuthenticated: boolean;
+  expandedSlugs: Set<string>;
+  onToggle: (slug: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const hasChildren = children && children.length > 0;
+  const expanded = expandedSlugs.has(category.slug);
   const colors = getColor(category.colorToken);
   const Icon = getIcon(category.icon);
 
   return (
     <div className={cn("w-full", depth > 0 && "pl-3 border-l border-border/40 ml-3")}>
-      <div
-        className={cn(
-          "group flex items-center gap-2.5 w-full rounded-lg px-3 py-2.5 text-sm transition-all cursor-pointer",
-          "hover:bg-muted/60",
-          depth === 0 ? "font-semibold" : "font-medium text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => {
-          if (hasChildren) {
-            setExpanded((e) => !e);
-          } else {
-            onSelect(category);
-          }
-        }}
-      >
-        {/* Icon */}
-        <span
+      <div className="group flex items-center gap-1 w-full">
+        <button
+          type="button"
           className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
-            depth === 0 ? `${colors.bg} ${colors.text}` : "bg-muted"
+            "flex items-center gap-2.5 min-h-11 flex-1 min-w-0 rounded-lg px-3 py-2.5 text-sm text-left transition-all",
+            "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            depth === 0 ? "font-semibold" : "font-medium text-muted-foreground hover:text-foreground"
           )}
+          onClick={() => (hasChildren ? onToggle(category.slug) : onSelect(category))}
+          aria-expanded={hasChildren ? expanded : undefined}
+          aria-haspopup={hasChildren ? "tree" : undefined}
         >
-          <Icon className="h-3.5 w-3.5" />
-        </span>
+          <span
+            className={cn(
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
+              depth === 0 ? `${colors.bg} ${colors.text}` : "bg-muted"
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0 leading-tight truncate">{category.label}</span>
+          {hasChildren && (
+            <ChevronRight
+              className={cn(
+                "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 shrink-0",
+                expanded && "rotate-90"
+              )}
+              aria-hidden="true"
+            />
+          )}
+        </button>
 
-        {/* Label */}
-        <span className="flex-1 leading-tight">{category.label}</span>
-
-        {/* Pin button (authenticated only) */}
         {isAuthenticated && (
           <button
-            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
-            onClick={(e) => {
-              e.stopPropagation();
-              isPinned ? onUnpin(category.slug) : onPin(category.slug);
-            }}
-            title={isPinned ? "Unpin" : "Pin to top"}
+            type="button"
+            aria-label={isPinned ? `Unpin ${category.label}` : `Pin ${category.label}`}
+            className="min-h-9 min-w-9 flex items-center justify-center rounded-lg opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-muted"
+            onClick={() => (isPinned ? onUnpin(category.slug) : onPin(category.slug))}
           >
             {isPinned ? (
-              <PinOff className="h-3 w-3 text-muted-foreground" />
+              <PinOff className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
             ) : (
-              <Pin className="h-3 w-3 text-muted-foreground" />
+              <Pin className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
             )}
           </button>
         )}
-
-        {/* Expand chevron */}
-        {hasChildren && (
-          <ChevronRight
-            className={cn(
-              "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 shrink-0",
-              expanded && "rotate-90"
-            )}
-          />
-        )}
       </div>
 
-      {/* Children */}
       {hasChildren && expanded && (
-        <div className="mt-0.5 space-y-0.5 animate-in slide-in-from-top-1 duration-150">
+        <div className="mt-0.5 space-y-0.5 animate-in slide-in-from-top-1 duration-150" role="group" aria-label={`${category.label} subcategories`}>
           {children!.map((child) => (
             <CategoryItem
               key={child.slug}
@@ -359,6 +354,8 @@ function CategoryItem({
               onUnpin={onUnpin}
               isPinned={isPinned}
               isAuthenticated={isAuthenticated}
+              expandedSlugs={expandedSlugs}
+              onToggle={onToggle}
             />
           ))}
         </div>
@@ -373,6 +370,27 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [expandedSlugs, setExpandedSlugs] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = window.sessionStorage.getItem("haki.browse.expanded-slugs");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const expandedSlugSet = useMemo(() => new Set(expandedSlugs), [expandedSlugs]);
+  const toggleExpanded = useCallback((slug: string) => {
+    setExpandedSlugs((current) => current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug]);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("haki.browse.expanded-slugs", JSON.stringify(expandedSlugs));
+    } catch {
+      // Browse remains functional when session storage is unavailable.
+    }
+  }, [expandedSlugs]);
 
   // Debounce search with useEffect
   useEffect(() => {
@@ -446,18 +464,36 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
     [userPins]
   );
 
+  const categoryBySlug = useMemo(
+    () => new globalThis.Map((allCategories as Category[]).map((category) => [category.slug, category])),
+    [allCategories]
+  );
+
+  const getCategoryPath = useCallback((category: Category) => {
+    const path: string[] = [];
+    const visited = new Set<string>();
+    let current: Category | undefined = category;
+    while (current && !visited.has(current.slug)) {
+      visited.add(current.slug);
+      path.unshift(current.label);
+      current = current.parentSlug ? categoryBySlug.get(current.parentSlug) : undefined;
+    }
+    return path;
+  }, [categoryBySlug]);
+
   // ── Handlers (memoized with stable dependencies) ───────────────────────────
   const handleSelect = useCallback(
     (cat: Category) => {
       if (isAuthenticated) {
         recordAccess.mutate({ categorySlug: cat.slug });
       }
-      // Route to Navigate with the example query or category label
       const q = cat.exampleQuery ?? cat.label;
-      navigate(`/navigate?q=${encodeURIComponent(q)}`);
+      const categoryPath = getCategoryPath(cat).join(" / ");
+      const params = new URLSearchParams({ q, category: cat.slug, categoryPath });
+      navigate(`/navigate?${params.toString()}`);
       onClose?.();
     },
-    [isAuthenticated, navigate, onClose, recordAccess]
+    [getCategoryPath, isAuthenticated, navigate, onClose, recordAccess]
   );
 
   const handlePin = useCallback(
@@ -623,6 +659,8 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
                     onUnpin={handleUnpin}
                     isPinned={pinnedSlugs.has(cat.slug)}
                     isAuthenticated={isAuthenticated}
+                    expandedSlugs={expandedSlugSet}
+                    onToggle={toggleExpanded}
                   />
                 ))}
               </div>
@@ -652,6 +690,8 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
                     onUnpin={handleUnpin}
                     isPinned={pinnedSlugs.has(cat.slug)}
                     isAuthenticated={isAuthenticated}
+                    expandedSlugs={expandedSlugSet}
+                    onToggle={toggleExpanded}
                   />
                 ))}
               </div>
@@ -660,7 +700,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
         </>
       )}
     </div>
-  ), [isSearching, searchLoading, searchResults, debouncedQuery, handleSelect, isAuthenticated, userPins, handleUnpin, recents, systemPinned, childrenMap, handlePin, pinnedSlugs, topLevel, isLoading]);
+  ), [isSearching, searchLoading, searchResults, debouncedQuery, handleSelect, isAuthenticated, userPins, handleUnpin, recents, systemPinned, childrenMap, handlePin, pinnedSlugs, topLevel, isLoading, expandedSlugSet, toggleExpanded]);
 
   // ── Inline variant (for mobile menu) ────────────────────────────────────
   if (variant === "inline") {

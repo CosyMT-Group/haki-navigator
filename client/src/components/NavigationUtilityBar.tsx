@@ -23,7 +23,25 @@ const ROUTE_TRAILS: Array<{ test: (path: string) => boolean; parts: TrailPart[];
 ];
 
 function getTrail(path: string): { parts: TrailPart[]; fallback: string } {
-  return ROUTE_TRAILS.find(route => route.test(path)) ?? { parts: [{ label: "Current page" }], fallback: "/" };
+  const [pathname, queryString = ""] = path.split("?");
+  if (pathname === "/navigate") {
+    const categoryPath = new URLSearchParams(queryString).get("categoryPath");
+    if (categoryPath) {
+      const labels = categoryPath.split(" / ").filter(Boolean);
+      return {
+        parts: [
+          { label: "Browse", href: "/" },
+          ...labels.map((label, index) => ({
+            label,
+            href: index < labels.length - 1 ? "/navigate" : undefined,
+          })),
+          { label: "Navigate" },
+        ],
+        fallback: "/navigate",
+      };
+    }
+  }
+  return ROUTE_TRAILS.find(route => route.test(pathname)) ?? { parts: [{ label: "Current page" }], fallback: "/" };
 }
 
 /**
@@ -32,8 +50,10 @@ function getTrail(path: string): { parts: TrailPart[]; fallback: string } {
  */
 export default function NavigationUtilityBar() {
   const [location] = useLocation();
+  const queryString = typeof window !== "undefined" ? window.location.search : "";
+  const locationWithQuery = `${location}${queryString}`;
   if (!shouldShowGlobalNavigationTrail(location)) return null;
-  const trail = getTrail(location);
+  const trail = getTrail(locationWithQuery);
 
   return (
     <nav className="border-b border-border/50 bg-muted/20" aria-label="Breadcrumb">

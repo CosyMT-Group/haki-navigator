@@ -29,6 +29,7 @@ import {
   VERIFIED_LIFE_EVENTS,
   VERIFIED_KNOWLEDGE_ARTICLES,
 } from "../seeds/ckm";
+import { getTaxonomyQueryAliases, taxonomyValueMatchesBrowseSlug } from "../../shared/taxonomyCompatibility";
 
 // ─── Shared Filters ───────────────────────────────────────────────────────────
 const baseFilters = z.object({
@@ -404,6 +405,9 @@ export const ckmRouter = router({
       search: z.string().optional(),
     }))
     .query(async ({ input }) => {
+      const taxonomyAliases = input.taxonomyCategorySlug
+        ? getTaxonomyQueryAliases(input.taxonomyCategorySlug)
+        : [];
       try {
         const db = await getDb();
         if (db) {
@@ -412,7 +416,9 @@ export const ckmRouter = router({
             eq(ckmWorkflows.isActive, true),
           ];
           if (input.domainTag) conditions.push(eq(ckmWorkflows.domainTag, input.domainTag));
-          if (input.taxonomyCategorySlug) conditions.push(eq(ckmWorkflows.taxonomyCategorySlug, input.taxonomyCategorySlug));
+          if (taxonomyAliases.length > 0) {
+            conditions.push(or(...taxonomyAliases.map((alias) => eq(ckmWorkflows.taxonomyCategorySlug, alias))) as any);
+          }
           if (input.search && input.search.trim()) {
             conditions.push(
               or(
@@ -438,7 +444,9 @@ export const ckmRouter = router({
 
       let items = VERIFIED_WORKFLOWS.map((w, i) => ({ id: i + 1, ...w }));
       if (input.domainTag) items = items.filter(w => w.domainTag === input.domainTag);
-      if (input.taxonomyCategorySlug) items = items.filter(w => w.taxonomyCategorySlug === input.taxonomyCategorySlug);
+      if (input.taxonomyCategorySlug) {
+        items = items.filter((w) => taxonomyValueMatchesBrowseSlug(w.taxonomyCategorySlug, input.taxonomyCategorySlug!));
+      }
       if (input.search && input.search.trim()) {
         const q = input.search.trim().toLowerCase();
         items = items.filter(
