@@ -118,14 +118,16 @@ export function DomainBadge({ domain, size = "md", showIcon = true, className }:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium",
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs",
+        "inline-flex items-center gap-1.5 rounded-full font-medium leading-none",
+        size === "sm" ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs",
         colorClass,
         className
       )}
+      title={label}
+      aria-label={`Domain: ${label}`}
     >
-      {showIcon && <Icon className={cn("shrink-0", size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3")} />}
-      {label}
+      {showIcon && <Icon aria-hidden="true" className={cn("shrink-0", size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3")} />}
+      <span className="truncate">{label}</span>
     </span>
   );
 }

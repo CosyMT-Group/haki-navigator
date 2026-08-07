@@ -18,6 +18,7 @@ import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
 import { WorkflowRenderer } from "../components/WorkflowRenderer";
+import { JourneyReadinessPanel } from "../components/JourneyReadinessPanel";
 import { toast } from "sonner";
 
 export default function WorkflowDetail() {
@@ -110,6 +111,9 @@ export default function WorkflowDetail() {
           Share
         </Button>
       </div>
+
+      {/* Human-centered readiness and guidance */}
+      <JourneyReadinessPanel workflow={workflow} steps={(workflow as any).steps ?? []} />
 
       {/* Workflow Renderer */}
       <WorkflowRenderer

@@ -161,8 +161,11 @@ function ResultCard({ result, query, onNavigate }: ResultCardProps) {
 
   return (
     <button
-      className="w-full text-left p-4 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/50 transition-all group"
-      onClick={() => onNavigate(href)}
+      type="button"
+      className="w-full text-left p-4 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/50 transition-all group focus-visible:bg-muted/50"
+      onClick={() => href !== "#" && onNavigate(href)}
+      aria-label={`Open ${label}: ${r.title}`}
+      disabled={href === "#"}
     >
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
@@ -188,7 +191,7 @@ function ResultCard({ result, query, onNavigate }: ResultCardProps) {
             </p>
           )}
         </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1 transition-colors" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1 transition-colors" aria-hidden="true" />
       </div>
     </button>
   );
@@ -242,7 +245,7 @@ export default function UniversalSearch() {
     ? (["workflow", "life_event", "knowledge_article", "taxonomy"] as const)
     : [entityFilter] as const;
 
-  const { data, isLoading } = trpc.udre.query.useQuery(
+  const { data, isLoading, isError } = trpc.udre.query.useQuery(
     {
       query: debouncedQuery,
       jurisdictionCode: "KE",
@@ -280,18 +283,18 @@ export default function UniversalSearch() {
 
   return (
     <AppLayout>
-    <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-2xl mx-auto px-4 py-8 space-y-6" aria-labelledby="search-page-heading">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold">Search</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 id="search-page-heading" className="text-2xl font-bold">Search</h1>
+        <p id="search-page-description" className="text-sm text-muted-foreground mt-1">
           Search across processes, life events, articles, and categories.
         </p>
       </div>
 
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" aria-hidden="true" />
         <Input
           ref={inputRef}
           autoFocus
@@ -299,7 +302,8 @@ export default function UniversalSearch() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. national ID, birth certificate, NHIF, land title…"
           className="pl-10 pr-10 h-12 text-base"
-          aria-label="Search"
+          aria-label="Search Haki Navigator"
+          aria-describedby="search-page-description"
         />
         {query && (
           <button
@@ -307,7 +311,7 @@ export default function UniversalSearch() {
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             aria-label="Clear search"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -326,7 +330,7 @@ export default function UniversalSearch() {
             )}
             aria-pressed={entityFilter === value}
           >
-            <Icon className="h-3 w-3" />
+            <Icon className="h-3 w-3" aria-hidden="true" />
             {label}
           </button>
         ))}
@@ -334,11 +338,19 @@ export default function UniversalSearch() {
 
       {/* Loading state */}
       {isLoading && hasQuery && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
           Searching…
         </div>
       )}
+
+      {isError && hasQuery && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-1">
+          <p className="text-sm font-semibold text-foreground">Search is temporarily unavailable.</p>
+          <p className="text-xs text-muted-foreground">Try again in a moment or browse the knowledge base directly.</p>
+        </div>
+      )}
+
 
       {/* FI-07: Emergency Fast-Path banner */}
       {!isLoading && isEmergency && emergencyRedirect && (
@@ -427,7 +439,7 @@ export default function UniversalSearch() {
       )}
 
       {/* Standard results */}
-      {!isLoading && hasQuery && !isEmergency && (
+      {!isLoading && !isError && hasQuery && !isEmergency && (
         <div className="space-y-3">
           {results.length > 0 ? (
             <>
@@ -449,7 +461,7 @@ export default function UniversalSearch() {
             </>
           ) : (
             <div className="text-center py-10 space-y-3">
-              <div className="text-4xl">🔍</div>
+              <Search className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">No results found</p>
               <p className="text-xs text-muted-foreground">
                 Try different keywords or browse by category
@@ -495,7 +507,7 @@ export default function UniversalSearch() {
       {/* Empty state — no query */}
       {!hasQuery && (
         <div className="text-center py-12 space-y-4">
-          <div className="text-5xl">🧭</div>
+          <Compass className="w-10 h-10 mx-auto text-primary" aria-hidden="true" />
           <div>
             <p className="text-base font-semibold text-foreground">Search Haki Navigator</p>
             <p className="text-sm text-muted-foreground mt-1">

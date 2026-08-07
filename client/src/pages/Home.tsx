@@ -140,7 +140,7 @@ export default function Home() {
     <AppLayout>
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden pt-3 pb-6 sm:pt-4 sm:pb-8">
+      <section className="relative overflow-hidden pt-3 pb-6 sm:pt-4 sm:pb-8" aria-labelledby="home-hero-heading">
         {/* Background texture */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/4 via-background to-accent/4 pointer-events-none" />
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
@@ -157,7 +157,7 @@ export default function Home() {
 
               <Button
                 onClick={() => navigate("/emergency")}
-                className="bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider px-3.5 py-2 rounded-xl shadow-md flex items-center gap-1.5 shrink-0 border border-red-500 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[36px]"
+                className="sm:hidden bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider px-3.5 py-2 rounded-xl shadow-md flex items-center gap-1.5 shrink-0 border border-red-500 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[44px]"
                 aria-label="Access Emergency Services"
               >
                 <AlertTriangle className="h-4 w-4 text-white animate-pulse shrink-0" />
@@ -167,12 +167,12 @@ export default function Home() {
 
             <div className="max-w-3xl">
               {/* Headline */}
-              <h1 className="font-display text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-3 text-left tracking-tight leading-tight">
+              <h1 id="home-hero-heading" className="font-display text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-3 text-left tracking-tight leading-tight">
                 Navigate life's <span className="gradient-text">situations with clarity.</span>
               </h1>
 
               {/* Concise Body Text */}
-              <p className="text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed mb-6 text-left">
+              <p id="home-hero-description" className="max-w-2xl text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed mb-6 text-left">
                 Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
               </p>
 
@@ -208,7 +208,9 @@ export default function Home() {
                             }}
                             onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
                             placeholder="Describe your situation in plain language"
-                            className="w-full bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm outline-none px-2.5 py-1 rounded-md shadow-2xs font-medium border border-white/40 focus:ring-2 focus:ring-white/50"
+                            aria-label="Describe your situation for Ask Haki"
+                            aria-describedby="home-hero-description"
+                            className="w-full min-h-10 bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm outline-none px-3 py-2 rounded-lg shadow-2xs font-medium border border-white/40 focus:ring-2 focus:ring-white/70"
                           />
                         </div>
                       </div>

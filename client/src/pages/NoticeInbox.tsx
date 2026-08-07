@@ -286,7 +286,7 @@ export default function NoticeInbox() {
             <FileText className="w-3.5 h-3.5 text-blue-600" />
             <span>Gazette</span>
             {statutoryUnreadCount > 0 && (
-              <Badge className="h-4 px-1 text-[9px] font-extrabold rounded-full bg-blue-600 text-white">
+              <Badge className="h-4 px-1 text-[9px] font-extrabold rounded-full bg-red-600 text-white">
                 {statutoryUnreadCount}
               </Badge>
             )}

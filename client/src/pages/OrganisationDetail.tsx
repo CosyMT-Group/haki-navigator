@@ -25,7 +25,7 @@ export default function OrganisationDetail() {
   if (isLoading) {
     return (
       <AppLayout>
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" role="status" aria-label="Loading organisation profile">
         <Skeleton className="h-6 w-32 rounded" />
         <div className="flex gap-4">
           <Skeleton className="w-14 h-14 rounded-xl" />
@@ -49,9 +49,9 @@ export default function OrganisationDetail() {
   if (error || !org) {
     return (
       <AppLayout>
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
-        <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center" role="alert" aria-labelledby="organisation-not-found-heading">
+        <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" aria-hidden="true" />
+        <h1 id="organisation-not-found-heading" className="text-lg font-semibold text-foreground mb-2">Organisation Not Found</h1>
         <p className="text-sm text-gray-500 mb-6">
           This organisation may not exist yet or may not have been loaded into the knowledge base.
         </p>
@@ -66,7 +66,7 @@ export default function OrganisationDetail() {
 
   return (
     <AppLayout>
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" aria-labelledby="organisation-profile-heading">
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
         { label: "Knowledge Base", href: "/knowledge" },

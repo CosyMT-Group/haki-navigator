@@ -107,7 +107,7 @@ function formatMonth(m: string): string {
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-4">
-      <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+      <h3 className="text-base font-semibold text-foreground">{title}</h3>
       {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
     </div>
   );
@@ -117,7 +117,7 @@ function ScoreRing({ score, label, size = "md" }: { score: number; label: string
   const sizeClass = size === "lg" ? "w-24 h-24 text-2xl" : size === "sm" ? "w-14 h-14 text-sm" : "w-20 h-20 text-xl";
   return (
     <div className="flex flex-col items-center gap-1">
-      <div className={`${sizeClass} rounded-full border-4 flex items-center justify-center font-bold ${scoreBg(score)} ${scoreColor(score)}`}>
+      <div className={`${sizeClass} rounded-full border-4 flex items-center justify-center font-bold ${scoreBg(score)} ${scoreColor(score)}`} role="img" aria-label={`${label}: ${score > 0 ? `${Math.round(score)} out of 100` : "insufficient data"}`}>
         {score > 0 ? Math.round(score) : "—"}
       </div>
       <span className="text-xs text-gray-600 text-center leading-tight max-w-[80px]">{label}</span>
@@ -159,8 +159,8 @@ function MomentumCard({ label, value, unit, positive = true }: { label: string; 
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="text-center py-8 text-gray-400 text-sm">
-      <div className="text-3xl mb-2">📊</div>
+      <div className="text-center py-8 text-muted-foreground text-sm" role="status">
+      <div className="text-xs font-semibold uppercase tracking-wider mb-2">No data available</div>
       <p>{message}</p>
     </div>
   );
@@ -168,7 +168,7 @@ function EmptyState({ message }: { message: string }) {
 
 function ExplainabilityBox({ why, evidence, confidence }: { why: string; evidence: string; confidence: string }) {
   return (
-    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm mt-3">
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm mt-3" role="note">
       <div className="font-medium text-blue-900 mb-1">Why is this shown?</div>
       <p className="text-blue-800 mb-1">{why}</p>
       <p className="text-blue-700 text-xs"><strong>Evidence:</strong> {evidence}</p>
@@ -200,7 +200,7 @@ export function TrustIntelligenceDashboard({
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6 animate-pulse">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 animate-pulse" role="status" aria-label="Loading trust intelligence">
         <div className="h-6 bg-gray-200 rounded w-48 mb-4" />
         <div className="grid grid-cols-3 gap-4 mb-6">
           {[1, 2, 3].map(i => <div key={i} className="h-24 bg-gray-100 rounded-lg" />)}
@@ -214,8 +214,8 @@ export function TrustIntelligenceDashboard({
 
   if (isError || !data) {
     return (
-      <div className="bg-white rounded-xl border border-red-200 p-6 text-center">
-        <div className="text-red-500 text-3xl mb-2">⚠</div>
+      <div className="bg-white rounded-xl border border-red-200 p-6 text-center" role="alert">
+        <div className="text-red-500 text-3xl mb-2" aria-hidden="true">!</div>
         <p className="text-red-700 font-medium">Trust intelligence unavailable</p>
         <p className="text-gray-500 text-sm mt-1">Data could not be loaded. Please try again later.</p>
       </div>
@@ -240,13 +240,13 @@ export function TrustIntelligenceDashboard({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="surface-panel rounded-xl overflow-hidden" aria-labelledby="trust-intelligence-heading">
 
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-900 to-blue-700 px-5 py-4 text-white">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold leading-tight">Trust Intelligence Dashboard</h2>
+            <h2 id="trust-intelligence-heading" className="text-lg font-bold leading-tight">Trust Intelligence Dashboard</h2>
             <p className="text-blue-200 text-sm mt-0.5">{organisationName}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -285,12 +285,13 @@ export function TrustIntelligenceDashboard({
 
       {/* Tabs */}
       <div className="border-b border-gray-200 overflow-x-auto">
-        <nav className="flex min-w-max" aria-label="Dashboard sections">
+        <nav className="flex min-w-max" aria-label="Dashboard sections" role="tablist">
           {tabs.map(tab => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+              className={`min-h-11 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
                 activeTab === tab.id
                   ? "border-blue-600 text-blue-700"
                   : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"

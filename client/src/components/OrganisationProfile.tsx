@@ -75,6 +75,7 @@ function AccessibilityChips({ acc }: { acc: Record<string, boolean | string> }) 
       {features.map(f => (
         <span
           key={f.key}
+          aria-label={`${f.label}: ${acc[f.key] ? "available" : "not listed"}`}
           className={`text-xs px-2 py-0.5 rounded-full border ${acc[f.key] ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-50 text-gray-400 border-gray-200 line-through"}`}
         >
           {f.label}
@@ -165,27 +166,29 @@ function ContactRow({ contact }: { contact: CKMContactRow }) {
 
   return (
     <button
+      type="button"
       onClick={handleContact}
-      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors text-left"
+      aria-label={`Contact ${contact.label ?? contact.value} via ${label}`}
+      className="w-full flex items-center gap-3 p-3 min-h-16 rounded-xl border bg-card hover:bg-muted/60 transition-colors text-left focus-visible:bg-muted/60"
     >
       <div className={`p-2 rounded-lg flex-shrink-0 ${contact.isEmergency ? "bg-red-100" : "bg-teal-100"}`}>
-        <Icon className={`w-4 h-4 ${contact.isEmergency ? "text-red-700" : "text-teal-700"}`} />
+        <Icon className={`w-4 h-4 ${contact.isEmergency ? "text-red-700" : "text-teal-700"}`} aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-gray-900 truncate">{contact.label ?? contact.value}</p>
         <p className="text-xs text-gray-500">{label}{contact.isTollFree ? " · Toll-free" : ""}</p>
         {contact.operatingHours && (
           <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
-            <Clock className="w-3 h-3" />
+            <Clock className="w-3 h-3" aria-hidden="true" />
             {contact.operatingHours}
           </p>
         )}
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
-        {contact.responseStatus === "live" && <CheckCircle className="w-3 h-3 text-green-500" />}
-        {contact.responseStatus === "delayed" && <Clock className="w-3 h-3 text-yellow-500" />}
-        {contact.responseStatus === "unavailable" && <AlertCircle className="w-3 h-3 text-red-500" />}
-        <ChevronRight className="w-3 h-3 text-gray-400" />
+        {contact.responseStatus === "live" && <CheckCircle className="w-3 h-3 text-green-500" aria-label="Live response" />}
+        {contact.responseStatus === "delayed" && <Clock className="w-3 h-3 text-yellow-500" aria-label="Delayed response" />}
+        {contact.responseStatus === "unavailable" && <AlertCircle className="w-3 h-3 text-red-500" aria-label="Unavailable response" />}
+        <ChevronRight className="w-3 h-3 text-gray-400" aria-hidden="true" />
       </div>
     </button>
   );
@@ -217,14 +220,14 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-labelledby="organisation-profile-heading">
       {/* Header */}
       <div className="flex items-start gap-4">
         {org.logoUrl ? (
           <img src={org.logoUrl} alt={org.name} className="w-14 h-14 rounded-xl object-contain border bg-white p-1 flex-shrink-0" />
         ) : (
           <div className="w-14 h-14 rounded-xl bg-indigo-100 flex items-center justify-center flex-shrink-0">
-            <Building2 className="w-7 h-7 text-indigo-700" />
+            <Building2 className="w-7 h-7 text-indigo-700" aria-hidden="true" />
           </div>
         )}
         <div className="flex-1 min-w-0">
@@ -237,11 +240,11 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
             )}
             {org.verificationStatus === "verified" && (
               <span className="inline-flex items-center gap-1 text-xs text-green-600">
-                <ShieldCheck className="w-3 h-3" /> Verified
+                <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Verified
               </span>
             )}
           </div>
-          <h2 className="text-lg font-bold text-gray-900 leading-snug">{org.name}</h2>
+          <h1 id="organisation-profile-heading" className="text-lg font-bold text-foreground leading-snug">{org.name}</h1>
           {org.status !== "active" && (
             <Badge variant="destructive" className="text-xs mt-1">{org.status}</Badge>
           )}
@@ -258,7 +261,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
         {onStartWorkflow && (
           <Button size="sm" onClick={() => onStartWorkflow(org.slug)} className="flex-1">
             Start a Process
-            <ChevronRight className="w-3 h-3 ml-1" />
+            <ChevronRight className="w-3 h-3 ml-1" aria-hidden="true" />
           </Button>
         )}
         <Button
@@ -267,7 +270,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
           onClick={() => navigate(`/trust/organisations/${org.slug}`)}
           className="flex-shrink-0"
         >
-          <ShieldCheck className="w-3 h-3 mr-1 text-blue-600" />
+          <ShieldCheck className="w-3 h-3 mr-1 text-blue-600" aria-hidden="true" />
           Trust Profile
         </Button>
         {org.website && (
@@ -291,7 +294,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm font-semibold text-teal-900 flex items-center gap-2">
-              <Users className="w-4 h-4 text-teal-700" />
+              <Users className="w-4 h-4 text-teal-700" aria-hidden="true" />
               Active Public Consultations & Civic Engine (CIPE)
             </CardTitle>
             <Badge className="bg-teal-700 text-white text-[10px]">CIPE Verified</Badge>
@@ -303,7 +306,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
           </p>
           <div className="flex gap-2 flex-wrap pt-1">
             <Button size="sm" variant="default" className="bg-teal-700 hover:bg-teal-800 text-white" onClick={() => navigate(`/cipe?search=${encodeURIComponent(org.name)}`)}>
-              <Users className="w-3.5 h-3.5 mr-1" />
+              <Users className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
               View {org.name} Consultations
             </Button>
             <Button size="sm" variant="outline" className="border-teal-300 text-teal-800 hover:bg-teal-100" onClick={() => navigate(`/cipe`)}>
@@ -317,11 +320,11 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
       <Tabs defaultValue="contacts">
         <TabsList className="w-full">
           <TabsTrigger value="contacts" className="flex-1">
-            <Phone className="w-3.5 h-3.5 mr-1" />
+            <Phone className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
             Contacts ({org.contacts.length})
           </TabsTrigger>
           <TabsTrigger value="locations" className="flex-1">
-            <MapPin className="w-3.5 h-3.5 mr-1" />
+            <MapPin className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
             Offices ({org.locations.length})
           </TabsTrigger>
         </TabsList>

@@ -378,7 +378,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Standard Platform or Focus Mode Header ── */}
       {!hideHeader && (
-        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur-md supports-[backdrop-filter]:bg-background/85">
           {isFocusMode ? (
             /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
             <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
@@ -494,7 +494,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </div>
             </div>
           ) : (
-            <div className="container flex h-14 items-center gap-2 sm:gap-3">
+            <div className="container flex min-h-14 items-center gap-2 sm:gap-3">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white overflow-hidden p-1 border border-slate-200 shadow-2xs">
@@ -533,10 +533,13 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
                   <Link key={href} href={href}>
-                    <span className={cn(
-                      "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                      isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                    )}>
+                    <span
+                      className={cn(
+                        "min-h-9 px-2.5 lg:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                        isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                      aria-current={isActive(href) ? "page" : undefined}
+                    >
                       {label}
                       {count > 0 && (
                         <span className={cn(
@@ -655,9 +658,10 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   <Link key={href} href={href}>
                     <div
                       className={cn(
-                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
+                        "flex items-center justify-between px-3 py-3 rounded-xl text-sm font-medium transition-colors min-h-[48px]",
                         isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
                       )}
+                      aria-current={isActive(href) ? "page" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       <div className="flex items-center gap-3">
@@ -711,7 +715,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Main Content ── */}
       <NavigationUtilityBar />
-      <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
+      <main id="main-content" tabIndex={-1} className={cn("flex-1 scroll-mt-16 pb-16 md:pb-0 focus:outline-none", className)}>
         {children}
       </main>
 
@@ -747,7 +751,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Persistent Mobile Bottom Nav ── */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/60"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88 border-t border-border/60 safe-bottom"
         aria-label="Mobile bottom navigation"
       >
         <div className="grid grid-cols-5 h-16">
@@ -759,9 +763,10 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
           ].map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}>
               <div className={cn(
-                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                "flex flex-col items-center justify-center min-h-16 h-full gap-1 text-[10px] font-medium transition-colors",
                 isActive(href) ? "text-primary" : "text-muted-foreground"
-              )}>
+              )}
+              aria-current={isActive(href) ? "page" : undefined}>
                 <Icon className="h-5 w-5" />
                 {label}
               </div>
@@ -770,7 +775,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
           {/* Emergency tab — opens modal, not a page navigation */}
           <button
             className={cn(
-              "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-bold transition-colors text-destructive/80 hover:text-destructive active:scale-95"
+              "flex flex-col items-center justify-center min-h-16 h-full gap-1 text-[10px] font-bold transition-colors text-destructive/80 hover:text-destructive active:scale-95"
             )}
             onClick={() => setEmergencyOpen(true)}
             aria-label="Open emergency contacts"

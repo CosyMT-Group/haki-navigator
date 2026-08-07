@@ -261,7 +261,7 @@ export default function Navigate() {
 
   return (
     <AppLayout>
-      <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-slate-50/50 dark:bg-slate-950/40">
+      <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-slate-50/50 dark:bg-slate-950/40" aria-labelledby="ask-haki-heading">
         
         {/* Top Dedicated Ask Haki Header Bar */}
         <header className="border-b border-border bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#0284C7] text-white shadow-xs py-3 px-4 sm:px-6">
@@ -271,14 +271,14 @@ export default function Navigate() {
                 <MessageSquare className="w-5 h-5 text-white stroke-[2.5]" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2 font-display">
+                <h1 id="ask-haki-heading" className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2 font-display">
                   Ask Haki — What's your situation?
                 </h1>
                 <p className="text-xs text-white/80 font-medium truncate flex items-center gap-2">
                   <span>Kenya Verified Legal & Civic Navigator</span>
                   <span className="hidden sm:inline">•</span>
                   <span className="hidden sm:inline text-emerald-300 font-semibold flex items-center gap-0.5">
-                    <Shield className="h-3 w-3 inline" /> Official Sources
+                    <Shield className="h-3 w-3 inline" aria-hidden="true" /> Official Sources
                   </span>
                 </p>
               </div>
@@ -286,10 +286,12 @@ export default function Navigate() {
 
             <div className="flex items-center gap-2 shrink-0">
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setAutoSpeak(!autoSpeak)}
                 title={autoSpeak ? "Auto voice readout enabled" : "Enable voice readout"}
+                aria-pressed={autoSpeak}
                 className={cn(
                   "h-8 px-2.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer",
                   autoSpeak
@@ -308,7 +310,7 @@ export default function Navigate() {
                   onClick={handleReset}
                   className="h-8 px-2.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 cursor-pointer flex items-center gap-1"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Start Over</span>
                 </Button>
               )}
@@ -388,7 +390,7 @@ export default function Navigate() {
 
           {/* Conversation History */}
           {hasStarted && (
-            <div className="space-y-4 mb-6 flex-1 max-w-3xl mx-auto w-full">
+            <div className="space-y-4 mb-6 flex-1 max-w-3xl mx-auto w-full" role="log" aria-live="polite" aria-label="Ask Haki conversation">
               {conversation.map((turn, i) => (
                 <div
                   key={i}
@@ -432,23 +434,25 @@ export default function Navigate() {
                         <div className="rounded-2xl rounded-tl-xs bg-card border border-border p-4 text-xs sm:text-sm leading-relaxed text-foreground shadow-2xs relative group">
                           <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2 mb-2">
                             <span className="text-[11px] font-bold text-primary flex items-center gap-1">
-                              <Shield className="h-3 w-3 text-emerald-600" /> Haki Verified Response
+                              <Shield className="h-3 w-3 text-emerald-600" aria-hidden="true" /> Haki Verified Response
                             </span>
                             
                             {/* Read Out Loud Button */}
                             <button
+                              type="button"
                               onClick={() => speakText(turn.content, i)}
-                              className="text-[11px] font-semibold text-slate-500 hover:text-primary flex items-center gap-1 transition-colors px-2 py-0.5 rounded bg-muted/60 hover:bg-muted cursor-pointer"
+                              className="min-h-8 text-[11px] font-semibold text-slate-500 hover:text-primary flex items-center gap-1 transition-colors px-2 py-0.5 rounded bg-muted/60 hover:bg-muted cursor-pointer"
                               title="Listen to reply"
+                              aria-label={speakingIndex === i ? "Stop listening to reply" : "Listen to reply"}
                             >
                               {speakingIndex === i ? (
                                 <>
-                                  <VolumeX className="h-3 w-3 text-red-500" />
+                                  <VolumeX className="h-3 w-3 text-red-500" aria-hidden="true" />
                                   <span className="text-red-500">Stop</span>
                                 </>
                               ) : (
                                 <>
-                                  <Volume2 className="h-3 w-3" />
+                                  <Volume2 className="h-3 w-3" aria-hidden="true" />
                                   <span>Listen</span>
                                 </>
                               )}
@@ -521,8 +525,8 @@ export default function Navigate() {
                     HK
                   </div>
                   <div className="rounded-2xl rounded-tl-xs bg-card border border-border px-4 py-3 shadow-2xs">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <div className="flex items-center gap-2 text-muted-foreground" role="status" aria-live="polite">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
                       <span className="text-xs sm:text-sm font-medium">Evaluating Kenya legal & administrative frameworks…</span>
                     </div>
                   </div>
@@ -541,6 +545,8 @@ export default function Navigate() {
                 <div className="flex-1 relative">
                   <Textarea
                     ref={textareaRef}
+                    aria-label={hasStarted ? "Ask a follow-up question" : "Describe your situation for Ask Haki"}
+                    aria-describedby="ask-haki-input-hint"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
@@ -552,6 +558,7 @@ export default function Navigate() {
                     className="border-0 bg-transparent shadow-none focus-visible:ring-0 resize-none text-xs sm:text-sm min-h-[44px] max-h-28 px-2.5 py-2 font-medium"
                     rows={1}
                     disabled={isLoading}
+                    aria-busy={isLoading}
                   />
                 </div>
 
@@ -566,22 +573,25 @@ export default function Navigate() {
                       ? "bg-red-500 text-white border-red-400 animate-pulse shadow-xs"
                       : "bg-muted hover:bg-muted/80 text-foreground border-border"
                   )}
-                  aria-label="Voice Input"
+                  aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                  aria-pressed={isListening}
                 >
-                  <Mic className="h-4 w-4" />
+                  <Mic className="h-4 w-4" aria-hidden="true" />
                 </button>
 
                 {/* Send Button */}
                 <Button
+                  type="button"
                   onClick={() => handleSend()}
                   disabled={!input.trim() || isLoading}
+                  aria-busy={isLoading}
                   size="sm"
                   className="gap-1.5 rounded-lg bg-[#002B49] hover:bg-[#001D33] text-white font-bold h-9 px-3.5 shadow-2xs transition-all text-xs cursor-pointer shrink-0"
                 >
                   {isLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Send className="h-3.5 w-3.5" />
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span>Send</span>
                 </Button>
@@ -590,9 +600,9 @@ export default function Navigate() {
               {/* Bottom Hint */}
               <div className="flex items-center justify-between px-2 pt-1.5 text-[10px] text-muted-foreground border-t border-border/30 mt-1">
                 <span className="flex items-center gap-1">
-                  <Shield className="h-3 w-3 text-emerald-600" /> Kenya Jurisdiction Engine
+                  <Shield className="h-3 w-3 text-emerald-600" aria-hidden="true" /> Kenya Jurisdiction Engine
                 </span>
-                <span>Press Enter to send • Shift+Enter for new line</span>
+                <span id="ask-haki-input-hint" className="hidden sm:inline">Press Enter to send • Shift+Enter for new line</span>
               </div>
             </div>
 
