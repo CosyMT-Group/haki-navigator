@@ -505,11 +505,11 @@ export default function KnowledgeBase() {
 
   return (
     <AppLayout>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8" aria-labelledby="knowledge-base-heading">
         {/* Page Header */}
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Knowledge Base</h1>
-          <p className="text-gray-500 mt-1 text-sm">
+          <h1 id="knowledge-base-heading" className="text-2xl font-bold text-foreground">Knowledge Base</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
             Browse verified Kenyan public sector organisations, canonical workflows, statutes, offices, and administrative services.
           </p>
         </div>
@@ -517,20 +517,22 @@ export default function KnowledgeBase() {
         {/* Search */}
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search organisations, workflows, laws, offices, services..."
-              className="pl-9 pr-10"
+              aria-label="Search the Haki knowledge base"
+              className="pl-9 pr-10 h-11"
             />
             {search && (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                aria-label="Clear knowledge search"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -542,17 +544,17 @@ export default function KnowledgeBase() {
             <span className="text-sm text-gray-500">Active filter query:</span>
             <Badge variant="secondary" className="gap-1">
               {activeSearch}
-              <button onClick={clearSearch}><X className="w-3 h-3" /></button>
+              <button type="button" onClick={clearSearch} aria-label="Clear active knowledge search" className="rounded-full hover:bg-background/70 p-0.5"><X className="w-3 h-3" aria-hidden="true" /></button>
             </Badge>
           </div>
         )}
 
         {/* Tabs */}
         <Tabs defaultValue="organisations">
-          <TabsList className="flex-wrap h-auto gap-1 bg-gray-100 p-1">
+          <TabsList aria-label="Knowledge types" className="w-full justify-start overflow-x-auto flex-nowrap h-auto gap-1 bg-muted/70 p-1">
             {TABS.map(tab => (
               <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 text-xs">
-                <tab.icon className="w-3.5 h-3.5" />
+                <tab.icon className="w-3.5 h-3.5" aria-hidden="true" />
                 {tab.label}
               </TabsTrigger>
             ))}
@@ -584,7 +586,7 @@ export default function KnowledgeBase() {
 
       {/* Detail Dialog Modal */}
       <Dialog open={detailModal.isOpen} onOpenChange={open => setDetailModal(prev => ({ ...prev, isOpen: open }))}>
-        <DialogContent className="max-w-xl">
+          <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-2 mb-1">
               {detailModal.badge && (
@@ -593,7 +595,7 @@ export default function KnowledgeBase() {
                 </Badge>
               )}
               <Badge variant="secondary" className="text-[10px] bg-green-50 text-green-700 border-green-200 flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" /> Verified Data
+                <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Verified Data
               </Badge>
             </div>
             <DialogTitle className="text-xl font-bold text-gray-900 leading-snug">
@@ -616,7 +618,7 @@ export default function KnowledgeBase() {
             {detailModal.plainLanguage && (
               <div className="bg-amber-50/60 border border-amber-200 p-3 rounded-lg text-xs text-amber-900 space-y-1">
                 <p className="font-semibold flex items-center gap-1 text-amber-950">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" /> Key Takeaway (Plain Language)
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" /> Key Takeaway (Plain Language)
                 </p>
                 <p>{detailModal.plainLanguage}</p>
               </div>
@@ -641,7 +643,7 @@ export default function KnowledgeBase() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg transition-colors"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   {detailModal.urlLabel || "Open External Official Portal"}
                 </a>
               </div>

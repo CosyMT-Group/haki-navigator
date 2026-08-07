@@ -541,29 +541,39 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           {isAuthenticated && (userPins as Category[]).length > 0 && (
             <section>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                <Pin className="h-2.5 w-2.5" /> Pinned
+                <Pin className="h-2.5 w-2.5" aria-hidden="true" /> Pinned
               </p>
               <div className="space-y-0.5">
                 {(userPins as Category[]).map((cat) => {
                   const Icon = getIcon(cat.icon);
                   const colors = getColor(cat.colorToken);
                   return (
-                    <button
+                    <div
                       key={cat.slug}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleSelect(cat)}
-                      className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          handleSelect(cat);
+                        }
+                      }}
+                      className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left focus-visible:bg-muted/60"
                     >
                       <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
-                        <Icon className="h-3 w-3" />
+                        <Icon className="h-3 w-3" aria-hidden="true" />
                       </span>
                       <span className="flex-1 font-medium">{cat.label}</span>
                       <button
+                        type="button"
+                        aria-label={`Unpin ${cat.label}`}
                         onClick={(e) => { e.stopPropagation(); handleUnpin(cat.slug); }}
-                        className="p-1 rounded hover:bg-muted"
+                        className="min-h-8 min-w-8 flex items-center justify-center rounded-lg hover:bg-muted"
                       >
-                        <PinOff className="h-3 w-3 text-muted-foreground" />
+                        <PinOff className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                       </button>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -574,7 +584,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           {isAuthenticated && (recents as Category[]).length > 0 && (
             <section>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                <Clock className="h-2.5 w-2.5" /> Recently Used
+                <Clock className="h-2.5 w-2.5" aria-hidden="true" /> Recently Used
               </p>
               <div className="flex flex-wrap gap-1.5 px-1">
                 {(recents as Category[]).map((cat) => {
@@ -600,7 +610,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           {systemPinned.length > 0 && (
             <section>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
-                <Star className="h-2.5 w-2.5" /> Frequently Used
+                <Star className="h-2.5 w-2.5" aria-hidden="true" /> Frequently Used
               </p>
               <div className="space-y-0.5">
                 {systemPinned.map((cat) => (
@@ -690,19 +700,22 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
       {/* ── Search ── */}
       <div className="px-3 py-2.5 border-b border-border/40">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           <Input
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="Search services, rights, documents..."
-            className="pl-8 h-8 text-sm bg-muted/40 border-0 focus-visible:ring-1"
+            aria-label="Search services, rights, and documents"
+            className="pl-8 h-10 text-sm bg-muted/40 border-0 focus-visible:ring-1"
           />
           {searchQuery && (
             <button
-              className="absolute right-2 top-1/2 -translate-y-1/2"
+              type="button"
+              aria-label="Clear category search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-8 min-w-8 flex items-center justify-center rounded-lg hover:bg-muted"
               onClick={() => { setSearchQuery(""); setDebouncedQuery(""); }}
             >
-              <X className="h-3.5 w-3.5 text-muted-foreground" />
+              <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             </button>
           )}
         </div>

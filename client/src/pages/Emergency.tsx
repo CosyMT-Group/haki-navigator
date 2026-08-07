@@ -589,7 +589,7 @@ export default function Emergency() {
 
   return (
     <AppLayout>
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6" aria-labelledby="emergency-page-heading">
 
         {/* Header */}
         <div className="flex items-center gap-3">
@@ -599,12 +599,12 @@ export default function Emergency() {
               className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
               aria-label="Back to emergency categories"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
           <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <span className="text-red-600">⚡</span>
+            <h1 id="emergency-page-heading" className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-red-600" aria-hidden="true" />
               {selectedCategory ? category?.label : "Your Emergency Services"}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -642,9 +642,11 @@ export default function Emergency() {
                     setSelectedCategory(match ? match.id : "accident");
                     setActiveStep(1);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-red-200 dark:border-red-900/40 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-600 hover:text-white transition-all shadow-xs cursor-pointer"
+                  type="button"
+                  className="min-h-11 px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-red-200 dark:border-red-900/40 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-600 hover:text-white transition-all shadow-xs cursor-pointer"
+                  aria-label={`Open emergency guidance for ${chip.label}`}
                 >
-                  ⚡ {chip.label}
+                  <AlertTriangle className="h-3 w-3 inline mr-1" aria-hidden="true" />{chip.label}
                 </button>
               ))}
             </div>
@@ -660,7 +662,7 @@ export default function Emergency() {
             {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
 
             {/* Step navigation tabs */}
-            <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
+            <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto" role="tablist" aria-label="Emergency response steps">
               {[
                 { n: 1, label: "Contacts" },
                 { n: 2, label: "Facilities" },
@@ -671,11 +673,14 @@ export default function Emergency() {
                   key={n}
                   onClick={() => setActiveStep(n)}
                   className={cn(
-                    "flex-1 min-w-[90px] py-2 px-3 rounded-lg text-xs font-semibold transition-all",
+                    "flex-1 min-w-[90px] min-h-11 py-2 px-3 rounded-lg text-xs font-semibold transition-all",
                     activeStep === n
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   )}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeStep === n}
                 >
                   Step {n}: {label}
                 </button>
@@ -686,7 +691,7 @@ export default function Emergency() {
             {activeStep === 1 && (
               <div className="space-y-3">
                 <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                  <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 font-medium">
                     Call immediately — state your exact location and situation details clearly.
                   </p>
@@ -694,7 +699,7 @@ export default function Emergency() {
                 {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
                   <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
-                      <Phone className="h-5 w-5 text-red-600" />
+                        <Phone className="h-5 w-5 text-red-600" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -710,9 +715,10 @@ export default function Emergency() {
                     <div className="flex gap-1.5 shrink-0">
                       <a
                         href={`tel:${c.number}`}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+                        aria-label={`Call ${c.name} at ${c.number}`}
+                        className="min-h-11 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
                       >
-                        <Phone className="h-3.5 w-3.5" />
+                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                         {c.number}
                       </a>
                       {c.whatsapp && (
@@ -720,17 +726,19 @@ export default function Emergency() {
                           href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
+                          aria-label={`Contact ${c.name} on WhatsApp`}
+                          className="min-h-11 min-w-11 flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
                       )}
                     </div>
                   </div>
                 ))}
                 <button
+                  type="button"
                   onClick={() => setActiveStep(2)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-12 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                 >
                   Next: Find Facilities & Referral Network <ChevronRight className="h-4 w-4" />
                 </button>

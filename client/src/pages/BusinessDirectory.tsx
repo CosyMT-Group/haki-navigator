@@ -164,7 +164,7 @@ export default function BusinessDirectory() {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10" aria-labelledby="organization-directory-heading">
         
         {/* ==========================================
             PHASE 1: ORGANIZATION INTELLIGENCE GATEWAY
@@ -202,29 +202,29 @@ export default function BusinessDirectory() {
               </div>
 
               {/* Announcement Badge Integration */}
-              <Link href="/notices?tab=business">
-                <button 
-                  className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-all cursor-pointer border border-white/20 flex items-center gap-2 group"
-                  title="View Business Announcements"
-                >
-                  <Bell className="w-5 h-5 text-amber-400 group-hover:rotate-12 transition-transform" />
-                  <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-slate-200">Announcements</span>
-                  {unreadBusinessCount > 0 && (
-                    <span className="ml-0.5 inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-[10px] font-black rounded-full bg-amber-500 text-slate-950 ring-2 ring-slate-900">
-                      {unreadBusinessCount}
-                    </span>
-                  )}
-                </button>
+              <Link
+                href="/notices?tab=business"
+                aria-label="View business announcements"
+                className="relative min-h-11 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-all cursor-pointer border border-white/20 flex items-center gap-2 group"
+                title="View Business Announcements"
+              >
+                <Bell className="w-5 h-5 text-amber-400 group-hover:rotate-12 transition-transform" aria-hidden="true" />
+                <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-slate-200">Announcements</span>
+                {unreadBusinessCount > 0 && (
+                  <span className="ml-0.5 inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-[10px] font-black rounded-full bg-amber-500 text-slate-950 ring-2 ring-slate-900">
+                    {unreadBusinessCount}
+                  </span>
+                )}
               </Link>
             </div>
 
             {/* Platform Title Hierarchy */}
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 text-indigo-300 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-indigo-500/30">
-                <Store className="w-3.5 h-3.5" />
+                <Store className="w-3.5 h-3.5" aria-hidden="true" />
                 Hi, Welcome to HAKI
               </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
+              <h1 id="organization-directory-heading" className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
                 Kenya's Organization Intelligence Network
               </h1>
               <p className="text-indigo-200 text-base sm:text-lg font-semibold tracking-wide">
@@ -235,9 +235,10 @@ export default function BusinessDirectory() {
             {/* Premium Search Experience */}
             <div className="space-y-2">
               <div className="relative group">
-                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-300 group-focus-within:text-white transition-colors" />
+                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-300 group-focus-within:text-white transition-colors" aria-hidden="true" />
                 <Input 
                   placeholder="Search organizations, leaders, services, products, sectors..." 
+                  aria-label="Search organizations, services, products, and sectors"
                   className="h-16 pl-14 pr-14 bg-white/95 backdrop-blur-md text-slate-900 placeholder:text-slate-500 rounded-2xl text-base font-medium shadow-2xl border-2 border-white/20 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -246,14 +247,16 @@ export default function BusinessDirectory() {
                   {search ? (
                     <button 
                       onClick={() => setSearch("")}
-                      className="p-2 text-slate-400 hover:text-slate-600 rounded-full"
+                      type="button"
+                      aria-label="Clear organization search"
+                      className="min-h-9 min-w-9 flex items-center justify-center p-2 text-slate-400 hover:text-slate-600 rounded-full"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   ) : (
-                    <div className="p-2 rounded-xl bg-slate-100 text-slate-500 cursor-pointer hover:bg-slate-200 transition-colors" title="Voice Search">
-                      <Mic className="w-4 h-4" />
-                    </div>
+                    <button type="button" aria-label="Voice search is not available in this directory yet" className="p-2 rounded-xl bg-slate-100 text-slate-500 cursor-not-allowed" title="Voice Search">
+                      <Mic className="w-4 h-4" aria-hidden="true" />
+                    </button>
                   )}
                 </div>
               </div>
@@ -270,41 +273,47 @@ export default function BusinessDirectory() {
             {/* View Switcher Controls */}
             <div className="pt-2 flex flex-wrap items-center gap-3 border-t border-slate-800/80">
               <button
+                type="button"
+                aria-pressed={activeView === "directory"}
                 onClick={() => setActiveView("directory")}
                 className={cn(
-                  "px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
+                  "min-h-11 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
                   activeView === "directory"
                     ? "bg-white text-slate-900 border-white shadow-lg"
                     : "bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800"
                 )}
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-4 h-4" aria-hidden="true" />
                 Organization Gateway
               </button>
 
               <button
+                type="button"
+                aria-pressed={activeView === "analytics"}
                 onClick={() => setActiveView("analytics")}
                 className={cn(
-                  "px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
+                  "min-h-11 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
                   activeView === "analytics"
                     ? "bg-indigo-600 text-white border-indigo-500 shadow-lg"
                     : "bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800"
                 )}
               >
-                <BarChart3 className="w-4 h-4" />
+                <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 Ecosystem Intelligence & Analytics
               </button>
 
-              <Link href="/notices?tab=business">
-                <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20">
-                  <Bell className="w-4 h-4 text-amber-400" />
-                  Announcements
-                  {unreadBusinessCount > 0 && (
-                    <span className="ml-1 inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-black rounded-full bg-amber-500 text-slate-950">
-                      {unreadBusinessCount}
-                    </span>
-                  )}
-                </button>
+              <Link
+                href="/notices?tab=business"
+                aria-label="View business announcements"
+                className="min-h-11 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+              >
+                <Bell className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                Announcements
+                {unreadBusinessCount > 0 && (
+                  <span className="ml-1 inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-black rounded-full bg-amber-500 text-slate-950">
+                    {unreadBusinessCount}
+                  </span>
+                )}
               </Link>
             </div>
 
@@ -316,28 +325,28 @@ export default function BusinessDirectory() {
           <div className="space-y-8 animate-in fade-in duration-300">
             {/* Top Stat Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
+              <Card className="surface-panel p-6 rounded-3xl space-y-2">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Intelligence Profiles</span>
-                <div className="text-3xl font-black text-slate-900">{analytics?.totalOrganizations || 12}</div>
-                <p className="text-xs text-slate-500 font-semibold">Verified commercial & public entities</p>
+                <div className="text-3xl font-black text-slate-900">{analytics?.totalOrganizations ?? "—"}</div>
+                <p className="text-xs text-slate-500 font-semibold">Indexed commercial and public entities</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider">Verified State & Corporate Badges</span>
-                <div className="text-3xl font-black text-indigo-700">{analytics?.totalVerified || 12}</div>
-                <p className="text-xs text-indigo-900/70 font-semibold">100% verified regulatory status</p>
+                <div className="text-3xl font-black text-indigo-700">{analytics?.totalVerified ?? "—"}</div>
+                <p className="text-xs text-indigo-900/70 font-semibold">Verified status where available</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Avg Ecosystem Resolution Rate</span>
-                <div className="text-3xl font-black text-emerald-700">{analytics?.avgResolutionRate || "94.8%"}</div>
-                <p className="text-xs text-emerald-900/70 font-semibold">First-contact customer resolution</p>
+                <div className="text-3xl font-black text-emerald-700">{analytics?.avgResolutionRate ?? "—"}</div>
+                <p className="text-xs text-emerald-900/70 font-semibold">Shown when outcome data is available</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-amber-600 tracking-wider">Digital Maturity Index</span>
-                <div className="text-xl font-black text-amber-700 truncate">{analytics?.digitalMaturityBenchmark || "Level 4.2 High"}</div>
-                <p className="text-xs text-amber-900/70 font-semibold">Self-service digital readiness</p>
+                <div className="text-xl font-black text-amber-700 truncate">{analytics?.digitalMaturityBenchmark ?? "—"}</div>
+                <p className="text-xs text-amber-900/70 font-semibold">Calculated from available records</p>
               </Card>
             </div>
 
@@ -376,10 +385,10 @@ export default function BusinessDirectory() {
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <span className="text-sm font-black text-amber-600 flex items-center justify-end gap-1">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" />
-                          {(org.rating || 4.8).toFixed(1)}
+                          <Star className="w-3.5 h-3.5 fill-amber-400" aria-hidden="true" />
+                          {typeof org.rating === "number" ? org.rating.toFixed(1) : "—"}
                         </span>
-                        <span className="text-[10px] text-slate-400 block">{org.reviewCount || 30} reviews</span>
+                        <span className="text-[10px] text-slate-400 block">{typeof org.reviewCount === "number" ? `${org.reviewCount} reviews` : "Review count unavailable"}</span>
                       </div>
                       <Button asChild size="sm" variant="outline" className="font-bold uppercase tracking-wider text-xs rounded-xl">
                         <Link href={`/directory/${org.slug}`}>View Profile</Link>
@@ -521,43 +530,43 @@ export default function BusinessDirectory() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-emerald-600">2.48M+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Organizations Indexed</div>
+                  <div className="text-xl sm:text-2xl font-black text-emerald-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Organizations indexed when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-indigo-600">650K+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Verified Organizations</div>
+                  <div className="text-xl sm:text-2xl font-black text-indigo-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Verified organizations when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-blue-600">18K+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Public Institutions</div>
+                  <div className="text-xl sm:text-2xl font-black text-blue-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Public institutions when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-cyan-600">1.9M+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Businesses</div>
+                  <div className="text-xl sm:text-2xl font-black text-cyan-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Businesses when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-amber-600">42K+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">NGOs</div>
+                  <div className="text-xl sm:text-2xl font-black text-amber-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">NGOs when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-rose-600">15K+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Healthcare Facilities</div>
+                  <div className="text-xl sm:text-2xl font-black text-rose-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Healthcare facilities when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-purple-600">40K+</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Educational Institutions</div>
+                  <div className="text-xl sm:text-2xl font-black text-purple-600">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Educational institutions when coverage is available</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-sm sm:text-base font-black text-indigo-900 leading-tight">Hundreds of Millions</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Intelligence Records</div>
+                  <div className="text-sm sm:text-base font-black text-indigo-900 leading-tight">—</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Intelligence records when coverage is available</div>
                 </div>
               </div>
 

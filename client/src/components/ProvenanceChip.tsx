@@ -86,14 +86,16 @@ export function ProvenanceChip({
         config.className,
         className
       )}
+      role="status"
+      aria-label={`${config.label} source${sourceName ? `: ${sourceName}` : ""}${lastVerifiedAt ? `; last verified ${formatDate(lastVerifiedAt)}` : ""}`}
     >
-      <Icon className="h-3 w-3 shrink-0" />
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{config.label}</span>
       {!compact && lastVerifiedAt && (
         <>
           <span className="opacity-40">·</span>
           <span className={cn("flex items-center gap-1", getFreshnessColor(lastVerifiedAt))}>
-            <Calendar className="h-2.5 w-2.5" />
+            <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
             {formatDate(lastVerifiedAt)}
           </span>
         </>
@@ -103,7 +105,7 @@ export function ProvenanceChip({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
+          <TooltipTrigger asChild>
         <div className="inline-flex items-center gap-1.5">
           {chipContent}
           {!compact && sourceName && (
@@ -117,7 +119,7 @@ export function ProvenanceChip({
                   onClick={(e) => e.stopPropagation()}
                 >
                   {sourceName}
-                  <ExternalLink className="h-2.5 w-2.5" />
+                  <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                 </a>
               ) : (
                 sourceName

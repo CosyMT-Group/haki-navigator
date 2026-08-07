@@ -24,17 +24,17 @@ import { cn } from "@/lib/utils";
 export default function InstitutionDashboard() {
   const { data, isLoading } = trpc.institutions.getDashboard.useQuery();
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4" role="status" aria-label="Loading institution dashboard"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
   
   if (!data) {
     return (
       <AppLayout>
-        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-6">
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-6" role="alert" aria-labelledby="institution-access-heading">
           <div className="w-20 h-20 bg-slate-100 rounded-3xl flex items-center justify-center mx-auto">
-            <Building2 className="w-10 h-10 text-slate-400" />
+            <Building2 className="w-10 h-10 text-slate-400" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-3xl font-black uppercase tracking-tight">Access Restricted</h1>
+            <h1 id="institution-access-heading" className="text-3xl font-black uppercase tracking-tight">Access Restricted</h1>
             <p className="text-slate-500 text-lg max-w-md mx-auto">
               You are not registered as an institution administrator. If you believe this is an error, please contact the Haki Navigator governance team.
             </p>
@@ -51,13 +51,13 @@ export default function InstitutionDashboard() {
 
   return (
     <AppLayout>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8" aria-labelledby="institution-dashboard-heading">
         {/* Header */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center text-white">
-                <Building2 className="w-8 h-8" />
+                <Building2 className="w-8 h-8" aria-hidden="true" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -66,12 +66,12 @@ export default function InstitutionDashboard() {
                   </Badge>
                   {institution.isVerified && (
                     <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none gap-1 py-0.5 text-[10px] font-bold">
-                      <ShieldCheck className="w-3.5 h-3.5 fill-emerald-500" />
+                      <ShieldCheck className="w-3.5 h-3.5 fill-emerald-500" aria-hidden="true" />
                       Verified Profile
                     </Badge>
                   )}
                 </div>
-                <h1 className="text-3xl font-black uppercase tracking-tight">{institution.name}</h1>
+                <h1 id="institution-dashboard-heading" className="text-3xl font-black uppercase tracking-tight">{institution.name}</h1>
               </div>
             </div>
           </div>
@@ -93,7 +93,7 @@ export default function InstitutionDashboard() {
 
         {/* Disclaimer */}
         <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-start gap-3">
-          <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="text-xs font-medium text-indigo-900 leading-relaxed">
             <span className="font-black uppercase tracking-wider mr-2">Operational Dashboard:</span>
             This view is for internal institutional management only. Service catalogue and metric data is not visible to the public until explicitly approved for publication in the public transparency hub.
@@ -105,7 +105,7 @@ export default function InstitutionDashboard() {
           <div className="lg:col-span-2 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                <Activity className="w-5 h-5 text-rose-600" />
+                <Activity className="w-5 h-5 text-rose-600" aria-hidden="true" />
                 Service Catalogue
               </h2>
               <Button size="sm" className="bg-slate-900 hover:bg-slate-800 font-bold uppercase tracking-wider gap-2">
@@ -114,15 +114,16 @@ export default function InstitutionDashboard() {
               </Button>
             </div>
 
-            <Card className="border-slate-200 shadow-none overflow-hidden">
+            <Card className="surface-panel shadow-none overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
+                  <caption className="sr-only">Institution service catalogue</caption>
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Service Name</th>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Category</th>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Delivery Time</th>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Service Name</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Category</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Delivery Time</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
                       <th className="px-6 py-4 text-right"></th>
                     </tr>
                   </thead>
@@ -151,19 +152,19 @@ export default function InstitutionDashboard() {
                           <td className="px-6 py-4">
                             {service.isActive ? (
                               <div className="flex items-center gap-1.5 text-emerald-600 text-[10px] font-black uppercase">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 Active
                               </div>
                             ) : (
                               <div className="flex items-center gap-1.5 text-slate-400 text-[10px] font-black uppercase">
-                                <Clock className="w-3.5 h-3.5" />
+                                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                                 Inactive
                               </div>
                             )}
                           </td>
                           <td className="px-6 py-4 text-right">
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <ArrowUpRight className="w-4 h-4" />
+                              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                             </Button>
                           </td>
                         </tr>
@@ -179,7 +180,7 @@ export default function InstitutionDashboard() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-indigo-600" />
+                <BarChart3 className="w-5 h-5 text-indigo-600" aria-hidden="true" />
                 Performance
               </h2>
               <Button variant="outline" size="sm" className="font-bold uppercase tracking-wider gap-2">
@@ -188,10 +189,10 @@ export default function InstitutionDashboard() {
               </Button>
             </div>
 
-            <Card className="border-slate-200 shadow-none overflow-hidden">
+            <Card className="surface-panel shadow-none overflow-hidden">
               <CardHeader className="p-4 bg-slate-50 border-b border-slate-200 flex flex-row items-center justify-between">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Recent Observations</h3>
-                <History className="w-4 h-4 text-slate-300" />
+                <h3 id="institution-observations-heading" className="text-xs font-black uppercase tracking-widest text-slate-400">Recent Observations</h3>
+                <History className="w-4 h-4 text-slate-300" aria-hidden="true" />
               </CardHeader>
               <CardContent className="p-0 divide-y divide-slate-100">
                 {observations.length === 0 ? (

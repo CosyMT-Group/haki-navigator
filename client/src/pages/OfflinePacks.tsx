@@ -3,7 +3,7 @@
  * All packs are data-driven from the CKM API.
  * Users can download packs for offline use.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import {
   WifiOff, Download, CheckCircle, Clock, Database,
@@ -34,6 +34,18 @@ export default function OfflinePacks() {
   const humanNavigationContract = useHumanNavigationContract();
   const [downloadedPacks, setDownloadedPacks] = useState<Set<string>>(new Set());
   const [downloadingPack, setDownloadingPack] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   const { data: packs, isLoading, refetch } = trpc.offline.listPacks.useQuery({
     jurisdictionCode: "KE",
@@ -44,6 +56,10 @@ export default function OfflinePacks() {
   });
 
   async function handleDownload(packSlug: string) {
+    if (!isOnline) {
+      toast.error("Connect to the internet before downloading or updating a pack.");
+      return;
+    }
     setDownloadingPack(packSlug);
     try {
       // In a real app, this would trigger a service worker cache
@@ -75,28 +91,29 @@ export default function OfflinePacks() {
 
   return (
     <AppLayout>
-    <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-2xl mx-auto px-4 py-8 space-y-8" aria-labelledby="offline-packs-heading">
       {/* Header */}
       <div>
         <button
           onClick={() => navigate("/profile")}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-3"
+          type="button"
+          className="min-h-11 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-3"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back
         </button>
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <WifiOff className="w-6 h-6 text-blue-600" />
+            <h1 id="offline-packs-heading" className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <WifiOff className="w-6 h-6 text-blue-600" aria-hidden="true" />
               Offline Packs
             </h1>
             <p className="text-sm text-gray-500 mt-1">
               Download knowledge packs to use Haki Navigator without internet.
             </p>
           </div>
-          <Button size="sm" variant="ghost" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4" />
+          <Button size="sm" variant="ghost" onClick={() => refetch()} disabled={!isOnline || isLoading} aria-label="Refresh offline packs">
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -104,8 +121,11 @@ export default function OfflinePacks() {
       {/* What is Offline Mode */}
       <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
         <p className="text-sm font-semibold text-blue-800 mb-2 flex items-center gap-1">
-          <WifiOff className="w-4 h-4" />
+          <WifiOff className="w-4 h-4" aria-hidden="true" />
           How Offline Mode Works
+          <Badge variant="outline" className="ml-auto text-[10px]">
+            {isOnline ? "Online" : "Offline"}
+          </Badge>
         </p>
         <p className="text-xs text-blue-700 leading-relaxed">
           Download a pack once. The app stores all the data on your device. You can then access
@@ -119,12 +139,12 @@ export default function OfflinePacks() {
 
       {/* Packs */}
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-4" role="status" aria-label="Loading offline packs">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
         </div>
       ) : !packs || packs.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">
-          <Database className="w-10 h-10 mx-auto mb-3 opacity-40" />
+        <div className="text-center py-12 text-muted-foreground" role="status">
+              <Database className="w-10 h-10 mx-auto mb-3 opacity-40" aria-hidden="true" />
           <p className="text-sm">No offline packs available yet.</p>
           <p className="text-xs mt-1">An admin needs to seed the default packs.</p>
         </div>
@@ -136,14 +156,14 @@ export default function OfflinePacks() {
             const isDownloading = downloadingPack === pack.slug;
 
             return (
-              <Card key={pack.id} className={`overflow-hidden ${downloaded ? "border-blue-300 bg-blue-50/30" : ""}`}>
+              <Card key={pack.id} className={`surface-panel overflow-hidden ${downloaded ? "border-blue-300 bg-blue-50/30" : ""}`}>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         {downloaded && (
                           <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">
-                            <CheckCircle className="w-3 h-3 mr-1" />
+                            <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
                             Downloaded
                           </Badge>
                         )}
@@ -165,7 +185,7 @@ export default function OfflinePacks() {
                       const Icon = ENTITY_ICONS[type] ?? Database;
                       return (
                         <span key={type} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                          <Icon className="w-3 h-3" />
+                          <Icon className="w-3 h-3" aria-hidden="true" />
                           {type.replace("_", " ")}
                         </span>
                       );
@@ -175,7 +195,7 @@ export default function OfflinePacks() {
                   {/* Last Updated */}
                   {pack.updatedAt && (
                     <p className="text-xs text-gray-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                      <Clock className="w-3 h-3" aria-hidden="true" />
                       Updated {new Date(pack.updatedAt).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}
                     </p>
                   )}
@@ -186,21 +206,22 @@ export default function OfflinePacks() {
                     variant={downloaded ? "outline" : "default"}
                     className="w-full"
                     onClick={() => handleDownload(pack.slug ?? "")}
-                    disabled={isDownloading}
+                    disabled={isDownloading || !isOnline}
+                    aria-busy={isDownloading}
                   >
                     {isDownloading ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" />
                         Downloading...
                       </>
                     ) : downloaded ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                         Update Pack
                       </>
                     ) : (
                       <>
-                        <Download className="w-3.5 h-3.5 mr-1.5" />
+                        <Download className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                         Download for Offline Use
                       </>
                     )}
@@ -215,7 +236,7 @@ export default function OfflinePacks() {
       {/* Note */}
       <div className="border border-amber-200 bg-amber-50 rounded-xl p-4">
         <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
-          <AlertTriangle className="w-3.5 h-3.5" />
+          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
           Important
         </p>
         <p className="text-xs text-amber-800">
