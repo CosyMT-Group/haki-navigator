@@ -1,0 +1,4530 @@
+{
+  "new_candidates": [
+    {
+      "candidate": "Kenya Broadcasting Corporation",
+      "slug": "kenya-broadcasting-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Electricity Generating Company",
+      "slug": "kenya-electricity-generating-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Pipeline Company",
+      "slug": "kenya-pipeline-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Power and Lighting Company",
+      "slug": "kenya-power-and-lighting-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Wildlife Service",
+      "slug": "kenya-wildlife-service",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Housing Corporation",
+      "slug": "national-housing-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Posta Kenya",
+      "slug": "posta-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Airports Authority",
+      "slug": "kenya-airports-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Highways Authority",
+      "slug": "kenya-national-highways-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Urban Roads Authority",
+      "slug": "kenya-urban-roads-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Rural Roads Authority",
+      "slug": "kenya-rural-roads-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Tourism Board",
+      "slug": "kenya-tourism-board",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Investment Authority",
+      "slug": "kenya-investment-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Export Processing Zones Authority",
+      "slug": "export-processing-zones-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Trade Network Agency",
+      "slug": "kenya-trade-network-agency",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Electricity Transmission Company",
+      "slug": "kenya-electricity-transmission-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rural Electrification and Renewable Energy Corporation",
+      "slug": "rural-electrification-and-renewable-energy-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Geothermal Development Company",
+      "slug": "geothermal-development-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Nuclear Power and Energy Agency",
+      "slug": "kenya-nuclear-power-and-energy-agency",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Oil Corporation of Kenya",
+      "slug": "national-oil-corporation-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Ordnance Factories Corporation",
+      "slug": "kenya-ordnance-factories-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Meat Commission",
+      "slug": "kenya-meat-commission",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Cooperative Creameries",
+      "slug": "kenya-cooperative-creameries",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "New Kenya Cooperative Creameries",
+      "slug": "new-kenya-cooperative-creameries",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pyrethrum Processing Company of Kenya",
+      "slug": "pyrethrum-processing-company-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Seed Company",
+      "slug": "kenya-seed-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Coffee Board of Kenya",
+      "slug": "coffee-board-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tea Board of Kenya",
+      "slug": "tea-board-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Sugar Board",
+      "slug": "kenya-sugar-board",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Cereals and Produce Board",
+      "slug": "national-cereals-and-produce-board",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Fisheries Service",
+      "slug": "kenya-fisheries-service",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Forest Service",
+      "slug": "kenya-forest-service",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Library Service",
+      "slug": "kenya-national-library-service",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Film Commission",
+      "slug": "kenya-film-commission",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Cultural Centre",
+      "slug": "kenya-cultural-centre",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Sports Council",
+      "slug": "kenya-national-sports-council",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Examinations Council",
+      "slug": "kenya-national-examinations-council",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Curriculum Development",
+      "slug": "kenya-institute-of-curriculum-development",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Education Management Institute",
+      "slug": "kenya-education-management-institute",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Industrial Training Authority",
+      "slug": "national-industrial-training-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Qualifications Authority",
+      "slug": "kenya-national-qualifications-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Social Security Fund",
+      "slug": "national-social-security-fund",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Hospital Insurance Fund",
+      "slug": "national-hospital-insurance-fund",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Social Health Authority",
+      "slug": "social-health-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Blood Transfusion Service",
+      "slug": "national-blood-transfusion-service",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Nutritional Health Foundation",
+      "slug": "kenya-nutritional-health-foundation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Numerical Machining Complex",
+      "slug": "numerical-machining-complex",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Shipyard Limited",
+      "slug": "kenya-shipyard-limited",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Post Office Savings Bank",
+      "slug": "kenya-post-office-savings-bank",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Development Bank of Kenya",
+      "slug": "development-bank-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Industrial Development Bank of Kenya",
+      "slug": "industrial-development-bank-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Mortgage Refinance Company",
+      "slug": "kenya-mortgage-refinance-company",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Consolidated Bank of Kenya",
+      "slug": "consolidated-bank-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Housing Finance Company of Kenya",
+      "slug": "housing-finance-company-of-kenya",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Deposit Insurance Corporation",
+      "slug": "kenya-deposit-insurance-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Agricultural Finance Corporation",
+      "slug": "agricultural-finance-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Privatization Authority",
+      "slug": "privatization-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Human Rights and Equality Commission",
+      "slug": "kenya-national-human-rights-and-equality-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Land Commission",
+      "slug": "national-land-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Independent Electoral and Boundaries Commission",
+      "slug": "independent-electoral-and-boundaries-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Parliamentary Service Commission",
+      "slug": "parliamentary-service-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Judicial Service Commission",
+      "slug": "judicial-service-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Commission on Revenue Allocation",
+      "slug": "commission-on-revenue-allocation",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Public Service Commission",
+      "slug": "public-service-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Salaries and Remuneration Commission",
+      "slug": "salaries-and-remuneration-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Cohesion and Integration Commission",
+      "slug": "national-cohesion-and-integration-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ethics and Anti-Corruption Commission",
+      "slug": "ethics-and-anti-corruption-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Controller of Budget",
+      "slug": "controller-of-budget",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Auditor General",
+      "slug": "auditor-general",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Director of Public Prosecutions",
+      "slug": "director-of-public-prosecutions",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Commission on Administrative Justice",
+      "slug": "commission-on-administrative-justice",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Gender and Equality Commission",
+      "slug": "national-gender-and-equality-commission",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Council for Persons with Disabilities",
+      "slug": "national-council-for-persons-with-disabilities",
+      "category": "CAT02_Constitutional_Commissions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Interior and National Administration",
+      "slug": "ministry-of-interior-and-national-administration",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Defence",
+      "slug": "ministry-of-defence",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "The National Treasury and Economic Planning",
+      "slug": "the-national-treasury-and-economic-planning",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Foreign and Diaspora Affairs",
+      "slug": "ministry-of-foreign-and-diaspora-affairs",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Public Service Gender and Affirmative Action",
+      "slug": "ministry-of-public-service-gender-and-affirmative-action",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Roads and Transport",
+      "slug": "ministry-of-roads-and-transport",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Lands Public Works Housing and Urban Development",
+      "slug": "ministry-of-lands-public-works-housing-and-urban-development",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Information Communications and The Digital Economy",
+      "slug": "ministry-of-information-communications-and-the-digital-economy",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Health",
+      "slug": "ministry-of-health",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Education",
+      "slug": "ministry-of-education",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Agriculture and Livestock Development",
+      "slug": "ministry-of-agriculture-and-livestock-development",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Trade Investments and Industry",
+      "slug": "ministry-of-trade-investments-and-industry",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Co-operatives and Micro Small and Medium Enterprises Development",
+      "slug": "ministry-of-co-operatives-and-micro-small-and-medium-enterprises-development",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Youth Affairs Sports and The Arts",
+      "slug": "ministry-of-youth-affairs-sports-and-the-arts",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Environment and Forestry",
+      "slug": "ministry-of-environment-and-forestry",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Tourism Wildlife and Heritage",
+      "slug": "ministry-of-tourism-wildlife-and-heritage",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Water and Sanitation",
+      "slug": "ministry-of-water-and-sanitation",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Energy and Petroleum",
+      "slug": "ministry-of-energy-and-petroleum",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Labour and Social Protection",
+      "slug": "ministry-of-labour-and-social-protection",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of East African Community the ASALs and Regional Development",
+      "slug": "ministry-of-east-african-community-the-asals-and-regional-development",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ministry of Mining Blue Economy and Maritime Affairs",
+      "slug": "ministry-of-mining-blue-economy-and-maritime-affairs",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "State Law Office",
+      "slug": "state-law-office",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Executive Office of the President",
+      "slug": "executive-office-of-the-president",
+      "category": "CAT03_Ministries",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Betting Control and Licensing Board",
+      "slug": "betting-control-and-licensing-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "NGO Coordination Board",
+      "slug": "ngo-coordination-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Authority for the Campaign Against Alcohol and Drug Abuse",
+      "slug": "national-authority-for-the-campaign-against-alcohol-and-drug-abuse",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Independent Policing Oversight Authority",
+      "slug": "independent-policing-oversight-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Private Security Regulatory Authority",
+      "slug": "private-security-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Cohesion and Integration Commission",
+      "slug": "national-cohesion-and-integration-commission",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Central Bank of Kenya",
+      "slug": "central-bank-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Capital Markets Authority",
+      "slug": "capital-markets-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Competition Authority of Kenya",
+      "slug": "competition-authority-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Insurance Regulatory Authority",
+      "slug": "insurance-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Retirement Benefits Authority",
+      "slug": "retirement-benefits-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Unclaimed Financial Assets Authority",
+      "slug": "unclaimed-financial-assets-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Deposit Insurance Corporation",
+      "slug": "kenya-deposit-insurance-corporation",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Privatization Authority",
+      "slug": "privatization-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Public Procurement Regulatory Authority",
+      "slug": "public-procurement-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Financial Reporting Centre",
+      "slug": "financial-reporting-centre",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Roads Board",
+      "slug": "kenya-roads-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Highways Authority",
+      "slug": "kenya-national-highways-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Urban Roads Authority",
+      "slug": "kenya-urban-roads-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Rural Roads Authority",
+      "slug": "kenya-rural-roads-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Engineers Board of Kenya",
+      "slug": "engineers-board-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Engineering Technologists Registration Board",
+      "slug": "kenya-engineering-technologists-registration-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "LAPSSET Corridor Development Authority",
+      "slug": "lapsset-corridor-development-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Airports Authority",
+      "slug": "kenya-airports-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Civil Aviation Authority",
+      "slug": "kenya-civil-aviation-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Transport and Safety Authority",
+      "slug": "national-transport-and-safety-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "The Nairobi Metropolitan Area Transport Authority",
+      "slug": "the-nairobi-metropolitan-area-transport-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Communications Authority of Kenya",
+      "slug": "communications-authority-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Media Council of Kenya",
+      "slug": "media-council-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Office of the Data Protection Commissioner",
+      "slug": "office-of-the-data-protection-commissioner",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Konza Technopolis Development Authority",
+      "slug": "konza-technopolis-development-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya ICT Authority",
+      "slug": "kenya-ict-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Health Insurance Fund",
+      "slug": "national-health-insurance-fund",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Tissue and Transplant Authority",
+      "slug": "kenya-tissue-and-transplant-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Medical Practitioners and Dentists Council",
+      "slug": "kenya-medical-practitioners-and-dentists-council",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pharmacy and Poisons Board",
+      "slug": "pharmacy-and-poisons-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nursing Council of Kenya",
+      "slug": "nursing-council-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Examinations Council",
+      "slug": "kenya-national-examinations-council",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Commission for Science Technology and Innovation",
+      "slug": "national-commission-for-science-technology-and-innovation",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tea Board of Kenya",
+      "slug": "tea-board-of-kenya",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Bureau of Standards",
+      "slug": "kenya-bureau-of-standards",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Industrial Property Institute",
+      "slug": "kenya-industrial-property-institute",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Anti-Counterfeit Authority",
+      "slug": "anti-counterfeit-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sacco Societies Regulatory Authority",
+      "slug": "sacco-societies-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Environmental Management Authority",
+      "slug": "national-environmental-management-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Forest Service",
+      "slug": "kenya-forest-service",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tourism Regulatory Authority",
+      "slug": "tourism-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Wildlife Service",
+      "slug": "kenya-wildlife-service",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Water Resources Authority",
+      "slug": "water-resources-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Maritime Authority",
+      "slug": "kenya-maritime-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Industrial Training Authority",
+      "slug": "national-industrial-training-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Social Security Fund",
+      "slug": "national-social-security-fund",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mombasa County Government",
+      "slug": "mombasa-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kwale County Government",
+      "slug": "kwale-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kilifi County Government",
+      "slug": "kilifi-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tana River County Government",
+      "slug": "tana-river-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Lamu County Government",
+      "slug": "lamu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Taita-Taveta County Government",
+      "slug": "taita-taveta-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Garissa County Government",
+      "slug": "garissa-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Wajir County Government",
+      "slug": "wajir-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mandera County Government",
+      "slug": "mandera-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Marsabit County Government",
+      "slug": "marsabit-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Isiolo County Government",
+      "slug": "isiolo-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Meru County Government",
+      "slug": "meru-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tharaka-Nithi County Government",
+      "slug": "tharaka-nithi-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embu County Government",
+      "slug": "embu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kitui County Government",
+      "slug": "kitui-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Machakos County Government",
+      "slug": "machakos-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Makueni County Government",
+      "slug": "makueni-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyandarua County Government",
+      "slug": "nyandarua-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyeri County Government",
+      "slug": "nyeri-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kirinyaga County Government",
+      "slug": "kirinyaga-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Murang'a County Government",
+      "slug": "murang-a-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kiambu County Government",
+      "slug": "kiambu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Turkana County Government",
+      "slug": "turkana-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "West Pokot County Government",
+      "slug": "west-pokot-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Samburu County Government",
+      "slug": "samburu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Trans-Nzoia County Government",
+      "slug": "trans-nzoia-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Uasin Gishu County Government",
+      "slug": "uasin-gishu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Elgeyo-Marakwet County Government",
+      "slug": "elgeyo-marakwet-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nandi County Government",
+      "slug": "nandi-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Baringo County Government",
+      "slug": "baringo-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Laikipia County Government",
+      "slug": "laikipia-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nakuru County Government",
+      "slug": "nakuru-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Narok County Government",
+      "slug": "narok-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kajiado County Government",
+      "slug": "kajiado-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kericho County Government",
+      "slug": "kericho-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bomet County Government",
+      "slug": "bomet-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kakamega County Government",
+      "slug": "kakamega-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Vihiga County Government",
+      "slug": "vihiga-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bungoma County Government",
+      "slug": "bungoma-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Busia County Government",
+      "slug": "busia-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Siaya County Government",
+      "slug": "siaya-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisumu County Government",
+      "slug": "kisumu-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Homa Bay County Government",
+      "slug": "homa-bay-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Migori County Government",
+      "slug": "migori-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisii County Government",
+      "slug": "kisii-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyamira County Government",
+      "slug": "nyamira-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi City County Government",
+      "slug": "nairobi-city-county-government",
+      "category": "CAT05_County_Governments",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Supreme Court of Kenya",
+      "slug": "supreme-court-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Court of Appeal of Kenya",
+      "slug": "court-of-appeal-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "High Court of Kenya",
+      "slug": "high-court-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Employment and Labour Relations Court",
+      "slug": "employment-and-labour-relations-court",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Environment and Land Court",
+      "slug": "environment-and-land-court",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Magistrates Courts of Kenya",
+      "slug": "magistrates-courts-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kadhis Courts of Kenya",
+      "slug": "kadhis-courts-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Small Claims Courts of Kenya",
+      "slug": "small-claims-courts-of-kenya",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Business Premises Rent Tribunal",
+      "slug": "business-premises-rent-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Cooperative Tribunal",
+      "slug": "cooperative-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Energy and Petroleum Tribunal",
+      "slug": "energy-and-petroleum-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Environment Tribunal",
+      "slug": "national-environment-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Political Parties Disputes Tribunal",
+      "slug": "political-parties-disputes-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sports Disputes Tribunal",
+      "slug": "sports-disputes-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tax Appeals Tribunal",
+      "slug": "tax-appeals-tribunal",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Public Procurement Administrative Review Board",
+      "slug": "public-procurement-administrative-review-board",
+      "category": "CAT06_Judiciary",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Assembly of Kenya",
+      "slug": "national-assembly-of-kenya",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Senate of Kenya",
+      "slug": "senate-of-kenya",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Parliamentary Service Commission",
+      "slug": "parliamentary-service-commission",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Office of the Speaker National Assembly",
+      "slug": "office-of-the-speaker-national-assembly",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Office of the Speaker Senate",
+      "slug": "office-of-the-speaker-senate",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Parliamentary Budget Office",
+      "slug": "parliamentary-budget-office",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Parliamentary Joint Committees",
+      "slug": "parliamentary-joint-committees",
+      "category": "CAT07_Parliament",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Defence Forces",
+      "slug": "kenya-defence-forces",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Army",
+      "slug": "kenya-army",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Air Force",
+      "slug": "kenya-air-force",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Navy",
+      "slug": "kenya-navy",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Police Service",
+      "slug": "national-police-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Police Service",
+      "slug": "kenya-police-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Administration Police Service",
+      "slug": "administration-police-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Directorate of Criminal Investigations",
+      "slug": "directorate-of-criminal-investigations",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Intelligence Service",
+      "slug": "national-intelligence-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Prisons Service",
+      "slug": "kenya-prisons-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Coast Guard Service",
+      "slug": "kenya-coast-guard-service",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Counter Terrorism Centre",
+      "slug": "national-counter-terrorism-centre",
+      "category": "CAT08_Security",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the United States of America in Kenya",
+      "slug": "embassy-of-the-united-states-of-america-in-kenya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "British High Commission Nairobi",
+      "slug": "british-high-commission-nairobi",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Federal Republic of Germany",
+      "slug": "embassy-of-the-federal-republic-of-germany",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of France in Kenya",
+      "slug": "embassy-of-france-in-kenya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the People's Republic of China",
+      "slug": "embassy-of-the-people-s-republic-of-china",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of Japan in Kenya",
+      "slug": "embassy-of-japan-in-kenya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of India in Kenya",
+      "slug": "embassy-of-india-in-kenya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of Canada in Kenya",
+      "slug": "embassy-of-canada-in-kenya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of South Africa",
+      "slug": "embassy-of-the-republic-of-south-africa",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Arab Republic of Egypt",
+      "slug": "embassy-of-the-arab-republic-of-egypt",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Saudi Arabia",
+      "slug": "embassy-of-the-kingdom-of-saudi-arabia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the United Arab Emirates",
+      "slug": "embassy-of-the-united-arab-emirates",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the State of Qatar",
+      "slug": "embassy-of-the-state-of-qatar",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Turkey",
+      "slug": "embassy-of-the-republic-of-turkey",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Russian Federation",
+      "slug": "embassy-of-the-russian-federation",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Korea",
+      "slug": "embassy-of-the-republic-of-korea",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of the Netherlands",
+      "slug": "embassy-of-the-kingdom-of-the-netherlands",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Belgium",
+      "slug": "embassy-of-the-kingdom-of-belgium",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Sweden",
+      "slug": "embassy-of-the-kingdom-of-sweden",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Norway",
+      "slug": "embassy-of-the-kingdom-of-norway",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Finland",
+      "slug": "embassy-of-the-republic-of-finland",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Denmark",
+      "slug": "embassy-of-the-kingdom-of-denmark",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Swiss Confederation",
+      "slug": "embassy-of-the-swiss-confederation",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Austria",
+      "slug": "embassy-of-the-republic-of-austria",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Italy",
+      "slug": "embassy-of-the-republic-of-italy",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Spain",
+      "slug": "embassy-of-the-kingdom-of-spain",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Portuguese Republic",
+      "slug": "embassy-of-the-portuguese-republic",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Poland",
+      "slug": "embassy-of-the-republic-of-poland",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Czech Republic",
+      "slug": "embassy-of-the-czech-republic",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Hungary",
+      "slug": "embassy-of-the-republic-of-hungary",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "High Commission of Australia",
+      "slug": "high-commission-of-australia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "High Commission of New Zealand",
+      "slug": "high-commission-of-new-zealand",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Federative Republic of Brazil",
+      "slug": "embassy-of-the-federative-republic-of-brazil",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Argentine Republic",
+      "slug": "embassy-of-the-argentine-republic",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Mexico",
+      "slug": "embassy-of-the-republic-of-mexico",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Cuba",
+      "slug": "embassy-of-the-republic-of-cuba",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Bolivarian Republic of Venezuela",
+      "slug": "embassy-of-the-bolivarian-republic-of-venezuela",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Nigeria",
+      "slug": "embassy-of-the-republic-of-nigeria",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Ghana",
+      "slug": "embassy-of-the-republic-of-ghana",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Ethiopia",
+      "slug": "embassy-of-the-republic-of-ethiopia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Federal Democratic Republic of Ethiopia",
+      "slug": "embassy-of-the-federal-democratic-republic-of-ethiopia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Uganda",
+      "slug": "embassy-of-the-republic-of-uganda",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the United Republic of Tanzania",
+      "slug": "embassy-of-the-united-republic-of-tanzania",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Rwanda",
+      "slug": "embassy-of-the-republic-of-rwanda",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Burundi",
+      "slug": "embassy-of-the-republic-of-burundi",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Democratic Republic of the Congo",
+      "slug": "embassy-of-the-democratic-republic-of-the-congo",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Sudan",
+      "slug": "embassy-of-the-republic-of-sudan",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of South Sudan",
+      "slug": "embassy-of-the-republic-of-south-sudan",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Somalia",
+      "slug": "embassy-of-the-republic-of-somalia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the State of Eritrea",
+      "slug": "embassy-of-the-state-of-eritrea",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Djibouti",
+      "slug": "embassy-of-the-republic-of-djibouti",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Mozambique",
+      "slug": "embassy-of-the-republic-of-mozambique",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Zimbabwe",
+      "slug": "embassy-of-the-republic-of-zimbabwe",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Zambia",
+      "slug": "embassy-of-the-republic-of-zambia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Malawi",
+      "slug": "embassy-of-the-republic-of-malawi",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Angola",
+      "slug": "embassy-of-the-republic-of-angola",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Cameroon",
+      "slug": "embassy-of-the-republic-of-cameroon",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Senegal",
+      "slug": "embassy-of-the-republic-of-senegal",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Ivory Coast",
+      "slug": "embassy-of-the-republic-of-ivory-coast",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Morocco",
+      "slug": "embassy-of-the-kingdom-of-morocco",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the People's Democratic Republic of Algeria",
+      "slug": "embassy-of-the-people-s-democratic-republic-of-algeria",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Tunisia",
+      "slug": "embassy-of-the-republic-of-tunisia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Libya",
+      "slug": "embassy-of-the-republic-of-libya",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Islamic Republic of Iran",
+      "slug": "embassy-of-the-islamic-republic-of-iran",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Iraq",
+      "slug": "embassy-of-the-republic-of-iraq",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the State of Israel",
+      "slug": "embassy-of-the-state-of-israel",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Hashemite Kingdom of Jordan",
+      "slug": "embassy-of-the-hashemite-kingdom-of-jordan",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Lebanese Republic",
+      "slug": "embassy-of-the-lebanese-republic",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Pakistan",
+      "slug": "embassy-of-the-republic-of-pakistan",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Democratic Socialist Republic of Sri Lanka",
+      "slug": "embassy-of-the-democratic-socialist-republic-of-sri-lanka",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of Indonesia",
+      "slug": "embassy-of-the-republic-of-indonesia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of Malaysia",
+      "slug": "embassy-of-malaysia",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Republic of the Philippines",
+      "slug": "embassy-of-the-republic-of-the-philippines",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Socialist Republic of Vietnam",
+      "slug": "embassy-of-the-socialist-republic-of-vietnam",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Kingdom of Thailand",
+      "slug": "embassy-of-the-kingdom-of-thailand",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the Holy See",
+      "slug": "embassy-of-the-holy-see",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of Ukraine",
+      "slug": "embassy-of-ukraine",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embassy of the State of Palestine",
+      "slug": "embassy-of-the-state-of-palestine",
+      "category": "CAT09_Diplomatic_Missions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Food and Agriculture Organization of the United Nations",
+      "slug": "food-and-agriculture-organization-of-the-united-nations",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Fund for Agricultural Development",
+      "slug": "international-fund-for-agricultural-development",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Labour Organization",
+      "slug": "international-labour-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Maritime Organization",
+      "slug": "international-maritime-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Organization for Migration",
+      "slug": "international-organization-for-migration",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Trade Centre",
+      "slug": "international-trade-centre",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Office for the Coordination of Humanitarian Affairs",
+      "slug": "united-nations-office-for-the-coordination-of-humanitarian-affairs",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Office of the United Nations High Commissioner for Human Rights",
+      "slug": "office-of-the-united-nations-high-commissioner-for-human-rights",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Environment Programme",
+      "slug": "united-nations-environment-programme",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Human Settlements Programme",
+      "slug": "united-nations-human-settlements-programme",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Development Programme",
+      "slug": "united-nations-development-programme",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Population Fund",
+      "slug": "united-nations-population-fund",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Children's Fund",
+      "slug": "united-nations-children-s-fund",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Food Programme",
+      "slug": "world-food-programme",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Health Organization",
+      "slug": "world-health-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations High Commissioner for Refugees",
+      "slug": "united-nations-high-commissioner-for-refugees",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Office on Drugs and Crime",
+      "slug": "united-nations-office-on-drugs-and-crime",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Conference on Trade and Development",
+      "slug": "united-nations-conference-on-trade-and-development",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Industrial Development Organization",
+      "slug": "united-nations-industrial-development-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "United Nations Educational Scientific and Cultural Organization",
+      "slug": "united-nations-educational-scientific-and-cultural-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Bank Kenya",
+      "slug": "world-bank-kenya",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Monetary Fund Kenya",
+      "slug": "international-monetary-fund-kenya",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Development Bank",
+      "slug": "african-development-bank",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East African Community",
+      "slug": "east-african-community",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Union Mission in Kenya",
+      "slug": "african-union-mission-in-kenya",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Intergovernmental Authority on Development",
+      "slug": "intergovernmental-authority-on-development",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Common Market for Eastern and Southern Africa",
+      "slug": "common-market-for-eastern-and-southern-africa",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Committee of the Red Cross",
+      "slug": "international-committee-of-the-red-cross",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Trade Organization",
+      "slug": "world-trade-organization",
+      "category": "CAT10_International_Organizations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "University of Nairobi",
+      "slug": "university-of-nairobi",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Moi University",
+      "slug": "moi-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenyatta University",
+      "slug": "kenyatta-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Egerton University",
+      "slug": "egerton-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jomo Kenyatta University of Agriculture and Technology",
+      "slug": "jomo-kenyatta-university-of-agriculture-and-technology",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Maseno University",
+      "slug": "maseno-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Masinde Muliro University of Science and Technology",
+      "slug": "masinde-muliro-university-of-science-and-technology",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Dedan Kimathi University of Technology",
+      "slug": "dedan-kimathi-university-of-technology",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Technical University of Kenya",
+      "slug": "technical-university-of-kenya",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Technical University of Mombasa",
+      "slug": "technical-university-of-mombasa",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Laikipia University",
+      "slug": "laikipia-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisii University",
+      "slug": "kisii-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Chuka University",
+      "slug": "chuka-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kirinyaga University",
+      "slug": "kirinyaga-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Murang'a University of Technology",
+      "slug": "murang-a-university-of-technology",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Karatina University",
+      "slug": "karatina-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "University of Eldoret",
+      "slug": "university-of-eldoret",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rongo University",
+      "slug": "rongo-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pwani University",
+      "slug": "pwani-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "South Eastern Kenya University",
+      "slug": "south-eastern-kenya-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jaramogi Oginga Odinga University of Science and Technology",
+      "slug": "jaramogi-oginga-odinga-university-of-science-and-technology",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tom Mboya University",
+      "slug": "tom-mboya-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kibabii University",
+      "slug": "kibabii-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bomet University College",
+      "slug": "bomet-university-college",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embu University",
+      "slug": "embu-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Garissa University",
+      "slug": "garissa-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Turkana University College",
+      "slug": "turkana-university-college",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Koitaleel Samoei University College",
+      "slug": "koitaleel-samoei-university-college",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "University of Kabianga",
+      "slug": "university-of-kabianga",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tharaka University",
+      "slug": "tharaka-university",
+      "category": "CAT11_Public_Universities",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Technical Trainers College",
+      "slug": "kenya-technical-trainers-college",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mombasa Technical Training Institute",
+      "slug": "mombasa-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisumu Polytechnic",
+      "slug": "kisumu-polytechnic",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Eldoret Polytechnic",
+      "slug": "eldoret-polytechnic",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Highways and Building Technology",
+      "slug": "kenya-institute-of-highways-and-building-technology",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sigalagala National Polytechnic",
+      "slug": "sigalagala-national-polytechnic",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Thika Technical Training Institute",
+      "slug": "thika-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi Technical Training Institute",
+      "slug": "nairobi-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rift Valley Technical Training Institute",
+      "slug": "rift-valley-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bumbe Technical Training Institute",
+      "slug": "bumbe-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Coast National Polytechnic",
+      "slug": "kenya-coast-national-polytechnic",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ramogi Institute of Advanced Technology",
+      "slug": "ramogi-institute-of-advanced-technology",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisii Technical Training Institute",
+      "slug": "kisii-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kaimosi Technical Training Institute",
+      "slug": "kaimosi-technical-training-institute",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Baraka Agricultural College",
+      "slug": "baraka-agricultural-college",
+      "category": "CAT12_TVET",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenyatta National Hospital",
+      "slug": "kenyatta-national-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Moi Teaching and Referral Hospital",
+      "slug": "moi-teaching-and-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mathari National Teaching and Referral Hospital",
+      "slug": "mathari-national-teaching-and-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Spinal Injury Hospital",
+      "slug": "spinal-injury-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi West Hospital",
+      "slug": "nairobi-west-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pumwani Maternity Hospital",
+      "slug": "pumwani-maternity-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Coast General Teaching and Referral Hospital",
+      "slug": "coast-general-teaching-and-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisumu County Referral Hospital",
+      "slug": "kisumu-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nakuru Level 5 Hospital",
+      "slug": "nakuru-level-5-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Meru Level 5 Hospital",
+      "slug": "meru-level-5-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kakamega County General Hospital",
+      "slug": "kakamega-county-general-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Garissa County Referral Hospital",
+      "slug": "garissa-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Machakos Level 5 Hospital",
+      "slug": "machakos-level-5-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kitale County Referral Hospital",
+      "slug": "kitale-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyeri County Referral Hospital",
+      "slug": "nyeri-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Embu Level 5 Hospital",
+      "slug": "embu-level-5-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisii Teaching and Referral Hospital",
+      "slug": "kisii-teaching-and-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Homa Bay County Referral Hospital",
+      "slug": "homa-bay-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Migori County Referral Hospital",
+      "slug": "migori-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bungoma County Referral Hospital",
+      "slug": "bungoma-county-referral-hospital",
+      "category": "CAT13_Public_Hospitals",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Forestry Research Institute",
+      "slug": "kenya-forestry-research-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Marine and Fisheries Research Institute",
+      "slug": "kenya-marine-and-fisheries-research-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Museums of Kenya",
+      "slug": "national-museums-of-kenya",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Industrial Research and Development Institute",
+      "slug": "kenya-industrial-research-and-development-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Water Institute",
+      "slug": "kenya-water-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Centre for Insect Physiology and Ecology",
+      "slug": "international-centre-for-insect-physiology-and-ecology",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Meteorological Department",
+      "slug": "kenya-meteorological-department",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Space Agency",
+      "slug": "kenya-space-agency",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Research Fund",
+      "slug": "national-research-fund",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Innovation Agency",
+      "slug": "kenya-national-innovation-agency",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Population and Health Research Center",
+      "slug": "african-population-and-health-research-center",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Livestock Research Institute",
+      "slug": "international-livestock-research-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Agroforestry Centre",
+      "slug": "world-agroforestry-centre",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "International Centre of Insect Physiology and Ecology",
+      "slug": "international-centre-of-insect-physiology-and-ecology",
+      "category": "CAT14_Research_Institutions",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Britam Life Assurance Company Kenya",
+      "slug": "britam-life-assurance-company-kenya",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CIC Life Assurance",
+      "slug": "cic-life-assurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jubilee Life Insurance",
+      "slug": "jubilee-life-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "APA Life Assurance Kenya",
+      "slug": "apa-life-assurance-kenya",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ICEA Lion Life Assurance",
+      "slug": "icea-lion-life-assurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Madison Life Insurance",
+      "slug": "madison-life-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Resolution Insurance",
+      "slug": "resolution-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Geminia Insurance",
+      "slug": "geminia-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pacis Insurance",
+      "slug": "pacis-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Trident Insurance",
+      "slug": "trident-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Orient Insurance",
+      "slug": "kenya-orient-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Heritage Insurance Company Kenya",
+      "slug": "heritage-insurance-company-kenya",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Takaful Insurance of Africa",
+      "slug": "takaful-insurance-of-africa",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "First Assurance Company Kenya",
+      "slug": "first-assurance-company-kenya",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pioneer Insurance",
+      "slug": "pioneer-insurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Cannon Assurance",
+      "slug": "cannon-assurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East Africa Reinsurance Company",
+      "slug": "east-africa-reinsurance-company",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Continental Reinsurance Kenya",
+      "slug": "continental-reinsurance-kenya",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ZEP-RE Pan African Reinsurance",
+      "slug": "zep-re-pan-african-reinsurance",
+      "category": "CAT15_Insurance",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Stima SACCO",
+      "slug": "stima-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mwalimu National SACCO",
+      "slug": "mwalimu-national-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Police SACCO",
+      "slug": "kenya-police-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Harambee SACCO",
+      "slug": "harambee-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Police DT SACCO",
+      "slug": "kenya-national-police-dt-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Afya SACCO",
+      "slug": "afya-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Unaitas SACCO",
+      "slug": "unaitas-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Imarisha SACCO",
+      "slug": "imarisha-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Waumini SACCO",
+      "slug": "waumini-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tower SACCO",
+      "slug": "tower-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ukulima SACCO",
+      "slug": "ukulima-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Boresha SACCO",
+      "slug": "boresha-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kimisitu SACCO",
+      "slug": "kimisitu-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Safaricom SACCO",
+      "slug": "safaricom-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Bankers SACCO",
+      "slug": "kenya-bankers-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bandari SACCO",
+      "slug": "bandari-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mombasa Port SACCO",
+      "slug": "mombasa-port-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Egerton University SACCO",
+      "slug": "egerton-university-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Elimu SACCO",
+      "slug": "elimu-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Faridi SACCO",
+      "slug": "faridi-sacco",
+      "category": "CAT16_SACCOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kakuzi Plc",
+      "slug": "kakuzi-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sasini Plc",
+      "slug": "sasini-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Williamson Tea Kenya Plc",
+      "slug": "williamson-tea-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Car and General Kenya Plc",
+      "slug": "car-and-general-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ABSA Bank Kenya Plc",
+      "slug": "absa-bank-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "HF Group Plc",
+      "slug": "hf-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Standard Chartered Bank Kenya Plc",
+      "slug": "standard-chartered-bank-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Stanbic Holdings Plc",
+      "slug": "stanbic-holdings-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "NCBA Group Plc",
+      "slug": "ncba-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Diamond Trust Bank Kenya Plc",
+      "slug": "diamond-trust-bank-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "I&M Group Plc",
+      "slug": "i-m-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Centum Investment Company Plc",
+      "slug": "centum-investment-company-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Britam Holdings Plc",
+      "slug": "britam-holdings-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jubilee Holdings",
+      "slug": "jubilee-holdings",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CIC Insurance Group Plc",
+      "slug": "cic-insurance-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Re Corporation Plc",
+      "slug": "kenya-re-corporation-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sanlam Kenya Plc",
+      "slug": "sanlam-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Liberty Kenya Holdings Plc",
+      "slug": "liberty-kenya-holdings-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Airtel Networks Kenya",
+      "slug": "airtel-networks-kenya",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Scangroup Plc",
+      "slug": "scangroup-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "WPP Scangroup Plc",
+      "slug": "wpp-scangroup-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nation Media Group Plc",
+      "slug": "nation-media-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Standard Media Group",
+      "slug": "standard-media-group",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "TPS Eastern Africa Plc",
+      "slug": "tps-eastern-africa-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Serena Hotels Kenya",
+      "slug": "serena-hotels-kenya",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Airways Plc",
+      "slug": "kenya-airways-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Longhorn Publishers Plc",
+      "slug": "longhorn-publishers-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Uchumi Supermarkets Plc",
+      "slug": "uchumi-supermarkets-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi Business Ventures",
+      "slug": "nairobi-business-ventures",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Home Afrika",
+      "slug": "home-afrika",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bamburi Cement Plc",
+      "slug": "bamburi-cement-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East African Portland Cement Plc",
+      "slug": "east-african-portland-cement-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Crown Paints Kenya Plc",
+      "slug": "crown-paints-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Orchards",
+      "slug": "kenya-orchards",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Eveready East Africa Plc",
+      "slug": "eveready-east-africa-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "BOC Kenya Plc",
+      "slug": "boc-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Carbacid Investments Plc",
+      "slug": "carbacid-investments-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East African Cables Plc",
+      "slug": "east-african-cables-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Power and Lighting Company Plc",
+      "slug": "kenya-power-and-lighting-company-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kengen Plc",
+      "slug": "kengen-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Umeme Limited",
+      "slug": "umeme-limited",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Total Energies Marketing Kenya Plc",
+      "slug": "total-energies-marketing-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenol Kobil Plc",
+      "slug": "kenol-kobil-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Flame Tree Group Holdings",
+      "slug": "flame-tree-group-holdings",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Olympia Capital Holdings",
+      "slug": "olympia-capital-holdings",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "TransCentury Plc",
+      "slug": "transcentury-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Atlas African Industries",
+      "slug": "atlas-african-industries",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kapchorua Tea Kenya Plc",
+      "slug": "kapchorua-tea-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Limuru Tea Plc",
+      "slug": "limuru-tea-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Orchards Limited",
+      "slug": "kenya-orchards-limited",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Express Kenya Plc",
+      "slug": "express-kenya-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rea Vipingo Plantations",
+      "slug": "rea-vipingo-plantations",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sameer Africa Plc",
+      "slug": "sameer-africa-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East African Breweries Plc",
+      "slug": "east-african-breweries-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Breweries Limited",
+      "slug": "kenya-breweries-limited",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mumias Sugar Company",
+      "slug": "mumias-sugar-company",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Unga Group Plc",
+      "slug": "unga-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi Securities Exchange Plc",
+      "slug": "nairobi-securities-exchange-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "BK Group Plc",
+      "slug": "bk-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ABSA Securities Limited",
+      "slug": "absa-securities-limited",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Dyer and Blair Investment Bank",
+      "slug": "dyer-and-blair-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Equity Investment Bank",
+      "slug": "equity-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Faida Investment Bank",
+      "slug": "faida-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Genghis Capital",
+      "slug": "genghis-capital",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "KCB Investment Bank",
+      "slug": "kcb-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "NCBA Investment Bank",
+      "slug": "ncba-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Renaissance Capital Kenya",
+      "slug": "renaissance-capital-kenya",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "SBG Securities",
+      "slug": "sbg-securities",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Standard Investment Bank",
+      "slug": "standard-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sterling Capital",
+      "slug": "sterling-capital",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Suntra Investment Bank",
+      "slug": "suntra-investment-bank",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Alliance Kenya",
+      "slug": "african-alliance-kenya",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kestrel Capital East Africa",
+      "slug": "kestrel-capital-east-africa",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Old Mutual Securities",
+      "slug": "old-mutual-securities",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Britam Asset Managers",
+      "slug": "britam-asset-managers",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CIC Asset Management",
+      "slug": "cic-asset-management",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ICEA Lion Asset Management",
+      "slug": "icea-lion-asset-management",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Sanlam Investments East Africa",
+      "slug": "sanlam-investments-east-africa",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nabo Capital",
+      "slug": "nabo-capital",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Cytonn Asset Managers",
+      "slug": "cytonn-asset-managers",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Amana Capital",
+      "slug": "amana-capital",
+      "category": "CAT18_Capital_Markets",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Aga Khan Foundation Kenya",
+      "slug": "aga-khan-foundation-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "World Vision Kenya",
+      "slug": "world-vision-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Save the Children Kenya",
+      "slug": "save-the-children-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CARE International Kenya",
+      "slug": "care-international-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Oxfam Kenya",
+      "slug": "oxfam-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ActionAid Kenya",
+      "slug": "actionaid-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Plan International Kenya",
+      "slug": "plan-international-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Amnesty International Kenya",
+      "slug": "amnesty-international-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Human Rights Watch Kenya",
+      "slug": "human-rights-watch-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Transparency International Kenya",
+      "slug": "transparency-international-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Human Rights Commission",
+      "slug": "kenya-human-rights-commission",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Haki Africa",
+      "slug": "haki-africa",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Federation of Women Lawyers in Kenya",
+      "slug": "federation-of-women-lawyers-in-kenya",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Community Development Foundation",
+      "slug": "kenya-community-development-foundation",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ushahidi",
+      "slug": "ushahidi",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "iHub Nairobi",
+      "slug": "ihub-nairobi",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Strathmore University Research and Consultancy Centre",
+      "slug": "strathmore-university-research-and-consultancy-centre",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Centre for Technology Studies",
+      "slug": "african-centre-for-technology-studies",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Practical Action East Africa",
+      "slug": "practical-action-east-africa",
+      "category": "CAT19_NGOs",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Law Society of Kenya",
+      "slug": "law-society-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Institute of Certified Public Accountants of Kenya",
+      "slug": "institute-of-certified-public-accountants-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Institute of Certified Public Secretaries of Kenya",
+      "slug": "institute-of-certified-public-secretaries-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Medical Association",
+      "slug": "kenya-medical-association",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Dental Association",
+      "slug": "kenya-dental-association",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pharmaceutical Society of Kenya",
+      "slug": "pharmaceutical-society-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Nursing Council",
+      "slug": "kenya-nursing-council",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Engineers Registration Board",
+      "slug": "kenya-engineers-registration-board",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Board of Registration of Architects and Quantity Surveyors Kenya",
+      "slug": "board-of-registration-of-architects-and-quantity-surveyors-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Surveyors",
+      "slug": "kenya-institute-of-surveyors",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Planners",
+      "slug": "kenya-institute-of-planners",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Institute of Human Resource Management",
+      "slug": "institute-of-human-resource-management",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Management",
+      "slug": "kenya-institute-of-management",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Chartered Institute of Arbitrators Kenya",
+      "slug": "chartered-institute-of-arbitrators-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Institute of Internal Auditors Kenya",
+      "slug": "institute-of-internal-auditors-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Institute of Bankers",
+      "slug": "kenya-institute-of-bankers",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Actuarial Society of Kenya",
+      "slug": "actuarial-society-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Association of Stockbrokers and Investment Banks",
+      "slug": "kenya-association-of-stockbrokers-and-investment-banks",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Insurance Institute of Kenya",
+      "slug": "insurance-institute-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Computer Society of Kenya",
+      "slug": "computer-society-of-kenya",
+      "category": "CAT20_Professional_Bodies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Association of Manufacturers",
+      "slug": "kenya-association-of-manufacturers",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Private Sector Alliance",
+      "slug": "kenya-private-sector-alliance",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Chamber of Commerce and Industry",
+      "slug": "kenya-national-chamber-of-commerce-and-industry",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Bankers Association",
+      "slug": "kenya-bankers-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Association of Kenya Insurers",
+      "slug": "association-of-kenya-insurers",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Flower Council",
+      "slug": "kenya-flower-council",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Fresh Produce Exporters Association of Kenya",
+      "slug": "fresh-produce-exporters-association-of-kenya",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Tea Development Agency",
+      "slug": "kenya-tea-development-agency",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Coffee Traders Association",
+      "slug": "kenya-coffee-traders-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Tourism Federation",
+      "slug": "kenya-tourism-federation",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Hotels and Restaurants Association",
+      "slug": "kenya-hotels-and-restaurants-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Property Developers Association",
+      "slug": "kenya-property-developers-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya ICT Federation",
+      "slug": "kenya-ict-federation",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Film and Television Professionals Association",
+      "slug": "kenya-film-and-television-professionals-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Media Sector Working Group",
+      "slug": "kenya-media-sector-working-group",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Transport Association",
+      "slug": "kenya-transport-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Freight Forwarders Association",
+      "slug": "kenya-freight-forwarders-association",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Shippers Council",
+      "slug": "kenya-shippers-council",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Architectural Association of Kenya",
+      "slug": "architectural-association-of-kenya",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Association of Consulting Engineers of Kenya",
+      "slug": "association-of-consulting-engineers-of-kenya",
+      "category": "CAT21_Industry_Associations",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Social Security Fund",
+      "slug": "national-social-security-fund",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Public Service Superannuation Fund",
+      "slug": "public-service-superannuation-fund",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Local Authorities Pension Trust",
+      "slug": "local-authorities-pension-trust",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CPF Financial Services",
+      "slug": "cpf-financial-services",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Enwealth Financial Services",
+      "slug": "enwealth-financial-services",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Zamara Actuaries Administrators and Consultants",
+      "slug": "zamara-actuaries-administrators-and-consultants",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Alexander Forbes Financial Services Kenya",
+      "slug": "alexander-forbes-financial-services-kenya",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Aon Hewitt Kenya",
+      "slug": "aon-hewitt-kenya",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mercer Kenya",
+      "slug": "mercer-kenya",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Britam Life Assurance Pension",
+      "slug": "britam-life-assurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "CIC Life Assurance Pension",
+      "slug": "cic-life-assurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "ICEA Lion Life Assurance Pension",
+      "slug": "icea-lion-life-assurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jubilee Life Insurance Pension",
+      "slug": "jubilee-life-insurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "APA Life Assurance Pension",
+      "slug": "apa-life-assurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Madison Life Insurance Pension",
+      "slug": "madison-life-insurance-pension",
+      "category": "CAT22_Pension",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi City Water and Sewerage Company",
+      "slug": "nairobi-city-water-and-sewerage-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Thika Water and Sewerage Company",
+      "slug": "thika-water-and-sewerage-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Murang'a Water and Sanitation Company",
+      "slug": "murang-a-water-and-sanitation-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Gatundu Water and Sanitation Company",
+      "slug": "gatundu-water-and-sanitation-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kikuyu Water Company",
+      "slug": "kikuyu-water-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ruiru Juja Water and Sanitation Company",
+      "slug": "ruiru-juja-water-and-sanitation-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kiambu Water and Sewerage Company",
+      "slug": "kiambu-water-and-sewerage-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nakuru Water and Sanitation Services Company",
+      "slug": "nakuru-water-and-sanitation-services-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nanyuki Water and Sewerage Company",
+      "slug": "nanyuki-water-and-sewerage-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyahururu Water and Sanitation Company",
+      "slug": "nyahururu-water-and-sanitation-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Eldoret Water and Sanitation Company",
+      "slug": "eldoret-water-and-sanitation-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nzoia Water Services Company",
+      "slug": "nzoia-water-services-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mombasa Water and Sewerage Company",
+      "slug": "mombasa-water-and-sewerage-company",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Coast Water Works Development Agency",
+      "slug": "coast-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tana Water Works Development Agency",
+      "slug": "tana-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Athi Water Works Development Agency",
+      "slug": "athi-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Lake Victoria South Water Works Development Agency",
+      "slug": "lake-victoria-south-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Lake Victoria North Water Works Development Agency",
+      "slug": "lake-victoria-north-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rift Valley Water Works Development Agency",
+      "slug": "rift-valley-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Northern Water Works Development Agency",
+      "slug": "northern-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Tanathi Water Works Development Agency",
+      "slug": "tanathi-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mount Kenya Water Works Development Agency",
+      "slug": "mount-kenya-water-works-development-agency",
+      "category": "CAT23_Water",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Electricity Generating Company",
+      "slug": "kenya-electricity-generating-company",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Power and Lighting Company",
+      "slug": "kenya-power-and-lighting-company",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Electricity Transmission Company",
+      "slug": "kenya-electricity-transmission-company",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rural Electrification and Renewable Energy Corporation",
+      "slug": "rural-electrification-and-renewable-energy-corporation",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Geothermal Development Company",
+      "slug": "geothermal-development-company",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Oil Corporation of Kenya",
+      "slug": "national-oil-corporation-of-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Vivo Energy Kenya",
+      "slug": "vivo-energy-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Total Energies Marketing Kenya",
+      "slug": "total-energies-marketing-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Rubis Energy Kenya",
+      "slug": "rubis-energy-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Hashi Energy",
+      "slug": "hashi-energy",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Oryx Energies Kenya",
+      "slug": "oryx-energies-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Gulf Energy Kenya",
+      "slug": "gulf-energy-kenya",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenol Kobil",
+      "slug": "kenol-kobil",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Lake Turkana Wind Power",
+      "slug": "lake-turkana-wind-power",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kipeto Energy",
+      "slug": "kipeto-energy",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Garissa Solar Power Plant",
+      "slug": "garissa-solar-power-plant",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Olkaria Geothermal Power Plant",
+      "slug": "olkaria-geothermal-power-plant",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Menengai Geothermal Development Project",
+      "slug": "menengai-geothermal-development-project",
+      "category": "CAT24_Energy",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Airtel Networks Kenya",
+      "slug": "airtel-networks-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Telkom Kenya",
+      "slug": "telkom-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jamii Telecommunications",
+      "slug": "jamii-telecommunications",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Wananchi Group",
+      "slug": "wananchi-group",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Liquid Intelligent Technologies Kenya",
+      "slug": "liquid-intelligent-technologies-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "SEACOM Kenya",
+      "slug": "seacom-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bandwidth and Cloud Services Group",
+      "slug": "bandwidth-and-cloud-services-group",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mawingu Networks",
+      "slug": "mawingu-networks",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Faiba Internet",
+      "slug": "faiba-internet",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Zuku Wananchi",
+      "slug": "zuku-wananchi",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Poa Internet",
+      "slug": "poa-internet",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Surf Kenya",
+      "slug": "surf-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Smile Communications Kenya",
+      "slug": "smile-communications-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Equitel Kenya",
+      "slug": "equitel-kenya",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Data Networks",
+      "slug": "kenya-data-networks",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Access Kenya Group",
+      "slug": "access-kenya-group",
+      "category": "CAT25_Telecoms",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya National Federation of Cooperatives",
+      "slug": "kenya-national-federation-of-cooperatives",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Union of Savings and Credit Cooperatives",
+      "slug": "kenya-union-of-savings-and-credit-cooperatives",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyala Farmers Cooperative Society",
+      "slug": "nyala-farmers-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Githunguri Dairy Farmers Cooperative Society",
+      "slug": "githunguri-dairy-farmers-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kiambu Dairy Farmers Cooperative Society",
+      "slug": "kiambu-dairy-farmers-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Meru Central Farmers Cooperative Society",
+      "slug": "meru-central-farmers-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mount Kenya Farmers Cooperative Society",
+      "slug": "mount-kenya-farmers-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nyeri Coffee Cooperative Society",
+      "slug": "nyeri-coffee-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bungoma Coffee Cooperative Society",
+      "slug": "bungoma-coffee-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kisii Tea Cooperative Society",
+      "slug": "kisii-tea-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nandi Hills Tea Cooperative Society",
+      "slug": "nandi-hills-tea-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mumias Sugar Cooperative Society",
+      "slug": "mumias-sugar-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "West Kenya Sugar Cooperative Society",
+      "slug": "west-kenya-sugar-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kitale Maize Cooperative Society",
+      "slug": "kitale-maize-cooperative-society",
+      "category": "CAT26_Cooperatives",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "National Council of Churches of Kenya",
+      "slug": "national-council-of-churches-of-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Conference of Catholic Bishops",
+      "slug": "kenya-conference-of-catholic-bishops",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Supreme Council of Kenya Muslims",
+      "slug": "supreme-council-of-kenya-muslims",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Evangelical Alliance of Kenya",
+      "slug": "evangelical-alliance-of-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Episcopal Conference",
+      "slug": "kenya-episcopal-conference",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Anglican Church of Kenya",
+      "slug": "anglican-church-of-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Catholic Church in Kenya",
+      "slug": "catholic-church-in-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Presbyterian Church of East Africa",
+      "slug": "presbyterian-church-of-east-africa",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Methodist Church in Kenya",
+      "slug": "methodist-church-in-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Baptist Convention of Kenya",
+      "slug": "baptist-convention-of-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Seventh-day Adventist Church in Kenya",
+      "slug": "seventh-day-adventist-church-in-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Pentecostal Assemblies of God Kenya",
+      "slug": "pentecostal-assemblies-of-god-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Full Gospel Churches of Kenya",
+      "slug": "full-gospel-churches-of-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "African Inland Church Kenya",
+      "slug": "african-inland-church-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kenya Assemblies of God",
+      "slug": "kenya-assemblies-of-god",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nairobi Chapel",
+      "slug": "nairobi-chapel",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mavuno Church",
+      "slug": "mavuno-church",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Deliverance Church Kenya",
+      "slug": "deliverance-church-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Redeemed Gospel Church Kenya",
+      "slug": "redeemed-gospel-church-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Jubilee Christian Church Kenya",
+      "slug": "jubilee-christian-church-kenya",
+      "category": "CAT27_Faith_Based",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "East African Breweries Limited",
+      "slug": "east-african-breweries-limited",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bamburi Cement",
+      "slug": "bamburi-cement",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Java House Kenya",
+      "slug": "java-house-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Nation Media Group",
+      "slug": "nation-media-group",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Standard Group",
+      "slug": "standard-group",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Royal Media Services",
+      "slug": "royal-media-services",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Mediamax Network",
+      "slug": "mediamax-network",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Capital Group Kenya",
+      "slug": "capital-group-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Deloitte Kenya",
+      "slug": "deloitte-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "PricewaterhouseCoopers Kenya",
+      "slug": "pricewaterhousecoopers-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "KPMG Kenya",
+      "slug": "kpmg-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Ernst and Young Kenya",
+      "slug": "ernst-and-young-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Grant Thornton Kenya",
+      "slug": "grant-thornton-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Bowmans Kenya",
+      "slug": "bowmans-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Kaplan and Stratton Advocates",
+      "slug": "kaplan-and-stratton-advocates",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Coulson Harney Advocates",
+      "slug": "coulson-harney-advocates",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Anjarwalla and Khanna",
+      "slug": "anjarwalla-and-khanna",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    },
+    {
+      "candidate": "Dentons Hamilton Harrison and Mathews",
+      "slug": "dentons-hamilton-harrison-and-mathews",
+      "category": "CAT28_Private_Companies",
+      "decision": "new_candidate"
+    }
+  ],
+  "exact_duplicates": [
+    {
+      "candidate": "Kenya Ports Authority",
+      "slug": "kenya-ports-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Ports Authority"
+    },
+    {
+      "candidate": "Kenya Railways Corporation",
+      "slug": "kenya-railways-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Railways Corporation"
+    },
+    {
+      "candidate": "Kenya Reinsurance Corporation",
+      "slug": "kenya-reinsurance-corporation",
+      "category": "CAT01_State_Corporations",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Reinsurance Corporation"
+    },
+    {
+      "candidate": "Kenya Industrial Estates",
+      "slug": "kenya-industrial-estates",
+      "category": "CAT01_State_Corporations",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Industrial Estates"
+    },
+    {
+      "candidate": "Kenya Medical Supplies Authority",
+      "slug": "kenya-medical-supplies-authority",
+      "category": "CAT01_State_Corporations",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Medical Supplies Authority"
+    },
+    {
+      "candidate": "Kenya Revenue Authority",
+      "slug": "kenya-revenue-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Revenue Authority"
+    },
+    {
+      "candidate": "Kenya Ports Authority",
+      "slug": "kenya-ports-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Ports Authority"
+    },
+    {
+      "candidate": "Technical and Vocational Education and Training Authority",
+      "slug": "technical-and-vocational-education-and-training-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Technical and Vocational Education and Training Authority"
+    },
+    {
+      "candidate": "Commission for University Education",
+      "slug": "commission-for-university-education",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Commission for University Education"
+    },
+    {
+      "candidate": "Agriculture and Food Authority",
+      "slug": "agriculture-and-food-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Agriculture and Food Authority"
+    },
+    {
+      "candidate": "Kenya Plant Health Inspectorate Service",
+      "slug": "kenya-plant-health-inspectorate-service",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Plant Health Inspectorate Service"
+    },
+    {
+      "candidate": "Water Services Regulatory Board",
+      "slug": "water-services-regulatory-board",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Water Services Regulatory Board"
+    },
+    {
+      "candidate": "Energy and Petroleum Regulatory Authority",
+      "slug": "energy-and-petroleum-regulatory-authority",
+      "category": "CAT04_Regulatory_Authorities",
+      "decision": "exact_duplicate",
+      "existing_name": "Energy and Petroleum Regulatory Authority"
+    },
+    {
+      "candidate": "Kenya Medical Research Institute",
+      "slug": "kenya-medical-research-institute",
+      "category": "CAT14_Research_Institutions",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Medical Research Institute"
+    },
+    {
+      "candidate": "Kenya Agricultural and Livestock Research Organization",
+      "slug": "kenya-agricultural-and-livestock-research-organization",
+      "category": "CAT14_Research_Institutions",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Agricultural and Livestock Research Organization"
+    },
+    {
+      "candidate": "Kenya Reinsurance Corporation",
+      "slug": "kenya-reinsurance-corporation",
+      "category": "CAT15_Insurance",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Reinsurance Corporation"
+    },
+    {
+      "candidate": "Equity Group Holdings Plc",
+      "slug": "equity-group-holdings-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "exact_duplicate",
+      "existing_name": "Equity Group Holdings PLC"
+    },
+    {
+      "candidate": "KCB Group Plc",
+      "slug": "kcb-group-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "exact_duplicate",
+      "existing_name": "KCB Group PLC"
+    },
+    {
+      "candidate": "Co-operative Bank of Kenya",
+      "slug": "co-operative-bank-of-kenya",
+      "category": "CAT17_NSE_Listed",
+      "decision": "exact_duplicate",
+      "existing_name": "Co-operative Bank of Kenya"
+    },
+    {
+      "candidate": "Safaricom Plc",
+      "slug": "safaricom-plc",
+      "category": "CAT17_NSE_Listed",
+      "decision": "exact_duplicate",
+      "existing_name": "Safaricom PLC"
+    },
+    {
+      "candidate": "Kenya Red Cross Society",
+      "slug": "kenya-red-cross-society",
+      "category": "CAT19_NGOs",
+      "decision": "exact_duplicate",
+      "existing_name": "Kenya Red Cross Society"
+    },
+    {
+      "candidate": "Safaricom PLC",
+      "slug": "safaricom-plc",
+      "category": "CAT25_Telecoms",
+      "decision": "exact_duplicate",
+      "existing_name": "Safaricom PLC"
+    },
+    {
+      "candidate": "Safaricom PLC",
+      "slug": "safaricom-plc",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Safaricom PLC"
+    },
+    {
+      "candidate": "Bidco Africa",
+      "slug": "bidco-africa",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Bidco Africa"
+    },
+    {
+      "candidate": "Brookside Dairy",
+      "slug": "brookside-dairy",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Brookside Dairy"
+    },
+    {
+      "candidate": "Naivas Limited",
+      "slug": "naivas-limited",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Naivas Limited"
+    },
+    {
+      "candidate": "Carrefour Kenya",
+      "slug": "carrefour-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Carrefour Kenya"
+    },
+    {
+      "candidate": "Equity Bank Kenya",
+      "slug": "equity-bank-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "Equity Bank Kenya"
+    },
+    {
+      "candidate": "KCB Bank Kenya",
+      "slug": "kcb-bank-kenya",
+      "category": "CAT28_Private_Companies",
+      "decision": "exact_duplicate",
+      "existing_name": "KCB Bank Kenya"
+    }
+  ],
+  "normalized_name_duplicates": [
+    {
+      "candidate": "Cooperative Bank of Kenya",
+      "slug": "cooperative-bank-of-kenya",
+      "category": "CAT26_Cooperatives",
+      "decision": "normalized_name_duplicate",
+      "existing_slug": "co-operative-bank-of-kenya",
+      "existing_name": "Co-operative Bank of Kenya"
+    }
+  ],
+  "total_candidates": 748,
+  "total_new": 718,
+  "total_duplicates": 30
+}
