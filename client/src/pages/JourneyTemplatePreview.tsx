@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/const";
+import { JourneyReadinessPanel } from "@/components/JourneyReadinessPanel";
 
 export default function JourneyTemplatePreview() {
   const { id } = useParams<{ id: string }>();
@@ -126,6 +127,8 @@ export default function JourneyTemplatePreview() {
             />
           </div>
         </div>
+
+        <JourneyReadinessPanel workflow={template} steps={nodes} isPreview />
 
         <Separator />
 

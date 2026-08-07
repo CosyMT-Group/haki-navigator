@@ -47,6 +47,7 @@ import {
 import { InstitutionCard } from "@/components/InstitutionCard";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
+import { JourneyReadinessPanel } from "@/components/JourneyReadinessPanel";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { cn } from "@/lib/utils";
@@ -327,6 +328,9 @@ export default function JourneyView() {
               lastVerifiedAt={template.lastVerifiedAt}
             />
           </div>
+
+          {/* Human-centered pre-flight guidance: requirements, support, risks, and next actions */}
+          <JourneyReadinessPanel workflow={template} steps={nodes} isPreview={isPreview} />
 
           {/* Citizen Intelligence: Predictive Friction Alert */}
           <JourneyFrictionAlert serviceSlug={template.slug} />
