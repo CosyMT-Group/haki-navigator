@@ -1,0 +1,23 @@
+{
+  "AGR": "Agriculture, Forestry & Fishing",
+  "MNG": "Mining & Quarrying",
+  "MFG": "Manufacturing",
+  "ENG": "Energy & Petroleum",
+  "WTR": "Water Supply & Waste Management",
+  "CON": "Construction & Real Estate",
+  "TRD": "Wholesale & Retail Trade",
+  "TRN": "Transport & Storage",
+  "HOS": "Accommodation & Food Services",
+  "ICT": "Information & Communication Technology",
+  "FIN": "Financial Services & Insurance",
+  "REL": "Real Estate Activities",
+  "PRO": "Professional & Technical Services",
+  "ADM": "Administrative & Support Services",
+  "GOV": "Public Administration & Defence",
+  "EDU": "Education",
+  "HLT": "Health & Social Work",
+  "ART": "Arts, Entertainment & Recreation",
+  "OTH": "Other Service Activities",
+  "NGO": "Non-Governmental Organisations",
+  "INT": "International Organisations"
+}

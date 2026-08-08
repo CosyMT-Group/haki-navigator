@@ -1,0 +1,29 @@
+relationship_id,source_company_id,source_name,target_company_id,target_name,relationship_type,confidence
+REL-00001,KE-000061,Safaricom PLC,KE-000082,M-Pesa (Safaricom),subsidiary,0.95
+REL-00002,KE-000045,Britam Holdings Ltd,KE-000227,Britam General Insurance Co. Ltd,subsidiary,0.95
+REL-00003,KE-000046,CIC Insurance Group Ltd,KE-000228,CIC General Insurance Ltd,subsidiary,0.95
+REL-00004,KE-000046,CIC Insurance Group Ltd,KE-000259,CIC Life Assurance Ltd,subsidiary,0.95
+REL-00005,KE-000048,Centum Investment Co Ltd,KE-000125,Centum Real Estate,subsidiary,0.95
+REL-00006,KE-000048,Centum Investment Co Ltd,KE-000365,Mi Vida Homes (Centum),subsidiary,0.95
+REL-00007,KE-000056,East African Breweries Ltd,KE-000330,Kenya Breweries Ltd (Diageo),subsidiary,0.95
+REL-00008,KE-000041,Jubilee Holdings Ltd,KE-000260,Jubilee Life Insurance Co. Ltd,subsidiary,0.95
+REL-00009,KE-000044,Liberty Kenya Holdings Ltd,KE-000261,Liberty Life Assurance Kenya Ltd,subsidiary,0.95
+REL-00010,KE-000061,Safaricom PLC,KE-000064,Airtel Kenya Ltd,competitor,0.95
+REL-00011,KE-000061,Safaricom PLC,KE-000065,Telkom Kenya Ltd,competitor,0.95
+REL-00012,KE-000090,Naivas Supermarkets Ltd,KE-000091,Carrefour Kenya (Majid Al Futtaim),competitor,0.95
+REL-00013,KE-000090,Naivas Supermarkets Ltd,KE-000092,Quickmart Supermarkets,competitor,0.95
+REL-00014,KE-000013,Equity Group Holdings Plc,KE-000018,KCB Group Ltd,competitor,0.95
+REL-00015,KE-000013,Equity Group Holdings Plc,KE-000014,The Co-operative Bank of Kenya Ltd,competitor,0.95
+REL-00016,KE-000023,Nation Media Group Ltd,KE-000024,Standard Group Ltd,competitor,0.95
+REL-00017,KE-000101,Brookside Dairy Ltd,KE-000102,New KCC,competitor,0.95
+REL-00018,KE-000144,PricewaterhouseCoopers Kenya,KE-000145,Deloitte Kenya,competitor,0.95
+REL-00019,KE-000144,PricewaterhouseCoopers Kenya,KE-000146,KPMG Kenya,competitor,0.95
+REL-00020,KE-000295,Bamburi Cement PLC,KE-000035,E.A. Portland Cement Ltd,competitor,0.95
+REL-00021,KE-000083,Tala Kenya,KE-000084,Branch International Kenya,competitor,0.95
+REL-00022,KE-000338,Finlays Horticulture Kenya,KE-000335,Sian Roses (Karuturi),industry_cluster,0.95
+REL-00023,KE-000336,Oserian Development Company,KE-000337,Flamingo Horticulture,industry_cluster,0.95
+REL-00024,KE-000342,James Finlay Kenya,KE-000343,Unilever Tea Kenya,industry_cluster,0.95
+REL-00025,KE-000420,Mumias Sugar Company,KE-000349,West Kenya Sugar Company,industry_cluster,0.95
+REL-00026,KE-000197,Kenya Tea Development Agency (KTDA),KE-000343,Unilever Tea Kenya,supplier,0.95
+REL-00027,KE-000200,Kenya Seed Company,KE-000105,Del Monte Kenya Ltd,supplier,0.95
+REL-00028,KE-000037,KenGen Ltd,KE-000038,Kenya Power & Lighting Co Ltd,supplier,0.95

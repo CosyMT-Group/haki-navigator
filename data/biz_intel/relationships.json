@@ -1,0 +1,254 @@
+[
+  {
+    "relationship_id": "REL-00001",
+    "source_company_id": "KE-000061",
+    "source_name": "Safaricom PLC",
+    "target_company_id": "KE-000082",
+    "target_name": "M-Pesa (Safaricom)",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00002",
+    "source_company_id": "KE-000045",
+    "source_name": "Britam Holdings Ltd",
+    "target_company_id": "KE-000227",
+    "target_name": "Britam General Insurance Co. Ltd",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00003",
+    "source_company_id": "KE-000046",
+    "source_name": "CIC Insurance Group Ltd",
+    "target_company_id": "KE-000228",
+    "target_name": "CIC General Insurance Ltd",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00004",
+    "source_company_id": "KE-000046",
+    "source_name": "CIC Insurance Group Ltd",
+    "target_company_id": "KE-000259",
+    "target_name": "CIC Life Assurance Ltd",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00005",
+    "source_company_id": "KE-000048",
+    "source_name": "Centum Investment Co Ltd",
+    "target_company_id": "KE-000125",
+    "target_name": "Centum Real Estate",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00006",
+    "source_company_id": "KE-000048",
+    "source_name": "Centum Investment Co Ltd",
+    "target_company_id": "KE-000365",
+    "target_name": "Mi Vida Homes (Centum)",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00007",
+    "source_company_id": "KE-000056",
+    "source_name": "East African Breweries Ltd",
+    "target_company_id": "KE-000330",
+    "target_name": "Kenya Breweries Ltd (Diageo)",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00008",
+    "source_company_id": "KE-000041",
+    "source_name": "Jubilee Holdings Ltd",
+    "target_company_id": "KE-000260",
+    "target_name": "Jubilee Life Insurance Co. Ltd",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00009",
+    "source_company_id": "KE-000044",
+    "source_name": "Liberty Kenya Holdings Ltd",
+    "target_company_id": "KE-000261",
+    "target_name": "Liberty Life Assurance Kenya Ltd",
+    "relationship_type": "subsidiary",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00010",
+    "source_company_id": "KE-000061",
+    "source_name": "Safaricom PLC",
+    "target_company_id": "KE-000064",
+    "target_name": "Airtel Kenya Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00011",
+    "source_company_id": "KE-000061",
+    "source_name": "Safaricom PLC",
+    "target_company_id": "KE-000065",
+    "target_name": "Telkom Kenya Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00012",
+    "source_company_id": "KE-000090",
+    "source_name": "Naivas Supermarkets Ltd",
+    "target_company_id": "KE-000091",
+    "target_name": "Carrefour Kenya (Majid Al Futtaim)",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00013",
+    "source_company_id": "KE-000090",
+    "source_name": "Naivas Supermarkets Ltd",
+    "target_company_id": "KE-000092",
+    "target_name": "Quickmart Supermarkets",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00014",
+    "source_company_id": "KE-000013",
+    "source_name": "Equity Group Holdings Plc",
+    "target_company_id": "KE-000018",
+    "target_name": "KCB Group Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00015",
+    "source_company_id": "KE-000013",
+    "source_name": "Equity Group Holdings Plc",
+    "target_company_id": "KE-000014",
+    "target_name": "The Co-operative Bank of Kenya Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00016",
+    "source_company_id": "KE-000023",
+    "source_name": "Nation Media Group Ltd",
+    "target_company_id": "KE-000024",
+    "target_name": "Standard Group Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00017",
+    "source_company_id": "KE-000101",
+    "source_name": "Brookside Dairy Ltd",
+    "target_company_id": "KE-000102",
+    "target_name": "New KCC",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00018",
+    "source_company_id": "KE-000144",
+    "source_name": "PricewaterhouseCoopers Kenya",
+    "target_company_id": "KE-000145",
+    "target_name": "Deloitte Kenya",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00019",
+    "source_company_id": "KE-000144",
+    "source_name": "PricewaterhouseCoopers Kenya",
+    "target_company_id": "KE-000146",
+    "target_name": "KPMG Kenya",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00020",
+    "source_company_id": "KE-000295",
+    "source_name": "Bamburi Cement PLC",
+    "target_company_id": "KE-000035",
+    "target_name": "E.A. Portland Cement Ltd",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00021",
+    "source_company_id": "KE-000083",
+    "source_name": "Tala Kenya",
+    "target_company_id": "KE-000084",
+    "target_name": "Branch International Kenya",
+    "relationship_type": "competitor",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00022",
+    "source_company_id": "KE-000338",
+    "source_name": "Finlays Horticulture Kenya",
+    "target_company_id": "KE-000335",
+    "target_name": "Sian Roses (Karuturi)",
+    "relationship_type": "industry_cluster",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00023",
+    "source_company_id": "KE-000336",
+    "source_name": "Oserian Development Company",
+    "target_company_id": "KE-000337",
+    "target_name": "Flamingo Horticulture",
+    "relationship_type": "industry_cluster",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00024",
+    "source_company_id": "KE-000342",
+    "source_name": "James Finlay Kenya",
+    "target_company_id": "KE-000343",
+    "target_name": "Unilever Tea Kenya",
+    "relationship_type": "industry_cluster",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00025",
+    "source_company_id": "KE-000420",
+    "source_name": "Mumias Sugar Company",
+    "target_company_id": "KE-000349",
+    "target_name": "West Kenya Sugar Company",
+    "relationship_type": "industry_cluster",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00026",
+    "source_company_id": "KE-000197",
+    "source_name": "Kenya Tea Development Agency (KTDA)",
+    "target_company_id": "KE-000343",
+    "target_name": "Unilever Tea Kenya",
+    "relationship_type": "supplier",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00027",
+    "source_company_id": "KE-000200",
+    "source_name": "Kenya Seed Company",
+    "target_company_id": "KE-000105",
+    "target_name": "Del Monte Kenya Ltd",
+    "relationship_type": "supplier",
+    "confidence": 0.95
+  },
+  {
+    "relationship_id": "REL-00028",
+    "source_company_id": "KE-000037",
+    "source_name": "KenGen Ltd",
+    "target_company_id": "KE-000038",
+    "target_name": "Kenya Power & Lighting Co Ltd",
+    "relationship_type": "supplier",
+    "confidence": 0.95
+  }
+]
