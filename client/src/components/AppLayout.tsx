@@ -46,8 +46,7 @@ import {
   Heart,
   Scale,
   Flame,
-  MessageSquare,
-  Vote
+  MessageSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TaxonomyNav from "@/components/TaxonomyNav";
@@ -66,8 +65,7 @@ export const NAV_CONFIG = [
   { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
   { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
   { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
-  { href: "/polls", label: "Polls & Surveys", icon: Vote, mobilePriority: 4, showInHeader: true },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 5, showInHeader: true },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
   { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
   { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
   { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
@@ -75,8 +73,6 @@ export const NAV_CONFIG = [
   { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
   { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
-
-export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
 
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
 export const KENYA_EMERGENCY_CONTACTS = [
@@ -755,20 +751,22 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         aria-label="Mobile bottom navigation"
       >
         <div className="grid grid-cols-5 h-16">
-          {MOBILE_BOTTOM_NAV_HREFS
-            .map((href) => NAV_CONFIG.find((item) => item.href === href))
-            .filter((item): item is typeof NAV_CONFIG[number] => Boolean(item))
-            .map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href}>
-                <div className={cn(
-                  "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
-                  isActive(href) ? "text-primary" : "text-muted-foreground"
-                )}>
-                  <Icon className="h-5 w-5" />
-                  {label === "Polls & Surveys" ? "Polls" : label === "Participation" ? "Participate" : label}
-                </div>
-              </Link>
-            ))}
+          {[
+            { href: "/", label: "Home", icon: Home },
+            { href: "/navigate", label: "Navigate", icon: Compass },
+            { href: "/my-journeys", label: "Journeys", icon: BookOpen },
+            { href: "/opportunities", label: "Grants", icon: Briefcase },
+          ].map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div className={cn(
+                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                isActive(href) ? "text-primary" : "text-muted-foreground"
+              )}>
+                <Icon className="h-5 w-5" />
+                {label}
+              </div>
+            </Link>
+          ))}
           {/* Emergency tab — opens modal, not a page navigation */}
           <button
             className={cn(

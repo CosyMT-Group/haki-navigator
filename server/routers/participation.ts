@@ -6,7 +6,6 @@ import { eq, and, desc, count, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
 import crypto from "crypto";
-import { publishCivicNotification } from "../_core/civicNotifications";
 
 const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
 function generateSha256(val: string): string {
@@ -139,18 +138,6 @@ export const participationRouter = router({
 
         return { id: resp.id, receiptCode, isIdentityVerified: isVerified };
       });
-
-      if (ctx.user?.id) {
-        await publishCivicNotification({
-          userId: ctx.user.id,
-          notificationType: "participation_response_receipt",
-          title: "Participation receipt ready",
-          body: `Your response has been recorded. Receipt: ${responseId.receiptCode}`,
-          actionUrl: `/pulse/${consultation.slug}`,
-          entityType: "consultation",
-          entityId: String(consultation.id),
-        });
-      }
 
       return responseId;
     }),

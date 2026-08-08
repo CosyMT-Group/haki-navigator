@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
-import { publishCivicNotification } from "../_core/civicNotifications";
+import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents } from "../../drizzle/schema";
 import { eq, and, desc, count, sql, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
@@ -475,103 +474,60 @@ const FALLBACK_NOTICES = [
   }
 ];
 
-type NoticeBoardCategory = "notices" | "gazette" | "ministries" | "counties" | "agencies" | "state_corps";
-type NoticeBoardStatus = "active" | "inactive" | "upcoming";
-
-function classifyNoticeBoardCategory(notice: any): NoticeBoardCategory {
-  const source = `${notice.sourceName || ""} ${notice.authorityType || ""}`.toLowerCase();
-  const category = String(notice.category || "").toLowerCase();
-
-  if (source.includes("ministry") || source.includes("department")) return "ministries";
-  if (source.includes("county") || String(notice.county || "").toLowerCase().includes("county")) return "counties";
-  if (source.includes("state corporation") || source.includes("state corp") || source.includes("parastatal")) return "state_corps";
-  if (source.includes("authority") || source.includes("agency") || source.includes("judiciary") || source.includes("kra")) return "agencies";
-  if (category.includes("gazette") || category.includes("policy") || category.includes("court")) return "gazette";
-  return "notices";
-}
-
-function getNoticeBoardStatus(notice: any): NoticeBoardStatus {
-  const now = Date.now();
-  const publishedAt = new Date(notice.publishedAt || notice.publicationDate || notice.createdAt || now).getTime();
-  const deadlineAt = notice.deadlineDate ? new Date(notice.deadlineDate).getTime() : null;
-  if (publishedAt > now) return "upcoming";
-  if (notice.isPublished === false || notice.supersededById || (deadlineAt !== null && deadlineAt < now)) return "inactive";
-  return "active";
-}
-
-function withNoticeBoardMeta(notice: any) {
-  return {
-    ...notice,
-    boardCategory: classifyNoticeBoardCategory(notice),
-    boardStatus: getNoticeBoardStatus(notice),
-  };
-}
-
 export const noticesRouter = router({
-  getHomeNotices: publicProcedure
-    .input(z.object({ includeHistory: z.boolean().optional() }).optional())
-    .query(async ({ ctx, input }) => {
-      const includeHistory = input?.includeHistory === true;
-      try {
-        const db = await getDb();
-        const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-        const conditions = includeHistory
-          ? [eq(notices.isPublished, true)]
-          : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
-
-        if (db) {
-          const results = await db
-            .select()
-            .from(notices)
-            .where(and(...conditions))
-            .orderBy(desc(notices.publishedAt))
-            .limit(includeHistory ? 100 : 3);
-
-          if (results.length > 0) {
-            const readSet = new Set<number>();
-            const savedSet = new Set<number>();
-            if (ctx.user) {
-              const readIds = await db
-                .select({ noticeId: noticeReads.noticeId })
-                .from(noticeReads)
-                .where(eq(noticeReads.userId, ctx.user.id));
-              const savedIds = await db
-                .select({ noticeId: noticeSaves.noticeId })
-                .from(noticeSaves)
-                .where(eq(noticeSaves.userId, ctx.user.id));
-              readIds.forEach((row: any) => readSet.add(row.noticeId));
-              savedIds.forEach((row: any) => savedSet.add(row.noticeId));
-            }
-
-            return results.map((n: any) => withNoticeBoardMeta({
-              ...n,
-              isRead: ctx.user ? readSet.has(n.id) : false,
-              isSaved: ctx.user ? savedSet.has(n.id) : false,
-            }));
-          }
-        }
-      } catch (err) {
-        console.warn("[notices.getHomeNotices] DB error, using fallback:", (err as Error).message);
-      }
-
+  getHomeNotices: publicProcedure.query(async ({ ctx }) => {
+    try {
+      const db = await getDb();
       const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-      const dynamicFallbacks = FALLBACK_NOTICES.map((n: any, idx: number) => {
-        const fallbackDate = includeHistory
-          ? (n.publishedAt || n.createdAt || new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000))
-          : new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000);
-        return {
-          ...n,
-          publishedAt: fallbackDate,
-          createdAt: n.createdAt || fallbackDate,
-          isRead: false,
-          isSaved: false,
-        };
-      });
-      const visible = includeHistory
-        ? dynamicFallbacks
-        : dynamicFallbacks.filter((n: any) => new Date(n.publishedAt) >= twelveHoursAgo);
-      return visible.map(withNoticeBoardMeta);
-    }),
+
+      if (db) {
+        const results = await db
+          .select()
+          .from(notices)
+          .where(
+            and(
+              eq(notices.isPublished, true),
+              gte(notices.publishedAt, twelveHoursAgo)
+            )
+          )
+          .orderBy(desc(notices.publishedAt))
+          .limit(3);
+
+        if (results.length > 0) {
+          if (!ctx.user) return results.map((n: any) => ({ ...n, isRead: false, isSaved: false }));
+
+          const readIds = await db
+            .select({ noticeId: noticeReads.noticeId })
+            .from(noticeReads)
+            .where(eq(noticeReads.userId, ctx.user.id));
+
+          const savedIds = await db
+            .select({ noticeId: noticeSaves.noticeId })
+            .from(noticeSaves)
+            .where(eq(noticeSaves.userId, ctx.user.id));
+
+          const readSet = new Set(readIds.map((r: any) => r.noticeId));
+          const savedSet = new Set(savedIds.map((s: any) => s.noticeId));
+
+          return results.map((n: any) => ({
+            ...n,
+            isRead: readSet.has(n.id),
+            isSaved: savedSet.has(n.id)
+          }));
+        }
+      }
+    } catch (err) {
+      console.warn("[notices.getHomeNotices] DB error, using fallback:", (err as Error).message);
+    }
+
+    const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+    const dynamicFallbacks = FALLBACK_NOTICES.map((n: any, idx: number) => ({
+      ...n,
+      publishedAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
+      createdAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
+    }));
+    return dynamicFallbacks.filter((n: any) => new Date(n.publishedAt) >= twelveHoursAgo);
+  }),
 
   getUnreadCount: publicProcedure.query(async ({ ctx }) => {
     try {
@@ -584,8 +540,9 @@ export const noticesRouter = router({
 
         const publishedCount = totalPublished?.value || 0;
 
-        // Unread state is personal. Public callers must not receive a fabricated user-specific count.
-        if (!ctx.user) return 0;
+        if (!ctx.user) {
+          return publishedCount > 0 ? publishedCount : FALLBACK_NOTICES.length;
+        }
 
         const [totalRead] = await db
           .select({ value: count() })
@@ -597,7 +554,7 @@ export const noticesRouter = router({
     } catch (err) {
       console.warn("[notices.getUnreadCount] DB error, returning fallback:", (err as Error).message);
     }
-    return 0;
+    return FALLBACK_NOTICES.length;
   }),
 
   listNotices: publicProcedure
@@ -923,36 +880,6 @@ export const noticesRouter = router({
         action: "approved",
         notes: "Published by admin"
       });
-
-      const [publishedNotice] = await db
-        .select({ id: notices.id, slug: notices.slug, title: notices.title, sourceId: notices.sourceId, category: notices.category })
-        .from(notices)
-        .where(eq(notices.id, input.id))
-        .limit(1);
-      if (publishedNotice) {
-        const subscriptions = await db.select().from(noticeSubscriptions);
-        const recipientIds = new Set<number>(
-          subscriptions
-            .filter((subscription: any) =>
-              (subscription.sourceId == null || subscription.sourceId === publishedNotice.sourceId) &&
-              (subscription.category == null || subscription.category === publishedNotice.category)
-            )
-            .map((subscription: any) => Number(subscription.userId))
-            .filter((userId: number) => Number.isInteger(userId) && userId > 0)
-        );
-        for (const userId of recipientIds) {
-          await publishCivicNotification({
-            userId,
-            notificationType: "notice_published",
-            title: "New trusted notice published",
-            body: publishedNotice.title,
-            actionUrl: `/notices/${publishedNotice.slug}`,
-            entityType: "notice",
-            entityId: String(publishedNotice.id),
-            priority: "high",
-          });
-        }
-      }
 
       return { success: true };
     }),
