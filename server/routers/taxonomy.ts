@@ -47,6 +47,20 @@ function getCanonicalCategoriesFallback(input: {
   });
 }
 
+/**
+ * The database is intentionally allowed to contain only an incremental subset
+ * of taxonomy rows (for example, emergency categories). A non-empty partial
+ * result must not suppress the canonical navigation tree. Keep database rows
+ * authoritative for matching slugs, then append canonical rows that are not
+ * yet persisted so Browse always has a complete parent/child hierarchy.
+ */
+function mergeTaxonomyRows(dbRows: any[], input: { jurisdiction?: string; parentSlug?: string | null }) {
+  const merged = new Map<string, any>();
+  for (const row of getCanonicalCategoriesFallback(input)) merged.set(row.slug, row);
+  for (const row of dbRows) merged.set(row.slug, row);
+  return [...merged.values()].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || String(a.label).localeCompare(String(b.label)));
+}
+
 export const taxonomyRouter = router({
   listTaxonomy: publicProcedure
     .input(
@@ -71,7 +85,7 @@ export const taxonomyRouter = router({
             .where(and(...conditions))
             .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
 
-          if (rows.length > 0) return rows;
+          if (rows.length > 0) return mergeTaxonomyRows(rows, input);
         }
       } catch (err) {
         console.warn("[taxonomy.listTaxonomy] DB query failed, using canonical fallback:", (err as Error).message);
@@ -155,7 +169,7 @@ export const taxonomyRouter = router({
             .where(and(...conditions))
             .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
 
-          if (rows.length > 0) return rows;
+          if (rows.length > 0) return mergeTaxonomyRows(rows, input);
         }
       } catch (err) {
         console.warn("[taxonomy.list] DB query failed, using canonical fallback:", (err as Error).message);

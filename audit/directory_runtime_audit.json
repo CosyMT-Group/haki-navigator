@@ -1,0 +1,204 @@
+[Database] Initializing embedded PGlite in-memory database fallback...
+[Database] PGlite schema initialization completed.
+[MasterSeed] Running complete database seed sequence...
+[SeedIntents] Seeding 34 canonical intents...
+[SeedIntents] Canonical human intents seeded successfully.
+[SeedEmergencies] Seeding emergency categories & contacts...
+[SeedEmergencies] Seeding completed.
+[SeedJourneys] Seeding canonical Kenyan public journey templates...
+[SeedJourneys] Seeding completed.
+[SeedCipe] Seeding CIPE Public Participation Consultations...
+[SeedCipe] Seeding completed.
+[SeedPartners] Seeding verified partners & civic institutions...
+[SeedPartners] Seeding completed.
+[SeedCKM] Seeding Canonical Knowledge Model (CKM) entities...
+[SeedCKM] CKM Seeding completed.
+[SeedBusinesses] Seeding rich Business Directory profiles...
+[SeedBusinesses] Business Directory seeding complete.
+[SeedConstitution] Starting population of Constitution of Kenya (2010)...
+[SeedConstitution] Seeded/Enriched 35 Constitutional law provisions in ckmLaws.
+[SeedConstitution] Seeded/Enriched 5 Constitutional knowledge articles.
+[SeedConstitution] Seeded 5 relationship graph connections.
+[SeedConstitution] Human intents successfully enriched with constitutional candidate knowledge.
+[SeedConstitution] Constitutional Knowledge Model population completed successfully.
+[SeedSituations] Seeding Constitutional Situation Intelligence Layer...
+[SeedSituations] Constitutional Situation Intelligence Layer seeded successfully.
+[SeedPolls] Ensured 4 clearly labelled demonstration polls with illustrative responses.
+[SeedParticipation] Ensured one clearly labelled Community Pulse demonstration flow.
+[MasterSeed] All seeds executed successfully.
+{
+  "businessProfiles": {
+    "total": 1,
+    "verificationStatuses": {
+      "verified": 1
+    },
+    "duplicateSlugs": [],
+    "duplicateNames": [],
+    "withSourceUrl": 0,
+    "completeRequiredFieldSets": 0,
+    "records": [
+      {
+        "slug": "haki-navigator",
+        "name": "Haki Navigator Platform",
+        "verificationStatus": "verified",
+        "missing": [
+          "sourceUrl",
+          "lastVerifiedAt"
+        ],
+        "sourceUrl": null
+      }
+    ]
+  },
+  "ckmOrganisations": {
+    "total": 14,
+    "verificationStatuses": {
+      "verified": 14
+    },
+    "duplicateSlugs": [],
+    "duplicateNames": [],
+    "withSourceUrl": 0,
+    "completeRequiredFieldSets": 0,
+    "records": [
+      {
+        "slug": "haki-navigator-sec",
+        "name": "Haki Navigator Secretariat",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "huduma-kenya-sec",
+        "name": "Huduma Kenya Secretariat",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "national-police-service",
+        "name": "National Police Service",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "national-transport-safety-authority",
+        "name": "National Transport and Safety Authority",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "kenya-revenue-authority",
+        "name": "Kenya Revenue Authority",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "judiciary-of-kenya",
+        "name": "The Judiciary of Kenya",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "directorate-of-immigration-services",
+        "name": "Directorate of Immigration Services",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "ministry-of-health-sha",
+        "name": "Ministry of Health & Social Health Authority",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "ministry-of-lands-physical-planning",
+        "name": "Ministry of Lands & Physical Planning",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "central-bank-of-kenya",
+        "name": "Central Bank of Kenya",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "national-environment-management-authority",
+        "name": "National Environment Management Authority",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "public-procurement-regulatory-authority",
+        "name": "Public Procurement Regulatory Authority",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "business-registration-service",
+        "name": "Business Registration Service",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      },
+      {
+        "slug": "ethics-anti-corruption-commission",
+        "name": "Ethics and Anti-Corruption Commission",
+        "verificationStatus": "verified",
+        "missing": [
+          "registrationNumber",
+          "sourceUrl"
+        ],
+        "sourceUrl": null
+      }
+    ]
+  }
+}
