@@ -81,6 +81,10 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/preventive" component={PreventiveGuidance} />
       <Route path="/navigate" component={Navigate} />
+      {/* Legacy aliases retained for profile and workspace links. */}
+      <Route path="/ask-haki">
+        {() => <Redirect to="/navigate" />}
+      </Route>
       <Route path="/intents/:slug" component={HumanIntentExplorer} />
       <Route path="/intents" component={HumanIntentExplorer} />
       <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />
@@ -90,6 +94,15 @@ function Router() {
       <Route path="/navigation-engine" component={NavigationEngineContract} />
       <Route path="/search-experience" component={SearchExperienceMatrix} />
       <Route path="/personal-workspace" component={PersonalWorkspaceContract} />
+      <Route path="/workspace">
+        {() => <Redirect to="/personal-workspace" />}
+      </Route>
+      <Route path="/saved">
+        {() => <Redirect to="/personal-workspace" />}
+      </Route>
+      <Route path="/dashboard">
+        {() => <Redirect to="/personal-workspace" />}
+      </Route>
       <Route path="/guidance-model" component={GuidanceModelMatrix} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
@@ -125,6 +138,9 @@ function Router() {
       <Route path="/knowledge/organisations" component={KnowledgeBase} />
       <Route path="/knowledge/laws" component={KnowledgeBase} />
       <Route path="/knowledge/articles" component={KnowledgeBase} />
+      <Route path="/news">
+        {() => <Redirect to="/knowledge/articles" />}
+      </Route>
       <Route path="/knowledge/:section" component={KnowledgeBase} />
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />

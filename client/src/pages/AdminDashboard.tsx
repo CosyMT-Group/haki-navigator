@@ -18,7 +18,7 @@ import {
   Search, Filter, RefreshCw, ChevronUp, ChevronDown, ChevronsUpDown,
   FileText, Building2, Calendar, MessageSquare, Users, BookOpen,
   TrendingDown, ArrowLeft, Eye, CheckCheck, X, Loader2, Flag,
-  BarChart3, Layers, ClipboardList, Sparkles,
+  BarChart3, Layers, ClipboardList, Sparkles, FileCheck, Activity, SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
@@ -130,6 +130,15 @@ function SortIcon({ active, dir }: { active: boolean; dir: "asc" | "desc" }) {
     ? <ChevronUp className="h-3.5 w-3.5 text-primary" />
     : <ChevronDown className="h-3.5 w-3.5 text-primary" />;
 }
+
+const ADMIN_TOOL_LINKS = [
+  { href: "/admin/architecture-audit", label: "Architecture Audit", description: "Connected baselines, constitutions, registry, and integration coverage", icon: ShieldCheck },
+  { href: "/admin/governance", label: "Governance & Sources", description: "Source quality, editorial tasks, provenance, and audit trail", icon: FileCheck },
+  { href: "/admin/ckm", label: "Knowledge Manager", description: "Organizations, workflows, laws, articles, and offline packs", icon: BookOpen },
+  { href: "/admin/udre", label: "Decision Rules", description: "Eligibility rules, conflicts, emergency rules, and executions", icon: Layers },
+  { href: "/admin/ops", label: "Operations Intelligence", description: "Signals, changes, model performance, and review queue", icon: Activity },
+  { href: "/admin/pcp", label: "Control Plane", description: "Feature flags, kill switches, announcements, and experiments", icon: SlidersHorizontal },
+] as const;
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function AdminDashboard() {
@@ -328,6 +337,31 @@ export default function AdminDashboard() {
               Monitor and maintain the accuracy of all journey guidance across Kenya's institutional domains.
             </p>
           </div>
+
+          <section aria-labelledby="admin-tools-heading" className="rounded-2xl border border-indigo-200 bg-indigo-50/30 p-5 space-y-4">
+            <div>
+              <h2 id="admin-tools-heading" className="font-semibold text-foreground">Connected Admin Surfaces</h2>
+              <p className="text-xs text-muted-foreground mt-1">All secured operational and architecture tools are linked here from the existing admin entry point.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {ADMIN_TOOL_LINKS.map(({ href, label, description, icon: Icon }) => (
+                <button
+                  key={href}
+                  type="button"
+                  onClick={() => navigate(href)}
+                  className="text-left rounded-xl border border-indigo-100 bg-background p-4 hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <div className="flex items-start gap-3">
+                    <Icon className="h-5 w-5 text-indigo-600 mt-0.5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-foreground">{label}</span>
+                      <span className="block text-xs text-muted-foreground mt-1 leading-relaxed">{description}</span>
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
 
           {statsQuery.isLoading ? (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">

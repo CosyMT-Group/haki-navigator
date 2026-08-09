@@ -74,6 +74,25 @@ export const NAV_CONFIG = [
   { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
 
+/**
+ * Existing secondary citizen routes that should remain discoverable without
+ * competing with the compact primary navigation. This is a registry of links,
+ * not a second router or feature store.
+ */
+export const EXPLORE_CONFIG = [
+  { href: "/intents", label: "AI Guidance", icon: Sparkles },
+  { href: "/household", label: "Household", icon: Users },
+  { href: "/emergency", label: "Emergency & Safety", icon: AlertTriangle },
+  { href: "/preventive", label: "Preventive Guidance", icon: Heart },
+  { href: "/polls", label: "Polls & Participation", icon: Users },
+  { href: "/partners", label: "Service Partners", icon: Building2 },
+  { href: "/resources", label: "Resources", icon: BookOpen },
+  { href: "/support", label: "Support Centre", icon: MessageSquare },
+  { href: "/accessibility", label: "Accessibility & Inclusion", icon: ShieldCheck },
+  { href: "/offline", label: "Offline Packs", icon: Layers },
+  { href: "/search", label: "Search HAKI", icon: Search },
+] as const;
+
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
 export const KENYA_EMERGENCY_CONTACTS = [
   {
@@ -689,6 +708,23 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
             <div className="border-t mx-3 my-1" />
 
+            <nav className="p-3 space-y-0.5" aria-label="More Haki services">
+              <p className="px-3 pt-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Explore more
+              </p>
+              {EXPLORE_CONFIG.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setMobileMenuOpen(false)}>
+                  <div className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium min-h-[48px] text-foreground hover:bg-muted">
+                    <Icon className="h-5 w-5 flex-shrink-0 text-muted-foreground" />
+                    <span>{label}</span>
+                    <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground" />
+                  </div>
+                </Link>
+              ))}
+            </nav>
+
+            <div className="border-t mx-3 my-1" />
+
             {/* ── Emergency Section — full contact list, tap to call ── */}
             <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
           </div>
@@ -737,6 +773,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
               <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
               <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
+              {EXPLORE_CONFIG.map(({ href, label }) => (
+                <Link key={href} href={href} className="hover:text-foreground transition-colors">{label}</Link>
+              ))}
               <span
                 className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
                 onClick={() => setEmergencyOpen(true)}

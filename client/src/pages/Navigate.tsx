@@ -54,7 +54,7 @@ interface ConversationTurn {
 export default function Navigate() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
-  const initialQuery = params.get("q") ?? "";
+  const initialQuery = params.get("q") ?? params.get("situation") ?? "";
   const initialDomain = params.get("domain") ?? "";
 
   const [, navigate] = useLocation();

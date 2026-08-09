@@ -19,6 +19,7 @@ import {
   ShieldCheck, Database, GitMerge, FileCheck, CopyX, Link2, Wrench,
   CheckCircle2, AlertTriangle, RefreshCw, Cpu, Layers, BookmarkCheck, ArrowRight, Activity
 } from "lucide-react";
+import PlatformVisibilityPanel from "@/components/PlatformVisibilityPanel";
 
 export default function AdminArchitectureAudit() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -84,6 +85,8 @@ export default function AdminArchitectureAudit() {
           </Button>
         </div>
       </div>
+
+      <PlatformVisibilityPanel />
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
