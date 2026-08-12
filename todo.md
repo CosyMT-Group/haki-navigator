@@ -12,6 +12,7 @@
 - [x] Prepare and validate a non-destructive local PostgreSQL migration dry-run script and operator instructions
 - [x] Provision a disposable local PostgreSQL instance, run the rollback-only migration dry run, and verify the database returns to its pre-test state
 - [x] Perform a read-only historical trace of duplicate `human_intent_mappings` definitions and document the authoritative migration contract
+- [x] Update the existing read-only trace with the authoritative Phase 2 migration contract and team-review blocker summary
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
