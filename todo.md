@@ -7,6 +7,9 @@
 - [x] Restore DesktopWorkspaceDock business guidance links to existing `/directory` routes
 - [x] Restore the existing civic category ribbons on the Home participation and notice panels from preserved historical wiring
 - [x] Restore the BusinessProfile Ask HAKI header action to the existing in-page assistant tab
+- [x] Inventory environment-variable references and database configuration files without exposing secret values
+- [x] Verify schema-driven UI components and registered routing structure against the current codebase
+- [x] Prepare and validate a non-destructive local PostgreSQL migration dry-run script and operator instructions
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css

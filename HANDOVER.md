@@ -10,6 +10,8 @@ The evidence-backed restorations completed in this session are: the `/accessibil
 
 The next restoration session should begin with the documented build blocker: `server/seeds/polls.ts` imports `civicPolls`, `civicPollResponses`, and `civicPollReceipts`, but the current `drizzle/schema.ts` has no matching exports. Do not create replacement tables until the historical migration/schema contract is located. A read-only database check also confirmed that the project database tool currently targets legacy TiDB, where `user_archetypes` does not exist, while the server logs report Supabase SSL failures. Restore and verify the intended Supabase runtime connection before rewiring the archetype router. Remaining unregistered targets (`/pulse/create`, `/workspace`, `/news`, `/saved`, `/dashboard`) and local-only business/notice actions require original intent or persistence-contract evidence; do not improvise substitute pages, forms, or table writes.
 
+The environment/configuration inventory and guarded local PostgreSQL dry-run guide are recorded in `audit/RUNTIME_CONFIGURATION_AND_LOCAL_DRY_RUN_2026-08-12.md`. The dry run is invoked with `pnpm db:dry-run:local`, accepts only the dedicated localhost database `haki_navigator_dry_run`, applies migration SQL inside one transaction, and always rolls it back. Its safety and migration-discovery tests pass; executing migration SQL remains pending a locally running PostgreSQL instance.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
