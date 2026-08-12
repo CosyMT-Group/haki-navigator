@@ -149,6 +149,8 @@ The evidence supports the following order without altering architecture: first r
 
 The existing `server/userArchetypes.test.ts` suite completed successfully with **24 passing tests**. It validates the 30-entry public catalog, all seven groups, accessibility flags, pagination, list/detail behavior, supported-intent lookup, and the non-inferential router contract. The restored `AccessibilityHub` entry point and the existing `/archetypes` directory were visually verified on desktop. The focused `server/civicFilterRibbons.test.ts` suite also completed successfully with **2 passing tests**, including the backward-compatible default notice query and history-mode board metadata. The project-wide TypeScript check remains blocked by the unrelated `civicPoll*` schema-export errors described in R-08.
 
+The Chapter 4 implementation inventory also confirmed the additive `0002_volume_i_user_archetypes.sql` migration, its 30-archetype register seed, the corresponding `userArchetypes` and `userArchetypeJourneyMappings` schema declarations, and a gated `userArchetypes.db.integration.ts` suite. Actual deployed-register verification remains blocked until the intended PostgreSQL/Supabase runtime connection is restored; the project database tool is currently pointed at legacy TiDB.
+
 ## 11. Evidence references
 
 | Reference | Evidence file |
