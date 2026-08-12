@@ -1,5 +1,10 @@
 # Haki Navigator — Project TODO
 
+## Functional Restoration Audit — Active Session
+- [x] Produce a read-only codebase inventory of pages, routes, components, actions, routers, data models, and schema-driven UI dependencies
+- [x] Trace and document evidence-based disconnected, hidden, unreachable, or broken intended capabilities without modifying application behavior
+- [x] Create a functional map and restoration ledger with verification requirements and blocked architectural dependencies
+
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts

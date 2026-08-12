@@ -1,5 +1,13 @@
 # Haki Navigator — Migration Deployment Handover
 
+# HAKI Navigator — Handover
+
+## Latest session update — 2026-08-12
+
+A read-only functional restoration inventory has been completed and saved at `audit/FUNCTIONAL_RESTORATION_INVENTORY_2026-08-12.md`. The audit lists every current page module and feature router, maps schema-driven UI surfaces, and records ten evidence-based restoration findings without altering application behavior.
+
+The next restoration session should begin with the documented build blocker: `server/seeds/polls.ts` imports `civicPolls`, `civicPollResponses`, and `civicPollReceipts`, but the current `drizzle/schema.ts` has no matching exports. Do not create replacement tables until the historical migration/schema contract is located. The audit also documents unregistered route targets (`/pulse/create`, `/ask-haki`, `/workspace`, `/news`, `/saved`, `/dashboard`), the unmounted `ParticipationDetail` workflow and civic filter-ribbon components, local-only business/notice actions, an archetype database-vs-memory authority divergence, and server-log SSL connection failures.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
