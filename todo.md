@@ -21,6 +21,9 @@
 - [x] Verify managed Supabase migration history read-only against the documented duplicate-definition blocker
 - [x] Trace and document the civic-poll schema contract and authoritative data-model evidence without creating or changing schema artifacts
 - [x] Record findings, preservation constraints, and approval-gated remediation options in the handover and audit package
+- [x] Perform a read-only Supabase RLS security review covering tables, policies, roles, grants, views, functions, RPCs, and runtime data paths
+- [x] Produce an evidence-backed RLS access matrix, exploitability assessment, and approval-gated remediation, validation, rollout, and rollback plan
+- [x] Record the read-only RLS review findings and preservation constraints in the audit package and handover
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
