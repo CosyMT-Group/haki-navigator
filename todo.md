@@ -10,6 +10,7 @@
 - [x] Inventory environment-variable references and database configuration files without exposing secret values
 - [x] Verify schema-driven UI components and registered routing structure against the current codebase
 - [x] Prepare and validate a non-destructive local PostgreSQL migration dry-run script and operator instructions
+- [x] Provision a disposable local PostgreSQL instance, run the rollback-only migration dry run, and verify the database returns to its pre-test state
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css

@@ -60,7 +60,7 @@ DRY_RUN_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/haki_navigat
   pnpm db:dry-run:local
 ```
 
-The safety path was verified with no URL set: it contacted no database and printed the required local configuration. The accompanying `server/dryRunPostgresMigrations.test.ts` suite passed two tests covering local-host enforcement and deterministic discovery of the canonical archetype migration. This sandbox has neither the `psql` nor `pg_isready` client utilities, so a full transaction execution was not attempted; it remains pending until a local PostgreSQL server and the dedicated dry-run database are available.
+The safety path was verified with no URL set: it contacted no database and printed the required local configuration. The accompanying `server/dryRunPostgresMigrations.test.ts` suite passed two tests covering local-host enforcement and deterministic discovery of the canonical archetype migration. A subsequently approved disposable PostgreSQL 16 execution reached `0003_open_vance_astro.sql` and failed because `human_intent_mappings` already existed. The script rolled back successfully; the database returned to zero public tables and no `human_intent_mappings` relation. The full execution and rollback record is in `LOCAL_POSTGRES_DRY_RUN_EXECUTION_2026-08-12.md`.
 
 ## Current constraints
 

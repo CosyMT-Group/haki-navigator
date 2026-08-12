@@ -12,6 +12,8 @@ The next restoration session should begin with the documented build blocker: `se
 
 The environment/configuration inventory and guarded local PostgreSQL dry-run guide are recorded in `audit/RUNTIME_CONFIGURATION_AND_LOCAL_DRY_RUN_2026-08-12.md`. The dry run is invoked with `pnpm db:dry-run:local`, accepts only the dedicated localhost database `haki_navigator_dry_run`, applies migration SQL inside one transaction, and always rolls it back. Its safety and migration-discovery tests pass; executing migration SQL remains pending a locally running PostgreSQL instance.
 
+An approved disposable PostgreSQL 16 execution is now recorded in `audit/LOCAL_POSTGRES_DRY_RUN_EXECUTION_2026-08-12.md`. The rollback-only run failed at `0003_open_vance_astro.sql` because relation `human_intent_mappings` already existed after the preceding migrations. The rollback was verified: the disposable database returned to zero public tables and no `human_intent_mappings` relation. Do not modify the migration sequence or rerun it against canonical/production data until the intended historical duplicate-definition contract is established.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
