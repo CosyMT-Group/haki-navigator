@@ -15,6 +15,9 @@
 - [x] Update the existing read-only trace with the authoritative Phase 2 migration contract and team-review blocker summary
 - [x] Produce the repository-wide documentation-only deep platform audit package under `audit/` with inventory, route, navigation, stale-code, reliability, gap, and validation ledgers
 - [x] Produce a read-only mock-admin authorization security review and remediation plan covering backend, frontend, API, environment, monitoring, validation, and rollback considerations
+- [x] Write the approved mock-admin authorization change plan, validation criteria, and rollback procedure
+- [x] Remove the server-side and frontend mock-admin runtime identity paths without changing data or configuration artifacts
+- [x] Add and run focused authorization regression tests for anonymous, user, and administrator procedure access
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css

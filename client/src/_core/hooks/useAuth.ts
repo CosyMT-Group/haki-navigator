@@ -1,41 +1,27 @@
 import { trpc } from "@/lib/trpc";
 import { useCallback, useMemo } from "react";
 
-// Mock user for frontend bypass
-const MOCK_USER = {
-  id: 1,
-  openId: "anonymous-admin",
-  name: "Anonymous Admin",
-  email: "admin@hakinavigator.org",
-  role: "admin",
-  county: "Nairobi",
-  lifeStage: "Adult",
-  preferredLanguage: "en",
-};
-
-export function useAuth(_options?: any) {
+export function useAuth() {
   const utils = trpc.useUtils();
-  
-  // Still run the query but we will ignore its loading/error state for UI
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const logoutMutation = trpc.auth.logout.useMutation();
 
   const logout = useCallback(async () => {
-    // Logout does nothing in bypass mode
-    console.log("Logout disabled in bypass mode");
-    utils.auth.me.setData(undefined, null);
-  }, [utils]);
+    await logoutMutation.mutateAsync();
+    await utils.auth.me.invalidate();
+  }, [logoutMutation, utils]);
 
   const state = useMemo(() => {
     return {
-      user: MOCK_USER as any,
-      loading: false,
-      error: null,
-      isAuthenticated: true,
+      user: meQuery.data ?? null,
+      loading: meQuery.isLoading,
+      error: meQuery.error ?? null,
+      isAuthenticated: Boolean(meQuery.data),
     };
-  }, []);
+  }, [meQuery.data, meQuery.error, meQuery.isLoading]);
 
   return {
     ...state,
