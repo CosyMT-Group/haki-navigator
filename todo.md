@@ -14,6 +14,7 @@
 - [x] Perform a read-only historical trace of duplicate `human_intent_mappings` definitions and document the authoritative migration contract
 - [x] Update the existing read-only trace with the authoritative Phase 2 migration contract and team-review blocker summary
 - [x] Produce the repository-wide documentation-only deep platform audit package under `audit/` with inventory, route, navigation, stale-code, reliability, gap, and validation ledgers
+- [x] Produce a read-only mock-admin authorization security review and remediation plan covering backend, frontend, API, environment, monitoring, validation, and rollback considerations
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css

@@ -18,6 +18,8 @@ The approved read-only historical trace is in `audit/HUMAN_INTENT_MIGRATION_HIST
 
 A repository-wide documentation-only deep audit package is indexed at `audit/HAKI_NAVIGATOR_DEEP_PLATFORM_AUDIT_INDEX_2026-08-12.md`. It records the file/symbol inventory, page/route surfaces, navigation conflicts, stale/unfinished candidates, performance/reliability risks, prioritized gaps, and safe validation limits. It confirms the existing build blocker in `server/seeds/polls.ts`, the mock-admin authorization bypass in `server/_core/trpc.ts`, runtime database fallback/auto-seed risks in `server/db.ts`, unmatched navigation targets, and the migration-governance gate. No executable, migration, schema, seed, database, runtime, or environment artifact was changed by the audit.
 
+The separately authorized mock-admin security review is recorded in `audit/MOCK_ADMIN_AUTHORIZATION_SECURITY_REVIEW_2026-08-12.md` with a companion attack-surface ledger. It assesses the mock admin injection in `server/_core/trpc.ts` and `client/src/_core/hooks/useAuth.ts` as a critical server-side authorization bypass affecting protected/admin procedures across 25 router modules. It also records related OAuth, cookie, SSE, storage-proxy, frontend route, PCP feature-control, monitoring, test, and rollback considerations. No implementation was performed; any guard, session, frontend-auth, route, storage, database, or deployment change requires separate explicit approval.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
