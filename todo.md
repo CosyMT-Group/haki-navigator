@@ -13,6 +13,7 @@
 - [x] Provision a disposable local PostgreSQL instance, run the rollback-only migration dry run, and verify the database returns to its pre-test state
 - [x] Perform a read-only historical trace of duplicate `human_intent_mappings` definitions and document the authoritative migration contract
 - [x] Update the existing read-only trace with the authoritative Phase 2 migration contract and team-review blocker summary
+- [x] Produce the repository-wide documentation-only deep platform audit package under `audit/` with inventory, route, navigation, stale-code, reliability, gap, and validation ledgers
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css

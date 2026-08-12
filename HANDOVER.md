@@ -16,6 +16,8 @@ An approved disposable PostgreSQL 16 execution is now recorded in `audit/LOCAL_P
 
 The approved read-only historical trace is in `audit/HUMAN_INTENT_MIGRATION_HISTORY_TRACE_2026-08-12.md`. It establishes that `0001_volume_i_human_intent_model.sql` and `0002_volume_i_user_archetypes.sql` are the authoritative additive migrations, while `0003_open_vance_astro.sql` is a later generated duplicate baseline with no unique tables. The preferred future remediation is migration-governance repair (retire or replace `0003` only after verifying managed Supabase migration history); do not add idempotency clauses or replace the richer approved Volume I migrations with the generated artifact.
 
+A repository-wide documentation-only deep audit package is indexed at `audit/HAKI_NAVIGATOR_DEEP_PLATFORM_AUDIT_INDEX_2026-08-12.md`. It records the file/symbol inventory, page/route surfaces, navigation conflicts, stale/unfinished candidates, performance/reliability risks, prioritized gaps, and safe validation limits. It confirms the existing build blocker in `server/seeds/polls.ts`, the mock-admin authorization bypass in `server/_core/trpc.ts`, runtime database fallback/auto-seed risks in `server/db.ts`, unmatched navigation targets, and the migration-governance gate. No executable, migration, schema, seed, database, runtime, or environment artifact was changed by the audit.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
