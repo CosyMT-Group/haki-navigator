@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -197,6 +198,27 @@ export default function AccessibilityHub() {
               </CardContent>
             </Card>
           </div>
+        </section>
+
+        {/* Existing canonical capability register — linked from the accessibility surface. */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+            <Accessibility className="w-5 h-5 text-indigo-600" />
+            Navigation Needs Directory
+          </h2>
+          <Card className="border-indigo-100 bg-indigo-50/40 shadow-none">
+            <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="font-black uppercase tracking-tight text-sm">User Archetype Directory</h3>
+                <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                  Explore the existing public reference for the navigation needs, capabilities, and accessibility considerations Haki Navigator is designed to support. This directory does not classify or label you.
+                </p>
+              </div>
+              <Button asChild variant="outline" className="shrink-0 border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100 font-bold">
+                <Link href="/archetypes">Explore directory</Link>
+              </Button>
+            </CardContent>
+          </Card>
         </section>
 
         {/* Report an Issue */}

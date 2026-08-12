@@ -1,12 +1,16 @@
-import React from "react";
+import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
-import { Users, ArrowRight, Clock, Landmark, ChevronRight, Vote, CheckCircle2 } from "lucide-react";
+import { Users, ArrowRight, Clock, ChevronRight, Vote, CheckCircle2, List, BarChart3, ClipboardList, MessageCircle, Gavel, BookOpen } from "lucide-react";
 import { Badge } from "./ui/badge";
+import { CivicCategoryRibbon } from "./CivicCategoryRibbon";
 
 export function HomeCipePanel() {
   const [, navigate] = useLocation();
-  const { data: consultations, isLoading } = trpc.cipe.listConsultations.useQuery({});
+  const [activeCategory, setActiveCategory] = useState("all");
+  const { data: consultations, isLoading: consultationsLoading } = trpc.cipe.listConsultations.useQuery({});
+  const { data: polls, isLoading: pollsLoading } = trpc.polls.listPolls.useQuery({});
+  const isLoading = consultationsLoading || pollsLoading;
 
   if (isLoading) {
     return (
@@ -21,8 +25,54 @@ export function HomeCipePanel() {
     );
   }
 
-  const items = (consultations || []).slice(0, 3);
-  const openCount = consultations?.length ?? 2;
+  const classifyConsultation = (consultation: any) => {
+    const text = `${consultation.category || ""} ${consultation.title || ""}`.toLowerCase();
+    if (text.includes("survey")) return "surveys";
+    if (text.includes("hearing") || text.includes("memorandum")) return "hearings";
+    if (text.includes("petition")) return "petitions";
+    if (text.includes("research") || text.includes("study")) return "research";
+    return "consultations";
+  };
+  const getParticipationStatus = (item: any) => {
+    const now = Date.now();
+    const start = item.collectionWindowStart || item.startDate;
+    const end = item.collectionWindowEnd || item.closingDate;
+    if (start && new Date(start).getTime() > now) return "upcoming";
+    if (["closed", "inactive", "archived", "complete", "completed"].includes(String(item.status || "").toLowerCase())) return "inactive";
+    if (end && new Date(end).getTime() < now) return "inactive";
+    return "active";
+  };
+  const participationItems = [
+    ...(consultations || []).map((item: any) => ({
+      ...item,
+      ribbonCategory: classifyConsultation(item),
+      href: `/cipe/${item.slug}`,
+      issuer: item.verifiedIssuerName || "Verified Issuing Authority",
+      endDate: item.collectionWindowEnd,
+      itemType: "consultation",
+    })),
+    ...(polls || []).map((item: any) => ({
+      ...item,
+      ribbonCategory: "polls",
+      href: `/polls/${item.slug}`,
+      issuer: item.organization?.name || "Verified Poll Issuer",
+      endDate: item.closingDate,
+      itemType: "poll",
+    })),
+  ];
+  const categoryItems = [
+    { id: "all", label: "All", count: participationItems.length, icon: List },
+    { id: "polls", label: "Polls", count: participationItems.filter((item) => item.ribbonCategory === "polls").length, icon: BarChart3 },
+    { id: "surveys", label: "Surveys", count: participationItems.filter((item) => item.ribbonCategory === "surveys").length, icon: ClipboardList },
+    { id: "consultations", label: "Consultations", count: participationItems.filter((item) => item.ribbonCategory === "consultations").length, icon: MessageCircle },
+    { id: "hearings", label: "Hearings", count: participationItems.filter((item) => item.ribbonCategory === "hearings").length, icon: Gavel },
+    { id: "petitions", label: "Petitions", count: participationItems.filter((item) => item.ribbonCategory === "petitions").length, icon: ClipboardList },
+    { id: "research", label: "Research", count: participationItems.filter((item) => item.ribbonCategory === "research").length, icon: BookOpen },
+  ];
+  const filteredItems = participationItems
+    .filter((item) => activeCategory === "all" || item.ribbonCategory === activeCategory)
+    .slice(0, 3);
+  const totalCount = participationItems.length;
 
   return (
     <div className="space-y-2.5 flex flex-col h-full">
@@ -44,7 +94,7 @@ export function HomeCipePanel() {
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Badge className="bg-red-600 text-white font-black text-xs h-6 min-w-[24px] px-1.5 rounded-full flex items-center justify-center shadow-xs whitespace-nowrap">
-            {openCount}
+            {totalCount}
           </Badge>
           <Link href="/cipe" className="text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 flex items-center gap-0.5 whitespace-nowrap">
             <span>Explore All</span>
@@ -56,34 +106,41 @@ export function HomeCipePanel() {
       {/* Main Card Box */}
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between flex-1">
         <div>
-          {/* List of active consultations */}
-          <div className="divide-y divide-emerald-500/10">
-          {items.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => navigate(`/cipe/${c.slug}`)}
-              className="w-full text-left py-3 px-1.5 flex items-center justify-between gap-3 group hover:bg-emerald-500/10 dark:hover:bg-emerald-900/30 rounded-xl transition-all"
-            >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 mt-1.5 shrink-0 shadow-xs" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 line-clamp-1 leading-snug">
-                    {c.title}
-                  </p>
-                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                    <span className="font-medium text-emerald-800 dark:text-emerald-300">{c.verifiedIssuerName}</span>
-                    <span>·</span>
-                    <span className="flex items-center gap-0.5">
-                      <Clock className="w-3 h-3 text-emerald-600" />
-                      Closes {new Date(c.collectionWindowEnd).toLocaleDateString("en-GB", { month: "short", day: "numeric" })}
-                    </span>
+          <CivicCategoryRibbon items={categoryItems} activeId={activeCategory} onSelect={setActiveCategory} tone="emerald" />
+          <div className="divide-y divide-emerald-500/10 mt-2">
+            {filteredItems.length === 0 ? (
+              <div className="p-5 text-center text-xs text-muted-foreground">No items in this category.</div>
+            ) : filteredItems.map((item: any) => {
+              const itemStatus = getParticipationStatus(item);
+              const inactive = itemStatus === "inactive";
+              return (
+                <button
+                  key={`${item.itemType}-${item.id}`}
+                  onClick={() => navigate(item.href)}
+                  className="w-full text-left py-3 px-1.5 flex items-center justify-between gap-3 group hover:bg-emerald-500/10 dark:hover:bg-emerald-900/30 rounded-xl transition-all"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className={`h-2 w-2 rounded-full mt-1.5 shrink-0 shadow-xs ${inactive ? "bg-slate-400" : itemStatus === "upcoming" ? "bg-amber-500" : "bg-emerald-500"}`} />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className={`text-xs font-bold line-clamp-1 leading-snug ${inactive ? "text-muted-foreground" : "text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300"}`}>{item.title}</p>
+                        {inactive && <Badge variant="outline" className="text-[9px] font-bold border-slate-300 text-slate-500 shrink-0">Inactive</Badge>}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                        <span className="font-medium text-emerald-800 dark:text-emerald-300 truncate">{item.issuer}</span>
+                        <span>·</span>
+                        <span className="flex items-center gap-0.5 shrink-0">
+                          <Clock className="w-3 h-3 text-emerald-600" />
+                          {itemStatus === "upcoming" ? "Opens" : itemStatus === "inactive" ? "Closed" : "Closes"} {item.endDate ? new Date(item.endDate).toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : "date pending"}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-
-              <ChevronRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-            </button>
-          ))}
+                  <ChevronRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -99,8 +156,5 @@ export function HomeCipePanel() {
         </Link>
       </div>
     </div>
-  </div>
 );
 }
-
-

@@ -474,60 +474,85 @@ const FALLBACK_NOTICES = [
   }
 ];
 
+type NoticeBoardCategory = "notices" | "gazette" | "ministries" | "counties" | "agencies" | "state_corps";
+type NoticeBoardStatus = "active" | "inactive" | "upcoming";
+
+function classifyNoticeBoardCategory(notice: any): NoticeBoardCategory {
+  const source = `${notice.sourceName || ""} ${notice.authorityType || ""}`.toLowerCase();
+  const category = String(notice.category || "").toLowerCase();
+  if (source.includes("ministry") || source.includes("department")) return "ministries";
+  if (source.includes("county") || String(notice.county || "").toLowerCase().includes("county")) return "counties";
+  if (source.includes("state corporation") || source.includes("state corp") || source.includes("parastatal")) return "state_corps";
+  if (source.includes("authority") || source.includes("agency") || source.includes("judiciary") || source.includes("kra")) return "agencies";
+  if (category.includes("gazette") || category.includes("policy") || category.includes("court")) return "gazette";
+  return "notices";
+}
+
+function getNoticeBoardStatus(notice: any): NoticeBoardStatus {
+  const now = Date.now();
+  const publishedAt = new Date(notice.publishedAt || notice.publicationDate || notice.createdAt || now).getTime();
+  const deadlineAt = notice.deadlineDate ? new Date(notice.deadlineDate).getTime() : null;
+  if (publishedAt > now) return "upcoming";
+  if (notice.isPublished === false || notice.supersededById || (deadlineAt !== null && deadlineAt < now)) return "inactive";
+  return "active";
+}
+
+function withNoticeBoardMeta(notice: any) {
+  return { ...notice, boardCategory: classifyNoticeBoardCategory(notice), boardStatus: getNoticeBoardStatus(notice) };
+}
+
 export const noticesRouter = router({
-  getHomeNotices: publicProcedure.query(async ({ ctx }) => {
-    try {
-      const db = await getDb();
-      const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+  getHomeNotices: publicProcedure
+    .input(z.object({ includeHistory: z.boolean().optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const includeHistory = input?.includeHistory === true;
+      try {
+        const db = await getDb();
+        const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+        const conditions = includeHistory
+          ? [eq(notices.isPublished, true)]
+          : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
 
-      if (db) {
-        const results = await db
-          .select()
-          .from(notices)
-          .where(
-            and(
-              eq(notices.isPublished, true),
-              gte(notices.publishedAt, twelveHoursAgo)
-            )
-          )
-          .orderBy(desc(notices.publishedAt))
-          .limit(3);
+        if (db) {
+          const results = await db
+            .select()
+            .from(notices)
+            .where(and(...conditions))
+            .orderBy(desc(notices.publishedAt))
+            .limit(includeHistory ? 100 : 3);
 
-        if (results.length > 0) {
-          if (!ctx.user) return results.map((n: any) => ({ ...n, isRead: false, isSaved: false }));
-
-          const readIds = await db
-            .select({ noticeId: noticeReads.noticeId })
-            .from(noticeReads)
-            .where(eq(noticeReads.userId, ctx.user.id));
-
-          const savedIds = await db
-            .select({ noticeId: noticeSaves.noticeId })
-            .from(noticeSaves)
-            .where(eq(noticeSaves.userId, ctx.user.id));
-
-          const readSet = new Set(readIds.map((r: any) => r.noticeId));
-          const savedSet = new Set(savedIds.map((s: any) => s.noticeId));
-
-          return results.map((n: any) => ({
-            ...n,
-            isRead: readSet.has(n.id),
-            isSaved: savedSet.has(n.id)
-          }));
+          if (results.length > 0) {
+            const readSet = new Set<number>();
+            const savedSet = new Set<number>();
+            if (ctx.user) {
+              const readIds = await db.select({ noticeId: noticeReads.noticeId }).from(noticeReads).where(eq(noticeReads.userId, ctx.user.id));
+              const savedIds = await db.select({ noticeId: noticeSaves.noticeId }).from(noticeSaves).where(eq(noticeSaves.userId, ctx.user.id));
+              readIds.forEach((row: any) => readSet.add(row.noticeId));
+              savedIds.forEach((row: any) => savedSet.add(row.noticeId));
+            }
+            return results.map((notice: any) => withNoticeBoardMeta({
+              ...notice,
+              isRead: ctx.user ? readSet.has(notice.id) : false,
+              isSaved: ctx.user ? savedSet.has(notice.id) : false,
+            }));
+          }
         }
+      } catch (err) {
+        console.warn("[notices.getHomeNotices] DB error, using fallback:", (err as Error).message);
       }
-    } catch (err) {
-      console.warn("[notices.getHomeNotices] DB error, using fallback:", (err as Error).message);
-    }
 
-    const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-    const dynamicFallbacks = FALLBACK_NOTICES.map((n: any, idx: number) => ({
-      ...n,
-      publishedAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
-      createdAt: new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000),
-    }));
-    return dynamicFallbacks.filter((n: any) => new Date(n.publishedAt) >= twelveHoursAgo);
-  }),
+      const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+      const dynamicFallbacks = FALLBACK_NOTICES.map((notice: any, idx: number) => {
+        const fallbackDate = includeHistory
+          ? (notice.publishedAt || notice.createdAt || new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000))
+          : new Date(Date.now() - (idx + 1) * 2 * 60 * 60 * 1000);
+        return { ...notice, publishedAt: fallbackDate, createdAt: notice.createdAt || fallbackDate, isRead: false, isSaved: false };
+      });
+      const visible = includeHistory
+        ? dynamicFallbacks
+        : dynamicFallbacks.filter((notice: any) => new Date(notice.publishedAt) >= twelveHoursAgo);
+      return visible.map(withNoticeBoardMeta);
+    }),
 
   getUnreadCount: publicProcedure.query(async ({ ctx }) => {
     try {

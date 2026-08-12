@@ -4,6 +4,8 @@
 - [x] Produce a read-only codebase inventory of pages, routes, components, actions, routers, data models, and schema-driven UI dependencies
 - [x] Trace and document evidence-based disconnected, hidden, unreachable, or broken intended capabilities without modifying application behavior
 - [x] Create a functional map and restoration ledger with verification requirements and blocked architectural dependencies
+- [x] Restore DesktopWorkspaceDock business guidance links to existing `/directory` routes
+- [x] Restore the existing civic category ribbons on the Home participation and notice panels from preserved historical wiring
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
@@ -674,8 +676,10 @@
 - [ ] Chapter 4: Implement inclusive user-archetype needs, capabilities, and accessibility mappings as an additive canonical layer.
 - [ ] Chapter 4: Add a governed `user_archetypes` canonical table and additive migration with all 30 mandated, active archetypes.
 - [ ] Chapter 4: Store needs, capabilities, constraints, preferred interactions, supported journeys, trust considerations, and accessibility profiles for every archetype.
-- [ ] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
-- [ ] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
+- [x] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
+- [x] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
 - [ ] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
 - [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
+- [ ] Blocked: Restore and verify the Supabase runtime database connection before replacing the in-memory archetype catalogue with the existing PostgreSQL `user_archetypes` register; the currently configured project database is legacy TiDB and lacks this table.
+- [ ] Blocked: Recover the original accessibility-barrier report capture contract before wiring the existing “File Barrier Report” button to `accessibility.submitReport`; required target fields have no current UI source.
 - [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.

@@ -110,8 +110,8 @@ export default function DesktopWorkspaceDock() {
         subtitle: "Directory of verified service providers",
         actions: [
           { label: "Find Legal Practitioners", href: "/partners" },
-          { label: "Search Accounting & Tax", href: "/business-directory" },
-          { label: "Verified Service Providers", href: "/business-directory" },
+          { label: "Search Accounting & Tax", href: "/directory/search" },
+          { label: "Verified Service Providers", href: "/directory" },
         ],
       };
     }
@@ -427,4 +427,3 @@ export default function DesktopWorkspaceDock() {
     </aside>
   );
 }
-
