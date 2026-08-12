@@ -18,6 +18,9 @@
 - [x] Write the approved mock-admin authorization change plan, validation criteria, and rollback procedure
 - [x] Remove the server-side and frontend mock-admin runtime identity paths without changing data or configuration artifacts
 - [x] Add and run focused authorization regression tests for anonymous, user, and administrator procedure access
+- [x] Verify managed Supabase migration history read-only against the documented duplicate-definition blocker
+- [x] Trace and document the civic-poll schema contract and authoritative data-model evidence without creating or changing schema artifacts
+- [x] Record findings, preservation constraints, and approval-gated remediation options in the handover and audit package
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
