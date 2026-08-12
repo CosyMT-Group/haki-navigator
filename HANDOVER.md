@@ -14,6 +14,8 @@ The environment/configuration inventory and guarded local PostgreSQL dry-run gui
 
 An approved disposable PostgreSQL 16 execution is now recorded in `audit/LOCAL_POSTGRES_DRY_RUN_EXECUTION_2026-08-12.md`. The rollback-only run failed at `0003_open_vance_astro.sql` because relation `human_intent_mappings` already existed after the preceding migrations. The rollback was verified: the disposable database returned to zero public tables and no `human_intent_mappings` relation. Do not modify the migration sequence or rerun it against canonical/production data until the intended historical duplicate-definition contract is established.
 
+The approved read-only historical trace is in `audit/HUMAN_INTENT_MIGRATION_HISTORY_TRACE_2026-08-12.md`. It establishes that `0001_volume_i_human_intent_model.sql` and `0002_volume_i_user_archetypes.sql` are the authoritative additive migrations, while `0003_open_vance_astro.sql` is a later generated duplicate baseline with no unique tables. The preferred future remediation is migration-governance repair (retire or replace `0003` only after verifying managed Supabase migration history); do not add idempotency clauses or replace the richer approved Volume I migrations with the generated artifact.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  
