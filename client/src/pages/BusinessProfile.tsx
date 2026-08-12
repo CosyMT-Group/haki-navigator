@@ -302,14 +302,17 @@ export default function BusinessProfile() {
           <div className="flex items-center gap-1 md:gap-3 shrink-0">
             
             {/* Ask HAKI Button */}
-            <Link href="/ask-haki">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-slate-200 hover:text-white hover:bg-slate-800/80 transition-all text-xs font-bold cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setActiveTab("ask-haki")}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-slate-200 hover:text-white hover:bg-slate-800/80 transition-all text-xs font-bold cursor-pointer"
+              aria-label="Open Ask HAKI for this organization"
+            >
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600/20 text-blue-400 border border-blue-500/30">
                   <MessageSquare className="h-3.5 w-3.5" />
                 </div>
                 <span className="hidden md:inline">Ask HAKI</span>
-              </div>
-            </Link>
+            </button>
 
             {/* Notifications Button */}
             <Link href="/notices">

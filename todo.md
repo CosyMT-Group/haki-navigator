@@ -6,6 +6,7 @@
 - [x] Create a functional map and restoration ledger with verification requirements and blocked architectural dependencies
 - [x] Restore DesktopWorkspaceDock business guidance links to existing `/directory` routes
 - [x] Restore the existing civic category ribbons on the Home participation and notice panels from preserved historical wiring
+- [x] Restore the BusinessProfile Ask HAKI header action to the existing in-page assistant tab
 
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
