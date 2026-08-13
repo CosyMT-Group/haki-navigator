@@ -430,14 +430,16 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
               {/* Right Group: Heart/Bookmark, Bell Notification, Account Profile */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
-                  aria-label="Saved Searches"
-                >
-                  <Heart className="h-4 w-4" />
-                </Button>
+                <Link href="/saved">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
+                    aria-label="Saved Searches"
+                  >
+                    <Heart className="h-4 w-4" />
+                  </Button>
+                </Link>
 
                 {/* Notifications Bell with Badge */}
                 <Link href="/notices">

@@ -731,3 +731,11 @@
 - [x] Add reduced-motion-aware transition feedback and route-appropriate loading skeletons for workspace and news.
 - [x] Add and run focused regression tests plus visual route verification for the navigation feedback.
 - [x] Update the handover, validate the scoped enhancement, and checkpoint the delivery.
+
+## Saved Searches, News Ask HAKI, and Civic-Poll Type-Check Restoration — Active Session
+- [x] Verify the existing Saved Searches, Ask HAKI, and canonical civic-poll contracts before implementation.
+- [x] Add an authenticated Saved Searches experience accessible from the workspace without removing existing navigation.
+- [x] Add a context-appropriate Ask HAKI entry to the news page using existing assistant capabilities.
+- [x] Restore the missing civic-poll schema exports required by `server/seeds/polls.ts` without changing managed database state.
+- [x] Add and run focused regression coverage; verify the full TypeScript check is clean.
+- [x] Update handover evidence, validate the scoped package, and checkpoint delivery.

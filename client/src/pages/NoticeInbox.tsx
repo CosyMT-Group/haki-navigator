@@ -42,6 +42,7 @@ import { useNotifications, PlatformNotification } from "@/contexts/NotificationC
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { NewsAskHakiDialog } from "@/components/NewsAskHakiDialog";
 
 const gazetteCategories = [
   { value: "all", label: "ALL" },
@@ -175,6 +176,7 @@ export default function NoticeInbox() {
                 NOTICE INBOX
               </h1>
             </div>
+            <NewsAskHakiDialog />
           </div>
 
           {/* Middle: Filter Pills & Mark All Read */}

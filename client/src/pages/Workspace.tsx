@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "wouter";
-import { ArrowRight, BriefcaseBusiness, Compass, Home, MapPinned, UserRound, UsersRound } from "lucide-react";
+import { ArrowRight, Bookmark, BriefcaseBusiness, Compass, Home, MapPinned, UserRound, UsersRound } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,12 @@ const WORKSPACE_DESTINATIONS = [
     description: "Explore verified grants, scholarships, and programmes.",
     href: "/opportunities",
     icon: Compass,
+  },
+  {
+    title: "Saved Searches",
+    description: "Return to recent queries and bookmarked HAKI resources on this device.",
+    href: "/saved",
+    icon: Bookmark,
   },
 ] as const;
 

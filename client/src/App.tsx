@@ -16,6 +16,7 @@ import Profile from "./pages/Profile";
 import Household from "./pages/Household";
 import MyJourneys from "./pages/MyJourneys";
 import Workspace from "./pages/Workspace";
+import SavedSearches from "./pages/SavedSearches";
 import ResumeJourney from "./pages/ResumeJourney";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Emergency from "./pages/Emergency";
@@ -107,6 +108,7 @@ function Router() {
       </Route>
       <Route path="/my-journeys" component={MyJourneys} />
       <Route path="/workspace" component={Workspace} />
+      <Route path="/saved" component={SavedSearches} />
       <Route path="/dashboard">
         {() => <Redirect to="/workspace" />}
       </Route>

@@ -1803,5 +1803,98 @@ export const userArchetypeJourneyMappings = pgTable("user_archetype_journey_mapp
 });
 export type UserArchetypeJourneyMappingRow = typeof userArchetypeJourneyMappings.$inferSelect;
 
+// ─── Civic Polls & Surveys — retained contract from 0023_civic_polls_and_surveys.sql ───
+// These definitions restore the application type contract only. The authoritative
+// forward migration remains approval-gated and has not been applied to managed data.
+export const civicPolls = pgTable("civic_polls", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  title: varchar("title", { length: 512 }).notNull(),
+  organizationName: varchar("organizationName", { length: 255 }).notNull(),
+  organizationType: varchar("organizationType", { length: 64 }).notNull().default("other"),
+  isIssuerVerified: boolean("isIssuerVerified").notNull().default(false),
+  logoUrl: varchar("logoUrl", { length: 512 }),
+  whyItMatters: text("whyItMatters").notNull(),
+  essentialBackground: text("essentialBackground").notNull(),
+  policyComparison: json("policyComparison"),
+  estimatedTimeSeconds: integer("estimatedTimeSeconds").notNull().default(30),
+  closingDate: timestamp("closingDate"),
+  timezone: varchar("timezone", { length: 64 }).notNull().default("Africa/Nairobi"),
+  totalResponses: integer("totalResponses").notNull().default(0),
+  category: varchar("category", { length: 128 }).notNull(),
+  jurisdiction: varchar("jurisdiction", { length: 64 }).notNull().default("national"),
+  county: varchar("county", { length: 128 }),
+  pollType: varchar("pollType", { length: 64 }).notNull().default("single_choice"),
+  question: text("question").notNull(),
+  optionsJson: json("optionsJson").$type<Array<{ id: string; label: string }>>(),
+  scenariosJson: json("scenariosJson"),
+  budgetCategoriesJson: json("budgetCategoriesJson"),
+  influenceReasonsJson: json("influenceReasonsJson").$type<string[]>(),
+  relatedConsultationSlug: varchar("relatedConsultationSlug", { length: 512 }),
+  relatedJourneySlug: varchar("relatedJourneySlug", { length: 512 }),
+  relatedLawUrl: varchar("relatedLawUrl", { length: 512 }),
+  status: varchar("status", { length: 32 }).notNull().default("active"),
+  isDemo: boolean("isDemo").notNull().default(false),
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CivicPoll = typeof civicPolls.$inferSelect;
+export type InsertCivicPoll = typeof civicPolls.$inferInsert;
+
+export const civicPollResponses = pgTable("civic_poll_responses", {
+  id: serial("id").primaryKey(),
+  pollId: integer("pollId").notNull(),
+  respondentId: integer("respondentId"),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  voteId: varchar("voteId", { length: 128 }).notNull(),
+  selectedReasonsJson: json("selectedReasonsJson").$type<string[]>(),
+  comment: text("comment"),
+  county: varchar("county", { length: 128 }),
+  enableNotifications: boolean("enableNotifications").notNull().default(false),
+  consentGiven: boolean("consentGiven").notNull().default(false),
+  isAnonymous: boolean("isAnonymous").notNull().default(true),
+  verificationId: integer("verificationId"),
+  identityHash: varchar("identityHash", { length: 128 }),
+  ipHash: varchar("ipHash", { length: 64 }),
+  submittedAt: timestamp("submittedAt").defaultNow().notNull(),
+});
+export type CivicPollResponse = typeof civicPollResponses.$inferSelect;
+
+export const civicPollReceipts = pgTable("civic_poll_receipts", {
+  id: serial("id").primaryKey(),
+  responseId: integer("responseId").notNull().unique(),
+  receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
+  issuedAt: timestamp("issuedAt").defaultNow().notNull(),
+});
+export type CivicPollReceipt = typeof civicPollReceipts.$inferSelect;
+
+export const civicPollAggregates = pgTable("civic_poll_aggregates", {
+  id: serial("id").primaryKey(),
+  pollId: integer("pollId").notNull(),
+  totalResponses: integer("totalResponses").notNull().default(0),
+  distributionJson: json("distributionJson").notNull(),
+  topDriversJson: json("topDriversJson").notNull(),
+  regionalBreakdownJson: json("regionalBreakdownJson").notNull(),
+  aiThemesJson: json("aiThemesJson"),
+  minimumAggregationThreshold: integer("minimumAggregationThreshold").notNull().default(10),
+  methodologyNotes: text("methodologyNotes"),
+  isPublished: boolean("isPublished").notNull().default(false),
+  publishedAt: timestamp("publishedAt"),
+  publishedBy: integer("publishedBy"),
+  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CivicPollAggregate = typeof civicPollAggregates.$inferSelect;
+
+export const civicPollNotificationSubscriptions = pgTable("civic_poll_notification_subscriptions", {
+  id: serial("id").primaryKey(),
+  pollId: integer("pollId").notNull(),
+  userId: integer("userId"),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type CivicPollNotificationSubscription = typeof civicPollNotificationSubscriptions.$inferSelect;
 // ─── Phase 13: Analytics & Reporting ──────────────────────────────────────────
 export type ReportSnapshotRow = typeof reportSnapshots.$inferSelect;
