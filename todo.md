@@ -38,6 +38,10 @@
 - [x] Wire the existing `/support/tickets/:id` composer to the reply mutation with safe pending, closed-ticket, and error states
 - [x] Add and run focused support-ticket reply authorization and behavior regression tests
 - [x] Validate the approved scope, update handover results, and checkpoint the support-ticket reply completion
+- [x] Reconcile the civic-poll feature integration with its authoritative schema, migration, router, seed, and managed-database dependencies without applying protected-state changes
+- [x] Produce a navigation remediation plan for unmatched or overlapping routes and their user-experience impact
+- [x] Refresh and document the detailed list of remaining unfinished platform functionality and approval boundaries
+- [x] Record the scoped civic-poll integration and navigation implementation options for explicit follow-up approval
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
