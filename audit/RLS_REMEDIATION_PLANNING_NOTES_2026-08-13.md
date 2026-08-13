@@ -1,0 +1,31 @@
+# RLS Remediation Planning — Classification Notes
+
+**Scope:** Working, read-only planning notes. No RLS policy, grant, migration, schema, database data, application source, secret, runtime setting, or deployment setting has been changed.
+
+## Planning criteria
+
+The recommended model must deny direct data access by default, preserve the existing Manus OAuth-to-tRPC application boundary, avoid assuming that `auth.uid()` maps to the app’s integer user IDs, and prevent future default-grant drift. A policy or grant will not be proposed for implementation until the relevant table has an owner/subject model, a caller role, an approved API surface, and regression tests.
+
+## Affected-table classification basis
+
+The managed Supabase inventory confirms 120 RLS-disabled tables exposed to `anon` and `authenticated`. The following groups are a planning manifest, not an implementation instruction.
+
+| Group | Tables requiring the same review outcome | Recommended direct Data API baseline |
+|---|---|---|
+| System, test, and extension support | `search_schema`, `test_table`, `security_architecture`, `dummy_invariant_constraints`, `spatial_ref_sys` | No direct application Data API grant. Review extension ownership separately. |
+| Public-reference candidates | `aggregate_publications`, `business_profiles`, `business_service_offerings`, `ckm_administrative_areas`, `ckm_contacts`, `ckm_jurisdictions`, `ckm_knowledge_articles`, `ckm_laws`, `ckm_life_events`, `ckm_locations`, `ckm_offline_packs`, `ckm_organisations`, `ckm_services`, `ckm_workflow_steps`, `ckm_workflows`, `consultation_questions`, `consultations`, `emergency_contacts`, `institution_county_offices`, `institutions`, `journey_nodes`, `journey_templates`, `notice_sources`, `notice_tags`, `notices`, `opportunities`, `partner_locations`, `partner_services`, `resource_categories`, `resource_tags`, `resources`, `service_catalogue`, `service_metric_definitions`, `service_partners`, `taxonomy_categories`, `human_intents`, `human_intent_mappings`, `user_archetypes`, `user_archetype_journey_mappings`, `official_documents`, `service_quality_scores`, `national_relationship_graph`, `pcp_announcements`, `ckm_entity_performance_rankings` | Default deny. Grant anonymous read only after an explicit published/verified-state policy and field-level review. Never grant anonymous mutation. |
+| User-owned, citizen, or relationship records | `accessibility_reports`, `action_completions`, `active_journeys`, `business_claims`, `business_feedback`, `business_responses`, `ckm_appeals`, `ckm_cases`, `ckm_complaints`, `ckm_notifications`, `conversation_messages`, `correction_requests`, `delegations`, `feedback`, `household_members`, `inclusion_profiles`, `notice_reads`, `notice_saves`, `offline_response_records`, `participation_responses`, `partner_reviews`, `platform_feedback`, `response_answers`, `response_receipts`, `support_tickets`, `task_evidence`, `taxonomy_user_pins`, `taxonomy_user_recents`, `ticket_messages`, `users`, `workspace_members`, `platform_notifications` | No anonymous access. Authenticated direct access is unavailable until a reviewed Manus OAuth identity bridge, owner column map, and delegation/household policy design exist. |
+| Administrative, moderation, staging, audit, and control plane | `business_moderation_events`, `ckm_analytics_records`, `ckm_verification_records`, `consultation_audit_events`, `founder_workspaces`, `inclusive_content_variants`, `institution_responses`, `metric_observations`, `moderation_reports`, `notice_review_events`, `notice_versions`, `roadmap_stages`, `roadmap_tasks`, `stage_gates`, `verification_requests`, `workspace_audit_events`, `knowledge_governance_logs`, `pcp_feature_flags`, `pcp_kill_switches`, `pcp_flag_history`, `pcp_config`, `pcp_experiments`, `pcp_experiment_variants`, `pcp_experiment_events`, `pcp_config_history`, `business_profile_staging_batches`, `business_profile_staging_records` | Server-only by default. No direct anon/authenticated table grants; narrow reviewed administrator RPCs only if ever required. |
+| Operational intelligence and analytics | `ops_citizen_experiences`, `ops_entity_status`, `ops_status_history`, `ops_signals`, `ops_service_performance`, `ops_change_intelligence`, `ops_recommendations`, `ops_analytics_snapshots`, `ops_ai_model_performance`, `ops_quality_scores`, `ops_ai_learning_events` | Server-only by default. Public information must be projected deliberately to a separate reviewed, read-only publication object. |
+
+The inventory is an affected-object baseline. It must be re-captured immediately before any separately approved implementation because table count, data class, grant state, and row ownership fields can change.
+
+## Exposure-model evidence
+
+An aggregate managed-log review returned eight `postgrest_logs` events in its default recent window. This is not an exploitability test and does not disclose request contents, but it confirms that a PostgREST service is active in the observed environment. The recommended model must therefore contain direct API access rather than assume the tRPC-only frontend makes the Data API irrelevant.
+
+The server creates a direct PostgreSQL pool from `DATABASE_URL` or `CANONICAL_DATABASE_URL` and currently invokes auto-migration plus master-seed initialization after a successful connection. Any future RLS rollout must first make the production migration/seed execution path predictable and separately approved; otherwise connection-time writes obscure attribution and complicate rollback validation.
+
+## Official exposure-model guidance
+
+Supabase documents that grants control whether a Data API role can reach an object, while RLS controls which rows it can access; both controls belong in the same migration. The documentation also supports three relevant architecture choices: disable the Data API when an application only uses direct trusted-server connections, use a dedicated API schema for intentionally exposed objects, or expose frontend objects only with least-privilege grants and RLS. It further confirms that `SECURITY DEFINER` functions need explicit `EXECUTE` review because they run as their owner and may be called through the RPC surface when granted. These principles support a server-mediated default recommendation for Haki Navigator rather than a direct-table Data API rollout.

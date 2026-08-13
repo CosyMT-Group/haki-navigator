@@ -24,7 +24,9 @@
 - [x] Perform a read-only Supabase RLS security review covering tables, policies, roles, grants, views, functions, RPCs, and runtime data paths
 - [x] Produce an evidence-backed RLS access matrix, exploitability assessment, and approval-gated remediation, validation, rollout, and rollback plan
 - [x] Record the read-only RLS review findings and preservation constraints in the audit package and handover
-
+- [x] Evaluate and recommend the RLS Data API exposure model without applying database or configuration changes
+- [x] Define the approval-gated RLS table/role access matrix, policy and grant requirements, migration dependencies, validation, rollout, monitoring, and rollback plan
+- [x] Record the completed read-only RLS remediation-planning recommendation in the audit package and handover
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
