@@ -771,3 +771,11 @@
 - [x] Remove only the unrequested All Categories explorer callout and its direct handoff from the Browse drawer.
 - [x] Perform a read-only investigation of the existing Browse, category, breadcrumb, and route behavior.
 - [ ] Document verified findings and request explicit approval before any restoration or replacement work.
+
+## Universal Browse Forensic Audit — Active Session
+- [x] Establish the read-only evidence baseline and preservation constraints for Universal Browse.
+- [x] Inventory repository navigation, taxonomy, routes, search, breadcrumbs, desktop, and mobile implementations.
+- [x] Inspect managed database metadata, schema, migrations, seeds, APIs, and queries for canonical taxonomy evidence.
+- [x] Trace historical implementations and identify evidence-backed causes of Browse loss or disconnection.
+- [x] Produce the navigation forensic map, verified hierarchy, route audit, root-cause report, and missing-item ledger.
+- [ ] Deliver the forensic report and obtain explicit approval before any restoration or persistence change.
