@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-
+import { toast } from "sonner";
 export default function TicketDetail() {
   const [, params] = useRoute("/support/tickets/:id");
   const ticketId = params?.id ? parseInt(params.id) : null;
@@ -30,14 +30,25 @@ export default function TicketDetail() {
     { enabled: !!ticketId }
   );
 
-  const replyMutation = trpc.support.createTicket.useMutation({ // Note: Simplified for now, using createTicket as a base or would need a separate reply procedure
+  const replyMutation = trpc.support.replyToTicket.useMutation({
     onSuccess: () => {
       setMessage("");
-      refetch();
-    }
+      toast.success("Reply sent to Haki Support.");
+      void refetch();
+    },
+    onError: (error) => {
+      toast.error(error.message || "Unable to send your reply. Please try again.");
+    },
   });
 
   const [message, setMessage] = useState("");
+
+  const handleSend = () => {
+    const trimmedMessage = message.trim();
+    if (!ticketId || !trimmedMessage || replyMutation.isPending) return;
+
+    replyMutation.mutate({ ticketId, message: trimmedMessage });
+  };
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -49,6 +60,7 @@ export default function TicketDetail() {
   if (!data) return <AppLayout><div className="p-8 text-center">Ticket not found</div></AppLayout>;
 
   const { ticket, messages } = data;
+  const canReply = ticket.status === "open" || ticket.status === "in_progress";
 
   return (
     <AppLayout>
@@ -118,24 +130,32 @@ export default function TicketDetail() {
         <Card className="border-slate-200 shadow-xl shadow-slate-100 shrink-0">
           <CardContent className="p-3 flex gap-2">
             <Textarea 
-              placeholder="Type your message here..." 
+              placeholder={canReply ? "Type your message here..." : "This ticket is no longer open for replies."}
               className="min-h-[60px] resize-none border-none focus-visible:ring-0 p-3 text-sm"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              disabled={!canReply || replyMutation.isPending}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && canReply) {
                   e.preventDefault();
-                  // handleSend();
+                  handleSend();
                 }
               }}
             />
             <Button 
               className="h-auto px-6 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider"
-              disabled={!message.trim()}
+              onClick={handleSend}
+              disabled={!canReply || !message.trim() || replyMutation.isPending}
+              aria-label="Send reply"
             >
               <Send className="w-4 h-4" />
             </Button>
           </CardContent>
+          {!canReply && (
+            <CardFooter className="px-4 pb-3 pt-0 text-xs font-medium text-slate-500">
+              This ticket is {ticket.status.replace("_", " ")} and no longer accepts replies.
+            </CardFooter>
+          )}
         </Card>
       </div>
     </AppLayout>

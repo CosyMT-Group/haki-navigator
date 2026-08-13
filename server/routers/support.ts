@@ -68,6 +68,36 @@ export const supportRouter = router({
       return { ticket, messages };
     }),
 
+  replyToTicket: protectedProcedure
+    .input(z.object({
+      ticketId: z.number().int().positive(),
+      message: z.string().trim().min(1).max(5000),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [ticket] = await db
+        .select({ id: supportTickets.id, status: supportTickets.status })
+        .from(supportTickets)
+        .where(and(eq(supportTickets.id, input.ticketId), eq(supportTickets.userId, ctx.user.id)))
+        .limit(1);
+
+      if (!ticket) throw new TRPCError({ code: "NOT_FOUND" });
+      if (ticket.status !== "open" && ticket.status !== "in_progress") {
+        throw new TRPCError({ code: "CONFLICT", message: "This ticket is no longer open for replies." });
+      }
+
+      await db.insert(ticketMessages).values({
+        ticketId: ticket.id,
+        senderId: ctx.user.id,
+        message: input.message,
+        isAdminMessage: false,
+      });
+
+      return { success: true };
+    }),
+
   submitFeedback: protectedProcedure
     .input(z.object({
       rating: z.number().min(1).max(5),

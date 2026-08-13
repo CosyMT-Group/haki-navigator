@@ -34,6 +34,10 @@
 - [x] Prioritize evidence-backed platform-functionality restoration candidates and identify their dependencies and approval boundaries
 - [x] Record the platform-functionality restoration backlog and recommended next implementation choices in the audit package and handover
 - [x] Consolidate the completed findings into one narrowly scoped implementation plan for the highest-priority live-platform functionality
+- [x] Add an owner-checked existing-ticket reply mutation without changing the support schema or ticket workflow
+- [x] Wire the existing `/support/tickets/:id` composer to the reply mutation with safe pending, closed-ticket, and error states
+- [x] Add and run focused support-ticket reply authorization and behavior regression tests
+- [x] Validate the approved scope, update handover results, and checkpoint the support-ticket reply completion
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
