@@ -753,3 +753,9 @@
 - [x] Implement an improved responsive home navigation hierarchy without removing existing destinations.
 - [x] Add and run focused navigation regression tests plus desktop/mobile visual validation.
 - [x] Update handover evidence, validate the redesign, and checkpoint delivery.
+
+## Two-Level Home Navigation Restoration — Active Session
+- [x] Audit the concise primary menu, broader full-menu surface, and mobile navigation for lost or hidden destinations.
+- [x] Restore the broader full navigation menu alongside the concise home primary navigation.
+- [x] Add and run focused regression tests plus desktop/mobile verification for both navigation levels.
+- [x] Update handover evidence, validate the correction, and checkpoint delivery.

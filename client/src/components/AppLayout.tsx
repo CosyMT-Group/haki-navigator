@@ -499,6 +499,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </div>
             </div>
           ) : (
+            <>
             <div className="container flex h-16 items-center gap-2 sm:gap-3">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 mr-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -635,6 +636,40 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <Menu className="h-4 w-4" />
             </Button>
           </div>
+          {isHomeRoute && (
+            <nav className="hidden border-t border-primary/10 bg-primary/[0.025] lg:block" aria-label="Full home navigation">
+              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
+                <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
+                {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+                  const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                  const active = isActive(href, href === "/");
+                  return (
+                    <Link key={href} href={href}>
+                      <span
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                          active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                        {count > 0 && (
+                          <span className={cn(
+                            "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                            active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
+                          )}>
+                            {count > 99 ? "99+" : count}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+          </>
           )}
         </header>
       )}

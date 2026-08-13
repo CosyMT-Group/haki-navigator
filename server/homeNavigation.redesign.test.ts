@@ -29,6 +29,15 @@ describe("home navigation redesign", () => {
     expect(layoutSource).toContain('href: "/opportunities"');
   });
 
+  it("renders the full home navigation ribbon from every configured route alongside the concise menu", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('aria-label="Full home navigation"');
+    expect(layoutSource).toContain("{NAV_CONFIG.map(({ href, label, icon: Icon }) => {");
+    expect(layoutSource).toContain("Explore HAKI");
+    expect(layoutSource).toContain("setBrowseOpen(true)");
+  });
+
   it("preserves emergency, search, browsing, sign-in, and mobile-menu access in the shared header", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
