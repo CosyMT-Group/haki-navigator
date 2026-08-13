@@ -1,8 +1,9 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch, Redirect } from "wouter";
+import { Route, Switch, Redirect, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { WorkspaceNewsNavigationFeedback } from "./components/WorkspaceNewsNavigationFeedback";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { UserPlatformProvider } from "./contexts/UserPlatformContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
@@ -182,6 +183,16 @@ function Router() {
   );
 }
 
+function ApplicationRoutes() {
+  const [location] = useLocation();
+
+  return (
+    <WorkspaceNewsNavigationFeedback key={location} path={location}>
+      <Router />
+    </WorkspaceNewsNavigationFeedback>
+  );
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -190,7 +201,7 @@ function App() {
           <NotificationProvider>
             <TooltipProvider>
               <Toaster position="top-right" richColors />
-              <Router />
+              <ApplicationRoutes />
             </TooltipProvider>
           </NotificationProvider>
         </UserPlatformProvider>

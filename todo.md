@@ -725,3 +725,9 @@
 - [ ] Blocked: Restore and verify the Supabase runtime database connection before replacing the in-memory archetype catalogue with the existing PostgreSQL `user_archetypes` register; the currently configured project database is legacy TiDB and lacks this table.
 - [ ] Blocked: Recover the original accessibility-barrier report capture contract before wiring the existing “File Barrier Report” button to `accessibility.submitReport`; required target fields have no current UI source.
 - [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.
+
+## Scoped Workspace–News Navigation Feedback — Active Session
+- [x] Preserve the approved scope: enhance only `/workspace` and `/news` navigation feedback; do not implement Saved Searches or Ask HAKI.
+- [x] Add reduced-motion-aware transition feedback and route-appropriate loading skeletons for workspace and news.
+- [x] Add and run focused regression tests plus visual route verification for the navigation feedback.
+- [x] Update the handover, validate the scoped enhancement, and checkpoint the delivery.
