@@ -30,6 +30,9 @@
 - [x] Verify and document the current Option A Data API and migration-governance baseline without changing managed state
 - [x] Prepare the approval-gated Option A containment, grants/RLS hardening, dependency, validation, rollout, monitoring, and rollback manifest
 - [x] Record the completed read-only Option A preparation plan in the audit package and handover
+- [x] Inventory current unfinished platform sections, placeholders, disconnected actions, and broken user flows without modifying behavior
+- [x] Prioritize evidence-backed platform-functionality restoration candidates and identify their dependencies and approval boundaries
+- [x] Record the platform-functionality restoration backlog and recommended next implementation choices in the audit package and handover
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
