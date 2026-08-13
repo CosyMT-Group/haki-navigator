@@ -14,6 +14,7 @@ import Opportunities from "./pages/Opportunities";
 import Profile from "./pages/Profile";
 import Household from "./pages/Household";
 import MyJourneys from "./pages/MyJourneys";
+import Workspace from "./pages/Workspace";
 import ResumeJourney from "./pages/ResumeJourney";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Emergency from "./pages/Emergency";
@@ -104,6 +105,10 @@ function Router() {
         {() => <Redirect to="/my-journeys" />}
       </Route>
       <Route path="/my-journeys" component={MyJourneys} />
+      <Route path="/workspace" component={Workspace} />
+      <Route path="/dashboard">
+        {() => <Redirect to="/workspace" />}
+      </Route>
       <Route path="/profile" component={Profile} />
       <Route path="/household" component={Household} />
       <Route path="/admin" component={AdminDashboard} />
@@ -135,6 +140,7 @@ function Router() {
       <Route path="/admin/pcp" component={AdminControlPlane} />
       <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/notices" component={NoticeInbox} />
+      <Route path="/news" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
         <Route path="/admin/notices" component={AdminNotices} />
         <Route path="/cipe" component={CipeHub} />

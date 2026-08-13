@@ -45,6 +45,10 @@
 - [x] Map the specified navigation destinations, existing candidate surfaces, entry points, and access requirements without changing behavior
 - [x] Produce the read-only route-resolution and remediation plan for workspace, news, saved searches, dashboard, Ask HAKI, and Pulse creation
 - [x] Record the approved route plan and separate implementation gates in the audit package and handover
+- [x] Implement the authenticated `/workspace` route and resolve `/dashboard` to that canonical destination
+- [x] Connect `/news` to the existing notice-content surface and update only NAV-A entry points
+- [x] Add and run focused NAV-A route, redirect, authentication, and conflict-regression tests
+- [x] Validate NAV-A scope, document results, and checkpoint the approved route package
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
