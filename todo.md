@@ -747,3 +747,9 @@
 - [x] Add immediate toast feedback for saved-resource creation and removal actions.
 - [x] Add and run focused regression tests plus visual route validation.
 - [x] Update handover evidence, validate the enhancement, and checkpoint delivery.
+
+## Home Navigation Redesign — Active Session
+- [x] Inspect the existing home navigation, routes, and desktop/mobile layout before redesign.
+- [x] Implement an improved responsive home navigation hierarchy without removing existing destinations.
+- [x] Add and run focused navigation regression tests plus desktop/mobile visual validation.
+- [x] Update handover evidence, validate the redesign, and checkpoint delivery.

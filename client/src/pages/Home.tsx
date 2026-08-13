@@ -50,6 +50,13 @@ const EXAMPLE_SITUATIONS = [
   "I want to get health insurance",
 ];
 
+const HOME_NAVIGATION_ACTIONS = [
+  { href: "/navigate", label: "Start a journey", description: "Turn a situation into next steps", icon: Compass },
+  { href: "/directory", label: "Find a service", description: "Explore verified providers", icon: Store },
+  { href: "/notices", label: "Official notices", description: "Check public updates", icon: BookOpen },
+  { href: "/cipe", label: "Have your say", description: "Join public participation", icon: Users },
+] as const;
+
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const { activeJourney, setActiveJourney } = useUserPlatform();
@@ -247,6 +254,24 @@ export default function Home() {
 
 
               </div>
+
+              <nav aria-label="Popular home destinations" className="mt-5 max-w-3xl">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Choose your route</p>
+                  <Link href="/navigate" className="text-xs font-semibold text-primary hover:underline">Explore all services</Link>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {HOME_NAVIGATION_ACTIONS.map(({ href, label, description, icon: Icon }) => (
+                    <Link key={href} href={href} className="group rounded-xl border border-border/80 bg-card/90 p-3 shadow-2xs transition-smooth hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <p className="text-xs font-bold text-foreground">{label}</p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{description}</p>
+                    </Link>
+                  ))}
+                </div>
+              </nav>
             </div>
           </div>
         </div>

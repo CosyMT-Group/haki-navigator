@@ -351,6 +351,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   };
 
   const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
+  const isHomeRoute = location === "/";
+  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/navigate", "/directory", "/notices", "/cipe"].includes(link.href));
+  const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
 
   return (
     <div
@@ -378,7 +381,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Standard Platform or Focus Mode Header ── */}
       {!hideHeader && (
-        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/95 shadow-[0_1px_0_rgba(16,70,54,0.05)] backdrop-blur-md">
           {isFocusMode ? (
             /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
             <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
@@ -496,21 +499,24 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </div>
             </div>
           ) : (
-            <div className="container flex h-14 items-center gap-2 sm:gap-3">
+            <div className="container flex h-16 items-center gap-2 sm:gap-3">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 flex-shrink-0 mr-1">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white overflow-hidden p-1 border border-slate-200 shadow-2xs">
+            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 mr-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
                 <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
               </div>
-              <span className="font-semibold text-sm hidden sm:inline font-display">Haki Navigator</span>
+              <div className="hidden sm:block leading-tight">
+                <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
+                <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
+              </div>
             </Link>
 
             {/* Browse — opens TaxonomyNav drawer */}
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
+                className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
                 onClick={() => setBrowseOpen(true)}
                 aria-expanded={browseOpen}
                 aria-haspopup="dialog"
@@ -530,14 +536,14 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </Sheet>
 
             {/* Primary nav — desktop */}
-            <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="Primary navigation">
-              {headerNavLinks.map(({ href, label }) => {
+            <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+              {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
                   <Link key={href} href={href}>
                     <span className={cn(
-                      "px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                      isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      "px-2.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                      isActive(href) ? "bg-primary/10 text-primary shadow-2xs" : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
                     )}>
                       {label}
                       {count > 0 && (
@@ -554,7 +560,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               })}
             </nav>
 
-            <div className="flex-1 md:hidden" />
+            <div className="flex-1 lg:hidden" />
 
             {/* Global Search */}
             <GlobalSearchTrigger />
@@ -563,7 +569,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             <Button
               variant="ghost"
               size="sm"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 hidden sm:flex flex-shrink-0"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 rounded-xl hidden sm:flex flex-shrink-0"
               onClick={() => setEmergencyOpen(true)}
               aria-label="Emergency contacts"
             >
@@ -610,7 +616,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             ) : (
               <Button
                 size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
                 onClick={() => (window.location.href = getLoginUrl())}
               >
                 Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
@@ -621,7 +627,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden h-8 w-8 flex-shrink-0"
+              className="lg:hidden h-9 w-9 rounded-xl flex-shrink-0"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
