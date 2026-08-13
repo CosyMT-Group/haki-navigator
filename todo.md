@@ -42,6 +42,9 @@
 - [x] Produce a navigation remediation plan for unmatched or overlapping routes and their user-experience impact
 - [x] Refresh and document the detailed list of remaining unfinished platform functionality and approval boundaries
 - [x] Record the scoped civic-poll integration and navigation implementation options for explicit follow-up approval
+- [x] Map the specified navigation destinations, existing candidate surfaces, entry points, and access requirements without changing behavior
+- [x] Produce the read-only route-resolution and remediation plan for workspace, news, saved searches, dashboard, Ask HAKI, and Pulse creation
+- [x] Record the approved route plan and separate implementation gates in the audit package and handover
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
