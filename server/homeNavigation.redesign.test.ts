@@ -51,15 +51,13 @@ describe("home navigation redesign", () => {
     expect(layoutSource).toContain('window.matchMedia("(min-width: 640px)")');
   });
 
-  it("restores the existing breadcrumbed all-categories explorer from the Browse drawer", () => {
+  it("preserves the original Browse drawer category contract without injecting a replacement explorer callout", () => {
     const taxonomySource = projectFile("client", "src", "components", "TaxonomyNav.tsx");
-    const explorerSource = projectFile("client", "src", "pages", "BusinessDirectoryExplore.tsx");
 
-    expect(taxonomySource).toContain("All Categories explorer");
-    expect(taxonomySource).toContain('navigate("/directory/explore")');
-    expect(taxonomySource).toContain("Open explorer");
-    expect(explorerSource).toContain("Breadcrumb Navigation Trail");
-    expect(explorerSource).toContain("ECOSYSTEM QUICK SWITCHER TABS");
+    expect(taxonomySource).toContain("All Categories");
+    expect(taxonomySource).toContain("navigate(`/navigate?q=${encodeURIComponent(q)}`)");
+    expect(taxonomySource).not.toContain("All Categories explorer");
+    expect(taxonomySource).not.toContain('navigate("/directory/explore")');
   });
 
   it("preserves emergency, search, browsing, sign-in, and mobile-menu access in the shared header", () => {

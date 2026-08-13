@@ -687,27 +687,6 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
         )}
       </div>
 
-      <div className="border-b border-border/40 bg-primary/[0.025] px-3 py-2.5">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-background px-3 py-2">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-foreground">All Categories explorer</p>
-            <p className="text-[11px] leading-snug text-muted-foreground">Browse the full list with category switching and breadcrumbs.</p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0 gap-1 rounded-lg px-2 text-[11px] font-semibold"
-            onClick={() => {
-              navigate("/directory/explore");
-              onClose?.();
-            }}
-          >
-            Open explorer <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-
       {/* ── Search ── */}
       <div className="px-3 py-2.5 border-b border-border/40">
         <div className="relative">

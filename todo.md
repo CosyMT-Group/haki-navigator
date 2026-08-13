@@ -766,3 +766,8 @@
 - [x] Restore the existing Browse All Categories taxonomy and breadcrumb flow without duplicating its data contract.
 - [x] Add and run focused regression tests plus desktop/mobile visual validation for the enhanced navigation.
 - [x] Update handover evidence, validate the enhancement, and checkpoint delivery.
+
+## Browse Callout Removal and Original-Behavior Investigation — Active Session
+- [x] Remove only the unrequested All Categories explorer callout and its direct handoff from the Browse drawer.
+- [x] Perform a read-only investigation of the existing Browse, category, breadcrumb, and route behavior.
+- [ ] Document verified findings and request explicit approval before any restoration or replacement work.
