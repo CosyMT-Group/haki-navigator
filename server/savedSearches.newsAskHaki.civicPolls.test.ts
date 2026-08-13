@@ -6,10 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({ isAuthenticated: true, loading: false }));
 const platformState = vi.hoisted(() => ({
-  savedItems: [],
+  savedItems: [] as Array<{ id: string; title: string; url: string; type: "search" | "workflow" | "organisation" | "law" | "article" | "opportunity"; savedAt: string }>,
   searchHistory: ["passport renewal"],
   clearSearchHistory: vi.fn(),
   toggleSaveItem: vi.fn(),
+  isItemSaved: vi.fn(() => false),
 }));
 
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => authState }));
@@ -31,9 +32,16 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogTitle: ({ children }: { children: ReactNode }) => createElement("h2", null, children),
 }));
 vi.mock("@/lib/trpc", () => ({ trpc: { useUtils: () => ({ humanIntent: { suggestIntents: { fetch: vi.fn() } } }) } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
 import SavedSearches from "../client/src/pages/SavedSearches";
-import { NEWS_ASK_HAKI_PROMPTS, formatNewsAskHakiReply } from "../client/src/components/NewsAskHakiDialog";
+import { filterAndSortSavedItems } from "../client/src/pages/SavedSearches";
+import {
+  NEWS_ASK_HAKI_HISTORY_LIMIT,
+  NEWS_ASK_HAKI_PROMPTS,
+  formatNewsAskHakiReply,
+  readNewsAskHakiHistory,
+} from "../client/src/components/NewsAskHakiDialog";
 import {
   civicPollAggregates,
   civicPollNotificationSubscriptions,
@@ -84,6 +92,37 @@ describe("Saved Searches, news Ask HAKI, and civic-poll type restoration", () =>
     expect(NEWS_ASK_HAKI_PROMPTS.join(" ")).toContain("official public notice");
     expect(formatNewsAskHakiReply([{ label: "Passport renewal", category: "Identity", description: "Prepare your renewal requirements." }])).toContain("Passport renewal");
     expect(formatNewsAskHakiReply([])).toContain("Check the notice issuer");
+  });
+
+  it("restores valid local Ask HAKI history and safely bounds it for device review", () => {
+    const messages = Array.from({ length: NEWS_ASK_HAKI_HISTORY_LIMIT + 2 }, (_, index) => ({
+      role: index % 2 === 0 ? "user" : "assistant",
+      content: `message ${index}`,
+    }));
+    const restored = readNewsAskHakiHistory(JSON.stringify([...messages, { role: "system", content: "exclude" }, { invalid: true }]));
+
+    expect(restored).toHaveLength(NEWS_ASK_HAKI_HISTORY_LIMIT);
+    expect(restored[0]?.content).toBe("message 2");
+    expect(readNewsAskHakiHistory("not json")).toEqual([]);
+  });
+
+  it("filters and sorts saved resources by text, type, and saved date", () => {
+    const items = [
+      { id: "1", title: "Zebra workflow", url: "/workflows/zebra", type: "workflow" as const, savedAt: "2026-08-01T00:00:00.000Z" },
+      { id: "2", title: "Alpha search", url: "/search?q=alpha", type: "search" as const, savedAt: "2026-08-03T00:00:00.000Z" },
+      { id: "3", title: "County notice", url: "/notices/3", type: "article" as const, savedAt: "2026-08-02T00:00:00.000Z" },
+    ];
+
+    expect(filterAndSortSavedItems(items, "", "all", "recent").map((item) => item.id)).toEqual(["2", "3", "1"]);
+    expect(filterAndSortSavedItems(items, "", "all", "oldest").map((item) => item.id)).toEqual(["1", "3", "2"]);
+    expect(filterAndSortSavedItems(items, "", "all", "title").map((item) => item.id)).toEqual(["2", "3", "1"]);
+    expect(filterAndSortSavedItems(items, "search", "search", "recent").map((item) => item.id)).toEqual(["2"]);
+  });
+
+  it("wires immediate toast feedback for saving and removing local resources", () => {
+    const savedSearchesSource = projectFile("client", "src", "pages", "SavedSearches.tsx");
+    expect(savedSearchesSource).toContain('toast.success(isAlreadySaved ? "Saved search removed." : "Search saved to your resources.")');
+    expect(savedSearchesSource).toContain('toast.success("Removed from saved resources.")');
   });
 
   it("restores all five canonical civic-poll schema exports required by the retained migration", () => {

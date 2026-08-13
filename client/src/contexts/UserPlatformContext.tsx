@@ -21,7 +21,7 @@ export interface SavedItem {
   id: string;
   title: string;
   url: string;
-  type: "workflow" | "organisation" | "law" | "article" | "opportunity";
+  type: "search" | "workflow" | "organisation" | "law" | "article" | "opportunity";
   savedAt: string;
 }
 

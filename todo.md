@@ -739,3 +739,11 @@
 - [x] Restore the missing civic-poll schema exports required by `server/seeds/polls.ts` without changing managed database state.
 - [x] Add and run focused regression coverage; verify the full TypeScript check is clean.
 - [x] Update handover evidence, validate the scoped package, and checkpoint delivery.
+
+## Ask HAKI History and Saved Searches Controls — Active Session
+- [x] Verify existing Ask HAKI, Saved Searches, and toast-notification contracts before implementation.
+- [x] Add device-local, reviewable Ask HAKI conversation history to the news-page assistant.
+- [x] Add accessible filtering and sorting controls for saved resources on `/saved`.
+- [x] Add immediate toast feedback for saved-resource creation and removal actions.
+- [x] Add and run focused regression tests plus visual route validation.
+- [x] Update handover evidence, validate the enhancement, and checkpoint delivery.
