@@ -32,6 +32,8 @@ The separately approved, read-only **Option A containment and migration-governan
 
 The read-only platform-functionality restoration refresh is recorded in `audit/PLATFORM_FUNCTIONALITY_RESTORATION_BACKLOG_2026-08-13.md`. It identifies the civic-poll type/schema mismatch and managed database runtime reliability as P0 foundation blockers, and ranks support-ticket replies, Pulse creation recovery, saved-search action recovery, accessibility barrier-report design, business navigation/engagement, and notice engagement as the principal user-facing restoration candidates. The recommended first bounded implementation is support-ticket conversation completion because the visible reply composer is demonstrably nonfunctional and likely reuses existing ticket/message structures. No functional change was made in this review. RLS, migration-governance, Option B, further Data API consumer work, and four older unchecked tracker items remain unapproved and untouched.
 
+The single implementation-ready plan is `audit/SUPPORT_TICKET_REPLY_IMPLEMENTATION_PLAN_2026-08-13.md`. It is limited to completing owner-checked replies on the already registered `/support/tickets/:id` route by adding one existing-table support mutation, wiring the current composer, and adding focused server regression tests. It proposes no schema, migration, seed, database-state, RLS, runtime-configuration, secret, deployment-configuration, or unrelated platform change. Final explicit approval is required before implementation.
+
 **Date:** 2026-07-22  
 **Supabase Project ID:** `lgrcqxsclmxgytifyrew`  
 **Last checkpoint:** `cf336f26`  

@@ -33,6 +33,7 @@
 - [x] Inventory current unfinished platform sections, placeholders, disconnected actions, and broken user flows without modifying behavior
 - [x] Prioritize evidence-backed platform-functionality restoration candidates and identify their dependencies and approval boundaries
 - [x] Record the platform-functionality restoration backlog and recommended next implementation choices in the audit package and handover
+- [x] Consolidate the completed findings into one narrowly scoped implementation plan for the highest-priority live-platform functionality
 ## Phase 2: Foundation
 - [x] Design system: color tokens, typography, spacing in index.css
 - [x] Database schema: users, journeys, journey_nodes, active_journeys, action_completions, household_members, delegations, opportunities, feedback, conversation_messages, emergency_contacts
