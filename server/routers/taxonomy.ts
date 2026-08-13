@@ -13,6 +13,13 @@ import {
   taxonomyUserPins,
 } from "../../drizzle/schema";
 import { CANONICAL_TAXONOMY_CATEGORIES } from "../../shared/taxonomyData";
+import type { BrowseCategory, BrowseRuntimeSource } from "../../shared/browseHierarchy";
+
+type TaxonomyLoadResult = {
+  categories: BrowseCategory[];
+  source: BrowseRuntimeSource;
+  managedDataAvailable: boolean;
+};
 
 function getCanonicalCategoriesFallback(input: {
   jurisdiction?: string;
@@ -47,7 +54,56 @@ function getCanonicalCategoriesFallback(input: {
   });
 }
 
+async function loadPublishedTaxonomy(input: {
+  jurisdiction: string;
+  parentSlug?: string | null;
+}): Promise<TaxonomyLoadResult> {
+  try {
+    const db = await getDb();
+    if (db) {
+      const conditions = [eq(taxonomyCategories.isActive, true)];
+      conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
+      if (input.parentSlug === null) conditions.push(isNull(taxonomyCategories.parentSlug));
+      else if (input.parentSlug) conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
+
+      const categories = await db
+        .select()
+        .from(taxonomyCategories)
+        .where(and(...conditions))
+        .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
+
+      const hasPublishedRoot = categories.some((category) => category.parentSlug === null);
+      const isScopedChildQuery = input.parentSlug !== undefined;
+
+      if (categories.length > 0 && (isScopedChildQuery || hasPublishedRoot)) {
+        return { categories: categories as BrowseCategory[], source: "managed", managedDataAvailable: true };
+      }
+
+      // Preserve a usable Browse surface when the runtime connection points at an
+      // empty or partial taxonomy snapshot. The source remains explicit to the
+      // client so this never masks a managed-data or configuration issue.
+      console.warn("[taxonomy.hierarchy] No managed published taxonomy root; using fallback with disclosure.");
+    }
+  } catch (err) {
+    console.warn("[taxonomy.hierarchy] Managed taxonomy unavailable; using fallback:", (err as Error).message);
+  }
+
+  return {
+    categories: getCanonicalCategoriesFallback(input) as BrowseCategory[],
+    source: "fallback",
+    managedDataAvailable: false,
+  };
+}
+
 export const taxonomyRouter = router({
+  /**
+   * Managed-data-first Browse runtime contract. Consumers can disclose fallback
+   * mode instead of silently presenting the divergent in-repository dataset.
+   */
+  hierarchy: publicProcedure
+    .input(z.object({ jurisdiction: z.string().default("KE") }))
+    .query(({ input }) => loadPublishedTaxonomy({ jurisdiction: input.jurisdiction })),
+
   listTaxonomy: publicProcedure
     .input(
       z.object({
@@ -56,28 +112,7 @@ export const taxonomyRouter = router({
         includeChildren: z.boolean().default(true),
       })
     )
-    .query(async ({ input }) => {
-      try {
-        const db = await getDb();
-        if (db) {
-          const conditions = [eq(taxonomyCategories.isActive, true)];
-          if (input.jurisdiction) conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
-          if (input.parentSlug === null) conditions.push(isNull(taxonomyCategories.parentSlug));
-          else if (input.parentSlug) conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
-
-          const rows = await db
-            .select()
-            .from(taxonomyCategories)
-            .where(and(...conditions))
-            .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
-
-          if (rows.length > 0) return rows;
-        }
-      } catch (err) {
-        console.warn("[taxonomy.listTaxonomy] DB query failed, using canonical fallback:", (err as Error).message);
-      }
-      return getCanonicalCategoriesFallback(input);
-    }),
+    .query(async ({ input }) => (await loadPublishedTaxonomy(input)).categories),
 
   getTaxonomyNode: publicProcedure
     .input(z.object({ slug: z.string() }))
@@ -133,35 +168,7 @@ export const taxonomyRouter = router({
         includeChildren: z.boolean().default(true),
       })
     )
-    .query(async ({ input }) => {
-      try {
-        const db = await getDb();
-        if (db) {
-          const conditions = [eq(taxonomyCategories.isActive, true)];
-
-          if (input.jurisdiction) {
-            conditions.push(eq(taxonomyCategories.jurisdiction, input.jurisdiction));
-          }
-
-          if (input.parentSlug === null) {
-            conditions.push(isNull(taxonomyCategories.parentSlug));
-          } else if (input.parentSlug) {
-            conditions.push(eq(taxonomyCategories.parentSlug, input.parentSlug));
-          }
-
-          const rows = await db
-            .select()
-            .from(taxonomyCategories)
-            .where(and(...conditions))
-            .orderBy(asc(taxonomyCategories.sortOrder), asc(taxonomyCategories.label));
-
-          if (rows.length > 0) return rows;
-        }
-      } catch (err) {
-        console.warn("[taxonomy.list] DB query failed, using canonical fallback:", (err as Error).message);
-      }
-      return getCanonicalCategoriesFallback(input);
-    }),
+    .query(async ({ input }) => (await loadPublishedTaxonomy(input)).categories),
 
   /**
    * Full-text search across taxonomy labels and example queries.

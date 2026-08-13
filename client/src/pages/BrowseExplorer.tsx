@@ -1,0 +1,157 @@
+import { Link, useLocation } from "wouter";
+import { ArrowLeft, ArrowRight, ChevronRight, Compass, SearchX, Sparkles } from "lucide-react";
+import AppLayout from "@/components/AppLayout";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { trpc } from "@/lib/trpc";
+import { buildBrowseHierarchy, getBrowseAncestors, type BrowseCategory } from "@shared/browseHierarchy";
+import { resolveBrowseDestination } from "@shared/browseDestination";
+import { useMemo } from "react";
+
+function CategoryTile({ category, childCount }: { category: BrowseCategory; childCount: number }) {
+  return (
+    <Link
+      href={`/browse/${encodeURIComponent(category.slug)}`}
+      className="group block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+      <Card className="h-full border-border/70 shadow-sm transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/30 group-hover:shadow-md motion-reduce:transform-none">
+        <CardContent className="flex h-full flex-col gap-3 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+              <Compass className="h-5 w-5" aria-hidden="true" />
+            </div>
+            {childCount > 0 && <Badge variant="secondary">{childCount} areas</Badge>}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-semibold text-foreground">{category.label}</h2>
+            {category.description && <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-muted-foreground">{category.description}</p>}
+          </div>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+            Explore <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+          </span>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function BrowseSkeleton() {
+  return (
+    <AppLayout>
+      <main className="container py-8 md:py-12" aria-busy="true" aria-label="Loading the Browse hierarchy">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="mt-3 h-5 w-full max-w-2xl" />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-52 rounded-2xl" />)}
+        </div>
+      </main>
+    </AppLayout>
+  );
+}
+
+export default function BrowseExplorer() {
+  const [location, navigate] = useLocation();
+  const slug = location.startsWith("/browse/") ? decodeURIComponent(location.slice("/browse/".length).split("/")[0] ?? "") : null;
+  const { data, isLoading } = trpc.taxonomy.hierarchy.useQuery({ jurisdiction: "KE" }, { staleTime: 5 * 60 * 1000 });
+  const hierarchy = useMemo(() => buildBrowseHierarchy((data?.categories ?? []) as BrowseCategory[]), [data?.categories]);
+  const category = slug ? hierarchy.nodesBySlug[slug] : null;
+  const ancestors = category ? getBrowseAncestors(hierarchy, category.slug) : [];
+  const children = category ? hierarchy.childrenByParent[category.slug] ?? [] : hierarchy.roots;
+  const siblings = category?.parentSlug ? hierarchy.childrenByParent[category.parentSlug] ?? [] : hierarchy.roots;
+  const destination = category ? resolveBrowseDestination(category) : null;
+
+  if (isLoading) return <BrowseSkeleton />;
+
+  if (slug && !category) {
+    return (
+      <AppLayout>
+        <main className="container py-12 md:py-16">
+          <Card className="mx-auto max-w-2xl border-dashed">
+            <CardContent className="p-8 text-center">
+              <SearchX className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+              <h1 className="mt-4 font-display text-2xl font-semibold">This category is not published</h1>
+              <p className="mt-2 text-muted-foreground">It may have been retired, renamed, or be unavailable in the current Browse hierarchy.</p>
+              <Button className="mt-6" onClick={() => navigate("/browse")}>Browse available categories</Button>
+            </CardContent>
+          </Card>
+        </main>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <main className="container py-6 md:py-10">
+        {data?.source === "fallback" && (
+          <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            Browse is temporarily showing limited built-in navigation data while the managed hierarchy is unavailable.
+          </p>
+        )}
+
+        <nav aria-label="Browse hierarchy" className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <Link href="/browse" className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Browse</Link>
+          {ancestors.map((ancestor) => (
+            <span key={ancestor.slug} className="flex items-center gap-1.5">
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <Link href={`/browse/${encodeURIComponent(ancestor.slug)}`} className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">{ancestor.label}</Link>
+            </span>
+          ))}
+          {category && <span className="flex items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /><span className="font-medium text-foreground">{category.label}</span></span>}
+        </nav>
+
+        {category?.parentSlug && (
+          <Button variant="ghost" size="sm" className="mb-4 -ml-2" onClick={() => navigate(`/browse/${category.parentSlug}`)}>
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to {ancestors.at(-1)?.label ?? "Browse"}
+          </Button>
+        )}
+
+        <section className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{category ? "Category" : "Universal Browse"}</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+            {category?.label ?? "Explore life situations"}
+          </h1>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+            {category?.description ?? "Choose a verified life-navigation area. You can move through its existing hierarchy before starting guidance."}
+          </p>
+          {destination?.kind === "guidance" && (
+            <Button className="mt-5" onClick={() => navigate(destination.href)}>
+              <Sparkles className="mr-2 h-4 w-4" /> Start guidance for this area
+            </Button>
+          )}
+        </section>
+
+        <section className="mt-9" aria-labelledby="browse-children-heading">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 id="browse-children-heading" className="font-display text-2xl font-semibold">
+                {category ? (children.length ? "Explore within this area" : "No further published subcategories") : "All published categories"}
+              </h2>
+              {category && children.length === 0 && <p className="mt-1 text-sm text-muted-foreground">Guidance appears above only when this category has an existing published query.</p>}
+            </div>
+            {category && <Link href="/browse" className="text-sm font-semibold text-primary hover:underline">All categories</Link>}
+          </div>
+          {children.length > 0 && (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {children.map((child) => <CategoryTile key={child.slug} category={child} childCount={(hierarchy.childrenByParent[child.slug] ?? []).length} />)}
+            </div>
+          )}
+        </section>
+
+        {category && siblings.length > 1 && (
+          <section className="mt-10 border-t pt-7" aria-labelledby="browse-siblings-heading">
+            <h2 id="browse-siblings-heading" className="font-display text-xl font-semibold">Related categories</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {siblings.filter((sibling) => sibling.slug !== category.slug).map((sibling) => (
+                <Link key={sibling.slug} href={`/browse/${encodeURIComponent(sibling.slug)}`} className="rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  {sibling.label}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </AppLayout>
+  );
+}

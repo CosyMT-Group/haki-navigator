@@ -7,6 +7,7 @@ export const PAGE_SPECIFIC_BREADCRUMB_PREFIXES = [
   "/trust/organisations/",
   "/admin/ops",
   "/directory",
+  "/browse",
 ] as const;
 
 export function shouldShowGlobalNavigationTrail(path: string) {

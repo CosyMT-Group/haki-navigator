@@ -779,3 +779,20 @@
 - [x] Trace historical implementations and identify evidence-backed causes of Browse loss or disconnection.
 - [x] Produce the navigation forensic map, verified hierarchy, route audit, root-cause report, and missing-item ledger.
 - [ ] Deliver the forensic report and obtain explicit approval before any restoration or persistence change.
+
+## Universal Browse Governed Restoration — Active Session
+- [x] Convert forensic evidence into a bounded restoration blueprint with non-fabrication acceptance gates.
+- [x] Establish a managed-data-first runtime hierarchy contract with safe fallback behavior.
+- [x] Restore verified desktop and mobile Browse exploration without inventing destinations.
+- [x] Add taxonomy deep links, hierarchy context, and taxonomy-derived breadcrumbs.
+- [x] Resolve only verified mappings to existing journey, knowledge, service, directory, and organization destinations.
+- [x] Prepare any required managed-data or migration change as a separately approval-gated package.
+- [x] Preserve and reconnect approved Business Directory and organization-profile integrations.
+- [ ] Add comprehensive hierarchy, route, API, desktop, mobile, and destination regression tests.
+- [ ] Validate end-to-end Browse behavior and document remaining external or governance constraints.
+- [ ] Update handover records, checkpoint each completed restoration layer, and report verified readiness.
+
+## Runtime Test-Mode Reliability — Active Session
+- [ ] Complete the deterministic test-fixture path after repairing the non-PostgreSQL database-driver selection.
+- [ ] Re-run the previously failing platform, civic-pulse, and notification tests without masking unsupported functionality.
+- [ ] Run the complete test suite, type check, and production build; document any remaining external dependency constraints.

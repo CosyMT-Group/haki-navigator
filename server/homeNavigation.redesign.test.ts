@@ -51,11 +51,11 @@ describe("home navigation redesign", () => {
     expect(layoutSource).toContain('window.matchMedia("(min-width: 640px)")');
   });
 
-  it("preserves the original Browse drawer category contract without injecting a replacement explorer callout", () => {
+  it("preserves Browse categories while routing them to approved hierarchy context instead of an unrequested explorer callout", () => {
     const taxonomySource = projectFile("client", "src", "components", "TaxonomyNav.tsx");
 
     expect(taxonomySource).toContain("All Categories");
-    expect(taxonomySource).toContain("navigate(`/navigate?q=${encodeURIComponent(q)}`)");
+    expect(taxonomySource).toContain("navigate(`/browse/${encodeURIComponent(cat.slug)}`)");
     expect(taxonomySource).not.toContain("All Categories explorer");
     expect(taxonomySource).not.toContain('navigate("/directory/explore")');
   });

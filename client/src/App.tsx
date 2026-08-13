@@ -9,6 +9,7 @@ import { UserPlatformProvider } from "./contexts/UserPlatformContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import Home from "./pages/Home";
 import Navigate from "./pages/Navigate";
+import BrowseExplorer from "./pages/BrowseExplorer";
 import JourneyView from "./pages/JourneyView";
 import JourneyTemplatePreview from "./pages/JourneyTemplatePreview";
 import Opportunities from "./pages/Opportunities";
@@ -84,6 +85,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/preventive" component={PreventiveGuidance} />
       <Route path="/navigate" component={Navigate} />
+      <Route path="/browse/:slug" component={BrowseExplorer} />
+      <Route path="/browse" component={BrowseExplorer} />
       <Route path="/intents/:slug" component={HumanIntentExplorer} />
       <Route path="/intents" component={HumanIntentExplorer} />
       <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />

@@ -26,7 +26,9 @@ export async function getDb(): Promise<any> {
   _initializingPromise = (async () => {
     const dbUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
 
-    if (dbUrl) {
+    const isPostgresUrl = Boolean(dbUrl && /^postgres(?:ql)?:\/\//i.test(dbUrl));
+
+    if (dbUrl && isPostgresUrl) {
       try {
         const isCloudPg = dbUrl.includes("supabase") || dbUrl.includes("pooler") || dbUrl.includes("sslmode=");
         const sslConfig = isCloudPg ? { rejectUnauthorized: false } : undefined;
@@ -56,6 +58,8 @@ export async function getDb(): Promise<any> {
       } catch (error) {
         console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
       }
+    } else if (dbUrl) {
+      console.warn("[Database] Skipping non-PostgreSQL DATABASE_URL for the PostgreSQL runtime; using embedded fallback.");
     }
 
     // Fallback: embedded PGlite in-memory database engine

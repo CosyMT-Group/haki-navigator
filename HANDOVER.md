@@ -301,3 +301,23 @@ All clean SQL files had these transformations applied to make them idempotent:
 | Audit Triggers | Active ✓ |
 
 **All schemas verified. Database is production-ready.**
+
+---
+
+## Universal Browse Governed Restoration — 2026-08-13
+
+The application now has a code-only, governed Universal Browse restoration layer. `server/routers/taxonomy.ts` provides a managed-data-first `taxonomy.hierarchy` endpoint with an explicit `managed` or `fallback` source. It refuses a partial snapshot with no published root and discloses the fallback state rather than silently presenting it as managed data.
+
+`/browse` and `/browse/:slug` now provide hierarchy-driven category exploration, parent/child traversal, route-derived breadcrumbs, a safe not-published state, and guidance only when the existing taxonomy record itself supplies an `exampleQuery`. The existing `TaxonomyNav` drawer routes selected leaves into this hierarchy, preserves pin/recents behavior, and now supports keyboard activation. The Business Directory and organization-profile routes remain separately registered and are explicitly protected from fabricated crosswalk mappings.
+
+The restored flow was visually verified at desktop width for `/browse` and `/browse/law-rights`. Focused hierarchy, home-navigation, and directory-preservation tests pass. `pnpm check` passes. The responsive header was also corrected to avoid collision at standard desktop width by retaining the full primary menu on wide screens and exposing the complete navigation menu below that breakpoint.
+
+### Data-governance and runtime constraints
+
+No managed Supabase row, migration, schema, RLS policy, secret, or runtime environment value was changed. The forensic audit and the approval-gated data-governance proposal are located at:
+
+- `audit/UNIVERSAL_BROWSE_FORENSIC_AUDIT_2026-08-13.md`
+- `audit/UNIVERSAL_BROWSE_GOVERNED_RESTORATION_BLUEPRINT_2026-08-13.md`
+- `audit/UNIVERSAL_BROWSE_DATA_GOVERNANCE_CHANGESET_2026-08-13.md`
+
+Full-suite validation surfaced a separate environment reliability blocker: this project’s runtime `DATABASE_URL` is non-PostgreSQL while `server/db.ts` uses the PostgreSQL driver. The code now detects that mismatch and enters the embedded fallback immediately. The fallback supports the restored Browse surface but does not provide the managed seed state required by 17 legacy civic, notification, retrieval, journey, organization, and PEL tests. Completing those test paths requires either a correctly configured managed PostgreSQL/Supabase connection or an explicitly approved deterministic test-fixture design; neither connection configuration nor managed-data repair has been applied in this scope.

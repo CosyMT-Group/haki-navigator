@@ -603,7 +603,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </Sheet>
 
             {/* Primary nav — desktop */}
-            <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+            <nav className="hidden 2xl:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
               {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
@@ -627,7 +627,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               })}
             </nav>
 
-            <div className="flex-1 lg:hidden" />
+            <div className="flex-1 2xl:hidden" />
 
             {/* Global Search */}
             <GlobalSearchTrigger />
@@ -641,7 +641,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               aria-label="Emergency contacts"
             >
               <AlertTriangle className="h-4 w-4" />
-              <span className="hidden lg:inline text-xs font-semibold">Emergency</span>
+              <span className="hidden 2xl:inline text-xs font-semibold">Emergency</span>
             </Button>
 
             {/* Account */}
@@ -694,7 +694,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden h-9 w-9 rounded-xl flex-shrink-0"
+              className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}

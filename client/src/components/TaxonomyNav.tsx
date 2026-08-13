@@ -116,6 +116,7 @@ import {
   Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { buildBrowseHierarchy, type BrowseCategory } from "@shared/browseHierarchy";
 
 // ─── Icon registry ────────────────────────────────────────────────────────
 // Maps the string icon names stored in the DB to Lucide components.
@@ -244,19 +245,7 @@ function getIcon(name: string): React.ComponentType<{ className?: string }> {
 }
 
 // ─── Types ────────────────────────────────────────────────────────
-interface Category {
-  id: number;
-  slug: string;
-  parentSlug: string | null;
-  label: string;
-  description: string | null;
-  icon: string;
-  colorToken: string;
-  sortOrder: number;
-  isPinned: boolean;
-  exampleQuery: string | null;
-  journeyDomain: string | null;
-}
+type Category = BrowseCategory;
 
 interface TaxonomyNavProps {
   onClose?: () => void;
@@ -287,6 +276,13 @@ function CategoryItem({
   const hasChildren = children && children.length > 0;
   const colors = getColor(category.colorToken);
   const Icon = getIcon(category.icon);
+  const activateCategory = () => {
+    if (hasChildren) {
+      setExpanded((current) => !current);
+    } else {
+      onSelect(category);
+    }
+  };
 
   return (
     <div className={cn("w-full", depth > 0 && "pl-3 border-l border-border/40 ml-3")}>
@@ -296,11 +292,15 @@ function CategoryItem({
           "hover:bg-muted/60",
           depth === 0 ? "font-semibold" : "font-medium text-muted-foreground hover:text-foreground"
         )}
-        onClick={() => {
-          if (hasChildren) {
-            setExpanded((e) => !e);
-          } else {
-            onSelect(category);
+        role="button"
+        tabIndex={0}
+        aria-expanded={hasChildren ? expanded : undefined}
+        aria-label={hasChildren ? `Expand ${category.label}` : `Open ${category.label}`}
+        onClick={activateCategory}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            activateCategory();
           }
         }}
       >
@@ -389,10 +389,11 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
   }, []);
 
   // ── Data fetching ────────────────────────────────────────────────────────
-  const { data: allCategories = [], isLoading, isError: categoriesError } = trpc.taxonomy.list.useQuery(
-    { jurisdiction: "KE", includeChildren: true },
+  const { data: hierarchyData, isLoading, isError: categoriesError } = trpc.taxonomy.hierarchy.useQuery(
+    { jurisdiction: "KE" },
     { staleTime: 5 * 60 * 1000 }
   );
+  const allCategories = hierarchyData?.categories ?? [];
 
   const { data: searchResults = [], isLoading: searchLoading } = trpc.taxonomy.search.useQuery(
     { query: debouncedQuery, jurisdiction: "KE" },
@@ -429,17 +430,10 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
   });
 
   // ── Build tree ──────────────────────────────────────────────────────────
-  const { topLevel, childrenMap } = useMemo(() => {
-    const top = allCategories.filter((c) => !c.parentSlug);
-    const map: Record<string, Category[]> = {};
-    allCategories.forEach((c) => {
-      if (c.parentSlug) {
-        if (!map[c.parentSlug]) map[c.parentSlug] = [];
-        map[c.parentSlug].push(c);
-      }
-    });
-    return { topLevel: top, childrenMap: map };
-  }, [allCategories]);
+  const { roots: topLevel, childrenByParent: childrenMap } = useMemo(
+    () => buildBrowseHierarchy(allCategories as Category[]),
+    [allCategories]
+  );
 
   const pinnedSlugs = useMemo(
     () => new Set((userPins as Category[]).map((p) => p.slug)),
@@ -452,9 +446,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
       if (isAuthenticated) {
         recordAccess.mutate({ categorySlug: cat.slug });
       }
-      // Route to Navigate with the example query or category label
-      const q = cat.exampleQuery ?? cat.label;
-      navigate(`/navigate?q=${encodeURIComponent(q)}`);
+      navigate(`/browse/${encodeURIComponent(cat.slug)}`);
       onClose?.();
     },
     [isAuthenticated, navigate, onClose, recordAccess]
@@ -537,6 +529,12 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
 
       {!isSearching && (
         <>
+          {hierarchyData?.source === "fallback" && (
+            <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Browse is temporarily using limited built-in navigation data while the managed hierarchy is unavailable.
+            </p>
+          )}
+
           {/* ── User Pins ── */}
           {isAuthenticated && (userPins as Category[]).length > 0 && (
             <section>
