@@ -321,3 +321,18 @@ No managed Supabase row, migration, schema, RLS policy, secret, or runtime envir
 - `audit/UNIVERSAL_BROWSE_DATA_GOVERNANCE_CHANGESET_2026-08-13.md`
 
 Full-suite validation surfaced a separate environment reliability blocker: this project’s runtime `DATABASE_URL` is non-PostgreSQL while `server/db.ts` uses the PostgreSQL driver. The code now detects that mismatch and enters the embedded fallback immediately. The fallback supports the restored Browse surface but does not provide the managed seed state required by 17 legacy civic, notification, retrieval, journey, organization, and PEL tests. Completing those test paths requires either a correctly configured managed PostgreSQL/Supabase connection or an explicitly approved deterministic test-fixture design; neither connection configuration nor managed-data repair has been applied in this scope.
+
+### Final validation record
+
+| Check | Result | Scope and interpretation |
+|---|---:|---|
+| Focused Browse tests | 10 passed | `browseHierarchy.contract` and `browseDirectoryPreservation` cover hierarchy ordering, cycles, breadcrumb derivation, fallback disclosure, route registration, keyboard-accessible source contracts, mobile layout, and no fabricated destinations. |
+| Type check | Passed | `pnpm check` completed with no TypeScript errors. |
+| Production build | Passed | `pnpm build` completed successfully. The bundler reported existing chunk-size warnings only. |
+| Desktop Browse preview | Passed | `/browse` and `/browse/law-rights` show the hierarchy, fallback disclosure, guidance, children, and related categories. |
+| Mobile Browse preview | Passed | The same pages retain a single-column, readable, keyboard-linkable presentation at 390 px wide. |
+| Full Vitest suite | 350 passed, 17 failed | The remaining 17 failures are confined to 10 legacy suites whose assertions require managed Supabase seed rows or durable notification records that are not present in the embedded fallback. They are not masked or skipped. |
+
+The PEL integration-verification suite passes when supplied its appropriate 15-second integration timeout. The legacy `pel.test.ts` keeps Vitest’s default five-second deadline and therefore remains in the disclosed 17 failures, alongside the managed-data-dependent civic, notification, Ask HAKI retrieval, journey, navigation registry, and organization suites.
+
+> **Required external decision:** To close the full-suite gap, a platform administrator must either provide the runtime with the approved canonical PostgreSQL/Supabase connection or separately authorize a deterministic, test-only fixture contract based on verified managed seed records. This session did not alter secrets, runtime configuration, schemas, migrations, seeds, data, or deployment settings.

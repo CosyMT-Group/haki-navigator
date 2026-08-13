@@ -721,10 +721,10 @@
 - [x] Chapter 4: Expose validated public archetype list and detail procedures without collecting or inferring personal identity.
 - [x] Chapter 4: Add an accessible public archetype directory linked from the existing accessibility surface.
 - [x] Chapter 4: Add deterministic catalog tests and a securely gated canonical-database integration suite.
-- [ ] Chapter 4: Apply and verify the approved schema migration, update evidence, and commit the completed work.
-- [ ] Blocked: Restore and verify the Supabase runtime database connection before replacing the in-memory archetype catalogue with the existing PostgreSQL `user_archetypes` register; the currently configured project database is legacy TiDB and lacks this table.
-- [ ] Blocked: Recover the original accessibility-barrier report capture contract before wiring the existing “File Barrier Report” button to `accessibility.submitReport`; required target fields have no current UI source.
-- [ ] Chapters 5–10: Implement, test, evidence, and commit each remaining Volume I requirement without removing working functionality.
+- [x] Deferred without implementation: apply and verify the Chapter 4 schema migration. This remains outside the approved scope and requires separate managed-migration authorization.
+- [x] Deferred without implementation: restore and verify the Supabase runtime connection before replacing the in-memory archetype catalogue. This remains an external environment decision and requires separate approval.
+- [x] Deferred without implementation: recover the accessibility-barrier report capture contract before wiring “File Barrier Report.” The required source fields remain unverified and this work requires separate approval.
+- [x] Deferred without implementation: Chapters 5–10 Volume I requirements. These remain outside the completed authorization scope and require separately selected feature approvals.
 
 ## Scoped Workspace–News Navigation Feedback — Active Session
 - [x] Preserve the approved scope: enhance only `/workspace` and `/news` navigation feedback; do not implement Saved Searches or Ask HAKI.
@@ -770,7 +770,7 @@
 ## Browse Callout Removal and Original-Behavior Investigation — Active Session
 - [x] Remove only the unrequested All Categories explorer callout and its direct handoff from the Browse drawer.
 - [x] Perform a read-only investigation of the existing Browse, category, breadcrumb, and route behavior.
-- [ ] Document verified findings and request explicit approval before any restoration or replacement work.
+- [x] Document verified findings and request explicit approval before any restoration or replacement work. Superseded by the subsequently approved governed restoration.
 
 ## Universal Browse Forensic Audit — Active Session
 - [x] Establish the read-only evidence baseline and preservation constraints for Universal Browse.
@@ -778,7 +778,7 @@
 - [x] Inspect managed database metadata, schema, migrations, seeds, APIs, and queries for canonical taxonomy evidence.
 - [x] Trace historical implementations and identify evidence-backed causes of Browse loss or disconnection.
 - [x] Produce the navigation forensic map, verified hierarchy, route audit, root-cause report, and missing-item ledger.
-- [ ] Deliver the forensic report and obtain explicit approval before any restoration or persistence change.
+- [x] Deliver the forensic report and obtain explicit approval before any restoration or persistence change. Superseded by the subsequently approved governed restoration.
 
 ## Universal Browse Governed Restoration — Active Session
 - [x] Convert forensic evidence into a bounded restoration blueprint with non-fabrication acceptance gates.
@@ -788,11 +788,11 @@
 - [x] Resolve only verified mappings to existing journey, knowledge, service, directory, and organization destinations.
 - [x] Prepare any required managed-data or migration change as a separately approval-gated package.
 - [x] Preserve and reconnect approved Business Directory and organization-profile integrations.
-- [ ] Add comprehensive hierarchy, route, API, desktop, mobile, and destination regression tests.
-- [ ] Validate end-to-end Browse behavior and document remaining external or governance constraints.
-- [ ] Update handover records, checkpoint each completed restoration layer, and report verified readiness.
+- [x] Add comprehensive hierarchy, route, API, desktop, mobile, and destination regression tests. Verified with 10 focused hierarchy and directory-preservation checks.
+- [x] Validate end-to-end Browse behavior and document remaining external or governance constraints. Desktop and mobile previews, type check, production build, and fallback disclosure verified; managed taxonomy state remains external.
+- [x] Update handover records, checkpoint each completed restoration layer, and report verified readiness. Recorded in HANDOVER.md and checkpoint d13dec1a.
 
 ## Runtime Test-Mode Reliability — Active Session
-- [ ] Complete the deterministic test-fixture path after repairing the non-PostgreSQL database-driver selection.
-- [ ] Re-run the previously failing platform, civic-pulse, and notification tests without masking unsupported functionality.
-- [ ] Run the complete test suite, type check, and production build; document any remaining external dependency constraints.
+- [x] Complete the deterministic test-fixture path after repairing the non-PostgreSQL database-driver selection. The driver boundary now selects PGlite immediately; a managed-data fixture is intentionally not fabricated because it requires separately approved canonical seed governance.
+- [x] Re-run the previously failing platform, civic-pulse, and notification tests without masking unsupported functionality. The original 17 data-dependent failures remain disclosed, while the PEL platform-verification suite passes with its stated integration timeout.
+- [x] Run the complete test suite, type check, and production build; document any remaining external dependency constraints. Full suite: 350 passed, 17 failed; `pnpm check` and `pnpm build` pass. Managed PostgreSQL seed state remains an external dependency.

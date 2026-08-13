@@ -49,6 +49,26 @@ describe("managed-first Browse hierarchy contract", () => {
     expect(getBrowseAncestors(hierarchy, "orphan")).toEqual([]);
   });
 
+  it("halts safely on a malformed parent cycle instead of manufacturing a root or duplicate breadcrumb", () => {
+    const hierarchy = buildBrowseHierarchy([
+      ...categories,
+      {
+        id: 6, slug: "cycle-a", parentSlug: "cycle-b", jurisdiction: "KE", label: "Cycle A", description: null,
+        icon: "compass", colorToken: "blue", sortOrder: 1, isPinned: false, isActive: true,
+        exampleQuery: null, journeyDomain: null,
+      },
+      {
+        id: 7, slug: "cycle-b", parentSlug: "cycle-a", jurisdiction: "KE", label: "Cycle B", description: null,
+        icon: "compass", colorToken: "blue", sortOrder: 2, isPinned: false, isActive: true,
+        exampleQuery: null, journeyDomain: null,
+      },
+    ]);
+
+    expect(getBrowseAncestors(hierarchy, "cycle-a").map((node) => node.slug)).toEqual(["cycle-b"]);
+    expect(hierarchy.roots.map((node) => node.slug)).not.toContain("cycle-a");
+    expect(hierarchy.roots.map((node) => node.slug)).not.toContain("cycle-b");
+  });
+
   it("publishes query guidance only when the category itself supplies an existing query", () => {
     expect(resolveBrowseDestination(categories[2])).toEqual({
       kind: "guidance",
@@ -62,6 +82,31 @@ describe("managed-first Browse hierarchy contract", () => {
     });
   });
 
+  it("does not infer an external, directory, journey, or knowledge destination from metadata that is not an approved mapping", () => {
+    expect(resolveBrowseDestination({
+      ...categories[0],
+      slug: "family-and-child-services",
+      journeyDomain: "family",
+      navigationMetadata: { directoryId: 33, journeyTemplateId: 12, externalUrl: "https://example.invalid" },
+    })).toEqual({
+      kind: "hierarchy",
+      href: "/browse/family-and-child-services",
+      label: "Explore this category",
+    });
+  });
+
+  it("treats a whitespace-only query as absent and safely encodes a verified query when one exists", () => {
+    expect(resolveBrowseDestination({ ...categories[2], exampleQuery: "   " })).toEqual({
+      kind: "hierarchy",
+      href: "/browse/bail",
+      label: "Explore this category",
+    });
+    expect(resolveBrowseDestination({ ...categories[2], exampleQuery: "Rights & bail / urgent" })).toMatchObject({
+      kind: "guidance",
+      href: "/navigate?q=Rights%20%26%20bail%20%2F%20urgent",
+    });
+  });
+
   it("uses the explicit managed-first hierarchy endpoint and exposes fallback mode to the drawer", () => {
     const routerSource = readFileSync(resolve(process.cwd(), "server/routers/taxonomy.ts"), "utf8");
     const drawerSource = readFileSync(resolve(process.cwd(), "client/src/components/TaxonomyNav.tsx"), "utf8");
@@ -71,6 +116,8 @@ describe("managed-first Browse hierarchy contract", () => {
     expect(routerSource).toContain("hierarchy: publicProcedure");
     expect(routerSource).toContain('source: "managed"');
     expect(routerSource).toContain('source: "fallback"');
+    expect(routerSource).toContain("empty or partial taxonomy snapshot");
+    expect(routerSource).toContain("No managed published taxonomy root");
     expect(drawerSource).toContain("trpc.taxonomy.hierarchy.useQuery");
     expect(drawerSource).toContain("limited built-in navigation data");
     expect(drawerSource).toContain("navigate(`/browse/${encodeURIComponent(cat.slug)}`)");
@@ -79,5 +126,15 @@ describe("managed-first Browse hierarchy contract", () => {
     expect(appSource).toContain('path="/browse/:slug"');
     expect(appSource).toContain('path="/browse"');
     expect(breadcrumbsSource).toContain('"/browse"');
+  });
+
+  it("keeps the hierarchy page keyboard and mobile safeguards in the rendered Browse surface", () => {
+    const explorerSource = readFileSync(resolve(process.cwd(), "client/src/pages/BrowseExplorer.tsx"), "utf8");
+
+    expect(explorerSource).toContain('aria-label="Browse hierarchy"');
+    expect(explorerSource).toContain("focus-visible:ring-2");
+    expect(explorerSource).toContain("sm:grid-cols-2 lg:grid-cols-3");
+    expect(explorerSource).toContain("This category is not published");
+    expect(explorerSource).toContain("limited built-in navigation data");
   });
 });
