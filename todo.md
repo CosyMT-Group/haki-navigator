@@ -759,3 +759,10 @@
 - [x] Restore the broader full navigation menu alongside the concise home primary navigation.
 - [x] Add and run focused regression tests plus desktop/mobile verification for both navigation levels.
 - [x] Update handover evidence, validate the correction, and checkpoint delivery.
+
+## Explore HAKI Navigation Enhancement and Browse Restoration — Active Session
+- [x] Audit existing Explore HAKI menus, header search, Browse taxonomy, and breadcrumb implementations before changing behavior.
+- [x] Add accessible quick-link menus, hover/focus feedback, sticky ribbon behavior, and a direct header search control.
+- [x] Restore the existing Browse All Categories taxonomy and breadcrumb flow without duplicating its data contract.
+- [x] Add and run focused regression tests plus desktop/mobile visual validation for the enhanced navigation.
+- [x] Update handover evidence, validate the enhancement, and checkpoint delivery.

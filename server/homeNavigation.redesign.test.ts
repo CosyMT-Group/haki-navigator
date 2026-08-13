@@ -38,6 +38,30 @@ describe("home navigation redesign", () => {
     expect(layoutSource).toContain("setBrowseOpen(true)");
   });
 
+  it("adds direct-search, sticky, keyboard-accessible quick-link behavior to the Explore HAKI ribbon", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain("EXPLORE_HAKI_QUICK_LINKS");
+    expect(layoutSource).toContain('aria-label="Full home navigation"');
+    expect(layoutSource).toContain("sticky top-16");
+    expect(layoutSource).toContain("DropdownMenuTrigger");
+    expect(layoutSource).toContain("quick links");
+    expect(layoutSource).toContain("Search HAKI…");
+    expect(layoutSource).toContain("/search?q=${encodeURIComponent(normalizedQuery)}");
+    expect(layoutSource).toContain('window.matchMedia("(min-width: 640px)")');
+  });
+
+  it("restores the existing breadcrumbed all-categories explorer from the Browse drawer", () => {
+    const taxonomySource = projectFile("client", "src", "components", "TaxonomyNav.tsx");
+    const explorerSource = projectFile("client", "src", "pages", "BusinessDirectoryExplore.tsx");
+
+    expect(taxonomySource).toContain("All Categories explorer");
+    expect(taxonomySource).toContain('navigate("/directory/explore")');
+    expect(taxonomySource).toContain("Open explorer");
+    expect(explorerSource).toContain("Breadcrumb Navigation Trail");
+    expect(explorerSource).toContain("ECOSYSTEM QUICK SWITCHER TABS");
+  });
+
   it("preserves emergency, search, browsing, sign-in, and mobile-menu access in the shared header", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 

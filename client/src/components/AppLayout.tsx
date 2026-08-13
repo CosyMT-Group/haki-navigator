@@ -74,6 +74,53 @@ export const NAV_CONFIG = [
   { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
 
+export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; label: string; description: string }>> = {
+  "/": [
+    { href: "/navigate", label: "Start a journey", description: "Describe a situation in plain language" },
+    { href: "/notices", label: "Latest notices", description: "See verified public updates" },
+  ],
+  "/navigate": [
+    { href: "/navigate?domain=government", label: "Government services", description: "Access rights, documents, and services" },
+    { href: "/navigate?domain=legal", label: "Legal guidance", description: "Find verified legal next steps" },
+  ],
+  "/directory": [
+    { href: "/directory/explore", label: "Explore organisations", description: "Browse the complete organisation directory" },
+    { href: "/directory/search", label: "Search organisations", description: "Filter providers and institutions" },
+  ],
+  "/cipe": [
+    { href: "/cipe?type=consultation", label: "Consultations", description: "Share input on current consultations" },
+    { href: "/cipe?type=hearing", label: "Public hearings", description: "Find upcoming hearings and participation routes" },
+  ],
+  "/my-journeys": [
+    { href: "/workspace", label: "My workspace", description: "Return to your personal starting point" },
+    { href: "/saved", label: "Saved searches", description: "Review saved resources and searches" },
+  ],
+  "/knowledge": [
+    { href: "/knowledge?type=workflow", label: "Processes", description: "Browse verified workflows" },
+    { href: "/knowledge?type=knowledge_article", label: "Articles", description: "Read trusted guidance articles" },
+  ],
+  "/knowledge/organisations": [
+    { href: "/directory", label: "Business directory", description: "Find verified providers and institutions" },
+    { href: "/directory/explore", label: "Organisation explorer", description: "Browse by ecosystem and category" },
+  ],
+  "/notices": [
+    { href: "/news", label: "Notice inbox", description: "Read public notices and updates" },
+    { href: "/news?category=gazette", label: "Gazette notices", description: "Filter for Gazette updates" },
+  ],
+  "/intents": [
+    { href: "/ask-haki", label: "Ask HAKI", description: "Get guided help for a situation" },
+    { href: "/navigate", label: "Start navigation", description: "Turn guidance into next steps" },
+  ],
+  "/opportunities": [
+    { href: "/opportunities?type=grant", label: "Grants", description: "Find current funding opportunities" },
+    { href: "/opportunities?type=training", label: "Training", description: "Explore learning opportunities" },
+  ],
+  "/household": [
+    { href: "/household", label: "Household profile", description: "Manage household information" },
+    { href: "/workspace", label: "Personal workspace", description: "Return to your account hub" },
+  ],
+};
+
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
 export const KENYA_EMERGENCY_CONTACTS = [
   {
@@ -246,6 +293,14 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalizedQuery = query.trim();
+    navigate(normalizedQuery ? `/search?q=${encodeURIComponent(normalizedQuery)}` : "/search");
+  };
 
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
@@ -253,7 +308,11 @@ function GlobalSearchTrigger() {
       const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
         event.preventDefault();
-        navigate("/search");
+        if (window.matchMedia("(min-width: 640px)").matches) {
+          inputRef.current?.focus();
+        } else {
+          navigate("/search");
+        }
       }
     };
     window.addEventListener("keydown", openSearch);
@@ -271,16 +330,23 @@ function GlobalSearchTrigger() {
         <Search className="h-4 w-4" />
       </button>
 
-      {/* Tablet & Desktop Expanded Search Bar */}
-      <button
-        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
-        onClick={() => navigate("/search")}
-        aria-label="Open search"
+      {/* Tablet & Desktop Direct Search */}
+      <form
+        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-44 lg:w-60 shrink-0"
+        onSubmit={submitSearch}
+        aria-label="Search HAKI destinations"
       >
         <Search className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Search anything…</span>
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+          placeholder="Search HAKI…"
+          aria-label="Search across HAKI destinations"
+        />
         <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
-      </button>
+      </form>
 
       <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
         <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
@@ -637,33 +703,65 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </Button>
           </div>
           {isHomeRoute && (
-            <nav className="hidden border-t border-primary/10 bg-primary/[0.025] lg:block" aria-label="Full home navigation">
+            <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
               <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
                 <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
                 {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
                   const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                   const active = isActive(href, href === "/");
+                  const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
                   return (
-                    <Link key={href} href={href}>
-                      <span
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
-                          active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {label}
-                        {count > 0 && (
-                          <span className={cn(
-                            "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
-                            active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
-                          )}>
-                            {count > 99 ? "99+" : count}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
+                    <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
+                      <Link href={href}>
+                        <span
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                            active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {label}
+                          {count > 0 && (
+                            <span className={cn(
+                              "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                              active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
+                            )}>
+                              {count > 99 ? "99+" : count}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                      {quickLinks.length > 0 && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={`Open ${label} quick links`}
+                              className={cn(
+                                "inline-flex items-center rounded-r-lg px-1 py-1.5 text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                active ? "bg-primary text-primary-foreground" : "group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                              )}
+                            >
+                              <ChevronDown className="h-3 w-3" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" sideOffset={7} className="w-64 rounded-xl p-1.5 shadow-lg">
+                            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label} quick links</div>
+                            {quickLinks.map((quickLink) => (
+                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg px-2.5 py-2">
+                                <Link href={quickLink.href}>
+                                  <span className="flex flex-col gap-0.5">
+                                    <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
+                                    <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
+                                  </span>
+                                </Link>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
                   );
                 })}
               </div>
