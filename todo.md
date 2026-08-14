@@ -832,3 +832,7 @@
 ## Passport Remediation & Verification — Pending Items
 - [x] Implement additive passport journey seed contract (`passport-application-ke`) with verified node sequence and idempotent upsert logic in `server/seeds/journeys.ts`
 - [x] Add focused Vitest regression test suite for passport intent resolution, template retrieval, and node-sequence integrity
+- [x] Implement React JourneyIntentSearch component mounted in Home hero for instant intent resolution
+- [x] Enhance resolveIntent API procedure to return ranked percentage confidence scores
+- [x] Add canonical `business-registration-ke` journey template and verification nodes in `server/seeds/journeys.ts`
+- [x] Expand regression test suite to validate business registration and ranked confidence matching

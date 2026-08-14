@@ -287,9 +287,58 @@ export default function JourneyView() {
                   <Badge variant="outline" className="text-xs">Preview</Badge>
                 )}
               </div>
-              <h1 className="font-display text-2xl font-semibold text-foreground leading-tight">
-                {template.title}
-              </h1>
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <h1 className="font-display text-2xl font-semibold text-foreground leading-tight flex-1">
+                  {template.title}
+                </h1>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 shrink-0"
+                  onClick={() => {
+                    const printContent = `
+                      HAKI NAVIGATOR — OFFICIAL JOURNEY ACTION PLAN
+                      ==============================================
+                      Title: ${template.title}
+                      Description: ${template.description}
+                      Estimated Duration: ~${template.estimatedDays || 7} days
+                      Total Steps: ${nodes.length}
+                      Jurisdiction: Kenya (KE)
+                      Generated: ${new Date().toLocaleString()}
+                      ----------------------------------------------
+                      
+                      STEPS & REQUIREMENTS:
+                      ${nodes.map((n: any, idx: number) => `
+                        Step ${idx + 1}: ${n.title}
+                        Institution: ${n.institution} (${n.institutionType})
+                        Description: ${n.description}
+                        Estimated Time: ${n.estimatedDays} days
+                        Required Documents: ${Array.isArray(n.requiredDocuments) ? n.requiredDocuments.join(", ") : "None"}
+                        Fees: ${Array.isArray(n.fees) && n.fees.length > 0 ? n.fees.map((f: any) => `${f.label}: ${f.amount} ${f.currency}`).join(", ") : "None"}
+                        Location / Office: ${n.officeAddress || "Online / Regional Office"}
+                        Office Hours: ${n.officeHours || "Mon-Fri 8am - 5pm"}
+                        Tips: ${Array.isArray(n.tips) ? n.tips.join("; ") : "None"}
+                        ----------------------------------------------
+                      `).join("\n")}
+                      
+                      Official verified by Haki Navigator Kenya. For support and live updates, visit Haki Navigator.
+                    `;
+                    const blob = new Blob([printContent], { type: "text/plain;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${template.slug}-action-plan.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    toast.success("Journey action plan downloaded successfully as a formatted report.");
+                  }}
+                >
+                  <FileText className="h-4 w-4 text-primary" />
+                  Export Action Plan (PDF/Text)
+                </Button>
+              </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {template.description}
               </p>

@@ -1,11 +1,15 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Sparkles, Bookmark, BookmarkCheck } from "lucide-react";
 import { useLocation } from "wouter";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { toast } from "sonner";
 
 export function JourneyIntentSearch({ query, onSelect }: { query: string; onSelect?: () => void }) {
   const [, setLocation] = useLocation();
+  const { toggleSaveItem, isItemSaved } = useUserPlatform();
 
   const { data, isLoading } = trpc.journey.resolveIntent.useQuery(
     { query },
@@ -26,33 +30,67 @@ export function JourneyIntentSearch({ query, onSelect }: { query: string; onSele
 
       <div className="p-2 space-y-1 max-h-72 overflow-y-auto">
         {data?.matches && data.matches.length > 0 ? (
-          data.matches.map((match: any, index: number) => (
-            <div
-              key={match.template.id || index}
-              onClick={() => {
-                onSelect?.();
-                setLocation(`/navigate?slug=${match.template.slug}`);
-              }}
-              className="group flex items-center justify-between p-2.5 rounded-lg border border-border/40 hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-all"
-            >
-              <div className="space-y-0.5 min-w-0 pr-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-xs sm:text-sm group-hover:text-primary transition-colors truncate">
-                    {match.template.title}
-                  </span>
-                  <Badge variant="outline" className="text-[10px] text-primary bg-primary/10 border-primary/20 shrink-0">
-                    {match.confidenceScore}% Confidence
-                  </Badge>
+          data.matches.map((match: any, index: number) => {
+            const saveId = `journey:${match.template.slug}`;
+            const saved = isItemSaved(saveId);
+            return (
+              <div
+                key={match.template.id || index}
+                className="group flex items-center justify-between p-2.5 rounded-lg border border-border/40 hover:border-primary/50 hover:bg-primary/5 transition-all"
+              >
+                <div
+                  onClick={() => {
+                    onSelect?.();
+                    setLocation(`/navigate?slug=${match.template.slug}`);
+                  }}
+                  className="space-y-0.5 min-w-0 pr-2 flex-1 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-xs sm:text-sm group-hover:text-primary transition-colors truncate">
+                      {match.template.title}
+                    </span>
+                    <Badge variant="outline" className="text-[10px] text-primary bg-primary/10 border-primary/20 shrink-0">
+                      {match.confidenceScore}% Confidence
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground line-clamp-1">
+                    {match.template.description}
+                  </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
-                  {match.template.description}
-                </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleSaveItem({
+                        id: saveId,
+                        title: match.template.title,
+                        url: `/navigate?slug=${match.template.slug}`,
+                        type: "workflow",
+                      });
+                      toast.success(saved ? "Removed from saved searches." : "Journey bookmarked to saved searches.");
+                    }}
+                    title={saved ? "Remove bookmark" : "Bookmark journey"}
+                  >
+                    {saved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
+                    onClick={() => {
+                      onSelect?.();
+                      setLocation(`/navigate?slug=${match.template.slug}`);
+                    }}
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-              <div className="h-7 w-7 rounded-md bg-muted flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors shrink-0">
-                <ArrowRight className="h-3.5 w-3.5" />
-              </div>
-            </div>
-          ))
+            );
+          })
         ) : (
           <div className="py-6 text-center text-xs text-muted-foreground">
             {isLoading ? "Analyzing institutional requirements..." : "No matching journey found for this query. Try a different phrase or situation."}
