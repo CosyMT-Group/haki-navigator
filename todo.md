@@ -881,3 +881,5 @@
 - [x] Add offline caching and bilingual tooltips to civil-registration steps
 - [x] Implement county-specific civil registration office finder widget
 - [x] Add global English/Swahili toggle switch for bilingual journey tooltips
+- [x] Restrict office maps to a single collapsible section on physical journey steps and eliminate repeated map clutter
+- [ ] Transform journey steps into distinct stage-tailored interactive widgets (eligibility checklist, document verification, eCitizen portal launch, appointment scheduler, physical office locator, fee calculator, tracking status) instead of uniform cards
