@@ -839,3 +839,6 @@
 - [x] Add bookmark toggle buttons to resolved journey matches in JourneyIntentSearch
 - [x] Wire browser speech recognition microphone input in Home hero input for spoken situation queries
 - [x] Implement downloadable formatted action plan export button in JourneyView header
+- [x] Implement calendar export feature (.ics file download for scheduled appointment steps)
+- [x] Add WhatsApp share button to journey view for easy mobile summary dispatch
+- [x] Implement local storage caching for document checklists to support offline physical office visits
