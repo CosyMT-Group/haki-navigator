@@ -857,3 +857,6 @@
 - [x] Integrate on-demand translation caching for dynamic notices and legal documents in English and Swahili
 - [x] Persist user language preference across visits using localStorage and session storage
 - [x] Update search indexing logic to support bilingual keywords for accurate intent matching in both languages
+- [x] Implement bilingual citizen-friendly legal glossary tooltips for complex administrative terms in English and Swahili
+- [x] Extend local storage caching to include bilingual translation dictionaries for seamless offline language switching
+- [x] Enhance bilingual search bar with auto-suggest dropdown displaying matching keywords and popular journey intents
