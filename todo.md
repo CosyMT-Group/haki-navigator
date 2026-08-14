@@ -842,3 +842,5 @@
 - [x] Implement calendar export feature (.ics file download for scheduled appointment steps)
 - [x] Add WhatsApp share button to journey view for easy mobile summary dispatch
 - [x] Implement local storage caching for document checklists to support offline physical office visits
+- [x] Add Swahili localization toggle to interface for switching journey action plan language
+- [x] Add visual offline status indicator to document checklist page for clear cache state awareness
