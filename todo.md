@@ -836,3 +836,6 @@
 - [x] Enhance resolveIntent API procedure to return ranked percentage confidence scores
 - [x] Add canonical `business-registration-ke` journey template and verification nodes in `server/seeds/journeys.ts`
 - [x] Expand regression test suite to validate business registration and ranked confidence matching
+- [x] Add bookmark toggle buttons to resolved journey matches in JourneyIntentSearch
+- [x] Wire browser speech recognition microphone input in Home hero input for spoken situation queries
+- [x] Implement downloadable formatted action plan export button in JourneyView header
