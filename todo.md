@@ -873,3 +873,6 @@
 - [x] Add "Get Directions" button to embedded maps opening default map applications
 - [x] Implement visual progress bar for journey variant switcher to track completion
 - [x] Add "Print Checklist" button to missing-document intelligence cards for offline use
+- [x] Make progress bar segments clickable for navigating back to completed journey steps
+- [x] Enhance printable checklist with interactive checkboxes and QR code return link
+- [x] Display verified travel times and public transit options next to map Get Directions
