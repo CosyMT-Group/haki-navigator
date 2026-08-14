@@ -813,3 +813,11 @@
 - [x] Run the focused suites, complete Vitest suite, type check, and production build; document validation results. All 370 tests pass.
 - [x] Update HANDOVER.md, checkpoint the approved Option E delivery, and report rollback guidance.
 - [x] Expose the process-local durability of organization announcement analytics so recorded metrics are not mistaken for durable historical data.
+
+## Durable Organization Analytics and Accessibility Barrier Reporting — Authorized Session
+- [x] Inspect the existing analytics-event, accessibility-report, migration, and UI contracts; document the minimal additive data model.
+- [x] Add and apply a forward-only migration for durable organization-announcement events without modifying existing schema objects or data.
+- [x] Replace process-local organization analytics tracking with durable, scoped event persistence and truthful storage metadata.
+- [x] Recover the accessibility barrier-report flow with validated source fields, accessible form states, and appropriate authorization.
+- [x] Add focused regression coverage and validate migration, durable flows, full tests, type check, production build, and responsive UI. All 373 tests pass.
+- [x] Update HANDOVER.md, checkpoint the completed approved scope, and report rollback guidance.

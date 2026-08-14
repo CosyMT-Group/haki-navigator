@@ -390,3 +390,26 @@ Public business profiles now omit journey-only recommendations and journey-refer
 
 [1]: https://www.safaricom.co.ke/about/contact-us "Safaricom official customer-care contact page"
 [2]: https://www.safaricom.co.ke/fraud-awareness "Safaricom official fraud-awareness guidance"
+
+### Managed-data preflight for durable analytics and accessibility work — 2026-08-14
+
+The approved forward-only `organization_announcement_events` migration is now present in the canonical Supabase project with zero rows. The existing `accessibility_reports` table is also present with zero rows. A fresh Supabase inventory raises a **critical** security advisory: **121 public tables**, including both of these tables, have Row Level Security disabled and remain exposed to the Supabase anon/authenticated Data API roles. No RLS, grant, or policy was changed because the existing approved server-mediated containment plan requires a separately scoped implementation decision. This advisory must remain visible in all delivery reports for this scope.
+
+## Durable Organization Analytics and Accessibility Barrier Reporting — 2026-08-14
+
+This approved additive package applies two forward-only migrations to the canonical Supabase project. The retained `organization_announcement_events` table now records each announcement view, completion, click-through, or time-spent event with its announcement, business profile, optional authenticated user, optional session token, and timestamp. The new `0030_accessibility_report_target_reference.sql` migration adds only the optional `targetReference` text column to the existing `accessibility_reports` table; it does not modify or delete existing rows or columns.
+
+The notification router writes organization events to the durable table and derives its analytics metadata from durable reads. Its response reports `analyticsPersistence: "durable"` after a successful database read. A process-local fallback remains only for an unavailable database and is explicitly labelled `process_local`; it is never presented as durable history.
+
+The `/accessibility` page now recovers the formerly inactive barrier-report action. Anonymous visitors receive an explicit sign-in action. Authenticated users can open a labelled form that records the barrier location or service reference, location type, accessibility barrier type, issue description, and optional improvement. The form applies length constraints, discloses that sensitive identifiers should not be entered, communicates pending state with a live status region, and records reports through the existing protected `accessibility.submitReport` procedure.
+
+| Validation | Result |
+|---|---:|
+| Durable analytics and accessibility workflow regressions | 3 passed |
+| Full Vitest suite | 42 files, 373 tests passed |
+| Type check | Passed |
+| Production build | Passed; existing chunk-size warning remains |
+| Mobile `/accessibility` entry | Passed; sign-in-aware report entry renders without clipping |
+| Canonical database migrations | 2 applied successfully; no production rows inserted for testing |
+
+> **Critical security boundary remains unchanged:** A canonical Supabase inventory reports 121 public tables without Row Level Security, including `organization_announcement_events` and `accessibility_reports`. The resulting anon/authenticated Data API exposure has not been remediated because RLS policies and grants require separately approved rollout and rollback controls. The application continues to use server-side protected procedures for report submission, but direct Data API exposure remains an external platform-security risk until the RLS programme is implemented.

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
-import { platformNotifications, businessProfiles } from "../../drizzle/schema";
+import { platformNotifications, businessProfiles, organizationAnnouncementEvents } from "../../drizzle/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { SAMPLE_BUSINESSES } from "../seeds/businesses";
 import { dispatchRealtimeNotification } from "../_core/realtimeNotifications";
@@ -655,11 +655,30 @@ export const notificationsRouter = router({
         announcementId: z.number(),
         eventType: z.enum(["view", "read_completion", "click_through", "time_spent"]),
         durationSeconds: z.number().optional(),
+        sessionToken: z.string().max(128).optional(),
       })
     )
     .mutation(async ({ input }) => {
       const item = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.announcementId);
       ANNOUNCEMENT_EVENT_LOG.push({ ...input, recordedAt: new Date() });
+      let persisted = false;
+
+      try {
+        const db = await getDb();
+        if (db) {
+          await db.insert(organizationAnnouncementEvents).values({
+            announcementId: input.announcementId,
+            businessProfileId: item?.businessProfileId ?? null,
+            eventType: input.eventType,
+            durationSeconds: input.durationSeconds ?? null,
+            sessionToken: input.sessionToken ?? null,
+          });
+          persisted = true;
+        }
+      } catch (error) {
+        console.warn("[notifications.trackAnnouncementEvent] durable persistence unavailable; using process-local fallback:", (error as Error).message);
+      }
+
       if (item) {
         if (input.eventType === "view") {
           item.viewsCount += 1;
@@ -671,7 +690,7 @@ export const notificationsRouter = router({
           item.totalTimeSpentSeconds += input.durationSeconds;
         }
       }
-      return { success: true, item };
+      return { success: true, item, persistence: persisted ? "durable" : "process_local" };
     }),
 
   getOrganizationAnalytics: publicProcedure
@@ -681,7 +700,39 @@ export const notificationsRouter = router({
         ? SAMPLE_ANNOUNCEMENTS.filter((item) => item.businessProfileId === input.businessProfileId)
         : SAMPLE_ANNOUNCEMENTS;
       const announcementIds = new Set(announcements.map((item) => item.id));
-      const recordedEvents = ANNOUNCEMENT_EVENT_LOG.filter((event) => announcementIds.has(event.announcementId));
+      let recordedEvents: Array<{ announcementId: number; eventType: string; durationSeconds: number | null }> = [];
+      let analyticsPersistence: "durable" | "process_local" = "process_local";
+
+      try {
+        const db = await getDb();
+        if (db) {
+          const durableEvents = input?.businessProfileId
+            ? await db.select({
+              announcementId: organizationAnnouncementEvents.announcementId,
+              eventType: organizationAnnouncementEvents.eventType,
+              durationSeconds: organizationAnnouncementEvents.durationSeconds,
+            }).from(organizationAnnouncementEvents).where(eq(organizationAnnouncementEvents.businessProfileId, input.businessProfileId))
+            : await db.select({
+              announcementId: organizationAnnouncementEvents.announcementId,
+              eventType: organizationAnnouncementEvents.eventType,
+              durationSeconds: organizationAnnouncementEvents.durationSeconds,
+            }).from(organizationAnnouncementEvents);
+          recordedEvents = durableEvents.filter((event) => announcementIds.has(event.announcementId));
+          analyticsPersistence = "durable";
+        }
+      } catch (error) {
+        console.warn("[notifications.getOrganizationAnalytics] durable event read unavailable; using process-local fallback:", (error as Error).message);
+      }
+
+      if (analyticsPersistence === "process_local") {
+        recordedEvents = ANNOUNCEMENT_EVENT_LOG
+          .filter((event) => announcementIds.has(event.announcementId))
+          .map((event) => ({
+            announcementId: event.announcementId,
+            eventType: event.eventType,
+            durationSeconds: event.durationSeconds ?? null,
+          }));
+      }
 
       const totalAnnouncements = announcements.length;
       const totalRecipients = announcements.reduce((sum, a) => sum + a.deliveryCount, 0);
@@ -731,7 +782,7 @@ export const notificationsRouter = router({
         analyticsDataStatus: recordedEvents.length > 0 ? "recorded" : "illustrative",
         analyticsDataSource: "organization_announcement_events",
         recordedEventCount: recordedEvents.length,
-        analyticsPersistence: "process_local",
+        analyticsPersistence,
         totalAnnouncements,
         totalRecipients,
         totalViews,

@@ -24,9 +24,12 @@ import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 
 export default function AccessibilityHub() {
   const { toast } = useToast();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const humanNavigationContract = useHumanNavigationContract();
   const { accessibilitySettings, updateAccessibilitySettings } = useUserPlatform();
   const { data: profile, refetch } = trpc.accessibility.getInclusionProfile.useQuery();
@@ -35,6 +38,30 @@ export default function AccessibilityHub() {
       toast({ title: "Inclusion profile updated" });
       refetch();
     }
+  });
+  const [isReportFormOpen, setIsReportFormOpen] = useState(false);
+  const [report, setReport] = useState({
+    targetType: "digital_service" as "physical_location" | "digital_service" | "journey_step" | "other",
+    targetReference: "",
+    accessibilityType: "mobility" as "mobility" | "visual" | "hearing" | "cognitive" | "other",
+    issueDescription: "",
+    suggestedImprovement: "",
+  });
+  const submitReport = trpc.accessibility.submitReport.useMutation({
+    onSuccess: () => {
+      setReport({
+        targetType: "digital_service",
+        targetReference: "",
+        accessibilityType: "mobility",
+        issueDescription: "",
+        suggestedImprovement: "",
+      });
+      setIsReportFormOpen(false);
+      toast({ title: "Barrier report received", description: "Thank you. Your report is recorded for review." });
+    },
+    onError: (error) => {
+      toast({ title: "Barrier report could not be submitted", description: error.message, variant: "destructive" });
+    },
   });
   useHumanNavigationDisclosureTelemetry({
     surface: "accessibility_hub",
@@ -235,11 +262,71 @@ export default function AccessibilityHub() {
                 <h3 className="text-xl font-black uppercase tracking-tight text-white">Encountered a barrier?</h3>
                 <p className="text-slate-400 text-sm max-w-md">Let us know if you face difficulties accessing physical offices or digital services. We advocate for improvements.</p>
               </div>
-              <Button className="h-14 px-8 bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-wider">
-                File Barrier Report
-              </Button>
+              {!authLoading && !isAuthenticated ? (
+                <Button className="h-14 px-8 bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-wider" onClick={() => window.location.assign(getLoginUrl())}>
+                  Sign in to report
+                </Button>
+              ) : (
+                <Button className="h-14 px-8 bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-wider" onClick={() => setIsReportFormOpen((open) => !open)} aria-expanded={isReportFormOpen} aria-controls="accessibility-barrier-report-form">
+                  {isReportFormOpen ? "Close report form" : "File Barrier Report"}
+                </Button>
+              )}
             </CardContent>
           </Card>
+          {isReportFormOpen && isAuthenticated && (
+            <Card id="accessibility-barrier-report-form" className="border-rose-100 shadow-none">
+              <CardContent className="p-6">
+                <form className="space-y-5" onSubmit={(event) => {
+                  event.preventDefault();
+                  submitReport.mutate({
+                    targetType: report.targetType,
+                    targetId: 0,
+                    targetReference: report.targetReference.trim(),
+                    accessibilityType: report.accessibilityType,
+                    issueDescription: report.issueDescription.trim(),
+                    suggestedImprovement: report.suggestedImprovement.trim() || undefined,
+                  });
+                }}>
+                  <div className="space-y-1">
+                    <h3 className="font-black uppercase tracking-tight text-sm">Tell us what made access difficult</h3>
+                    <p className="text-xs text-slate-500">Describe a page, journey step, office, or service. Do not include passwords, ID numbers, or other sensitive personal information.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-target-type">Where was the barrier?
+                      <select id="barrier-target-type" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.targetType} onChange={(event) => setReport((current) => ({ ...current, targetType: event.target.value as typeof current.targetType }))}>
+                        <option value="digital_service">Digital service or page</option>
+                        <option value="physical_location">Physical location or office</option>
+                        <option value="journey_step">Journey step</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </label>
+                    <label className="space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-type">Type of accessibility barrier
+                      <select id="barrier-type" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.accessibilityType} onChange={(event) => setReport((current) => ({ ...current, accessibilityType: event.target.value as typeof current.accessibilityType }))}>
+                        <option value="mobility">Mobility or physical access</option>
+                        <option value="visual">Visual access</option>
+                        <option value="hearing">Hearing access</option>
+                        <option value="cognitive">Cognitive or language access</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-reference">Page, service, office, or location
+                    <input id="barrier-reference" required minLength={2} maxLength={500} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="For example: service page URL or office name and county" value={report.targetReference} onChange={(event) => setReport((current) => ({ ...current, targetReference: event.target.value }))} />
+                  </label>
+                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-description">What happened?
+                    <textarea id="barrier-description" required minLength={10} maxLength={4000} rows={5} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="Describe the barrier and its impact on your ability to access the service." value={report.issueDescription} onChange={(event) => setReport((current) => ({ ...current, issueDescription: event.target.value }))} />
+                  </label>
+                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-improvement">Suggested improvement <span className="font-normal text-slate-500">(optional)</span>
+                    <textarea id="barrier-improvement" maxLength={2000} rows={3} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="What would make this easier to use?" value={report.suggestedImprovement} onChange={(event) => setReport((current) => ({ ...current, suggestedImprovement: event.target.value }))} />
+                  </label>
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p className="text-xs text-slate-500" role="status" aria-live="polite">{submitReport.isPending ? "Submitting your report…" : "Your report is linked to your signed-in account for follow-up."}</p>
+                    <Button type="submit" disabled={submitReport.isPending} className="bg-rose-600 hover:bg-rose-700 font-bold">{submitReport.isPending ? "Submitting…" : "Submit barrier report"}</Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
         </section>
       </div>
     </AppLayout>

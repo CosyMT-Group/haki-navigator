@@ -10,9 +10,10 @@ export const accessibilityRouter = router({
     .input(z.object({
       targetType: z.enum(['physical_location', 'digital_service', 'journey_step', 'other']),
       targetId: z.number(),
+      targetReference: z.string().trim().min(2).max(500).optional(),
       accessibilityType: z.enum(['mobility', 'visual', 'hearing', 'cognitive', 'other']),
-      issueDescription: z.string(),
-      suggestedImprovement: z.string().optional()
+      issueDescription: z.string().trim().min(10).max(4000),
+      suggestedImprovement: z.string().trim().max(2000).optional()
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();

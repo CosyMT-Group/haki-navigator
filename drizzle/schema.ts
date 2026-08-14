@@ -838,6 +838,19 @@ export const businessAnnouncements = pgTable("business_announcements", {
 export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
 export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
 
+export const organizationAnnouncementEvents = pgTable("organization_announcement_events", {
+  id: serial("id").primaryKey(),
+  announcementId: integer("announcementId").notNull(),
+  businessProfileId: integer("businessProfileId"),
+  eventType: varchar("eventType", { length: 32 }).notNull(),
+  durationSeconds: integer("durationSeconds"),
+  userId: integer("userId"),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  occurredAt: timestamp("occurredAt").defaultNow().notNull(),
+});
+export type OrganizationAnnouncementEvent = typeof organizationAnnouncementEvents.$inferSelect;
+export type InsertOrganizationAnnouncementEvent = typeof organizationAnnouncementEvents.$inferInsert;
+
 // ─── Founder Roadmap — Phase 1 ────────────────────────────────────────────────
 export const founderWorkspaces = pgTable("founder_workspaces", {
   id: serial("id").primaryKey(),
@@ -1619,6 +1632,7 @@ export const accessibilityReports = pgTable("accessibility_reports", {
   userId: integer("userId"),
   targetType: text("targetType").notNull(), // "physical_location" | "digital_service" | "journey_step" | "other"
   targetId: integer("targetId").notNull(),
+  targetReference: text("targetReference"),
   accessibilityType: text("accessibilityType").notNull(), // "mobility" | "visual" | "hearing" | "cognitive" | "other"
   issueDescription: text("issueDescription").notNull(),
   suggestedImprovement: text("suggestedImprovement"),
