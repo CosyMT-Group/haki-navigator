@@ -860,3 +860,5 @@
 - [x] Implement bilingual citizen-friendly legal glossary tooltips for complex administrative terms in English and Swahili
 - [x] Extend local storage caching to include bilingual translation dictionaries for seamless offline language switching
 - [x] Enhance bilingual search bar with auto-suggest dropdown displaying matching keywords and popular journey intents
+- [x] Implement personal glossary-term bookmarking to save administrative definitions to user reference lists
+- [x] Integrate bilingual speech recognition microphone button into the auto-suggest search bar for spoken English and Swahili queries
