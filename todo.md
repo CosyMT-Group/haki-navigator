@@ -870,3 +870,6 @@
 - [x] Implement in-journey passport variant switcher for New Applications, Renewals, and Replacements
 - [x] Add step-level intelligence cards providing specific instructions for obtaining missing documents and alternative paths
 - [x] Embed interactive office maps into physical appointment steps for navigating to verified government service centers
+- [x] Add "Get Directions" button to embedded maps opening default map applications
+- [x] Implement visual progress bar for journey variant switcher to track completion
+- [x] Add "Print Checklist" button to missing-document intelligence cards for offline use
