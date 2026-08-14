@@ -853,3 +853,4 @@
 - [x] Add verified legal-aid hotline information modals with operating hours and supported services
 - [x] Implement truthful star ratings for completed institutional steps
 - [x] Provide direct calendar-add options alongside .ics calendar file export
+- [x] Audit application-wide English and Swahili language state across navigation, journey plans, notice boards, and accessibility hub
