@@ -879,3 +879,5 @@
 - [x] Refine birth-certificate journey into an optimized 4-stage structure with reduced card density
 - [x] Optimize National ID and Marriage Certificate step structures and remove redundant map placements
 - [x] Add offline caching and bilingual tooltips to civil-registration steps
+- [x] Implement county-specific civil registration office finder widget
+- [x] Add global English/Swahili toggle switch for bilingual journey tooltips
