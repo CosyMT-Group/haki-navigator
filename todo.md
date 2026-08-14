@@ -796,3 +796,12 @@
 - [x] Complete the deterministic test-fixture path after repairing the non-PostgreSQL database-driver selection. The driver boundary now selects PGlite immediately; a managed-data fixture is intentionally not fabricated because it requires separately approved canonical seed governance.
 - [x] Re-run the previously failing platform, civic-pulse, and notification tests without masking unsupported functionality. The original 17 data-dependent failures remain disclosed, while the PEL platform-verification suite passes with its stated integration timeout.
 - [x] Run the complete test suite, type check, and production build; document any remaining external dependency constraints. Full suite: 350 passed, 17 failed; `pnpm check` and `pnpm build` pass. Managed PostgreSQL seed state remains an external dependency.
+
+## Canonical Runtime Connection, Test Fixture, and Database Status UX — Authorized Session
+- [x] Inspect the current connection contract, test bootstrap, and runtime status surfaces without exposing credentials.
+- [x] Configure the approved canonical Supabase PostgreSQL runtime connection through managed secrets and validate the connection boundary.
+- [x] Establish a deterministic, test-only fixture contract from verified canonical data requirements without modifying production data. Vitest now uses PGlite and a local Community Pulse fixture only.
+- [x] Improve client-visible error and status messaging for incompatible or unavailable runtime database connections.
+- [x] Add focused regression coverage, run the full suite/type check/production build, and document any remaining external constraints. Focused runtime/civic/notification/Ask HAKI tests pass; full suite is 364 passed and 4 separately scoped failures.
+- [x] Present the separately deferred Volume I feature choices for the user to select; do not implement a deferred feature until separately scoped.
+- [x] Update HANDOVER.md, checkpoint the validated delivery, and report the result with rollback guidance.

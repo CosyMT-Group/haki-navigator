@@ -374,6 +374,10 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { user, isAuthenticated, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
+  const { data: databaseRuntime } = trpc.runtime.databaseStatus.useQuery(undefined, {
+    staleTime: 60_000,
+    retry: 1,
+  });
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -420,6 +424,13 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const isHomeRoute = location === "/";
   const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/navigate", "/directory", "/notices", "/cipe"].includes(link.href));
   const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
+  const databaseStatusMessage = databaseRuntime?.mode === "embedded"
+    ? databaseRuntime.reason === "incompatible_url"
+      ? "Haki Navigator is using a limited local data mode because its configured database connection is incompatible. Live updates may be unavailable."
+      : "Haki Navigator is temporarily using limited local data while the managed database is unavailable. Live updates may be unavailable."
+    : databaseRuntime?.mode === "unavailable"
+      ? "Haki Navigator cannot reach its data service right now. Please try again shortly; emergency information remains available."
+      : null;
 
   return (
     <div
@@ -436,7 +447,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
       }}
       onPointerCancel={() => { edgeSwipeStart.current = null; }}
-    >
+      >
       {/* ── Skip to content (accessibility) ── */}
       <a
         href="#main-content"
@@ -444,6 +455,15 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       >
         Skip to main content
       </a>
+
+      {databaseStatusMessage && (
+        <div className="border-b border-amber-200 bg-amber-50" role="status" aria-live="polite">
+          <div className="container flex items-start gap-2 px-4 py-2.5 text-sm text-amber-950">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>{databaseStatusMessage}</p>
+          </div>
+        </div>
+      )}
 
       {/* ── Standard Platform or Focus Mode Header ── */}
       {!hideHeader && (

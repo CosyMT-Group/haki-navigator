@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents } from "../../drizzle/schema";
+import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
 import { eq, and, desc, count, sql, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 const FALLBACK_SOURCES = [
   { id: 1, name: "National Transport and Safety Authority", shortName: "NTSA", isVerified: true },
@@ -555,6 +556,8 @@ export const noticesRouter = router({
     }),
 
   getUnreadCount: publicProcedure.query(async ({ ctx }) => {
+    if (!ctx.user) return 0;
+
     try {
       const db = await getDb();
       if (db) {
@@ -564,10 +567,6 @@ export const noticesRouter = router({
           .where(eq(notices.isPublished, true));
 
         const publishedCount = totalPublished?.value || 0;
-
-        if (!ctx.user) {
-          return publishedCount > 0 ? publishedCount : FALLBACK_NOTICES.length;
-        }
 
         const [totalRead] = await db
           .select({ value: count() })
@@ -579,7 +578,7 @@ export const noticesRouter = router({
     } catch (err) {
       console.warn("[notices.getUnreadCount] DB error, returning fallback:", (err as Error).message);
     }
-    return FALLBACK_NOTICES.length;
+    return 0;
   }),
 
   listNotices: publicProcedure
@@ -893,6 +892,9 @@ export const noticesRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
 
+      const [notice] = await db.select().from(notices).where(eq(notices.id, input.id)).limit(1);
+      if (!notice) throw new TRPCError({ code: "NOT_FOUND" });
+
       await db.update(notices).set({
         isPublished: true,
         publishedAt: new Date(),
@@ -905,6 +907,21 @@ export const noticesRouter = router({
         action: "approved",
         notes: "Published by admin"
       });
+
+      const subscriptions = await db.select().from(noticeSubscriptions);
+      const matchingSubscribers = subscriptions.filter((subscription) =>
+        (subscription.sourceId === null || subscription.sourceId === notice.sourceId)
+        && (subscription.category === null || subscription.category === notice.category)
+      );
+
+      await Promise.all(matchingSubscribers.map((subscription) => publishCivicNotification({
+        userId: subscription.userId,
+        notificationType: "notice_published",
+        title: "A subscribed notice was published",
+        body: notice.title ?? notice.headline ?? "A new public notice is available.",
+        entityType: "notice",
+        entityId: String(notice.id),
+      })));
 
       return { success: true };
     }),

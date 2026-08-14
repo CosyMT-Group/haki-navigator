@@ -2,6 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 // Seed Intelligent Polls dataset
 export interface IntelligentPoll {
@@ -286,7 +287,12 @@ export const pollsRouter = router({
           p.organization.name.toLowerCase().includes(q)
         );
       }
-      return result;
+      return result.map((poll) => ({
+        ...poll,
+        isDemo: true,
+        dataStatus: "illustrative" as const,
+        sourceUrl: "https://example.com/placeholder",
+      }));
     }),
 
   // 2. Get Single Poll Detail
@@ -312,7 +318,7 @@ export const pollsRouter = router({
       verificationToken: z.string().optional(),
       verificationId: z.number().optional()
     }))
-    .mutation(({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const poll = SEED_POLLS.find(p => p.id === input.pollId);
       if (poll) {
         poll.totalResponses += 1;
@@ -334,11 +340,25 @@ export const pollsRouter = router({
 
       POLL_RESPONSES_STORE[input.pollId].push(responseRecord);
 
+      const receiptId = `HAKI-POLL-VRF-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      if (ctx.user) {
+        await publishCivicNotification({
+          userId: ctx.user.id,
+          notificationType: "poll_response_receipt",
+          title: "Your poll response was received",
+          body: `Your response to “${poll?.title ?? "this poll"}” has been recorded.` ,
+          entityType: "civic_poll",
+          entityId: input.pollId,
+        });
+      }
+
       return {
         success: true,
-        receiptId: `HAKI-POLL-VRF-${Math.floor(100000 + Math.random() * 900000)}`,
+        receiptId,
         message: "Your voice has been registered in the Civic Intelligence Engine.",
-        totalResponsesNow: poll ? poll.totalResponses : 1000
+        totalResponsesNow: poll ? poll.totalResponses : 1000,
+        dataStatus: "illustrative" as const,
       };
     }),
 
@@ -350,7 +370,7 @@ export const pollsRouter = router({
       const responses = POLL_RESPONSES_STORE[input.pollId] || POLL_RESPONSES_STORE["poll-001"] || [];
 
       // Generate distribution percentages based on poll options
-      const total = (poll?.totalResponses || 1000) + responses.length;
+      const total = poll?.totalResponses || 1000;
 
       let distribution: Array<{ optionId: string; label: string; count: number; percentage: number }> = [];
       if (poll) {

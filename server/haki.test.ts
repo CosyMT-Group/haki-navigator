@@ -103,10 +103,9 @@ describe("journey", () => {
     expect(result).toBeNull();
   });
 
-  it("myJourneys executes with bypassAuth context", async () => {
+  it("myJourneys requires an authenticated caller", async () => {
     const caller = appRouter.createCaller(makePublicCtx());
-    const result = await caller.journey.myJourneys();
-    expect(Array.isArray(result)).toBe(true);
+    await expect(caller.journey.myJourneys()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("myJourneys returns empty array for new authenticated user", async () => {

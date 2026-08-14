@@ -13,6 +13,22 @@ let _pool: Pool | null = null;
 let _pglite: PGlite | null = null;
 let _initializingPromise: Promise<any> | null = null;
 
+export type DatabaseRuntimeStatus = {
+  mode: "initializing" | "managed" | "embedded" | "unavailable";
+  reason: "ready" | "test_fixture" | "incompatible_url" | "connection_unavailable" | "fallback_unavailable";
+};
+
+let runtimeStatus: DatabaseRuntimeStatus = { mode: "initializing", reason: "ready" };
+
+export function getDatabaseRuntimeStatus(): DatabaseRuntimeStatus {
+  return runtimeStatus;
+}
+
+export async function resolveDatabaseRuntimeStatus(): Promise<DatabaseRuntimeStatus> {
+  await getDb();
+  return runtimeStatus;
+}
+
 // Lazily create and test the drizzle instance (or PGlite fallback)
 export async function getDb(): Promise<any> {
   if (_db) {
@@ -24,9 +40,14 @@ export async function getDb(): Promise<any> {
   }
 
   _initializingPromise = (async () => {
-    const dbUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
+    const isTestMode = process.env.HAKI_TEST_MODE === "true";
+    const dbUrl = isTestMode ? undefined : process.env.CANONICAL_DATABASE_URL || process.env.DATABASE_URL;
 
     const isPostgresUrl = Boolean(dbUrl && /^postgres(?:ql)?:\/\//i.test(dbUrl));
+
+    if (isTestMode) {
+      console.info("[Database] Test mode uses the isolated embedded fixture database.");
+    }
 
     if (dbUrl && isPostgresUrl) {
       try {
@@ -41,24 +62,33 @@ export async function getDb(): Promise<any> {
         await testPool.query("SELECT 1");
         _pool = testPool;
         const dbInstance = drizzlePg(_pool);
+        runtimeStatus = { mode: "managed", reason: "ready" };
         console.log("[Database] Connected to PostgreSQL successfully");
 
-        // Ensure database columns are up-to-date and seed database
-        try {
-          const { autoMigrateDatabase } = await import("./db/autoMigrate");
-          await autoMigrateDatabase(testPool);
-          const { runMasterSeed } = await import("./seeds");
-          await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
-        } catch (e: any) {
-          console.warn("[Database] Auto-migrate error:", e?.message || e);
+        // Managed database connections are read-only by default at startup. Schema
+        // migrations and canonical seed writes must be explicitly executed in their
+        // own approved workflow, never as a side effect of serving application traffic.
+        if (process.env.DATABASE_AUTOPROVISION === "true") {
+          try {
+            const { autoMigrateDatabase } = await import("./db/autoMigrate");
+            await autoMigrateDatabase(testPool);
+            const { runMasterSeed } = await import("./seeds");
+            await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
+          } catch (e: any) {
+            console.warn("[Database] Auto-provision error:", e?.message || e);
+          }
+        } else {
+          console.info("[Database] Connected to managed PostgreSQL without automatic migrations or seeding.");
         }
 
         _db = dbInstance;
         return _db;
       } catch (error) {
+        runtimeStatus = { mode: "initializing", reason: "connection_unavailable" };
         console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
       }
     } else if (dbUrl) {
+      runtimeStatus = { mode: "initializing", reason: "incompatible_url" };
       console.warn("[Database] Skipping non-PostgreSQL DATABASE_URL for the PostgreSQL runtime; using embedded fallback.");
     }
 
@@ -72,10 +102,12 @@ export async function getDb(): Promise<any> {
       await initPgliteSchema(_pglite, dbInstance);
 
       _db = dbInstance;
+      runtimeStatus = { mode: "embedded", reason: isTestMode ? "test_fixture" : runtimeStatus.reason };
       return _db;
     } catch (e: any) {
       console.error("[Database] Failed to initialize PGlite fallback:", e.message);
       _db = null;
+      runtimeStatus = { mode: "unavailable", reason: "fallback_unavailable" };
       return null;
     }
   })();
@@ -296,6 +328,8 @@ async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
     // Seed master data into PGlite
     const { runMasterSeed } = await import("./seeds");
     await runMasterSeed(dbInstance);
+    const { seedDeterministicTestFixtures } = await import("./seeds/testFixtures");
+    await seedDeterministicTestFixtures(dbInstance);
   } catch (err: any) {
     console.warn("[Database] initPgliteSchema warning:", err.message);
   }

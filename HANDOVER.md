@@ -336,3 +336,36 @@ Full-suite validation surfaced a separate environment reliability blocker: this 
 The PEL integration-verification suite passes when supplied its appropriate 15-second integration timeout. The legacy `pel.test.ts` keeps Vitest’s default five-second deadline and therefore remains in the disclosed 17 failures, alongside the managed-data-dependent civic, notification, Ask HAKI retrieval, journey, navigation registry, and organization suites.
 
 > **Required external decision:** To close the full-suite gap, a platform administrator must either provide the runtime with the approved canonical PostgreSQL/Supabase connection or separately authorize a deterministic, test-only fixture contract based on verified managed seed records. This session did not alter secrets, runtime configuration, schemas, migrations, seeds, data, or deployment settings.
+
+## Canonical Runtime Connection, Isolated Fixture, and Database Status UX — 2026-08-14
+
+The approved canonical PostgreSQL/Supabase runtime connection is now stored through managed configuration and is selected before the platform-provided non-PostgreSQL URL. Its value is not exposed in source code, logs, the client, or this handover. The server was restarted and the home and Browse preview paths verified that the managed hierarchy and canonical data surface are available without fallback disclosure. No managed migration, schema, seed, RLS policy, or production data write was performed.
+
+Vitest is now explicitly isolated through `HAKI_TEST_MODE`. Test execution never selects the canonical managed connection: it uses the existing embedded PGlite database, the existing master seed sequence, and `server/seeds/testFixtures.ts`. That fixture adds only a labelled illustrative Community Pulse contract with three synthetic local responses and an aggregate record. It is guarded by test mode and cannot run in the managed runtime.
+
+`server/routers/runtime.ts` supplies a credential-free `runtime.databaseStatus` endpoint. `AppLayout` uses it to render an accessible `role="status"` warning only when the managed database is unavailable or the configured URL is incompatible. The notice clearly explains the limited-local-data condition without revealing connection details, and normal healthy preview renders show no warning. Focused regression coverage verifies canonical-connection precedence, test isolation, omission of connection strings from the runtime endpoint, and the visible accessible warning contract.
+
+| Validation | Result |
+|---|---:|
+| Runtime-status regression | 2 passed |
+| Notification ownership and real-time delivery | 4 passed |
+| Civic participation and receipt delivery | 8 passed |
+| Ask HAKI internal-first retrieval | 2 passed |
+| Journey and PEL integration | 28 passed |
+| Type check | Passed |
+| Production build | Passed; existing bundle-size warning remains |
+| Full Vitest suite | 364 passed, 4 failed |
+
+The four remaining failures are confined to the separately deferred navigation-registry and Phase 4 organization-intelligence contracts. They concern a missing intended navigation entry, recorded organization announcement analytics, and organization-profile contact-verification metadata. They are not database-connectivity or fixture failures; no production behavior was changed merely to silence them. Separate approval is required before changing those feature contracts.
+
+> **Security notice:** The read-only canonical database inventory again reports that Row Level Security is disabled on 120 public tables, leaving them exposed to Supabase anon/authenticated Data API roles. No RLS/grant remediation was applied in this session because enabling RLS without approved policies could interrupt live access. This remains a critical, separately approved remediation-planning and implementation decision.
+
+### Deferred Volume I choices awaiting explicit feature scope
+
+| Choice | Bounded feature | Dependencies and exclusions |
+|---|---|---|
+| A | Managed Volume I migration-governance repair | Managed migration-history verification and an approved rollback plan; no user-facing feature until the data contract is confirmed. |
+| B | Managed user-archetype catalogue activation | Uses the now-available canonical runtime connection to replace fallback archetype data after a read-only contract review; no schema or seed change without separate approval. |
+| C | Accessibility Barrier Report completion | Recovers the validated input contract and wires the existing report action with focused accessibility and authorization tests; no schema change unless separately authorized. |
+| D | Pulse creation workflow recovery | Defines and wires the existing draft-to-open Community Pulse journey, including role checks and empty/error states; excludes civic-poll durable storage. |
+| E | Organization intelligence contract repair | Resolves the four remaining full-suite contracts for navigation registry, engagement analytics, and verified contact metadata; excludes migrations, RLS, and managed data changes. |

@@ -440,6 +440,7 @@ Return concise, actionable markdown.`;
       let categories: any[] = [];
       let emergencyGuides: any[] = [];
       let institutions: any[] = [];
+      let knowledgeArticles: Array<{ slug: string; title: string; summary: string; body: string; verificationStatus: string }> = [];
 
       if (db) {
         try {
@@ -485,6 +486,18 @@ Return concise, actionable markdown.`;
             })
             .from(institutionCountyOffices)
             .limit(10);
+
+          knowledgeArticles = await db
+            .select({
+              slug: ckmKnowledgeArticles.slug,
+              title: ckmKnowledgeArticles.title,
+              summary: ckmKnowledgeArticles.summary,
+              body: ckmKnowledgeArticles.body,
+              verificationStatus: ckmKnowledgeArticles.verificationStatus,
+            })
+            .from(ckmKnowledgeArticles)
+            .where(eq(ckmKnowledgeArticles.isActive, true))
+            .limit(50);
         } catch (_) {}
       }
 
@@ -570,10 +583,24 @@ Return concise, actionable markdown.`;
       // If no local templates matched or confidence is 0, ensure fallback notice is set
       let searchedOnline = Boolean(aiResponse.searchedOnline);
       let fallbackNotice = aiResponse.fallbackNotice;
+      const searchTerms = input.situationText.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+      const internalKnowledgeArticles = knowledgeArticles
+        .filter((article) => {
+          const searchable = `${article.title} ${article.summary} ${article.body}`.toLowerCase();
+          return searchTerms.some((term) => searchable.includes(term));
+        })
+        .slice(0, 5)
+        .map(({ slug, title, summary, verificationStatus }) => ({ slug, title, summary, verificationStatus }));
+      const internalKnowledgeSufficient = internalKnowledgeArticles.length > 0;
 
       if (matchedTemplates.length === 0 && !aiResponse.isEmergency && aiResponse.turnType === "honest_gap") {
         searchedOnline = true;
         fallbackNotice = "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.";
+      }
+
+      if (internalKnowledgeSufficient) {
+        searchedOnline = false;
+        fallbackNotice = null;
       }
 
       // Save conversation to DB if available
@@ -609,6 +636,8 @@ Return concise, actionable markdown.`;
         isEmergency: aiResponse.isEmergency,
         searchedOnline,
         fallbackNotice,
+        internalKnowledgeSufficient,
+        internalKnowledgeArticles,
       };
     }),
 
@@ -738,4 +767,3 @@ USER QUERY: "${input.queryText}"
     };
   }),
 });
-

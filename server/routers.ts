@@ -36,6 +36,7 @@ import { citizenRouter } from "./routers/citizen";
 import { cipeRouter } from "./routers/cipe";
 import { pollsRouter } from "./routers/polls";
 import { notificationsRouter } from "./routers/notifications";
+import { runtimeRouter } from "./routers/runtime";
 
 import { navigationEngineRouter } from "./routers/navigationEngine";
 import { userArchetypesRouter } from "./routers/userArchetypes";
@@ -65,6 +66,7 @@ export const appRouter = router({
   guidanceModel: guidanceModelRouter,
   analytics: analyticsRouter,
   notifications: notificationsRouter,
+  runtime: runtimeRouter,
   journey: journeyRouter,
   situation: situationRouter,
   profile: profileRouter,

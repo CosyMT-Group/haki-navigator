@@ -4,6 +4,7 @@ import { getDb } from "../db";
 import { platformNotifications, businessProfiles } from "../../drizzle/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+import { dispatchRealtimeNotification } from "../_core/realtimeNotifications";
 
 export interface NotificationItem {
   id: number;
@@ -13,6 +14,7 @@ export interface NotificationItem {
   title: string;
   body: string;
   isRead: boolean;
+  isArchived?: boolean;
   entityType?: string | null;
   entityId?: string | null;
   actionUrl?: string | null;
@@ -424,11 +426,14 @@ async function ensureNotificationsTable(db: any) {
 
 export const notificationsRouter = router({
   getUnreadCounts: publicProcedure.query(async ({ ctx }) => {
+    const userId = ctx.user?.id;
+    if (!userId) return { general: 0, business: 0, total: 0 };
+
     try {
       const db = await getDb();
       if (db) {
         await ensureNotificationsTable(db);
-        const rows = await db.select().from(platformNotifications);
+        const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, userId));
         if (rows.length > 0) {
           const general = rows.filter(r => r.category === "general" && !r.isRead).length;
           const business = rows.filter(r => r.category === "business" && !r.isRead).length;
@@ -444,8 +449,8 @@ export const notificationsRouter = router({
     }
 
     // Memory fallback
-    const general = MEMORY_NOTIFICATIONS.filter(r => r.category === "general" && !r.isRead).length;
-    const business = MEMORY_NOTIFICATIONS.filter(r => r.category === "business" && !r.isRead).length;
+    const general = MEMORY_NOTIFICATIONS.filter(r => r.userId === userId && r.category === "general" && !r.isRead).length;
+    const business = MEMORY_NOTIFICATIONS.filter(r => r.userId === userId && r.category === "business" && !r.isRead).length;
     return {
       general,
       business,
@@ -461,7 +466,9 @@ export const notificationsRouter = router({
         limit: z.number().default(50),
       }).optional()
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const userId = ctx.user?.id;
+      if (!userId) return [];
       const cat = input?.category ?? "all";
       const isReadFilter = input?.isRead;
 
@@ -469,7 +476,7 @@ export const notificationsRouter = router({
         const db = await getDb();
         if (db) {
           await ensureNotificationsTable(db);
-          const rows = await db.select().from(platformNotifications).orderBy(desc(platformNotifications.createdAt));
+          const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, userId)).orderBy(desc(platformNotifications.createdAt));
           if (rows.length > 0) {
             let filtered = rows;
             if (cat !== "all") {
@@ -486,7 +493,7 @@ export const notificationsRouter = router({
       }
 
       // Memory fallback
-      let filtered = [...MEMORY_NOTIFICATIONS];
+      let filtered = MEMORY_NOTIFICATIONS.filter((notification) => notification.userId === userId);
       if (cat !== "all") {
         filtered = filtered.filter(r => r.category === cat);
       }
@@ -503,7 +510,9 @@ export const notificationsRouter = router({
         category: z.enum(["all", "general", "business"]).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.user?.id;
+      if (!userId) return { success: true };
       try {
         const db = await getDb();
         if (db) {
@@ -511,16 +520,17 @@ export const notificationsRouter = router({
             await db
               .update(platformNotifications)
               .set({ isRead: true, updatedAt: new Date() })
-              .where(eq(platformNotifications.id, input.id));
+              .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, userId)));
           } else if (input.category && input.category !== "all") {
             await db
               .update(platformNotifications)
               .set({ isRead: true, updatedAt: new Date() })
-              .where(eq(platformNotifications.category, input.category));
+              .where(and(eq(platformNotifications.category, input.category), eq(platformNotifications.userId, userId)));
           } else {
             await db
               .update(platformNotifications)
-              .set({ isRead: true, updatedAt: new Date() });
+              .set({ isRead: true, updatedAt: new Date() })
+              .where(eq(platformNotifications.userId, userId));
           }
         }
       } catch (err) {
@@ -529,14 +539,14 @@ export const notificationsRouter = router({
 
       // Update memory store as well
       if (input.id) {
-        const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+        const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === userId);
         if (item) item.isRead = true;
       } else if (input.category && input.category !== "all") {
         MEMORY_NOTIFICATIONS.forEach(n => {
-          if (n.category === input.category) n.isRead = true;
+          if (n.userId === userId && n.category === input.category) n.isRead = true;
         });
       } else {
-        MEMORY_NOTIFICATIONS.forEach(n => { n.isRead = true; });
+        MEMORY_NOTIFICATIONS.forEach(n => { if (n.userId === userId) n.isRead = true; });
       }
 
       return { success: true };
@@ -544,20 +554,22 @@ export const notificationsRouter = router({
 
   markUnread: publicProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.user?.id;
+      if (!userId) return { success: true };
       try {
         const db = await getDb();
         if (db) {
           await db
             .update(platformNotifications)
             .set({ isRead: false, updatedAt: new Date() })
-            .where(eq(platformNotifications.id, input.id));
+            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, userId)));
         }
       } catch (err) {
         console.warn("[notifications.markUnread] DB write fallback used:", (err as Error).message);
       }
 
-      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === userId);
       if (item) item.isRead = false;
 
       return { success: true };
@@ -565,9 +577,11 @@ export const notificationsRouter = router({
 
   delete: publicProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.user?.id;
+      if (!userId) return { success: true };
       // Prevent deletion for business category notifications
-      const memItem = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+      const memItem = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === userId);
       if (memItem && memItem.category === "business") {
         throw new Error("Business notifications are official communications and cannot be deleted. You may mark them as read or archive them.");
       }
@@ -575,13 +589,13 @@ export const notificationsRouter = router({
       try {
         const db = await getDb();
         if (db) {
-          const [dbItem] = await db.select().from(platformNotifications).where(eq(platformNotifications.id, input.id)).limit(1);
+          const [dbItem] = await db.select().from(platformNotifications).where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, userId))).limit(1);
           if (dbItem && dbItem.category === "business") {
             throw new Error("Business notifications are official communications and cannot be deleted.");
           }
           await db
             .delete(platformNotifications)
-            .where(eq(platformNotifications.id, input.id));
+            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, userId)));
         }
       } catch (err) {
         if ((err as Error).message.includes("official communications")) {
@@ -590,7 +604,7 @@ export const notificationsRouter = router({
         console.warn("[notifications.delete] DB write fallback used:", (err as Error).message);
       }
 
-      const idx = MEMORY_NOTIFICATIONS.findIndex(n => n.id === input.id);
+      const idx = MEMORY_NOTIFICATIONS.findIndex(n => n.id === input.id && n.userId === userId);
       if (idx !== -1) MEMORY_NOTIFICATIONS.splice(idx, 1);
 
       return { success: true };
@@ -598,20 +612,22 @@ export const notificationsRouter = router({
 
   archive: publicProcedure
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const userId = ctx.user?.id;
+      if (!userId) return { success: true };
       try {
         const db = await getDb();
         if (db) {
           await db
             .update(platformNotifications)
             .set({ isArchived: true, updatedAt: new Date() })
-            .where(eq(platformNotifications.id, input.id));
+            .where(and(eq(platformNotifications.id, input.id), eq(platformNotifications.userId, userId)));
         }
       } catch (err) {
         console.warn("[notifications.archive] DB write fallback used:", (err as Error).message);
       }
 
-      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id);
+      const item = MEMORY_NOTIFICATIONS.find(n => n.id === input.id && n.userId === userId);
       if (item) (item as any).isArchived = true;
 
       return { success: true };
@@ -726,7 +742,7 @@ export const notificationsRouter = router({
       };
     }),
 
-  addNotification: publicProcedure
+  addNotification: protectedProcedure
     .input(
       z.object({
         category: z.enum(["general", "business"]).default("general"),
@@ -739,15 +755,16 @@ export const notificationsRouter = router({
         priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const newItem: NotificationItem = {
         id: ++nextId,
-        userId: 0,
+        userId: ctx.user.id,
         category: input.category,
         notificationType: input.notificationType,
         title: input.title,
         body: input.body,
         isRead: false,
+        isArchived: false,
         actionUrl: input.actionUrl || null,
         entityType: input.entityType || null,
         entityId: input.entityId || null,
@@ -760,6 +777,7 @@ export const notificationsRouter = router({
         const db = await getDb();
         if (db) {
           await db.insert(platformNotifications).values({
+            userId: newItem.userId,
             category: newItem.category,
             notificationType: newItem.notificationType,
             title: newItem.title,
@@ -776,6 +794,12 @@ export const notificationsRouter = router({
       }
 
       MEMORY_NOTIFICATIONS.unshift(newItem);
+      dispatchRealtimeNotification({
+        ...newItem,
+        isArchived: newItem.isArchived ?? false,
+        createdAt: new Date(newItem.createdAt),
+        updatedAt: new Date(newItem.updatedAt),
+      });
       return newItem;
     }),
 });

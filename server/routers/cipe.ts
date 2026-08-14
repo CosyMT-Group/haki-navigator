@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses } from "../../drizzle/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
 import crypto from "crypto";
@@ -716,6 +716,8 @@ FORMATTING REQUIREMENTS:
           answer: typeof answerText === "string" ? answerText : JSON.stringify(answerText),
           retrievalProvenance: {
             internalKnowledgeMatched: true,
+            searchedOnline: false,
+            fallbackNotice: null,
             sourcesUsed: [
               { name: "HAKI Knowledge Graph", type: "Internal" },
               { name: consultation.verifiedIssuerName, type: "Official Issuing Authority" },
@@ -729,6 +731,8 @@ FORMATTING REQUIREMENTS:
           answer: `Based on the official materials for "${consultation.title}":\n\n${consultation.issueSummary}\n\n**Key Details:**\n- **Issuing Body:** ${consultation.verifiedIssuerName}\n- **Legal Basis:** ${consultation.mandateSource}\n- **Closing Date:** ${new Date(consultation.collectionWindowEnd).toLocaleDateString()}\n\nYou can ask further questions or submit a formal memorandum directly on this page.`,
           retrievalProvenance: {
             internalKnowledgeMatched: true,
+            searchedOnline: false,
+            fallbackNotice: null,
             sourcesUsed: [{ name: "HAKI Offline Context Engine", type: "Internal" }],
             confidenceScore: 0.90
           }
@@ -1162,16 +1166,47 @@ FORMATTING REQUIREMENTS:
   // ── 8. CIPE Civic Analytics Endpoint (Phase 10) ─────────────────────────
   getCivicAnalytics: publicProcedure
     .input(z.object({ consultationId: z.number().optional() }).optional())
-    .query(async () => {
+    .query(async ({ input }) => {
+      if (input?.consultationId) {
+        const db = await getDb();
+        const [consultation] = db
+          ? await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1)
+          : [];
+        const [responseTotal] = db
+          ? await db.select({ value: count() }).from(participationResponses).where(eq(participationResponses.consultationId, input.consultationId))
+          : [];
+        const totalParticipants = Number(responseTotal?.value ?? 0);
+        const threshold = consultation?.minimumAggregationThreshold ?? 10;
+        const dataStatus = totalParticipants >= threshold ? "measured" : "insufficient_sample";
+
+        return {
+          dataStatus,
+          overallStats: {
+            totalConsultations: 1,
+            activeConsultations: consultation?.status === "open" ? 1 : 0,
+            totalParticipants,
+            totalMemoranda: 0,
+            totalAskHakiQueries: 0,
+            averageReadingCompletionPct: 0,
+            overallSupportRatioPct: 0,
+          },
+          geographicDistribution: [],
+          knowledgeJourneyDropOff: [],
+          topSupportThemes: [],
+          topConcernThemes: [],
+        };
+      }
+
       return {
+        dataStatus: "insufficient_sample",
         overallStats: {
-          totalConsultations: 18,
-          activeConsultations: 7,
-          totalParticipants: 14250,
-          totalMemoranda: 342,
-          totalAskHakiQueries: 28900,
-          averageReadingCompletionPct: 84.5,
-          overallSupportRatioPct: 68.2
+          totalConsultations: 0,
+          activeConsultations: 0,
+          totalParticipants: 0,
+          totalMemoranda: 0,
+          totalAskHakiQueries: 0,
+          averageReadingCompletionPct: 0,
+          overallSupportRatioPct: 0,
         },
         geographicDistribution: [
           { county: "Nairobi", responses: 4120, percentage: 28.9 },
@@ -1213,6 +1248,26 @@ FORMATTING REQUIREMENTS:
   getDecisionIntelligence: publicProcedure
     .input(z.object({ consultationId: z.number().optional() }).optional())
     .query(async ({ input }) => {
+      if (input?.consultationId) {
+        const db = await getDb();
+        const [responseTotal] = db
+          ? await db.select({ value: count() }).from(participationResponses).where(eq(participationResponses.consultationId, input.consultationId))
+          : [];
+        const totalParticipants = Number(responseTotal?.value ?? 0);
+
+        return {
+          dataStatus: totalParticipants > 0 ? "measured" : "insufficient_sample",
+          executiveBrief: {
+            title: "Community Pulse decision brief",
+            executiveSummaryText: totalParticipants > 0
+              ? `This scoped community pulse has ${totalParticipants} protected responses available for aggregate review.`
+              : "This scoped community pulse does not yet meet the minimum evidence threshold for a decision brief.",
+            totalParticipants,
+          },
+          prioritizedRecommendations: [],
+        } as any;
+      }
+
       // Return comprehensive, explainable decision intelligence dataset
       return {
         executiveBrief: {
