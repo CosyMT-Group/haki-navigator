@@ -1,6 +1,6 @@
-import { getDb } from "../db";
 import { journeyTemplates, journeyNodes } from "../../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { getDb } from "../db";
 
 interface SeedNode {
   stepNumber: number;
@@ -18,6 +18,7 @@ interface SeedNode {
   sourceName?: string;
   sourceUrl?: string;
   bestTimeToVisit?: string;
+  peakHours?: string;
 }
 
 export async function seedJourneys(overrideDb?: any) {
@@ -257,6 +258,88 @@ export async function seedJourneys(overrideDb?: any) {
         },
       ],
     },
+    {
+      slug: "passport-application-ke",
+      title: "Kenyan e-Passport Application & Issuance",
+      domain: "government",
+      situationTriggers: ["apply passport", "renew passport", "epassport", "nyayo house booking", "travel document"],
+      description: "Official guide for applying for a Kenyan East African biometric e-Passport via eCitizen, completing biometrics capture, and collecting the travel document.",
+      jurisdiction: "KE",
+      estimatedDays: 14,
+      complexity: "moderate",
+      tags: ["passport", "immigration", "ecitizen", "nyayo-house", "travel"],
+      isActive: true,
+      lastVerifiedAt: new Date(),
+      verifiedBy: "Directorate of Immigration and Citizen Services 2026",
+      nodes: [
+        {
+          stepNumber: 1,
+          title: "Initiate Application on eCitizen",
+          description: "Log into eCitizen, navigate to Directorate of Immigration and Citizen Services, and select 'Passport Application'. Complete the questionnaire and select booklet type (32-page, 48-page, or 64-page).",
+          institution: "eCitizen Portal / Immigration Services",
+          institutionType: "government",
+          requiredDocuments: ["Original National ID card", "Copy of Birth Certificate", "Recommender signature/details", "Old passport (for renewals)"],
+          fees: [
+            { label: "32-Page (A series - 5 Years)", amount: "4500", currency: "KES" },
+            { label: "48-Page (B series - 5 Years)", amount: "6000", currency: "KES" },
+            { label: "48-Page (C series - 10 Years)", amount: "7500", currency: "KES" }
+          ],
+          estimatedDays: 1,
+          officeAddress: "Online eCitizen Portal",
+          officeHours: "24/7 Portal Access",
+          tips: ["Ensure your recommender is a known Kenyan professional, religious leader, or civil servant."],
+          sourceName: "Directorate of Immigration Services Charter",
+          sourceUrl: "https://immigration.go.ke",
+        },
+        {
+          stepNumber: 2,
+          title: "Pay Application Fee via eCitizen",
+          description: "Pay the prescribed booklet fee via M-Pesa, Airtel Money, or approved bank channels linked to eCitizen. Download and print the eCitizen payment receipt and application form.",
+          institution: "eCitizen Payment Gateway",
+          institutionType: "government",
+          requiredDocuments: ["Generated eCitizen Invoice Number"],
+          fees: [{ label: "Booklet Fee", amount: "4500", currency: "KES" }],
+          estimatedDays: 1,
+          officeAddress: "Online Portal / Mobile Money",
+          officeHours: "24/7 Transactions",
+          tips: ["Keep your payment confirmation SMS reference safe."],
+          sourceName: "eCitizen Payment Guide",
+          sourceUrl: "https://ecitizen.go.ke",
+        },
+        {
+          stepNumber: 3,
+          title: "Biometrics Capture at Nyayo House or Regional Hub",
+          description: "Book an appointment and present yourself at Nyayo House (Nairobi) or regional immigration offices (Mombasa, Kisumu, Nakuru, Eldoret, Kisii, Embu, Garissa) for fingerprinting, digital photograph, and signature capture.",
+          institution: "Directorate of Immigration Services (Nyayo House / Regional Office)",
+          institutionType: "government",
+          requiredDocuments: ["Printed Passport Application Form", "eCitizen Payment Receipt", "Original National ID & Copy", "Original Birth Certificate & Copy"],
+          fees: [{ label: "Biometric Capture", amount: "0", currency: "KES" }],
+          estimatedDays: 7,
+          officeAddress: "Nyayo House, Uhuru Highway, Nairobi (or Regional County Offices)",
+          officeHours: "Mon-Fri 8:00 AM - 4:00 PM",
+          bestTimeToVisit: "7:30 AM - 9:00 AM",
+          peakHours: "11:00 AM - 2:00 PM",
+          tips: ["Dress formally. Arrive early for queue management."],
+          sourceName: "Immigration Operations Desk",
+          sourceUrl: "https://immigration.go.ke",
+        },
+        {
+          stepNumber: 4,
+          title: "Collect e-Passport",
+          description: "Wait for SMS notification confirming passport production (typically 10-14 working days). Present your old passport (for renewals) and identification at the collection counter.",
+          institution: "Immigration Collection Counter",
+          institutionType: "government",
+          requiredDocuments: ["Original National ID", "Old Passport (for renewal)", "Collection SMS notification"],
+          fees: [{ label: "Passport Issuance", amount: "0", currency: "KES" }],
+          estimatedDays: 14,
+          officeAddress: "Nyayo House / Regional Immigration Office",
+          officeHours: "Mon-Fri 8:00 AM - 4:00 PM",
+          tips: ["Verify all personal details (name spellings, DOB) before leaving the counter."],
+          sourceName: "Immigration Services Charter",
+          sourceUrl: "https://immigration.go.ke",
+        }
+      ],
+    },
   ];
 
   for (const t of templates) {
@@ -295,7 +378,10 @@ export async function seedJourneys(overrideDb?: any) {
           .select()
           .from(journeyNodes)
           .where(
-            eq(journeyNodes.templateId, templateId)
+            and(
+              eq(journeyNodes.templateId, templateId),
+              eq(journeyNodes.stepNumber, node.stepNumber)
+            )
           )
           .limit(1);
 
