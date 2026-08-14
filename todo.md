@@ -864,3 +864,5 @@
 - [x] Integrate bilingual speech recognition microphone button into the auto-suggest search bar for spoken English and Swahili queries
 - [x] Implement slide-out panel for reviewing and managing bookmarked glossary terms with instant filtering and search
 - [x] Add accessible active-listening pulse animation to the voice search microphone button
+- [x] Implement interactive flashcard quiz mode for bookmarked glossary terms to test knowledge of saved legal definitions
+- [x] Enhance voice search to recognize voice commands for direct navigation to key sections like the document checklist
