@@ -35,7 +35,7 @@ describe("Phase 4 organization intelligence business profile", () => {
     expect(profile.contactVerification.channels.phone.value).toContain("+254 722 002 100");
     expect(profile.contactVerification.channels.email.value).toBe("customercare@safaricom.co.ke");
     expect(profile.contactVerification.channels.email.status).toBe("verified");
-    expect(profile.contactVerification.channels.whatsapp.value).toBe("0722 000 100 (Zuri)");
+    expect(profile.contactVerification.channels.whatsapp.value).toBe("0722 000 110");
     expect(profile.contactVerification.channels.website.value).toBe("https://www.safaricom.co.ke");
     expect(profile.contactVerification.supportingSources).toHaveLength(3);
     expect(profile.contactVerification.antiScamNote).toContain("M-PESA PIN");

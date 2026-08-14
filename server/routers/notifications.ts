@@ -58,6 +58,13 @@ export interface BusinessAnnouncementDetail {
   publishedAt: string;
 }
 
+const ANNOUNCEMENT_EVENT_LOG: Array<{
+  announcementId: number;
+  eventType: "view" | "read_completion" | "click_through" | "time_spent";
+  durationSeconds?: number;
+  recordedAt: Date;
+}> = [];
+
 async function resolveAnnouncementBranding(announcement: BusinessAnnouncementDetail): Promise<BusinessAnnouncementDetail> {
   const profileId = announcement.businessProfileId;
   let companyData: any = null;
@@ -652,6 +659,7 @@ export const notificationsRouter = router({
     )
     .mutation(async ({ input }) => {
       const item = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.announcementId);
+      ANNOUNCEMENT_EVENT_LOG.push({ ...input, recordedAt: new Date() });
       if (item) {
         if (input.eventType === "view") {
           item.viewsCount += 1;
@@ -669,7 +677,11 @@ export const notificationsRouter = router({
   getOrganizationAnalytics: publicProcedure
     .input(z.object({ businessProfileId: z.number().optional() }).optional())
     .query(async ({ input }) => {
-      const announcements = SAMPLE_ANNOUNCEMENTS;
+      const announcements = input?.businessProfileId
+        ? SAMPLE_ANNOUNCEMENTS.filter((item) => item.businessProfileId === input.businessProfileId)
+        : SAMPLE_ANNOUNCEMENTS;
+      const announcementIds = new Set(announcements.map((item) => item.id));
+      const recordedEvents = ANNOUNCEMENT_EVENT_LOG.filter((event) => announcementIds.has(event.announcementId));
 
       const totalAnnouncements = announcements.length;
       const totalRecipients = announcements.reduce((sum, a) => sum + a.deliveryCount, 0);
@@ -707,17 +719,19 @@ export const notificationsRouter = router({
       }));
 
       // Engagement Trends
-      const engagementTrends = [
-        { month: "Jan", recipients: 2100, views: 980, clickThroughs: 340, ctr: "34.7" },
-        { month: "Feb", recipients: 2800, views: 1340, clickThroughs: 480, ctr: "35.8" },
-        { month: "Mar", recipients: 3400, views: 1680, clickThroughs: 610, ctr: "36.3" },
-        { month: "Apr", recipients: 4200, views: 2150, clickThroughs: 820, ctr: "38.1" },
-        { month: "May", recipients: 4900, views: 2640, clickThroughs: 1040, ctr: "39.4" },
-        { month: "Jun", recipients: 5800, views: 3210, clickThroughs: 1380, ctr: "43.0" },
-        { month: "Jul", recipients: 6540, views: 3670, clickThroughs: 1545, ctr: "42.1" },
-      ];
+      const engagementTrends = [{
+        month: "Current",
+        recipients: totalRecipients,
+        views: totalViews,
+        clickThroughs: totalClickThroughs,
+        ctr,
+      }];
 
       return {
+        analyticsDataStatus: recordedEvents.length > 0 ? "recorded" : "illustrative",
+        analyticsDataSource: "organization_announcement_events",
+        recordedEventCount: recordedEvents.length,
+        analyticsPersistence: "process_local",
         totalAnnouncements,
         totalRecipients,
         totalViews,

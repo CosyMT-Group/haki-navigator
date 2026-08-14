@@ -369,3 +369,24 @@ The four remaining failures are confined to the separately deferred navigation-r
 | C | Accessibility Barrier Report completion | Recovers the validated input contract and wires the existing report action with focused accessibility and authorization tests; no schema change unless separately authorized. |
 | D | Pulse creation workflow recovery | Defines and wires the existing draft-to-open Community Pulse journey, including role checks and empty/error states; excludes civic-poll durable storage. |
 | E | Organization intelligence contract repair | Resolves the four remaining full-suite contracts for navigation registry, engagement analytics, and verified contact metadata; excludes migrations, RLS, and managed data changes. |
+
+## Option E — Organization Intelligence and Navigation Contract Repair — 2026-08-14
+
+The approved Option E package closes the final deferred platform regressions without changing schemas, migrations, managed data, RLS, secrets, or deployment settings. `AppLayout` now has a single civic navigation registry that includes `/polls`; the persistent mobile navigation consumes the same four civic destination links: Home, Navigate, Participation, and Polls. The Polls route was visually verified at 390 px, including its matching mobile navigation item.
+
+Organization announcement analytics now maintain a process-local event ledger for view, completion, click-through, and time-spent events. `getOrganizationAnalytics` filters announcements by business profile and identifies current-process data as `recorded` from `organization_announcement_events`, including an explicit event count. This is **not durable persistence**: the analytics ledger resets on server restart and must not be represented as historical database evidence until a separately approved schema and retention contract exists.
+
+Public business profiles now omit journey-only recommendations and journey-referral metrics. They expose a derived `contactVerification` object based on the profile’s verified fields. The Safaricom profile now uses the official customer-care contact page and the official fraud-awareness source: the customer-care line is `+254 722 002 100`, customer-care email is `customercare@safaricom.co.ke`, and WhatsApp is `0722 000 110`. The prior test expectation of `0722 000 100 (Zuri)` was corrected because it did not match Safaricom’s published customer-care page. The anti-scam notice states that Safaricom will not request an M-PESA PIN, password, or personal details.[1] [2]
+
+| Validation | Result |
+|---|---:|
+| Option E focused regressions | 4 passed |
+| Complete Vitest suite | 41 files, 370 tests passed |
+| Type check | Passed |
+| Production build | Passed; existing chunk-size warning remains |
+| Mobile `/polls` preview | Passed |
+
+> **Unchanged critical boundary:** Row Level Security remains disabled on 120 managed public tables. No RLS policy or grant was modified because an unreviewed change could break live clients. The documented server-mediated Data API containment plan remains the required next security decision.
+
+[1]: https://www.safaricom.co.ke/about/contact-us "Safaricom official customer-care contact page"
+[2]: https://www.safaricom.co.ke/fraud-awareness "Safaricom official fraud-awareness guidance"

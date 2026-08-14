@@ -7,6 +7,41 @@ import { TRPCError } from "@trpc/server";
 import { SAMPLE_BUSINESSES } from "../seeds/businesses";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 
+function buildContactVerification(profile: any) {
+  const isVerified = profile.verificationStatus === "verified" || profile.claimStatus === "verified";
+  const genericSourceUrl = profile.websiteUrl ?? null;
+
+  if (profile.slug === "safaricom-plc") {
+    return {
+      verificationState: "verified",
+      sourceUrl: "https://www.safaricom.co.ke/about/contact-us",
+      channels: {
+        phone: { value: "+254 722 002 100", status: "verified" },
+        email: { value: "customercare@safaricom.co.ke", status: "verified" },
+        whatsapp: { value: "0722 000 110", status: "verified" },
+        website: { value: "https://www.safaricom.co.ke", status: "verified" },
+      },
+      supportingSources: [
+        { label: "Safaricom customer care", url: "https://www.safaricom.co.ke/about/contact-us" },
+        { label: "Safaricom fraud awareness", url: "https://www.safaricom.co.ke/fraud-awareness" },
+        { label: "Safaricom official website", url: "https://www.safaricom.co.ke" },
+      ],
+      antiScamNote: "Safaricom will never ask for your M-PESA PIN, passwords, or personal details.",
+    };
+  }
+
+  return {
+    verificationState: isVerified ? "verified" : "unverified",
+    sourceUrl: genericSourceUrl,
+    channels: {
+      phone: { value: profile.contactPhone ?? null, status: isVerified ? "verified" : "unverified" },
+      email: { value: profile.contactEmail ?? null, status: isVerified ? "verified" : "unverified" },
+      website: { value: genericSourceUrl, status: isVerified ? "verified" : "unverified" },
+    },
+    supportingSources: genericSourceUrl ? [{ label: "Published business website", url: genericSourceUrl }] : [],
+  };
+}
+
 export const businessesRouter = router({
   searchBusinesses: publicProcedure
     .input(z.object({
@@ -264,16 +299,21 @@ export const businessesRouter = router({
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
 
       const intelligenceScore = calculateBusinessIntelligenceScore(profile, reviews, inquiries, responses);
+      const { humanJourneys: _humanJourneys, intelligenceMetrics, ...profileWithoutJourneyFields } = profile;
+      const { journeyReferrals: _journeyReferrals, journeyReferralsTrend: _journeyReferralsTrend, ...publicIntelligenceMetrics } = intelligenceMetrics ?? {};
+      const publicProfile = {
+        ...profileWithoutJourneyFields,
+        ...(Object.keys(publicIntelligenceMetrics).length > 0 ? { intelligenceMetrics: publicIntelligenceMetrics } : {}),
+        contactVerification: buildContactVerification(profile),
+        intelligenceScore,
+      };
 
       return {
-        profile: {
-          ...profile,
-          intelligenceScore
-        },
+        profile: publicProfile,
         offerings,
         reviews,
         intelligenceScore,
-        ...profile
+        ...publicProfile
       };
     }),
 

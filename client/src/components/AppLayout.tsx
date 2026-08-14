@@ -65,6 +65,7 @@ export const NAV_CONFIG = [
   { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
   { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
   { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4, showInHeader: true },
   { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
   { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
   { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
@@ -72,6 +73,15 @@ export const NAV_CONFIG = [
   { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
   { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
   { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
+] as const;
+
+export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
+
+const MOBILE_BOTTOM_NAV_ITEMS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/navigate", label: "Navigate", icon: Compass },
+  { href: "/cipe", label: "Participate", icon: Users },
+  { href: "/polls", label: "Polls", icon: Users },
 ] as const;
 
 export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; label: string; description: string }>> = {
@@ -912,12 +922,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         aria-label="Mobile bottom navigation"
       >
         <div className="grid grid-cols-5 h-16">
-          {[
-            { href: "/", label: "Home", icon: Home },
-            { href: "/navigate", label: "Navigate", icon: Compass },
-            { href: "/my-journeys", label: "Journeys", icon: BookOpen },
-            { href: "/opportunities", label: "Grants", icon: Briefcase },
-          ].map(({ href, label, icon: Icon }) => (
+          {MOBILE_BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}>
               <div className={cn(
                 "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",

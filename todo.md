@@ -805,3 +805,11 @@
 - [x] Add focused regression coverage, run the full suite/type check/production build, and document any remaining external constraints. Focused runtime/civic/notification/Ask HAKI tests pass; full suite is 364 passed and 4 separately scoped failures.
 - [x] Present the separately deferred Volume I feature choices for the user to select; do not implement a deferred feature until separately scoped.
 - [x] Update HANDOVER.md, checkpoint the validated delivery, and report the result with rollback guidance.
+
+## Option E — Organization Intelligence and Navigation Contract Repair — Authorized Session
+- [x] Trace the four deferred navigation-registry and organization-intelligence regression failures against their intended contracts.
+- [x] Repair the approved navigation entry, organization announcement analytics, and verified contact-reference response contracts without changing schemas, migrations, RLS, or managed data.
+- [x] Add or update focused regression coverage for the repaired contracts.
+- [x] Run the focused suites, complete Vitest suite, type check, and production build; document validation results. All 370 tests pass.
+- [x] Update HANDOVER.md, checkpoint the approved Option E delivery, and report rollback guidance.
+- [x] Expose the process-local durability of organization announcement analytics so recorded metrics are not mistaken for durable historical data.
