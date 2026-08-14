@@ -1214,7 +1214,7 @@ export default function BusinessProfile() {
               {/* TAB 9: ANALYTICS */}
               {activeTab === "analytics" && (
                 <div className="space-y-6">
-                  <OrganizationAnalyticsDashboard />
+                  <OrganizationAnalyticsDashboard businessProfileId={profile?.id} />
                 </div>
               )}
 

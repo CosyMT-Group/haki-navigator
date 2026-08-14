@@ -37,8 +37,8 @@ import {
 } from "recharts";
 import { cn } from "@/lib/utils";
 
-export function OrganizationAnalyticsDashboard() {
-  const [selectedProfileId, setSelectedProfileId] = useState<number | undefined>(undefined);
+export function OrganizationAnalyticsDashboard({ businessProfileId }: { businessProfileId?: number }) {
+  const selectedProfileId = businessProfileId;
 
   const { data: analytics, isLoading, refetch } = trpc.notifications.getOrganizationAnalytics.useQuery({
     businessProfileId: selectedProfileId,
@@ -53,6 +53,15 @@ export function OrganizationAnalyticsDashboard() {
     );
   }
 
+  const isDurable = analytics.analyticsPersistence === "durable";
+  const actionableInsight = analytics.recordedEventCount === 0
+    ? "No recorded engagement events are available for this organization yet. Views and follow-through will appear after visitors interact with published announcements."
+    : analytics.totalViews === 0
+      ? "Events are recorded, but no announcement views are present in this scope. Review publication reach and notification delivery before changing content."
+      : Number(analytics.ctr) < 5
+        ? "Click-through is below 5% in the current scope. Review the announcement title, call to action, and official destination before changing distribution."
+        : "Recorded engagement shows that visitors are reaching announcement actions. Compare the highest- and lowest-performing notices before reusing a content pattern.";
+
   return (
     <div className="space-y-6">
       {/* Top Banner Header */}
@@ -63,14 +72,14 @@ export function OrganizationAnalyticsDashboard() {
               <BarChart3 className="w-5 h-5" />
             </div>
             <h2 className="text-xl font-black tracking-tight text-foreground uppercase">
-              Organization Announcement Analytics & CTR Dashboard
+              Organization Announcement Analytics
             </h2>
-            <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] uppercase font-extrabold">
-              Real-time Sync
+            <Badge className={cn("border text-[10px] uppercase font-extrabold", isDurable ? "bg-emerald-500/20 text-emerald-700 border-emerald-500/30" : "bg-amber-500/20 text-amber-700 border-amber-500/30")}>
+              {isDurable ? "Durable event store" : "Local fallback"}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground max-w-2xl">
-            Real-time delivery, engagement, read completion, and website click-through rate (CTR) conversion insights for published business notices.
+            Recorded delivery, engagement, read completion, and official destination click-through for this organization’s published notices.
           </p>
         </div>
 
@@ -85,25 +94,33 @@ export function OrganizationAnalyticsDashboard() {
         </Button>
       </div>
 
+      <Card className="rounded-2xl border border-indigo-100 bg-indigo-50/40 shadow-none">
+        <CardContent className="p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-indigo-800">Data provenance</p>
+            <p className="text-xs text-indigo-900/80 mt-1">{analytics.recordedEventCount.toLocaleString()} recorded event{analytics.recordedEventCount === 1 ? "" : "s"} from <span className="font-semibold">{analytics.analyticsDataSource}</span>. Storage: <span className="font-semibold">{analytics.analyticsPersistence}</span>.</p>
+          </div>
+          <Badge variant="outline" className="w-fit border-indigo-200 bg-white text-indigo-700 text-[10px] uppercase font-bold">{businessProfileId ? "Organization scope" : "All organizations"}</Badge>
+        </CardContent>
+      </Card>
+
       {/* KPI Key Metric Cards Grid (Requirements #5 & #6) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Total Recipients & Delivery */}
+        {/* Card 1: Recorded engagement events */}
         <Card className="rounded-2xl border shadow-2xs hover:shadow-xs transition-shadow">
           <CardHeader className="pb-2 pt-4 px-4">
             <CardDescription className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-              <span>Delivery & Recipients</span>
+              <span>Recorded Events</span>
               <Users className="w-4 h-4 text-blue-600" />
             </CardDescription>
             <CardTitle className="text-2xl font-black tracking-tight text-foreground">
-              {analytics.totalRecipients.toLocaleString()}
+              {analytics.recordedEventCount.toLocaleString()}
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>Across {analytics.totalAnnouncements} Published Announcements</span>
-              <span className="text-emerald-600 font-bold flex items-center">
-                <TrendingUp className="w-3 h-3 mr-0.5" /> +12%
-              </span>
+              <span className="text-muted-foreground font-bold">Recorded scope</span>
             </div>
           </CardContent>
         </Card>
@@ -168,7 +185,7 @@ export function OrganizationAnalyticsDashboard() {
           <CardContent className="px-4 pb-4">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>{analytics.totalClickThroughs.toLocaleString()} Website Visits</span>
-              <span className="text-amber-600 font-bold">High Conversion</span>
+              <span className="text-amber-600 font-bold">Recorded clicks</span>
             </div>
           </CardContent>
         </Card>
@@ -181,16 +198,16 @@ export function OrganizationAnalyticsDashboard() {
             <div>
               <CardTitle className="text-base font-bold flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-amber-600" />
-                Monthly Engagement & Website CTR Conversion Trends
+                Current Scope Engagement Snapshot
               </CardTitle>
               <CardDescription className="text-xs">
-                Historical trajectory of notification reach, views, and external website CTR conversions over time.
+                Current recorded totals for this organization scope. Longer-term trends will accumulate as durable event history grows.
               </CardDescription>
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold">
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-blue-500" />
-                <span>Recipients</span>
+                <span>Recorded events</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-amber-500" />
@@ -236,6 +253,16 @@ export function OrganizationAnalyticsDashboard() {
                 <Area type="monotone" dataKey="clickThroughs" stroke="#10b981" fillOpacity={1} fill="url(#colorCtr)" />
               </AreaChart>
             </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl border border-slate-200 shadow-none">
+        <CardContent className="p-5 flex items-start gap-3">
+          <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-tight">Actionable review</h3>
+            <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{actionableInsight}</p>
           </div>
         </CardContent>
       </Card>

@@ -24,7 +24,10 @@ describe("Phase 4 organization intelligence", () => {
 
     expect(analytics.analyticsDataStatus).toBe("recorded");
     expect(analytics.analyticsDataSource).toBe("organization_announcement_events");
+    expect(analytics.analyticsPersistence).toBe("durable");
     expect(analytics.recordedEventCount).toBeGreaterThanOrEqual(4);
+    expect(analytics.totalRecipients).toBe(0);
+    expect(analytics.totalViews).toBeGreaterThanOrEqual(1);
     expect(analytics.engagementTrends.length).toBeGreaterThan(0);
     expect(analytics.engagementTrends.some((trend: any) => trend.views >= 1 && trend.clickThroughs >= 1)).toBe(true);
     expect(analytics.announcements[0].viewsCount).toBeGreaterThanOrEqual(1);

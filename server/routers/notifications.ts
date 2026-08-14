@@ -62,6 +62,7 @@ const ANNOUNCEMENT_EVENT_LOG: Array<{
   announcementId: number;
   eventType: "view" | "read_completion" | "click_through" | "time_spent";
   durationSeconds?: number;
+  sessionToken?: string;
   recordedAt: Date;
 }> = [];
 
@@ -658,7 +659,7 @@ export const notificationsRouter = router({
         sessionToken: z.string().max(128).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const item = SAMPLE_ANNOUNCEMENTS.find(a => a.id === input.announcementId);
       ANNOUNCEMENT_EVENT_LOG.push({ ...input, recordedAt: new Date() });
       let persisted = false;
@@ -671,6 +672,7 @@ export const notificationsRouter = router({
             businessProfileId: item?.businessProfileId ?? null,
             eventType: input.eventType,
             durationSeconds: input.durationSeconds ?? null,
+            userId: ctx.user?.id ?? null,
             sessionToken: input.sessionToken ?? null,
           });
           persisted = true;
@@ -700,7 +702,7 @@ export const notificationsRouter = router({
         ? SAMPLE_ANNOUNCEMENTS.filter((item) => item.businessProfileId === input.businessProfileId)
         : SAMPLE_ANNOUNCEMENTS;
       const announcementIds = new Set(announcements.map((item) => item.id));
-      let recordedEvents: Array<{ announcementId: number; eventType: string; durationSeconds: number | null }> = [];
+      let recordedEvents: Array<{ announcementId: number; eventType: string; durationSeconds: number | null; userId: number | null; sessionToken: string | null }> = [];
       let analyticsPersistence: "durable" | "process_local" = "process_local";
 
       try {
@@ -711,11 +713,15 @@ export const notificationsRouter = router({
               announcementId: organizationAnnouncementEvents.announcementId,
               eventType: organizationAnnouncementEvents.eventType,
               durationSeconds: organizationAnnouncementEvents.durationSeconds,
+              userId: organizationAnnouncementEvents.userId,
+              sessionToken: organizationAnnouncementEvents.sessionToken,
             }).from(organizationAnnouncementEvents).where(eq(organizationAnnouncementEvents.businessProfileId, input.businessProfileId))
             : await db.select({
               announcementId: organizationAnnouncementEvents.announcementId,
               eventType: organizationAnnouncementEvents.eventType,
               durationSeconds: organizationAnnouncementEvents.durationSeconds,
+              userId: organizationAnnouncementEvents.userId,
+              sessionToken: organizationAnnouncementEvents.sessionToken,
             }).from(organizationAnnouncementEvents);
           recordedEvents = durableEvents.filter((event) => announcementIds.has(event.announcementId));
           analyticsPersistence = "durable";
@@ -731,43 +737,54 @@ export const notificationsRouter = router({
             announcementId: event.announcementId,
             eventType: event.eventType,
             durationSeconds: event.durationSeconds ?? null,
+            userId: null,
+            sessionToken: event.sessionToken ?? null,
           }));
       }
 
       const totalAnnouncements = announcements.length;
-      const totalRecipients = announcements.reduce((sum, a) => sum + a.deliveryCount, 0);
-      const totalViews = announcements.reduce((sum, a) => sum + a.viewsCount, 0);
-      const uniqueViewers = announcements.reduce((sum, a) => sum + a.uniqueViewersCount, 0);
-      const totalReadCompletions = announcements.reduce((sum, a) => sum + a.readCompletionCount, 0);
-      const totalClickThroughs = announcements.reduce((sum, a) => sum + a.clickThroughCount, 0);
-      const totalTimeSpentSeconds = announcements.reduce((sum, a) => sum + a.totalTimeSpentSeconds, 0);
-      const totalReturningViews = announcements.reduce((sum, a) => sum + a.returningViewsCount, 0);
+      const totalRecipients = 0;
+      const totalViews = recordedEvents.filter((event) => event.eventType === "view").length;
+      const totalReadCompletions = recordedEvents.filter((event) => event.eventType === "read_completion").length;
+      const totalClickThroughs = recordedEvents.filter((event) => event.eventType === "click_through").length;
+      const totalTimeSpentSeconds = recordedEvents.reduce((sum, event) => sum + (event.eventType === "time_spent" ? event.durationSeconds ?? 0 : 0), 0);
+      const viewerEventCounts = new Map<string, number>();
+      for (const event of recordedEvents.filter((item) => item.eventType === "view")) {
+        const identity = event.userId ? `user:${event.userId}` : event.sessionToken ? `session:${event.sessionToken}` : null;
+        if (identity) viewerEventCounts.set(identity, (viewerEventCounts.get(identity) ?? 0) + 1);
+      }
+      const uniqueViewers = viewerEventCounts.size;
+      const totalReturningViews = [...viewerEventCounts.values()].filter((count) => count > 1).length;
 
-      // Metric Calculations & Rates
-      const engagementRate = totalRecipients > 0 ? ((totalViews / totalRecipients) * 100).toFixed(1) : "0.0";
+      const engagementRate = recordedEvents.length > 0 ? ((totalViews / recordedEvents.length) * 100).toFixed(1) : "0.0";
       const readCompletionRate = totalViews > 0 ? ((totalReadCompletions / totalViews) * 100).toFixed(1) : "0.0";
       const websiteConversionRate = totalViews > 0 ? ((totalClickThroughs / totalViews) * 100).toFixed(1) : "0.0";
-      const ctr = websiteConversionRate; // Click Through Rate (CTR)
+      const ctr = websiteConversionRate;
       const avgTimeSpentSeconds = totalViews > 0 ? Math.round(totalTimeSpentSeconds / totalViews) : 0;
 
-      // Ranking
-      const sortedByCtr = [...announcements].sort((a, b) => {
-        const ctrA = a.viewsCount > 0 ? (a.clickThroughCount / a.viewsCount) : 0;
-        const ctrB = b.viewsCount > 0 ? (b.clickThroughCount / b.viewsCount) : 0;
-        return ctrB - ctrA;
+      const derivedAnnouncements = announcements.map((announcement) => {
+        const events = recordedEvents.filter((event) => event.announcementId === announcement.id);
+        const viewsCount = events.filter((event) => event.eventType === "view").length;
+        const readCompletionCount = events.filter((event) => event.eventType === "read_completion").length;
+        const clickThroughCount = events.filter((event) => event.eventType === "click_through").length;
+        const knownViewers = new Set(events.filter((event) => event.eventType === "view").map((event) => event.userId ? `user:${event.userId}` : event.sessionToken ? `session:${event.sessionToken}` : null).filter(Boolean));
+        return {
+          ...announcement,
+          deliveryCount: 0,
+          viewsCount,
+          uniqueViewersCount: knownViewers.size,
+          readCompletionCount,
+          clickThroughCount,
+          totalTimeSpentSeconds: events.reduce((sum, event) => sum + (event.eventType === "time_spent" ? event.durationSeconds ?? 0 : 0), 0),
+          returningViewsCount: 0,
+          ctr: viewsCount > 0 ? ((clickThroughCount / viewsCount) * 100).toFixed(1) : "0.0",
+          readRate: viewsCount > 0 ? ((readCompletionCount / viewsCount) * 100).toFixed(1) : "0.0",
+          engagementRate: events.length > 0 ? ((viewsCount / events.length) * 100).toFixed(1) : "0.0",
+        };
       });
-
-      const mostSuccessful = sortedByCtr.slice(0, 3).map((a: any) => ({
-        ...a,
-        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-      }));
-
-      const leastEngaged = sortedByCtr.slice(-2).reverse().map((a: any) => ({
-        ...a,
-        ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-        readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-      }));
+      const sortedByCtr = [...derivedAnnouncements].sort((a, b) => Number(b.ctr) - Number(a.ctr));
+      const mostSuccessful = sortedByCtr.slice(0, 3);
+      const leastEngaged = sortedByCtr.slice(-2).reverse();
 
       // Engagement Trends
       const engagementTrends = [{
@@ -779,7 +796,7 @@ export const notificationsRouter = router({
       }];
 
       return {
-        analyticsDataStatus: recordedEvents.length > 0 ? "recorded" : "illustrative",
+        analyticsDataStatus: recordedEvents.length > 0 ? "recorded" : "no_recorded_events",
         analyticsDataSource: "organization_announcement_events",
         recordedEventCount: recordedEvents.length,
         analyticsPersistence,
@@ -792,18 +809,13 @@ export const notificationsRouter = router({
         engagementRate,
         readCompletionRate,
         websiteConversionRate,
-        ctr, // Click Through Rate metric
+        ctr,
         avgTimeSpentSeconds,
         totalReturningViews,
         mostSuccessful,
         leastEngaged,
         engagementTrends,
-        announcements: announcements.map((a: any) => ({
-          ...a,
-          ctr: a.viewsCount > 0 ? ((a.clickThroughCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-          readRate: a.viewsCount > 0 ? ((a.readCompletionCount / a.viewsCount) * 100).toFixed(1) : "0.0",
-          engagementRate: a.deliveryCount > 0 ? ((a.viewsCount / a.deliveryCount) * 100).toFixed(1) : "0.0",
-        })),
+        announcements: derivedAnnouncements,
       };
     }),
 

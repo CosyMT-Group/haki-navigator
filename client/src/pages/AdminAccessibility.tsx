@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Accessibility,
@@ -43,6 +44,8 @@ const accessibilityTypeColors: Record<string, string> = {
 export default function AdminAccessibility() {
   const { data: reports, isLoading: reportsLoading, refetch: refetchReports } = trpc.accessibility.adminListReports.useQuery();
   const { data: profiles, isLoading: profilesLoading } = trpc.accessibility.adminListProfiles.useQuery();
+  const [statusFilter, setStatusFilter] = useState<"all" | "reported" | "under_review" | "action_taken" | "dismissed">("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const updateStatus = trpc.accessibility.adminUpdateReportStatus.useMutation({ onSuccess: () => refetchReports() });
 
@@ -50,6 +53,19 @@ export default function AdminAccessibility() {
   const reviewCount = reports?.filter(r => r.status === "under_review").length ?? 0;
   const resolvedCount = reports?.filter(r => r.status === "action_taken").length ?? 0;
   const profileCount = profiles?.length ?? 0;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredReports = (reports ?? []).filter((report) => {
+    const matchesStatus = statusFilter === "all" || report.status === statusFilter;
+    const searchable = [
+      report.issueDescription,
+      report.suggestedImprovement,
+      report.targetReference,
+      report.targetType,
+      report.accessibilityType,
+      String(report.id),
+    ].filter(Boolean).join(" ").toLowerCase();
+    return matchesStatus && (!normalizedSearch || searchable.includes(normalizedSearch));
+  });
 
   return (
     <AppLayout>
@@ -95,17 +111,50 @@ export default function AdminAccessibility() {
 
           {/* Reports Tab */}
           <TabsContent value="reports" className="mt-6 space-y-3">
+            <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+              <div className="flex flex-wrap gap-2" aria-label="Filter barrier reports by status">
+                {([
+                  ["all", "All", reports?.length ?? 0],
+                  ["reported", "New", openCount],
+                  ["under_review", "Review", reviewCount],
+                  ["action_taken", "Resolved", resolvedCount],
+                  ["dismissed", "Dismissed", reports?.filter((report) => report.status === "dismissed").length ?? 0],
+                ] as const).map(([value, label, count]) => (
+                  <Button
+                    key={value}
+                    size="sm"
+                    variant={statusFilter === value ? "default" : "outline"}
+                    className="h-8 text-[10px] font-black uppercase tracking-wider"
+                    onClick={() => setStatusFilter(value)}
+                    aria-pressed={statusFilter === value}
+                  >
+                    {label} <span className="ml-1 opacity-80">{count}</span>
+                  </Button>
+                ))}
+              </div>
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search report, service, location, or ID"
+                aria-label="Search barrier reports"
+                className="bg-white lg:max-w-sm"
+              />
+            </div>
+            <p className="text-xs text-slate-500" role="status" aria-live="polite">
+              {filteredReports.length} {filteredReports.length === 1 ? "report" : "reports"} shown
+            </p>
             {reportsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-24 bg-slate-100 animate-pulse rounded-2xl" />
               ))
-            ) : !reports || reports.length === 0 ? (
+            ) : filteredReports.length === 0 ? (
               <div className="py-20 text-center space-y-3 border-2 border-dashed border-slate-100 rounded-3xl">
                 <Accessibility className="w-12 h-12 text-slate-200 mx-auto" />
-                <p className="text-slate-500 font-bold">No barrier reports yet</p>
+                <p className="text-slate-500 font-bold">No barrier reports match this view</p>
+                <p className="text-xs text-slate-400">Change the status filter or clear the search phrase to review other submissions.</p>
               </div>
             ) : (
-              reports.map((report) => (
+              filteredReports.map((report) => (
                 <Card key={report.id} className="border-slate-200 shadow-none hover:border-indigo-200 transition-all">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">
@@ -120,21 +169,28 @@ export default function AdminAccessibility() {
                           </Badge>
                           <span className="text-[10px] font-bold text-slate-400 uppercase">{report.targetType.replace("_", " ")}</span>
                         </div>
-                        <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">{report.issueDescription}</p>
+                        <p className="text-sm text-slate-700 leading-relaxed">{report.issueDescription}</p>
+                        {report.targetReference && (
+                          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-3 py-2 text-xs text-indigo-900">
+                            <span className="font-black uppercase tracking-wider text-[10px]">Reported context</span>
+                            <p className="mt-1 break-words">{report.targetReference}</p>
+                          </div>
+                        )}
                         {report.suggestedImprovement && (
-                          <p className="text-xs text-slate-400 italic line-clamp-1">Suggestion: {report.suggestedImprovement}</p>
+                          <p className="text-xs text-slate-500 italic">Suggestion: {report.suggestedImprovement}</p>
                         )}
                         <p className="text-[10px] font-bold text-slate-400 uppercase">
                           Report #{report.id} • {report.createdAt ? format(new Date(report.createdAt), "MMM d, yyyy") : "—"}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
                         {report.status === "reported" && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="text-xs font-bold uppercase border-amber-200 text-amber-700 hover:bg-amber-50"
                             onClick={() => updateStatus.mutate({ id: report.id, status: "under_review" })}
+                            disabled={updateStatus.isPending}
                           >
                             Review
                           </Button>
@@ -145,6 +201,7 @@ export default function AdminAccessibility() {
                             variant="outline"
                             className="text-xs font-bold uppercase border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             onClick={() => updateStatus.mutate({ id: report.id, status: "action_taken" })}
+                            disabled={updateStatus.isPending}
                           >
                             Mark Done
                           </Button>
@@ -155,8 +212,20 @@ export default function AdminAccessibility() {
                             variant="ghost"
                             className="text-xs font-bold uppercase text-slate-400 hover:text-slate-600"
                             onClick={() => updateStatus.mutate({ id: report.id, status: "dismissed" })}
+                            disabled={updateStatus.isPending}
                           >
                             Dismiss
+                          </Button>
+                        )}
+                        {(report.status === "action_taken" || report.status === "dismissed") && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-xs font-bold uppercase text-blue-600 hover:text-blue-700"
+                            onClick={() => updateStatus.mutate({ id: report.id, status: "under_review" })}
+                            disabled={updateStatus.isPending}
+                          >
+                            Reopen
                           </Button>
                         )}
                       </div>

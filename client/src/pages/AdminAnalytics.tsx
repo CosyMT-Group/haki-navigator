@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function StatCard({
@@ -183,6 +184,9 @@ export default function AdminAnalytics() {
             </TabsTrigger>
             <TabsTrigger value="timeline" className="gap-1.5">
               <Activity className="w-3.5 h-3.5" /> Engagement
+            </TabsTrigger>
+            <TabsTrigger value="organizations" className="gap-1.5">
+              <BarChart3 className="w-3.5 h-3.5" /> Organizations
             </TabsTrigger>
             <TabsTrigger value="snapshots" className="gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Snapshots
@@ -370,6 +374,14 @@ export default function AdminAnalytics() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="organizations">
+            <div className="space-y-2">
+              <h2 className="text-sm font-black uppercase tracking-wide text-foreground">Organization Announcement Engagement</h2>
+              <p className="text-xs text-muted-foreground">Durable announcement event records across all organizations. Open a Business Directory profile to review one organization’s scoped analytics.</p>
+              <OrganizationAnalyticsDashboard />
+            </div>
           </TabsContent>
 
           {/* ── Snapshots ── */}

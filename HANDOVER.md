@@ -413,3 +413,22 @@ The `/accessibility` page now recovers the formerly inactive barrier-report acti
 | Canonical database migrations | 2 applied successfully; no production rows inserted for testing |
 
 > **Critical security boundary remains unchanged:** A canonical Supabase inventory reports 121 public tables without Row Level Security, including `organization_announcement_events` and `accessibility_reports`. The resulting anon/authenticated Data API exposure has not been remediated because RLS policies and grants require separately approved rollout and rollback controls. The application continues to use server-side protected procedures for report submission, but direct Data API exposure remains an external platform-security risk until the RLS programme is implemented.
+
+## Accessibility Review Queue and Organization Analytics Dashboard — 2026-08-14
+
+The existing `/admin/accessibility` page is now an efficient review queue rather than a static report list. Its existing server-side `adminProcedure` protection remains intact. Administrators can filter reports by all workflow states, search by report identifier, service or location reference, barrier type, and report text, then view the full submitted context and progress an item through review, action taken, dismissal, or re-opening. The queue exposes a polite result-count status, disables repeat actions while a status update is pending, and preserves responsive two-column summary cards and mobile filter controls.
+
+The existing `OrganizationAnalyticsDashboard` is now available as a dedicated **Organizations** tab in `/admin/analytics` and as a business-profile-scoped analytics surface. All displayed engagement counters, rankings, click-through rates, time spent, unique identified viewers, and guidance derive from `organization_announcement_events`; they no longer read sample announcement counters. The dashboard discloses storage provenance and durable versus local-fallback status. When there are no durable events, it presents a zero-data state and guidance rather than inventing performance claims. Announcement titles remain presentation metadata only; no simulated engagement metric is returned.
+
+| Validation | Result |
+|---|---:|
+| Queue authorization and triage regression | Passed |
+| Durable organization analytics regression | Passed |
+| Dashboard provenance and admin-entry regression | Passed |
+| Focused suite | 3 files, 6 tests passed |
+| Complete Vitest suite | 43 files, 375 tests passed |
+| Type check | Passed |
+| Production build | Passed; existing chunk-size warning remains |
+| Desktop and mobile review queue | Passed |
+
+> **Unchanged security boundary:** `adminProcedure` protects report listing and status changes, while platform-level Supabase Data API exposure remains governed by the separately unimplemented RLS programme. No RLS policy, grant, secret, or deployment setting changed in this dashboard scope.
