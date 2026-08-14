@@ -844,3 +844,7 @@
 - [x] Implement local storage caching for document checklists to support offline physical office visits
 - [x] Add Swahili localization toggle to interface for switching journey action plan language
 - [x] Add visual offline status indicator to document checklist page for clear cache state awareness
+- [x] Implement application-wide English and Swahili localization layer for journey titles and step action plans
+- [x] Integrate bilingual Web Speech API text-to-speech for reading journey steps aloud in English or Swahili
+- [x] Add print and download-optimized CSS stylesheet for physical office visit action plans
+- [x] Implement one-tap direct call button for verified legal aid hotlines alongside document checklists
