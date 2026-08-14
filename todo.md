@@ -867,3 +867,6 @@
 - [x] Implement interactive flashcard quiz mode for bookmarked glossary terms to test knowledge of saved legal definitions
 - [x] Enhance voice search to recognize voice commands for direct navigation to key sections like the document checklist
 - [x] Conduct read-only forensic audit comparing passport journey implementation against reference UI and architectural brief
+- [x] Implement in-journey passport variant switcher for New Applications, Renewals, and Replacements
+- [x] Add step-level intelligence cards providing specific instructions for obtaining missing documents and alternative paths
+- [x] Embed interactive office maps into physical appointment steps for navigating to verified government service centers
