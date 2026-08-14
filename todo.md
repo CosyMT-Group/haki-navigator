@@ -848,3 +848,8 @@
 - [x] Integrate bilingual Web Speech API text-to-speech for reading journey steps aloud in English or Swahili
 - [x] Add print and download-optimized CSS stylesheet for physical office visit action plans
 - [x] Implement one-tap direct call button for verified legal aid hotlines alongside document checklists
+- [x] Add speech playback controls (pause, resume, speed adjustment) and active text highlighting
+- [x] Include automatic QR code rendering on print-optimized action plans
+- [x] Add verified legal-aid hotline information modals with operating hours and supported services
+- [x] Implement truthful star ratings for completed institutional steps
+- [x] Provide direct calendar-add options alongside .ics calendar file export
