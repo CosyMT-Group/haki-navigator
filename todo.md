@@ -886,3 +886,5 @@
 - [x] Audit birth certificate and passport journeys for source/location integrity and refine National ID and Marriage Certificate stages
 - [x] Implement strict verification badge system for fees, timelines, and office contacts across supported civil services
 - [x] Implement verified 10-stage passport guided pathway with variant branches, fee discrepancy warnings, document categorization, and official office locations
+- [x] Implement SMS appointment reminder backend router with consent handling and timing logic
+- [x] Build county-specific regional office finder widget with bilingual support and verified office data

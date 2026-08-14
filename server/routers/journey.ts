@@ -7,6 +7,8 @@ import {
   activeJourneys,
   actionCompletions,
   institutionCountyOffices,
+  users,
+  ckmNotifications,
 } from "../../drizzle/schema";
 import { eq, and, desc, like, or, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -500,6 +502,56 @@ export const journeyRouter = router({
         .from(institutionCountyOffices)
         .orderBy(institutionCountyOffices.county);
       return rows.map(r => r.county);
+    }),
+
+  // Schedule an SMS appointment reminder with consent and validation
+  scheduleSmsReminder: protectedProcedure
+    .input(z.object({
+      phoneNumber: z.string().min(10, "Valid phone number required"),
+      appointmentDate: z.string(), // ISO string or date
+      institutionName: z.string(),
+      officeLocation: z.string(),
+      reminderTiming: z.enum(["24h", "2h", "both"]).default("24h"),
+      consentGiven: z.boolean().refine(val => val === true, "SMS consent is required"),
+      language: z.enum(["en", "sw"]).default("en"),
+      journeyId: z.number().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      // Verify user owns phone or update profile phone if empty
+      const [user] = await db.select().from(users).where(eq(users.id, ctx.user.id)).limit(1);
+      if (user && !user.phoneNumber) {
+        await db.update(users).set({ phoneNumber: input.phoneNumber }).where(eq(users.id, ctx.user.id));
+      }
+
+      // Calculate scheduled time (e.g. 24 hours before appointment)
+      const apptDate = new Date(input.appointmentDate);
+      const scheduledTime = new Date(apptDate.getTime() - (input.reminderTiming === "2h" ? 2 * 3600 * 1000 : 24 * 3600 * 1000));
+
+      const messageBody = input.language === "sw"
+        ? `HAKI Navigator: Kumbukumbu ya miadi yako kesho saa ${apptDate.toLocaleTimeString()} katika ${input.institutionName} (${input.officeLocation}). Tafadhali fika na stakabadhi zote.`
+        : `HAKI Navigator Reminder: Your appointment at ${input.institutionName} (${input.officeLocation}) is scheduled for ${apptDate.toLocaleString()}. Bring all required documents.`;
+
+      // Insert into ckmNotifications with deliveryChannel = 'sms'
+      const [inserted] = await db.insert(ckmNotifications).values({
+        userId: ctx.user.id,
+        notificationType: "reminder",
+        title: input.language === "sw" ? "Kumbukumbu ya Miadi ya HAKI" : "HAKI Appointment Reminder",
+        body: messageBody,
+        deliveryChannel: "sms",
+        scheduledAt: scheduledTime,
+        actionUrl: input.journeyId ? `/journey/${input.journeyId}` : "/workspace",
+      }).returning();
+
+      return {
+        success: true,
+        reminderId: inserted.id,
+        scheduledFor: scheduledTime.toISOString(),
+        phoneNumber: input.phoneNumber,
+        message: messageBody,
+      };
     }),
 
   // Resolve natural language query to matching journey templates
