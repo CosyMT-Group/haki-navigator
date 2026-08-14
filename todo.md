@@ -862,3 +862,5 @@
 - [x] Enhance bilingual search bar with auto-suggest dropdown displaying matching keywords and popular journey intents
 - [x] Implement personal glossary-term bookmarking to save administrative definitions to user reference lists
 - [x] Integrate bilingual speech recognition microphone button into the auto-suggest search bar for spoken English and Swahili queries
+- [x] Implement slide-out panel for reviewing and managing bookmarked glossary terms with instant filtering and search
+- [x] Add accessible active-listening pulse animation to the voice search microphone button
