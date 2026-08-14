@@ -876,3 +876,6 @@
 - [x] Make progress bar segments clickable for navigating back to completed journey steps
 - [x] Enhance printable checklist with interactive checkboxes and QR code return link
 - [x] Display verified travel times and public transit options next to map Get Directions
+- [x] Refine birth-certificate journey into an optimized 4-stage structure with reduced card density
+- [x] Optimize National ID and Marriage Certificate step structures and remove redundant map placements
+- [x] Add offline caching and bilingual tooltips to civil-registration steps
