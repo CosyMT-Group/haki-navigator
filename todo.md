@@ -883,5 +883,6 @@
 - [x] Add global English/Swahili toggle switch for bilingual journey tooltips
 - [x] Restrict office maps to a single collapsible section on physical journey steps and eliminate repeated map clutter
 - [x] Transform journey steps into distinct stage-tailored interactive widgets (eligibility checklist, document verification, eCitizen portal launch, appointment scheduler, physical office locator, fee calculator, tracking status) instead of uniform cards
-- [ ] Audit birth certificate and passport journeys for source/location integrity and refine National ID and Marriage Certificate stages
-- [ ] Implement strict verification badge system for fees, timelines, and office contacts across supported civil services
+- [x] Audit birth certificate and passport journeys for source/location integrity and refine National ID and Marriage Certificate stages
+- [x] Implement strict verification badge system for fees, timelines, and office contacts across supported civil services
+- [x] Implement verified 10-stage passport guided pathway with variant branches, fee discrepancy warnings, document categorization, and official office locations
