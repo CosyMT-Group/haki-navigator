@@ -501,4 +501,58 @@ export const journeyRouter = router({
         .orderBy(institutionCountyOffices.county);
       return rows.map(r => r.county);
     }),
+
+  // Resolve natural language query to matching journey templates
+  resolveIntent: publicProcedure
+    .input(z.object({
+      query: z.string().min(1).max(500),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      const qLower = input.query.toLowerCase();
+      
+      let templates: any[] = [];
+      try {
+        if (db) {
+          templates = await db.select().from(journeyTemplates).where(eq(journeyTemplates.isActive, true));
+        }
+      } catch {
+        // Fallback to seeded constant if db is offline
+      }
+
+      if (templates.length === 0) {
+        templates = SEED_JOURNEY_TEMPLATES;
+      }
+
+      const matched = templates.map((t: any) => {
+        let score = 0;
+        const triggers: string[] = Array.isArray(t.situationTriggers) ? t.situationTriggers : [];
+        const tags: string[] = Array.isArray(t.tags) ? t.tags : [];
+        
+        for (const trigger of triggers) {
+          if (qLower.includes(trigger.toLowerCase()) || trigger.toLowerCase().includes(qLower)) {
+            score += 10;
+          }
+        }
+        for (const tag of tags) {
+          if (qLower.includes(tag.toLowerCase())) {
+            score += 5;
+          }
+        }
+        if (t.title.toLowerCase().includes(qLower) || qLower.includes(t.title.toLowerCase())) {
+            score += 8;
+        }
+        if (t.description && t.description.toLowerCase().includes(qLower)) {
+            score += 3;
+        }
+        return { template: t, score };
+      }).filter((m: any) => m.score > 0).sort((a: any, b: any) => b.score - a.score);
+
+      return {
+        query: input.query,
+        matchedCount: matched.length,
+        bestMatch: matched[0]?.template ?? null,
+        matches: matched.map((m: any) => ({ template: m.template, confidenceScore: m.score })),
+      };
+    }),
 });
