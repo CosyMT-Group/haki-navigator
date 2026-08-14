@@ -548,11 +548,22 @@ export const journeyRouter = router({
         return { template: t, score };
       }).filter((m: any) => m.score > 0).sort((a: any, b: any) => b.score - a.score);
 
+      const topScore = matched[0]?.score || 1;
+      const rankedMatches = matched.map((m: any) => {
+        const rawRatio = m.score / topScore;
+        const confidencePercentage = Math.min(100, Math.max(15, Math.round(rawRatio * 100)));
+        return {
+          template: m.template,
+          score: m.score,
+          confidenceScore: confidencePercentage,
+        };
+      });
+
       return {
         query: input.query,
-        matchedCount: matched.length,
-        bestMatch: matched[0]?.template ?? null,
-        matches: matched.map((m: any) => ({ template: m.template, confidenceScore: m.score })),
+        matchedCount: rankedMatches.length,
+        bestMatch: rankedMatches[0]?.template ?? null,
+        matches: rankedMatches,
       };
     }),
 });

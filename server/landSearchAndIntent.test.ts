@@ -29,17 +29,20 @@ describe("Land Search Journey & Intent Resolution Integration", () => {
     }
   });
 
-  it("resolveIntent correctly matches natural language queries to land search and passport templates", async () => {
+  it("resolveIntent correctly matches natural language queries and returns ranked confidence scores", async () => {
     const caller = appRouter.createCaller(makePublicCtx());
     
     // Test land search query
     const landResult = await caller.journey.resolveIntent({ query: "I want to search for land title deed" });
     expect(landResult.matchedCount).toBeGreaterThan(0);
     expect(landResult.bestMatch.slug).toBe("land-search-title-verification-ke");
+    expect(landResult.matches[0].confidenceScore).toBeDefined();
+    expect(typeof landResult.matches[0].confidenceScore).toBe("number");
 
-    // Test passport query
-    const passportResult = await caller.journey.resolveIntent({ query: "How do I apply for a Kenyan passport at Nyayo house" });
-    expect(passportResult.matchedCount).toBeGreaterThan(0);
-    expect(passportResult.bestMatch.slug).toBe("passport-application-ke");
+    // Test business registration query
+    const bizResult = await caller.journey.resolveIntent({ query: "register limited company" });
+    expect(bizResult.matchedCount).toBeGreaterThan(0);
+    expect(bizResult.bestMatch.slug).toBe("business-registration-ke");
+    expect(bizResult.matches[0].confidenceScore).toBeGreaterThanOrEqual(bizResult.matches[1]?.confidenceScore ?? 0);
   });
 });

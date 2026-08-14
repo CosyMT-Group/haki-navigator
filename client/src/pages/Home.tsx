@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
+import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
 import { cn } from "@/lib/utils";
 
 // DOMAINS is now loaded from the taxonomy API — see taxonomyQuery below
@@ -217,6 +218,7 @@ export default function Home() {
                             placeholder="Describe your situation in plain language"
                             className="w-full bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm outline-none px-2.5 py-1 rounded-md shadow-2xs font-medium border border-white/40 focus:ring-2 focus:ring-white/50"
                           />
+                          <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
                         </div>
                       </div>
                     </div>

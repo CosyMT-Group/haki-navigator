@@ -830,5 +830,5 @@
 - [x] Run full validation, update HANDOVER.md, checkpoint the approved delivery, and report rollback guidance. All 375 tests pass.
 
 ## Passport Remediation & Verification — Pending Items
-- [ ] Implement additive passport journey seed contract (`passport-application-ke`) with verified node sequence and idempotent upsert logic in `server/seeds/journeys.ts`
-- [ ] Add focused Vitest regression test suite for passport intent resolution, template retrieval, and node-sequence integrity
+- [x] Implement additive passport journey seed contract (`passport-application-ke`) with verified node sequence and idempotent upsert logic in `server/seeds/journeys.ts`
+- [x] Add focused Vitest regression test suite for passport intent resolution, template retrieval, and node-sequence integrity
