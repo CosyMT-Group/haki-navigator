@@ -854,3 +854,6 @@
 - [x] Implement truthful star ratings for completed institutional steps
 - [x] Provide direct calendar-add options alongside .ics calendar file export
 - [x] Audit application-wide English and Swahili language state across navigation, journey plans, notice boards, and accessibility hub
+- [x] Integrate on-demand translation caching for dynamic notices and legal documents in English and Swahili
+- [x] Persist user language preference across visits using localStorage and session storage
+- [x] Update search indexing logic to support bilingual keywords for accurate intent matching in both languages
