@@ -46,6 +46,7 @@ import { interactionCapabilitiesRouter } from "./routers/interactionCapabilities
 import { personalWorkspaceRouter } from "./routers/personalWorkspace";
 import { guidanceModelRouter } from "./routers/guidanceModel";
 import { analyticsRouter } from "./routers/analytics";
+import { phase5IntelligenceRouter } from "./routers/phase5Intelligence";
 
 export const appRouter = router({
   system: systemRouter,
@@ -65,6 +66,7 @@ export const appRouter = router({
   personalWorkspace: personalWorkspaceRouter,
   guidanceModel: guidanceModelRouter,
   analytics: analyticsRouter,
+  phase5Intelligence: phase5IntelligenceRouter,
   notifications: notificationsRouter,
   runtime: runtimeRouter,
   journey: journeyRouter,

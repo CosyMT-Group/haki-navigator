@@ -1926,3 +1926,66 @@ export const civicPollNotificationSubscriptions = pgTable("civic_poll_notificati
 export type CivicPollNotificationSubscription = typeof civicPollNotificationSubscriptions.$inferSelect;
 // ─── Phase 13: Analytics & Reporting ──────────────────────────────────────────
 export type ReportSnapshotRow = typeof reportSnapshots.$inferSelect;
+
+// ─── Volume II Phase 5 — Organization & Economic Intelligence Foundation ───────
+export const phase5AnalyticsEvents = pgTable("phase5_analytics_events", {
+  id: serial("id").primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
+  organizationId: integer("organizationId"),
+  userId: integer("userId"),
+  sessionId: varchar("sessionId", { length: 128 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(), // "discover" | "verify" | "navigate" | "observe" | "connect" | "interpret"
+  entityType: varchar("entityType", { length: 64 }), // "organization" | "service" | "product" | "journey" | "branch" | "notice" | "regulation"
+  entityId: integer("entityId"),
+  channel: varchar("channel", { length: 64 }).notNull().default("web"), // "web" | "mobile" | "ussd" | "whatsapp" | "api"
+  metadata: json("metadata"),
+  provenance: varchar("provenance", { length: 128 }).notNull().default("official_organization_information"),
+  confidenceScore: integer("confidenceScore").notNull().default(100),
+  consentGiven: boolean("consentGiven").notNull().default(true),
+  idempotencyKey: varchar("idempotencyKey", { length: 128 }).unique(),
+  occurredAt: timestamp("occurredAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Phase5AnalyticsEvent = typeof phase5AnalyticsEvents.$inferSelect;
+export type InsertPhase5AnalyticsEvent = typeof phase5AnalyticsEvents.$inferInsert;
+
+export const phase5SemanticMetrics = pgTable("phase5_semantic_metrics", {
+  id: serial("id").primaryKey(),
+  metricId: varchar("metricId", { length: 128 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  businessQuestion: text("businessQuestion").notNull(),
+  definition: text("definition").notNull(),
+  formula: text("formula").notNull(),
+  entityGrain: varchar("entityGrain", { length: 64 }).notNull(), // "organization" | "industry" | "county" | "global"
+  dimensions: json("dimensions").notNull().$type<string[]>(),
+  timeWindow: varchar("timeWindow", { length: 32 }).notNull().default("30d"),
+  currentValue: text("currentValue").notNull(),
+  trendPercentage: varchar("trendPercentage", { length: 32 }),
+  provenance: varchar("provenance", { length: 128 }).notNull().default("haki_generated_aggregated_intelligence"),
+  confidenceScore: integer("confidenceScore").notNull().default(95),
+  sampleSize: integer("sampleSize").notNull().default(0),
+  minimumAggregationThreshold: integer("minimumAggregationThreshold").notNull().default(10),
+  dataStatus: varchar("dataStatus", { length: 32 }).notNull().default("measured"), // "measured" | "insufficient_sample" | "fallback"
+  caveats: text("caveats"),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type Phase5SemanticMetric = typeof phase5SemanticMetrics.$inferSelect;
+export type InsertPhase5SemanticMetric = typeof phase5SemanticMetrics.$inferInsert;
+
+export const phase5ProvenanceRecords = pgTable("phase5_provenance_records", {
+  id: serial("id").primaryKey(),
+  targetEntity: varchar("targetEntity", { length: 64 }).notNull(),
+  targetEntityId: integer("targetEntityId").notNull(),
+  evidenceClass: varchar("evidenceClass", { length: 128 }).notNull(), // "official_government_information" | "verified_organization_submission" | "haki_generated_aggregated_intelligence"
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  verifiedBy: varchar("verifiedBy", { length: 255 }),
+  verificationMethod: varchar("verificationMethod", { length: 128 }).notNull().default("direct_registry_sync"),
+  confidenceScore: integer("confidenceScore").notNull().default(100),
+  isFresh: boolean("isFresh").notNull().default(true),
+  verifiedAt: timestamp("verifiedAt").defaultNow().notNull(),
+});
+
+export type Phase5ProvenanceRecord = typeof phase5ProvenanceRecords.$inferSelect;
+export type InsertPhase5ProvenanceRecord = typeof phase5ProvenanceRecords.$inferInsert;
