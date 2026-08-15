@@ -117,6 +117,10 @@ export default function BusinessProfile() {
   const profile = profileQuery.data?.profile;
   const profileData = (profile ?? {}) as Record<string, any>;
   const offerings = profileQuery.data?.offerings ?? [];
+  const locations = profileQuery.data?.locations ?? [];
+  const documents = profileQuery.data?.documents ?? [];
+  const media = profileQuery.data?.media ?? [];
+  const announcements = profileQuery.data?.announcements ?? [];
   const reviews = profileQuery.data?.reviews ?? [];
   const displayName = profileData.tradingName || profileData.name || "Organization profile";
   const industry = profileData.industry || profileData.category || "Organization";
@@ -140,12 +144,15 @@ export default function BusinessProfile() {
     return ["What services does this organization provide?", "What documents are required?", "Where can I find an official office?"];
   }, [displayName, industry]);
 
-  const communication = (profileData.communications || profileData.announcements || []) as any[];
+  const communication = [
+    ...announcements.map((item: any) => ({ ...item, type: "announcement" })),
+    ...media.map((item: any) => ({ ...item, type: "event", summary: item.caption, videoUrl: item.mediaUrl, url: item.actionUrl })),
+  ] as any[];
   const communicationItems = communication.filter((item: any) => communicationMode === "events" ? item.type === "event" : item.type !== "event");
   const featuredCommunication = communicationItems[0];
   const suppliedMediaUrl = safeMediaUrl(featuredCommunication?.videoUrl || featuredCommunication?.mediaUrl || profileData.featuredVideoUrl || profileData.communicationVideoUrl);
-  const sampleMediaUrl = /kcb/i.test(`${displayName} ${slug}`) ? "/manus-storage/haki-financial-services-showcase_4c046c54.mp4" : undefined;
-  const communicationMediaUrl = suppliedMediaUrl || sampleMediaUrl;
+  const communicationMediaUrl = suppliedMediaUrl;
+  const hasFeaturedMedia = Boolean(communicationMediaUrl);
   const productItems = useMemo(() => {
     const products = Array.isArray(profileData.productsOffered) ? profileData.productsOffered : [];
     return [...products, ...services.map((service) => service.name)].filter(Boolean).filter((value, index, all) => all.indexOf(value) === index).slice(0, 4);
@@ -264,7 +271,7 @@ export default function BusinessProfile() {
           <div className="relative h-36 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
             {communicationMediaUrl ? <video src={communicationMediaUrl} controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
-          <div className="mt-3 flex items-start justify-between gap-4"><div><div className="mb-1.5 flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>Featured media</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-slate-500">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div><h3 className="text-sm font-black text-slate-900">{featuredCommunication?.title || "Featured financial services media"}</h3><p className="mt-1 text-xs text-slate-500">Events and advert content can be supplied by this organization.</p></div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Watch / Register <ExternalLink className="inline h-4 w-4" /></a>}</div>
+          <div className="mt-3 flex items-start justify-between gap-4"><div><div className="mb-1.5 flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>{hasFeaturedMedia ? "Featured media" : "Featured update"}</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-slate-500">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div><h3 className="text-sm font-black text-slate-900">{featuredCommunication?.title || "Published organization update"}</h3><p className="mt-1 text-xs text-slate-500">Organization event and media content appears when it is supplied and published.</p></div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Open update <ExternalLink className="inline h-4 w-4" /></a>}</div>
         </div>
       ) : <div className="mt-4 grid h-[185px] place-items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 text-center"><div><Play className="mx-auto h-7 w-7 text-slate-400" /><p className="mt-3 text-sm font-bold text-slate-700">No verified {communicationMode === "events" ? "event or media" : "announcement"} is available</p><p className="mt-1 max-w-[260px] text-xs leading-5 text-slate-500">This profile will show only organization-scoped, source-verified communications.</p></div></div>}
     </section>
@@ -290,8 +297,8 @@ export default function BusinessProfile() {
         <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Official support channels</h3><div className="mt-4 space-y-4">{website ? <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 text-xs"><Globe2 className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Official website</span><span style={{ color: companyColor }}>{website.replace(/^https?:\/\//, "")}</span></span><ExternalLink className="ml-auto h-4 w-4 text-slate-400" /></a> : <p className="text-xs text-slate-500">Official website not published.</p>}{phone && <a href={`tel:${phone}`} className="flex items-start gap-3 text-xs"><Phone className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Customer support</span><span style={{ color: companyColor }}>{phone}</span></span><ChevronRight className="ml-auto h-4 w-4 text-slate-400" /></a>}{email && <a href={`mailto:${email}`} className="flex items-start gap-3 text-xs"><Send className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Official email</span><span style={{ color: companyColor }}>{email}</span></span></a>}</div></CardContent></Card>
       </div>}
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
-      {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={(profileData.locations || []) as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
-      {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={(profileData.documents || []) as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
+      {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
+      {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "workspace" && <OrganizationWorkspacePanel profile={profile as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onNavigateTab={(value) => setActiveTab(value as ProfileTab)} onOpenClaimModal={() => setClaimOpen(true)} />}
       {activeTab === "analytics" && <div className="py-6"><OrganizationAnalyticsDashboard businessProfileId={profileData.id} /></div>}
       {activeTab === "notices" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Organization announcements</h2>{communication.length ? <div className="mt-5 space-y-3">{communication.map((item: any, index: number) => <div key={item.id || index} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{item.title}</p><p className="mt-1 text-xs leading-5 text-slate-600">{item.summary || "Official organization communication."}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-600">No source-verified announcements are published for this organization.</p>}</CardContent></Card></div>}

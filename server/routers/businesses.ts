@@ -1,44 +1,23 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia } from "../../drizzle/schema";
 import { eq, and, desc, like, or, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { SAMPLE_BUSINESSES } from "../seeds/businesses";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 
 function buildContactVerification(profile: any) {
   const isVerified = profile.verificationStatus === "verified" || profile.claimStatus === "verified";
-  const genericSourceUrl = profile.websiteUrl ?? null;
-
-  if (profile.slug === "safaricom-plc") {
-    return {
-      verificationState: "verified",
-      sourceUrl: "https://www.safaricom.co.ke/about/contact-us",
-      channels: {
-        phone: { value: "+254 722 002 100", status: "verified" },
-        email: { value: "customercare@safaricom.co.ke", status: "verified" },
-        whatsapp: { value: "0722 000 110", status: "verified" },
-        website: { value: "https://www.safaricom.co.ke", status: "verified" },
-      },
-      supportingSources: [
-        { label: "Safaricom customer care", url: "https://www.safaricom.co.ke/about/contact-us" },
-        { label: "Safaricom fraud awareness", url: "https://www.safaricom.co.ke/fraud-awareness" },
-        { label: "Safaricom official website", url: "https://www.safaricom.co.ke" },
-      ],
-      antiScamNote: "Safaricom will never ask for your M-PESA PIN, passwords, or personal details.",
-    };
-  }
-
+  const sourceUrl = profile.websiteUrl ?? null;
   return {
     verificationState: isVerified ? "verified" : "unverified",
-    sourceUrl: genericSourceUrl,
+    sourceUrl,
     channels: {
       phone: { value: profile.contactPhone ?? null, status: isVerified ? "verified" : "unverified" },
       email: { value: profile.contactEmail ?? null, status: isVerified ? "verified" : "unverified" },
-      website: { value: genericSourceUrl, status: isVerified ? "verified" : "unverified" },
+      website: { value: sourceUrl, status: isVerified ? "verified" : "unverified" },
     },
-    supportingSources: genericSourceUrl ? [{ label: "Published business website", url: genericSourceUrl }] : [],
+    supportingSources: sourceUrl ? [{ label: "Published organization website", url: sourceUrl }] : [],
   };
 }
 
@@ -60,11 +39,9 @@ export const businessesRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      let results: any[] = [];
-
-      if (db) {
-        try {
-          const conditions: any[] = [];
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
+      try {
+        const conditions: any[] = [];
 
           if (input.query) {
             const q = `%${input.query}%`;
@@ -110,76 +87,23 @@ export const businessesRouter = router({
 
           let whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-          results = await db
-            .select()
-            .from(businessProfiles)
-            .where(whereClause)
-            .limit(input.limit)
-            .offset((input.page - 1) * input.limit)
-            .orderBy(desc(businessProfiles.rating), businessProfiles.name);
-        } catch (err) {
-          console.warn("[searchBusinesses] DB query failed, falling back to memory:", err);
+        let results = await db
+          .select()
+          .from(businessProfiles)
+          .where(whereClause)
+          .limit(input.limit)
+          .offset((input.page - 1) * input.limit)
+          .orderBy(desc(businessProfiles.rating), businessProfiles.name);
+
+        if (input.accessibilityOnly) {
+          results = results.filter(b => !!b.accessibilityInfo && b.accessibilityInfo.trim().length > 0);
         }
+
+        return results.map(b => ({ ...b, intelligenceScore: calculateBusinessIntelligenceScore(b) }));
+      } catch (err) {
+        console.warn("[searchBusinesses] canonical DB query failed:", err);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
       }
-
-      // Fallback to SAMPLE_BUSINESSES if DB returns empty or unavailable
-      if (!results || results.length === 0) {
-        let mem = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
-
-        if (input.query) {
-          const q = input.query.toLowerCase();
-          mem = mem.filter(b => 
-            b.name.toLowerCase().includes(q) || 
-            (b.tradingName && b.tradingName.toLowerCase().includes(q)) || 
-            (b.description && b.description.toLowerCase().includes(q)) ||
-            (b.category && b.category.toLowerCase().includes(q)) ||
-            (b.industry && b.industry.toLowerCase().includes(q))
-          );
-        }
-
-        if (input.category && input.category !== "All") {
-          mem = mem.filter(b => b.category === input.category);
-        }
-
-        if (input.subcategory && input.subcategory !== "All") {
-          mem = mem.filter(b => b.subcategory === input.subcategory || (b.subcategory && b.subcategory.toLowerCase().includes(input.subcategory!.toLowerCase())));
-        }
-
-        if (input.county && input.county !== "All") {
-          mem = mem.filter(b => b.county === input.county);
-        }
-
-        if (input.town && input.town !== "All") {
-          mem = mem.filter(b => b.town === input.town);
-        }
-
-        if (input.industry && input.industry !== "All") {
-          mem = mem.filter(b => b.industry === input.industry);
-        }
-
-        if (input.verificationStatus === "verified") {
-          mem = mem.filter(b => b.verificationStatus === "verified");
-        }
-
-        if (input.minRating && input.minRating > 0) {
-          mem = mem.filter(b => (b.rating || 0) >= input.minRating!);
-        }
-
-        results = mem;
-      }
-
-      if (input.accessibilityOnly) {
-        results = results.filter(b => !!b.accessibilityInfo && b.accessibilityInfo.trim().length > 0);
-      }
-
-      return results.map(b => {
-        const intelligenceScore = calculateBusinessIntelligenceScore(b);
-        return {
-          ...b,
-          slug: b.slug || (b.name ? b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : String(b.id)),
-          intelligenceScore
-        };
-      });
     }),
 
   getBusinessProfile: publicProcedure
@@ -192,11 +116,14 @@ export const businessesRouter = router({
       let inquiries: any[] = [];
       let responses: any[] = [];
       let announcements: any[] = [];
+      let locations: any[] = [];
+      let documents: any[] = [];
+      let media: any[] = [];
 
       const rawSlug = input.slug.trim();
 
-      if (db) {
-        try {
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization profile is temporarily unavailable" });
+      try {
           const isNumeric = !isNaN(Number(rawSlug)) && Number(rawSlug) > 0;
           let dbProfiles: any[] = [];
 
@@ -219,15 +146,27 @@ export const businessesRouter = router({
 
           if (dbProfiles && dbProfiles.length > 0) {
             profile = dbProfiles[0];
-            offerings = await db
-              .select({
-                id: businessServiceOfferings.id,
-                businessProfileId: businessServiceOfferings.businessProfileId,
-                offeringName: businessServiceOfferings.offeringName,
-                description: businessServiceOfferings.description,
-              })
-              .from(businessServiceOfferings)
-              .where(eq(businessServiceOfferings.businessProfileId, profile.id));
+            offerings = await db.select().from(businessServiceOfferings).where(and(
+              eq(businessServiceOfferings.businessProfileId, profile.id),
+              eq(businessServiceOfferings.isActive, true),
+            ));
+
+            locations = await db.select().from(businessLocations).where(and(
+              eq(businessLocations.businessProfileId, profile.id),
+              eq(businessLocations.isActive, true),
+            ));
+
+            documents = await db.select().from(businessDocuments).where(and(
+              eq(businessDocuments.businessProfileId, profile.id),
+              eq(businessDocuments.isPublished, true),
+              eq(businessDocuments.verificationStatus, "verified"),
+            ));
+
+            media = await db.select().from(businessMedia).where(and(
+              eq(businessMedia.businessProfileId, profile.id),
+              eq(businessMedia.isPublished, true),
+              eq(businessMedia.verificationStatus, "verified"),
+            ));
 
             // The deployed legacy feedback table is missing the canonical moderation
             // columns. Do not expose unmoderated rows or fail profile loading; render the
@@ -262,46 +201,9 @@ export const businessesRouter = router({
               announcements = [];
             }
           }
-        } catch (err) {
-          console.warn("[getBusinessProfile] DB lookup error:", err);
-        }
-      }
-
-      // Memory fallback if profile not found in DB
-      if (!profile) {
-        const isNumeric = !isNaN(Number(rawSlug)) && Number(rawSlug) > 0;
-        let sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug.toLowerCase() === rawSlug.toLowerCase());
-
-        if (sampleIndex === -1) {
-          // Fuzzy match slug or name
-          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => 
-            b.slug.toLowerCase().includes(rawSlug.toLowerCase()) || 
-            b.name.toLowerCase().includes(rawSlug.toLowerCase())
-          );
-        }
-
-        if (sampleIndex === -1 && isNumeric) {
-          sampleIndex = Number(rawSlug) - 1;
-        }
-
-        if (sampleIndex < 0 || sampleIndex >= SAMPLE_BUSINESSES.length) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
-        }
-
-        if (sampleIndex >= 0 && sampleIndex < SAMPLE_BUSINESSES.length) {
-          const sample = SAMPLE_BUSINESSES[sampleIndex];
-          profile = { id: sampleIndex + 1, ...sample };
-          offerings = (sample.servicesOffered || []).map((s: string, idx: number) => ({
-            id: idx + 1,
-            businessProfileId: profile.id,
-            offeringName: s,
-            description: `Official service provided by ${sample.name}`,
-            isActive: true
-          }));
-          // Do not fabricate feedback when the database is unavailable. The UI renders an
-          // explicit empty state until verified customer feedback exists.
-          reviews = [];
-        }
+      } catch (err) {
+        console.warn("[getBusinessProfile] canonical DB lookup error:", err);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization profile is temporarily unavailable" });
       }
 
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
@@ -320,6 +222,9 @@ export const businessesRouter = router({
       return {
         profile: publicProfile,
         offerings,
+        locations,
+        documents,
+        media,
         announcements,
         reviews,
         intelligenceScore,
@@ -576,18 +481,15 @@ export const businessesRouter = router({
 
   getEcosystemAnalytics: publicProcedure.query(async () => {
     const db = await getDb();
-    let allProfiles: any[] = [];
-
-    if (db) {
-      try {
-        allProfiles = await db.select().from(businessProfiles);
-      } catch (err) {
-        console.warn("[getEcosystemAnalytics] DB query failed:", err);
-      }
+    if (!db) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization intelligence is temporarily unavailable" });
     }
-
-    if (!allProfiles || allProfiles.length === 0) {
-      allProfiles = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
+    let allProfiles: any[];
+    try {
+      allProfiles = await db.select().from(businessProfiles);
+    } catch (err) {
+      console.warn("[getEcosystemAnalytics] canonical DB query failed:", err);
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization intelligence is temporarily unavailable" });
     }
 
     const verifiedProfiles = allProfiles.filter(p => p.verificationStatus === "verified");
@@ -618,9 +520,9 @@ export const businessesRouter = router({
       totalVerified: verifiedProfiles.length,
       averageRating: allProfiles.length > 0 
         ? Math.round((allProfiles.reduce((acc, p) => acc + (p.rating || 0), 0) / allProfiles.length) * 10) / 10 
-        : 4.8,
-      digitalMaturityBenchmark: "Level 4.2 - High Digital Readiness",
-      avgResolutionRate: "94.8%",
+        : 0,
+      digitalMaturityBenchmark: null,
+      avgResolutionRate: null,
       categoryCounts,
       countyCounts,
       orgTypeCounts,

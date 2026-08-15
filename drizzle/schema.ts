@@ -1577,6 +1577,7 @@ export const businessClaims = pgTable("business_claims", {
 export const businessServiceOfferings = pgTable("business_service_offerings", {
   id: serial("id").primaryKey(),
   businessProfileId: integer("businessProfileId").notNull(),
+  offeringType: varchar("offeringType", { length: 32 }).notNull().default("service"), // "product" | "service"
   offeringName: varchar("offeringName", { length: 255 }).notNull(),
   description: text("description"),
   category: varchar("category", { length: 128 }),
@@ -1588,6 +1589,80 @@ export const businessServiceOfferings = pgTable("business_service_offerings", {
   relatedRegulations: json("relatedRegulations"), // string[]
   isActive: boolean("isActive").notNull().default(true),
   createdAt: timestamp("createdAt").defaultNow(),
+});
+
+// Canonical Phase 4 catalogue records. Existing business-profile JSON remains readable
+// while verified organization information is progressively normalized into these tables.
+export const businessLocations = pgTable("business_locations", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  locationName: varchar("locationName", { length: 255 }).notNull(),
+  locationType: varchar("locationType", { length: 64 }).notNull().default("Branch"),
+  address: text("address"),
+  town: varchar("town", { length: 128 }),
+  county: varchar("county", { length: 128 }),
+  country: varchar("country", { length: 128 }).notNull().default("Kenya"),
+  phone: varchar("phone", { length: 64 }),
+  email: varchar("email", { length: 320 }),
+  openingHours: varchar("openingHours", { length: 255 }),
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
+  availableServices: json("availableServices"), // string[]
+  accessibilityFeatures: json("accessibilityFeatures"), // string[]
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const businessDocuments = pgTable("business_documents", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  documentType: varchar("documentType", { length: 64 }).notNull().default("document"),
+  summary: text("summary"),
+  documentUrl: varchar("documentUrl", { length: 512 }),
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  versionLabel: varchar("versionLabel", { length: 64 }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  isPublished: boolean("isPublished").notNull().default(false),
+  publishedAt: timestamp("publishedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const businessMedia = pgTable("business_media", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  mediaType: varchar("mediaType", { length: 32 }).notNull(), // "video" | "image" | "audio"
+  title: varchar("title", { length: 255 }).notNull(),
+  caption: text("caption"),
+  mediaUrl: varchar("mediaUrl", { length: 512 }).notNull(),
+  thumbnailUrl: varchar("thumbnailUrl", { length: 512 }),
+  actionUrl: varchar("actionUrl", { length: 512 }),
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  isFeatured: boolean("isFeatured").notNull().default(false),
+  isPublished: boolean("isPublished").notNull().default(false),
+  publishedAt: timestamp("publishedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const businessContentProvenance = pgTable("business_content_provenance", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  contentType: varchar("contentType", { length: 64 }).notNull(),
+  contentId: integer("contentId"),
+  sourceName: varchar("sourceName", { length: 255 }).notNull(),
+  sourceUrl: varchar("sourceUrl", { length: 512 }).notNull(),
+  sourcePublishedAt: timestamp("sourcePublishedAt"),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  verifiedAt: timestamp("verifiedAt"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
 });
 
 export const businessFeedback = pgTable("business_feedback", {
@@ -1637,6 +1712,10 @@ export const businessModerationEvents = pgTable("business_moderation_events", {
 export type BusinessProfile = typeof businessProfiles.$inferSelect;
 export type BusinessClaim = typeof businessClaims.$inferSelect;
 export type BusinessServiceOffering = typeof businessServiceOfferings.$inferSelect;
+export type BusinessLocation = typeof businessLocations.$inferSelect;
+export type BusinessDocument = typeof businessDocuments.$inferSelect;
+export type BusinessMedia = typeof businessMedia.$inferSelect;
+export type BusinessContentProvenance = typeof businessContentProvenance.$inferSelect;
 export type BusinessFeedback = typeof businessFeedback.$inferSelect;
 export type BusinessInquiry = typeof businessInquiries.$inferSelect;
 

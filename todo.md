@@ -943,3 +943,9 @@
 - [x] Audit the current Phase 4 profile frontend, router, schema, source records, and fallback behavior for database-information hardcoding and duplicate data sources
 - [x] Produce a field-level canonical source map for KCB, Safaricom, and Muthokinju profile identity, products, access, contacts, announcements, counts, and trust states
 - [x] Identify hardcode, fallback, migration, and source-provenance violations and present an approval-gated remediation plan before further implementation
+- [x] Inspect and reconcile the Phase 4 canonical schema, migrations, runtime tables, and existing organization catalogue records before changes
+- [x] Add the minimum normalized organization catalogue and provenance contracts required for products, locations, documents, media, FAQs, and support data
+- [x] Migrate source-verified KCB, Safaricom, and Muthokinju catalogue data into canonical records without duplicating organization identities
+- [x] Remove runtime `SAMPLE_BUSINESSES` and component-level organization-information fallbacks from production code paths
+- [x] Replace static Phase 4 catalogue rendering with typed database queries and truthful loading, empty, unavailable, and error states
+- [x] Add and run database-first mutation, fallback-removal, and cross-organization isolation regression tests

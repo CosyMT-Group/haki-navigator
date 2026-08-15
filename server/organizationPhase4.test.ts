@@ -24,20 +24,25 @@ describe("Phase 4 organization intelligence business profile", () => {
     expect(profile.contactVerification.channels.website.value).toBe("https://www.muthokonjo.co.ke");
   }, 15000);
 
-  it("keeps an official customer-care reference for scam comparison", async () => {
+  it("uses only Safaricom contact fields persisted on the canonical organization record", async () => {
     const caller = appRouter.createCaller(makePublicContext());
     const result = await caller.businesses.getBusinessProfile({ slug: "safaricom-plc" });
     const profile = result.profile as any;
 
     expect(profile.contactVerification.verificationState).toBe("verified");
-    expect(profile.contactVerification.sourceUrl).toBe("https://www.safaricom.co.ke/about/contact-us");
+    expect(profile.contactVerification.sourceUrl).toBe(profile.websiteUrl);
     expect(profile.contactVerification.channels.phone.status).toBe("verified");
-    expect(profile.contactVerification.channels.phone.value).toContain("+254 722 002 100");
-    expect(profile.contactVerification.channels.email.value).toBe("customercare@safaricom.co.ke");
+    expect(profile.contactVerification.channels.phone.value).toBe(profile.contactPhone);
+    expect(profile.contactVerification.channels.email.value).toBe(profile.contactEmail);
     expect(profile.contactVerification.channels.email.status).toBe("verified");
-    expect(profile.contactVerification.channels.whatsapp.value).toBe("0722 000 110");
-    expect(profile.contactVerification.channels.website.value).toBe("https://www.safaricom.co.ke");
-    expect(profile.contactVerification.supportingSources).toHaveLength(3);
-    expect(profile.contactVerification.antiScamNote).toContain("M-PESA PIN");
+    expect(profile.contactVerification.channels.whatsapp).toBeUndefined();
+    expect(profile.contactVerification.channels.website.value).toBe(profile.websiteUrl);
+    expect(profile.contactVerification.supportingSources).toEqual([{ label: "Published organization website", url: profile.websiteUrl }]);
+  }, 15000);
+
+  it("returns NOT_FOUND for an unknown slug rather than substituting another organization", async () => {
+    const caller = appRouter.createCaller(makePublicContext());
+    await expect(caller.businesses.getBusinessProfile({ slug: "missing-organization-regression" }))
+      .rejects.toMatchObject({ code: "NOT_FOUND" });
   }, 15000);
 });

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { appRouter } from "./routers";
 import { getDb } from "./db";
-import { accessibilityReports, organizationAnnouncementEvents } from "../drizzle/schema";
+import { accessibilityReports, businessAnnouncements, businessProfiles, organizationAnnouncementEvents } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 
 function makeContext(userId: number): TrpcContext {
@@ -27,9 +27,18 @@ describe("durable organization analytics and accessibility reporting", () => {
     if (!db) throw new Error("Database unavailable for durable analytics regression");
     const sessionToken = `durable-event-${Date.now()}`;
     const caller = appRouter.createCaller(makeContext(8101));
+    const [profile] = await db.select().from(businessProfiles).limit(1);
+    if (!profile) throw new Error("Organization profile fixture unavailable");
+    const [announcement] = await db.insert(businessAnnouncements).values({
+      businessProfileId: profile.id,
+      businessName: profile.name,
+      title: `Durable analytics announcement ${Date.now()}`,
+      summary: "Canonical test announcement.",
+      content: "Canonical test announcement content.",
+    }).returning();
 
     const write = await caller.notifications.trackAnnouncementEvent({
-      announcementId: 201,
+      announcementId: announcement.id,
       eventType: "view",
       sessionToken,
     });
@@ -37,11 +46,11 @@ describe("durable organization analytics and accessibility reporting", () => {
       .select()
       .from(organizationAnnouncementEvents)
       .where(eq(organizationAnnouncementEvents.sessionToken, sessionToken));
-    const analytics = await caller.notifications.getOrganizationAnalytics({ businessProfileId: 1 });
+    const analytics = await caller.notifications.getOrganizationAnalytics({ businessProfileId: profile.id });
 
     expect(write.persistence).toBe("durable");
     expect(persisted).toHaveLength(1);
-    expect(persisted[0]?.announcementId).toBe(201);
+    expect(persisted[0]?.announcementId).toBe(announcement.id);
     expect(analytics.analyticsPersistence).toBe("durable");
     expect(analytics.analyticsDataSource).toBe("organization_announcement_events");
   });
