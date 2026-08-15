@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements } from "../../drizzle/schema";
 import { eq, and, desc, like, or, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { SAMPLE_BUSINESSES } from "../seeds/businesses";
@@ -191,6 +191,7 @@ export const businessesRouter = router({
       let reviews: any[] = [];
       let inquiries: any[] = [];
       let responses: any[] = [];
+      let announcements: any[] = [];
 
       const rawSlug = input.slug.trim();
 
@@ -237,6 +238,29 @@ export const businessesRouter = router({
             // Preserve profile availability and use an empty interaction set until its
             // additive schema contract is applied.
             inquiries = [];
+
+            try {
+              announcements = await db
+                .select({
+                  id: businessAnnouncements.id,
+                  businessProfileId: businessAnnouncements.businessProfileId,
+                  title: businessAnnouncements.title,
+                  category: businessAnnouncements.category,
+                  summary: businessAnnouncements.summary,
+                  content: businessAnnouncements.content,
+                  imageUrl: businessAnnouncements.imageUrl,
+                  websiteUrl: businessAnnouncements.websiteUrl,
+                  isVerified: businessAnnouncements.isVerified,
+                  publishedAt: businessAnnouncements.publishedAt,
+                })
+                .from(businessAnnouncements)
+                .where(eq(businessAnnouncements.businessProfileId, profile.id))
+                .orderBy(desc(businessAnnouncements.publishedAt))
+                .limit(3);
+            } catch (err) {
+              console.warn("[getBusinessProfile] announcement query unavailable:", err);
+              announcements = [];
+            }
           }
         } catch (err) {
           console.warn("[getBusinessProfile] DB lookup error:", err);
@@ -290,11 +314,13 @@ export const businessesRouter = router({
         ...(Object.keys(publicIntelligenceMetrics).length > 0 ? { intelligenceMetrics: publicIntelligenceMetrics } : {}),
         contactVerification: buildContactVerification(profile),
         intelligenceScore,
+        announcements,
       };
 
       return {
         profile: publicProfile,
         offerings,
+        announcements,
         reviews,
         intelligenceScore,
         ...publicProfile
