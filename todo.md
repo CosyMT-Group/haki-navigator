@@ -960,3 +960,6 @@
 - [x] Stop after frozen-rule confirmation pending separately approved remediation work
 - [x] Create root AGENTS.md as the mandatory repository-level Database-First / Zero-Hardcoded-Information development instruction
 - [x] Verify AGENTS.md scope, required future-task gate, preserved frozen reference, and absence of P0/P1 or application changes
+- [x] Produce a read-only P0 impact/remediation plan for polls, notices, CKM, journeys, and business-directory search
+- [x] Map every P0 affected file, canonical Supabase source, dependency chain, risk, proposed change, validation test, rollout, and rollback requirement
+- [x] Deliver the P0 plan for review without modifying application code, data, schema, migrations, Supabase, or runtime configuration
