@@ -905,3 +905,6 @@
 - [x] Implement date-range filtering (7d, 30d, 90d, 12m) and industry scoping on the Phase 5 dashboard
 - [x] Implement CSV report export and print-to-PDF export on the Phase 5 dashboard
 - [x] Integrate Recharts area chart with provenance-rich hover tooltips displaying metric definitions, intent volume, and confidence scores
+- [x] Implement custom calendar date range picker and industry filters on the Phase 5 dashboard
+- [x] Implement Excel (.xlsx) report workbook export alongside CSV and PDF formats
+- [x] Implement metric comparison overlay feature with secondary industry benchmarks and provenance-aware hover tooltips

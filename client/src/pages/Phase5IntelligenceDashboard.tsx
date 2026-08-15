@@ -6,20 +6,27 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare } from "lucide-react";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
+import * as XLSX from "xlsx";
 
 const MOCK_TIME_SERIES = [
-  { date: "Aug 01", volume: 1240000, interactions: 450000, confidence: 98 },
-  { date: "Aug 05", volume: 1380000, interactions: 520000, confidence: 99 },
-  { date: "Aug 10", volume: 1520000, interactions: 610000, confidence: 99 },
-  { date: "Aug 15", volume: 1680000, interactions: 740000, confidence: 100 },
+  { date: "Aug 01", volume: 1240000, comparisonVolume: 980000, interactions: 450000, confidence: 98 },
+  { date: "Aug 05", volume: 1380000, comparisonVolume: 1050000, interactions: 520000, confidence: 99 },
+  { date: "Aug 10", volume: 1520000, comparisonVolume: 1190000, interactions: 610000, confidence: 99 },
+  { date: "Aug 15", volume: 1680000, comparisonVolume: 1310000, interactions: 740000, confidence: 100 },
 ];
 
 export function Phase5IntelligenceDashboard() {
   const [activeTab, setActiveTab] = useState<string>("semantic");
   const [dateRange, setDateRange] = useState<string>("30d");
+  const [customStartDate, setCustomStartDate] = useState<string>("2026-08-01");
+  const [customEndDate, setCustomEndDate] = useState<string>("2026-08-15");
   const [selectedIndustry, setSelectedIndustry] = useState<string>("all");
+  const [comparisonIndustry, setComparisonIndustry] = useState<string>("finance");
+  const [isComparing, setIsComparing] = useState<boolean>(false);
 
   const { data: metrics, isLoading: metricsLoading } = trpc.phase5Intelligence.getSemanticMetrics.useQuery();
 
@@ -44,6 +51,23 @@ export function Phase5IntelligenceDashboard() {
     document.body.removeChild(link);
   };
 
+  const handleExportXLSX = () => {
+    if (!metrics) return;
+    const worksheetData = metrics.map((m: any) => ({
+      "Metric ID": m.metricId,
+      "Name": m.name,
+      "Business Question": m.businessQuestion,
+      "Current Value": m.currentValue,
+      "Provenance": m.provenance,
+      "Confidence Score": m.confidenceScore,
+      "Time Window": m.timeWindow || dateRange,
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Semantic Metrics");
+    XLSX.writeFile(workbook, `haki_phase5_analytics_${dateRange}_${selectedIndustry}.xlsx`);
+  };
+
   const handleExportPDF = () => {
     window.print();
   };
@@ -51,7 +75,7 @@ export function Phase5IntelligenceDashboard() {
   return (
     <AppLayout>
       <div className="container py-8 max-w-7xl space-y-8">
-        {/* Header with Date Picker & Export Actions */}
+        {/* Header with Custom Date Picker & Export Actions */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-card p-6 rounded-3xl border shadow-xs">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -74,17 +98,26 @@ export function Phase5IntelligenceDashboard() {
             <div className="flex items-center gap-2 bg-muted/40 p-1.5 rounded-2xl border">
               <Calendar className="w-4 h-4 text-muted-foreground ml-2" />
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger className="w-[130px] h-8 text-xs border-0 bg-transparent shadow-none">
-                  <SelectValue placeholder="Select timeframe" />
+                <SelectTrigger className="w-[120px] h-8 text-xs border-0 bg-transparent shadow-none">
+                  <SelectValue placeholder="Timeframe" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="7d">Last 7 Days</SelectItem>
                   <SelectItem value="30d">Last 30 Days</SelectItem>
                   <SelectItem value="90d">Last 90 Days</SelectItem>
-                  <SelectItem value="12m">Year to Date</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {dateRange === "custom" && (
+              <div className="flex items-center gap-2 bg-muted/40 p-1.5 rounded-2xl border text-xs">
+                <Label className="text-[10px] text-muted-foreground">From</Label>
+                <Input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} className="h-7 w-32 text-xs bg-transparent border-0" />
+                <Label className="text-[10px] text-muted-foreground">To</Label>
+                <Input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} className="h-7 w-32 text-xs bg-transparent border-0" />
+              </div>
+            )}
 
             <div className="flex items-center gap-2 bg-muted/40 p-1.5 rounded-2xl border">
               <Filter className="w-4 h-4 text-muted-foreground ml-2" />
@@ -102,10 +135,13 @@ export function Phase5IntelligenceDashboard() {
             </div>
 
             <Button variant="outline" size="sm" onClick={handleExportCSV} className="gap-2 rounded-xl">
-              <Download className="w-4 h-4 text-emerald-600" /> Export CSV
+              <Download className="w-4 h-4 text-emerald-600" /> CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportXLSX} className="gap-2 rounded-xl">
+              <Download className="w-4 h-4 text-purple-600" /> Excel (.xlsx)
             </Button>
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 rounded-xl">
-              <FileText className="w-4 h-4 text-blue-600" /> Print PDF
+              <FileText className="w-4 h-4 text-blue-600" /> PDF
             </Button>
           </div>
         </div>
@@ -116,7 +152,7 @@ export function Phase5IntelligenceDashboard() {
               <BarChart3 className="w-4 h-4" /> Semantic Metrics
             </TabsTrigger>
             <TabsTrigger value="charts" className="gap-2">
-              <Activity className="w-4 h-4" /> Interactive Trends
+              <Activity className="w-4 h-4" /> Interactive Trends & Comparison
             </TabsTrigger>
             <TabsTrigger value="provenance" className="gap-2">
               <ShieldCheck className="w-4 h-4" /> Evidence & Provenance
@@ -183,13 +219,40 @@ export function Phase5IntelligenceDashboard() {
 
           <TabsContent value="charts" className="space-y-6">
             <Card className="rounded-3xl border shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl">Telemetry & Intent Volume Trend ({dateRange})</CardTitle>
-                <CardDescription>
-                  Interactive time-series analysis with hover tooltips displaying semantic definitions and provenance evidence.
-                </CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-xl">Telemetry & Metric Comparison Overlay</CardTitle>
+                  <CardDescription>
+                    Compare primary industry metrics against secondary benchmarks with semantic hover tooltips and source provenance.
+                  </CardDescription>
+                </div>
+                <Button 
+                  variant={isComparing ? "default" : "outline"} 
+                  size="sm" 
+                  onClick={() => setIsComparing(!isComparing)}
+                  className="gap-2 rounded-xl"
+                >
+                  <GitCompare className="w-4 h-4" /> {isComparing ? "Disable Comparison" : "Enable Comparison Overlay"}
+                </Button>
               </CardHeader>
-              <CardContent className="h-[400px]">
+
+              {isComparing && (
+                <CardContent className="pt-0 pb-2 flex items-center gap-4 bg-muted/20 p-4 mx-6 rounded-2xl border">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Comparison Benchmark:</span>
+                  <Select value={comparisonIndustry} onValueChange={setComparisonIndustry}>
+                    <SelectTrigger className="w-[180px] h-8 text-xs bg-background">
+                      <SelectValue placeholder="Select industry" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="finance">Banking & Finance Sector</SelectItem>
+                      <SelectItem value="telecom">Telecommunications Sector</SelectItem>
+                      <SelectItem value="government">Government Services</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              )}
+
+              <CardContent className="h-[420px] pt-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={MOCK_TIME_SERIES} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                     <defs>
@@ -197,10 +260,17 @@ export function Phase5IntelligenceDashboard() {
                         <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
                         <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
                       </linearGradient>
+                      {isComparing && (
+                        <linearGradient id="colorComparison" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                        </linearGradient>
+                      )}
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                     <XAxis dataKey="date" tickLine={false} />
                     <YAxis tickLine={false} />
+                    <Legend />
                     <Tooltip 
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
@@ -208,7 +278,10 @@ export function Phase5IntelligenceDashboard() {
                           return (
                             <div className="bg-popover text-popover-foreground p-3 rounded-2xl border shadow-lg text-xs space-y-1">
                               <p className="font-bold text-sm">{label}</p>
-                              <p>Intent Volume: <span className="font-mono font-bold text-emerald-600">{data.volume.toLocaleString()}</span></p>
+                              <p className="text-emerald-600 font-semibold">Primary Volume ({selectedIndustry}): {data.volume.toLocaleString()}</p>
+                              {isComparing && (
+                                <p className="text-blue-600 font-semibold">Comparison Benchmark ({comparisonIndustry}): {data.comparisonVolume.toLocaleString()}</p>
+                              )}
                               <p>Verified Interactions: <span className="font-mono font-bold">{data.interactions.toLocaleString()}</span></p>
                               <div className="pt-2 border-t mt-1 text-[10px] text-muted-foreground space-y-0.5">
                                 <p>Provenance: <span className="font-mono">Official Registry Sync</span></p>
@@ -220,7 +293,10 @@ export function Phase5IntelligenceDashboard() {
                         return null;
                       }}
                     />
-                    <Area type="monotone" dataKey="volume" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVolume)" />
+                    <Area type="monotone" name={`Primary (${selectedIndustry})`} dataKey="volume" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVolume)" />
+                    {isComparing && (
+                      <Area type="monotone" name={`Benchmark (${comparisonIndustry})`} dataKey="comparisonVolume" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorComparison)" />
+                    )}
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
