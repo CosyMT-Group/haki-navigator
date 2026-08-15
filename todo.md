@@ -911,3 +911,6 @@
 - [x] Expand chart comparison overlay to support up to three different industries simultaneously
 - [x] Enhance PDF report export to include formatted layout and visual charts for executive printing
 - [x] Implement saved dashboard filter configurations and date range presets for quick access
+- [x] Implement preset management panel with default preset selection, renaming, and deletion
+- [x] Build sortable and paginated raw metrics comparison data table below comparison charts
+- [x] Implement "Share View" feature generating copyable links encoding active filters, date ranges, and comparison setups

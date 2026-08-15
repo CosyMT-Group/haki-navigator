@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,7 +8,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import * as XLSX from "xlsx";
 
@@ -32,13 +33,31 @@ export function Phase5IntelligenceDashboard() {
   const [compIndustry2, setCompIndustry2] = useState<string>("telecom");
   const [compIndustry3, setCompIndustry3] = useState<string>("government");
 
-  // Saved presets
-  const [presets, setPresets] = useState<Array<{ name: string; dateRange: string; industry: string }>>([
-    { name: "Q3 Finance Telemetry", dateRange: "30d", industry: "finance" }
+  // Saved presets with management
+  const [presets, setPresets] = useState<Array<{ id: string; name: string; dateRange: string; industry: string; isDefault: boolean }>>([
+    { id: "1", name: "Q3 Finance Telemetry", dateRange: "30d", industry: "finance", isDefault: true }
   ]);
   const [presetName, setPresetName] = useState<string>("");
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
+  const [editPresetNameValue, setEditPresetNameValue] = useState<string>("");
+  const [shareToast, setShareToast] = useState<boolean>(false);
+
+  // Raw metrics table sorting & pagination
+  const [sortField, setSortField] = useState<string>("name");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [tablePage, setTablePage] = useState<number>(1);
+  const pageSize = 5;
 
   const { data: metrics, isLoading: metricsLoading } = trpc.phase5Intelligence.getSemanticMetrics.useQuery();
+
+  // Load default preset on mount if available
+  useEffect(() => {
+    const defaultP = presets.find(p => p.isDefault);
+    if (defaultP) {
+      setDateRange(defaultP.dateRange);
+      setSelectedIndustry(defaultP.industry);
+    }
+  }, []);
 
   const handleExportCSV = () => {
     if (!metrics) return;
@@ -84,8 +103,64 @@ export function Phase5IntelligenceDashboard() {
 
   const handleSavePreset = () => {
     if (!presetName.trim()) return;
-    setPresets([...presets, { name: presetName.trim(), dateRange, industry: selectedIndustry }]);
+    const newId = Date.now().toString();
+    setPresets([...presets, { id: newId, name: presetName.trim(), dateRange, industry: selectedIndustry, isDefault: presets.length === 0 }]);
     setPresetName("");
+  };
+
+  const handleSetDefaultPreset = (id: string) => {
+    setPresets(presets.map(p => ({ ...p, isDefault: p.id === id })));
+  };
+
+  const handleDeletePreset = (id: string) => {
+    setPresets(presets.filter(p => p.id !== id));
+  };
+
+  const handleShareView = () => {
+    const params = new URLSearchParams({
+      dr: dateRange,
+      ind: selectedIndustry,
+      comp: isComparing ? "1" : "0",
+      c1: compIndustry1,
+      c2: compIndustry2,
+      c3: compIndustry3
+    });
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    navigator.clipboard.writeText(shareUrl);
+    setShareToast(true);
+    setTimeout(() => setShareToast(false), 3000);
+  };
+
+  // Sorted and paginated metrics for raw table
+  const sortedMetrics = useMemo(() => {
+    if (!metrics) return [];
+    return [...metrics].sort((a: any, b: any) => {
+      let valA = a[sortField];
+      let valB = b[sortField];
+      if (typeof valA === "string") {
+        valA = valA.toLowerCase();
+        valB = valB.toLowerCase();
+      }
+      if (valA < valB) return sortDirection === "asc" ? -1 : 1;
+      if (valA > valB) return sortDirection === "asc" ? 1 : -1;
+      return 0;
+    });
+  }, [metrics, sortField, sortDirection]);
+
+  const paginatedMetrics = useMemo(() => {
+    const start = (tablePage - 1) * pageSize;
+    return sortedMetrics.slice(start, start + pageSize);
+  }, [sortedMetrics, tablePage]);
+
+  const totalPages = Math.ceil((sortedMetrics.length || 1) / pageSize);
+
+  const toggleSort = (field: string) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
   };
 
   return (
@@ -159,34 +234,53 @@ export function Phase5IntelligenceDashboard() {
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 rounded-xl">
               <FileText className="w-4 h-4 text-blue-600" /> Print Report
             </Button>
+            <Button variant="default" size="sm" onClick={handleShareView} className="gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">
+              <Share2 className="w-4 h-4" /> Share View
+            </Button>
           </div>
         </div>
 
-        {/* Saved Presets Bar */}
-        <div className="flex items-center gap-2 bg-card p-3 rounded-2xl border text-xs print:hidden">
-          <Bookmark className="w-4 h-4 text-indigo-600" />
-          <span className="font-semibold text-muted-foreground">Saved Presets:</span>
-          <div className="flex items-center gap-2 flex-wrap">
-            {presets.map((p, idx) => (
-              <Badge 
-                key={idx} 
-                variant="secondary" 
-                className="cursor-pointer hover:bg-muted py-1 px-3 rounded-xl font-medium"
-                onClick={() => { setDateRange(p.dateRange); setSelectedIndustry(p.industry); }}
-              >
-                {p.name} ({p.industry})
-              </Badge>
+        {shareToast && (
+          <div className="bg-emerald-500 text-white p-3 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-md print:hidden animate-fade-in">
+            <span>Shareable view link successfully copied to clipboard!</span>
+          </div>
+        )}
+
+        {/* Saved Presets & Management Panel */}
+        <div className="flex flex-col gap-3 bg-card p-4 rounded-3xl border text-xs print:hidden">
+          <div className="flex items-center gap-2">
+            <Bookmark className="w-4 h-4 text-indigo-600" />
+            <span className="font-bold text-foreground">Saved Filter Presets & Management</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {presets.map((p) => (
+              <div key={p.id} className="flex items-center justify-between p-2.5 rounded-2xl border bg-muted/30">
+                <div className="flex items-center gap-2 cursor-pointer truncate" onClick={() => { setDateRange(p.dateRange); setSelectedIndustry(p.industry); }}>
+                  {p.isDefault ? <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" /> : <Bookmark className="w-3 h-3 text-muted-foreground shrink-0" />}
+                  <span className="font-semibold truncate">{p.name}</span>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {!p.isDefault && (
+                    <Button variant="ghost" size="icon" onClick={() => handleSetDefaultPreset(p.id)} className="h-6 w-6 text-muted-foreground hover:text-amber-500" title="Set as default">
+                      <Star className="w-3 h-3" />
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="icon" onClick={() => handleDeletePreset(p.id)} className="h-6 w-6 text-muted-foreground hover:text-destructive" title="Delete preset">
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center gap-2 pt-2 border-t">
             <Input 
-              placeholder="Preset name..." 
+              placeholder="New preset name (e.g., Weekly Executive Review)..." 
               value={presetName} 
               onChange={(e) => setPresetName(e.target.value)}
-              className="h-7 w-36 text-xs"
+              className="h-8 w-72 text-xs"
             />
-            <Button size="sm" variant="ghost" onClick={handleSavePreset} className="h-7 text-xs gap-1">
-              <BookmarkPlus className="w-3.5 h-3.5 text-emerald-600" /> Save Preset
+            <Button size="sm" onClick={handleSavePreset} className="h-8 text-xs gap-1 rounded-xl">
+              <BookmarkPlus className="w-3.5 h-3.5 text-emerald-600" /> Save Current Setup
             </Button>
           </div>
         </div>
@@ -384,6 +478,83 @@ export function Phase5IntelligenceDashboard() {
                     )}
                   </AreaChart>
                 </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Sortable & Paginated Raw Metrics Table */}
+            <Card className="rounded-3xl border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg">Raw Comparison Metrics Table</CardTitle>
+                <CardDescription>
+                  Detailed semantic records matching the active industry and timeframe scope.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="rounded-2xl border overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow>
+                        <TableHead className="cursor-pointer font-bold" onClick={() => toggleSort("name")}>
+                          <div className="flex items-center gap-1">Metric Name <ArrowUpDown className="w-3 h-3" /></div>
+                        </TableHead>
+                        <TableHead className="cursor-pointer font-bold" onClick={() => toggleSort("entityGrain")}>
+                          <div className="flex items-center gap-1">Grain <ArrowUpDown className="w-3 h-3" /></div>
+                        </TableHead>
+                        <TableHead className="cursor-pointer font-bold" onClick={() => toggleSort("currentValue")}>
+                          <div className="flex items-center gap-1">Current Value <ArrowUpDown className="w-3 h-3" /></div>
+                        </TableHead>
+                        <TableHead className="cursor-pointer font-bold" onClick={() => toggleSort("confidenceScore")}>
+                          <div className="flex items-center gap-1">Confidence <ArrowUpDown className="w-3 h-3" /></div>
+                        </TableHead>
+                        <TableHead className="font-bold">Provenance</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedMetrics.length > 0 ? (
+                        paginatedMetrics.map((m: any) => (
+                          <TableRow key={m.metricId}>
+                            <TableCell className="font-medium text-foreground">{m.name}</TableCell>
+                            <TableCell><Badge variant="outline" className="text-xs uppercase">{m.entityGrain}</Badge></TableCell>
+                            <TableCell className="font-mono font-bold text-emerald-600">{m.currentValue}</TableCell>
+                            <TableCell className="font-mono">{m.confidenceScore}%</TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{m.provenance}</TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-6 text-muted-foreground">
+                            No metrics available for table display.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="flex justify-between items-center text-xs text-muted-foreground pt-2">
+                  <span>Page {tablePage} of {totalPages || 1}</span>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      disabled={tablePage === 1} 
+                      onClick={() => setTablePage(tablePage - 1)}
+                      className="h-8 gap-1 rounded-xl"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      disabled={tablePage >= totalPages} 
+                      onClick={() => setTablePage(tablePage + 1)}
+                      className="h-8 gap-1 rounded-xl"
+                    >
+                      Next <ChevronRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
