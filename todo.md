@@ -896,3 +896,6 @@
 - [x] Remove top cover image banner from organization profile page per instruction
 - [x] Fix profile routing and sample lookup in business router so Safaricom, KCB, and other directory entities display unique names, logos, and tailored info instead of falling back to Muthokonjo
 - [x] Build Phase 5 consolidated sector analytics dashboard across all industries at /directory/analytics
+- [x] Implement dynamic service offerings in AdaptiveProductsServicesCatalogue.tsx to decouple catalogues from manufacturing fallbacks and display industry-specific financial services for commercial banks
+- [x] Implement dynamic bank branch and ATM network mapping in OrganizationLocationsNetwork.tsx for commercial banks and telecom operators
+- [x] Normalize memory fallbacks by sector to protect against cross-sector manufacturing data leakage

@@ -143,7 +143,144 @@ export function AdaptiveProductsServicesCatalogue({
       });
     }
 
-    // Default Muthokonjo Paints & Cement / High-Precision Built-in Catalogue
+    // Default Bank / Financial Services Catalogue for Commercial Banks (Equity, KCB, etc.)
+    const isBank = orgIndustry.includes("bank") || orgIndustry.includes("finance") || orgName.toLowerCase().includes("equity") || orgName.toLowerCase().includes("kcb");
+    const isTelecom = orgIndustry.includes("telecom") || orgName.toLowerCase().includes("safaricom");
+
+    if (isBank) {
+      return [
+        {
+          id: "bank-serv-01",
+          type: "service",
+          name: "Business Current Account & Cash Management",
+          category: "Retail & Corporate Banking",
+          subcategory: "Business Accounts",
+          description: "Full-feature business transactional accounts with multi-currency support, online banking, and automated reconciliation.",
+          fullDescription: "Designed for SMEs, corporates, and institutions. Includes dedicated relationship management, zero monthly ledger fee options, and real-time transaction alerts.",
+          availability: "Both",
+          estimatedCost: "KES 0 minimum operating balance options",
+          completionTime: "Same-Day Account Opening",
+          requirements: ["Certificate of Incorporation / Registration", "Business KRA PIN", "Director IDs and KRA PINs"],
+          requiredDocuments: ["CR12 Form", "Board Resolution"],
+          deliveryChannels: ["iBank Portal", "Mobile App", "Branch Counter"],
+          availableLocations: "All Branch Networks Nationwide",
+          contactPoint: profile?.contactPhone || "+254 763 063 000",
+          verifiedStatus: true,
+          lastUpdated: "2026-08-01",
+          humanJourneys: [
+            {
+              title: "Open Business Bank Account",
+              description: "Corporate onboarding and account activation",
+              slug: "open-bank-account",
+              flow: ["Document Submission", "Compliance Verification", "Account Activation", "Token Issuance"]
+            }
+          ],
+          relatedKnowledge: {
+            relatedDocuments: ["Central Bank of Kenya Account Guidelines", "KBA Tariff Guide"],
+            relatedOrganizations: ["Central Bank of Kenya (CBK)", "Kenya Bankers Association (KBA)"]
+          }
+        },
+        {
+          id: "bank-serv-02",
+          type: "service",
+          name: "SME Working Capital & Asset Financing Loans",
+          category: "Credit & Financing",
+          subcategory: "Business Loans",
+          description: "Flexible working capital financing, asset loans, and LPO financing to scale your enterprise operations.",
+          fullDescription: "Competitive interest rates tied to CBK benchmark rates with repayment tenure up to 60 months for asset acquisition and inventory expansion.",
+          availability: "In Person",
+          estimatedCost: "Competitive commercial interest rates",
+          completionTime: "Approval within 48 Hours",
+          requirements: ["6 months bank statements", "Audited financial accounts or business records"],
+          requiredDocuments: ["Business Plan", "Collateral Documentation"],
+          deliveryChannels: ["Branch Credit Desk", "Digital Loan Portal"],
+          availableLocations: "All Regional Branches",
+          contactPoint: profile?.contactPhone || "+254 763 063 000",
+          verifiedStatus: true,
+          lastUpdated: "2026-08-01",
+          humanJourneys: [
+            {
+              title: "Secure Business Loan",
+              description: "Working capital application and appraisal",
+              slug: "secure-business-loan",
+              flow: ["Loan Application", "Credit Appraisal", "Collateral Valuation", "Disbursement"]
+            }
+          ],
+          relatedKnowledge: {
+            relatedDocuments: ["Credit Reference Bureau Guidelines", "SME Financing Booklet"],
+            relatedOrganizations: ["Central Bank of Kenya", "Credit Reference Bureaus"]
+          }
+        },
+        {
+          id: "bank-serv-03",
+          type: "service",
+          name: "Trade Finance (Letters of Credit & Guarantees)",
+          category: "Corporate Trade",
+          subcategory: "Trade Services",
+          description: "Mitigate cross-border and local trade risk with documentary collections, letters of credit, and performance guarantees.",
+          fullDescription: "Facilitate secure trade transactions with global counterparties and local government procurement agencies backed by bank guarantees.",
+          availability: "In Person",
+          estimatedCost: "Standard commission tariffs",
+          completionTime: "24-48 Hours Issuance",
+          requirements: ["Trade contract / LPO", "Counterparty verification"],
+          requiredDocuments: ["Proforma Invoice", "Shipping Documentation"],
+          deliveryChannels: ["Trade Finance Hub, Nairobi HQ"],
+          availableLocations: "HQ & Regional Trade Centres",
+          contactPoint: profile?.contactPhone || "+254 763 063 000",
+          verifiedStatus: true,
+          lastUpdated: "2026-08-01",
+          humanJourneys: [
+            {
+              title: "Issue Letter of Credit",
+              description: "Secure trade finance guarantee",
+              slug: "trade-finance",
+              flow: ["Contract Review", "Credit Line Check", "LC Issuance", "Settlement"]
+            }
+          ],
+          relatedKnowledge: {
+            relatedDocuments: ["Uniform Customs and Practice for Documentary Credits (UCP 600)"],
+            relatedOrganizations: ["International Chamber of Commerce", "Kenya National Chamber of Commerce"]
+          }
+        }
+      ];
+    }
+
+    if (isTelecom) {
+      return [
+        {
+          id: "tel-serv-01",
+          type: "service",
+          name: "M-PESA Business Till & Paybill Integration",
+          category: "Mobile Payments & Fintech",
+          subcategory: "Merchant Services",
+          description: "Accept instant customer mobile payments with automated reconciliation and instant bank settlement.",
+          fullDescription: "Empower your business with Lipa Na M-Pesa Buy Goods and Paybill services. Features API integration for automated website and POS checkouts.",
+          availability: "Online",
+          estimatedCost: "Standard Safaricom tariff rates",
+          completionTime: "Same-Day Activation",
+          requirements: ["Business Registration Certificate", "Director KRA PIN"],
+          requiredDocuments: ["Merchant Application Form"],
+          deliveryChannels: ["Online Merchant Portal", "Safaricom Shops"],
+          availableLocations: "Nationwide",
+          contactPoint: "100 / +254 722 000 000",
+          verifiedStatus: true,
+          lastUpdated: "2026-08-01",
+          humanJourneys: [
+            {
+              title: "Set Up M-Pesa Merchant",
+              description: "Integrate mobile payments into business",
+              slug: "mpesa-merchant",
+              flow: ["Application", "KYC Verification", "Till Provisioning", "Go-Live"]
+            }
+          ],
+          relatedKnowledge: {
+            relatedDocuments: ["M-PESA API Documentation", "Central Bank PSP Rules"],
+            relatedOrganizations: ["Central Bank of Kenya", "Communications Authority"]
+          }
+        }
+      ];
+    }
+
     if (orgName.toLowerCase().includes("muthokonjo") || orgName.toLowerCase().includes("safbuild") || orgIndustry.includes("construction") || orgIndustry.includes("building")) {
       return [
         {

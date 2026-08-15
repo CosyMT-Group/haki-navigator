@@ -152,6 +152,135 @@ export function OrganizationLocationsNetwork({
       }));
     }
 
+    // Default Locations for Commercial Banks (Equity Bank, KCB Bank, etc.)
+    const isBank = orgIndustry.includes("bank") || orgIndustry.includes("finance") || orgName.toLowerCase().includes("equity") || orgName.toLowerCase().includes("kcb");
+    const isTelecom = orgIndustry.includes("telecom") || orgName.toLowerCase().includes("safaricom");
+
+    if (isBank) {
+      return [
+        {
+          id: "bank-loc-hq",
+          name: `${orgName} Headquarters & Flagship Branch`,
+          type: "Headquarters",
+          addressStreet: orgName.toLowerCase().includes("equity") ? "Equity Centre, Hospital Road, Upper Hill" : "Kencom House, Moi Avenue",
+          area: orgName.toLowerCase().includes("equity") ? "Upper Hill" : "CBD Central",
+          city: "Nairobi",
+          county: "Nairobi",
+          country: "Kenya",
+          phone: profile?.contactPhone || "+254 763 063 000",
+          whatsapp: "+254722123456",
+          email: profile?.contactEmail || "info@bank.co.ke",
+          coordinates: { lat: -1.2921, lng: 36.8122 },
+          openingHours: "Mon - Fri: 8:30 AM - 4:00 PM, Sat: 8:30 AM - 12:00 PM",
+          weeklySchedule: [
+            { day: "Monday - Friday", hours: "8:30 AM - 4:00 PM", isOpen: true },
+            { day: "Saturday", hours: "8:30 AM - 12:00 PM", isOpen: true },
+            { day: "Sunday", hours: "Closed", isOpen: false }
+          ],
+          isOpenNow: true,
+          availableServices: ["Corporate & Retail Banking", "Mortgage & Asset Finance", "Trade Finance", "ATM Network Services", "Customer Support Desk"],
+          accessibilityFeatures: ["Wheelchair Ramps", "Elevator Access", "Disabled Parking", "Braille Statements"],
+          parkingAvailable: true,
+          wheelchairAccessible: true,
+          customerDeskAvailable: true,
+          estimatedDistanceKm: 1.2,
+          verifiedStatus: true,
+          notes: "Flagship headquarters branch offering full corporate and retail banking services."
+        },
+        {
+          id: "bank-loc-cbd",
+          name: `${orgName} CBD Business Centre`,
+          type: "Branch",
+          addressStreet: "Kimathi Street / Kenyatta Avenue Junction",
+          area: "CBD",
+          city: "Nairobi",
+          county: "Nairobi",
+          country: "Kenya",
+          phone: "+254 711 087 000",
+          whatsapp: "+254722123456",
+          email: "cbd@bank.co.ke",
+          coordinates: { lat: -1.2841, lng: 36.8251 },
+          openingHours: "Mon - Fri: 8:30 AM - 4:00 PM, Sat: 8:30 AM - 12:00 PM",
+          weeklySchedule: [
+            { day: "Monday - Friday", hours: "8:30 AM - 4:00 PM", isOpen: true },
+            { day: "Saturday", hours: "8:30 AM - 12:00 PM", isOpen: true },
+            { day: "Sunday", hours: "Closed", isOpen: false }
+          ],
+          isOpenNow: true,
+          availableServices: ["Account Opening", "Foreign Exchange", "SME Loans", "24/7 ATM Lobby"],
+          accessibilityFeatures: ["Ground Floor Access", "Audio Assist ATMs"],
+          parkingAvailable: false,
+          wheelchairAccessible: true,
+          customerDeskAvailable: true,
+          estimatedDistanceKm: 2.5,
+          verifiedStatus: true,
+          notes: "High-traffic central business district branch and ATM hub."
+        },
+        {
+          id: "bank-loc-mombasa",
+          name: `${orgName} Coastal Regional Branch`,
+          type: "Regional Office",
+          addressStreet: "Nkrumah Road",
+          area: "Mombasa Island",
+          city: "Mombasa",
+          county: "Mombasa",
+          country: "Kenya",
+          phone: "+254 41 222 0000",
+          whatsapp: "+254722123456",
+          email: "mombasa@bank.co.ke",
+          coordinates: { lat: -4.0435, lng: 39.6682 },
+          openingHours: "Mon - Fri: 8:30 AM - 4:00 PM",
+          weeklySchedule: [
+            { day: "Monday - Friday", hours: "8:30 AM - 4:00 PM", isOpen: true },
+            { day: "Saturday", hours: "8:30 AM - 12:00 PM", isOpen: true },
+            { day: "Sunday", hours: "Closed", isOpen: false }
+          ],
+          isOpenNow: true,
+          availableServices: ["Maritime Trade Finance", "Retail Banking", "SME Working Capital"],
+          accessibilityFeatures: ["Ramp Access", "Reserved Parking"],
+          parkingAvailable: true,
+          wheelchairAccessible: true,
+          customerDeskAvailable: true,
+          estimatedDistanceKm: 480.0,
+          verifiedStatus: true,
+          notes: "Regional coastal branch serving import-export and corporate trade finance."
+        }
+      ];
+    }
+
+    if (isTelecom) {
+      return [
+        {
+          id: "tel-loc-hq",
+          name: `${orgName} House & Flagship Shop`,
+          type: "Headquarters",
+          addressStreet: "Waiyaki Way, Westlands",
+          area: "Westlands",
+          city: "Nairobi",
+          county: "Nairobi",
+          country: "Kenya",
+          phone: profile?.contactPhone || "+254 722 000 000",
+          whatsapp: "+254722123456",
+          email: profile?.contactEmail || "customercare@safaricom.co.ke",
+          coordinates: { lat: -1.2651, lng: 36.8021 },
+          openingHours: "Mon - Sat: 8:00 AM - 6:00 PM, Sun: 10:00 AM - 4:00 PM",
+          weeklySchedule: [
+            { day: "Monday - Saturday", hours: "8:00 AM - 6:00 PM", isOpen: true },
+            { day: "Sunday", hours: "10:00 AM - 4:00 PM", isOpen: true }
+          ],
+          isOpenNow: true,
+          availableServices: ["M-PESA Services", "Line Replacement", "Device Sales & Fiber Support", "Enterprise Solutions"],
+          accessibilityFeatures: ["Wheelchair Accessible", "Sign Language Interpreters On-Site"],
+          parkingAvailable: true,
+          wheelchairAccessible: true,
+          customerDeskAvailable: true,
+          estimatedDistanceKm: 3.5,
+          verifiedStatus: true,
+          notes: "Main Safaricom flagship retail shop and headquarters."
+        }
+      ];
+    }
+
     // Default High-Precision Locations for Muthokonjo Paints & Cement / SAFBUILD / Construction
     if (
       orgName.toLowerCase().includes("muthokonjo") ||
