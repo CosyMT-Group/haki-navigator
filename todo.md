@@ -954,3 +954,9 @@
 - [x] Identify active hardcoded information, duplicate sources of truth, and prohibited silent data fallbacks with file-level evidence
 - [x] Verify persistent future-session enforcement mechanisms for the database-first coding gate and report their actual scope
 - [x] Deliver the requested forensic verification report without changing application code, schema, migrations, data, or runtime configuration
+- [x] Verify the strongest supported persistent project-level instruction mechanism for the frozen database-first rule
+- [x] Report the current rule location, proposed persistent location, project-wide scope, and future-task behavior before establishing the rule
+- [x] Establish and verify the approved persistent database-first development rule without beginning P0 or P1 remediation
+- [x] Stop after frozen-rule confirmation pending separately approved remediation work
+- [x] Create root AGENTS.md as the mandatory repository-level Database-First / Zero-Hardcoded-Information development instruction
+- [x] Verify AGENTS.md scope, required future-task gate, preserved frozen reference, and absence of P0/P1 or application changes
