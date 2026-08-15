@@ -32,12 +32,18 @@ import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/const";
 
 export default function JourneyTemplatePreview() {
-  const { id } = useParams<{ id: string }>();
+  const params = useParams<{ id?: string; slug?: string }>();
+  const paramId = params.id;
+  const paramSlug = params.slug;
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
-  const numId = parseInt(id ?? "0");
+  const numId = paramId ? parseInt(paramId) : 0;
+  const isSlug = !!paramSlug;
 
-  const templateQuery = trpc.journey.getTemplate.useQuery({ id: numId }, { enabled: !!numId });
+  const templateQuery = trpc.journey.getTemplate.useQuery({ id: numId }, { enabled: !!numId && !isSlug });
+  const templateBySlugQuery = trpc.journey.getTemplateBySlug.useQuery({ slug: paramSlug ?? "" }, { enabled: isSlug });
+
+  const activeQuery = isSlug ? templateBySlugQuery : templateQuery;
   const startJourneyMutation = trpc.journey.startJourney.useMutation({
     onSuccess: (data) => {
       toast.success(`Journey started! Resume code: ${data.resumeCode}`);
@@ -48,8 +54,8 @@ export default function JourneyTemplatePreview() {
 
   const [expandedNode, setExpandedNode] = useState<number | null>(null);
 
-  const template = templateQuery.data;
-  const nodes = (templateQuery.data as any)?.nodes ?? [];
+  const template = activeQuery.data;
+  const nodes = (activeQuery.data as any)?.nodes ?? [];
   const totalCount = nodes.length;
 
   const handleStart = () => {
@@ -57,10 +63,11 @@ export default function JourneyTemplatePreview() {
       window.location.href = getLoginUrl();
       return;
     }
-    startJourneyMutation.mutate({ templateId: numId });
+    const targetTemplateId = (activeQuery.data as any)?.id ?? numId;
+    startJourneyMutation.mutate({ templateId: targetTemplateId });
   };
 
-  if (templateQuery.isLoading) {
+  if (activeQuery.isLoading) {
     return (
       <AppLayout>
         <div className="container py-12 max-w-3xl mx-auto space-y-4">

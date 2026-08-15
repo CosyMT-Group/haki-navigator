@@ -220,6 +220,20 @@ export const verificationRequests = pgTable("verification_requests", {
 
 export type VerificationRequest = typeof verificationRequests.$inferSelect;
 
+// ─── Fee Synchronization Logs & Provenance ──────────────────────────────────────
+export const feeSynchronizationLogs = pgTable("fee_synchronization_logs", {
+  id: serial("id").primaryKey(),
+  serviceName: varchar("serviceName", { length: 128 }).notNull().default("passport-ke"),
+  sourceUrl: text("sourceUrl").notNull(),
+  sourceName: text("sourceName").notNull(),
+  previousFeesJson: json("previousFeesJson").notNull(),
+  updatedFeesJson: json("updatedFeesJson").notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("verified"), // "verified" | "conflict_detected" | "stale_fallback"
+  conflictNotes: text("conflictNotes"),
+  syncedAt: timestamp("syncedAt").defaultNow().notNull(),
+});
+export type FeeSynchronizationLogRow = typeof feeSynchronizationLogs.$inferSelect;
+
 // ─── Institution County Offices ─────────────────────────────────────────────────
 export const institutionCountyOffices = pgTable("institution_county_offices", {
   id: serial("id").primaryKey(),

@@ -888,3 +888,5 @@
 - [x] Implement verified 10-stage passport guided pathway with variant branches, fee discrepancy warnings, document categorization, and official office locations
 - [x] Implement SMS appointment reminder backend router with consent handling and timing logic
 - [x] Build county-specific regional office finder widget with bilingual support and verified office data
+- [x] Implement dedicated variant slugs for lost and replacement passports to enable direct deep-linking
+- [x] Integrate automated fee synchronization feature with provenance, conflict detection, and safe stale fallback

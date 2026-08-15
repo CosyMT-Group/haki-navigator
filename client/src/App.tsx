@@ -99,8 +99,9 @@ function Router() {
       <Route path="/guidance-model" component={GuidanceModelMatrix} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
-      {/* Template preview (public, no auth required) */}
+      {/* Template preview (public, no auth required) - supports numeric ID or slug */}
       <Route path="/journey/template/:id" component={JourneyTemplatePreview} />
+      <Route path="/journey/template/slug/:slug" component={JourneyTemplatePreview} />
       {/* Resume by code */}
       <Route path="/resume" component={ResumeJourney} />
       <Route path="/resume/:code" component={ResumeJourney} />
