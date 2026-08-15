@@ -949,3 +949,8 @@
 - [x] Remove runtime `SAMPLE_BUSINESSES` and component-level organization-information fallbacks from production code paths
 - [x] Replace static Phase 4 catalogue rendering with typed database queries and truthful loading, empty, unavailable, and error states
 - [x] Add and run database-first mutation, fallback-removal, and cross-organization isolation regression tests
+- [x] Perform a read-only project-wide audit of database-first and zero-hardcoded-information compliance across frontend, backend, data flows, and configuration
+- [x] Map canonical Supabase sources and end-to-end data paths for major HAKI entities, counts, badges, and profile features
+- [x] Identify active hardcoded information, duplicate sources of truth, and prohibited silent data fallbacks with file-level evidence
+- [x] Verify persistent future-session enforcement mechanisms for the database-first coding gate and report their actual scope
+- [x] Deliver the requested forensic verification report without changing application code, schema, migrations, data, or runtime configuration
