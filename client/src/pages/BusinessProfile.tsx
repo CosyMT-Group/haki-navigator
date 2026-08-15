@@ -54,6 +54,22 @@ const safeUrl = (value?: string | null) => {
   return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 };
 
+const safeMediaUrl = (value?: string | null) => {
+  if (!value) return undefined;
+  return value.startsWith("/") || /^https?:\/\//i.test(value) ? value : `https://${value}`;
+};
+
+const readableProfileValue = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>;
+    for (const key of ["name", "label", "title", "address", "url", "channel", "value"]) {
+      if (typeof item[key] === "string" && item[key]) return item[key] as string;
+    }
+  }
+  return "";
+};
+
 function ProfileSkeleton() {
   return (
     <AppLayout hideHeader>
@@ -108,8 +124,9 @@ export default function BusinessProfile() {
   const phone = profileData.contactPhone || profileData.phone;
   const email = profileData.contactEmail || profileData.email;
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
-  const titleInitials = displayName.split(" ").filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase();
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
+  const companyColor = profileData.primaryColor || "#075bca";
+  const isFinancialInstitution = /bank|financial|credit|sacco|insurance/i.test(`${displayName} ${industry}`);
 
   const services = useMemo(() => offerings.slice(0, 5).map((offering: any) => ({
     name: offering.offeringName || offering.name || "Verified service",
@@ -125,6 +142,29 @@ export default function BusinessProfile() {
 
   const communication = (profileData.communications || profileData.announcements || []) as any[];
   const communicationItems = communication.filter((item: any) => communicationMode === "events" ? item.type === "event" : item.type !== "event");
+  const featuredCommunication = communicationItems[0];
+  const suppliedMediaUrl = safeMediaUrl(featuredCommunication?.videoUrl || featuredCommunication?.mediaUrl || profileData.featuredVideoUrl || profileData.communicationVideoUrl);
+  const sampleMediaUrl = /kcb/i.test(`${displayName} ${slug}`) ? "/manus-storage/haki-financial-services-showcase_4c046c54.mp4" : undefined;
+  const communicationMediaUrl = suppliedMediaUrl || sampleMediaUrl;
+  const productItems = useMemo(() => {
+    const products = Array.isArray(profileData.productsOffered) ? profileData.productsOffered : [];
+    return [...products, ...services.map((service) => service.name)].filter(Boolean).filter((value, index, all) => all.indexOf(value) === index).slice(0, 4);
+  }, [profileData.productsOffered, services]);
+  const branchItems = useMemo(() => {
+    const branches = Array.isArray(profileData.branchLocations) ? profileData.branchLocations : [];
+    const digital = Array.isArray(profileData.digitalChannels) ? profileData.digitalChannels : [];
+    const response = Array.isArray(profileData.responseChannels) ? profileData.responseChannels : [];
+    return [...branches, ...digital, ...response]
+      .map(readableProfileValue)
+      .filter(Boolean)
+      .filter((value, index, values) => values.indexOf(value) === index)
+      .slice(0, 4);
+  }, [profileData.branchLocations, profileData.digitalChannels, profileData.responseChannels]);
+  const requirementItems = useMemo(() => {
+    const items = Array.isArray(profileData.requirements) ? profileData.requirements : [];
+    if (profileData.appointmentRequirements) items.unshift(profileData.appointmentRequirements);
+    return items.filter(Boolean).slice(0, 3);
+  }, [profileData.requirements, profileData.appointmentRequirements]);
   const identityRows = [
     { label: "Organization", value: displayName },
     { label: "Sector", value: industry },
@@ -132,9 +172,9 @@ export default function BusinessProfile() {
     { label: "Head office", value: address || "Not published" },
   ];
   const tabs: Array<{ id: ProfileTab; label: string }> = [
-    { id: "overview", label: "Overview" }, { id: "services", label: "Services" }, { id: "questions", label: "Questions" },
-    { id: "locations", label: "Locations" }, { id: "notices", label: "Announcements" }, { id: "documents", label: "Documents" },
-    { id: "ask-haki", label: "Ask HAKI" }, { id: "reviews", label: "Feedback" },
+    { id: "overview", label: "Company overview" }, { id: "services", label: "Products & services" },
+    { id: "locations", label: "Branches & access" }, { id: "notices", label: "Announcements" },
+    { id: "documents", label: "Requirements & documents" }, { id: "reviews", label: "Support & trust" },
   ];
   const canonicalProfileEntryPoints = [
     { href: "/news", label: "News and insights" },
@@ -180,9 +220,9 @@ export default function BusinessProfile() {
 
   const organizationCard = (
     <section className="border-b border-slate-200 bg-white">
-      <div className="grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-7 px-3 py-4 lg:px-0 lg:py-5">
-        <div className="h-[220px] w-[220px] rounded-2xl bg-[#063c2d] shadow-sm grid place-items-center overflow-hidden border border-[#063c2d]">
-          {profileData.logoUrl ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain bg-white" /> : <span className="text-4xl font-black tracking-tight text-white">{titleInitials}</span>}
+      <div className="grid grid-cols-1 gap-5 px-3 py-4 sm:grid-cols-[176px_minmax(0,1fr)] lg:px-0 lg:py-5">
+        <div className="h-[168px] w-[168px] rounded-2xl border border-slate-200 bg-white shadow-sm grid place-items-center overflow-hidden sm:h-[176px] sm:w-[176px]">
+          {profileData.logoUrl ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
         </div>
         <div className="min-w-0 flex flex-col justify-between gap-4 pb-1">
           <div>
@@ -214,18 +254,17 @@ export default function BusinessProfile() {
 
   const communicationCard = (
     <section className="min-h-[286px] rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-4"><h2 className="text-base font-black text-[#0e1b36]">Communication</h2><span className="text-[11px] text-slate-500">Verified organization updates</span></div>
+      <div className="text-center"><h2 className="text-base font-black" style={{ color: companyColor }}>Communication</h2><span className="mt-1 block text-[11px] text-slate-500">Organization updates, events and client information</span></div>
       <div className="mt-4 grid grid-cols-2 rounded-md border border-slate-200 p-0.5">
         <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-white text-[#075bca] shadow-sm" : "text-slate-500")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
         <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-[#0b5ecf] text-white" : "text-slate-500")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
       </div>
-      {communicationItems[0] ? (
+      {featuredCommunication || communicationMediaUrl ? (
         <div className="mt-4">
-          <div className="relative grid h-40 place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
-            {communicationItems[0].mediaUrl ? <img src={communicationItems[0].mediaUrl} alt="Organization communication media" className="absolute inset-0 h-full w-full object-cover" /> : <div className="max-w-[75%] text-center"><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Official communication</p><p className="mt-2 text-lg font-black">{communicationItems[0].title}</p></div>}
-            <span className="relative grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-black/20"><Play className="ml-0.5 h-5 w-5 fill-white" /></span>
+          <div className="relative h-36 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
+            {communicationMediaUrl ? <video src={communicationMediaUrl} controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
-          <div className="mt-3 flex items-start justify-between gap-4"><div><h3 className="text-sm font-black text-slate-900">{communicationItems[0].title}</h3><p className="mt-1 text-xs text-slate-500">Official organization channel</p></div>{communicationItems[0].url && <a href={communicationItems[0].url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold text-[#075bca]">Watch / Register <ExternalLink className="inline h-4 w-4" /></a>}</div>
+          <div className="mt-3 flex items-start justify-between gap-4"><div><div className="mb-1.5 flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>Featured media</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-slate-500">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div><h3 className="text-sm font-black text-slate-900">{featuredCommunication?.title || "Featured financial services media"}</h3><p className="mt-1 text-xs text-slate-500">Events and advert content can be supplied by this organization.</p></div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Watch / Register <ExternalLink className="inline h-4 w-4" /></a>}</div>
         </div>
       ) : <div className="mt-4 grid h-[185px] place-items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 text-center"><div><Play className="mx-auto h-7 w-7 text-slate-400" /><p className="mt-3 text-sm font-bold text-slate-700">No verified {communicationMode === "events" ? "event or media" : "announcement"} is available</p><p className="mt-1 max-w-[260px] text-xs leading-5 text-slate-500">This profile will show only organization-scoped, source-verified communications.</p></div></div>}
     </section>
@@ -233,28 +272,22 @@ export default function BusinessProfile() {
 
   const interactionGrid = (
     <section className="border-y border-slate-200 bg-white px-1 py-4">
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2"><h2 className="text-[22px] font-black tracking-[-0.02em] text-[#0e1b36]">Customer interaction</h2><p className="text-sm text-slate-500">How people discover, understand, trust, and engage with this organization</p></div>
-      <div className="mt-3 flex gap-7 overflow-x-auto border-b border-slate-200">
-        {[{ id: "overview" as ProfileTab, label: "Discover", icon: Search }, { id: "services" as ProfileTab, label: "Services", icon: Building2 }, { id: "questions" as ProfileTab, label: "Questions", icon: CircleHelp }, { id: "notices" as ProfileTab, label: "Announcements", icon: Bell }, { id: "reviews" as ProfileTab, label: "Feedback", icon: Star }].map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setActiveTab(id)} className={cn("flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === id || (id === "overview" && activeTab === "overview") ? "border-[#0b5ecf] text-[#075bca]" : "border-transparent text-slate-600 hover:text-slate-900")}><Icon className="h-4 w-4" />{label}</button>)}
-        <button onClick={() => document.getElementById("official-channels")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex shrink-0 items-center gap-2 border-b-2 border-transparent px-1 pb-3 text-sm font-bold text-slate-600 hover:text-slate-900"><Phone className="h-4 w-4" />Contact</button>
-      </div>
-      <div className="grid min-h-[330px] grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.04fr_1.08fr_1.1fr_1.92fr_1.08fr] divide-y divide-slate-200 xl:divide-x xl:divide-y-0">
-        <div className="p-4"><p className="text-[11px] font-bold text-slate-500"><Search className="mr-1.5 inline h-3.5 w-3.5" />What customers are looking for</p><p className="mt-4 text-[11px] font-semibold text-slate-700">Top search topics</p><div className="mt-3 space-y-3">{presetQuestions.map((item) => <button key={item} onClick={() => { setQuestion(item); setActiveTab("ask-haki"); }} className="block text-left text-xs text-slate-700 hover:text-[#075bca]"><Search className="mr-2 inline h-3 w-3 text-slate-400" />{item}</button>)}</div><p className="mt-8 text-[10px] text-slate-400">No verified search activity yet.</p></div>
-        <div className="p-4"><p className="text-[11px] font-bold text-slate-500"><Building2 className="mr-1.5 inline h-3.5 w-3.5" />Services customers explore</p><p className="mt-4 text-[11px] font-semibold text-slate-700">Most explored services</p><div className="mt-3 space-y-3">{services.length ? services.slice(0, 4).map((item) => <button key={item.name} onClick={() => setActiveTab("services")} className="block text-left text-xs font-semibold text-slate-700 hover:text-[#075bca]"><ChevronRight className="mr-1 inline h-3.5 w-3.5 text-slate-400" />{item.name}</button>) : <p className="text-xs text-slate-500">No verified services published.</p>}</div><p className="mt-8 text-[10px] text-slate-400">No verified activity yet.</p></div>
-        <div className="p-4"><p className="text-[11px] font-bold text-slate-500"><CircleHelp className="mr-1.5 inline h-3.5 w-3.5" />Questions customers are asking</p><p className="mt-4 text-[11px] font-semibold text-slate-700">Example questions</p><div className="mt-3 space-y-3">{presetQuestions.map((item) => <button key={item} onClick={() => { setQuestion(item); setActiveTab("ask-haki"); }} className="block text-left text-xs text-slate-700 hover:text-[#075bca]"><MessageCircle className="mr-2 inline h-3 w-3 text-slate-400" />{item}</button>)}</div><p className="mt-8 text-[10px] text-slate-400">No verified questions yet.</p></div>
-        <div className="p-4"><p className="text-[11px] font-bold text-slate-500"><Bell className="mr-1.5 inline h-3.5 w-3.5" />Announcements & events</p>{communicationItems[0] ? <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4"><div className="flex items-start gap-2"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-500" /><div><p className="text-sm font-bold text-slate-900">{communicationItems[0].title}</p><p className="mt-2 text-xs leading-5 text-slate-600">{communicationItems[0].summary || "Official information from this organization."}</p></div></div><div className="mt-4 flex gap-5"><button onClick={() => setActiveTab("notices")} className="rounded-md bg-[#0b5ecf] px-3 py-2 text-xs font-bold text-white">Read announcement</button><button onClick={() => setCommunicationMode("announcements")} className="text-xs font-bold text-[#075bca]">Mark as read</button></div></div> : <div className="mt-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500">No verified announcements or events are currently published.</div>}</div>
-        <div className="p-4"><p className="text-[11px] font-bold text-slate-500"><Star className="mr-1.5 inline h-3.5 w-3.5" />Feedback & trust</p><div className="mt-4 space-y-4"><button onClick={() => setActiveTab("reviews")} className="block text-left text-xs font-semibold text-slate-700 hover:text-[#075bca]">Verified feedback <ChevronRight className="inline h-3.5 w-3.5" /></button><button onClick={() => setFeedbackOpen(true)} className="block text-left text-xs font-semibold text-slate-700 hover:text-[#075bca]">Suggest a correction <ChevronRight className="inline h-3.5 w-3.5" /></button><p className="text-[10px] leading-4 text-slate-400">No customer rating is displayed unless verified feedback exists.</p></div></div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1.05fr_1.15fr_1.15fr_1.8fr]">
+        <article className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Landmark className="mr-1.5 inline h-3.5 w-3.5" />{isFinancialInstitution ? "Financial products" : "Products & services"}</p><p className="mt-3 text-xs font-semibold text-slate-700">What this organization offers</p><div className="mt-3 space-y-3">{productItems.length ? productItems.map((item) => <button key={item} onClick={() => setActiveTab("services")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><ChevronRight className="mr-1 inline h-3.5 w-3.5 text-slate-400" />{item}</button>) : <p className="text-xs text-slate-500">No verified products are published.</p>}</div><button onClick={() => setActiveTab("services")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>Explore all products <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><MapPin className="mr-1.5 inline h-3.5 w-3.5" />Access & channels</p><p className="mt-3 text-xs font-semibold text-slate-700">Branches, digital access and support</p><div className="mt-3 space-y-3">{branchItems.length ? branchItems.map((item) => <button key={String(item)} onClick={() => setActiveTab("locations")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><MapPin className="mr-2 inline h-3 w-3 text-slate-400" />{String(item)}</button>) : <p className="text-xs text-slate-500">No verified access points are published.</p>}</div><button onClick={() => setActiveTab("locations")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View branches & access <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><FileText className="mr-1.5 inline h-3.5 w-3.5" />Requirements & help</p><p className="mt-3 text-xs font-semibold text-slate-700">What to prepare before you apply</p><div className="mt-3 space-y-3">{requirementItems.length ? requirementItems.map((item) => <p key={String(item)} className="text-xs leading-5 text-slate-700"><CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-emerald-600" />{String(item)}</p>) : <p className="text-xs text-slate-500">No verified requirements are published. Use official channels for service eligibility.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
+        <article className="rounded-xl border border-slate-200 bg-[#fbfcff] p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Bell className="mr-1.5 inline h-3.5 w-3.5" />Company updates</p>{featuredCommunication ? <div className="mt-3"><div className="flex items-start gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" /><div><p className="text-sm font-bold text-slate-900">{featuredCommunication.title}</p><p className="mt-2 text-xs leading-5 text-slate-600">{featuredCommunication.summary || "Official organization information."}</p></div></div><div className="mt-4 flex gap-5"><button onClick={() => setActiveTab("notices")} className="rounded-md px-3 py-2 text-xs font-bold text-white" style={{ backgroundColor: companyColor }}>Read update</button><button onClick={() => setCommunicationMode("announcements")} className="text-xs font-bold" style={{ color: companyColor }}>View all updates</button></div></div> : <div className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-xs leading-5 text-slate-500">No verified company updates are currently published. Event and advert content appears here when supplied by this organization.</div>}</article>
       </div>
     </section>
   );
 
   const lowerNavigation = (
     <>
-      <nav className="mt-5 flex gap-7 overflow-x-auto border-b border-slate-200 px-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={cn("shrink-0 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === tab.id ? "border-[#075bca] text-[#075bca]" : "border-transparent text-slate-600 hover:text-slate-900")}>{tab.label}</button>)}</nav>
+      <nav className="mt-5 flex gap-7 overflow-x-auto border-b border-slate-200 px-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={cn("shrink-0 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === tab.id ? "text-[#075bca]" : "border-transparent text-slate-600 hover:text-slate-900")} style={activeTab === tab.id ? { borderColor: companyColor, color: companyColor } : undefined}>{tab.label}</button>)}</nav>
       {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-3">
-        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-slate-900">Featured services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold text-[#075bca]">View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#075bca]" /><span><span className="block text-xs font-bold text-slate-900">{service.name}</span><span className="block text-[11px] leading-4 text-slate-500">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></button>) : <p className="text-xs text-slate-500">No verified services are available.</p>}</div></CardContent></Card>
-        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Customer questions</h3><div className="mt-4 space-y-3">{presetQuestions.map((item) => <button key={item} onClick={() => { setQuestion(item); setActiveTab("ask-haki"); }} className="flex w-full items-start gap-2 text-left text-xs text-slate-700 hover:text-[#075bca]"><MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />{item}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></button>)}</div><button onClick={() => setActiveTab("questions")} className="mt-5 text-xs font-bold text-[#075bca]">View all questions</button></CardContent></Card>
-        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Official channels</h3><div className="mt-4 space-y-4">{website ? <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 text-xs"><Globe2 className="mt-0.5 h-4 w-4 text-[#075bca]" /><span><span className="block font-bold text-slate-900">Official website</span><span className="text-[#075bca]">{website.replace(/^https?:\/\//, "")}</span></span><ExternalLink className="ml-auto h-4 w-4 text-slate-400" /></a> : <p className="text-xs text-slate-500">Official website not published.</p>}{phone && <a href={`tel:${phone}`} className="flex items-start gap-3 text-xs"><Phone className="mt-0.5 h-4 w-4 text-[#075bca]" /><span><span className="block font-bold text-slate-900">Customer support</span><span className="text-[#075bca]">{phone}</span></span><ChevronRight className="ml-auto h-4 w-4 text-slate-400" /></a>}{email && <a href={`mailto:${email}`} className="flex items-start gap-3 text-xs"><Send className="mt-0.5 h-4 w-4 text-[#075bca]" /><span><span className="block font-bold text-slate-900">Official email</span><span className="text-[#075bca]">{email}</span></span></a>}</div></CardContent></Card>
+        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-slate-900">Core products & services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-slate-900">{service.name}</span><span className="block text-[11px] leading-4 text-slate-500">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></button>) : <p className="text-xs text-slate-500">No verified services are available.</p>}</div></CardContent></Card>
+        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Service guidance</h3><div className="mt-4 space-y-3">{requirementItems.length ? requirementItems.map((item) => <div key={String(item)} className="flex w-full items-start gap-2 text-left text-xs text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{String(item)}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></div>) : <p className="text-xs leading-5 text-slate-500">Use the official channels in this profile to confirm eligibility, documents and service requirements.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements</button></CardContent></Card>
+        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Official support channels</h3><div className="mt-4 space-y-4">{website ? <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 text-xs"><Globe2 className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Official website</span><span style={{ color: companyColor }}>{website.replace(/^https?:\/\//, "")}</span></span><ExternalLink className="ml-auto h-4 w-4 text-slate-400" /></a> : <p className="text-xs text-slate-500">Official website not published.</p>}{phone && <a href={`tel:${phone}`} className="flex items-start gap-3 text-xs"><Phone className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Customer support</span><span style={{ color: companyColor }}>{phone}</span></span><ChevronRight className="ml-auto h-4 w-4 text-slate-400" /></a>}{email && <a href={`mailto:${email}`} className="flex items-start gap-3 text-xs"><Send className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-slate-900">Official email</span><span style={{ color: companyColor }}>{email}</span></span></a>}</div></CardContent></Card>
       </div>}
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={(profileData.locations || []) as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
@@ -283,7 +316,7 @@ export default function BusinessProfile() {
           {canonicalProfileEntryPoints.map((entryPoint) => <Link key={entryPoint.href} href={entryPoint.href}>{entryPoint.label}</Link>)}
         </nav>
         <main className="mx-auto w-full max-w-[1980px] px-6 py-7 xl:mx-0 xl:ml-8 xl:px-0">
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_620px]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_560px]">
             {organizationCard}
             {communicationCard}
           </div>

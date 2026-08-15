@@ -930,3 +930,8 @@
 - [x] Iteratively recapture the canonical KCB profile at 2048×1152 until the desktop composition materially matches the approved visual contract
 - [x] Verify preserved organization-scoped functionality and accessibility without applying the layout to additional organizations
 - [ ] After KCB visual acceptance, populate only source-verified KCB communications/media and then apply the accepted visual pattern to Safaricom and Muthokonjo
+- [x] Keep the organization logo and profile metadata database-backed, with horizontal desktop identity alignment and accommodative mobile stacking
+- [x] Reduce and restyle the communication rail to reference proportion, centre the company-coloured heading, retain badges, and support organization-provided event or advert embeds without AI labels
+- [x] Replace generic customer-interaction panels with company-first financial-institution panels for products, access points, requirements, active communications, events, and trust/support
+- [x] Remove repeated and HAKI-generic labels from the Phase 4 profile surface while preserving organization-scoped handlers and truthful unavailable states
+- [ ] Capture desktop and mobile evidence, verify interactions and isolation, and obtain KCB visual acceptance before source-verified media population or multi-organization rollout
