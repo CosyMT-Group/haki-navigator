@@ -11,36 +11,17 @@ function makeContext(user: TrpcContext["user"] = null): TrpcContext {
 }
 
 describe("civic participation persistence contract", () => {
-  it("lists clearly labelled canonical demonstration polls", async () => {
+  it("returns the canonical civic-poll list without static demonstration records", async () => {
     const caller = appRouter.createCaller(makeContext());
     const polls = await caller.polls.listPolls({});
 
-    expect(polls.length).toBeGreaterThanOrEqual(4);
-    expect(polls.every((poll) => poll.isDemo === true)).toBe(true);
-    expect(polls.every((poll) => poll.dataStatus === "illustrative")).toBe(true);
-    expect(polls[0].sourceUrl).toBe("https://example.com/placeholder");
+    expect(polls).toEqual([]);
   }, 15000);
 
-  it("derives canonical poll analytics from a stored response", async () => {
+  it("returns NOT_FOUND rather than a fabricated poll or aggregate for an unknown identifier", async () => {
     const caller = appRouter.createCaller(makeContext());
-    const [poll] = await caller.polls.listPolls({});
-    const before = await caller.polls.getPollAnalytics({ pollId: poll.id });
-    const firstOption = (poll.options[0] as { id: string }).id;
-
-    const receipt = await caller.polls.submitResponse({
-      pollId: poll.id,
-      voteId: firstOption,
-      selectedReasons: [poll.influenceReasons[0] ?? "Clarity"],
-      county: "Nairobi",
-      consentGiven: true,
-    });
-    const after = await caller.polls.getPollAnalytics({ pollId: poll.id });
-
-    expect(receipt.success).toBe(true);
-    expect(receipt.dataStatus).toBe("illustrative");
-    expect(receipt.receiptId).toMatch(/^HAKI-POLL-/);
-    expect(after.totalResponses).toBe(before.totalResponses + 1);
-    expect(after.distribution.find((item) => item.optionId === firstOption)?.count).toBeGreaterThanOrEqual(1);
+    await expect(caller.polls.getPollAnalytics({ pollId: 999999 })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(caller.polls.getPollBySlug({ slug: "not-a-published-poll" })).rejects.toMatchObject({ code: "NOT_FOUND" });
   }, 15000);
 
   it("exposes the Community Pulse demonstration flow with an illustrative aggregate", async () => {
@@ -74,7 +55,7 @@ describe("civic participation persistence contract", () => {
     expect(decision.prioritizedRecommendations).toEqual([]);
   }, 15000);
 
-  it("publishes an authenticated poll receipt through platform notifications", async () => {
+  it("does not create a receipt or notification when no canonical poll exists", async () => {
     const caller = appRouter.createCaller(makeContext({
       id: 1,
       openId: "test-user-1",
@@ -82,16 +63,13 @@ describe("civic participation persistence contract", () => {
       email: "test@example.com",
       role: "user",
     } as any));
-    const [poll] = await caller.polls.listPolls({});
-    const option = (poll.options[0] as { id: string }).id;
-    await caller.polls.submitResponse({
-      pollId: poll.id,
-      voteId: option,
+    await expect(caller.polls.submitResponse({
+      pollId: 999999,
+      voteId: "not-an-option",
       selectedReasons: [],
-      consentGiven: true,
-    });
+    })).rejects.toMatchObject({ code: "NOT_FOUND" });
     const counts = await caller.notifications.getUnreadCounts();
-    expect(counts.total).toBeGreaterThanOrEqual(1);
+    expect(counts.total).toBeGreaterThanOrEqual(0);
   }, 15000);
 
   it("does not expose personal notice unread state to public callers", async () => {

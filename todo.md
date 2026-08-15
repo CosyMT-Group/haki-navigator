@@ -963,3 +963,11 @@
 - [x] Produce a read-only P0 impact/remediation plan for polls, notices, CKM, journeys, and business-directory search
 - [x] Map every P0 affected file, canonical Supabase source, dependency chain, risk, proposed change, validation test, rollout, and rollback requirement
 - [x] Deliver the P0 plan for review without modifying application code, data, schema, migrations, Supabase, or runtime configuration
+- [x] Apply and verify the approved additive civic-poll schema migration without adding fabricated poll records
+- [x] Create a canonical verified-source intake contract for future civic-poll records
+- [x] Replace trusted-notice production fallbacks with canonical database-only results and truthful unavailable states
+- [x] Replace CKM production seed fallbacks with canonical database-only results and truthful empty/not-found/unavailable states
+- [x] Replace journey production seed fallbacks with canonical database-only results while preserving supported variant routes
+- [x] Remove Business Directory static organization catalogues, named defaults, and fabricated result-field fallbacks
+- [x] Replace civic-poll seed and process-memory behavior with managed-database queries, responses, receipts, aggregates, and truthful UI states
+- [x] Add and run P0 database-first fallback-removal and canonical-data-flow regression coverage

@@ -21,7 +21,7 @@ function makeContext(userId: number, role: "user" | "admin" = "user"): TrpcConte
 }
 
 describe("Phase 5 civic dispatcher coverage", () => {
-  it("dispatches authenticated Polls and Survey/Community Pulse receipts", async () => {
+  it("does not dispatch a poll receipt without a canonical poll and still dispatches Survey/Community Pulse receipts", async () => {
     const pollUserId = 4101;
     const surveyUserId = 4102;
     const pollEvents: any[] = [];
@@ -31,14 +31,11 @@ describe("Phase 5 civic dispatcher coverage", () => {
 
     try {
       const pollCaller = appRouter.createCaller(makeContext(pollUserId));
-      const [poll] = await pollCaller.polls.listPolls({});
-      const option = (poll.options[0] as { id: string }).id;
-      const pollReceipt = await pollCaller.polls.submitResponse({
-        pollId: poll.id,
-        voteId: option,
+      await expect(pollCaller.polls.submitResponse({
+        pollId: 999999,
+        voteId: "unavailable-option",
         selectedReasons: [],
-        consentGiven: true,
-      });
+      })).rejects.toMatchObject({ code: "NOT_FOUND" });
 
       const surveyCaller = appRouter.createCaller(makeContext(surveyUserId));
       const pulse = (await surveyCaller.participation.listOpenPulses()).find((item: any) => item.isDemo) as any;
@@ -53,13 +50,7 @@ describe("Phase 5 civic dispatcher coverage", () => {
         })),
       });
 
-      expect(pollReceipt.success).toBe(true);
-      expect(pollEvents).toHaveLength(1);
-      expect(pollEvents[0]).toMatchObject({
-        userId: pollUserId,
-        notificationType: "poll_response_receipt",
-        entityType: "civic_poll",
-      });
+      expect(pollEvents).toHaveLength(0);
       expect(surveyReceipt.id).toBeGreaterThan(0);
       expect(surveyEvents).toHaveLength(1);
       expect(surveyEvents[0]).toMatchObject({

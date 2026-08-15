@@ -21,7 +21,7 @@ interface IntelligentPollExperienceProps {
   standalone?: boolean;
 }
 
-export default function IntelligentPollExperience({ pollSlug = "finance-bill-2026-digital-tax", onCompleted, standalone = false }: IntelligentPollExperienceProps) {
+export default function IntelligentPollExperience({ pollSlug, onCompleted, standalone = false }: IntelligentPollExperienceProps) {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [showFullBackground, setShowFullBackground] = useState(false);
   const [showAskHaki, setShowAskHaki] = useState(false);
@@ -46,9 +46,9 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
   } | null>(null);
 
   // Fetch poll data
-  const { data: poll, isLoading: isPollLoading } = trpc.polls.getPollBySlug.useQuery({ slug: pollSlug });
+  const { data: poll, isLoading: isPollLoading, error: pollError } = trpc.polls.getPollBySlug.useQuery({ slug: pollSlug ?? "" }, { enabled: Boolean(pollSlug) });
   const { data: analytics, refetch: refetchAnalytics } = trpc.polls.getPollAnalytics.useQuery(
-    { pollId: poll?.id || "poll-001" },
+    { pollId: poll?.id ?? 0 },
     { enabled: !!poll }
   );
 
@@ -93,12 +93,32 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
     });
   };
 
-  if (isPollLoading || !poll) {
+  if (!pollSlug) {
+    return (
+      <Card className="border-slate-200 dark:border-slate-800 p-8 text-center">
+        <Vote className="mx-auto mb-3 h-8 w-8 text-slate-400" />
+        <h2 className="font-bold text-slate-900 dark:text-slate-100">No published poll selected</h2>
+        <p className="mt-1 text-sm text-slate-500">Choose a poll from the canonical civic-poll list when one is available.</p>
+      </Card>
+    );
+  }
+
+  if (isPollLoading) {
     return (
       <Card className="border-slate-200 dark:border-slate-800 animate-pulse p-8">
         <div className="h-6 bg-slate-200 dark:bg-slate-700 rounded w-1/3 mb-4"></div>
         <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-2/3 mb-2"></div>
         <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/2"></div>
+      </Card>
+    );
+  }
+
+  if (!poll || pollError) {
+    return (
+      <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30 p-8 text-center">
+        <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-amber-600" />
+        <h2 className="font-bold text-amber-950 dark:text-amber-100">Poll information is unavailable</h2>
+        <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">No replacement poll is displayed while the canonical record is unavailable.</p>
       </Card>
     );
   }

@@ -289,7 +289,7 @@ export default function CipeHub() {
               </Link>
             </div>
 
-            <IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />
+            <IntelligentPollExperience />
           </TabsContent>
 
           {/* TAB 2: CIVIC DECISION INTELLIGENCE PLATFORM */}

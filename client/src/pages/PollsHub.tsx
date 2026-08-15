@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import { trpc } from "@/lib/trpc";
@@ -24,7 +24,7 @@ export default function PollsHub() {
   const [activePollSlug, setActivePollSlug] = useState<string | null>(null);
 
   // AI Briefing state
-  const [briefingPollId, setBriefingPollId] = useState<string>("poll-001");
+  const [briefingPollId, setBriefingPollId] = useState<string>("");
   const [generatedBriefing, setGeneratedBriefing] = useState<string | null>(null);
 
   // Fetch polls
@@ -33,6 +33,14 @@ export default function PollsHub() {
     jurisdiction: selectedJurisdiction,
     search: searchQuery
   });
+  const categoryOptions = useMemo<string[]>(() => Array.from(new Set<string>((polls ?? []).map((poll: any) => poll.category).filter((value: unknown): value is string => typeof value === "string" && value.length > 0))).sort(), [polls]);
+  const jurisdictionOptions = useMemo<string[]>(() => Array.from(new Set<string>((polls ?? []).map((poll: any) => poll.jurisdiction).filter((value: unknown): value is string => typeof value === "string" && value.length > 0))).sort(), [polls]);
+  const totalParticipants = useMemo(() => (polls ?? []).reduce((total: number, poll: any) => total + Number(poll.totalResponses || 0), 0), [polls]);
+  const averageCompletionSeconds = useMemo(() => {
+    const active = polls ?? [];
+    return active.length ? Math.round(active.reduce((total: number, poll: any) => total + Number(poll.estimatedTimeSeconds || 0), 0) / active.length) : null;
+  }, [polls]);
+  const verifiedIssuerCount = useMemo(() => (polls ?? []).filter((poll: any) => poll.organization?.verified).length, [polls]);
 
   // Briefing mutation
   const briefingMutation = trpc.polls.generateDecisionBriefing.useMutation({
@@ -61,7 +69,7 @@ export default function PollsHub() {
                 Intelligent Poll Experience
               </h1>
               <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">
-                Informed public opinion in under 30 seconds. Receive verified background information before taking a stance on critical legislative and policy issues.
+                Review civic-poll records currently published from the canonical database, including the issuer and supplied background information.
               </p>
             </div>
             {polls && polls[0] && (
@@ -70,7 +78,7 @@ export default function PollsHub() {
                 className="gap-2 font-bold uppercase tracking-wider text-xs h-11 px-6 shadow-sm bg-blue-600 hover:bg-blue-700"
               >
                 <Vote className="w-4 h-4" />
-                Take Spotlight Poll (~20s)
+                Take spotlight poll{polls[0].estimatedTimeSeconds ? ` (~${polls[0].estimatedTimeSeconds}s)` : ""}
               </Button>
             )}
           </div>
@@ -84,8 +92,8 @@ export default function PollsHub() {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Avg Completion</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">&lt; 25 Seconds</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Average completion</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">{averageCompletionSeconds === null ? "Unavailable" : `${averageCompletionSeconds}s`}</span>
               </div>
             </CardContent>
           </Card>
@@ -97,7 +105,7 @@ export default function PollsHub() {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-slate-500 uppercase block">Total Participants</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">48,770+</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">{totalParticipants.toLocaleString()}</span>
               </div>
             </CardContent>
           </Card>
@@ -108,8 +116,8 @@ export default function PollsHub() {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Verified Issuers</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">100% Official</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Verified issuers</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">{verifiedIssuerCount}</span>
               </div>
             </CardContent>
           </Card>
@@ -120,8 +128,8 @@ export default function PollsHub() {
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Informed Rating</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">96.4% Informed</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Published polls</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">{polls?.length ?? 0}</span>
               </div>
             </CardContent>
           </Card>
@@ -189,10 +197,7 @@ export default function PollsHub() {
                   className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                 >
                   <option value="all">All Categories</option>
-                  <option value="Finance & Taxation">Finance & Taxation</option>
-                  <option value="Urban Planning & Transport">Urban Planning & Transport</option>
-                  <option value="Data Privacy & Tech">Data Privacy & Tech</option>
-                  <option value="Healthcare Policy">Healthcare Policy</option>
+                  {categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}
                 </select>
 
                 <select
@@ -201,8 +206,7 @@ export default function PollsHub() {
                   className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                 >
                   <option value="all">All Jurisdictions</option>
-                  <option value="national">National Government</option>
-                  <option value="county">County Government</option>
+                  {jurisdictionOptions.map((jurisdiction) => <option key={jurisdiction} value={jurisdiction}>{jurisdiction}</option>)}
                 </select>
               </div>
             </div>
@@ -310,14 +314,15 @@ export default function PollsHub() {
                     onChange={(e) => setBriefingPollId(e.target.value)}
                     className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-1"
                   >
+                    <option value="" disabled>Select a published poll</option>
                     {polls?.map(p => (
                       <option key={p.id} value={p.id}>{p.title} ({p.organization.name})</option>
                     ))}
                   </select>
 
                   <Button
-                    disabled={briefingMutation.isPending}
-                    onClick={() => briefingMutation.mutate({ pollId: briefingPollId })}
+                    disabled={briefingMutation.isPending || !briefingPollId}
+                    onClick={() => briefingPollId && briefingMutation.mutate({ pollId: briefingPollId })}
                     className="gap-2 font-bold uppercase text-xs h-11 px-6 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                   >
                     <Sparkles className="w-4 h-4 text-amber-500" />
