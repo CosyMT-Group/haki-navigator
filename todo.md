@@ -894,3 +894,5 @@
 - [x] Repair dead pages, wire sorting/filtering controls, and fix unclickable links (e.g., /ask-haki route redirect and workspace document tab identifier)
 - [x] Implement Phase 4 Organization Knowledge Cards and autonomous organization intelligence profiles (Safaricom, KCB, Muthokonjo with distinct tailored info from top to bottom while sharing core shell structure)
 - [x] Remove top cover image banner from organization profile page per instruction
+- [x] Fix profile routing and sample lookup in business router so Safaricom, KCB, and other directory entities display unique names, logos, and tailored info instead of falling back to Muthokonjo
+- [x] Build Phase 5 consolidated sector analytics dashboard across all industries at /directory/analytics

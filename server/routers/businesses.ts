@@ -246,9 +246,13 @@ export const businessesRouter = router({
       if (!profile) {
         const isNumeric = !isNaN(Number(rawSlug)) && Number(rawSlug) > 0;
         let sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug.toLowerCase() === rawSlug.toLowerCase());
-        
-        if (sampleIndex === -1 && (rawSlug.toLowerCase().includes("muthok") || rawSlug.toLowerCase().includes("paint") || rawSlug.toLowerCase().includes("cement"))) {
-          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
+
+        if (sampleIndex === -1) {
+          // Fuzzy match slug or name
+          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => 
+            b.slug.toLowerCase().includes(rawSlug.toLowerCase()) || 
+            b.name.toLowerCase().includes(rawSlug.toLowerCase())
+          );
         }
 
         if (sampleIndex === -1 && isNumeric) {
@@ -256,9 +260,8 @@ export const businessesRouter = router({
         }
 
         if (sampleIndex < 0 || sampleIndex >= SAMPLE_BUSINESSES.length) {
-          // Default to Muthokonjo Paints & Cement as primary showcase if requested or unknown slug
-          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
-          if (sampleIndex === -1) sampleIndex = 0;
+          // Default to matching slug or fallback to 0
+          sampleIndex = 0;
         }
 
         if (sampleIndex >= 0 && sampleIndex < SAMPLE_BUSINESSES.length) {

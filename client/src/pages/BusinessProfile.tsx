@@ -567,8 +567,8 @@ export default function BusinessProfile() {
                           ) : (
                             <>
                               <Building2 className="w-8 h-8 text-amber-500 mb-1" />
-                              <span className="text-[10px] font-black uppercase tracking-tighter leading-none">Muthokonjo</span>
-                              <span className="text-[8px] font-bold tracking-widest text-slate-300 mt-0.5 uppercase">Paints & Cement</span>
+                              <span className="text-[10px] font-black uppercase tracking-tighter leading-none">{profile?.tradingName || displayName.split(" ")[0]}</span>
+                              <span className="text-[8px] font-bold tracking-widest text-slate-300 mt-0.5 uppercase">{profile?.industry || "Enterprise"}</span>
                             </>
                           )}
                         </div>
