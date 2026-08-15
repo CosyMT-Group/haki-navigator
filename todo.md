@@ -908,3 +908,6 @@
 - [x] Implement custom calendar date range picker and industry filters on the Phase 5 dashboard
 - [x] Implement Excel (.xlsx) report workbook export alongside CSV and PDF formats
 - [x] Implement metric comparison overlay feature with secondary industry benchmarks and provenance-aware hover tooltips
+- [x] Expand chart comparison overlay to support up to three different industries simultaneously
+- [x] Enhance PDF report export to include formatted layout and visual charts for executive printing
+- [x] Implement saved dashboard filter configurations and date range presets for quick access
