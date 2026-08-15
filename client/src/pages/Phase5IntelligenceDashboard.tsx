@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
+import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown, Mic } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import * as XLSX from "xlsx";
 
@@ -515,7 +515,7 @@ export function Phase5IntelligenceDashboard() {
                             <Input 
                               placeholder="Ask AI about trends, anomalies, or regional metrics..." 
                               id="ai-question-input"
-                              className="h-8 text-xs bg-background"
+                              className="h-8 text-xs bg-background flex-1"
                               onKeyDown={async (e) => {
                                 if (e.key === "Enter") {
                                   const val = (e.target as HTMLInputElement).value;
@@ -529,6 +529,41 @@ export function Phase5IntelligenceDashboard() {
                                 }
                               }}
                             />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 w-8 p-0 rounded-xl shrink-0"
+                              title="Voice Search"
+                              onClick={() => {
+                                const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                                if (!SpeechRecognition) {
+                                  alert("Voice recognition is not supported in this browser.");
+                                  return;
+                                }
+                                const recognition = new SpeechRecognition();
+                                recognition.lang = "en-KE";
+                                recognition.onstart = () => {
+                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
+                                  if (inputEl) inputEl.placeholder = "Listening (speak now)...";
+                                };
+                                recognition.onresult = (event: any) => {
+                                  const transcript = event.results[0][0].transcript;
+                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
+                                  if (inputEl) {
+                                    inputEl.value = transcript;
+                                    inputEl.placeholder = "Ask AI about trends, anomalies, or regional metrics...";
+                                  }
+                                };
+                                recognition.onerror = () => {
+                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
+                                  if (inputEl) inputEl.placeholder = "Voice recognition error. Try again.";
+                                };
+                                recognition.start();
+                              }}
+                            >
+                              <Mic className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
+                            </Button>
                             <Button 
                               size="sm" 
                               className="h-8 text-xs rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
@@ -695,22 +730,37 @@ export function Phase5IntelligenceDashboard() {
                     ];
                     return (
                       <>
-                        <div className="col-span-full md:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {counties.map((c: any) => (
-                            <div 
-                              key={c.countyCode}
-                              onClick={() => setSelectedCounty(c)}
-                              className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedCounty?.countyCode === c.countyCode ? 'border-emerald-500 bg-emerald-500/5 shadow-md' : 'bg-card hover:border-border/80'}`}
-                            >
-                              <div className="flex justify-between items-center">
-                                <span className="text-xs font-mono font-bold text-muted-foreground">Code {c.countyCode}</span>
-                                <Badge variant="outline" className="text-[10px] text-emerald-600 bg-emerald-500/10 border-0">{c.growthRate}</Badge>
-                              </div>
-                              <h4 className="font-bold text-foreground text-base mt-2">{c.countyName}</h4>
-                              <p className="text-xs text-muted-foreground mt-1">Volume: KES {(c.economicVolume / 1000000).toFixed(1)}M</p>
-                              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{c.activeOrganizations} Entities • {c.primarySector}</p>
+                        <div className="col-span-full md:col-span-2 space-y-3">
+                          <div className="flex justify-between items-center px-1">
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">County Heatmap Intensity Scale</span>
+                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-100 border border-emerald-300"></span> Low (&lt;3M)</span>
+                              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Mid (3M-10M)</span>
+                              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-700"></span> High (&gt;10M KES)</span>
                             </div>
-                          ))}
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {counties.map((c: any) => {
+                              const vol = c.economicVolume;
+                              const heatBg = vol > 10000000 ? 'bg-emerald-600/15 border-emerald-600/40 text-emerald-950 dark:text-emerald-200 shadow-sm' : vol > 3000000 ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-card';
+                              return (
+                                <div 
+                                  key={c.countyCode}
+                                  onClick={() => setSelectedCounty(c)}
+                                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${heatBg} ${selectedKey => selectedCounty?.countyCode === c.countyCode ? 'ring-2 ring-emerald-500 shadow-md' : 'hover:border-border/80'}`}
+                                  title={`Economic Activity: KES ${vol.toLocaleString()} (${c.activeOrganizations} entities)`}
+                                >
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-xs font-mono font-bold text-muted-foreground">Code {c.countyCode}</span>
+                                    <Badge variant="outline" className="text-[10px] text-emerald-600 bg-emerald-500/10 border-0">{c.growthRate}</Badge>
+                                  </div>
+                                  <h4 className="font-bold text-foreground text-base mt-2">{c.countyName}</h4>
+                                  <p className="text-xs text-muted-foreground mt-1">Volume: KES {(c.economicVolume / 1000000).toFixed(1)}M</p>
+                                  <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{c.activeOrganizations} Entities • {c.primarySector}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         <div className="p-5 rounded-3xl border bg-muted/20 flex flex-col justify-between">
