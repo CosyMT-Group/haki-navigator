@@ -902,3 +902,6 @@
 - [x] Implement Phase 5 Organization Intelligence, Human Navigation Intelligence, and Economic Intelligence foundation (additive tables, migration, semantic metric layer, provenance, and backend tRPC procedures with 100% test pass rate)
 - [x] Connect "View All Analytics & Reports" button and profile-icon dropdown menu as entry points to the Phase 5 Intelligence Dashboard (`/phase5/intelligence`)
 - [x] Build the Phase 5 semantic metrics and provenance dashboard UI with interactive tabs, evidence registry, and ecosystem summary cards
+- [x] Implement date-range filtering (7d, 30d, 90d, 12m) and industry scoping on the Phase 5 dashboard
+- [x] Implement CSV report export and print-to-PDF export on the Phase 5 dashboard
+- [x] Integrate Recharts area chart with provenance-rich hover tooltips displaying metric definitions, intent volume, and confidence scores

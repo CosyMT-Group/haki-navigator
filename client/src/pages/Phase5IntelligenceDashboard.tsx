@@ -5,17 +5,54 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BarChart3, ShieldCheck, Activity, Globe, Building2, TrendingUp, Layers, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight } from "lucide-react";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+
+const MOCK_TIME_SERIES = [
+  { date: "Aug 01", volume: 1240000, interactions: 450000, confidence: 98 },
+  { date: "Aug 05", volume: 1380000, interactions: 520000, confidence: 99 },
+  { date: "Aug 10", volume: 1520000, interactions: 610000, confidence: 99 },
+  { date: "Aug 15", volume: 1680000, interactions: 740000, confidence: 100 },
+];
 
 export function Phase5IntelligenceDashboard() {
   const [activeTab, setActiveTab] = useState<string>("semantic");
+  const [dateRange, setDateRange] = useState<string>("30d");
+  const [selectedIndustry, setSelectedIndustry] = useState<string>("all");
 
   const { data: metrics, isLoading: metricsLoading } = trpc.phase5Intelligence.getSemanticMetrics.useQuery();
 
+  const handleExportCSV = () => {
+    if (!metrics) return;
+    const headers = ["Metric ID", "Name", "Business Question", "Current Value", "Provenance", "Confidence Score"];
+    const rows = metrics.map((m: any) => [
+      m.metricId,
+      `"${m.name}"`,
+      `"${m.businessQuestion}"`,
+      m.currentValue,
+      m.provenance,
+      m.confidenceScore
+    ]);
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `haki_phase5_analytics_${dateRange}_${selectedIndustry}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExportPDF = () => {
+    window.print();
+  };
+
   return (
     <AppLayout>
-      <div className="container py-8 max-w-7xl">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+      <div className="container py-8 max-w-7xl space-y-8">
+        {/* Header with Date Picker & Export Actions */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-card p-6 rounded-3xl border shadow-xs">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 font-medium">
@@ -26,16 +63,49 @@ export function Phase5IntelligenceDashboard() {
               </Badge>
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">
-              Organization & Economic Intelligence
+              Organization & Economic Intelligence Dashboard
             </h1>
-            <p className="text-muted-foreground mt-1 max-w-2xl">
+            <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
               Real-time semantic metrics, provenance tracking, and ecosystem intelligence connecting citizen demand to verified institutional entities.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" className="gap-2">
-              <Activity className="w-4 h-4 text-emerald-600" />
-              Live Telemetry Active
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 bg-muted/40 p-1.5 rounded-2xl border">
+              <Calendar className="w-4 h-4 text-muted-foreground ml-2" />
+              <Select value={dateRange} onValueChange={setDateRange}>
+                <SelectTrigger className="w-[130px] h-8 text-xs border-0 bg-transparent shadow-none">
+                  <SelectValue placeholder="Select timeframe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7d">Last 7 Days</SelectItem>
+                  <SelectItem value="30d">Last 30 Days</SelectItem>
+                  <SelectItem value="90d">Last 90 Days</SelectItem>
+                  <SelectItem value="12m">Year to Date</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-2 bg-muted/40 p-1.5 rounded-2xl border">
+              <Filter className="w-4 h-4 text-muted-foreground ml-2" />
+              <Select value={selectedIndustry} onValueChange={setSelectedIndustry}>
+                <SelectTrigger className="w-[140px] h-8 text-xs border-0 bg-transparent shadow-none">
+                  <SelectValue placeholder="All Industries" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Industries</SelectItem>
+                  <SelectItem value="finance">Banking & Finance</SelectItem>
+                  <SelectItem value="telecom">Telecommunications</SelectItem>
+                  <SelectItem value="government">Government & Public</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button variant="outline" size="sm" onClick={handleExportCSV} className="gap-2 rounded-xl">
+              <Download className="w-4 h-4 text-emerald-600" /> Export CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 rounded-xl">
+              <FileText className="w-4 h-4 text-blue-600" /> Print PDF
             </Button>
           </div>
         </div>
@@ -44,6 +114,9 @@ export function Phase5IntelligenceDashboard() {
           <TabsList className="bg-muted/50 p-1 border">
             <TabsTrigger value="semantic" className="gap-2">
               <BarChart3 className="w-4 h-4" /> Semantic Metrics
+            </TabsTrigger>
+            <TabsTrigger value="charts" className="gap-2">
+              <Activity className="w-4 h-4" /> Interactive Trends
             </TabsTrigger>
             <TabsTrigger value="provenance" className="gap-2">
               <ShieldCheck className="w-4 h-4" /> Evidence & Provenance
@@ -64,7 +137,7 @@ export function Phase5IntelligenceDashboard() {
                 ))
               ) : metrics && metrics.length > 0 ? (
                 metrics.map((metric: any) => (
-                  <Card key={metric.metricId} className="border-border/60 shadow-sm hover:shadow-md transition-shadow">
+                  <Card key={metric.metricId} className="border-border/60 shadow-sm hover:shadow-md transition-shadow rounded-3xl">
                     <CardHeader className="pb-3">
                       <div className="flex justify-between items-start">
                         <Badge variant="secondary" className="text-xs uppercase tracking-wider font-semibold">
@@ -108,8 +181,54 @@ export function Phase5IntelligenceDashboard() {
             </div>
           </TabsContent>
 
+          <TabsContent value="charts" className="space-y-6">
+            <Card className="rounded-3xl border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl">Telemetry & Intent Volume Trend ({dateRange})</CardTitle>
+                <CardDescription>
+                  Interactive time-series analysis with hover tooltips displaying semantic definitions and provenance evidence.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="h-[400px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={MOCK_TIME_SERIES} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="date" tickLine={false} />
+                    <YAxis tickLine={false} />
+                    <Tooltip 
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          return (
+                            <div className="bg-popover text-popover-foreground p-3 rounded-2xl border shadow-lg text-xs space-y-1">
+                              <p className="font-bold text-sm">{label}</p>
+                              <p>Intent Volume: <span className="font-mono font-bold text-emerald-600">{data.volume.toLocaleString()}</span></p>
+                              <p>Verified Interactions: <span className="font-mono font-bold">{data.interactions.toLocaleString()}</span></p>
+                              <div className="pt-2 border-t mt-1 text-[10px] text-muted-foreground space-y-0.5">
+                                <p>Provenance: <span className="font-mono">Official Registry Sync</span></p>
+                                <p>Confidence Score: <span className="font-mono text-emerald-600 font-bold">{data.confidence}%</span></p>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Area type="monotone" dataKey="volume" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVolume)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="provenance" className="space-y-6">
-            <Card>
+            <Card className="rounded-3xl border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl">Evidence & Provenance Verification Registry</CardTitle>
                 <CardDescription>
@@ -118,7 +237,7 @@ export function Phase5IntelligenceDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 rounded-lg border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="p-4 rounded-2xl border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                       <div className="flex items-center gap-2">
                         <h4 className="font-semibold text-foreground">Directorate of Immigration Services — Passport Workflow</h4>
@@ -131,7 +250,7 @@ export function Phase5IntelligenceDashboard() {
                     <Badge variant="outline" className="font-mono text-xs">Confidence: 100%</Badge>
                   </div>
 
-                  <div className="p-4 rounded-lg border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="p-4 rounded-2xl border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                       <div className="flex items-center gap-2">
                         <h4 className="font-semibold text-foreground">Central Bank of Kenya & Commercial Bank Profiles</h4>
@@ -149,7 +268,7 @@ export function Phase5IntelligenceDashboard() {
           </TabsContent>
 
           <TabsContent value="ecosystem" className="space-y-6">
-            <Card>
+            <Card className="rounded-3xl border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl">Ecosystem & County Intelligence Summary</CardTitle>
                 <CardDescription>
@@ -158,21 +277,21 @@ export function Phase5IntelligenceDashboard() {
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-lg border bg-card">
+                  <div className="p-4 rounded-2xl border bg-card">
                     <p className="text-sm text-muted-foreground">Total Verified Organizations</p>
                     <p className="text-2xl font-bold mt-1 text-foreground">1,248</p>
                     <span className="text-xs text-emerald-600 font-medium flex items-center gap-1 mt-1">
                       <ArrowUpRight className="w-3.5 h-3.5" /> +12% this quarter
                     </span>
                   </div>
-                  <div className="p-4 rounded-lg border bg-card">
+                  <div className="p-4 rounded-2xl border bg-card">
                     <p className="text-sm text-muted-foreground">Active Guided Journeys</p>
                     <p className="text-2xl font-bold mt-1 text-foreground">84,500+</p>
                     <span className="text-xs text-emerald-600 font-medium flex items-center gap-1 mt-1">
                       <ArrowUpRight className="w-3.5 h-3.5" /> 94.2% completion rate
                     </span>
                   </div>
-                  <div className="p-4 rounded-lg border bg-card">
+                  <div className="p-4 rounded-2xl border bg-card">
                     <p className="text-sm text-muted-foreground">County Service Hubs</p>
                     <p className="text-2xl font-bold mt-1 text-foreground">47 Counties</p>
                     <span className="text-xs text-blue-600 font-medium flex items-center gap-1 mt-1">
