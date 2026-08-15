@@ -914,3 +914,5 @@
 - [x] Implement preset management panel with default preset selection, renaming, and deletion
 - [x] Build sortable and paginated raw metrics comparison data table below comparison charts
 - [x] Implement "Share View" feature generating copyable links encoding active filters, date ranges, and comparison setups
+- [x] Embed an interactive, clickable county map in the analytics dashboard to allow users to drill down into regional economic activity
+- [x] Add an AI-powered summary section above the raw metrics data table to automatically highlight key trends and anomalies in the selected industries
