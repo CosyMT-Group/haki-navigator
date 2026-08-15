@@ -939,3 +939,7 @@
 - [x] Persist only verified KCB announcement and communication metadata for the approved company-first profile
 - [x] Populate independent Safaricom and Muthokonjo organization data where authoritative sources are available; retain truthful unavailable states otherwise
 - [x] Verify KCB, Safaricom, and Muthokonjo desktop/mobile profiles, independent identity/logo/data isolation, media behavior, and preserved handlers
+- [x] Adopt the attached frozen database-first coding rule as the governing requirement for future HAKI implementation work
+- [x] Audit the current Phase 4 profile frontend, router, schema, source records, and fallback behavior for database-information hardcoding and duplicate data sources
+- [x] Produce a field-level canonical source map for KCB, Safaricom, and Muthokinju profile identity, products, access, contacts, announcements, counts, and trust states
+- [x] Identify hardcode, fallback, migration, and source-provenance violations and present an approval-gated remediation plan before further implementation
