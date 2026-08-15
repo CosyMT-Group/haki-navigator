@@ -219,7 +219,12 @@ export const businessesRouter = router({
           if (dbProfiles && dbProfiles.length > 0) {
             profile = dbProfiles[0];
             offerings = await db
-              .select()
+              .select({
+                id: businessServiceOfferings.id,
+                businessProfileId: businessServiceOfferings.businessProfileId,
+                offeringName: businessServiceOfferings.offeringName,
+                description: businessServiceOfferings.description,
+              })
               .from(businessServiceOfferings)
               .where(eq(businessServiceOfferings.businessProfileId, profile.id));
 
@@ -260,8 +265,7 @@ export const businessesRouter = router({
         }
 
         if (sampleIndex < 0 || sampleIndex >= SAMPLE_BUSINESSES.length) {
-          // Default to matching slug or fallback to 0
-          sampleIndex = 0;
+          throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
         }
 
         if (sampleIndex >= 0 && sampleIndex < SAMPLE_BUSINESSES.length) {
@@ -274,28 +278,9 @@ export const businessesRouter = router({
             description: `Official service provided by ${sample.name}`,
             isActive: true
           }));
-          reviews = [
-            {
-              id: 1,
-              businessProfileId: profile.id,
-              authorName: "David Ochieng",
-              rating: 5,
-              experienceType: "positive",
-              feedbackText: `Excellent service from ${sample.name}! Prompt response, clear communication, and high professional standards. Highly recommended.`,
-              moderationStatus: "approved",
-              submittedAt: new Date(Date.now() - 7 * 86400000)
-            },
-            {
-              id: 2,
-              businessProfileId: profile.id,
-              authorName: "Wambui Njeri",
-              rating: 5,
-              experienceType: "positive",
-              feedbackText: `Very satisfied with their services in ${sample.county}. Efficient staff and clear details on their offerings.`,
-              moderationStatus: "approved",
-              submittedAt: new Date(Date.now() - 2 * 86400000)
-            }
-          ];
+          // Do not fabricate feedback when the database is unavailable. The UI renders an
+          // explicit empty state until verified customer feedback exists.
+          reviews = [];
         }
       }
 

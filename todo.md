@@ -920,3 +920,8 @@
 - [x] Enhance AI summary section with natural-language question input for interactive trend and anomaly querying
 - [x] Integrate GeoJSON vector boundary support with metric hover tooltips for county economic activity
 - [x] Enhance AI summary section with natural-language question input for interactive trend and anomaly querying
+- [x] Capture the canonical `/directory/kcb-bank-kenya` Phase 4 profile at 2048×1152 and document screenshot-visible gaps against the approved Co-operative Bank reference
+- [x] Isolate presentation-only Phase 4 markup and styles from protected data contracts, canonical routes, handlers, and Section 5 identity isolation
+- [x] Replace the Phase 4 visual composition in the canonical profile route with the approved full-screen reference structure
+- [x] Iteratively recapture the live profile at 2048×1152 and correct only demonstrated structure, spacing, card hierarchy, panel placement, tab treatment, and visual-density gaps
+- [x] Validate all organization-scoped actions, loading/error states, Phase 3 entry flow, Phase 5 analytics entry, routing, and regression tests before accepting the visual rebuild
