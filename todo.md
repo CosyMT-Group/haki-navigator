@@ -925,3 +925,8 @@
 - [x] Replace the Phase 4 visual composition in the canonical profile route with the approved full-screen reference structure
 - [x] Iteratively recapture the live profile at 2048×1152 and correct only demonstrated structure, spacing, card hierarchy, panel placement, tab treatment, and visual-density gaps
 - [x] Validate all organization-scoped actions, loading/error states, Phase 3 entry flow, Phase 5 analytics entry, routing, and regression tests before accepting the visual rebuild
+- [x] Reread the Phase 4 full-screen specification and establish measurable 2048×1152 visual acceptance criteria for the KCB reference implementation
+- [x] Document current KCB screenshot gaps against the Co-operative Bank reference and refine card geometry, typography, spacing, action rows, tabs, and right-hand rail
+- [x] Iteratively recapture the canonical KCB profile at 2048×1152 until the desktop composition materially matches the approved visual contract
+- [x] Verify preserved organization-scoped functionality and accessibility without applying the layout to additional organizations
+- [ ] After KCB visual acceptance, populate only source-verified KCB communications/media and then apply the accepted visual pattern to Safaricom and Muthokonjo

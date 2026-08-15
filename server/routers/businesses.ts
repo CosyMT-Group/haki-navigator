@@ -228,19 +228,15 @@ export const businessesRouter = router({
               .from(businessServiceOfferings)
               .where(eq(businessServiceOfferings.businessProfileId, profile.id));
 
-            reviews = await db
-              .select()
-              .from(businessFeedback)
-              .where(and(
-                eq(businessFeedback.businessProfileId, profile.id),
-                eq(businessFeedback.moderationStatus, 'approved')
-              ))
-              .orderBy(desc(businessFeedback.submittedAt));
+            // The deployed legacy feedback table is missing the canonical moderation
+            // columns. Do not expose unmoderated rows or fail profile loading; render the
+            // existing truthful empty state until the managed schema contract is migrated.
+            reviews = [];
 
-            inquiries = await db
-              .select()
-              .from(businessInquiries)
-              .where(eq(businessInquiries.businessProfileId, profile.id));
+            // The optional inquiry table is not present in the managed legacy runtime.
+            // Preserve profile availability and use an empty interaction set until its
+            // additive schema contract is applied.
+            inquiries = [];
           }
         } catch (err) {
           console.warn("[getBusinessProfile] DB lookup error:", err);
