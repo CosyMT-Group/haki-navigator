@@ -900,3 +900,5 @@
 - [x] Implement dynamic bank branch and ATM network mapping in OrganizationLocationsNetwork.tsx for commercial banks and telecom operators
 - [x] Normalize memory fallbacks by sector to protect against cross-sector manufacturing data leakage
 - [x] Implement Phase 5 Organization Intelligence, Human Navigation Intelligence, and Economic Intelligence foundation (additive tables, migration, semantic metric layer, provenance, and backend tRPC procedures with 100% test pass rate)
+- [x] Connect "View All Analytics & Reports" button and profile-icon dropdown menu as entry points to the Phase 5 Intelligence Dashboard (`/phase5/intelligence`)
+- [x] Build the Phase 5 semantic metrics and provenance dashboard UI with interactive tabs, evidence registry, and ecosystem summary cards

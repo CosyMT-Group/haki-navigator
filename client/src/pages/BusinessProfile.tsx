@@ -376,6 +376,9 @@ export default function BusinessProfile() {
                 <DropdownMenuItem asChild>
                   <Link href="/workspace" className="cursor-pointer text-xs font-medium py-2"><Briefcase className="h-4 w-4 mr-2.5 text-slate-500" />Workspace</Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/phase5/intelligence" className="cursor-pointer text-xs font-medium py-2"><BarChart3 className="h-4 w-4 mr-2.5 text-emerald-600" />Phase 5 Intelligence Dashboard</Link>
+                </DropdownMenuItem>
                 {(user as any)?.role === "admin" && (
                   <DropdownMenuItem asChild>
                     <Link href="/admin" className="cursor-pointer text-xs font-medium py-2"><ShieldCheck className="h-4 w-4 mr-2.5 text-slate-500" />Admin Panel</Link>

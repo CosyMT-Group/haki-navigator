@@ -36,6 +36,7 @@ import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
 import SectorAnalyticsDashboard from "./pages/SectorAnalyticsDashboard";
+import { Phase5IntelligenceDashboard } from "./pages/Phase5IntelligenceDashboard";
 import OrchestratorPage from "./pages/OrchestratorPage";
 import ContextIntakePage from "./pages/ContextIntakePage";
 import FounderRoadmap from "./pages/FounderRoadmap";
@@ -130,6 +131,7 @@ function Router() {
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
       <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
       <Route path="/directory/analytics" component={SectorAnalyticsDashboard} />
+      <Route path="/phase5/intelligence" component={Phase5IntelligenceDashboard} />
       <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
       {/* FI-02: Citizen Journey Orchestrator — UDRE-driven workflow guidance */}
       <Route path="/orchestrate/:workflowSlug" component={OrchestratorPage} />
