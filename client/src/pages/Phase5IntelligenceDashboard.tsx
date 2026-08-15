@@ -49,6 +49,7 @@ export function Phase5IntelligenceDashboard() {
   const pageSize = 5;
 
   const { data: metrics, isLoading: metricsLoading } = trpc.phase5Intelligence.getSemanticMetrics.useQuery();
+  const aiMutation = trpc.phase5Intelligence.queryAiQuestion.useMutation();
 
   // Load default preset on mount if available
   useEffect(() => {
@@ -509,6 +510,44 @@ export function Phase5IntelligenceDashboard() {
                             </ul>
                           </div>
                         )}
+                        <div className="pt-3 border-t space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Input 
+                              placeholder="Ask AI about trends, anomalies, or regional metrics..." 
+                              id="ai-question-input"
+                              className="h-8 text-xs bg-background"
+                              onKeyDown={async (e) => {
+                                if (e.key === "Enter") {
+                                  const val = (e.target as HTMLInputElement).value;
+                                  if (!val.trim()) return;
+                                  const res = await aiMutation.mutateAsync({ question: val, industry: selectedIndustry, dateRange });
+                                  const ansContainer = document.getElementById("ai-answer-output");
+                                  if (ansContainer) {
+                                    ansContainer.innerText = res.answer;
+                                    ansContainer.classList.remove("hidden");
+                                  }
+                                }
+                              }}
+                            />
+                            <Button 
+                              size="sm" 
+                              className="h-8 text-xs rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
+                              onClick={async () => {
+                                const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
+                                if (!inputEl || !inputEl.value.trim()) return;
+                                const res = await aiMutation.mutateAsync({ question: inputEl.value, industry: selectedIndustry, dateRange });
+                                const ansContainer = document.getElementById("ai-answer-output");
+                                if (ansContainer) {
+                                  ansContainer.innerText = res.answer;
+                                  ansContainer.classList.remove("hidden");
+                                }
+                              }}
+                            >
+                              Ask AI
+                            </Button>
+                          </div>
+                          <div id="ai-answer-output" className="hidden p-3 bg-card rounded-xl border text-foreground font-medium text-xs"></div>
+                        </div>
                       </>
                     ) : (
                       <p className="text-muted-foreground">No insight telemetry currently available for this filter scope.</p>

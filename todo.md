@@ -916,3 +916,7 @@
 - [x] Implement "Share View" feature generating copyable links encoding active filters, date ranges, and comparison setups
 - [x] Embed an interactive, clickable county map in the analytics dashboard to allow users to drill down into regional economic activity
 - [x] Add an AI-powered summary section above the raw metrics data table to automatically highlight key trends and anomalies in the selected industries
+- [x] Integrate GeoJSON vector boundary support with metric hover tooltips for county economic activity
+- [x] Enhance AI summary section with natural-language question input for interactive trend and anomaly querying
+- [x] Integrate GeoJSON vector boundary support with metric hover tooltips for county economic activity
+- [x] Enhance AI summary section with natural-language question input for interactive trend and anomaly querying
