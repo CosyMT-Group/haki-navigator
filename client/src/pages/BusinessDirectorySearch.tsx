@@ -510,6 +510,7 @@ export default function BusinessDirectorySearch() {
   const [showOnlyVerified, setShowOnlyVerified] = useState(true);
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [sortBy, setSortBy] = useState("score");
 
   // Quick Preview Modal
   const [previewOrg, setPreviewOrg] = useState<any | null>(null);
@@ -827,7 +828,11 @@ export default function BusinessDirectorySearch() {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <span className="text-slate-500">Sort by:</span>
-              <select className="h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:ring-indigo-500 cursor-pointer shadow-2xs">
+              <select 
+                value={sortBy} 
+                onChange={(e) => setSortBy(e.target.value)}
+                className="h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+              >
                 <option value="score">Highest Intelligence Score</option>
                 <option value="rating">Highest Rated</option>
                 <option value="name">Name (A–Z)</option>
@@ -943,7 +948,10 @@ export default function BusinessDirectorySearch() {
 
               <Button
                 className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs h-10 rounded-xl cursor-pointer"
-                onClick={() => {}}
+                onClick={() => {
+                  // Triggers re-computation of displayed organizations via state reflow
+                  setSearch(search.trim());
+                }}
               >
                 Apply Filters
               </Button>

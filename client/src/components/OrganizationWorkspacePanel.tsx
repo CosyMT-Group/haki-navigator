@@ -72,7 +72,7 @@ export function OrganizationWorkspacePanel({
     | "profile"
     | "branches"
     | "catalog"
-    | "documents text"
+    | "documents"
     | "notices"
     | "reviews"
     | "verification"
@@ -272,7 +272,7 @@ export function OrganizationWorkspacePanel({
           { id: "profile", label: "Organization Profile", icon: Building2 },
           { id: "branches", label: "Branches & Network", icon: MapPin },
           { id: "catalog", label: "Products & Services", icon: Layers },
-          { id: "documents text", label: "Document Library", icon: FileText },
+          { id: "documents", label: "Document Library", icon: FileText },
           { id: "notices", label: "Notices & Gazette", icon: Megaphone },
           { id: "reviews", label: "Reviews & Feedback", icon: MessageSquare },
           { id: "verification", label: "Verification Centre", icon: ShieldCheck },
@@ -591,7 +591,7 @@ export function OrganizationWorkspacePanel({
       )}
 
       {/* SUB-TAB 5: DOCUMENT LIBRARY */}
-      {activeSubTab === "documents text" && (
+      {activeSubTab === "documents" && (
         <Card className="rounded-3xl border border-slate-200 p-6 bg-white space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>

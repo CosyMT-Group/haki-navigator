@@ -89,6 +89,9 @@ function Router() {
       <Route path="/browse" component={BrowseExplorer} />
       <Route path="/intents/:slug" component={HumanIntentExplorer} />
       <Route path="/intents" component={HumanIntentExplorer} />
+      <Route path="/ask-haki">
+        {() => <Redirect to="/intents" />}
+      </Route>
       <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />
       <Route path="/archetypes" component={UserArchetypeDirectory} />
       <Route path="/interaction-capabilities" component={InteractionCapabilityMatrix} />

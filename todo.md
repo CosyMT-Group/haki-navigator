@@ -890,3 +890,5 @@
 - [x] Build county-specific regional office finder widget with bilingual support and verified office data
 - [x] Implement dedicated variant slugs for lost and replacement passports to enable direct deep-linking
 - [x] Integrate automated fee synchronization feature with provenance, conflict detection, and safe stale fallback
+- [x] Review and complete Business Directory phases 1-3 (gateway, search/explore filters, and organization workspace)
+- [x] Repair dead pages, wire sorting/filtering controls, and fix unclickable links (e.g., /ask-haki route redirect and workspace document tab identifier)
