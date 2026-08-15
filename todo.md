@@ -892,3 +892,5 @@
 - [x] Integrate automated fee synchronization feature with provenance, conflict detection, and safe stale fallback
 - [x] Review and complete Business Directory phases 1-3 (gateway, search/explore filters, and organization workspace)
 - [x] Repair dead pages, wire sorting/filtering controls, and fix unclickable links (e.g., /ask-haki route redirect and workspace document tab identifier)
+- [x] Implement Phase 4 Organization Knowledge Cards and autonomous organization intelligence profiles (Safaricom, KCB, Muthokonjo with distinct tailored info from top to bottom while sharing core shell structure)
+- [x] Remove top cover image banner from organization profile page per instruction

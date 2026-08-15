@@ -163,11 +163,24 @@ export default function BusinessProfile() {
     });
   }, [activeEcosystem, subcategoryParam, profile?.subcategory, profile?.name, slug]);
 
-  const presetQuestions = [
-    "What types of cement do you manufacture?",
-    "Where can I buy Muthokonjo products near me?",
-    "How do I waterproof my house?",
-    "Do you offer bulk discounts?"
+  const isSafaricom = slug.includes("safaricom") || profile?.name?.toLowerCase().includes("safaricom");
+  const isKCB = slug.includes("kcb") || profile?.name?.toLowerCase().includes("kcb");
+
+  const presetQuestions = isSafaricom ? [
+    "What is M-PESA transaction fee structure?",
+    "How do I access Fuliza overdraft limit?",
+    "Where are Safaricom Customer Care shops near me?",
+    "How do I report a fraudulent transaction?"
+  ] : isKCB ? [
+    "What are KCB M-Benki account requirements?",
+    "How do I apply for a mortgage or asset financing?",
+    "Where is the nearest KCB branch or KCB Agent?",
+    "What are the current business loan interest rates?"
+  ] : [
+    "What are our core manufacturing and product specifications?",
+    "Where are our regional depots and authorized dealers located?",
+    "What are our quality compliance and regulatory certifications?",
+    "How do corporate clients request bulk procurement?"
   ];
 
   const handleAskHaki = (questionText: string) => {
@@ -180,18 +193,29 @@ export default function BusinessProfile() {
       let external = "";
       let complete = true;
 
-      if (questionText.includes("cement")) {
-        answer = "Muthokonjo Paints & Cement manufactures high-grade 32.5R Pozzolana Cement and 42.5N Structural Cement suitable for residential building foundations, masonry, multi-storey structures, and heavy civil engineering works across Kenya.";
-      } else if (questionText.includes("near me") || questionText.includes("buy")) {
-        answer = "Muthokonjo products are available across 15+ official depots including Head Office & Factory (Mombasa Road, Nairobi), Donholm Depot, Ruiru Depot, and Mombasa Depot, as well as over 500+ authorized hardware dealers nationwide.";
-      } else if (questionText.includes("waterproof")) {
-        answer = "For complete roof, slab, and basement waterproofing, mix Muthokonjo Waterproofing Cement Additive directly into mortar and apply Muthokonjo Liquid Proof Shield elastomer coating on wet surface areas.";
-      } else if (questionText.includes("bulk") || questionText.includes("discount")) {
-        answer = "Registered contractors, hardware store owners, and real estate developers qualify for commercial tier discounts via our Commercial Sales Desk at info@muthokonjo.co.ke or 0722 123 456.";
-        external = "Supplementary context from KEBS construction guidelines: Cement purchases above 500 bags qualify for direct factory transport dispatch.";
-        complete = false;
+      const qLower = questionText.toLowerCase();
+      if (isSafaricom) {
+        if (qLower.includes("m-pesa") || qLower.includes("fee")) {
+          answer = "M-PESA transaction fees are regulated by Central Bank of Kenya guidelines. Peer-to-peer transfers below KES 100 are free, while withdrawals at Safaricom agents scale transparently with tier limits.";
+        } else if (qLower.includes("fuliza") || qLower.includes("overdraft")) {
+          answer = "Fuliza is an M-PESA overdraft facility operated in partnership with commercial banks. Limits are determined by your M-PESA usage frequency, credit scoring, and repayment history.";
+        } else {
+          answer = `Safaricom PLC is Kenya's leading telecommunications and payments provider (Reg C. 03649), offering M-PESA, 4G/5G mobile broadband, and enterprise cloud services.`;
+        }
+      } else if (isKCB) {
+        if (qLower.includes("m-benki") || qLower.includes("account")) {
+          answer = "KCB M-Benki allows customers to open and operate bank accounts directly via mobile USSD (*522#) or KCB App with minimal documentation requirements.";
+        } else if (qLower.includes("loan") || qLower.includes("financing")) {
+          answer = "KCB Bank Kenya provides working capital loans, mortgages, and asset financing for SMEs and corporate enterprises subject to credit appraisal and CBK compliance.";
+        } else {
+          answer = `KCB Bank Kenya Limited is a premier financial institution in East Africa, offering retail banking, corporate finance, and mortgage solutions.`;
+        }
       } else {
-        answer = `Muthokonjo Paints & Cement (Established 1950, Reg C. 6293) provides quality building solutions across 8 product categories with official KEBS Diamond Mark quality certification.`;
+        if (qLower.includes("cement") || qLower.includes("product")) {
+          answer = `${displayName} manufactures certified building materials and structural supplies with rigorous KEBS quality control and nationwide depot distribution.`;
+        } else {
+          answer = `${displayName} (${profile?.tagline || "Verified Enterprise"}) provides verified institutional products and services across Kenya.`;
+        }
       }
 
       setHakiAnswer({
@@ -529,23 +553,8 @@ export default function BusinessProfile() {
                 {/* Component 2 & 3 & 4 & 5 & 6 & 7: Hero Header Card with Cover Image */}
                 <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
                   
-                  {/* Component 2: Cover Image */}
-                  <div className="relative h-44 sm:h-56 md:h-64 w-full bg-slate-900 overflow-hidden">
-                    <img
-                      src={profile?.coverUrl || "https://images.unsplash.com/photo-1541888946425-d0fbb186c5f3?auto=format&fit=crop&w=1200&q=80"}
-                      alt={`${displayName} Cover`}
-                      className="w-full h-full object-cover opacity-90"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                    <div className="absolute top-4 right-4 flex items-center gap-2">
-                      <Badge className="bg-black/60 backdrop-blur-md text-white border-white/20 text-[10px] font-bold px-3 py-1 rounded-full shadow-xs">
-                        Official Profile
-                      </Badge>
-                    </div>
-                  </div>
-
-                  {/* Identity & Content Wrapper */}
-                  <CardContent className="p-6 sm:p-8 pt-0 relative">
+                  {/* Identity & Content Wrapper (Top Image Removed per Phase 4 Specification) */}
+                  <CardContent className="p-6 sm:p-8 pt-8 relative">
                     
                     {/* Top Header Row with Logo, Info & Action Buttons */}
                     <div className="flex flex-col xl:flex-row items-start xl:items-end justify-between gap-6 -mt-12 sm:-mt-14 mb-6">
@@ -1235,7 +1244,7 @@ export default function BusinessProfile() {
             {/* COLUMN 3: RIGHT INTELLIGENCE SIDEBAR (PHASE 4 REFERENCE-LOCKED) */}
             <aside className="w-80 xl:w-84 shrink-0 hidden xl:block space-y-6 sticky top-20">
               
-              {/* CARD 1: TRUST INTELLIGENCE */}
+              {/* CARD 1: TRUST INTELLIGENCE (Autonomous per organization) */}
               <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white overflow-hidden">
                 <CardHeader className="pb-3 border-b border-slate-100 bg-emerald-50/60">
                   <div className="flex items-center gap-2.5">
@@ -1245,7 +1254,7 @@ export default function BusinessProfile() {
                     <div>
                       <CardTitle className="text-base font-black text-slate-900">Trust Intelligence</CardTitle>
                       <p className="text-[10px] font-bold text-emerald-700 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> High Trust • Verified Organization
+                        <CheckCircle2 className="w-3 h-3" /> {isSafaricom ? "Tier 1 Telecom • Regulatory Compliant" : isKCB ? "Tier 1 Bank • CBK Licensed" : "High Trust • Verified Organization"}
                       </p>
                     </div>
                   </div>
@@ -1253,14 +1262,28 @@ export default function BusinessProfile() {
 
                 <CardContent className="pt-4 space-y-4">
                   <div className="space-y-2 text-xs font-semibold text-slate-700">
-                    {[
-                      { item: "Registered with CAC", detail: "BRS Reg C. 6293" },
-                      { item: "KRA PIN Verified", detail: "P051123456Z" },
-                      { item: "Official Contacts Verified", detail: "+254 722 123 456" },
+                    {(isSafaricom ? [
+                      { item: "CAC Corporate Registry", detail: "Reg C. 03649" },
+                      { item: "CAK Communications License", detail: "Active Operator" },
+                      { item: "KRA Tax PIN", detail: "P051123451W" },
+                      { item: "CBK PSP Authorization", detail: "M-PESA Licensed" },
+                      { item: "Official Portal", detail: "safaricom.co.ke" },
+                      { item: "Headquarters", detail: "Safaricom HQ, Waiyaki Way" }
+                    ] : isKCB ? [
+                      { item: "CBK Banking License", detail: "Tier 1 Commercial Bank" },
+                      { item: "CAC Corporate Registry", detail: "Reg C. 1258" },
+                      { item: "KRA Tax PIN", detail: "P051123452X" },
+                      { item: "NSE Listed", detail: "KCB Group PLC" },
+                      { item: "Official Portal", detail: "kcbgroup.com" },
+                      { item: "Headquarters", detail: "KCB Tower, Nairobi" }
+                    ] : [
+                      { item: "Registered with CAC", detail: profile?.registrationNumber || "BRS Reg C. 6293" },
+                      { item: "KRA PIN Verified", detail: profile?.kraPin || "P051123456Z" },
+                      { item: "Official Contacts Verified", detail: profile?.phone || "+254 722 123 456" },
                       { item: "Active Business", detail: "Compliant" },
-                      { item: "Website Verified", detail: "muthokonjo.co.ke" },
-                      { item: "Physical Locations Verified", detail: "Mombasa Rd HQ" }
-                    ].map((row, idx) => (
+                      { item: "Website Verified", detail: profile?.website || "muthokonjo.co.ke" },
+                      { item: "Physical Locations Verified", detail: profile?.county || "Nairobi HQ" }
+                    ]).map((row, idx) => (
                       <div key={idx} className="flex items-center justify-between text-slate-700 py-1 border-b border-slate-100 last:border-0">
                         <span className="flex items-center gap-2">
                           <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -1276,10 +1299,10 @@ export default function BusinessProfile() {
                   <div className="pt-3 border-t border-slate-100 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-black">
                       <span className="text-slate-900">Trust Score</span>
-                      <span className="text-emerald-700 font-extrabold">92 / 100</span>
+                      <span className="text-emerald-700 font-extrabold">{isSafaricom ? "98 / 100" : isKCB ? "96 / 100" : "92 / 100"}</span>
                     </div>
                     <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                      <div className="bg-emerald-600 h-full rounded-full transition-all" style={{ width: "92%" }} />
+                      <div className="bg-emerald-600 h-full rounded-full transition-all" style={{ width: isSafaricom ? "98%" : isKCB ? "96%" : "92%" }} />
                     </div>
                   </div>
 
@@ -1331,7 +1354,7 @@ export default function BusinessProfile() {
                 </CardContent>
               </Card>
 
-              {/* CARD 3: POPULAR SERVICES */}
+              {/* CARD 3: POPULAR SERVICES (Autonomous per organization) */}
               <Card className="rounded-3xl border border-slate-200 shadow-xs bg-white">
                 <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
                   <CardTitle className="text-base font-black text-slate-900">Popular Services</CardTitle>
@@ -1341,13 +1364,25 @@ export default function BusinessProfile() {
                 </CardHeader>
 
                 <CardContent className="pt-4 space-y-2.5">
-                  {[
+                  {(isSafaricom ? [
+                    { num: "1", name: "M-PESA Send & Withdraw", reqs: "1.2M+ daily" },
+                    { num: "2", name: "Fuliza Overdraft Facility", reqs: "450K+ daily" },
+                    { num: "3", name: "Lipa na M-PESA Till / Paybill", reqs: "310K+ daily" },
+                    { num: "4", name: "5G & 4G Mobile Data Bundles", reqs: "280K+ daily" },
+                    { num: "5", name: "Okoa Jahazi Airtime Advance", reqs: "190K+ daily" }
+                  ] : isKCB ? [
+                    { num: "1", name: "KCB M-Benki Mobile Account", reqs: "185K+ users" },
+                    { num: "2", name: "SME Working Capital Loans", reqs: "42K+ loans" },
+                    { num: "3", name: "Mortgage & Home Financing", reqs: "12K+ active" },
+                    { num: "4", name: "KCB Credit & Debit Cards", reqs: "95K+ active" },
+                    { num: "5", name: "East Africa Trade Finance", reqs: "8.5K+ corp" }
+                  ] : [
                     { num: "1", name: "Cement (All Types)", reqs: "4,120 requests" },
                     { num: "2", name: "Silk Vinyl Paint", reqs: "3,210 requests" },
                     { num: "3", name: "Weather Guard Paint", reqs: "2,870 requests" },
                     { num: "4", name: "Wall Putty", reqs: "1,950 requests" },
                     { num: "5", name: "Waterproofing Solutions", reqs: "1,430 requests" }
-                  ].map((srv, idx) => (
+                  ]).map((srv, idx) => (
                     <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
                       <div className="flex items-center gap-2.5">
                         <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-800 font-black text-[10px] flex items-center justify-center shrink-0">
