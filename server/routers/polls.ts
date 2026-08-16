@@ -176,7 +176,7 @@ export const pollsRouter = router({
 
   submitResponse: publicProcedure
     .input(z.object({
-      pollId: z.number(),
+      pollId: z.union([z.string(), z.number()]),
       voteId: z.string(),
       selectedReasons: z.array(z.string()),
       county: z.string().optional(),
@@ -185,24 +185,29 @@ export const pollsRouter = router({
       enableNotifications: z.boolean().default(false),
       email: z.string().email().optional(),
       identityVerificationId: z.string().optional(),
+      verificationToken: z.string().optional(),
+      verificationId: z.number().optional(),
+      comment: z.string().optional(),
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) unavailable();
       
+      const pollId = typeof input.pollId === "string" ? parseInt(input.pollId, 10) : input.pollId;
+
       if (!input.consentGiven) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Consent is required to submit a response" });
       }
 
       try {
         return await db.transaction(async (tx) => {
-          const [poll] = await tx.select().from(civicPolls).where(eq(civicPolls.id, input.pollId)).limit(1);
+          const [poll] = await tx.select().from(civicPolls).where(eq(civicPolls.id, pollId as any)).limit(1);
           if (!poll) throw new TRPCError({ code: "NOT_FOUND", message: "Poll not found" });
           if (poll.status !== "active") throw new TRPCError({ code: "BAD_REQUEST", message: "This poll is no longer accepting responses" });
 
           const sessionToken = nanoid(24);
           const [response] = await tx.insert(civicPollResponses).values({
-            pollId: input.pollId,
+            pollId: pollId as any,
             sessionToken,
             voteId: input.voteId,
             selectedReasonsJson: input.selectedReasons,
@@ -221,11 +226,11 @@ export const pollsRouter = router({
 
           await tx.update(civicPolls)
             .set({ totalResponses: sql`${civicPolls.totalResponses} + 1` })
-            .where(eq(civicPolls.id, input.pollId));
+            .where(eq(civicPolls.id, pollId as any));
 
           if (input.enableNotifications && input.email) {
             await tx.insert(civicPollNotificationSubscriptions).values({
-              pollId: input.pollId,
+              pollId: pollId as any,
               email: input.email,
               subscribedAt: new Date(),
             }).onDuplicateKeyUpdate({ set: { subscribedAt: new Date() } });
@@ -241,13 +246,19 @@ export const pollsRouter = router({
     }),
 
   getPollAnalytics: publicProcedure
-    .input(z.object({ slug: z.string() }))
+    .input(z.object({ slug: z.string().optional(), pollId: z.union([z.string(), z.number()]).optional() }))
     .query(async ({ input }): Promise<PollAnalytics> => {
       const db = await getDb();
       if (!db) unavailable();
       
       try {
-        const [poll] = await db.select().from(civicPolls).where(eq(civicPolls.slug, input.slug)).limit(1);
+        let poll;
+        if (input.pollId) {
+          const id = typeof input.pollId === "string" ? parseInt(input.pollId, 10) : input.pollId;
+          [poll] = await db.select().from(civicPolls).where(eq(civicPolls.id, id)).limit(1);
+        } else if (input.slug) {
+          [poll] = await db.select().from(civicPolls).where(eq(civicPolls.slug, input.slug)).limit(1);
+        }
         if (!poll) throw new TRPCError({ code: "NOT_FOUND", message: "Poll not found" });
 
         const [published] = await db
@@ -296,5 +307,77 @@ export const pollsRouter = router({
         console.error("[polls.getPollAnalytics] error:", error);
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to load analytics" });
       }
+    }),
+
+  generateDecisionBriefing: publicProcedure
+    .input(z.object({ pollSlug: z.string().optional(), pollId: z.union([z.string(), z.number()]).optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable();
+      
+      let poll;
+      if (input.pollId) {
+        const id = typeof input.pollId === "string" ? parseInt(input.pollId, 10) : input.pollId;
+        if (!isNaN(id)) {
+          [poll] = await db.select().from(civicPolls).where(eq(civicPolls.id, id)).limit(1);
+        }
+      } 
+      
+      if (!poll && input.pollSlug) {
+        [poll] = await db.select().from(civicPolls).where(eq(civicPolls.slug, input.pollSlug)).limit(1);
+      }
+      
+      if (!poll) throw new TRPCError({ code: "NOT_FOUND", message: "Poll not found" });
+
+      const prompt = `You are Haki Navigator's Decision Intelligence AI.
+Poll Question: ${poll.question}
+Why It Matters: ${poll.whyItMatters}
+Background: ${poll.essentialBackground}
+
+Generate a concise, high-impact decision briefing for a citizen who is about to vote.
+Focus on:
+1. The real-world impact of each choice.
+2. Hidden institutional consequences.
+3. How this links to their constitutional rights.
+Return concise markdown.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are Haki Navigator Decision Intelligence Layer." },
+          { role: "user", content: prompt },
+        ],
+      });
+      return { briefing: (response.choices[0]?.message?.content as string) ?? "" };
+    }),
+
+  askPollHaki: publicProcedure
+    .input(z.object({ 
+      pollId: z.union([z.string(), z.number()]), 
+      query: z.string().optional(),
+      question: z.string().optional()
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable();
+      const id = typeof input.pollId === "string" ? parseInt(input.pollId, 10) : input.pollId;
+      const [poll] = await db.select().from(civicPolls).where(eq(civicPolls.id, id)).limit(1);
+      if (!poll) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const query = input.query || input.question || "";
+      const prompt = `You are Haki Navigator's Poll Intelligence Assistant.
+Poll Question: ${poll.question}
+Context: ${poll.whyItMatters}
+User Query: ${query}
+
+Provide a grounded, neutral, and helpful response.
+Return concise markdown.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are Haki Navigator Poll Assistant." },
+          { role: "user", content: prompt },
+        ],
+      });
+      return { response: (response.choices[0]?.message?.content as string) ?? "" };
     }),
 });

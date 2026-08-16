@@ -365,7 +365,30 @@ export const taxonomyRouter = router({
       .select()
       .from(taxonomyUserPins)
       .where(eq(taxonomyUserPins.userId, ctx.user.id))
-      .orderBy(desc(taxonomyUserPins.createdAt));
+      .orderBy(desc(taxonomyUserPins.pinnedAt));
+
+    if (pins.length === 0) return [];
+
+    const slugs = pins.map((p: any) => p.categorySlug);
+    return slugs;
+  }),
+
+  getPins: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const pins = await db.select().from(taxonomyUserPins).where(eq(taxonomyUserPins.userId, ctx.user.id)).orderBy(desc(taxonomyUserPins.pinnedAt));
+    return pins.map((p: any) => p.categorySlug);
+  }),
+
+  getPinnedCategories: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+
+    const pins = await db
+      .select()
+      .from(taxonomyUserPins)
+      .where(eq(taxonomyUserPins.userId, ctx.user.id))
+      .orderBy(desc(taxonomyUserPins.pinnedAt));
 
     if (pins.length === 0) return [];
 

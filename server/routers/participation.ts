@@ -389,4 +389,10 @@ export const participationRouter = router({
       await db.update(consultations).set({ status: "closed" }).where(eq(consultations.id, input.id));
       return { success: true };
     }),
+
+  adminListConsultations: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return await db.select().from(consultations).orderBy(desc(consultations.createdAt));
+  }),
 });

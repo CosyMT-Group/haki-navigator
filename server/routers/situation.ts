@@ -390,10 +390,10 @@ Return concise, actionable markdown.`;
         if (r.institutionNavigation.escalationLevels.length >= 2) {
           completeInstitutionEscalationCount++;
         }
-        if (r.proceduralGuidance.processSteps.length > 0) {
+        if (r.proceduralGuidance.startingPoint.length > 0) {
           completeProceduralGuidanceCount++;
         }
-        if (r.decisionMatrix.options.length >= 2) {
+        if (r.decisionSupport.options.length >= 2) {
           completeDecisionMatrixCount++;
         }
       }
@@ -420,6 +420,99 @@ Return concise, actionable markdown.`;
     .input(z.object({ domain: z.string() }))
     .query(async ({ input }) => {
       return getPreventiveGuidanceByDomain(input.domain as DomainCategory);
+    }),
+
+  getPreventiveGuidanceByDomain: publicProcedure
+    .input(z.object({ domain: z.string() }))
+    .query(async ({ input }) => {
+      return getPreventiveGuidanceByDomain(input.domain as DomainCategory);
+    }),
+
+  listPreventiveDomains: publicProcedure.query(async () => {
+    return getAllPreventiveDomains();
+  }),
+
+  getProactivePreventiveAI: publicProcedure
+    .input(z.object({ domain: z.string(), queryText: z.string().optional(), situationContext: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      const guidance = getPreventiveGuidanceByDomain(input.domain as DomainCategory);
+      const context = input.queryText || input.situationContext || "General inquiry";
+      const prompt = `You are Haki Navigator's Proactive Preventive Intelligence AI.
+Domain: ${input.domain}
+Guidance Context: ${JSON.stringify(guidance)}
+User Situation: ${context}
+
+Provide a proactive, preventive intelligence briefing that helps the user avoid common pitfalls, legal risks, and institutional delays.
+Focus on "What to do BEFORE things go wrong."
+Return concise markdown.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: "You are Haki Navigator Preventive Intelligence Layer." },
+          { role: "user", content: prompt },
+        ],
+      });
+      
+      const aiAdvice = (response.choices[0]?.message?.content as string) ?? "";
+      
+      // Map all risks to matchingRisks for frontend
+      const risks = [
+        ...(guidance?.riskIntelligence.legalRisks || []),
+        ...(guidance?.riskIntelligence.administrativeRisks || []),
+        ...(guidance?.riskIntelligence.fraudRisks || []),
+      ];
+
+      return {
+        briefing: aiAdvice,
+        aiAdvice,
+        domain: { title: guidance?.title || input.domain },
+        matchingRisks: risks.map(r => ({
+          title: r.title,
+          description: r.description,
+          preventiveMitigation: r.preventiveMitigation,
+          statutoryGrounding: r.statutoryGrounding,
+          severity: r.severity,
+        })),
+      };
+    }),
+
+  matchSituation: publicProcedure
+    .input(z.object({ 
+      queryText: z.string().optional(), 
+      situationText: z.string().optional(), 
+      sessionId: z.string().optional(),
+      conversationHistory: z.array(z.any()).optional(),
+      userId: z.number().optional()
+    }))
+    .mutation(async ({ input }) => {
+      const text = input.queryText || input.situationText || "";
+      const matched = matchSituationsByQuery(text);
+      const primary = matched[0];
+      
+      // Fetch some templates and articles for context
+      const db = await getDb();
+      let matchedTemplates: any[] = [];
+      let matchedArticles: any[] = [];
+      
+      if (db && primary) {
+        matchedTemplates = await db.select().from(journeyTemplates).where(eq(journeyTemplates.slug, primary.journeySlug)).limit(1);
+        matchedArticles = await db.select().from(ckmKnowledgeArticles).where(eq(ckmKnowledgeArticles.slug, primary.slug)).limit(1);
+      }
+
+      return {
+        turnType: primary ? "inform_grounded" : "honest_gap",
+        matchedSlugs: matched.map(s => s.slug),
+        confidence: primary ? 0.95 : 0,
+        message: primary ? primary.plainLanguageSummary : "I couldn't find a verified answer within Haki Navigator.",
+        needsDisambiguation: false,
+        disambiguationQuestion: null,
+        isEmergency: primary?.severityLevel === "critical_emergency",
+        searchedOnline: !primary,
+        fallbackNotice: primary ? null : "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+        matchedSituations: matched,
+        matchedTemplates,
+        matchedArticles,
+      };
     }),
 
   searchKnowledge: publicProcedure

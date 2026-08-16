@@ -457,7 +457,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
               {/* Browse Control (Rule 4: Native interaction) */}
               <div className="hidden lg:block ml-4">
-                <TaxonomyNav open={browseOpen} onOpenChange={setBrowseOpen} />
+                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
               </div>
             </div>
 
@@ -465,7 +465,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             <nav className="hidden 2xl:flex items-center gap-1 overflow-x-auto no-scrollbar py-1" aria-label="Primary navigation">
               {NAV_CONFIG.filter(item => item.showInHeader).map(({ href, label, icon: Icon }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                const active = isActive(href, href === "/");
+                const active = isActive(href, (href as string) === "/");
                 return (
                   <Link key={href} href={href}>
                     <Button
@@ -505,7 +505,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full ring-offset-background transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                       <Avatar className="h-8 w-8 border border-border/50">
                         <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
-                          {user?.username?.substring(0, 2).toUpperCase() || "HK"}
+                          {user?.name?.substring(0, 2).toUpperCase() || "HK"}
                         </AvatarFallback>
                       </Avatar>
                     </Button>
@@ -565,7 +565,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
                 {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
                   const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                  const active = isActive(href, href === "/");
+                  const active = isActive(href, (href as string) === "/");
                   const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
                   return (
                     <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
@@ -692,10 +692,10 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 <div className="flex items-center gap-2">
                   <Avatar className="h-8 w-8 border border-border/50">
                     <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-bold">
-                      {user?.username?.substring(0, 2).toUpperCase()}
+                      {user?.name?.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-xs font-bold truncate max-w-[100px]">{user?.username}</span>
+                  <span className="text-xs font-bold truncate max-w-[100px]">{user?.name}</span>
                 </div>
                 <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-destructive" onClick={() => { logout(); setMobileMenuOpen(false); }}>
                   Logout

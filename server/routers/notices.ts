@@ -220,4 +220,28 @@ export const noticesRouter = router({
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Subscription failed" });
       }
     }),
+
+  adminListNotices: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) unavailable("Notices are temporarily unavailable");
+    return await db.select().from(notices).orderBy(desc(notices.createdAt));
+  }),
+
+  adminPublishNotice: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable("Notices are temporarily unavailable");
+      await db.update(notices).set({ isPublished: true, publishedAt: new Date() }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
+
+  adminRetractNotice: adminProcedure
+    .input(z.object({ id: z.number(), reason: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable("Notices are temporarily unavailable");
+      await db.update(notices).set({ isPublished: false }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
 });

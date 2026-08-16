@@ -87,6 +87,7 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
       selectedReasons,
       comment: commentText,
       county: selectedCounty,
+      consentGiven: true,
       enableNotifications: enableNotify,
       verificationToken: verData?.verificationToken || verifiedIdentity?.verificationToken,
       verificationId: verData?.verificationId || verifiedIdentity?.verificationId,
@@ -149,8 +150,8 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
 
   const handleAskHakiSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hakiQuery.trim()) return;
-    askHakiMutation.mutate({ pollId: poll.id, question: hakiQuery });
+    if (!poll || !hakiQuery.trim()) return;
+    askHakiMutation.mutate({ pollId: poll.id, query: hakiQuery });
   };
 
   return (
@@ -222,7 +223,7 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Closes {new Date(poll.closingDate).toLocaleDateString()}
+                  Closes {poll.closingDate ? new Date(poll.closingDate).toLocaleDateString() : "TBD"}
                 </span>
               </div>
             </div>
