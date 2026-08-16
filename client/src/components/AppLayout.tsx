@@ -46,7 +46,8 @@ import {
   Heart,
   Scale,
   Flame,
-  MessageSquare
+  MessageSquare,
+  Vote
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TaxonomyNav from "@/components/TaxonomyNav";
@@ -76,13 +77,6 @@ export const NAV_CONFIG = [
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
-
-const MOBILE_BOTTOM_NAV_ITEMS = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/navigate", label: "Navigate", icon: Compass },
-  { href: "/cipe", label: "Participate", icon: Users },
-  { href: "/polls", label: "Polls", icon: Users },
-] as const;
 
 export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; label: string; description: string }>> = {
   "/": [
@@ -303,14 +297,6 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const normalizedQuery = query.trim();
-    navigate(normalizedQuery ? `/search?q=${encodeURIComponent(normalizedQuery)}` : "/search");
-  };
 
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
@@ -318,11 +304,7 @@ function GlobalSearchTrigger() {
       const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
         event.preventDefault();
-        if (window.matchMedia("(min-width: 640px)").matches) {
-          inputRef.current?.focus();
-        } else {
-          navigate("/search");
-        }
+        navigate("/search");
       }
     };
     window.addEventListener("keydown", openSearch);
@@ -340,23 +322,16 @@ function GlobalSearchTrigger() {
         <Search className="h-4 w-4" />
       </button>
 
-      {/* Tablet & Desktop Direct Search */}
-      <form
-        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-44 lg:w-60 shrink-0"
-        onSubmit={submitSearch}
-        aria-label="Search HAKI destinations"
+      {/* Tablet & Desktop Expanded Search Bar */}
+      <button
+        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
       >
         <Search className="h-3.5 w-3.5 shrink-0" />
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
-          placeholder="Search HAKI…"
-          aria-label="Search across HAKI destinations"
-        />
+        <span className="truncate">Search anything…</span>
         <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
-      </form>
+      </button>
 
       <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
         <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
@@ -384,10 +359,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { user, isAuthenticated, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
-  const { data: databaseRuntime } = trpc.runtime.databaseStatus.useQuery(undefined, {
-    staleTime: 60_000,
-    retry: 1,
-  });
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -417,246 +388,116 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         navigate("/");
       }
     };
+
     window.addEventListener("keydown", handleGlobalHotkeys);
     return () => window.removeEventListener("keydown", handleGlobalHotkeys);
   }, [navigate, setAiDockOpen]);
 
-  const initials = user?.name
-    ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "HN";
+  // Handle edge swipe for mobile menu
+  useEffect(() => {
+    const handleTouchStart = (e: TouchEvent) => {
+      edgeSwipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
 
-  const isActive = (href: string, matchExact = false) => {
-    if (matchExact) return location === href;
-    return location === href || (href !== "/" && location.startsWith(href));
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (!edgeSwipeStart.current) return;
+      const deltaX = e.changedTouches[0].clientX - edgeSwipeStart.current.x;
+      const deltaY = e.changedTouches[0].clientY - edgeSwipeStart.current.y;
+
+      // If swipe is primarily horizontal and from left edge
+      if (edgeSwipeStart.current.x < 30 && deltaX > 70 && Math.abs(deltaY) < 50) {
+        setMobileMenuOpen(true);
+      }
+      edgeSwipeStart.current = null;
+    };
+
+    window.addEventListener("touchstart", handleTouchStart);
+    window.addEventListener("touchend", handleTouchEnd);
+    return () => {
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, []);
+
+  const isActive = (href: string, exact = false) => {
+    if (exact) return location === href;
+    return location.startsWith(href);
   };
 
-  const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
   const isHomeRoute = location === "/";
-  const visibleHeaderNavLinks = headerNavLinks.filter((link: any) => link.showInHeader);
-  const databaseStatusMessage = databaseRuntime?.mode === "embedded"
-    ? databaseRuntime.reason === "incompatible_url"
-      ? "Haki Navigator is using a limited local data mode because its configured database connection is incompatible. Live updates may be unavailable."
-      : "Haki Navigator is temporarily using limited local data while the managed database is unavailable. Live updates may be unavailable."
-    : databaseRuntime?.mode === "unavailable"
-      ? "Haki Navigator cannot reach its data service right now. Please try again shortly; emergency information remains available."
-      : null;
 
   return (
-    <div
-      className="min-h-screen bg-background flex flex-col"
-      onPointerDown={event => {
-        if (event.pointerType === "touch" && event.clientX <= 28) edgeSwipeStart.current = { x: event.clientX, y: event.clientY };
-      }}
-      onPointerUp={event => {
-        const start = edgeSwipeStart.current;
-        edgeSwipeStart.current = null;
-        if (!start || event.pointerType !== "touch") return;
-        const horizontalDistance = event.clientX - start.x;
-        const verticalDistance = Math.abs(event.clientY - start.y);
-        if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
-      }}
-      onPointerCancel={() => { edgeSwipeStart.current = null; }}
-      >
-      {/* ── Skip to content (accessibility) ── */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm"
-      >
+    <div className={cn("min-h-screen bg-background flex flex-col font-sans antialiased", className)}>
+      {/* ── Skip Link for Accessibility ── */}
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-primary focus:text-primary-foreground focus:p-4">
         Skip to main content
       </a>
 
-      {databaseStatusMessage && (
-        <div className="border-b border-amber-200 bg-amber-50" role="status" aria-live="polite">
-          <div className="container flex items-start gap-2 px-4 py-2.5 text-sm text-amber-950">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>{databaseStatusMessage}</p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Standard Platform or Focus Mode Header ── */}
+      {/* ── Header ── */}
       {!hideHeader && (
-        <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/95 shadow-[0_1px_0_rgba(16,70,54,0.05)] backdrop-blur-md">
-          {isFocusMode ? (
-            /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
-            <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
-              {/* Left Group: Menu, Home, Logo */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                {/* ☰ Application Menu button */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
-                  onClick={() => setBrowseOpen(true)}
-                  aria-label="Open Application Menu"
-                  title="Application Navigation Menu"
-                >
-                  <Menu className="h-4 w-4" />
-                </Button>
+        <header
+          className={cn(
+            "sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88 transition-all",
+            isFocusMode && "h-12 border-none shadow-none bg-background/50"
+          )}
+          role="banner"
+        >
+          <div className="container flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+            {/* Logo & Branding */}
+            <div className="flex items-center gap-3 min-w-0">
+              <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                  <Compass className="h-5 w-5" />
+                </div>
+                <div className="hidden flex-col sm:flex">
+                  <span className="text-sm font-black tracking-tight leading-none uppercase">HAKI NAVIGATOR</span>
+                  <span className="text-[10px] font-bold text-muted-foreground leading-none mt-1">Digital Public Infrastructure</span>
+                </div>
+              </Link>
 
-                {/* 🏠 Home (Return to Gateway Phase 1) */}
-                <Link href="/directory">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
-                    aria-label="Gateway Home"
-                    title="Home — Organization Intelligence Gateway"
-                  >
-                    <Home className="h-4 w-4" />
-                  </Button>
-                </Link>
-
-                <div className="h-5 w-[1px] bg-slate-200 hidden sm:block" />
-
-                {/* HAKI Logo */}
-                <Link href="/directory" className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 p-1 shadow-2xs">
-                    <img src="/haki-logo.svg" alt="Haki Logo" className="h-full w-full object-contain" />
-                  </div>
-                  <div className="hidden sm:block">
-                    <span className="font-extrabold text-xs text-slate-900 block leading-tight">HAKI</span>
-                    <span className="text-[10px] text-slate-500 font-semibold block leading-tight">Organizations</span>
-                  </div>
-                </Link>
-              </div>
-
-              {/* Center: Search Bar Trigger */}
-              <div className="flex-1 max-w-md mx-2 hidden md:block">
-                <GlobalSearchTrigger />
-              </div>
-
-              {/* Right Group: Heart/Bookmark, Bell Notification, Account Profile */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <Link href="/saved">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
-                    aria-label="Saved Searches"
-                  >
-                    <Heart className="h-4 w-4" />
-                  </Button>
-                </Link>
-
-                {/* Notifications Bell with Badge */}
-                <Link href="/notices">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 relative cursor-pointer"
-                    aria-label="Notifications"
-                  >
-                    <Bell className="h-4 w-4" />
-                    {(unreadGeneralCount + unreadBusinessCount) > 0 && (
-                      <span className="absolute top-1 right-1 flex h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
-                    )}
-                  </Button>
-                </Link>
-
-                {/* Account Avatar */}
-                {isAuthenticated ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Account menu">
-                        <Avatar className="h-7 w-7">
-                          <AvatarFallback className="text-xs bg-indigo-600 text-white font-bold">{initials}</AvatarFallback>
-                        </Avatar>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48 rounded-2xl">
-                      <div className="px-3 py-2">
-                        <p className="text-xs font-black truncate text-slate-900">{user?.name}</p>
-                        <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
-                      </div>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link href="/directory"><Store className="h-3.5 w-3.5 mr-2" />Directory Gateway</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/profile"><User className="h-3.5 w-3.5 mr-2" />Profile</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive focus:text-destructive text-xs cursor-pointer" onClick={() => logout()}>
-                        <LogOut className="h-3.5 w-3.5 mr-2" />Sign out
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl px-3 cursor-pointer"
-                    onClick={() => (window.location.href = getLoginUrl())}
-                  >
-                    Sign in
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <>
-            <div className="container flex h-16 items-center gap-2 sm:gap-3">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 mr-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
-                <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
-              </div>
-              <div className="hidden sm:block leading-tight">
-                <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
-                <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
-              </div>
-            </Link>
-
-            {/* Browse — opens TaxonomyNav drawer */}
-            <div className="hidden lg:block">
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
-                onClick={() => setBrowseOpen(true)}
-                aria-expanded={browseOpen}
-                aria-haspopup="dialog"
-                aria-label="Browse categories"
-              >
-                <Menu className="h-4 w-4" />
-                <span>Browse</span>
-              </Button>
-            </div>
-
-            {/* Browse drawer (desktop + any trigger) */}
-            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-              <SheetContent side="left" className="w-80 p-0 flex flex-col">
-                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+              {/* Browse Control (Rule 4: Native interaction) */}
+              <div className="hidden lg:block ml-4">
                 <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-              </SheetContent>
-            </Sheet>
+              </div>
+            </div>
 
-            {/* Primary nav — desktop */}
-            <nav className="hidden 2xl:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
-              {visibleHeaderNavLinks.map(({ href, label }) => {
+            {/* Desktop Center Navigation */}
+            <nav className="hidden 2xl:flex items-center gap-1 overflow-x-auto no-scrollbar py-1" aria-label="Primary navigation">
+              {NAV_CONFIG.filter(item => item.showInHeader).map(({ href, label, icon: Icon }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                const active = isActive(href, (href as string) === "/");
                 return (
                   <Link key={href} href={href}>
-                    <span className={cn(
-                      "px-2.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                      isActive(href) ? "bg-primary/10 text-primary shadow-2xs" : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
-                    )}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        "h-9 px-3 text-xs font-semibold rounded-xl gap-2 transition-all",
+                        active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                      aria-current={active ? "page" : undefined}
+                    >
+                      <Icon className="h-4 w-4" />
                       {label}
                       {count > 0 && (
                         <span className={cn(
-                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                          "flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                          active ? "bg-primary text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
                         )}>
                           {count > 99 ? "99+" : count}
                         </span>
                       )}
-                    </span>
+                    </Button>
                   </Link>
                 );
               })}
             </nav>
 
-            <div className="flex-1 2xl:hidden" />
+            {/* Right Actions */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <GlobalSearchTrigger />
+
+              <div className="hidden sm:block h-6 w-px bg-border/60 mx-1" />
 
             {/* Language Toggle (English / Swahili) */}
             <div className="hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0">
@@ -696,86 +537,73 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </button>
             </div>
 
-            {/* Global Search */}
-            <GlobalSearchTrigger />
+              {isAuthenticated ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full ring-offset-background transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                      <Avatar className="h-8 w-8 border border-border/50">
+                        <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
+                          {user?.name?.substring(0, 2).toUpperCase() || "HK"}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5 shadow-lg">
+                    <div className="px-2 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">Account</div>
+                    <DropdownMenuItem asChild className="rounded-lg">
+                      <Link href="/workspace"><Home className="h-4 w-4 mr-2" />My Workspace</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild className="rounded-lg">
+                      <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild className="rounded-lg">
+                      <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
+                    </DropdownMenuItem>
+                    {(user as any)?.role === "admin" && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild className="rounded-lg">
+                          <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive focus:text-destructive rounded-lg" onClick={() => logout()}>
+                      <LogOut className="h-4 w-4 mr-2" />Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button
+                  size="sm"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0 font-bold"
+                  onClick={() => (window.location.href = getLoginUrl())}
+                >
+                  Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
+                </Button>
+              )}
 
-            {/* Emergency button — desktop header */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 rounded-xl hidden sm:flex flex-shrink-0"
-              onClick={() => setEmergencyOpen(true)}
-              aria-label="Emergency contacts"
-            >
-              <AlertTriangle className="h-4 w-4" />
-              <span className="hidden 2xl:inline text-xs font-semibold">Emergency</span>
-            </Button>
-
-            {/* Account */}
-            {isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
-                    <Avatar className="h-7 w-7">
-                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <div className="px-2 py-1.5">
-                    <p className="text-sm font-medium truncate">{user?.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
-                  </DropdownMenuItem>
-                  {(user as any)?.role === "admin" && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
-                    <LogOut className="h-4 w-4 mr-2" />Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
+              {/* Mobile hamburger */}
               <Button
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
-                onClick={() => (window.location.href = getLoginUrl())}
+                variant="ghost"
+                size="icon"
+                className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation menu"
+                aria-expanded={mobileMenuOpen}
               >
-                Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
+                <Menu className="h-4 w-4" />
               </Button>
-            )}
-
-            {/* Mobile hamburger */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
+            </div>
           </div>
           {isHomeRoute && (
             <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
-              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
+              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto no-scrollbar">
                 <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
                 {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
                   const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                  const active = isActive(href, href === "/");
+                  const active = isActive(href, (href as string) === "/");
                   const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
                   return (
                     <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
@@ -834,8 +662,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </div>
             </nav>
           )}
-          </>
-          )}
         </header>
       )}
 
@@ -847,111 +673,143 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
                 <Compass className="h-3 w-3" />
               </div>
-              Haki Navigator
+              <span className="font-black tracking-tight uppercase text-sm">Haki Navigator</span>
             </SheetTitle>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => setMobileMenuOpen(false)}>
               <X className="h-4 w-4" />
             </Button>
           </SheetHeader>
 
-          <div className="flex-1 overflow-y-auto">
-            {/* Primary navigation links */}
-            <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
-              {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                return (
-                  <Link key={href} href={href}>
-                    <div
-                      className={cn(
-                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
-                        isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
-                      )}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Icon className="h-5 w-5 flex-shrink-0" />
-                        <span>{label}</span>
-                      </div>
-                      {count > 0 && (
-                        <span className={cn(
-                          "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
-                        )}>
-                          {count > 99 ? "99+" : count}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </nav>
+          <div className="flex-1 overflow-y-auto py-2 px-3 space-y-4">
+            {/* Main Nav Links */}
+            <div className="grid grid-cols-1 gap-1">
+              {NAV_CONFIG.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setMobileMenuOpen(false)}>
+                  <div className={cn(
+                    "flex items-center gap-3 px-3 py-3 rounded-xl transition-colors",
+                    isActive(href, href === "/") ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                  )}>
+                    <Icon className="h-5 w-5 shrink-0" />
+                    <span className="text-sm font-bold">{label}</span>
+                    {isActive(href, href === "/") && <ChevronRight className="h-4 w-4 ml-auto" />}
+                  </div>
+                </Link>
+              ))}
+            </div>
 
-            <div className="border-t mx-3 my-1" />
-
-            {/* Browse categories */}
-            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
-
-            <div className="border-t mx-3 my-1" />
-
-            {/* ── Emergency Section — full contact list, tap to call ── */}
-            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
-          </div>
-
-          {/* Account footer */}
-          {isAuthenticated && (
-            <div className="border-t p-3">
-              <div className="flex items-center gap-3 px-3 py-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{user?.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => logout()} aria-label="Sign out">
-                  <LogOut className="h-4 w-4" />
-                </Button>
+            {/* Quick Links Grouped */}
+            <div className="space-y-4 pt-2">
+              <p className="px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Quick Access</p>
+              <div className="grid grid-cols-2 gap-2 px-1">
+                <Link href="/navigate" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
+                  <Layers className="h-4 w-4 text-primary" />
+                  <span className="text-[11px] font-bold leading-tight">Start Journey</span>
+                </Link>
+                <Link href="/notices" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
+                  <Bell className="h-4 w-4 text-blue-600" />
+                  <span className="text-[11px] font-bold leading-tight">Notice Board</span>
+                </Link>
+                <Link href="/directory" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
+                  <Building2 className="h-4 w-4 text-amber-600" />
+                  <span className="text-[11px] font-bold leading-tight">Directory</span>
+                </Link>
+                <Link href="/cipe" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
+                  <Users className="h-4 w-4 text-emerald-600" />
+                  <span className="text-[11px] font-bold leading-tight">Participate</span>
+                </Link>
               </div>
             </div>
-          )}
+          </div>
+
+          {/* Bottom Actions */}
+          <div className="mt-auto p-4 border-t space-y-3">
+            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
+
+            {isAuthenticated ? (
+              <div className="flex items-center justify-between p-2 rounded-xl bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8 border border-border/50">
+                    <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-bold">
+                      {user?.name?.substring(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-xs font-bold truncate max-w-[100px]">{user?.name}</span>
+                </div>
+                <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-destructive" onClick={() => { logout(); setMobileMenuOpen(false); }}>
+                  Logout
+                </Button>
+              </div>
+            ) : (
+              <Button className="w-full rounded-xl font-bold" onClick={() => (window.location.href = getLoginUrl())}>
+                Sign In
+              </Button>
+            )}
+          </div>
         </SheetContent>
       </Sheet>
 
       {/* ── Main Content ── */}
-      <NavigationUtilityBar />
-      <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
+      <main id="main-content" className={cn("flex-1 w-full max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 md:py-8", isFocusMode && "p-0 max-w-none")}>
         {children}
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-border/60 bg-muted/30 py-8 mt-auto hidden md:block">
-        <div className="container">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Compass className="h-3.5 w-3.5" />
+      {!hideHeader && !isFocusMode && (
+        <footer className="border-t border-border/60 bg-muted/30 py-8 md:py-12 mt-auto" role="contentinfo">
+          <div className="container px-4 sm:px-6">
+            <div className="flex flex-col md:flex-row justify-between gap-8">
+              <div className="space-y-4 max-w-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/20 text-primary">
+                    <Compass className="h-4 w-4" />
+                  </div>
+                  <span className="text-xs font-black tracking-tight uppercase">HAKI NAVIGATOR</span>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Empowering citizens with verified information and streamlined access to digital public infrastructure in Kenya.
+                </p>
               </div>
-              <div>
-                <p className="text-sm font-semibold font-display">Haki Navigator</p>
-                <p className="text-xs text-muted-foreground">Kenya's life-navigation platform</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-8">
+                <div className="space-y-3">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Platform</h4>
+                  <ul className="space-y-2 text-xs text-muted-foreground">
+                    <li><Link href="/navigate" className="hover:text-primary transition-colors">Services</Link></li>
+                    <li><Link href="/directory" className="hover:text-primary transition-colors">Directory</Link></li>
+                    <li><Link href="/notices" className="hover:text-primary transition-colors">Notices</Link></li>
+                  </ul>
+                </div>
+                <div className="space-y-3">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Civic</h4>
+                  <ul className="space-y-2 text-xs text-muted-foreground">
+                    <li><Link href="/cipe" className="hover:text-primary transition-colors">Participation</Link></li>
+                    <li><Link href="/polls" className="hover:text-primary transition-colors">Polls</Link></li>
+                    <li><Link href="/knowledge" className="hover:text-primary transition-colors">Knowledge</Link></li>
+                  </ul>
+                </div>
+                <div className="space-y-3">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Support</h4>
+                  <ul className="space-y-2 text-xs text-muted-foreground">
+                    <li><Link href="/help" className="hover:text-primary transition-colors">Help Center</Link></li>
+                    <li><button onClick={() => setEmergencyOpen(true)} className="hover:text-destructive transition-colors text-left">Emergency</button></li>
+                  </ul>
+                </div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
-              <Link href="/navigate" className="hover:text-foreground transition-colors">Navigate</Link>
-              <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
-              <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
-              <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
-              <span
-                className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
-                onClick={() => setEmergencyOpen(true)}
-              >
-                Emergency: 999 / 112
-              </span>
+            <div className="mt-8 pt-8 border-t border-border/40 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <p className="text-[10px] font-medium text-muted-foreground">
+                © {new Date().getFullYear()} Haki Navigator DPI. Source-verified information.
+              </p>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                  Verified Government Source Data
+                </span>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* ── Persistent Mobile Bottom Nav ── */}
       <nav
@@ -959,17 +817,20 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         aria-label="Mobile bottom navigation"
       >
         <div className="grid grid-cols-5 h-16">
-          {MOBILE_BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href}>
-              <div className={cn(
-                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
-                isActive(href) ? "text-primary" : "text-muted-foreground"
-              )}>
-                <Icon className="h-5 w-5" />
-                {label}
-              </div>
-            </Link>
-          ))}
+          {MOBILE_BOTTOM_NAV_HREFS
+            .map((href) => NAV_CONFIG.find((item) => item.href === href))
+            .filter((item): item is typeof NAV_CONFIG[number] => Boolean(item))
+            .map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href}>
+                <div className={cn(
+                  "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                  isActive(href) ? "text-primary" : "text-muted-foreground"
+                )}>
+                  <Icon className="h-5 w-5" />
+                  {label === "Polls" ? "Polls" : label === "Public Participation" ? "Participate" : label}
+                </div>
+              </Link>
+            ))}
           {/* Emergency tab — opens modal, not a page navigation */}
           <button
             className={cn(

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
-import { eq, and, desc, count, sql, gte } from "drizzle-orm";
+import { eq, and, desc, count, sql, gte, or, like } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { publishCivicNotification } from "../_core/civicNotifications";
 
@@ -30,7 +30,11 @@ function getNoticeBoardStatus(notice: any): NoticeBoardStatus {
 }
 
 function withNoticeBoardMeta(notice: any) {
-  return { ...notice, boardCategory: classifyNoticeBoardCategory(notice), boardStatus: getNoticeBoardStatus(notice) };
+  return { 
+    ...notice, 
+    boardCategory: classifyNoticeBoardCategory(notice), 
+    boardStatus: getNoticeBoardStatus(notice) 
+  };
 }
 
 function unavailable(message: string): never {
@@ -49,7 +53,9 @@ export const noticesRouter = router({
         const conditions = includeHistory
           ? [eq(notices.isPublished, true)]
           : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
+        
         const rows = await db.select().from(notices).where(and(...conditions)).orderBy(desc(notices.publishedAt)).limit(includeHistory ? 100 : 3);
+        
         const readSet = new Set<number>();
         const savedSet = new Set<number>();
         if (ctx.user) {
@@ -84,7 +90,13 @@ export const noticesRouter = router({
   }),
 
   listNotices: publicProcedure
-    .input(z.object({ sourceId: z.number().optional(), category: z.string().optional(), search: z.string().optional(), page: z.number().default(1), limit: z.number().default(20) }))
+    .input(z.object({ 
+      sourceId: z.number().optional(), 
+      category: z.string().optional(), 
+      search: z.string().optional(), 
+      page: z.number().default(1), 
+      limit: z.number().default(20) 
+    }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) unavailable("Notices are temporarily unavailable");
@@ -186,53 +198,50 @@ export const noticesRouter = router({
     }
   }),
 
-  adminCreateNotice: adminProcedure.input(z.object({
-    sourceId: z.number(), title: z.string(), slug: z.string(), category: z.string(), headline: z.string(),
-    plainLanguageSummary: z.string().optional(), bodyHtml: z.string().optional(), originalUrl: z.string().optional(),
-    publicationDate: z.string().optional(), effectiveDate: z.string().optional(), deadlineDate: z.string().optional(),
-    affectedGroups: z.string().optional(), whatChanged: z.string().optional(), previousPosition: z.string().optional(), whatToDoNext: z.string().optional(),
-  })).mutation(async ({ input }) => {
-    const db = await getDb();
-    if (!db) unavailable("Notices are temporarily unavailable");
-    await db.insert(notices).values({ ...input, publicationDate: input.publicationDate ?? null, effectiveDate: input.effectiveDate ?? null, deadlineDate: input.deadlineDate ?? null, category: input.category as any, isPublished: false, verificationStatus: "unverified" });
-    return { success: true };
-  }),
-
-  adminUpdateNotice: adminProcedure.input(z.object({ id: z.number(), data: z.any() })).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) unavailable("Notices are temporarily unavailable");
-    const [existing] = await db.select().from(notices).where(eq(notices.id, input.id)).limit(1);
-    if (!existing) throw new TRPCError({ code: "NOT_FOUND" });
-    const [lastVersion] = await db.select({ max: sql<number>`MAX(versionNumber)` }).from(noticeVersions).where(eq(noticeVersions.noticeId, input.id));
-    await db.insert(noticeVersions).values({ noticeId: input.id, versionNumber: (lastVersion?.max || 0) + 1, snapshotJson: existing, createdBy: ctx.user.id, changeDescription: "Admin update" });
-    await db.update(notices).set(input.data).where(eq(notices.id, input.id));
-    return { success: true };
-  }),
-
-  adminPublishNotice: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) unavailable("Notices are temporarily unavailable");
-    const [notice] = await db.select().from(notices).where(eq(notices.id, input.id)).limit(1);
-    if (!notice) throw new TRPCError({ code: "NOT_FOUND" });
-    await db.update(notices).set({ isPublished: true, publishedAt: new Date(), verificationStatus: "editor_reviewed" }).where(eq(notices.id, input.id));
-    await db.insert(noticeReviewEvents).values({ noticeId: input.id, reviewerId: ctx.user.id, action: "approved", notes: "Published by admin" });
-    const subscriptions = await db.select().from(noticeSubscriptions);
-    const matching = subscriptions.filter((subscription: any) => (subscription.sourceId === null || subscription.sourceId === notice.sourceId) && (subscription.category === null || subscription.category === notice.category));
-    await Promise.all(matching.map((subscription: any) => publishCivicNotification({ userId: subscription.userId, notificationType: "notice_published", title: "A subscribed notice was published", body: notice.title ?? notice.headline ?? "A new public notice is available.", entityType: "notice", entityId: String(notice.id) })));
-    return { success: true };
-  }),
-
-  adminRetractNotice: adminProcedure.input(z.object({ id: z.number(), reason: z.string() })).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) unavailable("Notices are temporarily unavailable");
-    await db.update(notices).set({ verificationStatus: "retracted", isPublished: false }).where(eq(notices.id, input.id));
-    await db.insert(noticeReviewEvents).values({ noticeId: input.id, reviewerId: ctx.user.id, action: "retracted", notes: input.reason });
-    return { success: true };
-  }),
+  subscribe: publicProcedure
+    .input(z.object({
+      email: z.string().email(),
+      categories: z.array(z.string()),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable("Subscription service is temporarily unavailable");
+      try {
+        await db.insert(noticeSubscriptions).values({
+          email: input.email,
+          categoriesJson: input.categories,
+          isActive: true,
+        }).onDuplicateKeyUpdate({
+          set: { categoriesJson: input.categories, isActive: true, updatedAt: new Date() }
+        });
+        return { success: true };
+      } catch (error) {
+        console.error("[notices.subscribe] error:", error);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Subscription failed" });
+      }
+    }),
 
   adminListNotices: adminProcedure.query(async () => {
     const db = await getDb();
     if (!db) unavailable("Notices are temporarily unavailable");
-    return db.select().from(notices).orderBy(desc(notices.createdAt));
+    return await db.select().from(notices).orderBy(desc(notices.createdAt));
   }),
+
+  adminPublishNotice: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable("Notices are temporarily unavailable");
+      await db.update(notices).set({ isPublished: true, publishedAt: new Date() }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
+
+  adminRetractNotice: adminProcedure
+    .input(z.object({ id: z.number(), reason: z.string().optional() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) unavailable("Notices are temporarily unavailable");
+      await db.update(notices).set({ isPublished: false }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
 });

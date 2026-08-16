@@ -89,6 +89,7 @@ export const appRouter = router({
   participation: participationRouter,
   cipe: cipeRouter,
   polls: pollsRouter,
+  directory: businessesRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
   support: supportRouter,
