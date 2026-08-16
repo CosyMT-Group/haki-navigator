@@ -996,3 +996,9 @@
 - [x] Restore only AppLayout.tsx and related navigation components to the 9:12 AM baseline version using git checkout
 - [x] Verify that all backend routers, schema files, database migrations, and test files remain 100% intact and passing
 - [x] Save checkpoint for the targeted UI rollback and report status
+
+## Header Primary Links Additive Update — Current Session
+- [x] Add Home, Public Participation, Notices, Business Directory, and Opportunities inside the existing top header bar
+- [x] Align the existing English / Swahili language toggle without changing its behavior
+- [x] Verify Browse drawer logic, non-header files, backend routes, pages, and database models remain unchanged
+- [x] Validate the header-only update and save a checkpoint

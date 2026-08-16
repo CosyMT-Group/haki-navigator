@@ -62,3 +62,27 @@ describe("home navigation redesign", () => {
     expect(layoutSource).not.toContain('aria-label="Full home navigation"');
     expect(layoutSource).not.toContain('isHomeRoute &&');
   });
+
+describe("additive top-header navigation contract", () => {
+  it("keeps all five requested destinations in the existing header configuration", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('{ href: "/", label: "Home"');
+    expect(layoutSource).toContain('{ href: "/cipe", label: "Public Participation"');
+    expect(layoutSource).toContain('{ href: "/notices", label: "Notices"');
+    expect(layoutSource).toContain('{ href: "/directory", label: "Business Directory"');
+    expect(layoutSource).toContain('{ href: "/opportunities", label: "Opportunities"');
+    expect(layoutSource).toContain('NAV_CONFIG.filter(item => item.showInHeader)');
+  });
+
+  it("aligns the existing EN/SW toggle before search without changing Browse ownership", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('aria-label="Language preference"');
+    expect(layoutSource).toContain('onClick={() => setLocale("en")}');
+    expect(layoutSource).toContain('onClick={() => setLocale("sw")}');
+    expect(layoutSource).toContain("<GlobalSearchTrigger />");
+    expect(layoutSource).toContain('<Sheet open={browseOpen} onOpenChange={setBrowseOpen}>');
+    expect(layoutSource).toContain('onClick={() => setBrowseOpen(true)}');
+  });
+});
