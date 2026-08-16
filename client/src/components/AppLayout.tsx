@@ -600,204 +600,170 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </div>
             </div>
           ) : (
-            <>
-            <div className="container flex h-16 items-center gap-2 sm:gap-3">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 mr-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
-                <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
-              </div>
-              <div className="hidden sm:block leading-tight">
-                <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
-                <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
-              </div>
-            </Link>
+            <div className="flex flex-col w-full border-b border-border/60 bg-background/95 backdrop-blur-md sticky top-0 z-50">
+              {/* Top utility row: Logo, Browse, Search, Account */}
+              <div className="container flex h-14 items-center justify-between gap-2 sm:gap-4 px-4">
+                {/* Left: Logo & Browse */}
+                <div className="flex items-center gap-3">
+                  <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
+                      <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
+                    </div>
+                    <div className="hidden sm:block leading-tight">
+                      <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
+                      <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
+                    </div>
+                  </Link>
 
-            {/* Browse — opens TaxonomyNav drawer */}
-            <div className="hidden lg:block">
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
-                onClick={() => setBrowseOpen(true)}
-                aria-expanded={browseOpen}
-                aria-haspopup="dialog"
-                aria-label="Browse categories"
-              >
-                <Menu className="h-4 w-4" />
-                <span>Browse</span>
-              </Button>
-            </div>
+                  <div className="hidden lg:block">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
+                      onClick={() => setBrowseOpen(true)}
+                      aria-expanded={browseOpen}
+                      aria-haspopup="dialog"
+                      aria-label="Browse categories"
+                    >
+                      <Menu className="h-4 w-4" />
+                      <span>Browse</span>
+                    </Button>
+                  </div>
+                </div>
 
-            {/* Browse drawer (desktop + any trigger) */}
-            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-              <SheetContent side="left" className="w-80 p-0 flex flex-col">
-                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
-                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-              </SheetContent>
-            </Sheet>
+                {/* Browse drawer */}
+                <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+                  <SheetContent side="left" className="w-80 p-0 flex flex-col">
+                    <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+                    <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+                  </SheetContent>
+                </Sheet>
 
-            {/* Primary nav — always visible compact header with Opportunities dropdown */}
-            <nav className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0 justify-center px-1" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
-              {visibleHeaderNavLinks.map(({ href, label, hasDropdown }) => {
-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                const shortLabel = label === "Business Directory" ? "Directory" : label === "Public Participation" ? "Participation" : label;
+                {/* Right utility group: Search, Account, Mobile menu toggle */}
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <GlobalSearchTrigger />
 
-                if (hasDropdown) {
-                  return (
-                    <DropdownMenu key={href}>
+                  {/* Account */}
+                  {isAuthenticated ? (
+                    <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className={cn(
-                          "px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-transparent border-0 cursor-pointer",
-                          isActive(href) ? "bg-primary/15 text-primary shadow-xs font-semibold ring-1 ring-primary/25" : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                        )} title={label}>
-                          <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
-                          <ChevronDown className="w-3 h-3 opacity-70" />
-                        </button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
+                          <Avatar className="h-7 w-7">
+                            <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                          </Avatar>
+                        </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center" className="w-48 bg-background border border-border shadow-lg rounded-xl p-1 z-50">
+                      <DropdownMenuContent align="end" className="w-48">
+                        <div className="px-2 py-1.5">
+                          <p className="text-sm font-medium truncate">{user?.name}</p>
+                          <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                        </div>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                          <Link href="/opportunities" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
-                            <span>All Opportunities</span>
-                          </Link>
+                          <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href="/opportunities?category=grants" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
-                            <span>Grants & Funding</span>
-                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Grant</span>
-                          </Link>
+                          <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href="/opportunities?category=jobs" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
-                            <span>Jobs & Careers</span>
-                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Job</span>
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href="/opportunities?category=tender" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
-                            <span>Tenders & Procurement</span>
-                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Tender</span>
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href="/opportunities?category=training" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
-                            <span>Training & Capacity</span>
-                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Learn</span>
-                          </Link>
+                        {(user as any)?.role === "admin" && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                              <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
+                          <LogOut className="h-4 w-4 mr-2" />Sign out
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  );
-                }
-
-                return (
-                  <Link key={href} href={href}>
-                    <span className={cn(
-                      "px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97]",
-                      isActive(href) ? "bg-primary/15 text-primary shadow-xs font-semibold ring-1 ring-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                    )} title={label}>
-                      <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
-                      {count > 0 && (
-                        <span className={cn(
-                          "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
-                        )}>
-                          {count > 99 ? "99+" : count}
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="flex-1 2xl:hidden" />
-
-            {/* Global Search */}
-            <GlobalSearchTrigger />
-
-            {/* Emergency button removed from header as requested */}
-
-            {/* Account */}
-            {isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
-                    <Avatar className="h-7 w-7">
-                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <div className="px-2 py-1.5">
-                    <p className="text-sm font-medium truncate">{user?.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
-                  </DropdownMenuItem>
-                  {(user as any)?.role === "admin" && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
-                      </DropdownMenuItem>
-                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
+                      onClick={() => (window.location.href = getLoginUrl())}
+                    >
+                      Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
                   )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
-                    <LogOut className="h-4 w-4 mr-2" />Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
-                onClick={() => (window.location.href = getLoginUrl())}
-              >
-                Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            )}
 
-            {/* Mobile hamburger */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
-          </div>
-          {(() => {
-            const isHomeRoute = location === "/";
-            return isHomeRoute && (
-            <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
-              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
-                <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
-                {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
-                  const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                  const active = isActive(href, href === "/");
-                  const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
-                  return (
-                    <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
-                      <Link href={href}>
-                        <span
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
-                            active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          {label}
+                  {/* Mobile hamburger */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
+                    onClick={() => setMobileMenuOpen(true)}
+                    aria-label="Open navigation menu"
+                    aria-expanded={mobileMenuOpen}
+                  >
+                    <Menu className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Dedicated full-width navigation band (as requested in user markup) */}
+              <nav className="w-full border-t border-border/40 bg-muted/30 px-4 py-2" aria-label="Primary navigation band">
+                <div className="container flex items-center justify-center gap-1 sm:gap-3 flex-wrap">
+                  {strictHeaderNavLinks.map(({ href, label, hasDropdown }) => {
+                    const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                    const shortLabel = label === "Business Directory" ? "Directory" : label === "Public Participation" ? "Participation" : label;
+
+                    if (hasDropdown) {
+                      return (
+                        <DropdownMenu key={href}>
+                          <DropdownMenuTrigger asChild>
+                            <button className={cn(
+                              "px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer",
+                              isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
+                            )} title={label}>
+                              <span className="truncate max-w-[120px] sm:max-w-none">{shortLabel}</span>
+                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="center" className="w-52 bg-background border border-border shadow-lg rounded-xl p-1 z-50">
+                            <DropdownMenuItem asChild>
+                              <Link href="/opportunities" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                                <span>All Opportunities</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/opportunities?category=grants" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                                <span>Grants & Funding</span>
+                                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Grant</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/opportunities?category=jobs" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                                <span>Jobs & Careers</span>
+                                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Job</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/opportunities?category=tender" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                                <span>Tenders & Procurement</span>
+                                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Tender</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/opportunities?category=training" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                                <span>Training & Capacity</span>
+                                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Learn</span>
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    }
+
+                    return (
+                      <Link key={href} href={href}>
+                        <span className={cn(
+                          "px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs",
+                          isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
+                        )} title={label}>
+                          <span className="truncate max-w-[120px] sm:max-w-none">{shortLabel}</span>
                           {count > 0 && (
                             <span className={cn(
                               "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
@@ -808,43 +774,11 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                           )}
                         </span>
                       </Link>
-                      {quickLinks.length > 0 && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              className={cn(
-                                "inline-flex items-center justify-center rounded-r-lg px-1 py-1.5 text-[11px] transition-colors border-l",
-                                active ? "bg-primary text-primary-foreground border-primary-foreground/20" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground border-border/40"
-                              )}
-                              aria-label={`Quick links for ${label}`}
-                            >
-                              <ChevronDown className="h-3 w-3" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="w-64 rounded-xl p-1 shadow-lg">
-                            <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                              {label} quick links
-                            </div>
-                            <DropdownMenuSeparator />
-                            {quickLinks.map((quickLink) => (
-                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg p-2 cursor-pointer">
-                                <Link href={quickLink.href} className="flex flex-col gap-0.5">
-                                  <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
-                                  <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
-                                </Link>
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </nav>
-          );
-          })()}
-          </>
+                    );
+                  })}
+                </div>
+              </nav>
+            </div>
           )}
         </header>
       )}

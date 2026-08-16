@@ -17,38 +17,25 @@ describe("home navigation redesign", () => {
     expect(homeSource).toContain("Choose your route");
   });
 
-  it("uses a compact home header while keeping the complete navigation configuration and mobile menu", () => {
+  it("uses a compact header while keeping the complete navigation configuration and mobile menu", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
-    expect(layoutSource).toContain("const isHomeRoute = location === \"/\"");
     expect(layoutSource).toContain("const strictHeaderNavLinks");
-    expect(layoutSource).toContain('aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}');
     expect(layoutSource).toContain('href: "/directory"');
     expect(layoutSource).toContain('href: "/cipe"');
     expect(layoutSource).toContain('href: "/notices"');
     expect(layoutSource).toContain('href: "/opportunities"');
   });
 
-  it("renders the full home navigation ribbon from every configured route alongside the concise menu", () => {
+  it("renders the dedicated navigation band with the exact five approved primary links", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
-    expect(layoutSource).toContain('aria-label="Full home navigation"');
-    expect(layoutSource).toContain("{NAV_CONFIG.map(({ href, label, icon: Icon }) => {");
-    expect(layoutSource).toContain("Explore HAKI");
-    expect(layoutSource).toContain("setBrowseOpen(true)");
-  });
-
-  it("adds direct-search, sticky, keyboard-accessible quick-link behavior to the Explore HAKI ribbon", () => {
-    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
-
-    expect(layoutSource).toContain("EXPLORE_HAKI_QUICK_LINKS");
-    expect(layoutSource).toContain('aria-label="Full home navigation"');
-    expect(layoutSource).toContain("sticky top-16");
-    expect(layoutSource).toContain("DropdownMenuTrigger");
-    expect(layoutSource).toContain("quick links");
-    expect(layoutSource).toContain("Search HAKI…");
-    expect(layoutSource).toContain("/search?q=${encodeURIComponent(normalizedQuery)}");
-    expect(layoutSource).toContain('window.matchMedia("(min-width: 640px)")');
+    expect(layoutSource).toContain('aria-label="Primary navigation band"');
+    expect(layoutSource).toContain("strictHeaderNavLinks");
+    expect(layoutSource).toContain('href: "/directory"');
+    expect(layoutSource).toContain('href: "/cipe"');
+    expect(layoutSource).toContain('href: "/notices"');
+    expect(layoutSource).toContain('href: "/opportunities"');
   });
 
   it("preserves Browse categories while routing them to approved hierarchy context instead of an unrequested explorer callout", () => {
