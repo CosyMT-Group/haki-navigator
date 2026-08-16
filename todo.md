@@ -984,3 +984,9 @@
 - [x] Implement primary top navigation with Home, Public Participation, Notices, Business Directory, and Opportunities
 - [x] Add English/Swahili language toggle between logo and search control in the top navigation header
 - [x] Add navigation and language persistence regression tests and verify responsive layout rendering
+
+## Unified Global Header Correction — Current Session
+- [ ] Restore one unified top navigation bar with Logo, Home, Public Participation, Notices, Business Directory, Opportunities, language toggle, Search, Account, and Browse controls
+- [ ] Restore Browse as an independent drawer/panel containing the remaining entities without hiding or replacing primary navigation
+- [ ] Add regression coverage proving primary links remain visible when Browse opens and after entity navigation
+- [ ] Visually validate desktop and mobile header behavior and save the corrected checkpoint

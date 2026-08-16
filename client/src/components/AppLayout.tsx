@@ -88,53 +88,6 @@ export const NAV_CONFIG = [
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
 
-export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; label: string; description: string }>> = {
-  "/": [
-    { href: "/navigate", label: "Start a journey", description: "Describe a situation in plain language" },
-    { href: "/notices", label: "Latest notices", description: "See verified public updates" },
-  ],
-  "/navigate": [
-    { href: "/navigate?domain=government", label: "Government services", description: "Access rights, documents, and services" },
-    { href: "/navigate?domain=legal", label: "Legal guidance", description: "Find verified legal next steps" },
-  ],
-  "/directory": [
-    { href: "/directory/explore", label: "Explore organisations", description: "Browse the complete organisation directory" },
-    { href: "/directory/search", label: "Search organisations", description: "Filter providers and institutions" },
-  ],
-  "/cipe": [
-    { href: "/cipe?type=consultation", label: "Consultations", description: "Share input on current consultations" },
-    { href: "/cipe?type=hearing", label: "Public hearings", description: "Find upcoming hearings and participation routes" },
-  ],
-  "/my-journeys": [
-    { href: "/workspace", label: "My workspace", description: "Return to your personal starting point" },
-    { href: "/saved", label: "Saved searches", description: "Review saved resources and searches" },
-  ],
-  "/knowledge": [
-    { href: "/knowledge?type=workflow", label: "Processes", description: "Browse verified workflows" },
-    { href: "/knowledge?type=knowledge_article", label: "Articles", description: "Read trusted guidance articles" },
-  ],
-  "/knowledge/organisations": [
-    { href: "/directory", label: "Business directory", description: "Find verified providers and institutions" },
-    { href: "/directory/explore", label: "Organisation explorer", description: "Browse by ecosystem and category" },
-  ],
-  "/notices": [
-    { href: "/news", label: "Notice inbox", description: "Read public notices and updates" },
-    { href: "/news?category=gazette", label: "Gazette notices", description: "Filter for Gazette updates" },
-  ],
-  "/intents": [
-    { href: "/ask-haki", label: "Ask HAKI", description: "Get guided help for a situation" },
-    { href: "/navigate", label: "Start navigation", description: "Turn guidance into next steps" },
-  ],
-  "/opportunities": [
-    { href: "/opportunities?type=grant", label: "Grants", description: "Find current funding opportunities" },
-    { href: "/opportunities?type=training", label: "Training", description: "Explore learning opportunities" },
-  ],
-  "/household": [
-    { href: "/household", label: "Household profile", description: "Manage household information" },
-    { href: "/workspace", label: "Personal workspace", description: "Return to your account hub" },
-  ],
-};
-
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
 export const KENYA_EMERGENCY_CONTACTS = [
   {
@@ -472,7 +425,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
   const { locale, setLocale, t } = useI18n();
   const [emergencyOpen, setEmergencyOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -518,7 +470,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       
       // If swipe is primarily horizontal and from left edge
       if (edgeSwipeStart.current.x < 30 && deltaX > 70 && Math.abs(deltaY) < 50) {
-        setMobileMenuOpen(true);
+        setBrowseOpen(true);
       }
       edgeSwipeStart.current = null;
     };
@@ -536,7 +488,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
     return location.startsWith(href);
   };
 
-  const isHomeRoute = location === "/";
   const localizedNavLabel = (href: string, fallback: string) => {
     const translationKey: Record<string, string> = {
       "/": "nav.home",
@@ -578,24 +529,20 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 </div>
               </Link>
 
-              {/* Browse Control (Rule 4: Native interaction) */}
-              <div className="hidden lg:block ml-4">
-                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-              </div>
             </div>
 
             {/* Desktop Center Navigation */}
-            <nav className="hidden 2xl:flex items-center gap-1 overflow-x-auto no-scrollbar py-1" aria-label="Primary navigation">
+            <nav className="hidden lg:flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto no-scrollbar py-1" aria-label="Primary navigation">
               {NAV_CONFIG.filter(item => item.showInHeader).map(({ href, label, icon: Icon }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 const active = isActive(href, (href as string) === "/");
                 return (
-                  <Link key={href} href={href}>
+                  <Link key={href} href={href} className="shrink-0">
                     <Button
                       variant="ghost"
                       size="sm"
                       className={cn(
-                        "relative h-9 px-3 text-xs font-semibold rounded-xl gap-2 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
+                        "relative h-9 shrink-0 px-3 text-xs font-semibold rounded-xl gap-2 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
                         active ? "bg-primary/10 text-primary after:scale-x-100" : "text-muted-foreground after:scale-x-0 hover:bg-muted hover:text-foreground hover:after:scale-x-50"
                       )}
                       aria-current={active ? "page" : undefined}
@@ -617,10 +564,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 );
               })}
             </nav>
-
-            <Link href="/saved">
-              <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-primary/5 transition-colors">Saved</span>
-            </Link>
 
             {/* Language Toggle (English / Swahili) */}
             <div className="relative hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0" role="group" aria-label="Language preference">
@@ -725,156 +668,55 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <Button
                 variant="ghost"
                 size="icon"
-                className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open navigation menu"
-                aria-expanded={mobileMenuOpen}
+                className="h-9 w-9 rounded-xl flex-shrink-0"
+                onClick={() => setBrowseOpen(true)}
+                aria-label="Browse all HAKI entities"
+                aria-expanded={browseOpen}
               >
                 <Menu className="h-4 w-4" />
               </Button>
             </div>
           </div>
-          {isHomeRoute && (
-            <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
-              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto no-scrollbar">
-                <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
-                {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
-                  const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                  const active = isActive(href, (href as string) === "/");
-                  const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
-                  return (
-                    <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
-                      <Link href={href}>
-                        <span
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "relative inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors after:absolute after:bottom-1 after:left-2 after:right-2 after:h-px after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
-                            active ? "bg-primary text-primary-foreground shadow-2xs after:scale-x-100" : "text-muted-foreground after:scale-x-0 group-hover/explore:bg-primary/10 group-hover/explore:text-foreground group-hover/explore:after:scale-x-50"
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          <span key={`${href}-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-                            {localizedNavLabel(href, label)}
-                          </span>
-                          {count > 0 && (
-                            <span className={cn(
-                              "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
-                              active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
-                            )}>
-                              {count > 99 ? "99+" : count}
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                      {quickLinks.length > 0 && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              type="button"
-                              aria-label={`Open ${label} quick links`}
-                              className={cn(
-                                "inline-flex items-center rounded-r-lg px-1 py-1.5 text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                active ? "bg-primary text-primary-foreground" : "group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
-                              )}
-                            >
-                              <ChevronDown className="h-3 w-3" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" sideOffset={7} className="w-64 rounded-xl p-1.5 shadow-lg">
-                            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label} quick links</div>
-                            {quickLinks.map((quickLink) => (
-                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg px-2.5 py-2">
-                                <Link href={quickLink.href}>
-                                  <span className="flex flex-col gap-0.5">
-                                    <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
-                                    <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
-                                  </span>
-                                </Link>
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </nav>
-          )}
+
         </header>
       )}
 
-      {/* ── Mobile Navigation Sheet (3-bar menu) ── */}
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="w-[85vw] max-w-sm p-0 flex flex-col">
-          <SheetHeader className="px-4 pt-4 pb-3 border-b flex-row items-center justify-between space-y-0">
-            <SheetTitle className="flex items-center gap-2 text-base">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Compass className="h-3 w-3" />
-              </div>
-              <span className="font-black tracking-tight uppercase text-sm">Haki Navigator</span>
-            </SheetTitle>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => setMobileMenuOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
+      {/* ── Browse Drawer ── */}
+      <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+        <SheetContent side="left" className="w-[92vw] max-w-md p-0 flex flex-col">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Browse HAKI entities</SheetTitle>
           </SheetHeader>
-
-          <div className="flex-1 overflow-y-auto py-2 px-3 space-y-4">
-            {/* Main Nav Links */}
-            <div className="grid grid-cols-1 gap-1">
-              {NAV_CONFIG.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} onClick={() => setMobileMenuOpen(false)}>
-                  <div className={cn(
-                    "flex items-center gap-3 px-3 py-3 rounded-xl transition-colors",
-                    isActive(href, href === "/") ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+          <div className="flex-1 min-h-0">
+            <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+          </div>
+          <div className="border-t border-border/60 bg-muted/20 p-3 space-y-2">
+            <p className="px-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground">More HAKI destinations</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {NAV_CONFIG.filter((item) => !item.showInHeader).map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setBrowseOpen(false)}>
+                  <span className={cn(
+                    "flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
+                    isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}>
-                    <Icon className="h-5 w-5 shrink-0" />
-                    <span className="text-sm font-bold">{label}</span>
-                    {isActive(href, href === "/") && <ChevronRight className="h-4 w-4 ml-auto" />}
-                  </div>
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </span>
                 </Link>
               ))}
             </div>
-
-            {/* Quick Links Grouped */}
-            <div className="space-y-4 pt-2">
-              <p className="px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Quick Access</p>
-              <div className="grid grid-cols-2 gap-2 px-1">
-                <Link href="/navigate" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
-                  <Layers className="h-4 w-4 text-primary" />
-                  <span className="text-[11px] font-bold leading-tight">Start Journey</span>
-                </Link>
-                <Link href="/notices" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
-                  <Bell className="h-4 w-4 text-blue-600" />
-                  <span className="text-[11px] font-bold leading-tight">Notice Board</span>
-                </Link>
-                <Link href="/directory" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
-                  <Building2 className="h-4 w-4 text-amber-600" />
-                  <span className="text-[11px] font-bold leading-tight">Directory</span>
-                </Link>
-                <Link href="/cipe" onClick={() => setMobileMenuOpen(false)} className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-muted/30">
-                  <Users className="h-4 w-4 text-emerald-600" />
-                  <span className="text-[11px] font-bold leading-tight">Participate</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Actions */}
-          <div className="mt-auto p-4 border-t space-y-3">
-            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
-            
+            <MobileEmergencySection onCallMade={() => setBrowseOpen(false)} />
             {isAuthenticated ? (
-              <div className="flex items-center justify-between p-2 rounded-xl bg-muted/50">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between rounded-xl bg-background p-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <Avatar className="h-8 w-8 border border-border/50">
                     <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-bold">
-                      {user?.name?.substring(0, 2).toUpperCase()}
+                      {user?.name?.substring(0, 2).toUpperCase() || "HK"}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-xs font-bold truncate max-w-[100px]">{user?.name}</span>
+                  <span className="truncate text-xs font-bold">{user?.name}</span>
                 </div>
-                <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-destructive" onClick={() => { logout(); setMobileMenuOpen(false); }}>
+                <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-destructive" onClick={() => { logout(); setBrowseOpen(false); }}>
                   Logout
                 </Button>
               </div>

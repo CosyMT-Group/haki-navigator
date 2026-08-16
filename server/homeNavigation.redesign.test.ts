@@ -50,3 +50,15 @@ describe("home navigation redesign", () => {
     expect(layoutSource).toContain("useAuth()");
   });
 });
+
+  it("keeps the primary links permanently visible while Browse opens independently", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('className="hidden lg:flex min-w-0 flex-1 items-center justify-start');
+    expect(layoutSource).toContain('aria-label="Primary navigation"');
+    expect(layoutSource).toContain('aria-label="Browse all HAKI entities"');
+    expect(layoutSource).toContain('<Sheet open={browseOpen} onOpenChange={setBrowseOpen}>');
+    expect(layoutSource).toContain('<TaxonomyNav onClose={() => setBrowseOpen(false)} />');
+    expect(layoutSource).not.toContain('aria-label="Full home navigation"');
+    expect(layoutSource).not.toContain('isHomeRoute &&');
+  });
