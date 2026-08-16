@@ -1002,3 +1002,9 @@
 - [x] Align the existing English / Swahili language toggle without changing its behavior
 - [x] Verify Browse drawer logic, non-header files, backend routes, pages, and database models remain unchanged
 - [x] Validate the header-only update and save a checkpoint
+
+## Restore Browse Drawer Isolation — Current Session
+- [x] Audit Browse trigger, drawer state, and primary-header rendering
+- [x] Restore Browse as an independent drawer without changing primary links
+- [x] Add or update regression coverage for Browse isolation and verify non-navigation scope
+- [x] Save the Browse restoration checkpoint

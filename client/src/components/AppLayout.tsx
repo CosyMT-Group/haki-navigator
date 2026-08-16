@@ -511,7 +511,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       {!hideHeader && (
         <header
           className={cn(
-            "sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88 transition-all",
+            "sticky top-0 z-[60] w-full border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88 transition-all",
             isFocusMode && "h-12 border-none shadow-none bg-background/50"
           )}
           role="banner"
@@ -671,6 +671,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 className="h-9 w-9 rounded-xl flex-shrink-0"
                 onClick={() => setBrowseOpen(true)}
                 aria-label="Browse all HAKI entities"
+                aria-haspopup="dialog"
                 aria-expanded={browseOpen}
               >
                 <Menu className="h-4 w-4" />
@@ -683,7 +684,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Browse Drawer ── */}
       <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-        <SheetContent side="left" className="w-[92vw] max-w-md p-0 flex flex-col">
+        <SheetContent side="left" className="!inset-y-auto !top-16 !bottom-0 !h-[calc(100vh-4rem)] w-[92vw] max-w-md p-0 flex flex-col">
           <SheetHeader className="sr-only">
             <SheetTitle>Browse HAKI entities</SheetTitle>
           </SheetHeader>

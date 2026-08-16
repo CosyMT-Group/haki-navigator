@@ -86,3 +86,16 @@ describe("additive top-header navigation contract", () => {
     expect(layoutSource).toContain('onClick={() => setBrowseOpen(true)}');
   });
 });
+
+describe("Browse drawer isolation contract", () => {
+  it("keeps the primary header above the independent Browse drawer", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('z-[60]');
+    expect(layoutSource).toContain('aria-haspopup="dialog"');
+    expect(layoutSource).toContain('!top-16');
+    expect(layoutSource).toContain('!h-[calc(100vh-4rem)]');
+    expect(layoutSource).toContain('NAV_CONFIG.filter(item => item.showInHeader)');
+    expect(layoutSource).toContain('<Sheet open={browseOpen} onOpenChange={setBrowseOpen}>');
+  });
+});
