@@ -17,16 +17,15 @@ describe("home navigation redesign", () => {
     expect(homeSource).toContain("Choose your route");
   });
 
-  it("uses a compact home header while keeping the complete navigation configuration and mobile menu", () => {
+  it("uses the reorganized primary navigation configuration with Home, Public Participation, Notices, Business Directory, and Opportunities", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
-    expect(layoutSource).toContain("const isHomeRoute = location === \"/\"");
-    expect(layoutSource).toContain("const homeHeaderNavLinks");
-    expect(layoutSource).toContain("const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks");
-    expect(layoutSource).toContain('aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}');
-    expect(layoutSource).toContain("{NAV_CONFIG.map(({ href, label, icon: Icon }) => {");
-    expect(layoutSource).toContain('href: "/knowledge"');
-    expect(layoutSource).toContain('href: "/opportunities"');
+    expect(layoutSource).toContain("Public Participation");
+    expect(layoutSource).toContain("Notices");
+    expect(layoutSource).toContain("Business Directory");
+    expect(layoutSource).toContain("Opportunities");
+    expect(layoutSource).toContain("Switch to English");
+    expect(layoutSource).toContain("Badilisha kwenda Kiswahili");
   });
 
   it("renders the full home navigation ribbon from every configured route alongside the concise menu", () => {

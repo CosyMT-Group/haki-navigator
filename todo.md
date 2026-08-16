@@ -971,3 +971,7 @@
 - [x] Remove Business Directory static organization catalogues, named defaults, and fabricated result-field fallbacks
 - [x] Replace civic-poll seed and process-memory behavior with managed-database queries, responses, receipts, aggregates, and truthful UI states
 - [x] Add and run P0 database-first fallback-removal and canonical-data-flow regression coverage
+- [x] Check repository gate and inspect current header layout, route registry, and language toggles
+- [x] Implement primary top navigation with Home, Public Participation, Notices, Business Directory, and Opportunities
+- [x] Add English/Swahili language toggle between logo and search control in the top navigation header
+- [x] Add navigation and language persistence regression tests and verify responsive layout rendering

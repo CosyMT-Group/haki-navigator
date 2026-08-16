@@ -61,18 +61,18 @@ import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
 export const NAV_CONFIG = [
-  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
-  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
-  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
-  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
-  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4, showInHeader: true },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
-  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
-  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
-  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
-  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
+  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: true },
+  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 2, showInHeader: true },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 3, showInHeader: true },
+  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 4, showInHeader: true },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 5, showInHeader: true },
+  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 6, showInHeader: false },
+  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 7, showInHeader: false },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 8, showInHeader: false },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 9, showInHeader: false },
+  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 10, showInHeader: false },
+  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 11, showInHeader: false },
+  { href: "/household", label: "Household", icon: Users, mobilePriority: 12, showInHeader: false },
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
@@ -432,8 +432,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
   const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
   const isHomeRoute = location === "/";
-  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/navigate", "/directory", "/notices", "/cipe"].includes(link.href));
-  const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
+  const visibleHeaderNavLinks = headerNavLinks.filter((link: any) => link.showInHeader);
   const databaseStatusMessage = databaseRuntime?.mode === "embedded"
     ? databaseRuntime.reason === "incompatible_url"
       ? "Haki Navigator is using a limited local data mode because its configured database connection is incompatible. Live updates may be unavailable."
@@ -658,6 +657,44 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </nav>
 
             <div className="flex-1 2xl:hidden" />
+
+            {/* Language Toggle (English / Swahili) */}
+            <div className="hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem("haki_locale", "en");
+                    window.dispatchEvent(new Event("storage"));
+                  } catch {}
+                  window.location.reload();
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
+                  (typeof window !== "undefined" && localStorage.getItem("haki_locale") === "sw") ? "text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-2xs font-semibold"
+                )}
+                aria-label="Switch to English"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem("haki_locale", "sw");
+                    window.dispatchEvent(new Event("storage"));
+                  } catch {}
+                  window.location.reload();
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
+                  (typeof window !== "undefined" && localStorage.getItem("haki_locale") === "sw") ? "bg-primary text-primary-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
+                )}
+                aria-label="Badilisha kwenda Kiswahili"
+              >
+                SW
+              </button>
+            </div>
 
             {/* Global Search */}
             <GlobalSearchTrigger />
