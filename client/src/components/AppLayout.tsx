@@ -632,8 +632,8 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </SheetContent>
             </Sheet>
 
-            {/* Primary nav — desktop */}
-            <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 justify-center px-2" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+            {/* Primary nav — responsive desktop */}
+            <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 flex-1 min-w-0 justify-center px-1" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
               {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
@@ -662,17 +662,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             {/* Global Search */}
             <GlobalSearchTrigger />
 
-            {/* Emergency button — desktop header */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 rounded-xl hidden sm:flex flex-shrink-0"
-              onClick={() => setEmergencyOpen(true)}
-              aria-label="Emergency contacts"
-            >
-              <AlertTriangle className="h-4 w-4" />
-              <span className="hidden 2xl:inline text-xs font-semibold">Emergency</span>
-            </Button>
+            {/* Emergency button removed from header as requested */}
 
             {/* Account */}
             {isAuthenticated ? (
