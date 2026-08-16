@@ -971,3 +971,9 @@
 - [x] Remove Business Directory static organization catalogues, named defaults, and fabricated result-field fallbacks
 - [x] Replace civic-poll seed and process-memory behavior with managed-database queries, responses, receipts, aggregates, and truthful UI states
 - [x] Add and run P0 database-first fallback-removal and canonical-data-flow regression coverage
+
+## Exact 9:12 AM P1 Checkpoint Rollback — Current Session
+- [x] Locate the exact commit hash for the 9:12 AM P1 baseline checkpoint (`d1d45660`)
+- [x] Apply safe checkpoint rollback to version `d1d45660`
+- [x] Run test suite and inspect git status
+- [x] Report final validation outcome
