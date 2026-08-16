@@ -971,3 +971,13 @@
 - [x] Remove Business Directory static organization catalogues, named defaults, and fabricated result-field fallbacks
 - [x] Replace civic-poll seed and process-memory behavior with managed-database queries, responses, receipts, aggregates, and truthful UI states
 - [x] Add and run P0 database-first fallback-removal and canonical-data-flow regression coverage
+
+## Exact Rollback to d1d45660 — Current Session
+- [x] Roll back the active project exactly to checkpoint d1d45660
+- [x] Verify the restored project state and report the rollback result
+
+## Page-by-Page Business Directory Audit — Current Session
+- [x] Inventory Business Directory routes, pages, components, and entry points
+- [x] Trace directory routers, schemas, queries, mutations, and authorization paths
+- [x] Compare each directory page with the restored baseline and runtime contracts
+- [x] Produce a page-by-page audit and prioritized remediation ledger
