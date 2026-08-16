@@ -1,0 +1,96 @@
+=== diff stat ===
+ server/routers/taxonomy.ts | 18 [32m++++++++++++++++[m[31m--[m
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
+=== changed files ===
+ [31mM[m server/routers/taxonomy.ts
+[31m??[m audit/browse_existing_route_metadata.txt
+[31m??[m audit/browse_final_evidence.txt
+[31m??[m audit/browse_git_history_recovery.txt
+[31m??[m audit/browse_original_compare.txt
+[31m??[m audit/browse_regression_inventory.txt
+[31m??[m audit/browse_runtime_probe.ts
+[31m??[m audit/browse_runtime_probe_output.json
+[31m??[m audit/browse_runtime_probe_output_after_fix.json
+[31m??[m audit/browse_taxonomy_backend_trace.txt
+[31m??[m server/taxonomyBrowseRegression.test.ts
+
+=== Browse runtime summary ===
+[Database] Initializing embedded PGlite in-memory database fallback...
+[Database] PGlite schema initialization completed.
+[MasterSeed] Running complete database seed sequence...
+[SeedIntents] Seeding 34 canonical intents...
+[SeedIntents] Canonical human intents seeded successfully.
+[SeedEmergencies] Seeding emergency categories & contacts...
+[SeedEmergencies] Seeding completed.
+[SeedJourneys] Seeding canonical Kenyan public journey templates...
+[SeedJourneys] Seeding completed.
+[SeedCipe] Seeding CIPE Public Participation Consultations...
+[SeedCipe] Seeding completed.
+[SeedPartners] Seeding verified partners & civic institutions...
+[SeedPartners] Seeding completed.
+[SeedCKM] Seeding Canonical Knowledge Model (CKM) entities...
+[SeedCKM] CKM Seeding completed.
+[SeedBusinesses] Seeding rich Business Directory profiles...
+[SeedBusinesses] Business Directory seeding complete.
+[SeedConstitution] Starting population of Constitution of Kenya (2010)...
+[SeedConstitution] Seeded/Enriched 35 Constitutional law provisions in ckmLaws.
+[SeedConstitution] Seeded/Enriched 5 Constitutional knowledge articles.
+[SeedConstitution] Seeded 5 relationship graph connections.
+[SeedConstitution] Human intents successfully enriched with constitutional candidate knowledge.
+[SeedConstitution] Constitutional Knowledge Model population completed successfully.
+[SeedSituations] Seeding Constitutional Situation Intelligence Layer...
+[SeedSituations] Constitutional Situation Intelligence Layer seeded successfully.
+[SeedPolls] Ensured 4 clearly labelled demonstration polls with illustrative responses.
+[SeedParticipation] Ensured one clearly labelled Community Pulse demonstration flow.
+[MasterSeed] All seeds executed successfully.
+{
+  "categoryCount": 91,
+  "topLevelCount": 16,
+  "childCount": 75,
+  "sampleTopLevel": [
+    {
+      "slug": "identity",
+      "label": "Identity & Personal Documents",
+      "exampleQuery": "I need help with my identity documents"
+    },
+    {
+      "slug": "law-rights",
+      "label": "Law, Rights & Justice",
+      "exampleQuery": "I need legal help or advice about my rights"
+    },
+    {
+      "slug": "health",
+      "label": "Health & Medical",
+      "exampleQuery": "I need health or medical help"
+    },
+    {
+      "slug": "emergencies",
+      "label": "Emergencies",
+      "exampleQuery": "This is an emergency"
+    },
+    {
+      "slug": "business",
+      "label": "Business & Entrepreneurship",
+      "exampleQuery": "I want to start or register a business"
+    }
+  ],
+  "passportSearchCount": 2,
+  "passportSearchSample": [
+    {
+      "slug": "identity",
+      "label": "Identity & Personal Documents",
+      "exampleQuery": "I need help with my identity documents"
+    },
+    {
+      "slug": "identity-passport",
+      "label": "Passport",
+      "exampleQuery": "I need to apply for a Kenyan passport"
+    }
+  ],
+  "browseSelectionContract": "TaxonomyNav.handleSelect -> /navigate?q=<exampleQuery|label>",
+  "existingBrowseSurface": "/knowledge"
+}
+
+=== HTTP route check ===
+home_http_status=200

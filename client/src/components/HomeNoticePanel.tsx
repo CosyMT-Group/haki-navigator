@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
 import { Bell, ArrowRight, ChevronRight, Clock, MapPin, List, BookOpen, Landmark, ShieldCheck, Building2 } from "lucide-react";
@@ -38,7 +39,7 @@ export function HomeNoticePanel() {
   const badgeCount = allNotices.length;
 
   return (
-    <div className="space-y-2.5 flex flex-col h-full">
+    <div className="space-y-2.5 flex flex-col h-full" aria-labelledby="home-notices-heading">
       {/* Outer Title Header above panel */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -46,7 +47,7 @@ export function HomeNoticePanel() {
             <Bell className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display font-black text-xs sm:text-sm uppercase tracking-wider text-foreground truncate">
+            <h2 id="home-notices-heading" className="font-display font-black text-xs sm:text-sm uppercase tracking-wider text-foreground truncate">
               PUBLIC NOTICE BOARD
             </h2>
             <p className="text-[10px] font-semibold text-blue-700 dark:text-blue-400 truncate">
@@ -82,32 +83,35 @@ export function HomeNoticePanel() {
                 const status = notice.boardStatus || "active";
                 const inactive = status === "inactive";
                 return (
-                <button
-                  key={notice.id}
-                  onClick={() => navigate(`/notices/${notice.slug}`)}
-                  className="w-full text-left py-3 px-1.5 flex items-center justify-between gap-3 group hover:bg-blue-500/10 dark:hover:bg-blue-900/30 rounded-xl transition-all cursor-pointer"
-                >
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <span className={`h-2 w-2 rounded-full mt-1.5 shrink-0 shadow-xs ${inactive ? "bg-slate-400" : status === "upcoming" ? "bg-amber-500" : "bg-blue-600"}`} />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <p className={`text-xs font-bold line-clamp-1 leading-snug ${inactive ? "text-muted-foreground" : "text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-300"}`}>{notice.title}</p>
-                        {inactive && <Badge variant="outline" className="text-[9px] font-bold border-slate-300 text-slate-500 shrink-0">Inactive</Badge>}
-                      </div>
-                      <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">{notice.sourceName || notice.category || "Official source"}</span>
-                        <span>·</span>
-                        <span className="flex items-center gap-0.5">
-                          <MapPin className="w-3 h-3 text-emerald-600" />
-                          {notice.county || notice.locationName || "Nationwide"}
-                        </span>
+                  <button
+                    key={notice.id}
+                    onClick={() => navigate(`/notices/${notice.slug}`)}
+                    className="w-full text-left py-3 px-1.5 flex items-center justify-between gap-3 group hover:bg-blue-500/10 dark:hover:bg-blue-900/30 rounded-xl transition-all cursor-pointer"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className={`h-2 w-2 rounded-full mt-1.5 shrink-0 shadow-xs ${inactive ? "bg-slate-400" : status === "upcoming" ? "bg-amber-500" : "bg-blue-600"}`} />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <p className={`text-xs font-bold line-clamp-1 leading-snug ${inactive ? "text-muted-foreground" : "text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-300"}`}>
+                            {notice.title}
+                          </p>
+                          {inactive && <Badge variant="outline" className="text-[9px] font-bold border-slate-300 text-slate-500 shrink-0">Inactive</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{notice.sourceName || notice.category || "Official source"}</span>
+                          <span>·</span>
+                          <span className="flex items-center gap-0.5">
+                            <MapPin className="w-3 h-3 text-emerald-600" />
+                            {notice.county || notice.locationName || "Nationwide"}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <ChevronRight className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                </button>
-              )})}
+                    <ChevronRight className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -116,7 +120,7 @@ export function HomeNoticePanel() {
         <div className="pt-2.5 mt-2 border-t border-blue-500/20 flex items-center justify-between text-xs">
           <span className="text-[11px] text-blue-800 dark:text-blue-300 font-medium flex items-center gap-1">
             <Clock className="w-3.5 h-3.5 text-blue-600" />
-            Updated Real-time from Official Gazette
+            Published from official sources
           </span>
           <Link href="/notices" className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-0.5">
             <span>Search Notices</span>
@@ -127,4 +131,3 @@ export function HomeNoticePanel() {
     </div>
   );
 }
-

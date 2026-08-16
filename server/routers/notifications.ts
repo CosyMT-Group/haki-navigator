@@ -69,13 +69,13 @@ async function getAnnouncementDetail(id: number) {
     id: announcement.id,
     businessProfileId: announcement.businessProfileId,
     businessName: profile.name,
-    businessLogoUrl: profile.logoUrl ?? announcement.businessLogoUrl ?? "",
-    isVerified: profile.verificationStatus === "verified" || profile.claimStatus === "verified" || announcement.isVerified,
+    businessLogoUrl: profile.logoUrl ?? "",
+    isVerified: profile.verificationStatus === "verified" || profile.claimStatus === "verified",
     primaryColor: profile.primaryColor ?? undefined,
     secondaryColor: profile.secondaryColor ?? undefined,
     accentColor: profile.accentColor ?? undefined,
-    coverImageUrl: profile.coverImageUrl ?? announcement.imageUrl ?? undefined,
-    industry: profile.industry ?? profile.category ?? undefined,
+    coverImageUrl: profile.coverImageUrl ?? undefined,
+    industry: profile.industry ?? undefined,
     profileSlug: profile.slug,
     title: announcement.title,
     category: announcement.category,
@@ -83,9 +83,9 @@ async function getAnnouncementDetail(id: number) {
     content: announcement.content,
     imageUrl: announcement.imageUrl ?? undefined,
     attachments: Array.isArray(announcement.attachments) ? announcement.attachments : [],
-    websiteUrl: profile.websiteUrl ?? announcement.websiteUrl ?? "",
-    contactEmail: profile.contactEmail ?? announcement.contactEmail ?? "",
-    contactPhone: profile.contactPhone ?? announcement.contactPhone ?? "",
+    websiteUrl: profile.websiteUrl ?? "",
+    contactEmail: profile.contactEmail ?? "",
+    contactPhone: profile.contactPhone ?? "",
     county: profile.county ?? "",
     physicalAddress: profile.physicalAddress ?? "",
     deliveryCount: announcement.deliveryCount,
@@ -173,44 +173,25 @@ export const notificationsRouter = router({
       return { success: true, persistence: "durable" as const };
     }),
 
-  getOrganizationAnalytics: publicProcedure
-    .input(z.object({ businessProfileId: z.number().optional() }).optional())
-    .query(async ({ input }) => {
-      const db = await requireDatabase();
-      const announcements = input?.businessProfileId
-        ? await db.select().from(businessAnnouncements).where(eq(businessAnnouncements.businessProfileId, input.businessProfileId))
-        : await db.select().from(businessAnnouncements);
-      const announcementIds = new Set(announcements.map((item) => item.id));
-      const allEvents = input?.businessProfileId
-        ? await db.select({ announcementId: organizationAnnouncementEvents.announcementId, eventType: organizationAnnouncementEvents.eventType, durationSeconds: organizationAnnouncementEvents.durationSeconds, userId: organizationAnnouncementEvents.userId, sessionToken: organizationAnnouncementEvents.sessionToken }).from(organizationAnnouncementEvents).where(eq(organizationAnnouncementEvents.businessProfileId, input.businessProfileId))
-        : await db.select({ announcementId: organizationAnnouncementEvents.announcementId, eventType: organizationAnnouncementEvents.eventType, durationSeconds: organizationAnnouncementEvents.durationSeconds, userId: organizationAnnouncementEvents.userId, sessionToken: organizationAnnouncementEvents.sessionToken }).from(organizationAnnouncementEvents);
-      const events = allEvents.filter((event) => announcementIds.has(event.announcementId));
-      const totalViews = events.filter((event) => event.eventType === "view").length;
-      const totalReadCompletions = events.filter((event) => event.eventType === "read_completion").length;
-      const totalClickThroughs = events.filter((event) => event.eventType === "click_through").length;
-      const totalTimeSpentSeconds = events.reduce((sum, event) => sum + (event.eventType === "time_spent" ? event.durationSeconds ?? 0 : 0), 0);
-      const viewers = new Map<string, number>();
-      events.filter((event) => event.eventType === "view").forEach((event) => {
-        const key = event.userId ? `user:${event.userId}` : event.sessionToken ? `session:${event.sessionToken}` : null;
-        if (key) viewers.set(key, (viewers.get(key) ?? 0) + 1);
-      });
-      const derivedAnnouncements = announcements.map((announcement) => {
-        const announcementEvents = events.filter((event) => event.announcementId === announcement.id);
-        const viewsCount = announcementEvents.filter((event) => event.eventType === "view").length;
-        const readCompletionCount = announcementEvents.filter((event) => event.eventType === "read_completion").length;
-        const clickThroughCount = announcementEvents.filter((event) => event.eventType === "click_through").length;
-        return { ...announcement, deliveryCount: 0, viewsCount, uniqueViewersCount: new Set(announcementEvents.filter((event) => event.eventType === "view").map((event) => event.userId ? `user:${event.userId}` : event.sessionToken ? `session:${event.sessionToken}` : null).filter(Boolean)).size, readCompletionCount, clickThroughCount, totalTimeSpentSeconds: announcementEvents.reduce((sum, event) => sum + (event.eventType === "time_spent" ? event.durationSeconds ?? 0 : 0), 0), returningViewsCount: 0, ctr: viewsCount ? ((clickThroughCount / viewsCount) * 100).toFixed(1) : "0.0", readRate: viewsCount ? ((readCompletionCount / viewsCount) * 100).toFixed(1) : "0.0", engagementRate: announcementEvents.length ? ((viewsCount / announcementEvents.length) * 100).toFixed(1) : "0.0" };
-      });
-      const byCtr = [...derivedAnnouncements].sort((a, b) => Number(b.ctr) - Number(a.ctr));
-      const ctr = totalViews ? ((totalClickThroughs / totalViews) * 100).toFixed(1) : "0.0";
-      return { analyticsDataStatus: events.length ? "recorded" : "no_recorded_events", analyticsDataSource: "organization_announcement_events", recordedEventCount: events.length, analyticsPersistence: "durable" as const, totalAnnouncements: announcements.length, totalRecipients: 0, totalViews, uniqueViewers: viewers.size, totalReadCompletions, totalClickThroughs, engagementRate: events.length ? ((totalViews / events.length) * 100).toFixed(1) : "0.0", readCompletionRate: totalViews ? ((totalReadCompletions / totalViews) * 100).toFixed(1) : "0.0", websiteConversionRate: ctr, ctr, avgTimeSpentSeconds: totalViews ? Math.round(totalTimeSpentSeconds / totalViews) : 0, totalReturningViews: [...viewers.values()].filter((count) => count > 1).length, mostSuccessful: byCtr.slice(0, 3), leastEngaged: byCtr.slice(-2).reverse(), engagementTrends: [{ month: "Current", recipients: 0, views: totalViews, clickThroughs: totalClickThroughs, ctr }], announcements: derivedAnnouncements };
-    }),
-
   addNotification: protectedProcedure.input(notificationInput).mutation(async ({ input, ctx }) => {
     const db = await requireDatabase();
-    const [created] = await db.insert(platformNotifications).values({ userId: ctx.user.id, category: input.category, notificationType: input.notificationType, title: input.title, body: input.body, isRead: false, isArchived: false, actionUrl: input.actionUrl ?? null, entityType: input.entityType ?? null, entityId: input.entityId ?? null, priority: input.priority }).returning();
-    const item = toNotificationItem(created);
-    dispatchRealtimeNotification({ ...item, isArchived: item.isArchived ?? false, createdAt: new Date(item.createdAt), updatedAt: new Date(item.updatedAt) });
-    return item;
+    const [row] = await db.insert(platformNotifications).values({
+      userId: ctx.user.id,
+      category: input.category,
+      notificationType: input.notificationType,
+      title: input.title,
+      body: input.body,
+      actionUrl: input.actionUrl ?? null,
+      entityType: input.entityType ?? null,
+      entityId: input.entityId ?? null,
+      priority: input.priority,
+      isRead: false,
+    }).returning();
+    
+    if (row) {
+      await dispatchRealtimeNotification(ctx.user.id, toNotificationItem(row));
+    }
+    
+    return { success: true, id: row?.id };
   }),
 });

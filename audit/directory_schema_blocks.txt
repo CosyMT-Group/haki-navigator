@@ -1,0 +1,134 @@
+=== business table ===
+
+=== ckm organisations table ===
+export const ckmOrganisations = pgTable("ckm_organisations", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  name: text("name").notNull(),
+  acronym: varchar("acronym", { length: 32 }),
+  orgType: text("orgType").notNull().default("government"), // "government" | "private" | "ngo" | ...
+  description: text("description"),
+  registrationNumber: varchar("registrationNumber", { length: 128 }),
+  status: text("status").notNull().default("active"), // "active" | "suspended" | "dissolved"
+  website: text("website"),
+  logoUrl: text("logoUrl"),
+  parentOrganisationId: integer("parentOrganisationId"),
+  verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CKMOrganisationRow = typeof ckmOrganisations.$inferSelect;
+export type InsertCKMOrganisation = typeof ckmOrganisations.$inferInsert;
+
+// ─── CKM Locations ────────────────────────────────────────────────────────────
+export const ckmLocations = pgTable("ckm_locations", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  name: text("name").notNull(),
+  locationType: text("locationType").notNull().default("office"), // "office" | "hospital" | ...
+  addressStreet: text("addressStreet"),
+  addressCity: text("addressCity").notNull(),
+  addressCounty: text("addressCounty"),
+  addressCountry: varchar("addressCountry", { length: 64 }).notNull().default("Kenya"),
+  lat: decimal("lat", { precision: 10, scale: 7 }),
+  lng: decimal("lng", { precision: 10, scale: 7 }),
+  administrativeArea: varchar("administrativeArea", { length: 128 }),
+  openingHoursJson: json("openingHoursJson"),
+  accessibilityJson: json("accessibilityJson"),
+  operationalInsightsJson: json("operationalInsightsJson"),
+  isEmergencyAccessible: boolean("isEmergencyAccessible").notNull().default(false),
+  organisationId: integer("organisationId"),
+  googleMapsUrl: text("googleMapsUrl"),
+  offlineDirections: text("offlineDirections"),
+  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CKMLocationRow = typeof ckmLocations.$inferSelect;
+export type InsertCKMLocation = typeof ckmLocations.$inferInsert;
+
+// ─── CKM Contacts ─────────────────────────────────────────────────────────────
+export const ckmContacts = pgTable("ckm_contacts", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  contactType: text("contactType").notNull().default("phone"), // "phone" | "whatsapp" | "sms" | "email" | "website" | "social"
+  value: text("value").notNull(),
+  label: text("label"),
+  isTollFree: boolean("isTollFree").notNull().default(false),
+  isEmergency: boolean("isEmergency").notNull().default(false),
+  operatingHours: text("operatingHours"),
+  responseStatus: text("responseStatus").notNull().default("live"), // "live" | "delayed" | "unavailable"
+  isPreferred: boolean("isPreferred").notNull().default(false),
+  lastConfirmedAt: timestamp("lastConfirmedAt"),
+  verifiedBy: text("verifiedBy"),
+  organisationId: integer("organisationId"),
+  locationId: integer("locationId"),
+  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CKMContactRow = typeof ckmContacts.$inferSelect;
+export type InsertCKMContact = typeof ckmContacts.$inferInsert;
+
+// ─── CKM Laws ─────────────────────────────────────────────────────────────────
+export const ckmLaws = pgTable("ckm_laws", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  title: text("title").notNull(),
+  citation: varchar("citation", { length: 256 }).notNull(),
+  lawType: text("lawType").notNull().default("act"), // "act" | "regulation" | "policy" | "constitution" | "treaty" | "bylaw"
+  effectiveDate: date("effectiveDate"),
+  status: text("status").notNull().default("active"), // "active" | "repealed" | "amended" | "superseded"
+  summary: text("summary").notNull(),
+  fullTextUrl: text("fullTextUrl"),
+  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  isActive: boolean("isActive").notNull().default(true),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CKMLawRow = typeof ckmLaws.$inferSelect;
+export type InsertCKMLaw = typeof ckmLaws.$inferInsert;
+
+// ─── CKM Workflows ────────────────────────────────────────────────────────────
+export const ckmWorkflows = pgTable("ckm_workflows", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  title: text("title").notNull(),
+  situation: text("situation").notNull(),
+  purpose: text("purpose").notNull(),
+  eligibility: text("eligibility"),
+  estimatedDays: integer("estimatedDays"),
+  expectedOutputs: json("expectedOutputs"),
+  citizenRights: text("citizenRights"),
+  citizenObligations: text("citizenObligations"),
+  warnings: json("warnings"),
+  dos: json("dos"),
+  donts: json("donts"),
+  completionCriteria: text("completionCriteria"),
+  officialFeesJson: json("officialFeesJson"),
+  riskIndicators: json("riskIndicators"),
+  successIndicators: json("successIndicators"),
+  faqs: json("faqs"),
+  sourceReferences: json("sourceReferences"),
+  offlineAvailable: boolean("offlineAvailable").notNull().default(false),
+  trackingSupported: boolean("trackingSupported").notNull().default(true),
+  notificationSupported: boolean("notificationSupported").notNull().default(true),
+  taxonomyCategorySlug: varchar("taxonomyCategorySlug", { length: 128 }),

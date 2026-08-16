@@ -351,18 +351,13 @@ export const taxonomyRouter = router({
 
       await db
         .delete(taxonomyUserPins)
-        .where(
-          and(
-            eq(taxonomyUserPins.userId, ctx.user.id),
-            eq(taxonomyUserPins.categorySlug, input.categorySlug)
-          )
-        );
+        .where(and(eq(taxonomyUserPins.userId, ctx.user.id), eq(taxonomyUserPins.categorySlug, input.categorySlug)));
     }),
 
   /**
    * Get the current user's pinned categories.
    */
-  getPins: protectedProcedure.query(async ({ ctx }) => {
+  getPinned: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return [];
 
@@ -370,7 +365,7 @@ export const taxonomyRouter = router({
       .select()
       .from(taxonomyUserPins)
       .where(eq(taxonomyUserPins.userId, ctx.user.id))
-      .orderBy(desc(taxonomyUserPins.pinnedAt));
+      .orderBy(desc(taxonomyUserPins.createdAt));
 
     if (pins.length === 0) return [];
 
@@ -386,8 +381,6 @@ export const taxonomyRouter = router({
         )
       );
 
-    return slugs
-      .map((s: any) => categories.find((c: any) => c.slug === s))
-      .filter(Boolean);
+    return categories;
   }),
 });

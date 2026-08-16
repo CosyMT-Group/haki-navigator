@@ -17,6 +17,7 @@ interface PulseCardProps {
     collectionWindowEnd: Date | string | null;
     responseCount: number;
     minimumAggregationThreshold: number;
+    isDemo?: boolean;
   };
 }
 
@@ -44,6 +45,11 @@ export default function PulseCard({ pulse }: PulseCardProps) {
             Informal Pulse
           </div>
         </div>
+        {pulse.isDemo && (
+          <Badge variant="secondary" className="w-fit text-[10px] uppercase tracking-wider">
+            Demonstration data — not a public mandate
+          </Badge>
+        )}
         <h3 className="font-black text-lg leading-tight uppercase tracking-tight group-hover:text-primary transition-colors">
           {pulse.title}
         </h3>
