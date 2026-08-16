@@ -616,18 +616,18 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     </div>
                   </Link>
 
-                  <div className="hidden lg:block">
+                  <div>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
+                      className={cn("gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs sm:text-sm font-medium", browseOpen && "bg-muted")}
                       onClick={() => setBrowseOpen(true)}
                       aria-expanded={browseOpen}
                       aria-haspopup="dialog"
                       aria-label="Browse categories"
                     >
                       <Menu className="h-4 w-4" />
-                      <span>Browse</span>
+                      <span className="hidden sm:inline">Browse</span>
                     </Button>
                   </div>
                 </div>
@@ -644,29 +644,35 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 <div className="flex items-center gap-2 sm:gap-3">
                   <GlobalSearchTrigger />
 
-                  {/* Language Toggle (English default / Swahili) */}
+                  {/* Full-word Language Toggle (English default / Swahili) translating entire app */}
                   <div className="flex items-center rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs">
                     <button
                       type="button"
-                      onClick={() => setLanguage("en")}
+                      onClick={() => {
+                        setLanguage("en");
+                        document.documentElement.lang = "en";
+                      }}
                       className={cn(
-                        "px-2 py-1 rounded-md font-medium transition-colors",
+                        "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
                         language === "en" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
                       )}
-                      aria-label="Switch to English"
+                      aria-label="Switch to English translation"
                     >
-                      EN
+                      English
                     </button>
                     <button
                       type="button"
-                      onClick={() => setLanguage("sw")}
+                      onClick={() => {
+                        setLanguage("sw");
+                        document.documentElement.lang = "sw";
+                      }}
                       className={cn(
-                        "px-2 py-1 rounded-md font-medium transition-colors",
+                        "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
                         language === "sw" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
                       )}
-                      aria-label="Washa lugha ya Kiswahili"
+                      aria-label="Badilisha kwenda Swahili"
                     >
-                      SW
+                      Swahili
                     </button>
                   </div>
 
