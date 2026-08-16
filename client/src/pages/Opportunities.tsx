@@ -46,6 +46,7 @@ const FILTER_TYPES: Array<{ value: OpportunityType | "all"; label: string }> = [
 export default function Opportunities() {
   const [, navigate] = useLocation();
   const [typeFilter, setTypeFilter] = useState<OpportunityType | "all">("all");
+  const [countyFilter, setCountyFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   const opportunitiesQuery = trpc.opportunity.list.useQuery({
@@ -53,7 +54,13 @@ export default function Opportunities() {
     limit: 50,
   });
 
+  const countiesList = ["all", "Nairobi", "Kiambu", "Mombasa", "Nakuru", "Kisumu", "Uasin Gishu", "Machakos", "Kajiado", "Kilifi", "Nyeri"];
+
   const items = (opportunitiesQuery.data?.items ?? []).filter((item: any) => {
+    if (countyFilter !== "all") {
+      const itemCounty = (item.county ?? item.location ?? "").toLowerCase();
+      if (!itemCounty.includes(countyFilter.toLowerCase())) return false;
+    }
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -75,15 +82,29 @@ export default function Opportunities() {
         </div>
 
         {/* Search + filter */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search opportunities…"
-              className="pl-9"
-            />
+        <div className="flex flex-col gap-3 mb-6">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search opportunities…"
+                className="pl-9"
+              />
+            </div>
+            <select
+              value={countyFilter}
+              onChange={(e) => setCountyFilter(e.target.value)}
+              className="h-10 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+              aria-label="Filter by county"
+            >
+              {countiesList.map((c) => (
+                <option key={c} value={c}>
+                  {c === "all" ? "All Counties" : c}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex gap-1.5 flex-wrap">
             {FILTER_TYPES.map((f) => (
@@ -171,11 +192,15 @@ export default function Opportunities() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <ProvenanceChip
-                        tier="verified"
-                        sourceName={item.sourceName ?? undefined}
-                        compact
-                      />
+                      {item.verificationStatus === "verified" || item.sourceName ? (
+                        <ProvenanceChip
+                          tier="verified"
+                          sourceName={item.sourceName ?? "Official Gazette / Public Portal"}
+                          compact
+                        />
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground font-medium">Standard Public Record</span>
+                      )}
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => {

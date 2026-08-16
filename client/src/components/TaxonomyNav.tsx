@@ -400,12 +400,12 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
     { enabled: debouncedQuery.length >= 2, staleTime: 30_000 }
   );
 
-  const { data: recents = [], isError: recentsError } = trpc.taxonomy.getRecents.useQuery(undefined, {
+  const { data: recents = [], isError: recentsError, isLoading: recentsLoading } = trpc.taxonomy.getRecents.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
 
-  const { data: userPins = [], isError: pinsError } = trpc.taxonomy.getPins.useQuery(undefined, {
+  const { data: userPins = [], isError: pinsError, isLoading: pinsLoading } = trpc.taxonomy.getPins.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
@@ -536,35 +536,48 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           )}
 
           {/* ── User Pins ── */}
-          {isAuthenticated && (userPins as Category[]).length > 0 && (
+          {isAuthenticated && (
             <section>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-1.5 flex items-center gap-1">
                 <Pin className="h-2.5 w-2.5" /> Pinned
               </p>
-              <div className="space-y-0.5">
-                {(userPins as Category[]).map((cat) => {
-                  const Icon = getIcon(cat.icon);
-                  const colors = getColor(cat.colorToken);
-                  return (
-                    <button
-                      key={cat.slug}
-                      onClick={() => handleSelect(cat)}
-                      className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
-                    >
-                      <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
-                        <Icon className="h-3 w-3" />
-                      </span>
-                      <span className="flex-1 font-medium">{cat.label}</span>
+              {pinsLoading ? (
+                <div className="space-y-1.5 px-1">
+                  <Skeleton className="h-8 w-full rounded-lg" />
+                  <Skeleton className="h-8 w-3/4 rounded-lg" />
+                </div>
+              ) : (userPins as Category[]).length > 0 ? (
+                <div className="space-y-0.5">
+                  {(userPins as Category[]).map((cat) => {
+                    const Icon = getIcon(cat.icon);
+                    const colors = getColor(cat.colorToken);
+                    return (
                       <button
-                        onClick={(e) => { e.stopPropagation(); handleUnpin(cat.slug); }}
-                        className="p-1 rounded hover:bg-muted"
+                        key={cat.slug}
+                        onClick={() => handleSelect(cat)}
+                        className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-sm hover:bg-muted/60 transition-colors text-left"
                       >
-                        <PinOff className="h-3 w-3 text-muted-foreground" />
+                        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", colors.bg, colors.text)}>
+                          <Icon className="h-3 w-3" />
+                        </span>
+                        <span className="flex-1 font-medium">{cat.label}</span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleUnpin(cat.slug); }}
+                          className="p-1 rounded hover:bg-muted"
+                          title="Unpin"
+                        >
+                          <PinOff className="h-3 w-3 text-muted-foreground" />
+                        </button>
                       </button>
-                    </button>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 p-3 text-center mx-1">
+                  <p className="text-xs text-muted-foreground font-medium">No pinned categories yet.</p>
+                  <p className="text-[11px] text-muted-foreground/80 mt-0.5">Pin frequently used categories for quick one-tap access.</p>
+                </div>
+              )}
             </section>
           )}
 
