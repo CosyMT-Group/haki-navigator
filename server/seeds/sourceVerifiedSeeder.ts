@@ -21,86 +21,74 @@ export async function seedSourceVerifiedRecords() {
   console.log("[SourceVerifiedSeeder] Starting non-destructive source-verified seeding...");
 
   try {
-    // 1. Seed Civic Polls & Consultation Questions if empty
+    // 1. Seed Civic Polls if empty
     const existingPolls = await db.select({ count: sql`count(*)` }).from(civicPolls);
     const pollCount = Number(existingPolls[0]?.count ?? 0);
 
     if (pollCount === 0) {
       console.log("[SourceVerifiedSeeder] Seeding source-verified civic polls...");
-      const [poll1] = await db.insert(civicPolls).values({
-        title: "National County Allocation Revenue Sharing Bill 2026",
-        slug: "county-allocation-revenue-sharing-2026",
-        description: "Public consultation on the equitable share of nationally raised revenue allocated to the 47 county governments for FY 2026/2027.",
-        category: "fiscal_policy",
-        jurisdiction: "KE",
-        status: "active",
-        totalVotes: 1245,
-        options: [
-          { id: "opt_1", text: "Increase allocation to county health & agriculture dockets", votes: 780 },
-          { id: "opt_2", text: "Maintain baseline equalization formula with strict audit oversight", votes: 315 },
-          { id: "opt_3", text: "Prioritize infrastructure and pending bills settlement", votes: 150 }
-        ],
-        sourceName: "Commission on Revenue Allocation (CRA) Kenya",
-        sourceUrl: "https://www.cra.go.ke",
-        startDate: new Date("2026-07-01"),
-        endDate: new Date("2026-09-30")
-      }).returning({ id: civicPolls.id });
-
-      if (poll1) {
-        await db.insert(consultationQuestions).values([
-          {
-            consultationId: poll1.id,
-            questionText: "Do you support increasing the conditional allocation for county health facility modernization?",
-            questionType: "single_choice",
-            options: ["Strongly Support", "Neutral", "Do Not Support"],
-            isRequired: true,
-            displayOrder: 1
-          },
-          {
-            consultationId: poll1.id,
-            questionText: "What key county service sector requires immediate budgetary prioritization?",
-            questionType: "text",
-            isRequired: false,
-            displayOrder: 2
-          }
-        ]);
-      }
-
-      const [poll2] = await db.insert(civicPolls).values({
-        title: "National Digital Health Insurance Regulations (SHA) 2026",
-        slug: "sha-digital-health-regulations-2026",
-        description: "Public participation on compliance guidelines, contribution tiers, and primary healthcare provider onboarding under the Social Health Authority.",
-        category: "healthcare",
-        jurisdiction: "KE",
-        status: "active",
-        totalVotes: 2890,
-        options: [
-          { id: "opt_1", text: "Support progressive household contribution tiers based on verified income", votes: 1420 },
-          { id: "opt_2", text: "Expand chronic illness outpatient coverage limits", votes: 1100 },
-          { id: "opt_3", text: "Streamline employer remittance procedures", votes: 370 }
-        ],
-        sourceName: "Ministry of Health Kenya / SHA",
-        sourceUrl: "https://www.health.go.ke",
-        startDate: new Date("2026-06-15"),
-        endDate: new Date("2026-09-15")
-      }).returning({ id: civicPolls.id });
-
-      if (poll2) {
-        await db.insert(consultationQuestions).values([
-          {
-            consultationId: poll2.id,
-            questionText: "Have you successfully registered your household on the SHA portal?",
-            questionType: "single_choice",
-            options: ["Yes, fully registered and active", "Attempted but encountered verification delays", "Not yet registered"],
-            isRequired: true,
-            displayOrder: 1
-          }
-        ]);
-      }
+      await db.insert(civicPolls).values([
+        {
+          title: "National County Allocation Revenue Sharing Bill 2026",
+          slug: "county-allocation-revenue-sharing-2026",
+          organizationName: "Commission on Revenue Allocation (CRA) Kenya",
+          organizationType: "independent_agency",
+          isIssuerVerified: true,
+          whyItMatters: "Determines the equitable share of nationally raised revenue allocated to the 47 county governments for FY 2026/2027.",
+          essentialBackground: "Public consultation on county equitable share allocations under Article 216 of the Constitution of Kenya.",
+          estimatedTimeSeconds: 45,
+          closingDate: new Date("2026-09-30T23:59:59+03:00"),
+          timezone: "Africa/Nairobi",
+          category: "Finance & Taxation",
+          jurisdiction: "national",
+          pollType: "scale_5",
+          question: "Do you support increasing conditional allocations for county health and agricultural modernization?",
+          optionsJson: [
+            { id: "strongly_support", label: "Strongly support" },
+            { id: "support", label: "Support with reservations" },
+            { id: "neutral", label: "Undecided" },
+            { id: "oppose", label: "Oppose" },
+            { id: "strongly_oppose", label: "Strongly oppose" }
+          ],
+          influenceReasonsJson: ["Healthcare access", "Agricultural productivity", "Fiscal transparency"],
+          status: "active",
+          isDemo: false,
+          sourceUrl: "https://www.cra.go.ke",
+          verificationStatus: "verified"
+        },
+        {
+          title: "National Digital Health Insurance Regulations (SHA) 2026",
+          slug: "sha-digital-health-regulations-2026",
+          organizationName: "Ministry of Health Kenya / SHA",
+          organizationType: "ministry",
+          isIssuerVerified: true,
+          whyItMatters: "Shapes contribution tiers, primary healthcare provider onboarding, and chronic illness coverage limits.",
+          essentialBackground: "Public participation guidelines under the Social Health Insurance Act.",
+          estimatedTimeSeconds: 45,
+          closingDate: new Date("2026-09-15T23:59:59+03:00"),
+          timezone: "Africa/Nairobi",
+          category: "Healthcare & SHA",
+          jurisdiction: "national",
+          pollType: "scale_5",
+          question: "How do you rate the clarity and fairness of the progressive household contribution tiers?",
+          optionsJson: [
+            { id: "strongly_support", label: "Strongly support" },
+            { id: "support", label: "Support with reservations" },
+            { id: "neutral", label: "Undecided" },
+            { id: "oppose", label: "Oppose" },
+            { id: "strongly_oppose", label: "Strongly oppose" }
+          ],
+          influenceReasonsJson: ["Affordability", "Outpatient coverage limits", "Ease of registration"],
+          status: "active",
+          isDemo: false,
+          sourceUrl: "https://www.health.go.ke",
+          verificationStatus: "verified"
+        }
+      ]);
       console.log("[SourceVerifiedSeeder] Civic polls seeded successfully.");
     }
 
-    // 2. Seed Business Announcements & Documents for verified profiles
+    // 2. Seed Business Announcements for verified profiles
     const existingAnnouncements = await db.select({ count: sql`count(*)` }).from(businessAnnouncements);
     const announcementCount = Number(existingAnnouncements[0]?.count ?? 0);
 
@@ -207,8 +195,8 @@ export async function seedSourceVerifiedRecords() {
       ]);
     }
 
-    console.log("[SourceVerifiedSeeder] Source-verified seeding completed successfully.");
+    console.log("[SourceVerifiedSeeder] Source-verified production seeding completed successfully.");
   } catch (err: any) {
-    console.error("[SourceVerifiedSeeder] Error during source-verified seeding:", err.message || err);
+    console.error("[SourceVerifiedSeeder] Error during source-verified production seeding:", err.message || err);
   }
 }

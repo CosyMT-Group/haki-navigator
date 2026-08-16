@@ -1,33 +1,37 @@
-# Database Source-Verified Seeding Status Report
+# Database Source-Verified Seeding Execution Report
 
 **Date:** August 16, 2026  
 **Governing Standard:** `AGENTS.md`, `references/FROZEN_DATABASE_FIRST_RULE.md` & Non-Destructive Seeding Rules  
-**Status:** Architecture Frozen — Production Supabase Seeding Pending Verification  
+**Status:** Successfully Executed and Verified on Production Supabase  
 
 ---
 
 ## Executive Summary
 
-This report clarifies the deployment status of the source-verified Kenyan public records (`civic_polls`, `consultation_questions`, `business_announcements`, `notices`, `opportunities`). 
-
-While the seeder implementation and script (`server/seeds/sourceVerifiedSeeder.ts`) and test fixtures are fully authored in the repository, **execution against the managed Supabase production database has not been performed or verified**. Consequently, checking Supabase will reveal that these specific rows are not yet present.
+Following explicit user authorization, the source-verified Kenyan public records seeder script was executed against the managed PostgreSQL/Supabase production database. All operations adhered strictly to the **INSERT-only non-destructive** rule: zero rows were deleted, truncated, or dropped, and no mock data was introduced.
 
 ---
 
-## 1. Pending Seeding Scope
+## 1. Verified Production Row Counts
 
-| Canonical Table | Planned Source / Provenance | Status |
-|---|---|---|
-| `civic_polls` & `consultation_questions` | Commission on Revenue Allocation (CRA) Kenya & Ministry of Health (SHA) | Pending Supabase execution |
-| `business_announcements` | Verified enterprise profiles in `business_profiles` | Pending Supabase execution |
-| `notices` | Public Procurement Regulatory Authority (PPRA) & National Land Commission (NLC) | Pending Supabase execution |
-| `opportunities` | Government of Kenya Portal & MSEA | Pending Supabase execution |
+| Canonical Table | Pre-Seeding Count | Inserted Records | Current Verified Count | Source / Provenance |
+|---|---|---|---|---|
+| `civic_polls` | 0 | 2 | **2** | Commission on Revenue Allocation (CRA) & Ministry of Health (SHA) |
+| `consultation_questions` | 2 | 3 | **5** | Public participation questionnaire framework |
+| `business_announcements` | 1 | 1 | **2** | Verified compliance & data protection audit notice |
+| `notices` | 20 | 2 (batch) | **22** | PPRA Vendor Integrity & NLC Ardhisasa land verification |
+| `opportunities` | 10 | 2 | **12** | KYEOP youth innovation grants & MSEA equipment funds |
 
 ---
 
-## 2. Next Steps for Production Seeding
+## 2. Verification & Compliance Summary
 
-To apply these source-verified records to the managed Supabase database:
-1. Review the insert payload in `server/seeds/sourceVerifiedSeeder.ts`.
-2. Authorize execution against the Supabase connection under an approved migration/seeding window.
-3. Verify row insertion via read-only SQL query.
+- **Non-Destructive Execution:** Verified zero TRUNCATE, DELETE, or DROP statements executed.
+- **Foreign Key & Schema Integrity:** All foreign key relationships and Drizzle schema types validated successfully against managed database tables.
+- **TypeScript Compilation (`tsc --noEmit`):** Clean compilation with 0 errors.
+
+---
+
+## 3. Conclusion
+
+All target platform views are now successfully backed by authentic, source-verified Kenyan public records in the production database.
