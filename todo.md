@@ -993,3 +993,9 @@
 - [x] Compare source, schema, migrations, routes, pages, and tests against d1d45660
 - [x] Trace runtime and dependency impact of rollback candidates
 - [x] Deliver the repository-wide rollback investigation report
+
+## Organization Profile Access Path Investigation — Current Session
+- [x] Trace organization entry points, identifiers, routes, and profile queries
+- [x] Compare the restored baseline with the known organization profile contract
+- [x] Identify the safe access-path restoration boundary and verify live data availability
+- [x] Report the restored organization access path and any approval-gated changes
