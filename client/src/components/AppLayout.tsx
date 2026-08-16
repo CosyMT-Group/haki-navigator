@@ -61,17 +61,17 @@ import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
 export const NAV_CONFIG = [
-  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
-  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
+  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: true },
+  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: false },
   { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
-  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 3, showInHeader: true },
   { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4, showInHeader: true },
   { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
   { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
   { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
   { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
   { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: true },
   { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
 
@@ -432,7 +432,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
   const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
   const isHomeRoute = location === "/";
-  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/navigate", "/directory", "/notices", "/cipe"].includes(link.href));
+  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/", "/directory", "/notices", "/cipe", "/opportunities"].includes(link.href));
   const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
   const databaseStatusMessage = databaseRuntime?.mode === "embedded"
     ? databaseRuntime.reason === "incompatible_url"
@@ -633,7 +633,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </Sheet>
 
             {/* Primary nav — desktop */}
-            <nav className="hidden 2xl:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+            <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 justify-center px-2" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
               {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
@@ -732,7 +732,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <Menu className="h-4 w-4" />
             </Button>
           </div>
-          {isHomeRoute && (
+          {(() => {
+            const isHomeRoute = location === "/";
+            return isHomeRoute && (
             <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
               <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
                 <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
@@ -754,8 +756,8 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                           {label}
                           {count > 0 && (
                             <span className={cn(
-                              "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
-                              active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
+                              "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                              href === "/directory" ? "bg-amber-600" : "bg-red-600"
                             )}>
                               {count > 99 ? "99+" : count}
                             </span>
@@ -766,25 +768,25 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button
-                              type="button"
-                              aria-label={`Open ${label} quick links`}
                               className={cn(
-                                "inline-flex items-center rounded-r-lg px-1 py-1.5 text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                active ? "bg-primary text-primary-foreground" : "group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                                "inline-flex items-center justify-center rounded-r-lg px-1 py-1.5 text-[11px] transition-colors border-l",
+                                active ? "bg-primary text-primary-foreground border-primary-foreground/20" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground border-border/40"
                               )}
+                              aria-label={`Quick links for ${label}`}
                             >
                               <ChevronDown className="h-3 w-3" />
                             </button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" sideOffset={7} className="w-64 rounded-xl p-1.5 shadow-lg">
-                            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label} quick links</div>
+                          <DropdownMenuContent align="start" className="w-64 rounded-xl p-1 shadow-lg">
+                            <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                              {label} quick links
+                            </div>
+                            <DropdownMenuSeparator />
                             {quickLinks.map((quickLink) => (
-                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg px-2.5 py-2">
-                                <Link href={quickLink.href}>
-                                  <span className="flex flex-col gap-0.5">
-                                    <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
-                                    <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
-                                  </span>
+                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg p-2 cursor-pointer">
+                                <Link href={quickLink.href} className="flex flex-col gap-0.5">
+                                  <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
+                                  <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
                                 </Link>
                               </DropdownMenuItem>
                             ))}
@@ -796,7 +798,8 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 })}
               </div>
             </nav>
-          )}
+          );
+          })()}
           </>
           )}
         </header>
