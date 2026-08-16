@@ -16,6 +16,7 @@ import {
   HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export default function CipeHub() {
   const searchParams = new URLSearchParams(window.location.search);
@@ -111,20 +112,22 @@ export default function CipeHub() {
             </span>
             <div className="flex items-center gap-1.5 min-w-max sm:min-w-0 flex-wrap">
               {[
-                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3 },
-                { label: "Citizen Petitions", tab: "consultations", count: 2 },
-                { label: "Public Memorandums", tab: "consultations", count: 5 },
-                { label: "County Consultations", tab: "consultations", count: 4 },
-                { label: "National Policies", tab: "consultations", count: 3 },
-                { label: "Civic Polls", tab: "polls", count: 4 },
+                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "County Budget & CIDP", tab: "consultations", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environmental & NEMA", tab: "consultations", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory & Tariffs", tab: "consultations", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Civic Polls & Surveys", tab: "polls", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
                   key={item.label}
                   onClick={() => setActiveTab(item.tab)}
-                  className="px-2.5 py-1 rounded-lg bg-background border border-border/80 text-xs font-semibold text-foreground hover:border-primary hover:text-primary transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5",
+                    item.color
+                  )}
                 >
                   <span>{item.label}</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-white dark:bg-card shadow-2xs">
                     {item.count}
                   </span>
                 </button>
