@@ -29,6 +29,7 @@ export default function CipeHub() {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedJurisdiction, setSelectedJurisdiction] = useState("all");
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [sortBy, setSortBy] = useState(searchParams.get("sort") || "deadline");
 
   // Sync state changes to URL query parameters for reload persistence
   useEffect(() => {
@@ -51,10 +52,16 @@ export default function CipeHub() {
       params.delete("search");
     }
 
+    if (sortBy && sortBy !== "deadline") {
+      params.set("sort", sortBy);
+    } else {
+      params.delete("sort");
+    }
+
     const newQueryString = params.toString();
     const newUrl = window.location.pathname + (newQueryString ? `?${newQueryString}` : "");
     window.history.replaceState({}, "", newUrl);
-  }, [activeTab, selectedCategory, searchQuery]);
+  }, [activeTab, selectedCategory, searchQuery, sortBy]);
 
   const { data: consultations, isLoading } = trpc.cipe.listConsultations.useQuery({
     category: selectedCategory,
@@ -260,6 +267,16 @@ export default function CipeHub() {
                   <option value="parliamentary">Parliamentary</option>
                   <option value="institutional">Institutional Body</option>
                 </select>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                >
+                  <option value="deadline">Approaching Deadlines</option>
+                  <option value="newest">Date Added (Newest)</option>
+                  <option value="relevance">Relevance & Popularity</option>
+                </select>
               </div>
             </div>
 
@@ -289,7 +306,24 @@ export default function CipeHub() {
               </Card>
             ) : (
               <div className="grid grid-cols-1 gap-6">
-                {consultations.map(c => (
+                {[...(consultations || [])].sort((a, b) => {
+                  if (sortBy === "deadline") {
+                    const dateA = a.collectionWindowEnd ? new Date(a.collectionWindowEnd).getTime() : 0;
+                    const dateB = b.collectionWindowEnd ? new Date(b.collectionWindowEnd).getTime() : 0;
+                    return dateA - dateB;
+                  }
+                  if (sortBy === "newest") {
+                    const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                    const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                    return dateB - dateA;
+                  }
+                  if (sortBy === "relevance") {
+                    const scoreA = (a.responseCount || 0) + (a.memorandaCount || 0) * 10;
+                    const scoreB = (b.responseCount || 0) + (b.memorandaCount || 0) * 10;
+                    return scoreB - scoreA;
+                  }
+                  return 0;
+                }).map(c => (
                   <ConsultationCard key={c.id || c.slug} item={c} highlightQuery={searchQuery} />
                 ))}
               </div>
