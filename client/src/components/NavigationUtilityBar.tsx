@@ -7,23 +7,36 @@ type TrailPart = { label: string; href?: string };
 
 const ROUTE_TRAILS: Array<{ test: (path: string) => boolean; parts: TrailPart[]; fallback: string }> = [
   { test: path => path === "/navigate", parts: [{ label: "Navigate" }], fallback: "/" },
-  { test: path => path === "/search", parts: [{ label: "Search" }], fallback: "/navigate" },
-  { test: path => path === "/knowledge", parts: [{ label: "Knowledge" }], fallback: "/" },
-  { test: path => path.startsWith("/knowledge/"), parts: [{ label: "Knowledge", href: "/knowledge" }, { label: "Detail" }], fallback: "/knowledge" },
-  { test: path => path === "/my-journeys", parts: [{ label: "My journeys" }], fallback: "/navigate" },
-  { test: path => path.startsWith("/journey/"), parts: [{ label: "My journeys", href: "/my-journeys" }, { label: "Journey" }], fallback: "/my-journeys" },
-  { test: path => path.startsWith("/resume"), parts: [{ label: "Resume journey" }], fallback: "/my-journeys" },
-  { test: path => path.startsWith("/orchestrate/") || path.startsWith("/intake/"), parts: [{ label: "Navigate", href: "/navigate" }, { label: "Guided journey" }], fallback: "/navigate" },
-  { test: path => path === "/offline", parts: [{ label: "Offline packs" }], fallback: "/" },
-  { test: path => path === "/emergency", parts: [{ label: "Emergency" }], fallback: "/" },
+  { test: path => path === "/search", parts: [{ label: "Universal Search" }], fallback: "/navigate" },
+  { test: path => path === "/knowledge", parts: [{ label: "Knowledge Base" }], fallback: "/" },
+  { test: path => path.startsWith("/knowledge/"), parts: [{ label: "Knowledge Base", href: "/knowledge" }, { label: "Document Detail" }], fallback: "/knowledge" },
+  { test: path => path === "/my-journeys", parts: [{ label: "My Journeys" }], fallback: "/navigate" },
+  { test: path => path.startsWith("/journey/"), parts: [{ label: "My Journeys", href: "/my-journeys" }, { label: "Journey Workflow" }], fallback: "/my-journeys" },
+  { test: path => path.startsWith("/resume"), parts: [{ label: "Resume Journey" }], fallback: "/my-journeys" },
+  { test: path => path === "/directory" || path.startsWith("/directory"), parts: [{ label: "Business Directory" }], fallback: "/" },
+  { test: path => path === "/notices" || path.startsWith("/notices"), parts: [{ label: "Notices Inbox" }], fallback: "/" },
+  { test: path => path === "/cipe" || path.startsWith("/cipe"), parts: [{ label: "Public Participation" }], fallback: "/" },
+  { test: path => path.startsWith("/orchestrate/") || path.startsWith("/intake/"), parts: [{ label: "Navigate", href: "/navigate" }, { label: "Guided Journey Intake" }], fallback: "/navigate" },
+  { test: path => path === "/offline", parts: [{ label: "Offline Packs" }], fallback: "/" },
+  { test: path => path === "/emergency", parts: [{ label: "Emergency Services" }], fallback: "/" },
   { test: path => path === "/opportunities", parts: [{ label: "Opportunities" }], fallback: "/" },
-  { test: path => path === "/household", parts: [{ label: "Household" }], fallback: "/" },
-  { test: path => path === "/profile", parts: [{ label: "Profile" }], fallback: "/" },
-  { test: path => path.startsWith("/accessibility"), parts: [{ label: "Accessibility" }], fallback: "/" },
+  { test: path => path === "/household", parts: [{ label: "Household Management" }], fallback: "/" },
+  { test: path => path === "/profile", parts: [{ label: "User Profile" }], fallback: "/" },
+  { test: path => path.startsWith("/accessibility"), parts: [{ label: "Accessibility & Barriers" }], fallback: "/" },
+  { test: path => path.startsWith("/admin"), parts: [{ label: "System Administration" }], fallback: "/" },
 ];
 
 function getTrail(path: string): { parts: TrailPart[]; fallback: string } {
-  return ROUTE_TRAILS.find(route => route.test(path)) ?? { parts: [{ label: "Current page" }], fallback: "/" };
+  const matched = ROUTE_TRAILS.find(route => route.test(path));
+  if (matched) return matched;
+
+  // Fallback: derive human-readable section name from the path segments instead of generic "Current page"
+  const segments = path.split("/").filter(Boolean);
+  const primarySegment = segments[0] ? segments[0].replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()) : "Section Overview";
+  return {
+    parts: [{ label: primarySegment }],
+    fallback: "/"
+  };
 }
 
 /**
