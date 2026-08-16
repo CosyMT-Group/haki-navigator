@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/AppLayout";
 import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
@@ -29,6 +29,32 @@ export default function CipeHub() {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedJurisdiction, setSelectedJurisdiction] = useState("all");
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+
+  // Sync state changes to URL query parameters for reload persistence
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (activeTab && activeTab !== "consultations") {
+      params.set("tab", activeTab);
+    } else {
+      params.delete("tab");
+    }
+
+    if (selectedCategory && selectedCategory !== "all") {
+      params.set("category", selectedCategory);
+    } else {
+      params.delete("category");
+    }
+
+    if (searchQuery.trim()) {
+      params.set("search", searchQuery.trim());
+    } else {
+      params.delete("search");
+    }
+
+    const newQueryString = params.toString();
+    const newUrl = window.location.pathname + (newQueryString ? `?${newQueryString}` : "");
+    window.history.replaceState({}, "", newUrl);
+  }, [activeTab, selectedCategory, searchQuery]);
 
   const { data: consultations, isLoading } = trpc.cipe.listConsultations.useQuery({
     category: selectedCategory,
@@ -264,7 +290,7 @@ export default function CipeHub() {
             ) : (
               <div className="grid grid-cols-1 gap-6">
                 {consultations.map(c => (
-                  <ConsultationCard key={c.id || c.slug} item={c} />
+                  <ConsultationCard key={c.id || c.slug} item={c} highlightQuery={searchQuery} />
                 ))}
               </div>
             )}
@@ -486,8 +512,18 @@ function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, labe
   );
 }
 
-function ConsultationCard({ item }: { item: any }) {
+function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQuery?: string }) {
   const isClosingSoon = new Date(item.collectionWindowEnd).getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000;
+
+  const renderHighlighted = (text: string) => {
+    if (!highlightQuery || !highlightQuery.trim()) return text;
+    const parts = text.split(new RegExp(`(${highlightQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
+    return parts.map((part, i) => 
+      part.toLowerCase() === highlightQuery.toLowerCase() ? (
+        <mark key={i} className="bg-amber-200 dark:bg-amber-900/60 text-inherit font-bold px-0.5 rounded">{part}</mark>
+      ) : part
+    );
+  };
 
   return (
     <Card className="hover:border-blue-300 dark:hover:border-blue-700 transition-all shadow-none overflow-hidden border-slate-200 dark:border-slate-800">
@@ -510,14 +546,14 @@ function ConsultationCard({ item }: { item: any }) {
 
           <div className="space-y-1.5">
             <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100 leading-snug">
-              {item.title}
+              {renderHighlighted(item.title)}
             </h3>
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
-              {item.verifiedIssuerName}
+              {renderHighlighted(item.verifiedIssuerName || "")}
             </p>
             <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed pt-1">
-              {item.issueSummary || item.description}
+              {renderHighlighted(item.issueSummary || item.description || "")}
             </p>
           </div>
 
