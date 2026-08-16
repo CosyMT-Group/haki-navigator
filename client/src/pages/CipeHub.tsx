@@ -96,14 +96,14 @@ export default function CipeHub() {
           <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
-                { label: "Active Bills & Acts", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "County Budget & CIDP", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environmental & NEMA", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory & Tariffs", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Civic Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+                { labelFull: "Active Bills & Acts", labelShort: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { labelFull: "County Budget & CIDP", labelShort: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { labelFull: "Environmental & NEMA", labelShort: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { labelFull: "Regulatory & Tariffs", labelShort: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { labelFull: "Civic Polls & Surveys", labelShort: "Polls", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
-                  key={item.label}
+                  key={item.labelFull}
                   onClick={() => {
                     setActiveTab(item.tab);
                     setSelectedCategory(item.cat);
@@ -113,7 +113,8 @@ export default function CipeHub() {
                     item.color
                   )}
                 >
-                  <span>{item.label}</span>
+                  <span className="hidden sm:inline">{item.labelFull}</span>
+                  <span className="inline sm:hidden">{item.labelShort}</span>
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
                     {item.count}
                   </span>
@@ -177,26 +178,22 @@ export default function CipeHub() {
 
         {/* Main Navigation Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1">
-            <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <BookOpen className="w-4 h-4" />
-              Open Consultations ({consultations?.length || 0})
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap">
+            <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <BookOpen className="w-4 h-4 shrink-0 text-blue-600" />
+              <span className="truncate">Consultations ({consultations?.length || 0})</span>
             </TabsTrigger>
-            <TabsTrigger value="polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl bg-blue-50/50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-              <Vote className="w-4 h-4 text-blue-600" />
-              Intelligent Polls (&lt; 30s)
+            <TabsTrigger value="polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none bg-blue-50/50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <Vote className="w-4 h-4 shrink-0 text-blue-600" />
+              <span className="truncate">Polls (&lt; 30s)</span>
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <BarChart3 className="w-4 h-4" />
-              Civic Analytics
+            <TabsTrigger value="analytics" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <BarChart3 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <span className="truncate">Analytics</span>
             </TabsTrigger>
-            <TabsTrigger value="publish" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <Building2 className="w-4 h-4" />
-              Institution Workspace
-            </TabsTrigger>
-            <TabsTrigger value="repository" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <Scale className="w-4 h-4" />
-              Historical Outcomes
+            <TabsTrigger value="publish" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <Building2 className="w-4 h-4 shrink-0 text-amber-600" />
+              <span className="truncate">Institution</span>
             </TabsTrigger>
           </TabsList>
 
