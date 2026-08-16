@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { appRouter } from "./routers";
 import { getDb } from "./db";
-import { notices, noticeSubscriptions } from "../drizzle/schema";
+import { notices, noticeSubscriptions, noticeSources } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { subscribeRealtimeNotifications } from "./_core/realtimeNotifications";
 
@@ -82,7 +82,14 @@ describe("Phase 5 civic dispatcher coverage", () => {
 
     try {
       await db.delete(noticeSubscriptions).where(eq(noticeSubscriptions.userId, subscriberId));
-      const [notice] = await db.select({ id: notices.id }).from(notices).limit(1);
+      let [notice] = await db.select({ id: notices.id }).from(notices).limit(1);
+      if (!notice) {
+        await db.execute(sql`INSERT INTO notice_sources (name, "shortName") VALUES ('Test Source', 'TS') ON CONFLICT DO NOTHING`);
+        const [source] = await db.select({ id: noticeSources.id }).from(noticeSources).limit(1);
+        await db.execute(sql`INSERT INTO notices ("sourceId", title, slug, category, headline, "isPublished") VALUES (${source.id}, 'Test Audit Notice', 'test-audit-notice', 'regulation', 'Audit test notice headline', false) ON CONFLICT DO NOTHING`);
+        const [inserted] = await db.select({ id: notices.id }).from(notices).limit(1);
+        notice = inserted;
+      }
       expect(notice).toBeDefined();
       await db.insert(noticeSubscriptions).values({ userId: subscriberId, sourceId: null, category: null });
 

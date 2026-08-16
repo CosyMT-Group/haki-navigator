@@ -315,7 +315,13 @@ async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
       `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "isPublished" boolean DEFAULT false;`,
       `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "publishedAt" timestamp;`,
       `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "createdAt" timestamp DEFAULT NOW();`,
-      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT NOW();`
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "updatedAt" timestamp DEFAULT NOW();`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "boardCategory" varchar(64);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "boardStatus" varchar(64);`,
+      `ALTER TABLE IF EXISTS "notices" ADD COLUMN IF NOT EXISTS "county" varchar(128);`,
+      `ALTER TABLE IF EXISTS "consultations" ADD COLUMN IF NOT EXISTS "category" text;`,
+      `ALTER TABLE IF EXISTS "consultations" ADD COLUMN IF NOT EXISTS "jurisdiction" text;`,
+      `ALTER TABLE IF EXISTS "consultations" ADD COLUMN IF NOT EXISTS "memorandaCount" integer DEFAULT 0;`
     ];
     for (const colSql of extraColumns) {
       try {
