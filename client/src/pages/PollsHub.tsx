@@ -71,11 +71,6 @@ export default function PollsHub() {
               <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">
                 Review civic-poll records currently published from the canonical database, including the issuer and supplied background information.
               </p>
-              {polls?.some((poll) => poll.isDemo) && (
-                <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                  Demonstration catalog — illustrative polls are not official surveys, mandates, or measured public-opinion results.
-                </div>
-              )}
             </div>
             {polls && polls[0] && (
               <Button

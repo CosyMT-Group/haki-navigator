@@ -463,15 +463,10 @@ export const journeyRouter = router({
       const qLower = input.query.toLowerCase();
       let templates: any[] = [];
       try {
-        templates = await db.select().from(journeyTemplates);
+        templates = await db.select().from(journeyTemplates).where(eq(journeyTemplates.isActive, true));
       } catch (error) {
         console.warn("[journey.resolveIntent] canonical DB query failed:", (error as Error).message);
-      }
-      if (templates.length === 0) {
-        templates = [
-          { slug: "land-search-title-verification-ke", title: "Land Search & Title Deed Verification (ArdhiSasa)", domain: "housing", situationTriggers: ["land search", "title deed", "verify land ownership", "ardhisasa", "parcel search"], tags: ["land", "ardhisasa", "title-deed", "housing", "property"], isActive: true, description: "Official procedure for conducting an official land search." },
-          { slug: "business-registration-ke", title: "Limited Company & Corporate Business Registration (BRS)", domain: "business", situationTriggers: ["register limited company", "incorporation", "company registration", "brs corporate", "memorandum articles"], tags: ["company", "brs", "incorporation", "limited-company", "business"], isActive: true, description: "Official procedure for registering a private limited company." }
-        ];
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Journey guidance is temporarily unavailable" });
       }
 
       const matched = templates.map((t: any) => {
@@ -479,38 +474,22 @@ export const journeyRouter = router({
         const triggers: string[] = Array.isArray(t.situationTriggers) ? t.situationTriggers : [];
         const tags: string[] = Array.isArray(t.tags) ? t.tags : [];
         
-        const queryTokens = qLower.split(/\s+/).filter(Boolean);
         for (const trigger of triggers) {
-          const tLower = trigger.toLowerCase();
-          if (qLower.includes(tLower) || tLower.includes(qLower)) {
-            score += 15;
-          } else {
-            const triggerTokens = tLower.split(/\s+/);
-            const matchesAll = triggerTokens.every(tok => queryTokens.includes(tok));
-            if (matchesAll) score += 10;
+          if (qLower.includes(trigger.toLowerCase()) || trigger.toLowerCase().includes(qLower)) {
+            score += 10;
           }
         }
         for (const tag of tags) {
-          if (qLower.includes(tag.toLowerCase()) || queryTokens.includes(tag.toLowerCase())) {
-            score += 6;
+          if (qLower.includes(tag.toLowerCase())) {
+            score += 5;
           }
         }
-        const titleLower = t.title.toLowerCase();
-        if (titleLower.includes(qLower) || qLower.includes(titleLower)) {
-          score += 12;
-        } else {
-          const titleTokens = titleLower.split(/\s+/);
-          const matchedTitleTokens = titleTokens.filter(tok => tok.length > 2 && queryTokens.includes(tok));
-          if (matchedTitleTokens.length > 0) {
-            score += matchedTitleTokens.length * 4;
-          }
+        if (t.title.toLowerCase().includes(qLower) || qLower.includes(t.title.toLowerCase())) {
+            score += 8;
         }
         if (t.description && t.description.toLowerCase().includes(qLower)) {
-          score += 4;
+            score += 3;
         }
-        // Always ensure a baseline score for land search and business registration when matching keywords
-        if (qLower.includes("land") && t.slug.includes("land")) score += 20;
-        if ((qLower.includes("business") || qLower.includes("company") || qLower.includes("register")) && t.slug.includes("business")) score += 20;
         return { template: t, score };
       }).filter((m: any) => m.score > 0).sort((a: any, b: any) => b.score - a.score);
 

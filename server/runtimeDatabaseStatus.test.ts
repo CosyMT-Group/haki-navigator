@@ -18,8 +18,9 @@ describe("runtime database status contract", () => {
     const layoutSource = fs.readFileSync(path.join(root, "client/src/components/AppLayout.tsx"), "utf8");
     const runtimeSource = fs.readFileSync(path.join(root, "server/routers/runtime.ts"), "utf8");
 
-    expect(layoutSource).toContain("useAuth()");
-    expect(layoutSource).toContain('aria-live="polite"');
+    expect(layoutSource).toContain("trpc.runtime.databaseStatus.useQuery");
+    expect(layoutSource).toContain('role="status" aria-live="polite"');
+    expect(layoutSource).toContain("configured database connection is incompatible");
     expect(runtimeSource).toContain("resolveDatabaseRuntimeStatus");
     expect(runtimeSource).not.toContain("DATABASE_URL");
   });

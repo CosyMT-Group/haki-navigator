@@ -33,24 +33,6 @@ export async function autoMigrateDatabase(pool: Pool) {
 
   // Core tables initialization to ensure query stability
   const coreTables = [
-    `CREATE TABLE IF NOT EXISTS "notice_translations" (
-      "id" SERIAL PRIMARY KEY,
-      "noticeId" INT NOT NULL,
-      "locale" VARCHAR(10) NOT NULL,
-      "title" VARCHAR(512),
-      "headline" TEXT,
-      "plainLanguageSummary" TEXT,
-      "bodyHtml" TEXT,
-      "whatChanged" TEXT,
-      "whatToDoNext" TEXT,
-      "translationStatus" TEXT NOT NULL DEFAULT 'draft',
-      "sourceUrl" VARCHAR(512),
-      "verifiedBy" INT,
-      "verifiedAt" TIMESTAMP,
-      "createdAt" TIMESTAMP DEFAULT NOW(),
-      "updatedAt" TIMESTAMP DEFAULT NOW(),
-      UNIQUE ("noticeId", "locale")
-    );`,
     `CREATE TABLE IF NOT EXISTS "users" (
       "id" SERIAL PRIMARY KEY,
       "openId" varchar(64) UNIQUE,
@@ -187,7 +169,6 @@ export async function autoMigrateDatabase(pool: Pool) {
       "contactPhone" VARCHAR(128),
       "websiteUrl" VARCHAR(512),
       "socialLinks" JSON,
-      "contactVerification" JSON,
       "servicesOffered" JSON,
       "productsOffered" JSON,
       "brandsCarried" JSON,
@@ -290,7 +271,7 @@ export async function autoMigrateDatabase(pool: Pool) {
   } catch (err: any) {
     console.warn("[AutoMigrate] Migration SQL file execution warning:", err?.message || err);
   }
-
+  
   // List of columns to ensure on business_profiles
   const businessProfilesAdditions = [
     `ADD COLUMN IF NOT EXISTS "tradingName" varchar(255)`,
@@ -312,7 +293,6 @@ export async function autoMigrateDatabase(pool: Pool) {
     `ADD COLUMN IF NOT EXISTS "contactPhone" varchar(64)`,
     `ADD COLUMN IF NOT EXISTS "websiteUrl" varchar(512)`,
     `ADD COLUMN IF NOT EXISTS "socialLinks" json`,
-    `ADD COLUMN IF NOT EXISTS "contactVerification" json`,
     `ADD COLUMN IF NOT EXISTS "servicesOffered" json`,
     `ADD COLUMN IF NOT EXISTS "productsOffered" json`,
     `ADD COLUMN IF NOT EXISTS "brandsCarried" json`,

@@ -8,7 +8,7 @@
  * Navigation source of truth: NAV_CONFIG below.
  * Browse menu is database-backed via taxonomy.list tRPC procedure.
  */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -24,14 +24,6 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CommandDialog,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import {
   Compass,
   AlertTriangle,
@@ -54,8 +46,7 @@ import {
   Heart,
   Scale,
   Flame,
-  MessageSquare,
-  Vote
+  MessageSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TaxonomyNav from "@/components/TaxonomyNav";
@@ -66,47 +57,78 @@ import EmergencyModal from "./EmergencyModal";
 import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { useI18n } from "@/lib/i18n";
-import { buildCivicSearchSuggestions, filterCivicSearchSuggestions, type CivicSearchSuggestion } from "@/lib/civicSearchSuggestions";
 import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
 export const NAV_CONFIG = [
-  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: true },
-  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 2, showInHeader: true },
-  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 3, showInHeader: true },
-  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 4, showInHeader: true },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 5, showInHeader: true },
-  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 6, showInHeader: false },
-  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 7, showInHeader: false },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 8, showInHeader: false },
-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 9, showInHeader: false },
-  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 10, showInHeader: false },
-  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 11, showInHeader: false },
-  { href: "/household", label: "Household", icon: Users, mobilePriority: 12, showInHeader: false },
+  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: false },
+  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: true },
+  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
+  { href: "/cipe", label: "Participation", icon: Users, mobilePriority: 3, showInHeader: true },
+  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4, showInHeader: true },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
+  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
+  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: false },
+  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
 
-/** Upper Browse destinations; routes and icons are derived from NAV_CONFIG. */
-export const BROWSE_UPPER_NAV_HREFS = [
-  "/",
-  "/navigate",
-  "/directory",
-  "/cipe",
-  "/polls",
-  "/my-journeys",
-  "/knowledge",
-  "/knowledge/organisations",
-  "/notices",
-  "/intents",
-  "/opportunities",
-  "/household",
+const MOBILE_BOTTOM_NAV_ITEMS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/navigate", label: "Navigate", icon: Compass },
+  { href: "/cipe", label: "Participate", icon: Users },
+  { href: "/polls", label: "Polls", icon: Users },
 ] as const;
 
-const BROWSE_UPPER_NAV_LABELS: Record<string, string> = {
-  "/cipe": "Participation",
-  "/polls": "Polls & Surveys",
+export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; label: string; description: string }>> = {
+  "/": [
+    { href: "/navigate", label: "Start a journey", description: "Describe a situation in plain language" },
+    { href: "/notices", label: "Latest notices", description: "See verified public updates" },
+  ],
+  "/navigate": [
+    { href: "/navigate?domain=government", label: "Government services", description: "Access rights, documents, and services" },
+    { href: "/navigate?domain=legal", label: "Legal guidance", description: "Find verified legal next steps" },
+  ],
+  "/directory": [
+    { href: "/directory/explore", label: "Explore organisations", description: "Browse the complete organisation directory" },
+    { href: "/directory/search", label: "Search organisations", description: "Filter providers and institutions" },
+  ],
+  "/cipe": [
+    { href: "/cipe?type=consultation", label: "Consultations", description: "Share input on current consultations" },
+    { href: "/cipe?type=hearing", label: "Public hearings", description: "Find upcoming hearings and participation routes" },
+  ],
+  "/my-journeys": [
+    { href: "/workspace", label: "My workspace", description: "Return to your personal starting point" },
+    { href: "/saved", label: "Saved searches", description: "Review saved resources and searches" },
+  ],
+  "/knowledge": [
+    { href: "/knowledge?type=workflow", label: "Processes", description: "Browse verified workflows" },
+    { href: "/knowledge?type=knowledge_article", label: "Articles", description: "Read trusted guidance articles" },
+  ],
+  "/knowledge/organisations": [
+    { href: "/directory", label: "Business directory", description: "Find verified providers and institutions" },
+    { href: "/directory/explore", label: "Organisation explorer", description: "Browse by ecosystem and category" },
+  ],
+  "/notices": [
+    { href: "/news", label: "Notice inbox", description: "Read public notices and updates" },
+    { href: "/news?category=gazette", label: "Gazette notices", description: "Filter for Gazette updates" },
+  ],
+  "/intents": [
+    { href: "/ask-haki", label: "Ask HAKI", description: "Get guided help for a situation" },
+    { href: "/navigate", label: "Start navigation", description: "Turn guidance into next steps" },
+  ],
+  "/opportunities": [
+    { href: "/opportunities?type=grant", label: "Grants", description: "Find current funding opportunities" },
+    { href: "/opportunities?type=training", label: "Training", description: "Explore learning opportunities" },
+  ],
+  "/household": [
+    { href: "/household", label: "Household profile", description: "Manage household information" },
+    { href: "/workspace", label: "Personal workspace", description: "Return to your account hub" },
+  ],
 };
 
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
@@ -278,74 +300,63 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 }
 
 // ─── Global Search Trigger ────────────────────────────────────────────────────
-export function GlobalSearchTrigger() {
+function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { data: consultations, isLoading: isLoadingConsultations, isError: hasConsultationError } = trpc.cipe.listConsultations.useQuery({});
-  const { data: notices, isLoading: isLoadingNotices, isError: hasNoticeError } = trpc.notices.getHomeNotices.useQuery({ includeHistory: true });
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const suggestions = useMemo(() => buildCivicSearchSuggestions(consultations, notices), [consultations, notices]);
-
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const matchingSuggestions = useMemo(() => filterCivicSearchSuggestions(suggestions, query), [query, suggestions]);
-  const participationSuggestions = matchingSuggestions.filter((suggestion) => suggestion.group === "participation");
-  const noticeSuggestions = matchingSuggestions.filter((suggestion) => suggestion.group === "notices");
-  const isLoadingSuggestions = isLoadingConsultations || isLoadingNotices;
-  const hasSuggestionSourceError = hasConsultationError || hasNoticeError;
-
-  const openSearch = () => {
-    setOpen(true);
-  };
-
-  const selectSuggestion = (suggestion: CivicSearchSuggestion) => {
-    setOpen(false);
-    setQuery("");
-    navigate(suggestion.href);
-  };
-
-  const submitSearch = () => {
-    const destination = normalizedQuery ? `/search?q=${encodeURIComponent(query.trim())}` : "/search";
-    setOpen(false);
-    setQuery("");
-    navigate(destination);
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalizedQuery = query.trim();
+    navigate(normalizedQuery ? `/search?q=${encodeURIComponent(normalizedQuery)}` : "/search");
   };
 
   useEffect(() => {
-    const handleSearchShortcut = (event: KeyboardEvent) => {
+    const openSearch = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
         event.preventDefault();
-        openSearch();
+        if (window.matchMedia("(min-width: 640px)").matches) {
+          inputRef.current?.focus();
+        } else {
+          navigate("/search");
+        }
       }
     };
-    window.addEventListener("keydown", handleSearchShortcut);
-    return () => window.removeEventListener("keydown", handleSearchShortcut);
-  }, []);
+    window.addEventListener("keydown", openSearch);
+    return () => window.removeEventListener("keydown", openSearch);
+  }, [navigate]);
 
   return (
     <div className="relative flex items-center gap-1">
       {/* Mobile Icon-only Search Trigger */}
       <button
         className="flex sm:hidden h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground transition-colors shrink-0"
-        onClick={openSearch}
+        onClick={() => navigate("/search")}
         aria-label="Open search"
       >
         <Search className="h-4 w-4" />
       </button>
 
-      {/* Tablet & Desktop Expanded Search Bar */}
-      <button
-        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-44 shrink-0"
-        onClick={openSearch}
-        aria-label="Open search"
+      {/* Tablet & Desktop Direct Search */}
+      <form
+        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-44 lg:w-60 shrink-0"
+        onSubmit={submitSearch}
+        aria-label="Search HAKI destinations"
       >
         <Search className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Search anything…</span>
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+          placeholder="Search HAKI…"
+          aria-label="Search across HAKI destinations"
+        />
         <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
-      </button>
+      </form>
 
       <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
         <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
@@ -356,77 +367,6 @@ export function GlobalSearchTrigger() {
           {voiceNavigation.message}
         </p>
       )}
-      <CommandDialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          setOpen(nextOpen);
-          if (!nextOpen) setQuery("");
-        }}
-        title="Search HAKI Navigator"
-        description="Search source-verified public participation records and notices."
-        className="sm:max-w-2xl"
-      >
-        <CommandInput
-          autoFocus
-          value={query}
-          onValueChange={setQuery}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && matchingSuggestions.length === 0) submitSearch();
-          }}
-          placeholder="Search participation and notices…"
-          aria-label="Search public participation and public notices"
-        />
-        <CommandList className="max-h-[min(55vh,420px)]">
-          {isLoadingSuggestions ? (
-            <div className="space-y-2 p-3" aria-label="Loading civic search suggestions">
-              {[1, 2, 3].map((index) => <Skeleton key={index} className="h-11 w-full" />)}
-            </div>
-          ) : (
-            <>
-              {hasSuggestionSourceError && (
-                <p role="status" aria-live="polite" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
-                  Some live civic suggestions are temporarily unavailable. You can still search the full HAKI knowledge base.
-                </p>
-              )}
-              {participationSuggestions.length > 0 && (
-                <CommandGroup heading="Public Participation">
-                  {participationSuggestions.map((suggestion) => (
-                    <CommandItem key={suggestion.id} value={`${suggestion.title} ${suggestion.description}`} onSelect={() => selectSuggestion(suggestion)}>
-                      <Users className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{suggestion.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{suggestion.description}</span>
-                      </span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              {participationSuggestions.length > 0 && noticeSuggestions.length > 0 && <CommandSeparator />}
-              {noticeSuggestions.length > 0 && (
-                <CommandGroup heading="Notices">
-                  {noticeSuggestions.map((suggestion) => (
-                    <CommandItem key={suggestion.id} value={`${suggestion.title} ${suggestion.description}`} onSelect={() => selectSuggestion(suggestion)}>
-                      <Bell className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{suggestion.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{suggestion.description}</span>
-                      </span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              {!isLoadingSuggestions && matchingSuggestions.length === 0 && (
-                <div className="px-4 py-8 text-center">
-                  <p className="text-sm font-medium">No matching civic records found.</p>
-                  <button type="button" onClick={submitSearch} className="mt-2 text-sm font-semibold text-primary hover:underline">
-                    Search the full HAKI knowledge base
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </CommandList>
-      </CommandDialog>
     </div>
   );
 }
@@ -444,8 +384,12 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { user, isAuthenticated, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
-  const { locale, setLocale, t } = useI18n();
+  const { data: databaseRuntime } = trpc.runtime.databaseStatus.useQuery(undefined, {
+    staleTime: 60_000,
+    retry: 1,
+  });
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -473,357 +417,504 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         navigate("/");
       }
     };
-
     window.addEventListener("keydown", handleGlobalHotkeys);
     return () => window.removeEventListener("keydown", handleGlobalHotkeys);
   }, [navigate, setAiDockOpen]);
 
-  // Handle edge swipe for mobile menu
-  useEffect(() => {
-    const handleTouchStart = (e: TouchEvent) => {
-      edgeSwipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    };
+  const initials = user?.name
+    ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "HN";
 
-    const handleTouchEnd = (e: TouchEvent) => {
-      if (!edgeSwipeStart.current) return;
-      const deltaX = e.changedTouches[0].clientX - edgeSwipeStart.current.x;
-      const deltaY = e.changedTouches[0].clientY - edgeSwipeStart.current.y;
-      
-      // If swipe is primarily horizontal and from left edge
-      if (edgeSwipeStart.current.x < 30 && deltaX > 70 && Math.abs(deltaY) < 50) {
-        setBrowseOpen(true);
-      }
-      edgeSwipeStart.current = null;
-    };
-
-    window.addEventListener("touchstart", handleTouchStart);
-    window.addEventListener("touchend", handleTouchEnd);
-    return () => {
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchend", handleTouchEnd);
-    };
-  }, []);
-
-  const isActive = (href: string, exact = false) => {
-    if (exact) return location === href;
-    return location.startsWith(href);
+  const isActive = (href: string, matchExact = false) => {
+    if (matchExact) return location === href;
+    return location === href || (href !== "/" && location.startsWith(href));
   };
 
-  const localizedNavLabel = (href: string, fallback: string) => {
-    const translationKey: Record<string, string> = {
-      "/": "nav.home",
-      "/cipe": "nav.participation",
-      "/notices": "nav.notices",
-      "/directory": "nav.directory",
-      "/opportunities": "nav.opportunities",
-    };
-    const key = translationKey[href];
-    return key ? t(key) : fallback;
-  };
+  const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
+  const isHomeRoute = location === "/";
+  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/navigate", "/directory", "/notices", "/cipe"].includes(link.href));
+  const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
+  const databaseStatusMessage = databaseRuntime?.mode === "embedded"
+    ? databaseRuntime.reason === "incompatible_url"
+      ? "Haki Navigator is using a limited local data mode because its configured database connection is incompatible. Live updates may be unavailable."
+      : "Haki Navigator is temporarily using limited local data while the managed database is unavailable. Live updates may be unavailable."
+    : databaseRuntime?.mode === "unavailable"
+      ? "Haki Navigator cannot reach its data service right now. Please try again shortly; emergency information remains available."
+      : null;
 
   return (
-    <div className={cn("min-h-screen bg-background flex flex-col font-sans antialiased", className)}>
-      {/* ── Skip Link for Accessibility ── */}
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-primary focus:text-primary-foreground focus:p-4">
+    <div
+      className="min-h-screen bg-background flex flex-col"
+      onPointerDown={event => {
+        if (event.pointerType === "touch" && event.clientX <= 28) edgeSwipeStart.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={event => {
+        const start = edgeSwipeStart.current;
+        edgeSwipeStart.current = null;
+        if (!start || event.pointerType !== "touch") return;
+        const horizontalDistance = event.clientX - start.x;
+        const verticalDistance = Math.abs(event.clientY - start.y);
+        if (horizontalDistance >= 72 && verticalDistance <= 56) setMobileMenuOpen(true);
+      }}
+      onPointerCancel={() => { edgeSwipeStart.current = null; }}
+      >
+      {/* ── Skip to content (accessibility) ── */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm"
+      >
         Skip to main content
       </a>
 
-      {/* ── Header ── */}
-      {!hideHeader && (
-        <header
-          className={cn(
-            "sticky top-0 z-[60] w-full border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88 transition-all",
-            isFocusMode && "h-12 border-none shadow-none bg-background/50"
-          )}
-          role="banner"
-        >
-          <div className="container flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
-            {/* Logo & Branding */}
-            <div className="flex items-center gap-3 min-w-0">
-              <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                  <Compass className="h-5 w-5" />
-                </div>
-                <div className="hidden flex-col sm:flex">
-                  <span className="text-sm font-black tracking-tight leading-none uppercase">HAKI NAVIGATOR</span>
-                  <span className="text-[10px] font-bold text-muted-foreground leading-none mt-1">Digital Public Infrastructure</span>
-                </div>
-              </Link>
+      {databaseStatusMessage && (
+        <div className="border-b border-amber-200 bg-amber-50" role="status" aria-live="polite">
+          <div className="container flex items-start gap-2 px-4 py-2.5 text-sm text-amber-950">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>{databaseStatusMessage}</p>
+          </div>
+        </div>
+      )}
 
+      {/* ── Standard Platform or Focus Mode Header ── */}
+      {!hideHeader && (
+        <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/95 shadow-[0_1px_0_rgba(16,70,54,0.05)] backdrop-blur-md">
+          {isFocusMode ? (
+            /* ── FOCUS MODE COMPACT EXPLORATION HEADER ── */
+            <div className="container max-w-7xl mx-auto flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
+              {/* Left Group: Menu, Home, Logo */}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                {/* ☰ Application Menu button */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  onClick={() => setBrowseOpen(true)}
+                  aria-label="Open Application Menu"
+                  title="Application Navigation Menu"
+                >
+                  <Menu className="h-4 w-4" />
+                </Button>
+
+                {/* 🏠 Home (Return to Gateway Phase 1) */}
+                <Link href="/directory">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                    aria-label="Gateway Home"
+                    title="Home — Organization Intelligence Gateway"
+                  >
+                    <Home className="h-4 w-4" />
+                  </Button>
+                </Link>
+
+                <div className="h-5 w-[1px] bg-slate-200 hidden sm:block" />
+
+                {/* HAKI Logo */}
+                <Link href="/directory" className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 p-1 shadow-2xs">
+                    <img src="/haki-logo.svg" alt="Haki Logo" className="h-full w-full object-contain" />
+                  </div>
+                  <div className="hidden sm:block">
+                    <span className="font-extrabold text-xs text-slate-900 block leading-tight">HAKI</span>
+                    <span className="text-[10px] text-slate-500 font-semibold block leading-tight">Organizations</span>
+                  </div>
+                </Link>
+              </div>
+
+              {/* Center: Search Bar Trigger */}
+              <div className="flex-1 max-w-md mx-2 hidden md:block">
+                <GlobalSearchTrigger />
+              </div>
+
+              {/* Right Group: Heart/Bookmark, Bell Notification, Account Profile */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Link href="/saved">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
+                    aria-label="Saved Searches"
+                  >
+                    <Heart className="h-4 w-4" />
+                  </Button>
+                </Link>
+
+                {/* Notifications Bell with Badge */}
+                <Link href="/notices">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 relative cursor-pointer"
+                    aria-label="Notifications"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {(unreadGeneralCount + unreadBusinessCount) > 0 && (
+                      <span className="absolute top-1 right-1 flex h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
+                    )}
+                  </Button>
+                </Link>
+
+                {/* Account Avatar */}
+                {isAuthenticated ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Account menu">
+                        <Avatar className="h-7 w-7">
+                          <AvatarFallback className="text-xs bg-indigo-600 text-white font-bold">{initials}</AvatarFallback>
+                        </Avatar>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 rounded-2xl">
+                      <div className="px-3 py-2">
+                        <p className="text-xs font-black truncate text-slate-900">{user?.name}</p>
+                        <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+                      </div>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/directory"><Store className="h-3.5 w-3.5 mr-2" />Directory Gateway</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/profile"><User className="h-3.5 w-3.5 mr-2" />Profile</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="text-destructive focus:text-destructive text-xs cursor-pointer" onClick={() => logout()}>
+                        <LogOut className="h-3.5 w-3.5 mr-2" />Sign out
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl px-3 cursor-pointer"
+                    onClick={() => (window.location.href = getLoginUrl())}
+                  >
+                    Sign in
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+            <div className="container flex h-16 items-center gap-2 sm:gap-3">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 mr-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
+                <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
+              </div>
+              <div className="hidden sm:block leading-tight">
+                <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
+                <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
+              </div>
+            </Link>
+
+            {/* Browse — opens TaxonomyNav drawer */}
+            <div className="hidden lg:block">
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn("gap-1.5 rounded-xl px-2.5 text-sm font-medium", browseOpen && "bg-muted")}
+                onClick={() => setBrowseOpen(true)}
+                aria-expanded={browseOpen}
+                aria-haspopup="dialog"
+                aria-label="Browse categories"
+              >
+                <Menu className="h-4 w-4" />
+                <span>Browse</span>
+              </Button>
             </div>
 
-            {/* Desktop Center Navigation */}
-            <nav className="hidden lg:flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto no-scrollbar py-1" aria-label="Primary navigation">
-              {NAV_CONFIG.filter(item => item.showInHeader).map(({ href, label, icon: Icon }) => {
+            {/* Browse drawer (desktop + any trigger) */}
+            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+              <SheetContent side="left" className="w-80 p-0 flex flex-col">
+                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Primary nav — desktop */}
+            <nav className="hidden 2xl:flex items-center gap-1 flex-1 min-w-0" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+              {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                const active = isActive(href, (href as string) === "/");
                 return (
-                  <Link key={href} href={href} className="shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={cn(
-                        "relative h-8 shrink-0 px-2 text-[11px] font-semibold rounded-xl gap-1 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
-                        active ? "bg-primary/10 text-primary after:scale-x-100" : "text-muted-foreground after:scale-x-0 hover:bg-muted hover:text-foreground hover:after:scale-x-50"
-                      )}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <Icon className="hidden" aria-hidden="true" />
-                      <span key={`${href}-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-                        {localizedNavLabel(href, label)}
-                      </span>
+                  <Link key={href} href={href}>
+                    <span className={cn(
+                      "px-2.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                      isActive(href) ? "bg-primary/10 text-primary shadow-2xs" : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
+                    )}>
+                      {label}
                       {count > 0 && (
                         <span className={cn(
-                          "flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
-                          active ? "bg-primary text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
+                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
                         )}>
                           {count > 99 ? "99+" : count}
                         </span>
                       )}
-                    </Button>
+                    </span>
                   </Link>
                 );
               })}
             </nav>
 
-            {/* Language Toggle (English / Swahili) */}
-            <div className="relative hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0" role="group" aria-label="Language preference">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-primary shadow-2xs motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
-                  locale === "sw" && "translate-x-full"
-                )}
-              />
-              <button
-                type="button"
-                onClick={() => setLocale("en")}
-                className={cn(
-                  "relative z-10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
-                  locale === "en" ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-                )}
-                aria-label="Switch to English"
-                aria-pressed={locale === "en"}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLocale("sw")}
-                className={cn(
-                  "relative z-10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
-                  locale === "sw" ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-                )}
-                aria-label="Badilisha kwenda Kiswahili"
-              >
-                SW
-              </button>
-            </div>
+            <div className="flex-1 2xl:hidden" />
 
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "en" ? "sw" : "en")}
-              className="sm:hidden inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/50 px-2 text-[10px] font-bold tracking-wide text-foreground transition-colors active:scale-[0.97]"
-              aria-label={locale === "en" ? "Switch to Swahili" : "Switch to English"}
-              aria-live="polite"
+            {/* Global Search */}
+            <GlobalSearchTrigger />
+
+            {/* Emergency button — desktop header */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 rounded-xl hidden sm:flex flex-shrink-0"
+              onClick={() => setEmergencyOpen(true)}
+              aria-label="Emergency contacts"
             >
-              <span key={`mobile-locale-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-                {locale === "en" ? "EN" : "SW"}
-              </span>
-            </button>
+              <AlertTriangle className="h-4 w-4" />
+              <span className="hidden 2xl:inline text-xs font-semibold">Emergency</span>
+            </Button>
 
-            {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <GlobalSearchTrigger />
-              
-              <div className="hidden sm:block h-6 w-px bg-border/60 mx-1" />
-
-              {isAuthenticated ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full ring-offset-background transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                      <Avatar className="h-8 w-8 border border-border/50">
-                        <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
-                          {user?.name?.substring(0, 2).toUpperCase() || "HK"}
-                        </AvatarFallback>
-                      </Avatar>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5 shadow-lg">
-                    <div className="px-2 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">Account</div>
-                    <DropdownMenuItem asChild className="rounded-lg">
-                      <Link href="/workspace"><Home className="h-4 w-4 mr-2" />My Workspace</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild className="rounded-lg">
-                      <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild className="rounded-lg">
-                      <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
-                    </DropdownMenuItem>
-                    {(user as any)?.role === "admin" && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild className="rounded-lg">
-                          <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive focus:text-destructive rounded-lg" onClick={() => logout()}>
-                      <LogOut className="h-4 w-4 mr-2" />Sign out
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Button
-                  size="sm"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0 font-bold"
-                  onClick={() => (window.location.href = getLoginUrl())}
-                >
-                  Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
-                </Button>
-              )}
-
-              {/* Mobile hamburger */}
+            {/* Account */}
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
+                    <Avatar className="h-7 w-7">
+                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium truncate">{user?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
+                  </DropdownMenuItem>
+                  {(user as any)?.role === "admin" && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
+                    <LogOut className="h-4 w-4 mr-2" />Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
               <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 rounded-xl flex-shrink-0"
-                onClick={() => setBrowseOpen(true)}
-                aria-label="Browse all HAKI entities"
-                aria-haspopup="dialog"
-                aria-expanded={browseOpen}
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
+                onClick={() => (window.location.href = getLoginUrl())}
               >
-                <Menu className="h-4 w-4" />
+                Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
               </Button>
-            </div>
-          </div>
+            )}
 
+            {/* Mobile hamburger */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+          </div>
+          {isHomeRoute && (
+            <nav className="hidden sticky top-16 z-30 border-t border-primary/10 bg-background/95 shadow-sm backdrop-blur-md lg:block" aria-label="Full home navigation">
+              <div className="container flex h-11 items-center gap-0.5 overflow-x-auto">
+                <span className="mr-1 shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">Explore HAKI</span>
+                {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+                  const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                  const active = isActive(href, href === "/");
+                  const quickLinks = EXPLORE_HAKI_QUICK_LINKS[href] ?? [];
+                  return (
+                    <div key={href} className="group/explore inline-flex items-center rounded-lg transition-transform duration-150 ease-out hover:-translate-y-px">
+                      <Link href={href}>
+                        <span
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                            active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {label}
+                          {count > 0 && (
+                            <span className={cn(
+                              "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                              active ? "bg-primary-foreground/20 text-primary-foreground" : href === "/directory" ? "bg-amber-600 text-white" : "bg-red-600 text-white"
+                            )}>
+                              {count > 99 ? "99+" : count}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                      {quickLinks.length > 0 && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={`Open ${label} quick links`}
+                              className={cn(
+                                "inline-flex items-center rounded-r-lg px-1 py-1.5 text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                active ? "bg-primary text-primary-foreground" : "group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                              )}
+                            >
+                              <ChevronDown className="h-3 w-3" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" sideOffset={7} className="w-64 rounded-xl p-1.5 shadow-lg">
+                            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label} quick links</div>
+                            {quickLinks.map((quickLink) => (
+                              <DropdownMenuItem key={quickLink.href} asChild className="rounded-lg px-2.5 py-2">
+                                <Link href={quickLink.href}>
+                                  <span className="flex flex-col gap-0.5">
+                                    <span className="text-xs font-semibold text-foreground">{quickLink.label}</span>
+                                    <span className="text-[11px] leading-snug text-muted-foreground">{quickLink.description}</span>
+                                  </span>
+                                </Link>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+          </>
+          )}
         </header>
       )}
 
-      {/* ── Browse Drawer ── */}
-      <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-        <SheetContent side="left" className="!inset-y-auto !top-16 !bottom-0 !h-[calc(100vh-4rem)] w-[92vw] max-w-md p-0 flex flex-col overflow-hidden">
-          <SheetHeader className="sr-only">
-            <SheetTitle>Browse HAKI entities</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-            {/* ── Upper destination menu ── */}
-            <section className="shrink-0 border-b border-border/60 bg-background" aria-labelledby="browse-quick-access-heading">
-              <div className="px-4 pt-3 pb-2">
-                <h2 id="browse-quick-access-heading" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                  Quick Access
-                </h2>
+      {/* ── Mobile Navigation Sheet (3-bar menu) ── */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="w-[85vw] max-w-sm p-0 flex flex-col">
+          <SheetHeader className="px-4 pt-4 pb-3 border-b flex-row items-center justify-between space-y-0">
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Compass className="h-3 w-3" />
               </div>
-              <nav className="grid grid-cols-2 gap-1 px-3 pb-3" aria-label="Quick access destinations">
-                {BROWSE_UPPER_NAV_HREFS.map((href) => {
-                  const item = NAV_CONFIG.find((candidate) => candidate.href === href);
-                  if (!item) return null;
-                  const Icon = item.icon;
-                  const active = isActive(href, href === "/");
-                  const count = href === "/notices"
-                    ? unreadGeneralCount + statutoryUnreadCount
-                    : href === "/directory"
-                      ? unreadBusinessCount
-                      : 0;
-                  return (
-                    <Link key={href} href={href} onClick={() => setBrowseOpen(false)}>
-                      <span
-                        className={cn(
-                          "group flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-200",
-                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                          active
-                            ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/20"
-                            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground hover:shadow-sm"
-                        )}
-                        aria-current={active ? "page" : undefined}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{BROWSE_UPPER_NAV_LABELS[href] ?? item.label}</span>
-                        {count > 0 && (
-                          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
-                            {count > 99 ? "99+" : count}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </section>
+              Haki Navigator
+            </SheetTitle>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+              <X className="h-4 w-4" />
+            </Button>
+          </SheetHeader>
 
-            {/* ── Lower database-backed navigation catalogue ── */}
-            <div className="flex-1 min-h-0 overflow-hidden">
-              <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-            </div>
+          <div className="flex-1 overflow-y-auto">
+            {/* Primary navigation links */}
+            <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
+              {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                return (
+                  <Link key={href} href={href}>
+                    <div
+                      className={cn(
+                        "flex items-center justify-between px-3 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px]",
+                        isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                      )}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 flex-shrink-0" />
+                        <span>{label}</span>
+                      </div>
+                      {count > 0 && (
+                        <span className={cn(
+                          "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="border-t mx-3 my-1" />
+
+            {/* Browse categories */}
+            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
+
+            <div className="border-t mx-3 my-1" />
+
+            {/* ── Emergency Section — full contact list, tap to call ── */}
+            <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
           </div>
+
+          {/* Account footer */}
+          {isAuthenticated && (
+            <div className="border-t p-3">
+              <div className="flex items-center gap-3 px-3 py-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => logout()} aria-label="Sign out">
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </SheetContent>
       </Sheet>
 
       {/* ── Main Content ── */}
-      <main id="main-content" className={cn("flex-1 w-full max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 md:py-8", isFocusMode && "p-0 max-w-none")}>
+      <NavigationUtilityBar />
+      <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
         {children}
       </main>
 
       {/* ── Footer ── */}
-      {!hideHeader && !isFocusMode && (
-        <footer className="border-t border-border/60 bg-muted/30 py-8 md:py-12 mt-auto" role="contentinfo">
-          <div className="container px-4 sm:px-6">
-            <div className="flex flex-col md:flex-row justify-between gap-8">
-              <div className="space-y-4 max-w-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/20 text-primary">
-                    <Compass className="h-4 w-4" />
-                  </div>
-                  <span className="text-xs font-black tracking-tight uppercase">HAKI NAVIGATOR</span>
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Empowering citizens with verified information and streamlined access to digital public infrastructure in Kenya.
-                </p>
+      <footer className="border-t border-border/60 bg-muted/30 py-8 mt-auto hidden md:block">
+        <div className="container">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Compass className="h-3.5 w-3.5" />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-8">
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Platform</h4>
-                  <ul className="space-y-2 text-xs text-muted-foreground">
-                    <li><Link href="/navigate" className="hover:text-primary transition-colors">Services</Link></li>
-                    <li><Link href="/directory" className="hover:text-primary transition-colors">Directory</Link></li>
-                    <li><Link href="/notices" className="hover:text-primary transition-colors">Notices</Link></li>
-                  </ul>
-                </div>
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Civic</h4>
-                  <ul className="space-y-2 text-xs text-muted-foreground">
-                    <li><Link href="/cipe" className="hover:text-primary transition-colors">Participation</Link></li>
-                    <li><Link href="/polls" className="hover:text-primary transition-colors">Polls</Link></li>
-                    <li><Link href="/knowledge" className="hover:text-primary transition-colors">Knowledge</Link></li>
-                  </ul>
-                </div>
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-foreground">Support</h4>
-                  <ul className="space-y-2 text-xs text-muted-foreground">
-                    <li><Link href="/help" className="hover:text-primary transition-colors">Help Center</Link></li>
-                    <li><button onClick={() => setEmergencyOpen(true)} className="hover:text-destructive transition-colors text-left">Emergency</button></li>
-                  </ul>
-                </div>
+              <div>
+                <p className="text-sm font-semibold font-display">Haki Navigator</p>
+                <p className="text-xs text-muted-foreground">Kenya's life-navigation platform</p>
               </div>
             </div>
-            <div className="mt-8 pt-8 border-t border-border/40 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <p className="text-[10px] font-medium text-muted-foreground">
-                © {new Date().getFullYear()} Haki Navigator DPI. Source-verified information.
-              </p>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                  Verified Government Source Data
-                </span>
-              </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+              <Link href="/navigate" className="hover:text-foreground transition-colors">Navigate</Link>
+              <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
+              <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
+              <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
+              <span
+                className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
+                onClick={() => setEmergencyOpen(true)}
+              >
+                Emergency: 999 / 112
+              </span>
             </div>
             <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
           </div>
-        </footer>
-      )}
+        </div>
+      </footer>
 
       {/* ── Persistent Mobile Bottom Nav ── */}
       <nav
@@ -831,20 +922,17 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
         aria-label="Mobile bottom navigation"
       >
         <div className="grid grid-cols-5 h-16">
-          {MOBILE_BOTTOM_NAV_HREFS
-            .map((href) => NAV_CONFIG.find((item) => item.href === href))
-            .filter((item): item is typeof NAV_CONFIG[number] => Boolean(item))
-            .map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href}>
-                <div className={cn(
-                  "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
-                  isActive(href) ? "text-primary" : "text-muted-foreground"
-                )}>
-                  <Icon className="h-5 w-5" />
-                  {label === "Polls" ? "Polls" : label === "Public Participation" ? "Participate" : label}
-                </div>
-              </Link>
-            ))}
+          {MOBILE_BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div className={cn(
+                "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
+                isActive(href) ? "text-primary" : "text-muted-foreground"
+              )}>
+                <Icon className="h-5 w-5" />
+                {label}
+              </div>
+            </Link>
+          ))}
           {/* Emergency tab — opens modal, not a page navigation */}
           <button
             className={cn(

@@ -144,9 +144,8 @@ export const participationRouter = router({
         await publishCivicNotification({
           userId: ctx.user.id,
           notificationType: "participation_response_receipt",
-          title: "Participation receipt ready",
-          body: `Your response to “${consultation.title}” has been recorded. Receipt: ${responseId.receiptCode}`,
-          actionUrl: `/pulse/${consultation.slug}`,
+          title: "Your participation response was received",
+          body: `Your response to “${consultation.title}” has been recorded.`,
           entityType: "consultation",
           entityId: String(consultation.id),
         });
@@ -371,7 +370,7 @@ export const participationRouter = router({
         } as any);
       }
       
-      const receiptCode = `OFFICIAL-${responseId}-${Math.random().toString(36).substring(7).toUpperCase()}`;
+            const receiptCode = `OFFICIAL-${responseId}-${Math.random().toString(36).substring(7).toUpperCase()}`;
       await db.insert(responseReceipts).values({
         responseId,
         receiptCode,
@@ -385,13 +384,46 @@ export const participationRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      await db.update(consultations).set({ status: "closed" }).where(eq(consultations.id, input.id));
+      await db.update(consultations).set({
+        status: "closed",
+        collectionWindowEnd: new Date()
+      }).where(eq(consultations.id, input.id));
+      await db.insert(consultationAuditEvents).values({
+        consultationId: input.id,
+        actorId: ctx.user.id,
+        eventType: "close_official_consultation"
+      } as any);
       return { success: true };
+    }),
+
+  adminRecordOfflineEntry: adminProcedure
+    .input(z.object({
+      consultationId: z.number(),
+      respondentReference: z.string().optional(),
+      provenanceNote: z.string().optional()
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const { offlineResponseRecords } = await import("../../drizzle/schema");
+      await db.insert(offlineResponseRecords).values({
+        ...input,
+        enteredByUserId: ctx.user.id
+      } as any);
+      return { success: true };
+    }),
+
+  adminGetConsultationAudit: adminProcedure
+    .input(z.object({ consultationId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(consultationAuditEvents).where(eq(consultationAuditEvents.consultationId, input.consultationId)).orderBy(desc(consultationAuditEvents.createdAt));
     }),
 
   adminListConsultations: adminProcedure.query(async () => {
     const db = await getDb();
     if (!db) return [];
-    return await db.select().from(consultations).orderBy(desc(consultations.createdAt));
+    return db.select().from(consultations).orderBy(desc(consultations.createdAt));
   }),
 });

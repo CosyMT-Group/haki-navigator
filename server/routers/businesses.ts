@@ -106,14 +106,6 @@ export const businessesRouter = router({
       }
     }),
 
-  getOrganisationBySlug: publicProcedure
-    .input(z.object({ slug: z.string() }))
-    .query(async ({ input }) => {
-      // Internal alias for getBusinessProfile
-      const result = await (businessesRouter as any).getBusinessProfile.query({ input });
-      return result;
-    }),
-
   getBusinessProfile: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
@@ -274,8 +266,7 @@ export const businessesRouter = router({
       rating: z.number().min(1).max(5).default(5),
       experienceType: z.enum(['positive', 'neutral', 'negative', 'question']).default('positive'),
       feedbackText: z.string().min(3, "Feedback text is required"),
-      isAnonymous: z.boolean().default(false),
-      category: z.string().optional()
+      isAnonymous: z.boolean().default(false)
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -380,8 +371,6 @@ export const businessesRouter = router({
 
     return { profile, offerings, feedback, inquiries };
   }),
-
-
 
   respondToFeedback: protectedProcedure
     .input(z.object({
