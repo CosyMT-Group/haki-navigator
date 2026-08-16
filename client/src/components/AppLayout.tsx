@@ -742,67 +742,74 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     if (hasParticipationDropdown) {
                       const participationCount = 19; // Aggregate active bills, petitions, memoranda, county hearings & polls
                       return (
-                        <DropdownMenu key={href}>
-                          <DropdownMenuTrigger asChild>
-                            <button className={cn(
-                              "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer shrink-0",
-                              isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
-                            )} title={label}>
-                              <span className="truncate max-w-[110px] sm:max-w-none">{shortLabel}</span>
-                              <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
-                                {participationCount}
-                              </span>
-                              <ChevronDown className="w-3 h-3 opacity-70" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="center" className="w-80 sm:w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
-                            <DropdownMenuItem asChild>
-                              <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex items-center justify-between group">
-                                <div className="flex flex-col items-start gap-0.5">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600">Written Memoranda & Bills</span>
-                                  <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
-                                </div>
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">3</span>
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link href="/public-participation/budget-cidp" className="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer flex items-center justify-between group">
-                                <div className="flex flex-col items-start gap-0.5">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
-                                  <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
-                                </div>
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">4</span>
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link href="/public-participation/nema-environmental" className="w-full px-3 py-2.5 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer flex items-center justify-between group">
-                                <div className="flex flex-col items-start gap-0.5">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-600">Environmental & NEMA Notices</span>
-                                  <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
-                                </div>
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">3</span>
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link href="/public-participation/regulatory-reviews" className="w-full px-3 py-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer flex items-center justify-between group">
-                                <div className="flex flex-col items-start gap-0.5">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
-                                  <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
-                                </div>
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">5</span>
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                              <Link href="/public-participation/polls" className="w-full px-3 py-2.5 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 cursor-pointer flex items-center justify-between group">
-                                <div className="flex flex-col items-start gap-0.5">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-purple-600">Civic Polls & Surveys</span>
-                                  <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
-                                </div>
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">4</span>
-                              </Link>
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <div key={href} className={cn(
+                          "rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center bg-background border border-border/60 shadow-2xs shrink-0 overflow-hidden",
+                          isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "ring-1 ring-primary/30 bg-primary/10" : "hover:bg-muted"
+                        )}>
+                          <Link href={href} className={cn(
+                            "px-2 sm:px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer",
+                            isActive(href) ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:text-primary"
+                          )} title={label}>
+                            <span className="truncate max-w-[100px] sm:max-w-none">{shortLabel}</span>
+                            <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
+                              {participationCount}
+                            </span>
+                          </Link>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button className="px-1.5 py-1 hover:bg-muted text-foreground/80 hover:text-foreground cursor-pointer border-l border-border/40 inline-flex items-center justify-center" aria-label="Open Public Participation categories">
+                                <ChevronDown className="w-3 h-3" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="center" className="w-80 sm:w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
+                              <DropdownMenuItem asChild>
+                                <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600">Written Memoranda & Bills</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">3</span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/public-participation/budget-cidp" className="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">4</span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/public-participation/nema-environmental" className="w-full px-3 py-2.5 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-600">Environmental & NEMA Notices</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">3</span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/public-participation/regulatory-reviews" className="w-full px-3 py-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">5</span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/public-participation/polls" className="w-full px-3 py-2.5 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-purple-600">Civic Polls & Surveys</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">4</span>
+                                </Link>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       );
                     }
 
