@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import AppLayout from "@/components/AppLayout";
@@ -54,9 +54,17 @@ export default function Opportunities() {
     limit: 50,
   });
 
-  const countiesList = ["all", "Nairobi", "Kiambu", "Mombasa", "Nakuru", "Kisumu", "Uasin Gishu", "Machakos", "Kajiado", "Kilifi", "Nyeri"];
+  const rawItems = opportunitiesQuery.data?.items ?? [];
+  const dynamicCounties = useMemo(() => {
+    const set = new Set<string>();
+    rawItems.forEach((item: any) => {
+      const c = item.county ?? item.location;
+      if (c && typeof c === "string") set.add(c.trim());
+    });
+    return Array.from(set).sort();
+  }, [rawItems]);
 
-  const items = (opportunitiesQuery.data?.items ?? []).filter((item: any) => {
+  const items = rawItems.filter((item: any) => {
     if (countyFilter !== "all") {
       const itemCounty = (item.county ?? item.location ?? "").toLowerCase();
       if (!itemCounty.includes(countyFilter.toLowerCase())) return false;
@@ -99,9 +107,10 @@ export default function Opportunities() {
               className="h-10 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
               aria-label="Filter by county"
             >
-              {countiesList.map((c) => (
+              <option value="all">All Counties</option>
+              {dynamicCounties.map((c) => (
                 <option key={c} value={c}>
-                  {c === "all" ? "All Counties" : c}
+                  {c}
                 </option>
               ))}
             </select>
