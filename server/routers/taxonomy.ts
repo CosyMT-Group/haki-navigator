@@ -362,22 +362,26 @@ export const taxonomyRouter = router({
     if (!db) return [];
 
     const pins = await db
-      .select()
+      .select({ categorySlug: taxonomyUserPins.categorySlug })
       .from(taxonomyUserPins)
       .where(eq(taxonomyUserPins.userId, ctx.user.id))
       .orderBy(desc(taxonomyUserPins.pinnedAt));
 
     if (pins.length === 0) return [];
 
-    const slugs = pins.map((p: any) => p.categorySlug);
+    const slugs = pins.map((p) => p.categorySlug);
     return slugs;
   }),
 
   getPins: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return [];
-    const pins = await db.select().from(taxonomyUserPins).where(eq(taxonomyUserPins.userId, ctx.user.id)).orderBy(desc(taxonomyUserPins.pinnedAt));
-    return pins.map((p: any) => p.categorySlug);
+    const pins = await db
+      .select({ categorySlug: taxonomyUserPins.categorySlug })
+      .from(taxonomyUserPins)
+      .where(eq(taxonomyUserPins.userId, ctx.user.id))
+      .orderBy(desc(taxonomyUserPins.pinnedAt));
+    return pins.map((p) => p.categorySlug);
   }),
 
   getPinnedCategories: protectedProcedure.query(async ({ ctx }) => {
@@ -385,7 +389,7 @@ export const taxonomyRouter = router({
     if (!db) return [];
 
     const pins = await db
-      .select()
+      .select({ categorySlug: taxonomyUserPins.categorySlug })
       .from(taxonomyUserPins)
       .where(eq(taxonomyUserPins.userId, ctx.user.id))
       .orderBy(desc(taxonomyUserPins.pinnedAt));
