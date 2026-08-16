@@ -21,11 +21,11 @@ describe("home navigation redesign", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
     expect(layoutSource).toContain("const isHomeRoute = location === \"/\"");
-    expect(layoutSource).toContain("const homeHeaderNavLinks");
-    expect(layoutSource).toContain("const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks");
+    expect(layoutSource).toContain("const strictHeaderNavLinks");
     expect(layoutSource).toContain('aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}');
-    expect(layoutSource).toContain("{NAV_CONFIG.map(({ href, label, icon: Icon }) => {");
-    expect(layoutSource).toContain('href: "/knowledge"');
+    expect(layoutSource).toContain('href: "/directory"');
+    expect(layoutSource).toContain('href: "/cipe"');
+    expect(layoutSource).toContain('href: "/notices"');
     expect(layoutSource).toContain('href: "/opportunities"');
   });
 

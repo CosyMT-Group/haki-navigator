@@ -430,10 +430,15 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
     return location === href || (href !== "/" && location.startsWith(href));
   };
 
-  const headerNavLinks = NAV_CONFIG.filter((n) => n.showInHeader);
+  const strictHeaderNavLinks = [
+    { href: "/", label: "Home" },
+    { href: "/directory", label: "Business Directory" },
+    { href: "/cipe", label: "Public Participation" },
+    { href: "/notices", label: "Notices" },
+    { href: "/opportunities", label: "Opportunities", hasDropdown: true },
+  ];
   const isHomeRoute = location === "/";
-  const homeHeaderNavLinks = headerNavLinks.filter((link) => ["/", "/directory", "/notices", "/cipe", "/opportunities"].includes(link.href));
-  const visibleHeaderNavLinks = isHomeRoute ? homeHeaderNavLinks : headerNavLinks;
+  const visibleHeaderNavLinks = strictHeaderNavLinks;
   const databaseStatusMessage = databaseRuntime?.mode === "embedded"
     ? databaseRuntime.reason === "incompatible_url"
       ? "Haki Navigator is using a limited local data mode because its configured database connection is incompatible. Live updates may be unavailable."
@@ -632,12 +637,59 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </SheetContent>
             </Sheet>
 
-            {/* Primary nav — always visible compact header */}
+            {/* Primary nav — always visible compact header with Opportunities dropdown */}
             <nav className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0 justify-center px-1" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
-              {visibleHeaderNavLinks.map(({ href, label }) => {
+              {visibleHeaderNavLinks.map(({ href, label, hasDropdown }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                // shorten label slightly on compact viewports if needed
                 const shortLabel = label === "Business Directory" ? "Directory" : label === "Public Participation" ? "Participation" : label;
+
+                if (hasDropdown) {
+                  return (
+                    <DropdownMenu key={href}>
+                      <DropdownMenuTrigger asChild>
+                        <button className={cn(
+                          "px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-transparent border-0 cursor-pointer",
+                          isActive(href) ? "bg-primary/15 text-primary shadow-xs font-semibold ring-1 ring-primary/25" : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
+                        )} title={label}>
+                          <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
+                          <ChevronDown className="w-3 h-3 opacity-70" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="center" className="w-48 bg-background border border-border shadow-lg rounded-xl p-1 z-50">
+                        <DropdownMenuItem asChild>
+                          <Link href="/opportunities" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                            <span>All Opportunities</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/opportunities?category=grants" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                            <span>Grants & Funding</span>
+                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Grant</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/opportunities?category=jobs" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                            <span>Jobs & Careers</span>
+                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Job</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/opportunities?category=tender" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                            <span>Tenders & Procurement</span>
+                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Tender</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/opportunities?category=training" className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg hover:bg-muted cursor-pointer flex items-center justify-between">
+                            <span>Training & Capacity</span>
+                            <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Learn</span>
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  );
+                }
+
                 return (
                   <Link key={href} href={href}>
                     <span className={cn(
