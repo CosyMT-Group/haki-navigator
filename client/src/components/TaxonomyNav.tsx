@@ -272,10 +272,13 @@ function CategoryItem({
   isPinned: boolean;
   isAuthenticated: boolean;
 }) {
+  const [location] = useLocation();
   const [expanded, setExpanded] = useState(false);
   const hasChildren = children && children.length > 0;
   const colors = getColor(category.colorToken);
   const Icon = getIcon(category.icon);
+  const categoryPath = `/browse/${encodeURIComponent(category.slug)}`;
+  const isActive = location === categoryPath || location.startsWith(`${categoryPath}/`);
   const activateCategory = () => {
     if (hasChildren) {
       setExpanded((current) => !current);
@@ -288,14 +291,17 @@ function CategoryItem({
     <div className={cn("w-full", depth > 0 && "pl-3 border-l border-border/40 ml-3")}>
       <div
         className={cn(
-          "group flex items-center gap-2.5 w-full rounded-lg px-3 py-2.5 text-sm transition-all cursor-pointer",
-          "hover:bg-muted/60",
-          depth === 0 ? "font-semibold" : "font-medium text-muted-foreground hover:text-foreground"
+          "group flex items-center gap-2.5 w-full rounded-lg px-3 py-2.5 text-sm transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          isActive
+            ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/20"
+            : "hover:bg-muted/70 hover:text-foreground hover:shadow-sm",
+          depth === 0 ? "font-semibold" : "font-medium text-muted-foreground"
         )}
         role="button"
         tabIndex={0}
         aria-expanded={hasChildren ? expanded : undefined}
-        aria-label={hasChildren ? `Expand ${category.label}` : `Open ${category.label}`}
+        aria-current={isActive ? "page" : undefined}
+        aria-label={hasChildren ? `${expanded ? "Collapse" : "Expand"} ${category.label}` : `Open ${category.label}`}
         onClick={activateCategory}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -307,8 +313,8 @@ function CategoryItem({
         {/* Icon */}
         <span
           className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
-            depth === 0 ? `${colors.bg} ${colors.text}` : "bg-muted"
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors duration-200",
+            isActive ? "bg-primary text-primary-foreground" : depth === 0 ? `${colors.bg} ${colors.text}` : "bg-muted"
           )}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -347,9 +353,17 @@ function CategoryItem({
       </div>
 
       {/* Children */}
-      {hasChildren && expanded && (
-        <div className="mt-0.5 space-y-0.5 animate-in slide-in-from-top-1 duration-150">
-          {children!.map((child) => (
+      {hasChildren && (
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+            expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none"
+          )}
+          aria-hidden={!expanded}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="mt-0.5 space-y-0.5">
+              {children!.map((child) => (
             <CategoryItem
               key={child.slug}
               category={child}
@@ -359,8 +373,10 @@ function CategoryItem({
               onUnpin={onUnpin}
               isPinned={isPinned}
               isAuthenticated={isAuthenticated}
-            />
-          ))}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -686,7 +702,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
       </div>
 
       {/* ── Search ── */}
-      <div className="px-3 py-2.5 border-b border-border/40">
+      <div className="sticky top-0 z-20 px-3 py-2.5 border-b border-border/40 bg-background/95 backdrop-blur-sm">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input

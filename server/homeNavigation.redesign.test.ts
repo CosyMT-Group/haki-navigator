@@ -121,3 +121,16 @@ describe("Browse scroll contract", () => {
     expect(taxonomySource).toContain("Recently Used");
   });
 });
+
+describe("Browse interaction polish contract", () => {
+  it("keeps search sticky and provides active and animated category states", () => {
+    const taxonomySource = projectFile("client", "src", "components", "TaxonomyNav.tsx");
+
+    expect(taxonomySource).toContain("sticky top-0 z-20");
+    expect(taxonomySource).toContain('aria-current={isActive ? "page" : undefined}');
+    expect(taxonomySource).toContain("grid-rows-[1fr]");
+    expect(taxonomySource).toContain("grid-rows-[0fr]");
+    expect(taxonomySource).toContain("motion-reduce:transition-none");
+    expect(taxonomySource).toContain("hover:shadow-sm");
+  });
+});
