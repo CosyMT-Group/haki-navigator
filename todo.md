@@ -1002,3 +1002,8 @@
 - [x] Align the existing English / Swahili language toggle without changing its behavior
 - [x] Verify Browse drawer logic, non-header files, backend routes, pages, and database models remain unchanged
 - [x] Validate the header-only update and save a checkpoint
+
+## Reverse Unintended Header Presentation Changes — Current Session
+- [x] Restore the prior search width, primary-link sizing, and primary-link icon presentation
+- [x] Preserve the five primary links, EN/SW toggle, Browse drawer logic, and all non-header functionality
+- [x] Re-run focused validation and save the corrected reversal checkpoint
