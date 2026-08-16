@@ -1,0 +1,893 @@
+=== schema candidates ===
+382-  isActive: boolean("isActive").notNull().default(true),
+383-  metadata: json("metadata"),
+384-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+385-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+386-});
+387-export type CKMJurisdictionRow = typeof ckmJurisdictions.$inferSelect;
+388-
+389-// ─── CKM Organisations ────────────────────────────────────────────────────────
+390:export const ckmOrganisations = pgTable("ckm_organisations", {
+391-  id: serial("id").primaryKey(),
+392-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+393-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+394-  name: text("name").notNull(),
+395-  acronym: varchar("acronym", { length: 32 }),
+396-  orgType: text("orgType").notNull().default("government"), // "government" | "private" | "ngo" | ...
+397-  description: text("description"),
+398-  registrationNumber: varchar("registrationNumber", { length: 128 }),
+399-  status: text("status").notNull().default("active"), // "active" | "suspended" | "dissolved"
+400-  website: text("website"),
+401-  logoUrl: text("logoUrl"),
+402-  parentOrganisationId: integer("parentOrganisationId"),
+403-  verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
+404-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+405-  schemaVersion: integer("schemaVersion").notNull().default(1),
+406-  isActive: boolean("isActive").notNull().default(true),
+407-  metadata: json("metadata"),
+408-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+409-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+410-});
+411-export type CKMOrganisationRow = typeof ckmOrganisations.$inferSelect;
+412-export type InsertCKMOrganisation = typeof ckmOrganisations.$inferInsert;
+413-
+414-// ─── CKM Locations ────────────────────────────────────────────────────────────
+415-export const ckmLocations = pgTable("ckm_locations", {
+416-  id: serial("id").primaryKey(),
+417-  slug: varchar("slug", { length: 128 }).notNull().unique(),
+418-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+419-  name: text("name").notNull(),
+420-  locationType: text("locationType").notNull().default("office"), // "office" | "hospital" | ...
+421-  addressStreet: text("addressStreet"),
+422-  addressCity: text("addressCity").notNull(),
+423-  addressCounty: text("addressCounty"),
+424-  addressCountry: varchar("addressCountry", { length: 64 }).notNull().default("Kenya"),
+425-  lat: decimal("lat", { precision: 10, scale: 7 }),
+426-  lng: decimal("lng", { precision: 10, scale: 7 }),
+427-  administrativeArea: varchar("administrativeArea", { length: 128 }),
+428-  openingHoursJson: json("openingHoursJson"),
+429-  accessibilityJson: json("accessibilityJson"),
+430-  operationalInsightsJson: json("operationalInsightsJson"),
+431-  isEmergencyAccessible: boolean("isEmergencyAccessible").notNull().default(false),
+432-  organisationId: integer("organisationId"),
+433-  googleMapsUrl: text("googleMapsUrl"),
+434-  offlineDirections: text("offlineDirections"),
+435-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+436-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+437-  schemaVersion: integer("schemaVersion").notNull().default(1),
+438-  isActive: boolean("isActive").notNull().default(true),
+439-  metadata: json("metadata"),
+440-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+441-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+442-});
+443-export type CKMLocationRow = typeof ckmLocations.$inferSelect;
+444-export type InsertCKMLocation = typeof ckmLocations.$inferInsert;
+445-
+446-// ─── CKM Contacts ─────────────────────────────────────────────────────────────
+447-export const ckmContacts = pgTable("ckm_contacts", {
+448-  id: serial("id").primaryKey(),
+449-  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+450-  contactType: text("contactType").notNull().default("phone"), // "phone" | "whatsapp" | "sms" | "email" | "website" | "social"
+451-  value: text("value").notNull(),
+452-  label: text("label"),
+453-  isTollFree: boolean("isTollFree").notNull().default(false),
+454-  isEmergency: boolean("isEmergency").notNull().default(false),
+455-  operatingHours: text("operatingHours"),
+456-  responseStatus: text("responseStatus").notNull().default("live"), // "live" | "delayed" | "unavailable"
+457-  isPreferred: boolean("isPreferred").notNull().default(false),
+458-  lastConfirmedAt: timestamp("lastConfirmedAt"),
+459-  verifiedBy: text("verifiedBy"),
+460-  organisationId: integer("organisationId"),
+461-  locationId: integer("locationId"),
+462-  verificationStatus: text("verificationStatus").notNull().default("unverified"),
+463-  schemaVersion: integer("schemaVersion").notNull().default(1),
+464-  isActive: boolean("isActive").notNull().default(true),
+465-  metadata: json("metadata"),
+466-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+467-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+468-});
+469-export type CKMContactRow = typeof ckmContacts.$inferSelect;
+470-export type InsertCKMContact = typeof ckmContacts.$inferInsert;
+--
+1304-  responsesCount: integer("responsesCount").notNull().default(0),
+1305-  memorandaCount: integer("memorandaCount").notNull().default(0),
+1306-  countyDistributionJson: json("countyDistributionJson"),
+1307-  topConcernThemesJson: json("topConcernThemesJson"),
+1308-  topSupportThemesJson: json("topSupportThemesJson"),
+1309-});
+1310-
+1311-// ─── Service Partner Directory ───────────────────────────────────────────────
+1312:export const servicePartners = pgTable("service_partners", {
+1313-  id: serial("id").primaryKey(),
+1314-  name: varchar("name", { length: 255 }).notNull(),
+1315-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1316-  partnerType: text("partnerType").notNull().default("other"), // "legal_aid" | "medical" | "counseling" | "government_agency" | "ngo" | "other"
+1317-  description: text("description"),
+1318-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+1319-  logoUrl: varchar("logoUrl", { length: 512 }),
+1320-  isVerified: boolean("isVerified").notNull().default(false),
+1321-  verificationDate: timestamp("verificationDate"),
+1322-  createdAt: timestamp("createdAt").defaultNow(),
+1323-  updatedAt: timestamp("updatedAt").defaultNow(),
+1324-});
+1325-
+1326-export const partnerLocations = pgTable("partner_locations", {
+1327-  id: serial("id").primaryKey(),
+1328-  partnerId: integer("partnerId").notNull(),
+1329-  name: varchar("name", { length: 255 }),
+1330-  address: text("address").notNull(),
+1331-  county: varchar("county", { length: 100 }).notNull(),
+1332-  subCounty: varchar("subCounty", { length: 100 }),
+1333-  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+1334-  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+1335-  phone: varchar("phone", { length: 50 }),
+1336-  email: varchar("email", { length: 255 }),
+1337-  operatingHours: json("operatingHours"),
+1338-  isPrimary: boolean("isPrimary").notNull().default(false),
+1339-  createdAt: timestamp("createdAt").defaultNow(),
+1340-});
+1341-
+1342-export const partnerServices = pgTable("partner_services", {
+1343-  id: serial("id").primaryKey(),
+1344-  partnerId: integer("partnerId").notNull(),
+1345-  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+1346-  serviceDescription: text("serviceDescription"),
+1347-  costType: text("costType").notNull().default("free"), // "free" | "sliding_scale" | "fixed_fee" | "variable"
+1348-  costAmount: decimal("costAmount", { precision: 15, scale: 2 }),
+1349-  costNotes: text("costNotes"),
+1350-  timelineEstimate: varchar("timelineEstimate", { length: 255 }),
+1351-  createdAt: timestamp("createdAt").defaultNow(),
+1352-});
+1353-
+1354-export const partnerReviews = pgTable("partner_reviews", {
+1355-  id: serial("id").primaryKey(),
+1356-  partnerId: integer("partnerId").notNull(),
+1357-  userId: integer("userId").notNull(),
+1358-  rating: integer("rating").notNull(),
+1359-  comment: text("comment"),
+1360-  isVerifiedStay: boolean("isVerifiedStay").notNull().default(false),
+1361-  status: text("status").notNull().default("pending"), // "pending" | "published" | "flagged" | "removed"
+1362-  createdAt: timestamp("createdAt").defaultNow(),
+1363-});
+1364-
+1365-export type ServicePartner = typeof servicePartners.$inferSelect;
+1366-export type PartnerLocation = typeof partnerLocations.$inferSelect;
+1367-export type PartnerService = typeof partnerServices.$inferSelect;
+1368-export type PartnerReview = typeof partnerReviews.$inferSelect;
+1369-
+1370-// ─── Resource Hub & Document Library ─────────────────────────────────────────
+1371-export const resourceCategories = pgTable("resource_categories", {
+1372-  id: serial("id").primaryKey(),
+1373-  name: varchar("name", { length: 255 }).notNull(),
+1374-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1375-  description: text("description"),
+1376-  iconName: varchar("iconName", { length: 50 }),
+1377-  createdAt: timestamp("createdAt").defaultNow(),
+1378-});
+1379-
+1380-export const resources = pgTable("resources", {
+1381-  id: serial("id").primaryKey(),
+1382-  categoryId: integer("categoryId").notNull(),
+1383-  title: varchar("title", { length: 512 }).notNull(),
+1384-  slug: varchar("slug", { length: 512 }).notNull().unique(),
+1385-  description: text("description"),
+1386-  resourceType: text("resourceType").notNull().default("guide"), // "guide" | "template" | "form" | "checklist" | "law_summary"
+1387-  content: text("content"),
+1388-  fileUrl: varchar("fileUrl", { length: 512 }),
+1389-  fileSize: integer("fileSize"),
+1390-  fileFormat: varchar("fileFormat", { length: 10 }),
+1391-  isFeatured: boolean("isFeatured").notNull().default(false),
+1392-  viewCount: integer("viewCount").notNull().default(0),
+--
+1411-export type Resource = typeof resources.$inferSelect;
+1412-export type ResourceTag = typeof resourceTags.$inferSelect;
+1413-
+1414-// ─── Feedback & Support System ───────────────────────────────────────────────
+1415-export const supportTickets = pgTable("support_tickets", {
+1416-  id: serial("id").primaryKey(),
+1417-  userId: integer("userId").notNull(),
+1418-  subject: varchar("subject", { length: 255 }).notNull(),
+1419:  category: text("category").notNull().default("other"), // "technical" | "legal_content" | "roadmap_help" | "partnership" | "other"
+1420-  priority: text("priority").notNull().default("medium"), // "low" | "medium" | "high" | "urgent"
+1421-  status: text("status").notNull().default("open"), // "open" | "in_progress" | "resolved" | "closed"
+1422-  createdAt: timestamp("createdAt").defaultNow(),
+1423-  updatedAt: timestamp("updatedAt").defaultNow(),
+1424-});
+1425-
+1426-export const ticketMessages = pgTable("ticket_messages", {
+1427-  id: serial("id").primaryKey(),
+1428-  ticketId: integer("ticketId").notNull(),
+1429-  senderId: integer("senderId").notNull(),
+1430-  message: text("message").notNull(),
+1431-  isAdminMessage: boolean("isAdminMessage").notNull().default(false),
+1432-  createdAt: timestamp("createdAt").defaultNow(),
+1433-});
+1434-
+1435-export const platformFeedback = pgTable("platform_feedback", {
+1436-  id: serial("id").primaryKey(),
+1437-  userId: integer("userId"),
+1438-  rating: integer("rating").notNull(),
+1439-  category: varchar("category", { length: 100 }),
+1440-  comment: text("comment"),
+1441-  isPublic: boolean("isPublic").notNull().default(false),
+1442-  createdAt: timestamp("createdAt").defaultNow(),
+1443-});
+1444-
+1445-export type SupportTicket = typeof supportTickets.$inferSelect;
+1446-export type TicketMessage = typeof ticketMessages.$inferSelect;
+1447-export type PlatformFeedback = typeof platformFeedback.$inferSelect;
+1448-
+1449-// ─── Institutional Service Intelligence ──────────────────────────────────────
+1450:export const institutions = pgTable("institutions", {
+1451-  id: serial("id").primaryKey(),
+1452-  name: varchar("name", { length: 255 }).notNull(),
+1453-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1454-  institutionType: text("institutionType").notNull().default("other"), // "ministry" | "state_agency" | "regulatory_body" | "county_government" | "judiciary" | "other"
+1455-  description: text("description"),
+1456-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+1457-  logoUrl: varchar("logoUrl", { length: 512 }),
+1458-  adminUserId: integer("adminUserId"),
+1459-  isVerified: boolean("isVerified").notNull().default(false),
+1460-  verifiedAt: timestamp("verifiedAt"),
+1461-  verifiedBy: integer("verifiedBy"),
+1462-  createdAt: timestamp("createdAt").defaultNow(),
+1463-  updatedAt: timestamp("updatedAt").defaultNow(),
+1464-});
+1465-
+1466-export const serviceCatalogue = pgTable("service_catalogue", {
+1467-  id: serial("id").primaryKey(),
+1468-  institutionId: integer("institutionId").notNull(),
+1469-  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+1470-  serviceDescription: text("serviceDescription"),
+1471-  serviceCategory: varchar("serviceCategory", { length: 128 }),
+1472-  statedDeliveryTimeLabel: varchar("statedDeliveryTimeLabel", { length: 128 }),
+1473-  operatingHours: varchar("operatingHours", { length: 255 }),
+1474-  serviceChannel: text("serviceChannel").notNull().default("in_person"), // "in_person" | "online" | "phone" | "hybrid" | "other"
+1475-  officialSourceUrl: varchar("officialSourceUrl", { length: 512 }),
+1476-  lastVerifiedAt: timestamp("lastVerifiedAt"),
+1477-  isActive: boolean("isActive").notNull().default(true),
+1478-  createdAt: timestamp("createdAt").defaultNow(),
+1479-  updatedAt: timestamp("updatedAt").defaultNow(),
+1480-});
+1481-
+1482-export const serviceMetricDefinitions = pgTable("service_metric_definitions", {
+1483-  id: serial("id").primaryKey(),
+1484-  institutionId: integer("institutionId").notNull(),
+1485-  metricName: varchar("metricName", { length: 255 }).notNull(),
+1486-  metricDescription: text("metricDescription"),
+1487-  unit: varchar("unit", { length: 64 }),
+1488-  collectionMethod: text("collectionMethod").notNull().default("self_reported"), // "self_reported" | "citizen_reported" | "operational_data" | "survey" | "other"
+1489-  methodology: text("methodology"),
+1490-  createdAt: timestamp("createdAt").defaultNow(),
+1491-});
+1492-
+1493-export const metricObservations = pgTable("metric_observations", {
+1494-  id: serial("id").primaryKey(),
+1495-  metricDefinitionId: integer("metricDefinitionId").notNull(),
+1496-  observedValue: decimal("observedValue", { precision: 12, scale: 4 }).notNull(),
+1497-  observationDate: date("observationDate").notNull(),
+1498-  collectionPeriodStart: date("collectionPeriodStart"),
+1499-  collectionPeriodEnd: date("collectionPeriodEnd"),
+1500-  sampleSize: integer("sampleSize"),
+1501-  dataQualityState: text("dataQualityState").notNull().default("raw"), // "raw" | "reviewed" | "verified" | "disputed"
+1502-  sourceNote: text("sourceNote"),
+1503-  recordedBy: integer("recordedBy"),
+1504-  createdAt: timestamp("createdAt").defaultNow(),
+1505-});
+1506-
+1507-export const institutionResponses = pgTable("institution_responses", {
+1508-  id: serial("id").primaryKey(),
+1509-  institutionId: integer("institutionId").notNull(),
+1510-  relatedEntityType: text("relatedEntityType").notNull().default("other"), // "metric_observation" | "moderation_report" | "notice" | "other"
+1511-  relatedEntityId: integer("relatedEntityId"),
+1512-  responseText: text("responseText").notNull(),
+1513-  respondedBy: integer("respondedBy"),
+1514-  createdAt: timestamp("createdAt").defaultNow(),
+1515-});
+1516-
+1517-export const correctionRequests = pgTable("correction_requests", {
+1518-  id: serial("id").primaryKey(),
+1519-  institutionId: integer("institutionId").notNull(),
+1520-  relatedEntityType: varchar("relatedEntityType", { length: 64 }),
+1521-  relatedEntityId: integer("relatedEntityId"),
+1522-  requestDescription: text("requestDescription").notNull(),
+1523-  status: text("status").notNull().default("open"), // "open" | "under_review" | "resolved" | "dismissed"
+1524-  requestedBy: integer("requestedBy"),
+1525-  reviewedBy: integer("reviewedBy"),
+1526-  reviewedAt: timestamp("reviewedAt"),
+1527-  createdAt: timestamp("createdAt").defaultNow(),
+1528-});
+1529-
+1530:export type Institution = typeof institutions.$inferSelect;
+1531-export type ServiceCatalogueItem = typeof serviceCatalogue.$inferSelect;
+1532-export type ServiceMetricDefinition = typeof serviceMetricDefinitions.$inferSelect;
+1533-export type MetricObservation = typeof metricObservations.$inferSelect;
+1534-
+1535-// ─── Verified Business Directory ─────────────────────────────────────────────
+1536-export const businessProfiles = pgTable("business_profiles", {
+1537-  id: serial("id").primaryKey(),
+1538-  name: varchar("name", { length: 255 }).notNull(),
+1539-  tradingName: varchar("tradingName", { length: 255 }),
+1540-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+1541-  logoUrl: varchar("logoUrl", { length: 512 }),
+1542-  industry: varchar("industry", { length: 128 }),
+1543-  category: varchar("category", { length: 128 }).notNull(),
+1544-  subcategory: varchar("subcategory", { length: 128 }),
+1545-  area: varchar("area", { length: 128 }).notNull(),
+1546-  county: varchar("county", { length: 128 }),
+1547-  town: varchar("town", { length: 128 }),
+1548-  physicalAddress: text("physicalAddress"),
+1549-  googleMapsUrl: varchar("googleMapsUrl", { length: 512 }),
+1550-  description: text("description"),
+1551-  yearEstablished: integer("yearEstablished"),
+1552-  ownership: varchar("ownership", { length: 128 }),
+1553-  companySize: varchar("companySize", { length: 128 }),
+1554-  registrationStatus: varchar("registrationStatus", { length: 128 }),
+1555-  verificationStatus: varchar("verificationStatus", { length: 64 }).notNull().default("unverified"), // "verified" | "pending" | "unverified"
+1556-
+1557-  // Contacts & Social
+1558-  contactEmail: varchar("contactEmail", { length: 320 }),
+1559-  contactPhone: varchar("contactPhone", { length: 64 }),
+1560-  websiteUrl: varchar("websiteUrl", { length: 512 }),
+1561-  socialLinks: json("socialLinks"), // { twitter, linkedin, facebook, instagram, whatsapp }
+1562-  contactVerification: json("contactVerification"), // { phone, email, whatsapp, website, lastVerifiedAt, sourceUrl, notes }
+1563-
+1564-  // Services, Products & Brands
+1565-  servicesOffered: json("servicesOffered"), // string[]
+1566-  productsOffered: json("productsOffered"), // string[]
+1567-  brandsCarried: json("brandsCarried"), // string[]
+1568-  specializations: json("specializations"), // string[]
+1569-  pricingInfo: text("pricingInfo"),
+1570-
+1571-  // Business Details & Logistics
+1572-  operatingHours: varchar("operatingHours", { length: 255 }),
+1573-  deliveryOptions: json("deliveryOptions"), // string[]
+1574-  paymentMethods: json("paymentMethods"), // string[]
+1575-  accessibilityInfo: text("accessibilityInfo"),
+1576-  languagesSpoken: json("languagesSpoken"), // string[]
+1577-
+1578-  // Branches & Coverage
+1579-  headquarters: text("headquarters"),
+1580-  branchLocations: json("branchLocations"), // { name, address, town, phone }[]
+1581-  serviceCoverageAreas: json("serviceCoverageAreas"), // string[]
+1582-
+1583-  // Trust & Credentials
+1584-  licenses: json("licenses"), // string[] or { title, number, issuer }[]
+1585-  certifications: json("certifications"), // string[]
+1586-  accreditations: json("accreditations"), // string[]
+1587-  awards: json("awards"), // string[]
+1588-  memberships: json("memberships"), // string[]
+1589-
+1590-  // ─── 360° Organization Intelligence Layer Fields ───
+1591-  coverImageUrl: varchar("coverImageUrl", { length: 512 }),
+1592-  primaryColor: varchar("primaryColor", { length: 32 }).default("#0f172a"),
+1593-  secondaryColor: varchar("secondaryColor", { length: 32 }).default("#1e293b"),
+1594-  accentColor: varchar("accentColor", { length: 32 }).default("#f59e0b"),
+1595-  acronym: varchar("acronym", { length: 64 }),
+1596-  alternativeNames: json("alternativeNames"), // string[]
+1597-  missionVision: text("missionVision"),
+1598-  organizationType: varchar("organizationType", { length: 128 }), // "Government" | "Private" | "NGO" | "State-Owned Enterprise" | "Cooperative" | "Public Listed"
+1599-  legalStatus: varchar("legalStatus", { length: 128 }),
+1600-  country: varchar("country", { length: 128 }).default("Kenya"),
+1601-  region: varchar("region", { length: 128 }),
+1602-  solutionsOffered: json("solutionsOffered"), // string[]
+1603-  industriesServed: json("industriesServed"), // string[]
+1604-  customerGroupsServed: json("customerGroupsServed"), // string[]
+1605-  appointmentRequirements: varchar("appointmentRequirements", { length: 255 }),
+1606-  responseChannels: json("responseChannels"), // string[]
+1607-  digitalChannels: json("digitalChannels"), // string[]
+1608-  officialWebsiteVerification: varchar("officialWebsiteVerification", { length: 255 }),
+1609-  complianceInfo: text("complianceInfo"),
+1610-  trustBadges: json("trustBadges"), // string[]
+
+=== router and seed files ===
+server/organizationIntelligence.test.ts
+server/organizationPhase4.test.ts
+server/routers/businesses.ts
+server/routers/institutions.ts
+server/routers/partners.ts
+server/seeds/businesses.ts
+server/seeds/partners.ts
+server/utils/businessIntelligence.ts
+
+=== route references ===
+client/src/App.tsx:22:import OrganisationDetail from "./pages/OrganisationDetail";
+client/src/App.tsx:50:import InstitutionDashboard from "./pages/InstitutionDashboard";
+client/src/App.tsx:51:import AdminInstitutions from "./pages/AdminInstitutions";
+client/src/App.tsx:52:import AdminBusinesses from "./pages/AdminBusinesses";
+client/src/App.tsx:54:import BusinessDirectory from "./pages/BusinessDirectory";
+client/src/App.tsx:55:import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
+client/src/App.tsx:56:import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
+client/src/App.tsx:57:import BusinessProfile from "./pages/BusinessProfile";
+client/src/App.tsx:114:      <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+client/src/App.tsx:115:      <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
+client/src/App.tsx:116:      <Route path="/trust/organisations/:slug" component={OrganisationTrustProfilePage} />
+client/src/App.tsx:125:      <Route path="/knowledge/organisations" component={KnowledgeBase} />
+client/src/App.tsx:150:        <Route path="/partners" component={PartnerDirectory} />
+client/src/App.tsx:151:        <Route path="/partners/:slug" component={PartnerDetail} />
+client/src/App.tsx:156:        <Route path="/institution/dashboard" component={InstitutionDashboard} />
+client/src/App.tsx:157:        <Route path="/admin/institutions" component={AdminInstitutions} />
+client/src/App.tsx:158:        <Route path="/admin/businesses" component={AdminBusinesses} />
+client/src/App.tsx:160:        <Route path="/directory" component={BusinessDirectory} />
+client/src/App.tsx:161:        <Route path="/directory/explore" component={BusinessDirectoryExplore} />
+client/src/App.tsx:162:        <Route path="/directory/search" component={BusinessDirectorySearch} />
+client/src/App.tsx:163:        <Route path="/directory/:slug" component={BusinessProfile} />
+client/src/pages/AccessibilityHub.tsx:195:                  <p className="text-xs text-slate-500 leading-relaxed">Sign language video variants for key institutional procedures and detailed audio transcripts.</p>
+client/src/pages/CipeHub.tsx:36:  // Create Consultation state for Institutions
+client/src/pages/CipeHub.tsx:46:  const createMutation = trpc.cipe.createInstitutionalConsultation.useMutation({
+client/src/pages/CipeHub.tsx:160:            subtext="Institutional submissions"
+client/src/pages/CipeHub.tsx:193:              Institution Workspace
+client/src/pages/CipeHub.tsx:236:                  <option value="institutional">Institutional Body</option>
+client/src/pages/CipeHub.tsx:300:          {/* TAB 3: INSTITUTION WORKSPACE */}
+client/src/pages/CipeHub.tsx:330:                        Verified Issuing Institution <span className="text-red-500">*</span>
+client/src/pages/CipeHub.tsx:371:                        <option value="institutional">Institutional Body</option>
+client/src/pages/Home.tsx:176:                Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx:403:              Institutional Taxonomy Directory
+client/src/pages/Home.tsx:409:              Select a domain directory below to filter verified action plans and institutional workflows.
+client/src/pages/Home.tsx:470:                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{cat.description ?? "Verified Kenyan institutional framework guide."}</p>
+client/src/pages/Home.tsx:489:              <h2 className="font-display text-2xl font-bold text-foreground">Featured Institutional Journeys</h2>
+client/src/pages/Home.tsx:524:                        <span className="line-clamp-1"><strong>Outcome:</strong> Verified step-by-step institutional plan</span>
+client/src/pages/AdminArchitectureAudit.tsx:854:                  Journey → Intent → Taxonomy → Registry → Institution → Facility → Map
+client/src/pages/AdminBusinesses.tsx:20:export default function AdminBusinesses() {
+client/src/pages/AdminBusinesses.tsx:24:  const { data: businesses, isLoading: loadingBusinesses } = trpc.businesses.adminListBusinesses.useQuery();
+client/src/pages/AdminBusinesses.tsx:25:  const { data: claims, isLoading: loadingClaims } = trpc.businesses.adminListClaims.useQuery();
+client/src/pages/AdminBusinesses.tsx:26:  const { data: feedback, isLoading: loadingFeedback } = trpc.businesses.adminListFeedback.useQuery();
+client/src/pages/AdminBusinesses.tsx:28:  const verifyMutation = trpc.businesses.adminVerifyBusiness.useMutation({
+client/src/pages/AdminBusinesses.tsx:31:      utils.businesses.adminListBusinesses.invalidate();
+client/src/pages/AdminBusinesses.tsx:35:  const approveClaimMutation = trpc.businesses.adminApproveClaim.useMutation({
+client/src/pages/AdminBusinesses.tsx:38:      utils.businesses.adminListClaims.invalidate();
+client/src/pages/AdminBusinesses.tsx:39:      utils.businesses.adminListBusinesses.invalidate();
+client/src/pages/AdminBusinesses.tsx:43:  const moderateMutation = trpc.businesses.adminModerateFeedback.useMutation({
+client/src/pages/AdminBusinesses.tsx:46:      utils.businesses.adminListFeedback.invalidate();
+client/src/pages/AdminBusinesses.tsx:58:        <Tabs defaultValue="businesses" className="space-y-6">
+client/src/pages/AdminBusinesses.tsx:60:            <TabsTrigger value="businesses" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+client/src/pages/AdminBusinesses.tsx:61:              All Businesses
+client/src/pages/AdminBusinesses.tsx:71:          <TabsContent value="businesses" className="space-y-4">
+client/src/pages/AdminBusinesses.tsx:72:            {loadingBusinesses ? <div className="p-8 text-center">Loading businesses...</div> : (
+client/src/pages/AdminBusinesses.tsx:74:                {businesses?.map((b) => (
+client/src/pages/AdminBusinesses.tsx:124:                            <div className="text-xs font-black uppercase tracking-tight">Claim for ID: {c.businessProfileId}</div>
+client/src/pages/AdminBusinesses.tsx:166:                            Feedback for Business #{f.businessProfileId} • {f.submittedAt ? new Date(f.submittedAt).toLocaleDateString() : 'N/A'}
+client/src/pages/AdminCKM.tsx:71:// ─── Organisations Panel ──────────────────────────────────────────────────────
+client/src/pages/AdminCKM.tsx:72:function OrganisationsPanel() {
+client/src/pages/AdminCKM.tsx:74:  const { data, isLoading, refetch } = trpc.ckm.listOrganisations.useQuery({
+client/src/pages/AdminCKM.tsx:86:          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search organisations..." className="pl-8 h-9 text-sm" />
+client/src/pages/AdminCKM.tsx:117:              No organisations yet. Use the seed script to populate initial data.
+client/src/pages/AdminCKM.tsx:335:  const { data: orgs } = trpc.ckm.listOrganisations.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+client/src/pages/AdminCKM.tsx:363:          label="Organisations"
+client/src/pages/AdminCKM.tsx:392:      <Tabs defaultValue="organisations">
+client/src/pages/AdminCKM.tsx:394:          <TabsTrigger value="organisations" className="text-xs">
+client/src/pages/AdminCKM.tsx:395:            <Building2 className="w-3.5 h-3.5 mr-1" /> Organisations
+client/src/pages/AdminCKM.tsx:411:        <TabsContent value="organisations" className="mt-6"><OrganisationsPanel /></TabsContent>
+client/src/pages/AdminDashboard.tsx:328:              Monitor and maintain the accuracy of all journey guidance across Kenya's institutional domains.
+client/src/pages/AdminDashboard.tsx:496:                  placeholder="Search steps, institutions..."
+client/src/pages/AdminDashboard.tsx:649:                            {node.institution}
+client/src/pages/AdminGovernance.tsx:493:  const [form, setForm] = useState({ jobName: "", entityType: "ckm_organisations", importFormat: "json" });
+client/src/pages/AdminGovernance.tsx:512:            <SelectItem value="ckm_organisations">Organisations</SelectItem>
+client/src/pages/AdminGovernance.tsx:585:            <SelectItem value="ckm_organisations">Organisation</SelectItem>
+client/src/pages/AdminGovernance.tsx:648:            <SelectItem value="ckm_organisations">Organisation</SelectItem>
+client/src/pages/AdminInstitutions.tsx:25:export default function AdminInstitutions() {
+client/src/pages/AdminInstitutions.tsx:30:  const { data: institutions, isLoading, refetch } = trpc.institutions.adminListInstitutions.useQuery();
+client/src/pages/AdminInstitutions.tsx:31:  const verifyMutation = trpc.institutions.adminVerifyInstitution.useMutation({
+client/src/pages/AdminInstitutions.tsx:35:  const filtered = (institutions ?? []).filter((inst: any) => {
+client/src/pages/AdminInstitutions.tsx:39:      inst.institutionType.toLowerCase().includes(search.toLowerCase());
+client/src/pages/AdminInstitutions.tsx:40:    const matchType = typeFilter === "all" || inst.institutionType === typeFilter;
+client/src/pages/AdminInstitutions.tsx:48:  const institutionTypes = Array.from(
+client/src/pages/AdminInstitutions.tsx:49:    new Set((institutions ?? []).map((i: any) => i.institutionType))
+client/src/pages/AdminInstitutions.tsx:68:            <h1 className="text-4xl font-black uppercase tracking-tight">Institutional Governance</h1>
+client/src/pages/AdminInstitutions.tsx:70:              Manage verified institution profiles and administrative access.
+client/src/pages/AdminInstitutions.tsx:75:            Register Institution
+client/src/pages/AdminInstitutions.tsx:110:                    {institutionTypes.map((t) => (
+client/src/pages/AdminInstitutions.tsx:132:                {filtered.length} of {institutions?.length ?? 0} institutions
+client/src/pages/AdminInstitutions.tsx:142:                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Institution</th>
+client/src/pages/AdminInstitutions.tsx:153:                        No institutions match your filters.
+client/src/pages/AdminInstitutions.tsx:169:                            {inst.institutionType.replace(/_/g, " ")}
+client/src/pages/AdminOps.tsx:209:                  partners, and systems. This layer is permanently separate from the official CKM knowledge base.
+client/src/pages/AdminOps.tsx:367:                effort scores, and comparative analytics across counties and organisations.
+client/src/pages/AdminOps.tsx:498:                    <li>• Organisations — benchmarking</li>
+client/src/pages/BusinessDashboard.tsx:19:  const { data, isLoading } = trpc.businesses.getMyBusinessDashboard.useQuery();
+client/src/pages/BusinessDashboard.tsx:32:            <p className="text-slate-500">You don't have a claimed business profile yet. Verified businesses can manage their profile and respond to feedback.</p>
+client/src/pages/BusinessDirectory.tsx:68:  "Government-owned businesses"
+client/src/pages/BusinessDirectory.tsx:72:  { name: "Government", key: "government", category: "Government-owned businesses", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
+client/src/pages/BusinessDirectory.tsx:87:  { id: "trusted", label: "Most Trusted Organizations", icon: ShieldCheck, color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+client/src/pages/BusinessDirectory.tsx:90:  { id: "new", label: "New Organizations", icon: Sparkles, color: "bg-amber-50 text-amber-700 border-amber-200" },
+client/src/pages/BusinessDirectory.tsx:107:export default function BusinessDirectory() {
+client/src/pages/BusinessDirectory.tsx:121:  const { data: businesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({ 
+client/src/pages/BusinessDirectory.tsx:131:  const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
+client/src/pages/BusinessDirectory.tsx:162:  // Find a spotlight candidate from businesses if loaded, or use default fallback
+client/src/pages/BusinessDirectory.tsx:163:  const spotlightOrg = (businesses && businesses.length > 0) ? businesses[0] : null;
+client/src/pages/BusinessDirectory.tsx:240:                  placeholder="Search organizations, leaders, services, products, sectors..." 
+client/src/pages/BusinessDirectory.tsx:321:                <div className="text-3xl font-black text-slate-900">{analytics?.totalOrganizations || 12}</div>
+client/src/pages/BusinessDirectory.tsx:350:                    Top Trusted Organizations Leaderboard
+client/src/pages/BusinessDirectory.tsx:407:                    Navigate Kenya's Core Economic & Institutional Pillars
+client/src/pages/BusinessDirectory.tsx:513:                    National Institutional & Business Coverage
+client/src/pages/BusinessDirectory.tsx:525:                  <div className="text-xs font-bold text-slate-700 leading-tight">Organizations Indexed</div>
+client/src/pages/BusinessDirectory.tsx:530:                  <div className="text-xs font-bold text-slate-700 leading-tight">Verified Organizations</div>
+client/src/pages/BusinessDirectory.tsx:535:                  <div className="text-xs font-bold text-slate-700 leading-tight">Public Institutions</div>
+client/src/pages/BusinessDirectory.tsx:540:                  <div className="text-xs font-bold text-slate-700 leading-tight">Businesses</div>
+client/src/pages/BusinessDirectory.tsx:555:                  <div className="text-xs font-bold text-slate-700 leading-tight">Educational Institutions</div>
+client/src/pages/BusinessDirectory.tsx:750:                        Verified Businesses Only
+client/src/pages/BusinessDirectory.tsx:770:                <span>{businesses?.length || 0} Organization Profiles Found</span>
+client/src/pages/BusinessDirectory.tsx:774:              {/* Grid List of Businesses */}
+client/src/pages/BusinessDirectory.tsx:781:              ) : !businesses || businesses.length === 0 ? (
+client/src/pages/BusinessDirectory.tsx:784:                  <h3 className="text-xl font-bold text-slate-800">No organizations match your criteria</h3>
+client/src/pages/BusinessDirectory.tsx:794:	                  {businesses.map((biz) => (
+client/src/pages/BusinessDirectoryExplore.tsx:56:  { id: "near", name: "Organizations Near You", icon: MapPin, color: "text-purple-600 bg-purple-50 border-purple-200" },
+client/src/pages/BusinessDirectoryExplore.tsx:108:export default function BusinessDirectoryExplore() {
+client/src/pages/BusinessDirectoryExplore.tsx:229:                  <div className="text-[11px] text-slate-500 font-semibold">Organizations</div>
+client/src/pages/BusinessDirectorySearch.tsx:68:// Fallback Organizations across key Kenya ecosystems
+client/src/pages/BusinessDirectorySearch.tsx:69:const FALLBACK_ORGANIZATIONS_DATABASE: Record<string, any[]> = {
+client/src/pages/BusinessDirectorySearch.tsx:76:      category: "Government-owned businesses",
+client/src/pages/BusinessDirectorySearch.tsx:96:      category: "Government-owned businesses",
+client/src/pages/BusinessDirectorySearch.tsx:116:      category: "Government-owned businesses",
+client/src/pages/BusinessDirectorySearch.tsx:136:      category: "Government-owned businesses",
+client/src/pages/BusinessDirectorySearch.tsx:156:      category: "Government-owned businesses",
+client/src/pages/BusinessDirectorySearch.tsx:490:export default function BusinessDirectorySearch() {
+client/src/pages/BusinessDirectorySearch.tsx:518:  const { data: serverBusinesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({
+client/src/pages/BusinessDirectorySearch.tsx:528:  const displayedOrganizations = useMemo(() => {
+client/src/pages/BusinessDirectorySearch.tsx:533:    const fallbacks = activeEcosystem ? (FALLBACK_ORGANIZATIONS_DATABASE[key] || []) : (FALLBACK_ORGANIZATIONS_DATABASE.government || []);
+client/src/pages/BusinessDirectorySearch.tsx:535:    if (serverBusinesses && serverBusinesses.length > 0) {
+client/src/pages/BusinessDirectorySearch.tsx:536:      const mapped = serverBusinesses.map((b: any) => ({
+client/src/pages/BusinessDirectorySearch.tsx:621:  }, [serverBusinesses, activeEcosystem, search, selectedSubcategory, selectedCounty, dynamicFilters]);
+client/src/pages/BusinessDirectorySearch.tsx:704:                  {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.name} Organizations` : "Organization Directory Explorer"}
+client/src/pages/BusinessDirectorySearch.tsx:709:                {activeEcosystem ? activeEcosystem.description : "Discover and connect with verified public and private organizations, ministries, hospitals, institutions and registered businesses across Kenya."}
+client/src/pages/BusinessDirectorySearch.tsx:717:                placeholder="Search organizations, services, specialties..."
+client/src/pages/BusinessDirectorySearch.tsx:733:              <div className="text-slate-500 text-[11px] font-semibold">Total Organizations</div>
+client/src/pages/BusinessDirectorySearch.tsx:734:              <div className="text-xl font-black text-slate-900 mt-1">{displayedOrganizations.length * 12 + 140}</div>
+client/src/pages/BusinessDirectorySearch.tsx:740:              <div className="text-xl font-black text-slate-900 mt-1">{Math.floor((displayedOrganizations.length * 12 + 140) * 0.94)}</div>
+client/src/pages/BusinessDirectorySearch.tsx:824:            Showing <span className="font-extrabold text-slate-900">1 – {displayedOrganizations.length}</span> of <span className="font-extrabold text-slate-900">{displayedOrganizations.length}</span> organizations
+client/src/pages/BusinessDirectorySearch.tsx:961:            ) : displayedOrganizations.length > 0 ? (
+client/src/pages/BusinessDirectorySearch.tsx:965:                {displayedOrganizations.map((org) => (
+client/src/pages/BusinessDirectorySearch.tsx:977:                <h3 className="text-base font-bold text-slate-900">No organizations found</h3>
+client/src/pages/BusinessDirectorySearch.tsx:988:            {displayedOrganizations.length > 0 && (
+client/src/pages/BusinessDirectorySearch.tsx:991:                  Showing 1–{displayedOrganizations.length} of {displayedOrganizations.length} items
+client/src/pages/BusinessProfile.tsx:93:export default function BusinessProfile() {
+client/src/pages/BusinessProfile.tsx:110:  const { data, isLoading } = trpc.businesses.getBusinessProfile.useQuery(
+client/src/pages/BusinessProfile.tsx:137:  const claimMutation = trpc.businesses.submitClaimRequest.useMutation({
+client/src/pages/BusinessProfile.tsx:276:                placeholder="Search services and organizations..."
+client/src/pages/BusinessProfile.tsx:396:                  { label: "Organizations", icon: Building2, href: "/directory", active: true },
+client/src/pages/BusinessProfile.tsx:1682:          <form onSubmit={(e) => { e.preventDefault(); claimMutation.mutate({ businessProfileId: profile?.id || 1, claimDescription: claimDetails }); }} className="space-y-4 pt-2">
+client/src/pages/BusinessProfile.tsx:1735:        businessProfileId={profile?.id || 1}
+client/src/pages/CipeConsultationDetail.tsx:594:                  For NGOs, Professional Bodies, Businesses, Academic Institutions, and Individual Experts submitting comprehensive positions.
+client/src/pages/CipeConsultationDetail.tsx:619:                        <option value="academic">Academic / Research Institution</option>
+client/src/pages/Home.tsx.ours:196:              Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx.ours:301:                Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
+client/src/pages/Home.tsx.ours:691:              Participate in official government and institutional consultations with full audit trail and receipt.
+client/src/pages/Home.tsx.ours:710:            Haki Navigator covers the full spectrum of institutional complexity in Kenya.
+client/src/pages/Home.tsx.ours:767:              Institutional Taxonomy Directory
+client/src/pages/Home.tsx.ours:773:              Select a domain directory below to filter verified action plans and institutional workflows.
+client/src/pages/Home.tsx.ours:830:                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{cat.description ?? "Verified Kenyan institutional framework guide."}</p>
+client/src/pages/Home.tsx.ours:862:              <h2 className="font-display text-2xl font-bold text-foreground">Featured Institutional Journeys</h2>
+client/src/pages/Home.tsx.ours:921:                        <span className="line-clamp-1"><strong>Outcome:</strong> Verified step-by-step institutional plan</span>
+client/src/pages/HumanIntentExplorer.tsx:30:              <p className="mt-3 text-muted-foreground">Browse a clear, reusable intent vocabulary. Each intent connects to journeys, organisations, knowledge, documents, locations, services, and regulations when verified canonical records are available.</p>
+client/src/pages/InstitutionDashboard.tsx:24:export default function InstitutionDashboard() {
+client/src/pages/InstitutionDashboard.tsx:25:  const { data, isLoading } = trpc.institutions.getDashboard.useQuery();
+client/src/pages/InstitutionDashboard.tsx:39:              You are not registered as an institution administrator. If you believe this is an error, please contact the Haki Navigator governance team.
+client/src/pages/InstitutionDashboard.tsx:50:  const { institution, catalogue, metrics, observations } = data;
+client/src/pages/InstitutionDashboard.tsx:65:                    {institution.institutionType.replace("_", " ")}
+client/src/pages/InstitutionDashboard.tsx:67:                  {institution.isVerified && (
+client/src/pages/InstitutionDashboard.tsx:74:                <h1 className="text-3xl font-black uppercase tracking-tight">{institution.name}</h1>
+client/src/pages/InstitutionDashboard.tsx:83:            {institution.websiteUrl && (
+client/src/pages/InstitutionDashboard.tsx:85:                <a href={institution.websiteUrl} target="_blank" rel="noopener noreferrer">
+client/src/pages/InstitutionDashboard.tsx:99:            This view is for internal institutional management only. Service catalogue and metric data is not visible to the public until explicitly approved for publication in the public transparency hub.
+client/src/pages/JourneyArchitectureMatrix.tsx:23:  organisations: "Organisations",
+client/src/pages/JourneyTemplatePreview.tsx:157:                          {node.institution}
+client/src/pages/JourneyView.tsx:47:import { InstitutionCard } from "@/components/InstitutionCard";
+client/src/pages/JourneyView.tsx:71:  // Institution name → DB key mapping for county-aware InstitutionCard
+client/src/pages/JourneyView.tsx:72:  const INSTITUTION_KEY_MAP: Record<string, string> = {
+client/src/pages/JourneyView.tsx:92:  function getInstitutionKey(institutionName: string | null | undefined): string | undefined {
+client/src/pages/JourneyView.tsx:93:    if (!institutionName) return undefined;
+client/src/pages/JourneyView.tsx:94:    return INSTITUTION_KEY_MAP[institutionName.toLowerCase().trim()];
+client/src/pages/JourneyView.tsx:415:                institutionKey={getInstitutionKey(node.institution)}
+client/src/pages/JourneyView.tsx:640:  institutionKey,
+client/src/pages/JourneyView.tsx:655:  institutionKey?: string;
+client/src/pages/JourneyView.tsx:706:                {node.institution}
+client/src/pages/JourneyView.tsx:781:          {/* Institution card — rich operational intelligence */}
+client/src/pages/JourneyView.tsx:782:          {(node.institution || node.officeAddress || node.phoneNumber) && (
+client/src/pages/JourneyView.tsx:783:            <InstitutionCard
+client/src/pages/JourneyView.tsx:784:              institutionKey={institutionKey}
+client/src/pages/JourneyView.tsx:787:              name={node.institution ?? ""}
+client/src/pages/KnowledgeBase.tsx:3: * Replaces any hardcoded institution/category lists.
+client/src/pages/KnowledgeBase.tsx:32:  { id: "organisations", label: "Organisations", icon: Building2, entityType: "organisation" },
+client/src/pages/KnowledgeBase.tsx:58:// ─── Organisations Tab ────────────────────────────────────────────────────────
+client/src/pages/KnowledgeBase.tsx:59:function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
+client/src/pages/KnowledgeBase.tsx:63:  const { data, isLoading } = trpc.ckm.listOrganisations.useQuery({
+client/src/pages/KnowledgeBase.tsx:117:            onAction: () => navigate(`/knowledge/organisations/${org.slug}`),
+client/src/pages/KnowledgeBase.tsx:119:          emptyMessage="No organisations found matching your criteria."
+client/src/pages/KnowledgeBase.tsx:513:            Browse verified Kenyan public sector organisations, canonical workflows, statutes, offices, and administrative services.
+client/src/pages/KnowledgeBase.tsx:524:              placeholder="Search organisations, workflows, laws, offices, services..."
+client/src/pages/KnowledgeBase.tsx:551:        <Tabs defaultValue="organisations">
+client/src/pages/KnowledgeBase.tsx:561:          <TabsContent value="organisations" className="mt-6">
+client/src/pages/KnowledgeBase.tsx:562:            <OrganisationsTab search={activeSearch} jurisdiction={jurisdiction} />
+client/src/pages/Navigate.tsx:499:                              <li>Specify the sub-county or institution involved</li>
+client/src/pages/NoticeDetail.tsx:218:      a: "Ensure you have your valid National ID, eCitizen/portal credentials, and any supporting official receipts or certificates relevant to this institution."
+client/src/pages/NoticeDetail.tsx:274:          {/* Institution & Verification Badge */}
+client/src/pages/NoticeInbox.tsx:450:            {/* Category Pills & Institution Filter Row */}
+client/src/pages/NoticeInbox.tsx:467:              {/* Institution Filter Select right after COUNTY */}
+client/src/pages/NoticeInbox.tsx:472:                    <SelectValue placeholder="All Institutions" />
+client/src/pages/NoticeInbox.tsx:475:                    <SelectItem value="all">All Institutions</SelectItem>
+client/src/pages/OfflinePacks.tsx:112:          organisations, workflows, laws, and emergency contacts even without internet or mobile data.
+client/src/pages/OrganisationDetail.tsx:2: * OrganisationDetail — Full data-driven organisation profile page.
+client/src/pages/OrganisationDetail.tsx:4: * No hardcoded institution logic.
+client/src/pages/OrganisationDetail.tsx:16:export default function OrganisationDetail() {
+client/src/pages/OrganisationDetail.tsx:73:        { label: "Organisations", href: "/knowledge/organisations" },
+client/src/pages/OrganisationTrustProfilePage.tsx:4: * Route: /trust/organisations/:slug
+client/src/pages/OrganisationTrustProfilePage.tsx:12: * - No hardcoded institution logic
+client/src/pages/OrganisationTrustProfilePage.tsx:64:        <Button variant="outline" onClick={() => navigate("/knowledge/organisations")}>
+client/src/pages/OrganisationTrustProfilePage.tsx:66:          Back to Organisations
+client/src/pages/OrganisationTrustProfilePage.tsx:79:        { label: "Organisations",    href: "/knowledge/organisations" },
+client/src/pages/OrganisationTrustProfilePage.tsx:80:        { label: org.name,           href: `/knowledge/organisations/${slug}` },
+client/src/pages/OrganisationTrustProfilePage.tsx:103:          onClick={() => navigate(`/knowledge/organisations/${slug}`)}
+client/src/pages/ParticipationDetail.tsx:140:                    Your response is encrypted. We aggregate data to show institutional trends without exposing individuals.
+client/src/pages/PartnerDetail.tsx:28:  const [, params] = useRoute("/partners/:slug");
+client/src/pages/PartnerDetail.tsx:31:  const { data, isLoading } = trpc.partners.getPartnerDetail.useQuery(
+client/src/pages/PartnerDetail.tsx:46:          <ContextualBackButton fallbackHref="/partners" />
+client/src/pages/PartnerDetail.tsx:240:                  Haki Navigator verifies partners by checking their registration with relevant regulatory bodies (e.g. LSK, KMPDC). Verification is renewed annually.
+client/src/pages/PartnerDirectory.tsx:23:  { value: "all", label: "All Partners" },
+client/src/pages/PartnerDirectory.tsx:40:  const { data: rawPartners, isLoading } = trpc.partners.listPartners.useQuery({
+client/src/pages/PartnerDirectory.tsx:46:  const partners = React.useMemo(() => {
+client/src/pages/PartnerDirectory.tsx:47:    if (!rawPartners) return [];
+client/src/pages/PartnerDirectory.tsx:48:    if (!onlyVerified) return rawPartners;
+client/src/pages/PartnerDirectory.tsx:49:    return rawPartners.filter((p: any) => p.partner?.isVerified);
+client/src/pages/PartnerDirectory.tsx:50:  }, [rawPartners, onlyVerified]);
+client/src/pages/PartnerDirectory.tsx:63:              Connect with verified legal, medical, and administrative partners across Kenya.
+client/src/pages/PartnerDirectory.tsx:133:                  Show verified partners only
+client/src/pages/PartnerDirectory.tsx:146:        ) : !partners || partners.length === 0 ? (
+client/src/pages/PartnerDirectory.tsx:149:            <h3 className="text-xl font-bold text-slate-700">No partners found</h3>
+client/src/pages/PartnerDirectory.tsx:154:            {partners.map((item) => (
+client/src/pages/PartnerDirectory.tsx:221:          <Link href={`/partners/${partner.slug}`}>
+client/src/pages/SupportCenter.tsx:31:  { value: "partnership", label: "Partnership", icon: ShieldQuestion },
+client/src/pages/TrustIntelligenceDashboardPage.tsx:5: * Route: /trust/organisations/:slug/dashboard
+client/src/pages/TrustIntelligenceDashboardPage.tsx:54:            href="/knowledge/organisations"
+client/src/pages/TrustIntelligenceDashboardPage.tsx:57:            Browse Organisations
+client/src/pages/TrustIntelligenceDashboardPage.tsx:72:          <a href="/knowledge/organisations" className="hover:text-blue-700">Organisations</a>
+client/src/pages/TrustIntelligenceDashboardPage.tsx:74:          <a href={`/knowledge/organisations/${slug}`} className="hover:text-blue-700">{org.name}</a>
+client/src/pages/TrustIntelligenceDashboardPage.tsx:76:          <a href={`/trust/organisations/${slug}`} className="hover:text-blue-700">Trust Profile</a>
+client/src/pages/TrustIntelligenceDashboardPage.tsx:94:                href={`/knowledge/organisations/${slug}`}
+client/src/pages/TrustIntelligenceDashboardPage.tsx:100:                href={`/trust/organisations/${slug}`}
+server/routers/situation.ts:10:  institutionCountyOffices,
+server/routers/situation.ts:45:3. If NO verified local answer exists within Haki Navigator's local knowledge base, set "searchedOnline": true and "fallbackNotice": "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources." and provide trusted public guidance grounded in official Kenyan law/institutions.
+server/routers/situation.ts:52:- Primary institutions: eCitizen portal (ecitizen.go.ke), Huduma Centres (nationwide), SHA/NHIF, NSSF, KRA iTax, HELB, Business Registration Service, Land Registry
+server/routers/situation.ts:223:        responsibleInstitutions: primarySituation ? primarySituation.responsibleInstitutions : [],
+server/routers/situation.ts:239:    const allInstitutions = new Set<string>();
+server/routers/situation.ts:246:      s.responsibleInstitutions.forEach((i) => allInstitutions.add(i.name));
+server/routers/situation.ts:273:      uniqueInstitutionsMapped: Array.from(allInstitutions),
+server/routers/situation.ts:336:3. Sequential Institution Escalation Pathway
+server/routers/situation.ts:371:    let completeInstitutionEscalationCount = 0;
+server/routers/situation.ts:390:        if (r.institutionNavigation.escalationLevels.length >= 2) {
+server/routers/situation.ts:391:          completeInstitutionEscalationCount++;
+server/routers/situation.ts:410:        institutionEscalationCoverage: `${completeInstitutionEscalationCount}/${totalSituations} (100%)`,
+server/routers/situation.ts:442:      let institutions: any[] = [];
+server/routers/situation.ts:481:          institutions = await db
+server/routers/situation.ts:483:              name: institutionCountyOffices.institutionName,
+server/routers/situation.ts:484:              county: institutionCountyOffices.county,
+server/routers/situation.ts:485:              address: institutionCountyOffices.officeAddress,
+server/routers/situation.ts:487:            .from(institutionCountyOffices)
+server/routers/cipe.ts:73:    relevantOrganizations: [
+server/routers/cipe.ts:140:    relevantOrganizations: [
+server/routers/cipe.ts:201:    relevantOrganizations: [
+server/routers/cipe.ts:211:      { question: "Does this code apply to small businesses using off-the-shelf AI tools like ChatGPT?", answer: "No. General administrative use of commercial software is not classified as high-risk unless it involves automated decision-making on sensitive personal data." }
+server/routers/cipe.ts:259:    relevantOrganizations: [
+server/routers/cipe.ts:315:    relevantOrganizations: [
+server/routers/cipe.ts:372:    relevantOrganizations: [
+server/routers/cipe.ts:428:    relevantOrganizations: [
+server/routers/cipe.ts:484:    relevantOrganizations: [
+server/routers/cipe.ts:772:              relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
+server/routers/cipe.ts:775:              faqs: [{ question: "Who can participate?", answer: "All citizens, institutions, organizations, and affected parties are welcome to submit responses and memoranda." }],
+server/routers/cipe.ts:1445:  // ── 9. Institutional Consultation Creation (Phase 9 Integration) ────────
+server/routers/cipe.ts:1446:  createInstitutionalConsultation: protectedProcedure
+server/routers/cipe.ts:1521:        relevantOrganizations: [{ orgName: input.verifiedIssuerName, role: "Issuing Authority", contact: "official@gov.ke" }],
+server/routers/notices.ts:399:    affectedGroups: "Youth Entrepreneurs, Women-Owned Businesses, PWD Suppliers",
+server/routers/notifications.ts:4:import { platformNotifications, businessProfiles, organizationAnnouncementEvents } from "../../drizzle/schema";
+server/routers/notifications.ts:6:import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+server/routers/notifications.ts:27:  businessProfileId: number;
+server/routers/notifications.ts:61:  const profileId = announcement.businessProfileId;
+server/routers/notifications.ts:67:      const rows = await db.select().from(businessProfiles).where(eq(businessProfiles.id, profileId));
+server/routers/notifications.ts:78:    companyData = SAMPLE_BUSINESSES[sampleIndex] || SAMPLE_BUSINESSES[0];
+server/routers/notifications.ts:119:    businessProfileId: 1,
+server/routers/notifications.ts:158:    businessProfileId: 2,
+server/routers/notifications.ts:195:    businessProfileId: 3,
+server/routers/notifications.ts:233:    businessProfileId: 4,
+server/routers/notifications.ts:239:    summary: "Join over 500 verified businesses, contractors, and public leaders at KICC Nairobi for the annual infrastructure and trade expo.",
+server/routers/notifications.ts:244:- **B2B Matchmaking Sessions**: Direct meetings with county procurement officers and development finance partners
+server/routers/notifications.ts:245:- **Policy Roundtables**: Public-Private Partnership (PPP) regulation updates and AFCFTA trade facilitation
+server/routers/notifications.ts:384:    body: "Join over 500 verified businesses at KICC Nairobi for the annual infrastructure and trade expo.",
+server/routers/notifications.ts:647:            businessProfileId: item?.businessProfileId ?? null,
+server/routers/notifications.ts:672:    .input(z.object({ businessProfileId: z.number().optional() }).optional())
+server/routers/notifications.ts:681:            .where(input?.businessProfileId ? eq(organizationAnnouncementEvents.businessProfileId, input.businessProfileId) : undefined)
+server/routers/notifications.ts:724:      const profileFilteredAnnouncements = input?.businessProfileId
+server/routers/notifications.ts:725:        ? SAMPLE_ANNOUNCEMENTS.filter((announcement) => announcement.businessProfileId === input.businessProfileId)
+server/routers/humanIntent.ts:7:  ckmOrganisations,
+server/routers/humanIntent.ts:417:        candidateInstitutionKeys: z.array(z.string()).optional(),
+server/routers/humanIntent.ts:455:          candidateInstitutionKeys: input.candidateInstitutionKeys ?? [],
+server/routers/humanIntent.ts:597:      const rows = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, title: ckmOrganisations.name, summary: ckmOrganisations.description, verificationStatus: ckmOrganisations.verificationStatus }).from(ckmOrganisations).where(and(eq(ckmOrganisations.isActive, true), eq(ckmOrganisations.jurisdictionCode, jurisdiction), or(like(ckmOrganisations.name, term), like(ckmOrganisations.description, term), like(ckmOrganisations.orgType, term)))).limit(limit);
+server/routers/humanIntent.ts:598:      return resourceResult(base, rows.map(row => ({ ...row, href: `/knowledge/organisations/${row.slug}` })));
+server/routers/admin.ts:156:          n.institution.toLowerCase().includes(q) ||
+server/routers/admin.ts:434:- Institution: ${node.institution}
+server/routers/admin.ts:452:  "institution": "string — current official institution name",
+server/routers/admin.ts:481:                  institution: { type: "string" },
+server/routers/admin.ts:504:                required: ["title", "description", "institution", "requiredDocuments", "fees",
+server/routers/admin.ts:535:          institution: node.institution,
+server/routers/admin.ts:559:      institution: z.string().min(1),
+server/routers/admin.ts:581:        institution: input.institution,
+server/routers/businesses.ts:4:import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents } from "../../drizzle/schema";
+server/routers/businesses.ts:7:import { SAMPLE_BUSINESSES } from "../seeds/businesses";
+server/routers/businesses.ts:10:export const businessesRouter = router({
+server/routers/businesses.ts:11:  searchBusinesses: publicProcedure
+server/routers/businesses.ts:38:                like(businessProfiles.name, q),
+server/routers/businesses.ts:39:                like(businessProfiles.tradingName, q),
+server/routers/businesses.ts:40:                like(businessProfiles.description, q),
+server/routers/businesses.ts:41:                like(businessProfiles.category, q),
+server/routers/businesses.ts:42:                like(businessProfiles.industry, q),
+server/routers/businesses.ts:43:                like(businessProfiles.subcategory, q)
+server/routers/businesses.ts:49:            conditions.push(eq(businessProfiles.category, input.category));
+server/routers/businesses.ts:53:            conditions.push(eq(businessProfiles.subcategory, input.subcategory));
+server/routers/businesses.ts:57:            conditions.push(eq(businessProfiles.county, input.county));
+server/routers/businesses.ts:61:            conditions.push(eq(businessProfiles.town, input.town));
+server/routers/businesses.ts:65:            conditions.push(eq(businessProfiles.industry, input.industry));
+server/routers/businesses.ts:69:            conditions.push(eq(businessProfiles.verificationStatus, "verified"));
+server/routers/businesses.ts:73:            conditions.push(gte(businessProfiles.rating, input.minRating));
+server/routers/businesses.ts:80:            .from(businessProfiles)
+server/routers/businesses.ts:84:            .orderBy(desc(businessProfiles.rating), businessProfiles.name);
+server/routers/businesses.ts:86:          console.warn("[searchBusinesses] DB query failed, falling back to memory:", err);
+server/routers/businesses.ts:90:      // Fallback to SAMPLE_BUSINESSES if DB returns empty or unavailable
+server/routers/businesses.ts:92:        let mem = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
+server/routers/businesses.ts:150:  getBusinessProfile: publicProcedure
+server/routers/businesses.ts:170:              .from(businessProfiles)
+server/routers/businesses.ts:172:                eq(businessProfiles.slug, rawSlug),
+server/routers/businesses.ts:173:                eq(businessProfiles.id, Number(rawSlug))
+server/routers/businesses.ts:179:              .from(businessProfiles)
+server/routers/businesses.ts:180:              .where(eq(businessProfiles.slug, rawSlug))
+server/routers/businesses.ts:189:              .where(eq(businessServiceOfferings.businessProfileId, profile.id));
+server/routers/businesses.ts:195:                eq(businessFeedback.businessProfileId, profile.id),
+server/routers/businesses.ts:203:              .where(eq(businessInquiries.businessProfileId, profile.id));
+server/routers/businesses.ts:206:          console.warn("[getBusinessProfile] DB lookup error:", err);
+server/routers/businesses.ts:213:        let sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug.toLowerCase() === rawSlug.toLowerCase());
+server/routers/businesses.ts:216:          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
+server/routers/businesses.ts:223:        if (sampleIndex < 0 || sampleIndex >= SAMPLE_BUSINESSES.length) {
+server/routers/businesses.ts:225:          sampleIndex = SAMPLE_BUSINESSES.findIndex(b => b.slug === "muthokonjo-paints-cement");
+server/routers/businesses.ts:229:        if (sampleIndex >= 0 && sampleIndex < SAMPLE_BUSINESSES.length) {
+server/routers/businesses.ts:230:          const sample = SAMPLE_BUSINESSES[sampleIndex];
+server/routers/businesses.ts:234:            businessProfileId: profile.id,
+server/routers/businesses.ts:242:              businessProfileId: profile.id,
+server/routers/businesses.ts:252:              businessProfileId: profile.id,
+server/routers/businesses.ts:282:      businessProfileId: z.number(),
+server/routers/businesses.ts:309:      businessProfileId: z.number(),
+server/routers/businesses.ts:326:          businessProfileId: input.businessProfileId,
+server/routers/businesses.ts:341:          .where(and(eq(businessFeedback.businessProfileId, input.businessProfileId), eq(businessFeedback.moderationStatus, "approved")));
+server/routers/businesses.ts:347:          .update(businessProfiles)
+server/routers/businesses.ts:352:          .where(eq(businessProfiles.id, input.businessProfileId));
+server/routers/businesses.ts:363:      businessProfileId: z.number(),
+server/routers/businesses.ts:380:        await db.update(businessProfiles).set({ claimStatus: "pending" }).where(eq(businessProfiles.id, input.businessProfileId));
+server/routers/businesses.ts:394:      .from(businessProfiles)
+server/routers/businesses.ts:395:      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+server/routers/businesses.ts:403:      .where(eq(businessServiceOfferings.businessProfileId, profile.id));
+server/routers/businesses.ts:408:      .where(eq(businessFeedback.businessProfileId, profile.id))
+server/routers/businesses.ts:414:      .where(eq(businessInquiries.businessProfileId, profile.id))
+server/routers/businesses.ts:439:        .from(businessProfiles)
+server/routers/businesses.ts:440:        .where(and(eq(businessProfiles.id, feedback.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
+server/routers/businesses.ts:453:  adminListBusinesses: adminProcedure.query(async () => {
+server/routers/businesses.ts:456:    return db.select().from(businessProfiles).orderBy(businessProfiles.name);
+server/routers/businesses.ts:479:      await db.update(businessProfiles).set({
+server/routers/businesses.ts:483:      }).where(eq(businessProfiles.id, claim.businessProfileId));
+server/routers/businesses.ts:493:      await db.update(businessProfiles).set({
+server/routers/businesses.ts:497:      } as any).where(eq(businessProfiles.id, input.id));
+server/routers/businesses.ts:533:        allProfiles = await db.select().from(businessProfiles);
+server/routers/businesses.ts:540:      allProfiles = SAMPLE_BUSINESSES.map((b, idx) => ({ id: idx + 1, ...b }));
+server/routers/businesses.ts:567:      totalOrganizations: allProfiles.length,
+server/routers/citizen.ts:11:  ckmOrganisations,
+server/routers/citizen.ts:56:          .select({ name: ckmOrganisations.name })
+server/routers/citizen.ts:57:          .from(ckmOrganisations)
+server/routers/citizen.ts:58:          .where(eq(ckmOrganisations.id, service.organisationId))
+server/routers/citizen.ts:132:        .from(ckmOrganisations)
+server/routers/citizen.ts:133:        .where(eq(ckmOrganisations.id, orgIdNum))
+server/routers/citizen.ts:195:      // Query performance rankings or fallback to ckmOrganisations matching orgType
+server/routers/citizen.ts:199:          org: ckmOrganisations,
+server/routers/citizen.ts:202:        .leftJoin(ckmOrganisations, eq(ckmEntityPerformanceRankings.organisationId, ckmOrganisations.id))
+server/routers/ckm.ts:4: * No hardcoded categories, organisations, laws, or workflows.
+server/routers/ckm.ts:11:  ckmOrganisations,
+server/routers/ckm.ts:24:  VERIFIED_ORGANISATIONS,
+server/routers/ckm.ts:73:  // ─── Organisations ─────────────────────────────────────────────────────────
+server/routers/ckm.ts:74:  listOrganisations: publicProcedure
+server/routers/ckm.ts:84:            eq(ckmOrganisations.jurisdictionCode, input.jurisdictionCode),
+server/routers/ckm.ts:85:            eq(ckmOrganisations.isActive, true),
+server/routers/ckm.ts:88:            conditions.push(eq(ckmOrganisations.orgType, input.orgType as any));
+server/routers/ckm.ts:94:                like(ckmOrganisations.name, `%${input.search.trim()}%`),
+server/routers/ckm.ts:95:                like(ckmOrganisations.acronym, `%${input.search.trim()}%`),
+server/routers/ckm.ts:96:                like(ckmOrganisations.description, `%${input.search.trim()}%`)
+server/routers/ckm.ts:102:            .from(ckmOrganisations)
+server/routers/ckm.ts:104:            .orderBy(asc(ckmOrganisations.name))
+server/routers/ckm.ts:111:        console.warn("[ckm.listOrganisations] DB query error:", err.message);
+server/routers/ckm.ts:115:      let items = VERIFIED_ORGANISATIONS.map((o, i) => ({ id: i + 1, ...o }));
+server/routers/ckm.ts:139:            .from(ckmOrganisations)
+server/routers/ckm.ts:140:            .where(and(eq(ckmOrganisations.slug, input.slug), eq(ckmOrganisations.isActive, true)));
+server/routers/ckm.ts:157:      const found = VERIFIED_ORGANISATIONS.find(o => o.slug === input.slug);
+server/routers/ckm.ts:192:        .insert(ckmOrganisations)
+server/routers/ckm.ts:194:        .onConflictDoUpdate({ target: ckmOrganisations.slug, set: { ...input, updatedAt: new Date() } as any });
+server/routers/ckm.ts:781:            const orgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, description: ckmOrganisations.description })
+server/routers/ckm.ts:782:              .from(ckmOrganisations)
+server/routers/ckm.ts:783:              .where(and(eq(ckmOrganisations.jurisdictionCode, input.jurisdictionCode), eq(ckmOrganisations.isActive, true), or(like(ckmOrganisations.name, dbQuery), like(ckmOrganisations.acronym, dbQuery)) as any))
+server/routers/ckm.ts:820:        VERIFIED_ORGANISATIONS.forEach((o, i) => {
+server/routers/clcf.ts:59:    "Institutions",
+server/routers/clcf.ts:73:    Institutions: { dimension: "Institutions", supported: Boolean(ckpMapping?.primaryInstitutionCkmId), qualityScore: ckpMapping?.primaryInstitutionCkmId ? 100 : 80, notes: `Authority: ${event.governingAuthority}` },
+server/routers/founder.ts:242:          { title: "Define what may be shared", description: "Decide which parts of the idea can be discussed with advisors, partners, or the public.", evidencePrompt: "Record your sharing policy as a note." },
+server/routers/founder.ts:294:        title: "Funding and Partnership Readiness",
+server/routers/founder.ts:295:        description: "Prepare credible evidence, financial assumptions, and partnership outreach.",
+server/routers/founder.ts:304:          { title: "Request discovery meetings", description: "Reach out to prospective partners or funders for initial conversations. Do not claim endorsement before it is given.", evidencePrompt: "Record who you contacted, when, and the outcome." },
+server/routers/founder.ts:325:        description: "Expand responsibly with measurable public value and institutional accountability.",
+server/routers/founder.ts:326:        objective: "Define impact metrics, create a data-quality review cadence, select expansion criteria, document partnership controls, publish transparent methodology where appropriate, and review equity and accessibility.",
+server/routers/founder.ts:332:          { title: "Document partnership controls", description: "Define the governance and accountability controls for any formal partnerships.", evidencePrompt: "Attach your partnership governance framework." },
+server/routers/governance.ts:749:        `SELECT lifecycleStatus, COUNT(*) as count FROM ckm_organisations
+server/routers/institutions.ts:4:import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations } from "../../drizzle/schema";
+server/routers/institutions.ts:8:export const institutionsRouter = router({
+server/routers/institutions.ts:9:  getMyInstitution: protectedProcedure.query(async ({ ctx }) => {
+server/routers/institutions.ts:12:    const [institution] = await db
+server/routers/institutions.ts:14:      .from(institutions)
+server/routers/institutions.ts:15:      .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:17:    return institution || null;
+server/routers/institutions.ts:36:      const [institution] = await db
+server/routers/institutions.ts:38:        .from(institutions)
+server/routers/institutions.ts:39:        .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:42:      if (!institution) throw new TRPCError({ code: "FORBIDDEN", message: "User is not an institution admin" });
+server/routers/institutions.ts:48:        }).where(and(eq(serviceCatalogue.id, input.id), eq(serviceCatalogue.institutionId, institution.id)));
+server/routers/institutions.ts:52:          institutionId: institution.id,
+server/routers/institutions.ts:72:      const [institution] = await db
+server/routers/institutions.ts:74:        .from(institutions)
+server/routers/institutions.ts:75:        .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:78:      if (!institution) throw new TRPCError({ code: "FORBIDDEN", message: "User is not an institution admin" });
+server/routers/institutions.ts:82:        institutionId: institution.id
+server/routers/institutions.ts:108:      const [institution] = await db
+server/routers/institutions.ts:110:        .from(institutions)
+server/routers/institutions.ts:111:        .where(and(eq(institutions.id, definition.institutionId), eq(institutions.adminUserId, ctx.user.id)))
+server/routers/institutions.ts:114:      if (!institution) throw new TRPCError({ code: "FORBIDDEN" });
+server/routers/institutions.ts:131:    const [institution] = await db
+server/routers/institutions.ts:133:      .from(institutions)
+server/routers/institutions.ts:134:      .where(eq(institutions.adminUserId, ctx.user.id))
+server/routers/institutions.ts:137:    if (!institution) return null;
+server/routers/institutions.ts:142:      .where(eq(serviceCatalogue.institutionId, institution.id))
+server/routers/institutions.ts:148:      .where(eq(serviceMetricDefinitions.institutionId, institution.id));
+server/routers/institutions.ts:154:      .where(eq(serviceMetricDefinitions.institutionId, institution.id))
+server/routers/institutions.ts:158:    return { institution, catalogue, metrics, observations };
+server/routers/institutions.ts:161:  adminListInstitutions: adminProcedure.query(async () => {
+server/routers/institutions.ts:164:    return db.select().from(institutions).orderBy(institutions.name);
+server/routers/institutions.ts:167:  adminVerifyInstitution: adminProcedure
+server/routers/institutions.ts:172:      await db.update(institutions).set({
+server/routers/institutions.ts:176:      }).where(eq(institutions.id, input.id));
+server/routers/institutions.ts:185:      await db.update(institutions).set({ adminUserId: input.adminUserId }).where(eq(institutions.id, input.id));
+server/routers/journey.ts:9:  institutionCountyOffices,
+server/routers/journey.ts:42:      { id: 1, templateId: 1, stepNumber: 1, title: "Understand Your Tenant Rights", description: "Review Kenya Landlord and Tenant Act to understand your legal protections", institution: "Self-study", institutionType: "information", requiredDocuments: ["Landlord and Tenant Act"], estimatedDays: 1, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:43:      { id: 2, templateId: 1, stepNumber: 2, title: "Gather Eviction Notice & Documentation", description: "Collect the eviction notice and any related correspondence", institution: "Your home", institutionType: "personal", requiredDocuments: ["eviction-notice", "lease-agreement"], estimatedDays: 1, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:44:      { id: 3, templateId: 1, stepNumber: 3, title: "Seek Legal Advice or Representation", description: "Contact legal aid center or attorney", institution: "Legal Aid Center", institutionType: "legal-aid", requiredDocuments: ["eviction-notice", "lease-agreement"], estimatedDays: 2, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:64:      { id: 4, templateId: 2, stepNumber: 1, title: "Name Search and Reservation", description: "Conduct a business name search on eCitizen portal", institution: "eCitizen", institutionType: "government", requiredDocuments: ["National ID"], estimatedDays: 2, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:65:      { id: 5, templateId: 2, stepNumber: 2, title: "Apply for Business Registration", description: "Complete BN2 form on eCitizen", institution: "Business Registration Service", institutionType: "government", requiredDocuments: ["Passport photo", "KRA PIN"], estimatedDays: 5, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:85:      { id: 6, templateId: 3, stepNumber: 1, title: "Online Registration", description: "Register via SHA portal or USSD code", institution: "Social Health Authority", institutionType: "government", requiredDocuments: ["National ID", "KRA PIN"], estimatedDays: 1, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:105:      { id: 7, templateId: 4, stepNumber: 1, title: "Log into iTax", description: "Access iTax portal using KRA PIN and password", institution: "KRA iTax", institutionType: "government", requiredDocuments: ["KRA PIN", "P9 Form"], estimatedDays: 1, createdAt: new Date(), updatedAt: new Date() },
+server/routers/journey.ts:477:  // Get county offices for a given institution key
+server/routers/journey.ts:480:      institutionKey: z.string(),
+server/routers/journey.ts:487:        .from(institutionCountyOffices)
+server/routers/journey.ts:488:        .where(eq(institutionCountyOffices.institutionKey, input.institutionKey))
+server/routers/journey.ts:489:        .orderBy(institutionCountyOffices.county);
+server/routers/journey.ts:499:        .selectDistinct({ county: institutionCountyOffices.county })
+server/routers/journey.ts:500:        .from(institutionCountyOffices)
+server/routers/journey.ts:501:        .orderBy(institutionCountyOffices.county);
+server/routers/offline.ts:12:  ckmOrganisations,
+server/routers/offline.ts:64:        bundle.organisations = await db
+server/routers/offline.ts:66:          .from(ckmOrganisations)
+server/routers/offline.ts:68:            eq(ckmOrganisations.jurisdictionCode, input.jurisdictionCode),
+server/routers/offline.ts:69:            eq(ckmOrganisations.isActive, true)
+server/routers/ops.ts:1147:        topOrganisations: [
+server/routers/ops.ts:1152:        bottomOrganisations: [
+server/routers/partners.ts:4:import { servicePartners, partnerLocations, partnerServices, partnerReviews } from "../../drizzle/schema";
+server/routers/partners.ts:8:export const partnersRouter = router({
+server/routers/partners.ts:9:  listPartners: publicProcedure
+server/routers/partners.ts:21:          partner: servicePartners,
+server/routers/partners.ts:25:        .from(servicePartners)
+server/routers/partners.ts:26:        .leftJoin(partnerLocations, and(eq(partnerLocations.partnerId, servicePartners.id), eq(partnerLocations.isPrimary, true)))
+server/routers/partners.ts:27:        .leftJoin(partnerReviews, and(eq(partnerReviews.partnerId, servicePartners.id), eq(partnerReviews.status, "published")))
+server/routers/partners.ts:28:        .groupBy(servicePartners.id, partnerLocations.id);
+server/routers/partners.ts:31:      if (input.partnerType) conditions.push(eq(servicePartners.partnerType, input.partnerType as any));
+server/routers/partners.ts:33:      if (input.search) conditions.push(sql`${servicePartners.name} LIKE ${`%${input.search}%`}`);
+server/routers/partners.ts:39:      return query.orderBy(desc(servicePartners.isVerified), servicePartners.name);
+server/routers/partners.ts:48:      const [partner] = await db.select().from(servicePartners).where(eq(servicePartners.slug, input.slug)).limit(1);
+server/routers/partners.ts:52:      const services = await db.select().from(partnerServices).where(eq(partnerServices.partnerId, partner.id));
+server/routers/partners.ts:96:      const [result] = await db.insert(servicePartners).values({
+server/routers/partners.ts:134:      await db.insert(partnerServices).values({
