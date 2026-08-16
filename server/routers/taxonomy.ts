@@ -367,7 +367,13 @@ export const taxonomyRouter = router({
     if (!db) return [];
 
     const pins = await db
-      .select()
+      .select({
+        id: taxonomyUserPins.id,
+        userId: taxonomyUserPins.userId,
+        categorySlug: taxonomyUserPins.categorySlug,
+        pinnedAt: taxonomyUserPins.pinnedAt,
+        createdAt: taxonomyUserPins.createdAt,
+      })
       .from(taxonomyUserPins)
       .where(eq(taxonomyUserPins.userId, ctx.user.id))
       .orderBy(desc(taxonomyUserPins.pinnedAt));
