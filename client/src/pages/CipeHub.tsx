@@ -69,6 +69,12 @@ export default function CipeHub() {
     search: searchQuery
   });
 
+  useEffect(() => {
+    if (consultations && consultations.length > 0 && selectedCategory !== "all") {
+      toast.success(`Successfully loaded ${consultations.length} verified public records for ${selectedCategory}`);
+    }
+  }, [selectedCategory, consultations?.length]);
+
   const { data: catCounts } = trpc.cipe.getCategoryCounts.useQuery();
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
 
@@ -281,9 +287,24 @@ export default function CipeHub() {
 
             {/* Consultations List */}
             {isLoading ? (
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="h-56 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-2xl"></div>
+                  <div key={i} className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 animate-pulse space-y-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-24 h-5 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-20 h-5 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-32 h-4 bg-slate-200 dark:bg-slate-800 rounded-md ml-auto"></div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="w-3/4 h-6 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-1/2 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-full h-12 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                    </div>
+                    <div className="flex items-center gap-6 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <div className="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : !consultations || consultations.length === 0 ? (
