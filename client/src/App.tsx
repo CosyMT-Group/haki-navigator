@@ -162,8 +162,24 @@ function Router() {
         <Route path="/cipe/:slug" component={CipeConsultationDetail} />
         <Route path="/polls" component={PollsHub} />
         <Route path="/polls/:slug" component={PollsHub} />
+        <Route path="/public-participation" component={CipeHub} />
+        <Route path="/public-participation/memoranda">
+          {() => <Redirect to="/cipe?category=memoranda" />}
+        </Route>
+        <Route path="/public-participation/budget-cidp">
+          {() => <Redirect to="/cipe?category=budget" />}
+        </Route>
+        <Route path="/public-participation/nema-environmental">
+          {() => <Redirect to="/cipe?category=environment" />}
+        </Route>
+        <Route path="/public-participation/regulatory-reviews">
+          {() => <Redirect to="/cipe?category=regulatory" />}
+        </Route>
+        <Route path="/public-participation/polls">
+          {() => <Redirect to="/polls" />}
+        </Route>
         <Route path="/participation">
-          {() => <Redirect to="/cipe" />}
+          {() => <Redirect to="/public-participation" />}
         </Route>
         <Route path="/participation/:slug">
           {(params) => <Redirect to={`/cipe/${params.slug}`} />}

@@ -435,7 +435,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { t } = useLanguage();
   const strictHeaderNavLinks = [
     { href: "/", label: t("nav.home") },
-    { href: "/cipe", label: t("nav.participation") },
+    { href: "/public-participation", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
     { href: "/directory", label: t("nav.directory") },
     { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },
@@ -735,9 +735,57 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               {/* Dedicated full-width navigation band (non-wrapping horizontal row, responsive sizing for mobile) */}
               <nav className="w-full border-t border-border/40 bg-muted/30 px-1 sm:px-4 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
                 <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
-                  {strictHeaderNavLinks.map(({ href, label, hasDropdown }) => {
+                  {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
+
+                    if (hasParticipationDropdown) {
+                      return (
+                        <DropdownMenu key={href}>
+                          <DropdownMenuTrigger asChild>
+                            <button className={cn(
+                              "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer shrink-0",
+                              isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
+                            )} title={label}>
+                              <span className="truncate max-w-[110px] sm:max-w-none">{shortLabel}</span>
+                              <ChevronDown className="w-3 h-3 opacity-70" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="center" className="w-80 sm:w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
+                            <DropdownMenuItem asChild>
+                              <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-muted/80 cursor-pointer flex flex-col items-start gap-0.5">
+                                <span className="text-xs sm:text-sm font-bold text-foreground">Written Memoranda & Bills</span>
+                                <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/public-participation/budget-cidp" className="w-full px-3 py-2.5 rounded-xl hover:bg-muted/80 cursor-pointer flex flex-col items-start gap-0.5">
+                                <span className="text-xs sm:text-sm font-bold text-foreground">County Budget & CIDP Hearings</span>
+                                <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/public-participation/nema-environmental" className="w-full px-3 py-2.5 rounded-xl hover:bg-muted/80 cursor-pointer flex flex-col items-start gap-0.5">
+                                <span className="text-xs sm:text-sm font-bold text-foreground">Environmental & NEMA Notices</span>
+                                <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/public-participation/regulatory-reviews" className="w-full px-3 py-2.5 rounded-xl hover:bg-muted/80 cursor-pointer flex flex-col items-start gap-0.5">
+                                <span className="text-xs sm:text-sm font-bold text-foreground">Regulatory & Tariff Reviews</span>
+                                <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href="/public-participation/polls" className="w-full px-3 py-2.5 rounded-xl hover:bg-muted/80 cursor-pointer flex flex-col items-start gap-0.5">
+                                <span className="text-xs sm:text-sm font-bold text-foreground">Civic Polls & Surveys</span>
+                                <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    }
 
                     if (hasDropdown) {
                       return (
