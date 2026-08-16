@@ -639,8 +639,8 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 return (
                   <Link key={href} href={href}>
                     <span className={cn(
-                      "px-2.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                      isActive(href) ? "bg-primary/10 text-primary shadow-2xs" : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
+                      "px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97]",
+                      isActive(href) ? "bg-primary/15 text-primary shadow-xs font-semibold ring-1 ring-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
                     )}>
                       {label}
                       {count > 0 && (
