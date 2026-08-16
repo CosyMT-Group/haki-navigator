@@ -43,6 +43,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { NewsAskHakiDialog } from "@/components/NewsAskHakiDialog";
+import { useI18n } from "@/lib/i18n";
 
 const gazetteCategories = [
   { value: "all", label: "ALL" },
@@ -56,6 +57,7 @@ const gazetteCategories = [
 
 export default function NoticeInbox() {
   const [, navigate] = useLocation();
+  const { locale } = useI18n();
   const searchParams = new URLSearchParams(window.location.search);
   const initialTabParam = searchParams.get("tab");
   const initialTab = initialTabParam === "general" ? "general" : initialTabParam === "business" ? "business" : initialTabParam === "analytics" ? "analytics" : "statutory";
@@ -92,6 +94,7 @@ export default function NoticeInbox() {
     search: search || undefined,
     category: statutoryCategory === "all" ? undefined : statutoryCategory,
     sourceId: sourceId === "all" ? undefined : parseInt(sourceId),
+    locale,
     page,
     limit: 20
   });

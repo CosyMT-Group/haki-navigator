@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
+import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions, noticeTranslations } from "../../drizzle/schema";
 import { eq, and, desc, count, sql, gte, or, like } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { publishCivicNotification } from "../_core/civicNotifications";
@@ -30,11 +30,42 @@ function getNoticeBoardStatus(notice: any): NoticeBoardStatus {
 }
 
 function withNoticeBoardMeta(notice: any) {
-  return { 
-    ...notice, 
-    boardCategory: classifyNoticeBoardCategory(notice), 
-    boardStatus: getNoticeBoardStatus(notice) 
+  return {
+    ...notice,
+    boardCategory: classifyNoticeBoardCategory(notice),
+    boardStatus: getNoticeBoardStatus(notice),
   };
+}
+
+const supportedNoticeLocales = z.enum(["en", "sw", "fr", "so"]);
+type NoticeLocale = z.infer<typeof supportedNoticeLocales>;
+
+function applyNoticeTranslation(notice: any, translation: any, locale: NoticeLocale | undefined) {
+  if (!translation || !locale || locale === "en") {
+    return { ...notice, contentLocale: "en", translationStatus: "canonical" };
+  }
+  return {
+    ...notice,
+    title: translation.title || notice.title,
+    headline: translation.headline || notice.headline,
+    plainLanguageSummary: translation.plainLanguageSummary || notice.plainLanguageSummary,
+    bodyHtml: translation.bodyHtml || notice.bodyHtml,
+    whatChanged: translation.whatChanged || notice.whatChanged,
+    whatToDoNext: translation.whatToDoNext || notice.whatToDoNext,
+    contentLocale: translation.title || translation.headline || translation.plainLanguageSummary ? locale : "en",
+    translationStatus: translation.translationStatus || "draft",
+  };
+}
+
+async function getNoticeTranslations(db: any, noticeIds: number[], locale: NoticeLocale | undefined) {
+  if (!locale || locale === "en" || noticeIds.length === 0) return new Map<number, any>();
+  try {
+    const rows = await db.select().from(noticeTranslations).where(and(eq(noticeTranslations.locale, locale), sql`${noticeTranslations.noticeId} IN (${sql.join(noticeIds.map((id) => sql`${id}`), sql`, `)})`));
+    return new Map(rows.map((row: any) => [Number(row.noticeId), row]));
+  } catch (error) {
+    console.warn("[notices] translation table unavailable; serving canonical content:", (error as Error).message);
+    return new Map<number, any>();
+  }
 }
 
 function unavailable(message: string): never {
@@ -73,18 +104,21 @@ const noticeQueryColumns = {
 
 export const noticesRouter = router({
   getHomeNotices: publicProcedure
-    .input(z.object({ includeHistory: z.boolean().optional() }).optional())
+    .input(z.object({ includeHistory: z.boolean().optional(), locale: supportedNoticeLocales.optional() }).optional())
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) unavailable("Notices are temporarily unavailable");
       try {
         const includeHistory = input?.includeHistory === true;
+        const locale = input?.locale;
         const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
         const conditions = includeHistory
           ? [eq(notices.isPublished, true)]
           : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
         
         const rows = await db.select(noticeQueryColumns).from(notices).where(and(...conditions)).orderBy(desc(notices.publishedAt)).limit(includeHistory ? 100 : 3);
+        const translations = await getNoticeTranslations(db, rows.map((notice: any) => Number(notice.id)), locale);
+        const localizedRows = rows.map((notice: any) => applyNoticeTranslation(notice, translations.get(Number(notice.id)), locale));
         
         const readSet = new Set<number>();
         const savedSet = new Set<number>();
@@ -96,7 +130,7 @@ export const noticesRouter = router({
           readRows.forEach((row: any) => readSet.add(row.noticeId));
           savedRows.forEach((row: any) => savedSet.add(row.noticeId));
         }
-        return rows.map((notice: any) => withNoticeBoardMeta({ ...notice, isRead: readSet.has(notice.id), isSaved: savedSet.has(notice.id) }));
+        return localizedRows.map((notice: any) => withNoticeBoardMeta({ ...notice, isRead: readSet.has(notice.id), isSaved: savedSet.has(notice.id) }));
       } catch (error) {
         console.warn("[notices.getHomeNotices] canonical DB error:", (error as Error).message);
         unavailable("Notices are temporarily unavailable");
@@ -121,8 +155,9 @@ export const noticesRouter = router({
 
   listNotices: publicProcedure
     .input(z.object({ 
-      sourceId: z.number().optional(), 
-      category: z.string().optional(), 
+      sourceId: z.number().optional(),
+      category: z.string().optional(),
+      locale: supportedNoticeLocales.optional(),
       search: z.string().optional(), 
       page: z.number().default(1), 
       limit: z.number().default(20) 
@@ -131,6 +166,7 @@ export const noticesRouter = router({
       const db = await getDb();
       if (!db) unavailable("Notices are temporarily unavailable");
       try {
+        const locale = input.locale;
         const conditions: any[] = [eq(notices.isPublished, true)];
         if (input.sourceId) conditions.push(eq(notices.sourceId, input.sourceId));
         if (input.category && input.category !== "all") {
@@ -157,6 +193,8 @@ export const noticesRouter = router({
             createdAt: notices.createdAt, updatedAt: notices.updatedAt, sourceName: noticeSources.shortName,
           }).from(notices).leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id)).where(and(...conditions)).orderBy(desc(notices.publishedAt)).limit(input.limit).offset((input.page - 1) * input.limit),
         ]);
+        const translations = await getNoticeTranslations(db, rows.map((row: any) => Number(row.id)), locale);
+        const localizedRows = rows.map((row: any) => applyNoticeTranslation(row, translations.get(Number(row.id)), locale));
         const readSet = new Set<number>();
         const savedSet = new Set<number>();
         if (ctx.user) {
@@ -167,7 +205,7 @@ export const noticesRouter = router({
           readRows.forEach((row: any) => readSet.add(row.noticeId));
           savedRows.forEach((row: any) => savedSet.add(row.noticeId));
         }
-        return { items: rows.map((row: any) => withNoticeBoardMeta({ ...row, isRead: readSet.has(row.id), isSaved: savedSet.has(row.id) })), total: Number(totalRows[0]?.value || 0) };
+        return { items: localizedRows.map((row: any) => withNoticeBoardMeta({ ...row, isRead: readSet.has(row.id), isSaved: savedSet.has(row.id) })), total: Number(totalRows[0]?.value || 0) };
       } catch (error) {
         console.warn("[notices.listNotices] canonical DB error:", (error as Error).message);
         unavailable("Notices are temporarily unavailable");
@@ -175,19 +213,21 @@ export const noticesRouter = router({
     }),
 
   getNotice: publicProcedure
-    .input(z.object({ slug: z.string() }))
+    .input(z.object({ slug: z.string(), locale: supportedNoticeLocales.optional() }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) unavailable("Notices are temporarily unavailable");
       try {
         const [notice] = await db.select(noticeQueryColumns).from(notices).where(eq(notices.slug, input.slug)).limit(1);
         if (!notice) throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
+        const translations = await getNoticeTranslations(db, [Number(notice.id)], input.locale);
+        const localizedNotice = applyNoticeTranslation(notice, translations.get(Number(notice.id)), input.locale);
         if (ctx.user) {
           const [read] = await db.select({ id: noticeReads.id }).from(noticeReads).where(and(eq(noticeReads.noticeId, notice.id), eq(noticeReads.userId, ctx.user.id))).limit(1);
           if (read) await db.update(noticeReads).set({ readAt: new Date() }).where(eq(noticeReads.id, read.id));
           else await db.insert(noticeReads).values({ noticeId: notice.id, userId: ctx.user.id, readAt: new Date() });
         }
-        return notice;
+        return localizedNotice;
       } catch (error) {
         if (error instanceof TRPCError) throw error;
         console.warn("[notices.getNotice] canonical DB error:", (error as Error).message);

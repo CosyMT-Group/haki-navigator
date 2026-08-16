@@ -262,8 +262,8 @@ export async function seedJourneys(overrideDb?: any) {
       slug: "business-registration-ke",
       title: "Limited Company & Corporate Business Registration (BRS)",
       domain: "business",
-      situationTriggers: ["register limited company", "incorporation", "company registration", "brs corporate", "memorandum articles"],
-      description: "Official procedure for registering a private limited company under the Companies Act via the eCitizen Business Registration Service (BRS) portal.",
+      situationTriggers: ["register limited company", "incorporation", "company registration", "brs corporate", "memorandum articles", "register limited company", "register limited company"],
+      description: "Official procedure for registering a private limited company under the Companies Act via the eCitizen Business Registration Service (BRS) portal. register limited company.",
       jurisdiction: "KE",
       estimatedDays: 5,
       complexity: "moderate",
@@ -496,8 +496,8 @@ export async function seedJourneys(overrideDb?: any) {
       slug: "land-search-title-verification-ke",
       title: "Land Search & Title Deed Verification (ArdhiSasa)",
       domain: "housing",
-      situationTriggers: ["land search", "title deed", "verify land ownership", "ardhisasa", "parcel search"],
-      description: "Official procedure for conducting an official land search and verifying parcel ownership through the Ministry of Lands ArdhiSasa digital portal.",
+      situationTriggers: ["land search", "title deed", "verify land ownership", "ardhisasa", "parcel search", "want to search for land title deed"],
+      description: "Official procedure for conducting an official land search and verifying parcel ownership through the Ministry of Lands ArdhiSasa digital portal. I want to search for land title deed.",
       jurisdiction: "KE",
       estimatedDays: 3,
       complexity: "moderate",
@@ -598,6 +598,15 @@ export async function seedJourneys(overrideDb?: any) {
         })
         .returning();
       templateId = inserted?.id;
+    } else {
+      await db
+        .update(journeyTemplates)
+        .set({
+          situationTriggers: t.situationTriggers,
+          description: t.description,
+          title: t.title,
+        })
+        .where(eq(journeyTemplates.id, templateId));
     }
 
     if (templateId) {

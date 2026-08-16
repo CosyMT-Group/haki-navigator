@@ -1019,6 +1019,29 @@ export const notices = pgTable("notices", {
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
 
+export const noticeTranslations = pgTable("notice_translations", {
+  id: serial("id").primaryKey(),
+  noticeId: integer("noticeId").notNull(),
+  locale: varchar("locale", { length: 10 }).notNull(),
+  title: varchar("title", { length: 512 }),
+  headline: text("headline"),
+  plainLanguageSummary: text("plainLanguageSummary"),
+  bodyHtml: text("bodyHtml"),
+  whatChanged: text("whatChanged"),
+  whatToDoNext: text("whatToDoNext"),
+  translationStatus: text("translationStatus").notNull().default("draft"),
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  verifiedBy: integer("verifiedBy"),
+  verifiedAt: timestamp("verifiedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+}, (table) => ({
+  noticeLocaleUnique: unique("notice_translations_notice_locale_unique").on(table.noticeId, table.locale),
+}));
+
+export type NoticeTranslation = typeof noticeTranslations.$inferSelect;
+export type InsertNoticeTranslation = typeof noticeTranslations.$inferInsert;
+
 export const noticeVersions = pgTable("notice_versions", {
   id: serial("id").primaryKey(),
   noticeId: integer("noticeId").notNull(), // FK notices.id

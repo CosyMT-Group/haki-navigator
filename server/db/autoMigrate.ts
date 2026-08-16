@@ -33,6 +33,24 @@ export async function autoMigrateDatabase(pool: Pool) {
 
   // Core tables initialization to ensure query stability
   const coreTables = [
+    `CREATE TABLE IF NOT EXISTS "notice_translations" (
+      "id" SERIAL PRIMARY KEY,
+      "noticeId" INT NOT NULL,
+      "locale" VARCHAR(10) NOT NULL,
+      "title" VARCHAR(512),
+      "headline" TEXT,
+      "plainLanguageSummary" TEXT,
+      "bodyHtml" TEXT,
+      "whatChanged" TEXT,
+      "whatToDoNext" TEXT,
+      "translationStatus" TEXT NOT NULL DEFAULT 'draft',
+      "sourceUrl" VARCHAR(512),
+      "verifiedBy" INT,
+      "verifiedAt" TIMESTAMP,
+      "createdAt" TIMESTAMP DEFAULT NOW(),
+      "updatedAt" TIMESTAMP DEFAULT NOW(),
+      UNIQUE ("noticeId", "locale")
+    );`,
     `CREATE TABLE IF NOT EXISTS "users" (
       "id" SERIAL PRIMARY KEY,
       "openId" varchar(64) UNIQUE,

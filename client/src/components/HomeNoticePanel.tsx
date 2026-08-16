@@ -5,11 +5,13 @@ import { Link, useLocation } from "wouter";
 import { Bell, ArrowRight, ChevronRight, Clock, MapPin, List, BookOpen, Landmark, ShieldCheck, Building2 } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { CivicCategoryRibbon } from "./CivicCategoryRibbon";
+import { useI18n } from "@/lib/i18n";
 
 export function HomeNoticePanel() {
   const [, navigate] = useLocation();
+  const { locale } = useI18n();
   const [activeCategory, setActiveCategory] = useState("all");
-  const { data: notices, isLoading } = trpc.notices.getHomeNotices.useQuery({ includeHistory: true });
+  const { data: notices, isLoading } = trpc.notices.getHomeNotices.useQuery({ includeHistory: true, locale });
 
   if (isLoading) {
     return (

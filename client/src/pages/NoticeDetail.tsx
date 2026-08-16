@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { useRoute, Link } from "wouter";
+import { Link, useRoute } from "wouter";
+import { useI18n } from "@/lib/i18n";
 import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
@@ -112,9 +113,10 @@ const getCategoryTheme = (category: string) => {
 export default function NoticeDetail() {
   const [, params] = useRoute("/notices/:slug");
   const slug = params?.slug;
+  const { locale } = useI18n();
 
   const { data: notice, isLoading } = trpc.notices.getNotice.useQuery(
-    { slug: slug || "" },
+    { slug: slug || "", locale },
     { enabled: !!slug }
   );
 
