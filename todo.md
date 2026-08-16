@@ -990,3 +990,9 @@
 - [x] Restore Browse as an independent drawer/panel containing the remaining entities without hiding or replacing primary navigation
 - [x] Add regression coverage proving primary links remain visible when Browse opens and after entity navigation
 - [x] Visually validate desktop and mobile header behavior and save the corrected checkpoint
+
+## Targeted UI Rollback to 9:12 AM P1 Baseline — Current Session
+- [x] Identify the exact git commit hash / checkpoint corresponding to the 9:12 AM P1 baseline ("P1 database-first remediation")
+- [x] Restore only AppLayout.tsx and related navigation components to the 9:12 AM baseline version using git checkout
+- [x] Verify that all backend routers, schema files, database migrations, and test files remain 100% intact and passing
+- [x] Save checkpoint for the targeted UI rollback and report status
