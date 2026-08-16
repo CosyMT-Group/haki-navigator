@@ -632,20 +632,22 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </SheetContent>
             </Sheet>
 
-            {/* Primary nav — responsive desktop */}
-            <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 flex-1 min-w-0 justify-center px-1" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+            {/* Primary nav — always visible compact header */}
+            <nav className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0 justify-center px-1" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
               {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                // shorten label slightly on compact viewports if needed
+                const shortLabel = label === "Business Directory" ? "Directory" : label === "Public Participation" ? "Participation" : label;
                 return (
                   <Link key={href} href={href}>
                     <span className={cn(
-                      "px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97]",
+                      "px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97]",
                       isActive(href) ? "bg-primary/15 text-primary shadow-xs font-semibold ring-1 ring-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                    )}>
-                      {label}
+                    )} title={label}>
+                      <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
                       {count > 0 && (
                         <span className={cn(
-                          "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                          "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
                           href === "/directory" ? "bg-amber-600" : "bg-red-600"
                         )}>
                           {count > 99 ? "99+" : count}
