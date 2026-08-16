@@ -317,7 +317,7 @@ export function GlobalSearchTrigger() {
 
       {/* Tablet & Desktop Expanded Search Bar */}
       <button
-        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
+        className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-44 shrink-0"
         onClick={openSearch}
         aria-label="Open search"
       >
@@ -542,12 +542,12 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                       variant="ghost"
                       size="sm"
                       className={cn(
-                        "relative h-9 shrink-0 px-3 text-xs font-semibold rounded-xl gap-2 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
+                        "relative h-8 shrink-0 px-2 text-[11px] font-semibold rounded-xl gap-1 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
                         active ? "bg-primary/10 text-primary after:scale-x-100" : "text-muted-foreground after:scale-x-0 hover:bg-muted hover:text-foreground hover:after:scale-x-50"
                       )}
                       aria-current={active ? "page" : undefined}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="hidden" aria-hidden="true" />
                       <span key={`${href}-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
                         {localizedNavLabel(href, label)}
                       </span>
