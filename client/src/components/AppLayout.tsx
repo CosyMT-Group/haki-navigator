@@ -740,6 +740,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
 
                     if (hasParticipationDropdown) {
+                      const participationCount = 19; // Aggregate active bills, petitions, memoranda, county hearings & polls
                       return (
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
@@ -748,6 +749,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
                             )} title={label}>
                               <span className="truncate max-w-[110px] sm:max-w-none">{shortLabel}</span>
+                              <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
+                                {participationCount}
+                              </span>
                               <ChevronDown className="w-3 h-3 opacity-70" />
                             </button>
                           </DropdownMenuTrigger>

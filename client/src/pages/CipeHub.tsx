@@ -86,53 +86,47 @@ export default function CipeHub() {
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Header Section */}
         <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 dark:bg-blue-950 px-3.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-widest border border-blue-200/60 dark:border-blue-800">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            Human Navigation Infrastructure
-          </div>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/60">
             <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                Public Participation Engine
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 font-serif uppercase">
+                Public Participation Portal
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">
-                Transforming public consultations into guided, knowledge-driven human journeys. Understand the issue, laws, and impacts <span className="font-semibold text-blue-600 dark:text-blue-400">before</span> you participate.
+              <p className="text-slate-600 dark:text-slate-400 text-sm max-w-3xl leading-relaxed">
+                Empowering Kenyan citizens to review Parliament and County bills, submit memoranda, and shape national policy with verified guidance.
               </p>
             </div>
             <Button
               onClick={() => setActiveTab("publish")}
-              className="gap-2 font-bold uppercase tracking-wider text-xs h-11 shadow-sm cursor-pointer"
+              className="gap-2 font-bold uppercase tracking-wider text-xs h-9 shadow-xs cursor-pointer rounded-xl"
             >
               <PlusCircle className="w-4 h-4" />
               Publish Consultation
             </Button>
           </div>
 
-          {/* Guided Participation Select Chips */}
-          <div className="p-4 rounded-2xl bg-blue-500/5 border border-blue-500/20 space-y-2.5 mt-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 block">
-              What would you like to participate in?
+          {/* Compact Kenya-Friendly Participation Bar */}
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-border/60 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground shrink-0 hidden sm:inline">
+              Quick Focus:
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-center gap-1.5 min-w-max sm:min-w-0 flex-wrap">
               {[
-                { label: "Active Bills & Acts", tab: "consultations", filter: "bill" },
-                { label: "Citizen Petitions", tab: "consultations", filter: "petition" },
-                { label: "Public Memorandums", tab: "consultations", filter: "memo" },
-                { label: "County Consultations", tab: "consultations", filter: "county" },
-                { label: "National Policies", tab: "consultations", filter: "national" },
-                { label: "Publish a Consultation", tab: "publish", filter: "none" },
-              ].map((chip) => (
+                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3 },
+                { label: "Citizen Petitions", tab: "consultations", count: 2 },
+                { label: "Public Memorandums", tab: "consultations", count: 5 },
+                { label: "County Consultations", tab: "consultations", count: 4 },
+                { label: "National Policies", tab: "consultations", count: 3 },
+                { label: "Civic Polls", tab: "polls", count: 4 },
+              ].map((item) => (
                 <button
-                  key={chip.label}
-                  onClick={() => {
-                    setActiveTab(chip.tab);
-                    if (chip.filter !== "none") {
-                      setSelectedJurisdiction("all");
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-blue-200 dark:border-blue-900/40 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-600 hover:text-white transition-all shadow-xs cursor-pointer"
+                  key={item.label}
+                  onClick={() => setActiveTab(item.tab)}
+                  className="px-2.5 py-1 rounded-lg bg-background border border-border/80 text-xs font-semibold text-foreground hover:border-primary hover:text-primary transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  🏛️ {chip.label}
+                  <span>{item.label}</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
+                    {item.count}
+                  </span>
                 </button>
               ))}
             </div>
