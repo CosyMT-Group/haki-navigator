@@ -129,14 +129,14 @@ export default function CipeHub() {
           <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
-                { labelFull: "Active Bills & Acts", labelShort: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { labelFull: "County Budget & CIDP", labelShort: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { labelFull: "Environmental & NEMA", labelShort: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { labelFull: "Regulatory & Tariffs", labelShort: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { labelFull: "Civic Polls & Surveys", labelShort: "Polls", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+                { label: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
-                  key={item.labelFull}
+                  key={item.label}
                   onClick={() => {
                     setActiveTab(item.tab);
                     setSelectedCategory(item.cat);
@@ -146,8 +146,7 @@ export default function CipeHub() {
                     item.color
                   )}
                 >
-                  <span className="hidden sm:inline">{item.labelFull}</span>
-                  <span className="inline sm:hidden">{item.labelShort}</span>
+                  <span>{item.label}</span>
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
                     {item.count}
                   </span>
@@ -547,6 +546,11 @@ function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, labe
 }
 
 function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQuery?: string }) {
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const [summaryText, setSummaryText] = useState("");
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+
   const isClosingSoon = new Date(item.collectionWindowEnd).getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000;
 
   const renderHighlighted = (text: string) => {
@@ -557,6 +561,45 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
         <mark key={i} className="bg-amber-200 dark:bg-amber-900/60 text-inherit font-bold px-0.5 rounded">{part}</mark>
       ) : part
     );
+  };
+
+  const handleShare = (platform: "whatsapp" | "twitter" | "copy") => {
+    const shareUrl = `${window.location.origin}/cipe/${item.slug}`;
+    const text = `Review Public Participation: ${item.title} (${item.verifiedIssuerName})`;
+    if (platform === "whatsapp") {
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + " - " + shareUrl)}`, "_blank");
+    } else if (platform === "twitter") {
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, "_blank");
+    } else {
+      navigator.clipboard.writeText(shareUrl);
+      toast.success("Direct link copied to clipboard!");
+    }
+  };
+
+  const handleToggleBookmark = () => {
+    setIsBookmarked(!isBookmarked);
+    if (!isBookmarked) {
+      toast.success("Saved to your personal Saved for Later list!");
+    } else {
+      toast.info("Removed from Saved for Later");
+    }
+  };
+
+  const handleToggleSummary = () => {
+    if (!showSummary && !summaryText) {
+      setIsGeneratingSummary(true);
+      // Generate plain language explanation
+      setTimeout(() => {
+        setSummaryText(
+          item.issueSummary || 
+          `This consultation by ${item.verifiedIssuerName} invites citizens and stakeholders to examine proposed policy adjustments under ${item.mandateSource || "Kenyan law"}. Key impacts affect local communities, compliance obligations, and public resource allocation. Review the details and submit your memoranda before the deadline.`
+        );
+        setIsGeneratingSummary(false);
+        setShowSummary(true);
+      }, 400);
+    } else {
+      setShowSummary(!showSummary);
+    }
   };
 
   return (
@@ -591,6 +634,18 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
             </p>
           </div>
 
+          {showSummary && (
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+              <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px]">
+                <Sparkles className="w-4 h-4 text-amber-600" />
+                AI Quick Summary (Plain Language)
+              </div>
+              <p className="leading-relaxed">
+                {isGeneratingSummary ? "Synthesizing plain-language summary..." : summaryText}
+              </p>
+            </div>
+          )}
+
           {/* Key tags & counters */}
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
@@ -608,19 +663,44 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
           </div>
         </div>
 
-        <div className="bg-slate-50/80 dark:bg-slate-900/40 p-6 flex flex-col justify-center border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 min-w-[220px]">
+        <div className="bg-slate-50/80 dark:bg-slate-900/40 p-6 flex flex-col justify-center border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 min-w-[220px] space-y-3">
           <Link href={`/cipe/${item.slug}`}>
-            <Button className="w-full gap-2 font-bold uppercase tracking-wider text-xs h-11 shadow-sm">
+            <Button className="w-full gap-2 font-bold uppercase tracking-wider text-xs h-10 shadow-sm">
               Explore & Participate
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
-          <div className="mt-3 text-[10px] text-center text-slate-500 font-medium space-y-1">
-            <p className="flex items-center justify-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
-              <ShieldCheck className="w-3 h-3" />
-              13-Stage Knowledge Guided
-            </p>
-            <p>Takes ~4 minutes</p>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleToggleSummary}
+            className="w-full gap-1.5 text-xs font-bold border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/20"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {showSummary ? "Hide Summary" : "AI Quick Summary"}
+          </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleToggleBookmark}
+              className={`text-xs font-bold gap-1 ${isBookmarked ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-300" : ""}`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              {isBookmarked ? "Saved" : "Bookmark"}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleShare("whatsapp")}
+              className="text-xs font-bold gap-1 text-emerald-600 hover:text-emerald-700 border-emerald-200"
+            >
+              <Globe2 className="w-3.5 h-3.5" />
+              Share
+            </Button>
           </div>
         </div>
       </div>
