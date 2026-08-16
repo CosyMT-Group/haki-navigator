@@ -977,3 +977,10 @@
 - [x] Roll back repository to commit `d1d4566`
 - [x] Verify TypeScript compilation and focused test suite
 - [x] Report successful restoration
+
+## Business Directory Phase 1–4 Forensic Trace — Active Session
+- [x] Phase 1 inventory: routes, core profile table, search query router
+- [x] Phase 2 trace: services offered, branch locations, county filtering, and accessibility
+- [x] Phase 3 trace: announcements, claims, reviews, inquiries, and media cards
+- [x] Phase 4 trace: organization intelligence profiles, custom branding, and isolation from fallbacks
+- [x] Produce gap matrix and restoration recommendations

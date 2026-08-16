@@ -177,7 +177,7 @@ function Router() {
         <Route path="/admin/institutions" component={AdminInstitutions} />
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
-        <Route path="/directory" component={BusinessDirectory} />
+        <Route path="/directory" component={BusinessDirectoryExplore} />
         <Route path="/directory/explore" component={BusinessDirectoryExplore} />
         <Route path="/directory/search" component={BusinessDirectorySearch} />
         <Route path="/directory/:slug" component={BusinessProfile} />
