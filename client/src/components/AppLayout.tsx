@@ -632,8 +632,8 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               </SheetContent>
             </Sheet>
 
-            {/* Primary nav — responsive */}
-            <nav className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0 justify-center px-1 overflow-x-auto" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
+            {/* Primary nav — desktop */}
+            <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 justify-center px-2" aria-label={isHomeRoute ? "Home navigation" : "Primary navigation"}>
               {visibleHeaderNavLinks.map(({ href, label }) => {
                 const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
