@@ -38,7 +38,9 @@ describe("Phase 5 civic dispatcher coverage", () => {
       })).rejects.toMatchObject({ code: "NOT_FOUND" });
 
       const surveyCaller = appRouter.createCaller(makeContext(surveyUserId));
-      const pulse = (await surveyCaller.participation.listOpenPulses()).find((item: any) => item.isDemo) as any;
+      const openPulses = await surveyCaller.participation.listOpenPulses();
+      const pulse = openPulses[0] as any;
+      expect(pulse).toBeDefined();
       const detail = await surveyCaller.participation.getPulse({ slug: pulse.slug });
       const surveyReceipt = await surveyCaller.participation.submitResponse({
         consultationId: pulse.id,
