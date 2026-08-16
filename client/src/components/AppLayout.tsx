@@ -57,6 +57,7 @@ import EmergencyModal from "./EmergencyModal";
 import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
@@ -391,7 +392,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [language, setLanguage] = useState<"en" | "sw">("en");
+  const { language, setLanguage } = useLanguage();
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
   // Focus Mode auto-detection for Phase 2 & Phase 3
@@ -431,12 +432,13 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
     return location === href || (href !== "/" && location.startsWith(href));
   };
 
+  const { t } = useLanguage();
   const strictHeaderNavLinks = [
-    { href: "/", label: language === "sw" ? "Nyumbani" : "Home" },
-    { href: "/cipe", label: language === "sw" ? "Ushirikiano wa Umma" : "Public Participation" },
-    { href: "/notices", label: language === "sw" ? "Matangazo" : "Notices" },
-    { href: "/directory", label: language === "sw" ? "Saraka ya Biashara" : "Business Directory" },
-    { href: "/opportunities", label: language === "sw" ? "Fursa" : "Opportunities", hasDropdown: true },
+    { href: "/", label: t("nav.home") },
+    { href: "/cipe", label: t("nav.participation") },
+    { href: "/notices", label: t("nav.notices") },
+    { href: "/directory", label: t("nav.directory") },
+    { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },
   ];
   const isHomeRoute = location === "/";
   const visibleHeaderNavLinks = strictHeaderNavLinks;
@@ -648,10 +650,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   <div className="flex items-center rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs">
                     <button
                       type="button"
-                      onClick={() => {
-                        setLanguage("en");
-                        document.documentElement.lang = "en";
-                      }}
+                      onClick={() => setLanguage("en")}
                       className={cn(
                         "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
                         language === "en" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
@@ -662,10 +661,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setLanguage("sw");
-                        document.documentElement.lang = "sw";
-                      }}
+                      onClick={() => setLanguage("sw")}
                       className={cn(
                         "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
                         language === "sw" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"

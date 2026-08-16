@@ -7,6 +7,7 @@ import { WorkspaceNewsNavigationFeedback } from "./components/WorkspaceNewsNavig
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { UserPlatformProvider } from "./contexts/UserPlatformContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
+import { LanguageProvider } from "./contexts/LanguageContext";
 import Home from "./pages/Home";
 import Navigate from "./pages/Navigate";
 import BrowseExplorer from "./pages/BrowseExplorer";
@@ -210,14 +211,16 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
-        <UserPlatformProvider>
-          <NotificationProvider>
-            <TooltipProvider>
-              <Toaster position="top-right" richColors />
-              <ApplicationRoutes />
-            </TooltipProvider>
-          </NotificationProvider>
-        </UserPlatformProvider>
+        <LanguageProvider>
+          <UserPlatformProvider>
+            <NotificationProvider>
+              <TooltipProvider>
+                <Toaster position="top-right" richColors />
+                <ApplicationRoutes />
+              </TooltipProvider>
+            </NotificationProvider>
+          </UserPlatformProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
