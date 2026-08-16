@@ -88,6 +88,27 @@ export const NAV_CONFIG = [
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
 
+/** Upper Browse destinations; routes and icons are derived from NAV_CONFIG. */
+export const BROWSE_UPPER_NAV_HREFS = [
+  "/",
+  "/navigate",
+  "/directory",
+  "/cipe",
+  "/polls",
+  "/my-journeys",
+  "/knowledge",
+  "/knowledge/organisations",
+  "/notices",
+  "/intents",
+  "/opportunities",
+  "/household",
+] as const;
+
+const BROWSE_UPPER_NAV_LABELS: Record<string, string> = {
+  "/cipe": "Participation",
+  "/polls": "Polls & Surveys",
+};
+
 // ─── Kenya Emergency Contacts (canonical list) ────────────────────────────────
 export const KENYA_EMERGENCY_CONTACTS = [
   {
@@ -688,8 +709,55 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
           <SheetHeader className="sr-only">
             <SheetTitle>Browse HAKI entities</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+          <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+            {/* ── Upper destination menu ── */}
+            <section className="shrink-0 border-b border-border/60 bg-background" aria-labelledby="browse-quick-access-heading">
+              <div className="px-4 pt-3 pb-2">
+                <h2 id="browse-quick-access-heading" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  Quick Access
+                </h2>
+              </div>
+              <nav className="grid grid-cols-2 gap-1 px-3 pb-3" aria-label="Quick access destinations">
+                {BROWSE_UPPER_NAV_HREFS.map((href) => {
+                  const item = NAV_CONFIG.find((candidate) => candidate.href === href);
+                  if (!item) return null;
+                  const Icon = item.icon;
+                  const active = isActive(href, href === "/");
+                  const count = href === "/notices"
+                    ? unreadGeneralCount + statutoryUnreadCount
+                    : href === "/directory"
+                      ? unreadBusinessCount
+                      : 0;
+                  return (
+                    <Link key={href} href={href} onClick={() => setBrowseOpen(false)}>
+                      <span
+                        className={cn(
+                          "group flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-200",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                          active
+                            ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/20"
+                            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground hover:shadow-sm"
+                        )}
+                        aria-current={active ? "page" : undefined}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">{BROWSE_UPPER_NAV_LABELS[href] ?? item.label}</span>
+                        {count > 0 && (
+                          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
+                            {count > 99 ? "99+" : count}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
+
+            {/* ── Lower database-backed navigation catalogue ── */}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+            </div>
           </div>
         </SheetContent>
       </Sheet>

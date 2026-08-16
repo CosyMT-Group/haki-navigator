@@ -1044,3 +1044,9 @@
 - [x] Add smooth hierarchical expand/collapse animations
 - [x] Validate filtering, states, animation, scrolling, and preserve database/route contracts
 - [x] Save the enhancement checkpoint
+
+## Restore Upper Browse Navigation Menu — Current Session
+- [x] Inspect existing NAV_CONFIG and the current Browse drawer composition
+- [x] Add the upper destination menu above the unchanged TaxonomyNav lower section
+- [x] Validate all upper links and preserve lower search/tree/recents behavior
+- [x] Save the two-layer Browse restoration checkpoint

@@ -134,3 +134,18 @@ describe("Browse interaction polish contract", () => {
     expect(taxonomySource).toContain("hover:shadow-sm");
   });
 });
+
+describe("Browse two-layer navigation contract", () => {
+  it("renders the existing Quick Access destinations above the database-backed catalogue", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain("BROWSE_UPPER_NAV_HREFS");
+    expect(layoutSource).toContain('id="browse-quick-access-heading"');
+    expect(layoutSource).toContain('aria-label="Quick access destinations"');
+    expect(layoutSource).toContain('"/my-journeys"');
+    expect(layoutSource).toContain('"/knowledge/organisations"');
+    expect(layoutSource).toContain('"/intents"');
+    expect(layoutSource).toContain('"/household"');
+    expect(layoutSource).toContain('<TaxonomyNav onClose={() => setBrowseOpen(false)} />');
+  });
+});
