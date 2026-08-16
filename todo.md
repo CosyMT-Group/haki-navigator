@@ -1010,16 +1010,16 @@
 - [x] Save the Browse restoration checkpoint
 
 ## Restore Original Browse Surface (from Image/Source) — Current Session
-- [ ] Inspect existing TaxonomyNav and AppLayout Browse sheet content against the reference layout
-- [ ] Restore search, recently used pills, complete category tree, nested entities, and emergency section inside the Browse drawer
-- [ ] Verify TypeScript and focused tests pass successfully without modifying backend routes or database models
-- [ ] Save checkpoint and report success
+- [x] Inspect existing TaxonomyNav and AppLayout Browse sheet content against the reference layout
+- [x] Restore search, recently used pills, complete category tree, nested entities, and emergency section inside the Browse drawer
+- [x] Verify TypeScript and focused tests pass successfully without modifying backend routes or database models
+- [x] Save checkpoint and report success
 
 ## Restore Database-Backed TaxonomyNav to 9:12 AM Baseline — Current Session
-- [ ] Inspect TaxonomyNav, taxonomy router, schema, and historical 9:12 AM component source
-- [ ] Restore only the clean database-backed Browse drawer structure without hardcoded navigation data
-- [ ] Verify hierarchy, breadcrumb/tree routes, TypeScript, and focused tests
-- [ ] Save the restored baseline checkpoint
+- [x] Inspect TaxonomyNav, taxonomy router, schema, and historical 9:12 AM component source
+- [x] Restore only the clean database-backed Browse drawer structure without hardcoded navigation data
+- [x] Verify hierarchy, breadcrumb/tree routes, TypeScript, and focused tests
+- [x] Save the restored baseline checkpoint
 
 ## Fix Taxonomy Pins Response Error — Current Session
 - [x] Trace the `taxonomy.getPins` query and tRPC response transformation failure
