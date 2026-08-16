@@ -8,7 +8,7 @@
  * Navigation source of truth: NAV_CONFIG below.
  * Browse menu is database-backed via taxonomy.list tRPC procedure.
  */
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -24,6 +24,14 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  CommandDialog,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import {
   Compass,
   AlertTriangle,
@@ -58,6 +66,8 @@ import EmergencyModal from "./EmergencyModal";
 import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useI18n } from "@/lib/i18n";
+import { buildCivicSearchSuggestions, filterCivicSearchSuggestions, type CivicSearchSuggestion } from "@/lib/civicSearchSuggestions";
 import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
@@ -294,29 +304,59 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 }
 
 // ─── Global Search Trigger ────────────────────────────────────────────────────
-function GlobalSearchTrigger() {
+export function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { data: consultations, isLoading: isLoadingConsultations, isError: hasConsultationError } = trpc.cipe.listConsultations.useQuery({});
+  const { data: notices, isLoading: isLoadingNotices, isError: hasNoticeError } = trpc.notices.getHomeNotices.useQuery({ includeHistory: true });
+
+  const suggestions = useMemo(() => buildCivicSearchSuggestions(consultations, notices), [consultations, notices]);
+
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const matchingSuggestions = useMemo(() => filterCivicSearchSuggestions(suggestions, query), [query, suggestions]);
+  const participationSuggestions = matchingSuggestions.filter((suggestion) => suggestion.group === "participation");
+  const noticeSuggestions = matchingSuggestions.filter((suggestion) => suggestion.group === "notices");
+  const isLoadingSuggestions = isLoadingConsultations || isLoadingNotices;
+  const hasSuggestionSourceError = hasConsultationError || hasNoticeError;
+
+  const openSearch = () => {
+    setOpen(true);
+  };
+
+  const selectSuggestion = (suggestion: CivicSearchSuggestion) => {
+    setOpen(false);
+    setQuery("");
+    navigate(suggestion.href);
+  };
+
+  const submitSearch = () => {
+    const destination = normalizedQuery ? `/search?q=${encodeURIComponent(query.trim())}` : "/search";
+    setOpen(false);
+    setQuery("");
+    navigate(destination);
+  };
 
   useEffect(() => {
-    const openSearch = (event: KeyboardEvent) => {
+    const handleSearchShortcut = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !isEditing) {
         event.preventDefault();
-        navigate("/search");
+        openSearch();
       }
     };
-    window.addEventListener("keydown", openSearch);
-    return () => window.removeEventListener("keydown", openSearch);
-  }, [navigate]);
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, []);
 
   return (
     <div className="relative flex items-center gap-1">
       {/* Mobile Icon-only Search Trigger */}
       <button
         className="flex sm:hidden h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground transition-colors shrink-0"
-        onClick={() => navigate("/search")}
+        onClick={openSearch}
         aria-label="Open search"
       >
         <Search className="h-4 w-4" />
@@ -325,7 +365,7 @@ function GlobalSearchTrigger() {
       {/* Tablet & Desktop Expanded Search Bar */}
       <button
         className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-xs lg:text-sm text-muted-foreground transition-colors w-32 md:w-40 lg:w-52 shrink-0"
-        onClick={() => navigate("/search")}
+        onClick={openSearch}
         aria-label="Open search"
       >
         <Search className="h-3.5 w-3.5 shrink-0" />
@@ -342,6 +382,77 @@ function GlobalSearchTrigger() {
           {voiceNavigation.message}
         </p>
       )}
+      <CommandDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen);
+          if (!nextOpen) setQuery("");
+        }}
+        title="Search HAKI Navigator"
+        description="Search source-verified public participation records and notices."
+        className="sm:max-w-2xl"
+      >
+        <CommandInput
+          autoFocus
+          value={query}
+          onValueChange={setQuery}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && matchingSuggestions.length === 0) submitSearch();
+          }}
+          placeholder="Search participation and notices…"
+          aria-label="Search public participation and public notices"
+        />
+        <CommandList className="max-h-[min(55vh,420px)]">
+          {isLoadingSuggestions ? (
+            <div className="space-y-2 p-3" aria-label="Loading civic search suggestions">
+              {[1, 2, 3].map((index) => <Skeleton key={index} className="h-11 w-full" />)}
+            </div>
+          ) : (
+            <>
+              {hasSuggestionSourceError && (
+                <p role="status" aria-live="polite" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+                  Some live civic suggestions are temporarily unavailable. You can still search the full HAKI knowledge base.
+                </p>
+              )}
+              {participationSuggestions.length > 0 && (
+                <CommandGroup heading="Public Participation">
+                  {participationSuggestions.map((suggestion) => (
+                    <CommandItem key={suggestion.id} value={`${suggestion.title} ${suggestion.description}`} onSelect={() => selectSuggestion(suggestion)}>
+                      <Users className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{suggestion.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{suggestion.description}</span>
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {participationSuggestions.length > 0 && noticeSuggestions.length > 0 && <CommandSeparator />}
+              {noticeSuggestions.length > 0 && (
+                <CommandGroup heading="Notices">
+                  {noticeSuggestions.map((suggestion) => (
+                    <CommandItem key={suggestion.id} value={`${suggestion.title} ${suggestion.description}`} onSelect={() => selectSuggestion(suggestion)}>
+                      <Bell className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{suggestion.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{suggestion.description}</span>
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {!isLoadingSuggestions && matchingSuggestions.length === 0 && (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-sm font-medium">No matching civic records found.</p>
+                  <button type="button" onClick={submitSearch} className="mt-2 text-sm font-semibold text-primary hover:underline">
+                    Search the full HAKI knowledge base
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </CommandList>
+      </CommandDialog>
     </div>
   );
 }
@@ -359,6 +470,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { user, isAuthenticated, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
+  const { locale, setLocale, t } = useI18n();
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -403,7 +515,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       if (!edgeSwipeStart.current) return;
       const deltaX = e.changedTouches[0].clientX - edgeSwipeStart.current.x;
       const deltaY = e.changedTouches[0].clientY - edgeSwipeStart.current.y;
-
+      
       // If swipe is primarily horizontal and from left edge
       if (edgeSwipeStart.current.x < 30 && deltaX > 70 && Math.abs(deltaY) < 50) {
         setMobileMenuOpen(true);
@@ -425,6 +537,17 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   };
 
   const isHomeRoute = location === "/";
+  const localizedNavLabel = (href: string, fallback: string) => {
+    const translationKey: Record<string, string> = {
+      "/": "nav.home",
+      "/cipe": "nav.participation",
+      "/notices": "nav.notices",
+      "/directory": "nav.directory",
+      "/opportunities": "nav.opportunities",
+    };
+    const key = translationKey[href];
+    return key ? t(key) : fallback;
+  };
 
   return (
     <div className={cn("min-h-screen bg-background flex flex-col font-sans antialiased", className)}>
@@ -472,13 +595,15 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                       variant="ghost"
                       size="sm"
                       className={cn(
-                        "h-9 px-3 text-xs font-semibold rounded-xl gap-2 transition-all",
-                        active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        "relative h-9 px-3 text-xs font-semibold rounded-xl gap-2 transition-colors after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
+                        active ? "bg-primary/10 text-primary after:scale-x-100" : "text-muted-foreground after:scale-x-0 hover:bg-muted hover:text-foreground hover:after:scale-x-50"
                       )}
                       aria-current={active ? "page" : undefined}
                     >
                       <Icon className="h-4 w-4" />
-                      {label}
+                      <span key={`${href}-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+                        {localizedNavLabel(href, label)}
+                      </span>
                       {count > 0 && (
                         <span className={cn(
                           "flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
@@ -493,49 +618,61 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               })}
             </nav>
 
-            {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <GlobalSearchTrigger />
-
-              <div className="hidden sm:block h-6 w-px bg-border/60 mx-1" />
+            <Link href="/saved">
+              <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-primary/5 transition-colors">Saved</span>
+            </Link>
 
             {/* Language Toggle (English / Swahili) */}
-            <div className="hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0">
+            <div className="relative hidden sm:flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5 text-xs font-medium shrink-0" role="group" aria-label="Language preference">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-primary shadow-2xs motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
+                  locale === "sw" && "translate-x-full"
+                )}
+              />
               <button
                 type="button"
-                onClick={() => {
-                  try {
-                    localStorage.setItem("haki_locale", "en");
-                    window.dispatchEvent(new Event("storage"));
-                  } catch {}
-                  window.location.reload();
-                }}
+                onClick={() => setLocale("en")}
                 className={cn(
-                  "px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
-                  (typeof window !== "undefined" && localStorage.getItem("haki_locale") === "sw") ? "text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-2xs font-semibold"
+                  "relative z-10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
+                  locale === "en" ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-label="Switch to English"
+                aria-pressed={locale === "en"}
               >
                 EN
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  try {
-                    localStorage.setItem("haki_locale", "sw");
-                    window.dispatchEvent(new Event("storage"));
-                  } catch {}
-                  window.location.reload();
-                }}
+                onClick={() => setLocale("sw")}
                 className={cn(
-                  "px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
-                  (typeof window !== "undefined" && localStorage.getItem("haki_locale") === "sw") ? "bg-primary text-primary-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
+                  "relative z-10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer",
+                  locale === "sw" ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-label="Badilisha kwenda Kiswahili"
               >
                 SW
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "en" ? "sw" : "en")}
+              className="sm:hidden inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/50 px-2 text-[10px] font-bold tracking-wide text-foreground transition-colors active:scale-[0.97]"
+              aria-label={locale === "en" ? "Switch to Swahili" : "Switch to English"}
+              aria-live="polite"
+            >
+              <span key={`mobile-locale-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+                {locale === "en" ? "EN" : "SW"}
+              </span>
+            </button>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <GlobalSearchTrigger />
+              
+              <div className="hidden sm:block h-6 w-px bg-border/60 mx-1" />
 
               {isAuthenticated ? (
                 <DropdownMenu>
@@ -611,12 +748,14 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                         <span
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
-                            active ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground group-hover/explore:bg-primary/10 group-hover/explore:text-foreground"
+                            "relative inline-flex items-center gap-1 whitespace-nowrap rounded-l-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors after:absolute after:bottom-1 after:left-2 after:right-2 after:h-px after:rounded-full after:bg-current after:transition-transform after:duration-200 after:ease-out",
+                            active ? "bg-primary text-primary-foreground shadow-2xs after:scale-x-100" : "text-muted-foreground after:scale-x-0 group-hover/explore:bg-primary/10 group-hover/explore:text-foreground group-hover/explore:after:scale-x-50"
                           )}
                         >
                           <Icon className="h-3.5 w-3.5" />
-                          {label}
+                          <span key={`${href}-${locale}`} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+                            {localizedNavLabel(href, label)}
+                          </span>
                           {count > 0 && (
                             <span className={cn(
                               "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold",
@@ -724,7 +863,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
           {/* Bottom Actions */}
           <div className="mt-auto p-4 border-t space-y-3">
             <MobileEmergencySection onCallMade={() => setMobileMenuOpen(false)} />
-
+            
             {isAuthenticated ? (
               <div className="flex items-center justify-between p-2 rounded-xl bg-muted/50">
                 <div className="flex items-center gap-2">

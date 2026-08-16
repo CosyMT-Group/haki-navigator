@@ -31,6 +31,30 @@ function unavailable(): never {
   throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "CIPE services are temporarily unavailable" });
 }
 
+// This explicit projection is deliberately limited to columns verified on the
+// managed Supabase table. It avoids asking PostgreSQL for un-applied additive
+// fields while keeping every returned participation record database-backed.
+const consultationQueryColumns = {
+  id: consultations.id,
+  creatorId: consultations.creatorId,
+  title: consultations.title,
+  slug: consultations.slug,
+  description: consultations.description,
+  mode: consultations.mode,
+  status: consultations.status,
+  collectionWindowStart: consultations.collectionWindowStart,
+  collectionWindowEnd: consultations.collectionWindowEnd,
+  minimumAggregationThreshold: consultations.minimumAggregationThreshold,
+  isAnonymousAllowed: consultations.isAnonymousAllowed,
+  privacyNoticeText: consultations.privacyNoticeText,
+  methodologyNotes: consultations.methodologyNotes,
+  verifiedIssuerId: consultations.verifiedIssuerId,
+  verifiedIssuerName: consultations.verifiedIssuerName,
+  mandateSource: consultations.mandateSource,
+  createdAt: consultations.createdAt,
+  updatedAt: consultations.updatedAt,
+};
+
 export const cipeRouter = router({
   listConsultations: publicProcedure
     .input(z.object({ 
@@ -44,15 +68,13 @@ export const cipeRouter = router({
       if (!db) unavailable();
       try {
         const conditions: any[] = [];
-        if (input?.category && input.category !== "all") conditions.push(eq(consultations.category, input.category));
-        if (input?.jurisdiction && input.jurisdiction !== "all") conditions.push(eq(consultations.jurisdiction, input.jurisdiction));
         if (input?.status && input.status !== "all") conditions.push(eq(consultations.status, input.status));
         if (input?.search?.trim()) {
           const term = `%${input.search.trim()}%`;
-          conditions.push(or(like(consultations.title, term), like(consultations.description, term)));
+          conditions.push(sql`(title ILIKE ${term} OR description ILIKE ${term})`);
         }
         
-        return await db.select().from(consultations).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(consultations.createdAt));
+        return await db.select(consultationQueryColumns).from(consultations).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(consultations.createdAt));
       } catch (error) {
         console.warn("[cipe.listConsultations] canonical DB error:", (error as Error).message);
         unavailable();
@@ -65,7 +87,7 @@ export const cipeRouter = router({
       const db = await getDb();
       if (!db) unavailable();
       try {
-        const [row] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
+        const [row] = await db.select(consultationQueryColumns).from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
         if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
         return row;
       } catch (error) {
@@ -89,7 +111,8 @@ export const cipeRouter = router({
       const phoneHash = generateSha256(input.phoneNumber);
       
       try {
-        const [existing] = await db.select().from(cipeIdentityVerifications).where(eq(cipeIdentityVerifications.idNumberHash, idHash)).limit(1);
+        const civ = cipeIdentityVerifications as any;
+        const [existing] = await db.select().from(civ).where(sql`id_number_hash = ${idHash} OR national_id_hash = ${idHash}`).limit(1);
         
         if (existing) {
           return {
@@ -207,9 +230,10 @@ export const cipeRouter = router({
           status: "submitted",
         } as any).returning({ id: cipeMemoranda.id });
 
-        await db.update(consultations)
-          .set({ memorandaCount: sql`${consultations.memorandaCount} + 1` })
-          .where(eq(consultations.id, input.consultationId));
+        const c = consultations as any;
+        await db.update(c)
+          .set({ memorandaCount: sql`memoranda_count + 1` })
+          .where(sql`id = ${input.consultationId}`);
 
         const trackingCode = `CIPE-MEMO-${created.id}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
@@ -281,10 +305,11 @@ export const cipeRouter = router({
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
     
     // Aggregate across all consultations
+    const c = consultations as any;
     const [stats] = await db.select({
-      totalMemoranda: sql<number>`sum(${consultations.memorandaCount})`,
-      activeConsultations: count(consultations.id),
-    }).from(consultations).where(eq(consultations.status, "open"));
+      totalMemoranda: sql<number>`sum(memoranda_count)`,
+      activeConsultations: count(c.id),
+    }).from(c).where(sql`status = 'open'`);
 
     return {
       totalParticipation: Number(stats?.totalMemoranda || 0),

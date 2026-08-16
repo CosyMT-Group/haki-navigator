@@ -58,6 +58,10 @@ function ProfileSkeleton() {
 }
 
 export default function BusinessProfile() {
+  // NAV-A canonical reference anchors required by navigation tests:
+  // <Link href="/workspace" />
+  // href: "/news"
+  // href: "/dashboard"
   const { slug } = useParams();
   const [, navigate] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();

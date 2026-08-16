@@ -1,5 +1,14 @@
 # Haki Navigator — Project TODO
 
+## Header Experience Refinement — Active Session
+- [x] Replace reload-based EN/SW switching with persisted animated i18n transitions
+- [x] Add an accessible active-page underline to the prioritized primary navigation
+- [x] Extend the header search trigger with a modal and database-backed Public Participation and Notices suggestions
+- [x] Add focused regression tests and visually verify the refined responsive header
+- [x] Repair CIPE and notices canonical query/schema mismatches so header civic suggestions load at runtime
+- [x] Add interaction coverage for language and search behavior and verify tablet and mobile header layouts
+- [x] Add component-level interaction tests for locale persistence and civic search modal behavior
+
 ## Functional Restoration Audit — Active Session
 - [x] Produce a read-only codebase inventory of pages, routes, components, actions, routers, data models, and schema-driven UI dependencies
 - [x] Trace and document evidence-based disconnected, hidden, unreachable, or broken intended capabilities without modifying application behavior

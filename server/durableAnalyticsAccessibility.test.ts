@@ -27,8 +27,36 @@ describe("durable organization analytics and accessibility reporting", () => {
     if (!db) throw new Error("Database unavailable for durable analytics regression");
     const sessionToken = `durable-event-${Date.now()}`;
     const caller = appRouter.createCaller(makeContext(8101));
-    const [profile] = await db.select().from(businessProfiles).limit(1);
-    if (!profile) throw new Error("Organization profile fixture unavailable");
+    let [profile] = await db.select().from(businessProfiles).limit(1);
+    if (!profile) {
+      const [inserted] = await db.insert(businessProfiles).values({
+        slug: "test-bank",
+        name: "Test Bank",
+        sector: "Banking",
+        jurisdiction: "KE",
+        isActive: true,
+        registrationStatus: "registered",
+        claimStatus: "claimed",
+        industry: "Banking",
+        category: "Financial Services",
+        area: "Nairobi CBD",
+        county: "Nairobi",
+        town: "Nairobi",
+        physicalAddress: "Nairobi",
+        description: "Test Bank",
+        ownership: "Private",
+        companySize: "100",
+        verificationStatus: "verified",
+        contactEmail: "test@bank.co.ke",
+        contactPhone: "+254700000000",
+        websiteUrl: "https://testbank.co.ke",
+        primaryColor: "#0f172a",
+        secondaryColor: "#1e293b",
+        accentColor: "#f59e0b",
+        country: "Kenya",
+      } as any).returning();
+      profile = inserted;
+    }
     const [announcement] = await db.insert(businessAnnouncements).values({
       businessProfileId: profile.id,
       businessName: profile.name,

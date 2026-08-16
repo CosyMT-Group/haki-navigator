@@ -41,6 +41,36 @@ function unavailable(message: string): never {
   throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message });
 }
 
+// This explicit projection matches the deployed Supabase table contract. Board
+// presentation metadata remains derived from canonical notice/source values,
+// rather than from absent denormalized columns or static fallback records.
+const noticeQueryColumns = {
+  id: notices.id,
+  sourceId: notices.sourceId,
+  title: notices.title,
+  slug: notices.slug,
+  category: notices.category,
+  headline: notices.headline,
+  plainLanguageSummary: notices.plainLanguageSummary,
+  bodyHtml: notices.bodyHtml,
+  originalUrl: notices.originalUrl,
+  publicationDate: notices.publicationDate,
+  effectiveDate: notices.effectiveDate,
+  deadlineDate: notices.deadlineDate,
+  affectedGroups: notices.affectedGroups,
+  whatChanged: notices.whatChanged,
+  previousPosition: notices.previousPosition,
+  whatToDoNext: notices.whatToDoNext,
+  verificationStatus: notices.verificationStatus,
+  reviewedBy: notices.reviewedBy,
+  reviewedAt: notices.reviewedAt,
+  supersededById: notices.supersededById,
+  isPublished: notices.isPublished,
+  publishedAt: notices.publishedAt,
+  createdAt: notices.createdAt,
+  updatedAt: notices.updatedAt,
+};
+
 export const noticesRouter = router({
   getHomeNotices: publicProcedure
     .input(z.object({ includeHistory: z.boolean().optional() }).optional())
@@ -54,7 +84,7 @@ export const noticesRouter = router({
           ? [eq(notices.isPublished, true)]
           : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
         
-        const rows = await db.select().from(notices).where(and(...conditions)).orderBy(desc(notices.publishedAt)).limit(includeHistory ? 100 : 3);
+        const rows = await db.select(noticeQueryColumns).from(notices).where(and(...conditions)).orderBy(desc(notices.publishedAt)).limit(includeHistory ? 100 : 3);
         
         const readSet = new Set<number>();
         const savedSet = new Set<number>();
@@ -150,7 +180,7 @@ export const noticesRouter = router({
       const db = await getDb();
       if (!db) unavailable("Notices are temporarily unavailable");
       try {
-        const [notice] = await db.select().from(notices).where(eq(notices.slug, input.slug)).limit(1);
+        const [notice] = await db.select(noticeQueryColumns).from(notices).where(eq(notices.slug, input.slug)).limit(1);
         if (!notice) throw new TRPCError({ code: "NOT_FOUND", message: "Notice not found" });
         if (ctx.user) {
           const [read] = await db.select({ id: noticeReads.id }).from(noticeReads).where(and(eq(noticeReads.noticeId, notice.id), eq(noticeReads.userId, ctx.user.id))).limit(1);

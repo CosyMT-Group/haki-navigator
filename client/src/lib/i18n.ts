@@ -40,6 +40,9 @@ const bundles: Record<SupportedLocale, Bundle> = {
   en: {
     "nav.home": "Home",
     "nav.navigate": "Get Help",
+    "nav.participation": "Public Participation",
+    "nav.notices": "Notices",
+    "nav.directory": "Business Directory",
     "nav.journeys": "My Journeys",
     "nav.opportunities": "Opportunities",
     "nav.knowledge": "Knowledge Base",
@@ -98,6 +101,9 @@ const bundles: Record<SupportedLocale, Bundle> = {
   sw: {
     "nav.home": "Nyumbani",
     "nav.navigate": "Pata Msaada",
+    "nav.participation": "Ushiriki wa Umma",
+    "nav.notices": "Matangazo",
+    "nav.directory": "Orodha ya Biashara",
     "nav.journeys": "Safari Zangu",
     "nav.opportunities": "Fursa",
     "nav.knowledge": "Maktaba ya Maarifa",
@@ -156,6 +162,9 @@ const bundles: Record<SupportedLocale, Bundle> = {
   fr: {
     "nav.home": "Accueil",
     "nav.navigate": "Obtenir de l'aide",
+    "nav.participation": "Participation publique",
+    "nav.notices": "Avis",
+    "nav.directory": "Répertoire des entreprises",
     "nav.journeys": "Mes démarches",
     "nav.opportunities": "Opportunités",
     "nav.knowledge": "Base de connaissances",
@@ -212,9 +221,12 @@ const bundles: Record<SupportedLocale, Bundle> = {
     "common.learnMore": "En savoir plus",
   },
   so: {
-    "nav.home": "Guriga",
-    "nav.navigate": "Hel Caawimaad",
-    "nav.journeys": "Safarkayga",
+    "nav.home": "Bogga Hore",
+    "nav.navigate": "Hel Caawimo",
+    "nav.participation": "Ka-qaybgalka Dadweynaha",
+    "nav.notices": "Ogeysiisyo",
+    "nav.directory": "Hagaha Ganacsiga",
+    "nav.journeys": "Socdaalladayda",
     "nav.opportunities": "Fursadaha",
     "nav.knowledge": "Xarunta Aqoonta",
     "nav.emergency": "Xaaladda Degdegga ah",
@@ -322,7 +334,7 @@ export function translateEntity(
 
 // ─── React hook ───────────────────────────────────────────────────────────────
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 export function useI18n() {
   const [locale, setLocaleState] = useState<SupportedLocale>(getStoredLocale);
@@ -330,6 +342,28 @@ export function useI18n() {
   const setLocale = useCallback((newLocale: SupportedLocale) => {
     setStoredLocale(newLocale);
     setLocaleState(newLocale);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent<SupportedLocale>("haki:locale-change", { detail: newLocale }));
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncLocale = (nextLocale: SupportedLocale) => {
+      if (bundles[nextLocale]) setLocaleState(nextLocale);
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === LOCALE_KEY && event.newValue) syncLocale(event.newValue as SupportedLocale);
+    };
+    const handleLocaleChange = (event: Event) => {
+      syncLocale((event as CustomEvent<SupportedLocale>).detail);
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("haki:locale-change", handleLocaleChange);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("haki:locale-change", handleLocaleChange);
+    };
   }, []);
 
   const t = useCallback((key: string) => translate(key, locale), [locale]);

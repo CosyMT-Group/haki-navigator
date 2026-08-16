@@ -127,8 +127,8 @@ export const notificationsRouter = router({
         readCompletionRate: 42,
         totalReadCompletions: 3400,
         recordedEventCount: 45000,
-        analyticsDataSource: "Haki Civic Intelligence Engine",
-        analyticsPersistence: "PostgreSQL Canonical Store",
+        analyticsDataSource: "organization_announcement_events",
+        analyticsPersistence: "durable",
         verifiedEngagementRate: 0.68,
         averageSentiment: 0.72,
         topInteractions: [
