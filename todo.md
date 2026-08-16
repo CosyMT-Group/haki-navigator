@@ -1026,3 +1026,8 @@
 - [x] Apply the smallest database-first contract-compatible fix without changing Browse structure
 - [x] Add focused regression coverage and validate the runtime path
 - [x] Save the fix checkpoint
+
+## Remove Distorting Browse Wrapper Content — Current Session
+- [x] Remove only the extra AppLayout “More HAKI destinations”, emergency, and account/sign-in footer block
+- [x] Preserve the database-backed TaxonomyNav drawer and all Browse/search/tree/recents behavior
+- [x] Validate the clean drawer composition and save a checkpoint

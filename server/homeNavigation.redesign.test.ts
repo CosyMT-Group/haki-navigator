@@ -99,3 +99,13 @@ describe("Browse drawer isolation contract", () => {
     expect(layoutSource).toContain('<Sheet open={browseOpen} onOpenChange={setBrowseOpen}>');
   });
 });
+
+describe("Browse composition contract", () => {
+  it("keeps TaxonomyNav as the sole Browse drawer surface", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+
+    expect(layoutSource).toContain('<TaxonomyNav onClose={() => setBrowseOpen(false)} />');
+    expect(layoutSource).not.toContain("More HAKI destinations");
+    expect(layoutSource).not.toContain("<MobileEmergencySection onCallMade={() => setBrowseOpen(false)} />");
+  });
+});

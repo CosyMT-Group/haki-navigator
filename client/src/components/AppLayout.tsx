@@ -691,42 +691,6 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
           <div className="flex-1 min-h-0">
             <TaxonomyNav onClose={() => setBrowseOpen(false)} />
           </div>
-          <div className="border-t border-border/60 bg-muted/20 p-3 space-y-2">
-            <p className="px-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground">More HAKI destinations</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {NAV_CONFIG.filter((item) => !item.showInHeader).map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} onClick={() => setBrowseOpen(false)}>
-                  <span className={cn(
-                    "flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
-                    isActive(href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}>
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <MobileEmergencySection onCallMade={() => setBrowseOpen(false)} />
-            {isAuthenticated ? (
-              <div className="flex items-center justify-between rounded-xl bg-background p-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Avatar className="h-8 w-8 border border-border/50">
-                    <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-bold">
-                      {user?.name?.substring(0, 2).toUpperCase() || "HK"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="truncate text-xs font-bold">{user?.name}</span>
-                </div>
-                <Button variant="ghost" size="sm" className="h-8 text-[10px] font-bold text-destructive" onClick={() => { logout(); setBrowseOpen(false); }}>
-                  Logout
-                </Button>
-              </div>
-            ) : (
-              <Button className="w-full rounded-xl font-bold" onClick={() => (window.location.href = getLoginUrl())}>
-                Sign In
-              </Button>
-            )}
-          </div>
         </SheetContent>
       </Sheet>
 
