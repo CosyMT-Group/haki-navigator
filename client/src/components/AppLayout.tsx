@@ -391,6 +391,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
+  const [language, setLanguage] = useState<"en" | "sw">("en");
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
   // Focus Mode auto-detection for Phase 2 & Phase 3
@@ -431,11 +432,11 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   };
 
   const strictHeaderNavLinks = [
-    { href: "/", label: "Home" },
-    { href: "/directory", label: "Business Directory" },
-    { href: "/cipe", label: "Public Participation" },
-    { href: "/notices", label: "Notices" },
-    { href: "/opportunities", label: "Opportunities", hasDropdown: true },
+    { href: "/", label: language === "sw" ? "Nyumbani" : "Home" },
+    { href: "/cipe", label: language === "sw" ? "Ushirikiano wa Umma" : "Public Participation" },
+    { href: "/notices", label: language === "sw" ? "Matangazo" : "Notices" },
+    { href: "/directory", label: language === "sw" ? "Saraka ya Biashara" : "Business Directory" },
+    { href: "/opportunities", label: language === "sw" ? "Fursa" : "Opportunities", hasDropdown: true },
   ];
   const isHomeRoute = location === "/";
   const visibleHeaderNavLinks = strictHeaderNavLinks;
@@ -639,9 +640,35 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   </SheetContent>
                 </Sheet>
 
-                {/* Right utility group: Search, Account, Mobile menu toggle */}
+                {/* Right utility group: Search, Language Toggle, Account, Mobile menu toggle */}
                 <div className="flex items-center gap-2 sm:gap-3">
                   <GlobalSearchTrigger />
+
+                  {/* Language Toggle (English default / Swahili) */}
+                  <div className="flex items-center rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setLanguage("en")}
+                      className={cn(
+                        "px-2 py-1 rounded-md font-medium transition-colors",
+                        language === "en" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
+                      )}
+                      aria-label="Switch to English"
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLanguage("sw")}
+                      className={cn(
+                        "px-2 py-1 rounded-md font-medium transition-colors",
+                        language === "sw" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
+                      )}
+                      aria-label="Washa lugha ya Kiswahili"
+                    >
+                      SW
+                    </button>
+                  </div>
 
                   {/* Account */}
                   {isAuthenticated ? (
@@ -703,12 +730,12 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 </div>
               </div>
 
-              {/* Dedicated full-width navigation band (as requested in user markup) */}
-              <nav className="w-full border-t border-border/40 bg-muted/30 px-4 py-2" aria-label="Primary navigation band">
-                <div className="container flex items-center justify-center gap-1 sm:gap-3 flex-wrap">
+              {/* Dedicated full-width navigation band (fully responsive resizing) */}
+              <nav className="w-full border-t border-border/40 bg-muted/30 px-2 sm:px-4 py-2" aria-label="Primary navigation band">
+                <div className="container flex items-center justify-center gap-1.5 sm:gap-4 flex-wrap">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                    const shortLabel = label === "Business Directory" ? "Directory" : label === "Public Participation" ? "Participation" : label;
+                    const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
 
                     if (hasDropdown) {
                       return (
