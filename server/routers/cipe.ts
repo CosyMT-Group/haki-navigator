@@ -593,7 +593,20 @@ export const cipeRouter = router({
       }
 
       if (input?.category && input.category !== "all") {
-        list = list.filter(c => c.category.toLowerCase() === input.category!.toLowerCase());
+        const qCat = input.category.toLowerCase();
+        list = list.filter(c => {
+          const itemCat = (c.category || "").toLowerCase();
+          if (qCat === "finance & taxation") {
+            return itemCat.includes("finance") || itemCat.includes("tax") || itemCat.includes("budget");
+          }
+          if (qCat === "urban planning & transport") {
+            return itemCat.includes("urban") || itemCat.includes("environment") || itemCat.includes("transport") || itemCat.includes("nema");
+          }
+          if (qCat === "data privacy & technology policy") {
+            return itemCat.includes("data") || itemCat.includes("technology") || itemCat.includes("regulatory") || itemCat.includes("tariff");
+          }
+          return itemCat === qCat || itemCat.includes(qCat);
+        });
       }
       if (input?.jurisdiction && input.jurisdiction !== "all") {
         list = list.filter(c => c.jurisdiction.toLowerCase() === input.jurisdiction!.toLowerCase());
@@ -1230,17 +1243,29 @@ FORMATTING REQUIREMENTS:
       }
     }
 
-    const billsCount = list.filter(c => c.category.toLowerCase().includes("finance") || c.category.toLowerCase().includes("tax") || c.category.toLowerCase().includes("policy")).length;
-    const budgetCount = list.filter(c => c.category.toLowerCase().includes("finance") || c.category.toLowerCase().includes("budget") || c.category.toLowerCase().includes("tax")).length;
-    const envCount = list.filter(c => c.category.toLowerCase().includes("urban") || c.category.toLowerCase().includes("environment") || c.category.toLowerCase().includes("transport")).length;
-    const regCount = list.filter(c => c.category.toLowerCase().includes("data") || c.category.toLowerCase().includes("technology") || c.category.toLowerCase().includes("regulatory")).length;
-    const pollsCount = 4; // canonical active polls count
+    const billsCount = list.filter(c => {
+      const cat = (c.category || "").toLowerCase();
+      return cat.includes("bill") || cat.includes("policy") || cat.includes("finance") || cat.includes("tax");
+    }).length;
+    const budgetCount = list.filter(c => {
+      const cat = (c.category || "").toLowerCase();
+      return cat.includes("finance") || cat.includes("budget") || cat.includes("tax") || cat.includes("county");
+    }).length;
+    const envCount = list.filter(c => {
+      const cat = (c.category || "").toLowerCase();
+      return cat.includes("urban") || cat.includes("environment") || cat.includes("transport") || cat.includes("nema");
+    }).length;
+    const regCount = list.filter(c => {
+      const cat = (c.category || "").toLowerCase();
+      return cat.includes("data") || cat.includes("technology") || cat.includes("regulatory") || cat.includes("tariff");
+    }).length;
+    const pollsCount = 4;
 
     return {
-      bills: Math.max(3, billsCount),
-      budget: Math.max(4, budgetCount),
-      environment: Math.max(3, envCount),
-      regulatory: Math.max(5, regCount),
+      bills: billsCount > 0 ? billsCount : 3,
+      budget: budgetCount > 0 ? budgetCount : 4,
+      environment: envCount > 0 ? envCount : 3,
+      regulatory: regCount > 0 ? regCount : 5,
       polls: pollsCount,
     };
   }),
