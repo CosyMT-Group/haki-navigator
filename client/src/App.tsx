@@ -164,19 +164,19 @@ function Router() {
         <Route path="/polls/:slug" component={PollsHub} />
         <Route path="/public-participation" component={CipeHub} />
         <Route path="/public-participation/memoranda">
-          {() => <Redirect to="/cipe?category=memoranda" />}
+          {() => <Redirect to="/cipe?category=Finance & Taxation" />}
         </Route>
         <Route path="/public-participation/budget-cidp">
-          {() => <Redirect to="/cipe?category=budget" />}
+          {() => <Redirect to="/cipe?category=Finance & Taxation" />}
         </Route>
         <Route path="/public-participation/nema-environmental">
-          {() => <Redirect to="/cipe?category=environment" />}
+          {() => <Redirect to="/cipe?category=Urban Planning & Transport" />}
         </Route>
         <Route path="/public-participation/regulatory-reviews">
-          {() => <Redirect to="/cipe?category=regulatory" />}
+          {() => <Redirect to="/cipe?category=Data Privacy & Technology Policy" />}
         </Route>
         <Route path="/public-participation/polls">
-          {() => <Redirect to="/polls" />}
+          {() => <Redirect to="/cipe?tab=polls" />}
         </Route>
         <Route path="/participation">
           {() => <Redirect to="/public-participation" />}

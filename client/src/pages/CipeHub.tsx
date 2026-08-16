@@ -20,9 +20,13 @@ import { cn } from "@/lib/utils";
 
 export default function CipeHub() {
   const searchParams = new URLSearchParams(window.location.search);
-  const initialTab = searchParams.get("tab") || "consultations";
+  const catParam = searchParams.get("category");
+  const tabParam = searchParams.get("tab");
+  const initialTab = tabParam || (catParam === "polls" ? "polls" : "consultations");
+  const initialCategory = catParam && catParam !== "polls" ? catParam : "all";
+
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedJurisdiction, setSelectedJurisdiction] = useState("all");
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
 
@@ -91,15 +95,18 @@ export default function CipeHub() {
           <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
-                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "County Budget & CIDP", tab: "consultations", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environmental & NEMA", tab: "consultations", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory & Tariffs", tab: "consultations", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Civic Polls & Surveys", tab: "polls", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+                { label: "Active Bills & Acts", tab: "consultations", cat: "all", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "County Budget & CIDP", tab: "consultations", cat: "Finance & Taxation", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environmental & NEMA", tab: "consultations", cat: "Urban Planning & Transport", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory & Tariffs", tab: "consultations", cat: "Data Privacy & Technology Policy", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Civic Polls & Surveys", tab: "polls", cat: "all", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
                   key={item.label}
-                  onClick={() => setActiveTab(item.tab)}
+                  onClick={() => {
+                    setActiveTab(item.tab);
+                    setSelectedCategory(item.cat);
+                  }}
                   className={cn(
                     "px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-2 shrink-0",
                     item.color
