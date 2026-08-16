@@ -1262,10 +1262,10 @@ FORMATTING REQUIREMENTS:
     const pollsCount = 4;
 
     return {
-      bills: billsCount > 0 ? billsCount : 3,
-      budget: budgetCount > 0 ? budgetCount : 4,
-      environment: envCount > 0 ? envCount : 3,
-      regulatory: regCount > 0 ? regCount : 5,
+      bills: billsCount,
+      budget: budgetCount,
+      environment: envCount,
+      regulatory: regCount,
       polls: pollsCount,
     };
   }),
