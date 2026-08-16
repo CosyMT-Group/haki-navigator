@@ -730,9 +730,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 </div>
               </div>
 
-              {/* Dedicated full-width navigation band (fully responsive resizing) */}
-              <nav className="w-full border-t border-border/40 bg-muted/30 px-2 sm:px-4 py-2" aria-label="Primary navigation band">
-                <div className="container flex items-center justify-center gap-1.5 sm:gap-4 flex-wrap">
+              {/* Dedicated full-width navigation band (non-wrapping horizontal row, responsive sizing for mobile) */}
+              <nav className="w-full border-t border-border/40 bg-muted/30 px-1 sm:px-4 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
+                <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
@@ -742,11 +742,11 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
                             <button className={cn(
-                              "px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer",
+                              "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer shrink-0",
                               isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
                             )} title={label}>
-                              <span className="truncate max-w-[120px] sm:max-w-none">{shortLabel}</span>
-                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                              <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
+                              <ChevronDown className="w-3 h-3 opacity-70" />
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="center" className="w-52 bg-background border border-border shadow-lg rounded-xl p-1 z-50">
@@ -787,13 +787,13 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     return (
                       <Link key={href} href={href}>
                         <span className={cn(
-                          "px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs",
+                          "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs shrink-0",
                           isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
                         )} title={label}>
-                          <span className="truncate max-w-[120px] sm:max-w-none">{shortLabel}</span>
+                          <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
                           {count > 0 && (
                             <span className={cn(
-                              "inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold rounded-full text-white",
+                              "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
                               href === "/directory" ? "bg-amber-600" : "bg-red-600"
                             )}>
                               {count > 99 ? "99+" : count}
