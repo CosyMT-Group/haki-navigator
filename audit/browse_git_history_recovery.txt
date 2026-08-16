@@ -1,0 +1,13 @@
+=== TaxonomyNav history ===
+[33mc02a4be[m Fix all rendering issues for Render compatibility
+[33mc292d7c[m Fix render compatibility: separate debounce logic from event handler
+[33m1608179[m Fix TaxonomyNav variant handling for both drawer and inline contexts
+[33m2363447[m Phase 10: Data-driven hierarchical taxonomy navigation
+
+=== selection-route history ===
+[33m2363447[m Phase 10: Data-driven hierarchical taxonomy navigation
+
+=== KnowledgeBase route history ===
+[33m6a2c41d[m Freeze platform & deliver Phase 2 workflow filter update
+[33m751b4e6[m Phase 21: Architecture Certification - Missing CKM entities, breadcrumbs, indexes, and i18n foundation
+[33m28fd2c0[m Phases 11-20: Canonical Knowledge Model — zero-hardcode data-driven architecture

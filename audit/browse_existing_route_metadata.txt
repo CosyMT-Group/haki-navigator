@@ -1,0 +1,603 @@
+=== taxonomy metadata ===
+shared/ckm.ts:28:  entityType: "jurisdiction";
+shared/ckm.ts:55:  entityType: "organisation";
+shared/ckm.ts:127:  entityType: "location";
+shared/ckm.ts:149:  entityType: "contact";
+shared/ckm.ts:170:  entityType: "law";
+shared/ckm.ts:184:  entityType: "required_document";
+shared/ckm.ts:196:  entityType: "form";
+shared/ckm.ts:259:  entityType: "workflow";
+shared/ckm.ts:289:  taxonomyCategorySlug?: string;
+shared/ckm.ts:299:  entityType: "service";
+shared/ckm.ts:314:  entityType: "life_event";
+shared/ckm.ts:327:  entityType: "emergency";
+shared/ckm.ts:344:  entityType: "opportunity";
+shared/ckm.ts:361:  entityType: "knowledge_article";
+shared/ckm.ts:380:  entityType: "notification";
+shared/ckm.ts:389:  triggerEntityType?: string;
+shared/ckm.ts:397:  entityType: "case";
+shared/ckm.ts:414:  entityType: "offline_pack";
+shared/ckm.ts:457:export type CKMEntityType = CKMEntity["entityType"];
+shared/ckm.ts:461:export const CKM_ENTITY_TYPES: Record<CKMEntityType, { label: string; icon: string; color: string }> = {
+shared/governance.ts:107:  entityType: string;
+shared/governance.ts:129:  entityType: string;
+shared/governance.ts:167:  entityType: string;
+shared/governance.ts:187:  entityType: string;
+shared/governance.ts:208:  entityType: string;
+shared/governance.ts:234:  entityType: string;
+shared/governance.ts:251:  entityType: string;
+shared/governance.ts:277:  "id"|"entityType"|"entityId"|"entitySlug"|"overallScore"|"minimumThreshold"|"meetsThreshold"|"scoringNotes"|"lastScoredAt"|"scoredById"
+shared/governance.ts:293:  "id"|"entityType"|"entityId"|"entitySlug"|"overallScore"|"minimumThreshold"|"meetsThreshold"|"scoringNotes"|"lastScoredAt"|"scoredById"
+shared/governance.ts:314:  entityType: string;
+shared/governance.ts:339:  entityType: string;
+shared/governance.ts:368:  fromEntityType: string;
+shared/governance.ts:371:  toEntityType: string;
+shared/governance.ts:387:  entityType: string;
+shared/humanIntent.ts:87:  taxonomyCategorySlug?: string | null;
+shared/humanIntent.ts:139:    taxonomyCategorySlug: "health",
+shared/humanIntent.ts:166:    taxonomyCategorySlug: "health",
+shared/humanIntent.ts:193:    taxonomyCategorySlug: "safety",
+shared/humanIntent.ts:219:    taxonomyCategorySlug: "family",
+shared/humanIntent.ts:245:    taxonomyCategorySlug: "housing",
+shared/humanIntent.ts:271:    taxonomyCategorySlug: "basic_needs",
+shared/humanIntent.ts:297:    taxonomyCategorySlug: "employment",
+shared/humanIntent.ts:324:    taxonomyCategorySlug: "business",
+shared/humanIntent.ts:350:    taxonomyCategorySlug: "education",
+shared/humanIntent.ts:376:    taxonomyCategorySlug: "financial",
+shared/humanIntent.ts:403:    taxonomyCategorySlug: "public_services",
+shared/humanIntent.ts:429:    taxonomyCategorySlug: "legal",
+shared/humanIntent.ts:455:    taxonomyCategorySlug: "legal",
+shared/humanIntent.ts:481:    taxonomyCategorySlug: "legal",
+shared/humanIntent.ts:507:    taxonomyCategorySlug: "mobility",
+shared/humanIntent.ts:533:    taxonomyCategorySlug: "care",
+shared/humanIntent.ts:559:    taxonomyCategorySlug: "life_events",
+shared/humanIntent.ts:586:    taxonomyCategorySlug: "emergency",
+shared/humanIntent.ts:612:    taxonomyCategorySlug: "safety",
+shared/humanIntent.ts:638:    taxonomyCategorySlug: "community",
+shared/humanIntent.ts:664:    taxonomyCategorySlug: "digital",
+shared/humanIntent.ts:690:    taxonomyCategorySlug: "information",
+shared/humanIntent.ts:716:    taxonomyCategorySlug: "continuity",
+shared/humanIntent.ts:742:    taxonomyCategorySlug: "location",
+shared/humanIntent.ts:770:    taxonomyCategorySlug: "public_services",
+shared/humanIntent.ts:798:    taxonomyCategorySlug: "public_services",
+shared/humanIntent.ts:826:    taxonomyCategorySlug: "life_events",
+shared/humanIntent.ts:854:    taxonomyCategorySlug: "life_events",
+shared/humanIntent.ts:882:    taxonomyCategorySlug: "public_services",
+shared/humanIntent.ts:910:    taxonomyCategorySlug: "health",
+shared/humanIntent.ts:938:    taxonomyCategorySlug: "legal",
+shared/humanIntent.ts:966:    taxonomyCategorySlug: "housing",
+shared/humanIntent.ts:994:    taxonomyCategorySlug: "financial",
+shared/humanIntent.ts:1022:    taxonomyCategorySlug: "basic_needs",
+shared/ops.ts:99:  entityType:             string;
+shared/ops.ts:151:  entityType:  string;
+shared/ops.ts:212:  entityType:  string;
+shared/ops.ts:222:  entityType:             string;
+shared/ops.ts:322:  recommendedEntityType:  string;
+shared/ops.ts:335:  entityType:  string;
+shared/udre.ts:194:    entityType?: string;
+client/src/pages/AdminGovernance.tsx:276:                <div className="font-medium text-sm">{v.entityType} #{v.entityId} {v.entitySlug ? `(${v.entitySlug})` : ""}</div>
+client/src/pages/AdminGovernance.tsx:287:                    entityType: v.entityType,
+client/src/pages/AdminGovernance.tsx:337:                <div className="font-medium text-sm">{t.taskType?.replace(/_/g," ")} — {t.entityType} #{t.entityId}</div>
+client/src/pages/AdminGovernance.tsx:402:                    <span className="font-medium text-sm">{q.entityType} #{q.entityId}</span>
+client/src/pages/AdminGovernance.tsx:458:                  <span className="text-xs opacity-70">— {f.entityType} #{f.entityId}</span>
+client/src/pages/AdminGovernance.tsx:493:  const [form, setForm] = useState({ jobName: "", entityType: "ckm_organisations", importFormat: "json" });
+client/src/pages/AdminGovernance.tsx:509:        <Select value={form.entityType} onValueChange={v => setForm(f => ({ ...f, entityType: v }))}>
+client/src/pages/AdminGovernance.tsx:546:                  {j.entityType} · {j.importFormat} ·
+client/src/pages/AdminGovernance.tsx:569:  const [entityType, setEntityType] = useState("ckm_workflows");
+client/src/pages/AdminGovernance.tsx:572:    entityType, entityId, direction: "both"
+client/src/pages/AdminGovernance.tsx:581:        <Select value={entityType} onValueChange={setEntityType}>
+client/src/pages/AdminGovernance.tsx:600:              <span className="font-medium text-blue-700">{e.fromEntityType}#{e.fromEntityId}</span>
+client/src/pages/AdminGovernance.tsx:602:              <span className="font-medium text-green-700">{e.toEntityType}#{e.toEntityId}</span>
+client/src/pages/AdminGovernance.tsx:621:  const [entityType, setEntityType] = useState("ckm_workflows");
+client/src/pages/AdminGovernance.tsx:624:    entityType, entityId, limit: 50
+client/src/pages/AdminGovernance.tsx:644:        <Select value={entityType} onValueChange={setEntityType}>
+client/src/pages/AdminOps.tsx:452:                    <span>{ch.entityType?.replace(/_/g, " ")} #{ch.entityId}</span>
+client/src/pages/ContextIntakePage.tsx:10: * Route: /intake/:workflowSlug
+client/src/pages/IdentityDomain.tsx:128:    taxonomyCategorySlug: "identity",
+client/src/pages/KnowledgeBase.tsx:28:import type { CKMEntityType } from "@shared/ckm";
+client/src/pages/KnowledgeBase.tsx:31:const TABS: Array<{ id: string; label: string; icon: React.ElementType; entityType: CKMEntityType }> = [
+client/src/pages/KnowledgeBase.tsx:32:  { id: "organisations", label: "Organisations", icon: Building2, entityType: "organisation" },
+client/src/pages/KnowledgeBase.tsx:33:  { id: "workflows", label: "Workflows", icon: GitBranch, entityType: "workflow" },
+client/src/pages/KnowledgeBase.tsx:34:  { id: "laws", label: "Laws", icon: Scale, entityType: "law" },
+client/src/pages/KnowledgeBase.tsx:35:  { id: "locations", label: "Offices", icon: MapPin, entityType: "location" },
+client/src/pages/KnowledgeBase.tsx:36:  { id: "articles", label: "Articles", icon: BookOpen, entityType: "knowledge_article" },
+client/src/pages/KnowledgeBase.tsx:37:  { id: "services", label: "Services", icon: Briefcase, entityType: "service" },
+client/src/pages/KnowledgeBase.tsx:38:  { id: "life_events", label: "Life Events", icon: CalendarHeart, entityType: "life_event" },
+client/src/pages/KnowledgeBase.tsx:106:            entityType: "organisation" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:170:            entityType: "workflow" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:206:        entityType: "law" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:267:            entityType: "location" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:302:        entityType: "knowledge_article" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:361:            entityType: "service" as CKMEntityType,
+client/src/pages/KnowledgeBase.tsx:396:        entityType: "life_event" as CKMEntityType,
+client/src/pages/OfflinePacks.tsx:134:            const entityTypes = (pack.entityTypes as string[]) ?? [];
+client/src/pages/OfflinePacks.tsx:164:                    {entityTypes.map(type => {
+client/src/pages/OrchestratorPage.tsx:8: * Route: /orchestrate/:workflowSlug
+client/src/pages/OrganisationTrustProfilePage.tsx:4: * Route: /trust/organisations/:slug
+client/src/pages/OrganisationTrustProfilePage.tsx:112:        entityType="organisation"
+client/src/pages/TrustIntelligenceDashboardPage.tsx:5: * Route: /trust/organisations/:slug/dashboard
+client/src/pages/TrustIntelligenceDashboardPage.tsx:111:          entityType="organisation"
+client/src/pages/UniversalSearch.tsx:45:type EntityTypeFilter = "all" | "workflow" | "life_event" | "knowledge_article" | "taxonomy";
+client/src/pages/UniversalSearch.tsx:47:const ENTITY_FILTERS: { value: EntityTypeFilter; label: string; icon: React.ElementType }[] = [
+client/src/pages/UniversalSearch.tsx:56:function getEntityHref(entityType: string, slug: string | null): string {
+client/src/pages/UniversalSearch.tsx:58:  switch (entityType) {
+client/src/pages/UniversalSearch.tsx:67:function getEntityLabel(entityType: string): string {
+client/src/pages/UniversalSearch.tsx:68:  switch (entityType) {
+client/src/pages/UniversalSearch.tsx:73:    default:                  return entityType;
+client/src/pages/UniversalSearch.tsx:77:function getEntityColor(entityType: string): string {
+client/src/pages/UniversalSearch.tsx:78:  switch (entityType) {
+client/src/pages/UniversalSearch.tsx:131:    entityType: string;
+client/src/pages/UniversalSearch.tsx:144:  const href = getEntityHref(r.entityType, r.slug);
+client/src/pages/UniversalSearch.tsx:145:  const label = getEntityLabel(r.entityType);
+client/src/pages/UniversalSearch.tsx:146:  const colorClass = getEntityColor(r.entityType);
+client/src/pages/UniversalSearch.tsx:207:  const [entityFilter, setEntityFilter] = useState<EntityTypeFilter>(
+client/src/pages/UniversalSearch.tsx:208:    () => (params.get("type") as EntityTypeFilter) ?? "all"
+client/src/pages/UniversalSearch.tsx:241:  const entityTypes = entityFilter === "all"
+client/src/pages/UniversalSearch.tsx:249:      entityTypes: entityTypes as any,
+client/src/pages/UniversalSearch.tsx:269:    | { matched: boolean; keyword: string; route: string; message: string }
+client/src/pages/UniversalSearch.tsx:443:                  key={`${r.entityType}-${r.id}`}
+client/src/pages/UserArchetypeDirectory.tsx:4: * Route: /archetypes  (list)
+client/src/pages/UserArchetypeDirectory.tsx:5: * Route: /archetypes/:slug  (detail)
+server/routers/notices.ts:950:            entityType: "notice",
+server/routers/notifications.ts:17:  entityType?: string | null;
+server/routers/notifications.ts:279:    entityType: "journey",
+server/routers/notifications.ts:294:    entityType: "cipe",
+server/routers/notifications.ts:309:    entityType: "support",
+server/routers/notifications.ts:324:    entityType: "notice",
+server/routers/notifications.ts:341:    entityType: "business",
+server/routers/notifications.ts:356:    entityType: "business",
+server/routers/notifications.ts:371:    entityType: "notice",
+server/routers/notifications.ts:386:    entityType: "business",
+server/routers/notifications.ts:412:        "entityType" VARCHAR(64),
+server/routers/notifications.ts:825:        entityType: z.string().optional(),
+server/routers/notifications.ts:840:        entityType: input.entityType || null,
+server/routers/notifications.ts:858:            entityType: newItem.entityType,
+server/routers/participation.ts:150:          entityType: "consultation",
+server/routers/polls.ts:588:            entityType: "civic_poll",
+server/routers/humanIntent.ts:243:    recommendedRoute: recJourney
+server/routers/humanIntent.ts:422:        taxonomyCategorySlug: z.string().optional(),
+server/routers/humanIntent.ts:460:          taxonomyCategorySlug: input.taxonomyCategorySlug ?? null,
+server/routers/analytics.ts:28:      entityType: z.string().max(64).optional(),
+server/routers/analytics.ts:40:        entityType: input.entityType ?? null,
+server/routers/citizen.ts:142:            eq(ckmVerificationRecords.entityType, "organisation"),
+server/routers/ckm.ts:403:      taxonomyCategorySlug: z.string().optional(),
+server/routers/ckm.ts:415:          if (input.taxonomyCategorySlug) conditions.push(eq(ckmWorkflows.taxonomyCategorySlug, input.taxonomyCategorySlug));
+server/routers/ckm.ts:441:      if (input.taxonomyCategorySlug) items = items.filter(w => w.taxonomyCategorySlug === input.taxonomyCategorySlug);
+server/routers/ckm.ts:503:      taxonomyCategorySlug: z.string().optional(),
+server/routers/ckm.ts:767:      entityTypes: z.array(z.string()).optional(),
+server/routers/ckm.ts:771:      const results: Array<{ entityType: string; id: number; slug: string | null; title: string; summary?: string }> = [];
+server/routers/ckm.ts:773:      const types = input.entityTypes ?? ["organisation", "workflow", "law", "location", "article", "service"];
+server/routers/ckm.ts:785:            results.push(...orgs.map((o: any) => ({ entityType: "organisation", id: o.id, slug: o.slug, title: o.name, summary: o.description ?? undefined })));
+server/routers/ckm.ts:793:            results.push(...wfs.map((w: any) => ({ entityType: "workflow", id: w.id, slug: w.slug, title: w.title, summary: w.situation })));
+server/routers/ckm.ts:801:            results.push(...laws.map((l: any) => ({ entityType: "law", id: l.id, slug: l.slug, title: l.title, summary: l.summary })));
+server/routers/ckm.ts:809:            results.push(...arts.map((a: any) => ({ entityType: "knowledge_article", id: a.id, slug: a.slug, title: a.title, summary: a.summary })));
+server/routers/ckm.ts:822:            results.push({ entityType: "organisation", id: i + 1, slug: o.slug, title: o.name, summary: o.description });
+server/routers/ckm.ts:829:            results.push({ entityType: "workflow", id: i + 1, slug: w.slug, title: w.title, summary: w.situation });
+server/routers/ckm.ts:836:            results.push({ entityType: "law", id: i + 1, slug: l.slug, title: l.title, summary: l.summary });
+server/routers/ckm.ts:843:            results.push({ entityType: "location", id: i + 1, slug: l.slug, title: l.name, summary: `${l.addressStreet || ""}, ${l.addressCity}` });
+server/routers/ckm.ts:850:            results.push({ entityType: "service", id: i + 1, slug: s.slug, title: s.name, summary: s.description || undefined });
+server/routers/ckm.ts:857:            results.push({ entityType: "knowledge_article", id: i + 1, slug: a.slug, title: a.title, summary: a.summary });
+server/routers/founder.ts:56:  entityType?: string,
+server/routers/founder.ts:65:      entityType: entityType ?? null,
+server/routers/governance.ts:18:  entityType: z.string().min(1),
+server/routers/governance.ts:115:      const where = `entityType = '${input.entityType}' AND entityId = ${input.entityId} AND isActive = TRUE`;
+server/routers/governance.ts:128:      entityType:      z.string(),
+server/routers/governance.ts:144:         (entityType, entityId, entitySlug, factField, factValue, sourceId, evidenceType, confidenceScore, notes, expiresAt, createdBy)
+server/routers/governance.ts:146:         ('${input.entityType}', ${input.entityId}, ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
+server/routers/governance.ts:154:      await _logAudit(input.entityType, input.entityId, "evidence_added",
+server/routers/governance.ts:167:        `SELECT id, entityType, entityId, entitySlug, versionNumber, status,
+server/routers/governance.ts:170:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
+server/routers/governance.ts:177:    .input(z.object({ entityType: z.string(), entityId: z.number(), versionNumber: z.number() }))
+server/routers/governance.ts:183:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
+server/routers/governance.ts:191:      entityType:    z.string(),
+server/routers/governance.ts:206:         FROM gov_versions WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}`
+server/routers/governance.ts:211:         (entityType, entityId, entitySlug, versionNumber, status, snapshotJson, changeSummary, changeReason, authorId, scheduledFor)
+server/routers/governance.ts:213:         ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:222:      await _logAudit(input.entityType, input.entityId, "version_created",
+server/routers/governance.ts:228:    .input(z.object({ entityType: z.string(), entityId: z.number(), versionNumber: z.number() }))
+server/routers/governance.ts:235:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
+server/routers/governance.ts:241:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
+server/routers/governance.ts:244:      await _logAudit(input.entityType, input.entityId, "published",
+server/routers/governance.ts:258:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
+server/routers/governance.ts:265:      entityType:          z.string(),
+server/routers/governance.ts:280:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
+server/routers/governance.ts:295:           WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}`
+server/routers/governance.ts:300:           (entityType, entityId, entitySlug, verificationStatus, verificationMethod, reviewFrequency, nextReviewDate, confidenceLevel, verificationNotes, verifiedById, verifiedByName, verificationDate)
+server/routers/governance.ts:302:           ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:317:           (entityType, entityId, previousStatus, newStatus, changedById, changedByName)
+server/routers/governance.ts:319:           ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:326:      await _logAudit(input.entityType, input.entityId, "verified",
+server/routers/governance.ts:349:      entityType:    z.string().optional(),
+server/routers/governance.ts:360:      if (input.entityType)   where.push(`entityType = '${input.entityType}'`);
+server/routers/governance.ts:376:      entityType:     z.string(),
+server/routers/governance.ts:391:         (entityType, entityId, entitySlug, taskType, assignedToId, assignedToName, assignedById, dueDate, notes, priority)
+server/routers/governance.ts:393:         ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:403:      await _logAudit(input.entityType, input.entityId, "assigned",
+server/routers/governance.ts:431:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
+server/routers/governance.ts:446:         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
+server/routers/governance.ts:453:      entityType:             z.string(),
+server/routers/governance.ts:487:        `SELECT id FROM gov_quality_scores WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
+server/routers/governance.ts:501:           WHERE entityType='${input.entityType}' AND entityId=${input.entityId}`
+server/routers/governance.ts:506:           (entityType, entityId, entitySlug, completenessScore, accuracyScore, consistencyScore,
+server/routers/governance.ts:511:           ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:541:      entityType: z.string().optional(),
+server/routers/governance.ts:551:      if (input.entityType) where.push(`entityType = '${input.entityType}'`);
+server/routers/governance.ts:565:      entityType:  z.string(),
+server/routers/governance.ts:578:         (entityType, entityId, entitySlug, flagType, severity, description, sourceUrl)
+server/routers/governance.ts:580:         ('${input.entityType}', ${input.entityId},
+server/routers/governance.ts:612:    .input(z.object({ entityType: z.string().optional(), status: z.string().optional(), ...paginationSchema.shape }))
+server/routers/governance.ts:617:      if (input.entityType) where.push(`entityType = '${input.entityType}'`);
+server/routers/governance.ts:630:      entityType:       z.string(),
+server/routers/governance.ts:640:         (jobName, jurisdictionCode, entityType, importFormat, sourceFileUrl, mappingJson, createdById)
+server/routers/governance.ts:642:         ('${input.jobName.replace(/'/g,"''")}', '${input.jurisdictionCode}', '${input.entityType}',
+server/routers/governance.ts:682:      entityType:       z.string(),
+server/routers/governance.ts:692:        conditions.push(`(e.fromEntityType = '${input.entityType}' AND e.fromEntityId = ${input.entityId})`);
+server/routers/governance.ts:694:        conditions.push(`(e.toEntityType = '${input.entityType}' AND e.toEntityId = ${input.entityId})`);
+server/routers/governance.ts:710:      fromEntityType:   z.string(),
+server/routers/governance.ts:713:      toEntityType:     z.string(),
+server/routers/governance.ts:727:         (fromEntityType, fromEntityId, fromEntitySlug, toEntityType, toEntityId, toEntitySlug,
+server/routers/governance.ts:730:         ('${input.fromEntityType}', ${input.fromEntityId},
+server/routers/governance.ts:732:          '${input.toEntityType}', ${input.toEntityId},
+server/routers/governance.ts:781:  entityType: string,
+server/routers/governance.ts:794:       (entityType, entityId, action, actorId, actorName, actorRole, changeJson)
+server/routers/governance.ts:796:       ('${entityType}', ${entityId}, '${action}',
+server/routers/offline.ts:60:      const entityTypes = (pack.includedWorkflowIds as string[]) ?? [];
+server/routers/offline.ts:63:      if (entityTypes.includes("organisation")) {
+server/routers/offline.ts:73:      if (entityTypes.includes("workflow")) {
+server/routers/offline.ts:84:      if (entityTypes.includes("law")) {
+server/routers/offline.ts:94:      if (entityTypes.includes("knowledge_article")) {
+server/routers/offline.ts:104:      if (entityTypes.includes("life_event")) {
+server/routers/offline.ts:135:          entityTypes: JSON.stringify(["organisation", "law", "life_event", "knowledge_article"]),
+server/routers/offline.ts:144:          entityTypes: JSON.stringify(["workflow"]),
+server/routers/offline.ts:153:          entityTypes: JSON.stringify(["law", "knowledge_article"]),
+server/routers/ops.ts:17:  entityType: z.string().min(1),
+server/routers/ops.ts:52:        entityType VARCHAR(80),
+server/routers/ops.ts:77:        entityType VARCHAR(80) NOT NULL,
+server/routers/ops.ts:115:        entityType VARCHAR(80) NOT NULL,
+server/routers/ops.ts:135:        entityType VARCHAR(80),
+server/routers/ops.ts:174:        entityType VARCHAR(80) NOT NULL,
+server/routers/ops.ts:202:         WHERE "entityType" = ${s(input.entityType)} AND "entityId" = ${input.entityId} LIMIT 1`
+server/routers/ops.ts:214:        .map(e => `("entityType" = ${s(e.entityType)} AND "entityId" = ${e.entityId})`)
+server/routers/ops.ts:245:         WHERE "entityType" = ${s(input.entityType)} AND "entityId" = ${input.entityId} LIMIT 1`
+server/routers/ops.ts:256:           WHERE "entityType" = ${s(input.entityType)} AND "entityId" = ${input.entityId}`
+server/routers/ops.ts:261:           ("jurisdictionCode", "entityType", "entityId", "entitySlug", "operationalStatus",
+server/routers/ops.ts:264:           (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:273:           (entityType, entityId, entitySlug, previousStatus, newStatus, changedByType)
+server/routers/ops.ts:275:           (${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:290:         WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
+server/routers/ops.ts:309:        entityType: z.string(),
+server/routers/ops.ts:340:      entityType:       z.string().optional(),
+server/routers/ops.ts:353:      if (input.entityType && input.entityId) {
+server/routers/ops.ts:354:        where.push(`affectedEntities::jsonb @> jsonb_build_object('entityType', ${s(input.entityType)}, 'entityId', ${input.entityId}::bigint)`);
+server/routers/ops.ts:396:         WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
+server/routers/ops.ts:441:         (jurisdictionCode, entityType, entityId, entitySlug, periodType, periodStart, periodEnd,
+server/routers/ops.ts:447:         (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:487:         (jurisdictionCode, entityType, entityId, entitySlug, newStatus, statusMessage,
+server/routers/ops.ts:491:         (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:531:           (jurisdictionCode, entityType, entityId, entitySlug, workflowSlug, outcomeType,
+server/routers/ops.ts:536:           (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:565:         WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}
+server/routers/ops.ts:577:         WHERE entityType = ${s(input.entityType)} AND entityId = ${input.entityId}`
+server/routers/ops.ts:620:         (jurisdictionCode, entityType, entityId, entitySlug, informationQuality, operationalQuality,
+server/routers/ops.ts:625:         (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:656:         (jurisdictionCode, entityType, entityId, entitySlug, changeType, description,
+server/routers/ops.ts:659:         (${s(input.jurisdictionCode)}, ${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:668:         (entityType, entityId, entitySlug, taskType, priority, notes)
+server/routers/ops.ts:670:         (${s(input.entityType)}, ${input.entityId}, ${s(input.entitySlug)},
+server/routers/ops.ts:679:      entityType:       z.string().optional(),
+server/routers/ops.ts:689:      if (input.entityType) where.push(`entityType = ${s(input.entityType)}`);
+server/routers/ops.ts:705:      contextEntityType:  z.string().optional(),
+server/routers/ops.ts:720:      if (input.contextEntityType)  where.push(`contextEntityType = ${s(input.contextEntityType)}`);
+server/routers/ops.ts:734:      contextEntityType:      z.string().optional(),
+server/routers/ops.ts:739:      recommendedEntityType:  z.string(),
+server/routers/ops.ts:755:         (jurisdictionCode, recommendationType, contextEntityType, contextEntityId,
+server/routers/ops.ts:756:          contextWorkflowSlug, countyCode, locationJson, recommendedEntityType, recommendedEntityId,
+server/routers/ops.ts:761:          ${s(input.contextEntityType)}, ${input.contextEntityId ?? "NULL"},
+server/routers/ops.ts:764:          ${s(input.recommendedEntityType)}, ${input.recommendedEntityId}, ${s(input.recommendedEntitySlug)},
+server/routers/ops.ts:954:      entityType:       z.string().default("organisation"),
+server/routers/ops.ts:961:      const { entityType, entityId, jurisdictionCode } = input;
+server/routers/ops.ts:966:         WHERE "entityType" = ${s(entityType)} AND "entityId" = ${entityId} LIMIT 1`
+server/routers/ops.ts:973:         WHERE "entityType" = ${s(entityType)} AND "entityId" = ${entityId}
+server/routers/ops.ts:981:         WHERE "entityType" = ${s(entityType)} AND "entityId" = ${entityId}
+server/routers/ops.ts:997:         WHERE "entityType" = ${s(entityType)} AND "entityId" = ${entityId}
+server/routers/ops.ts:1006:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1017:         WHERE affectedEntities::jsonb @> jsonb_build_object('entityType', ${s(entityType)}, 'entityId', ${entityId}::bigint)
+server/routers/ops.ts:1028:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1038:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1053:         WHERE entityType = ${s(entityType)}
+server/routers/ops.ts:1066:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1085:        entityType,
+server/routers/ops.ts:1171:      entityType:       z.string().min(1),
+server/routers/ops.ts:1179:      const { entityType, entityId, jurisdictionCode, months } = input;
+server/routers/ops.ts:1188:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1200:         WHERE "entityType" = ${s(entityType)} AND "entityId" = ${entityId}
+server/routers/ops.ts:1209:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1227:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1238:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1249:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1267:         WHERE entityType = ${s(entityType)}
+server/routers/ops.ts:1291:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1301:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+server/routers/ops.ts:1313:         WHERE entityType = ${s(entityType)} AND entityId = ${entityId}
+
+=== KnowledgeBase route params ===
+356-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
+357-        </div>
+358-      ) : (
+359-        <EntityList
+360-          items={(data ?? []).map((svc: any) => ({
+361-            entityType: "service" as CKMEntityType,
+362-            id: svc.id,
+363-            slug: svc.slug,
+364-            title: svc.name,
+365-            subtitle: svc.baseFeeAmount ? `Fee: ${svc.feeCurrency} ${svc.baseFeeAmount}` : "Free Service",
+366-            description: svc.description ?? undefined,
+367-            badge: svc.serviceType,
+368-            verificationStatus: svc.verificationStatus as any,
+369-            website: svc.digitalChannelUrl ?? undefined,
+370-            actionLabel: "View Portal & Service Details",
+371-            onAction: () => onSelectService(svc),
+372-          }))}
+373-          emptyMessage="No government services found."
+374-        />
+375-      )}
+376-    </div>
+377-  );
+378-}
+379-
+380-// ─── Life Events Tab ──────────────────────────────────────────────────────────
+381-function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
+382:  const [, navigate] = useLocation();
+383-  const { data, isLoading } = trpc.ckm.listLifeEvents.useQuery({
+384-    jurisdictionCode: jurisdiction,
+385-    limit: 50,
+386-    offset: 0,
+387-  });
+388-
+389-  return isLoading ? (
+390-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+391-      {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
+392-    </div>
+393-  ) : (
+394-    <EntityList
+395-      items={(data ?? []).map((le: any) => ({
+396-        entityType: "life_event" as CKMEntityType,
+397-        id: le.id,
+398-        slug: le.slug,
+399-        title: le.name,
+400-        description: le.description ?? undefined,
+401-        badge: le.urgency ? le.urgency.replace("_", " ") : undefined,
+402-        actionLabel: "See What To Do",
+403-        onAction: () => navigate(`/navigate?situation=${encodeURIComponent(le.name)}`),
+404-      }))}
+405-      emptyMessage="No life events found."
+406-    />
+407-  );
+408-}
+409-
+410-// ─── Main Page Component ─────────────────────────────────────────────────────
+411-export default function KnowledgeBase() {
+412-  const [search, setSearch] = useState("");
+413-  const [activeSearch, setActiveSearch] = useState("");
+414-  const [jurisdiction] = useState("KE");
+415-
+416-  // Detail Modal state
+417-  const [detailModal, setDetailModal] = useState<{
+418-    isOpen: boolean;
+419-    title: string;
+420-    badge?: string;
+421-    subtitle?: string;
+422-    description?: string;
+423-    contentHtml?: string;
+424-    plainLanguage?: string;
+425-    url?: string;
+426-    urlLabel?: string;
+427-    details?: Array<{ label: string; value: string }>;
+428-  }>({ isOpen: false, title: "" });
+429-
+430-  function handleSearch(e: React.FormEvent) {
+431-    e.preventDefault();
+432-    setActiveSearch(search);
+433-  }
+434-
+435-  function clearSearch() {
+436-    setSearch("");
+437-    setActiveSearch("");
+438-  }
+439-
+440-  function openLawModal(law: any) {
+441-    setDetailModal({
+442-      isOpen: true,
+443-      title: law.title,
+444-      badge: law.lawType?.toUpperCase(),
+445-      subtitle: law.citation,
+446-      description: law.summary,
+447-      url: law.fullTextUrl,
+448-      urlLabel: "View Full Statute on Kenya Law",
+449-      details: [
+450-        { label: "Jurisdiction", value: law.jurisdictionCode },
+451-        { label: "Status", value: law.status },
+452-        { label: "Verification", value: law.verificationStatus || "Verified" },
+453-      ],
+454-    });
+455-  }
+456-
+457-  function openLocationModal(loc: any) {
+458-    setDetailModal({
+459-      isOpen: true,
+460-      title: loc.name,
+461-      badge: loc.locationType?.toUpperCase(),
+462-      subtitle: loc.addressStreet ? `${loc.addressStreet}, ${loc.addressCity}` : loc.addressCity,
+463-      description: loc.addressCounty ? `County Location: ${loc.addressCounty}, Kenya` : undefined,
+464-      url: loc.googleMapsUrl,
+465-      urlLabel: "Open Google Maps Directions",
+466-      details: [
+467-        { label: "City", value: loc.addressCity },
+468-        { label: "County", value: loc.addressCounty || "Nairobi" },
+469-        { label: "Emergency Access", value: loc.isEmergencyAccessible ? "Yes (24/7)" : "Standard Hours" },
+470-      ],
+471-    });
+472-  }
+473-
+474-  function openServiceModal(svc: any) {
+475-    setDetailModal({
+476-      isOpen: true,
+477-      title: svc.name,
+478-      badge: svc.serviceType?.toUpperCase(),
+479-      subtitle: svc.baseFeeAmount ? `Official Fee: ${svc.feeCurrency} ${svc.baseFeeAmount}` : "Free Service",
+480-      description: svc.description,
+481-      url: svc.digitalChannelUrl,
+482-      urlLabel: "Open Digital Service Portal",
+483-      details: [
+484-        { label: "Availability", value: svc.availability || "Available" },
+485-        { label: "Digital Channel", value: svc.isFullyDigital ? "Fully Online" : "Hybrid / Portal" },
+486-        { label: "Est. Processing Time", value: `${svc.estProcessingDays || 1} day(s)` },
+487-      ],
+488-    });
+489-  }
+490-
+491-  function openArticleModal(art: any) {
+492-    setDetailModal({
+493-      isOpen: true,
+494-      title: art.title,
+495-      badge: "GUIDE",
+496-      description: art.summary,
+497-      plainLanguage: art.plainLanguageVersion,
+498-      contentHtml: art.body,
+499-      details: [
+500-        { label: "Jurisdiction", value: art.jurisdictionCode || "KE" },
+501-        { label: "Verification", value: art.verificationStatus || "Verified" },
+502-      ],
+--
+523-              onChange={e => setSearch(e.target.value)}
+524-              placeholder="Search organisations, workflows, laws, offices, services..."
+525-              className="pl-9 pr-10"
+526-            />
+527-            {search && (
+528-              <button
+529-                type="button"
+530-                onClick={clearSearch}
+531-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+532-              >
+533-                <X className="w-4 h-4" />
+534-              </button>
+535-            )}
+536-          </div>
+537-          <Button type="submit">Search</Button>
+538-        </form>
+539-
+540-        {activeSearch && (
+541-          <div className="flex items-center gap-2">
+542-            <span className="text-sm text-gray-500">Active filter query:</span>
+543-            <Badge variant="secondary" className="gap-1">
+544-              {activeSearch}
+545-              <button onClick={clearSearch}><X className="w-3 h-3" /></button>
+546-            </Badge>
+547-          </div>
+548-        )}
+549-
+550-        {/* Tabs */}
+551-        <Tabs defaultValue="organisations">
+552-          <TabsList className="flex-wrap h-auto gap-1 bg-gray-100 p-1">
+553:            {TABS.map(tab => (
+554-              <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 text-xs">
+555-                <tab.icon className="w-3.5 h-3.5" />
+556-                {tab.label}
+557-              </TabsTrigger>
+558-            ))}
+559-          </TabsList>
+560-
+561-          <TabsContent value="organisations" className="mt-6">
+562-            <OrganisationsTab search={activeSearch} jurisdiction={jurisdiction} />
+563-          </TabsContent>
+564-          <TabsContent value="workflows" className="mt-6">
+565-            <WorkflowsTab search={activeSearch} jurisdiction={jurisdiction} />
+566-          </TabsContent>
+567-          <TabsContent value="laws" className="mt-6">
+568-            <LawsTab search={activeSearch} jurisdiction={jurisdiction} onSelectLaw={openLawModal} />
+569-          </TabsContent>
+570-          <TabsContent value="locations" className="mt-6">
+571-            <LocationsTab search={activeSearch} jurisdiction={jurisdiction} onSelectLocation={openLocationModal} />
+572-          </TabsContent>
+573-          <TabsContent value="articles" className="mt-6">
+574-            <ArticlesTab search={activeSearch} jurisdiction={jurisdiction} onSelectArticle={openArticleModal} />
+575-          </TabsContent>
+576-          <TabsContent value="services" className="mt-6">
+577-            <ServicesTab search={activeSearch} jurisdiction={jurisdiction} onSelectService={openServiceModal} />
+578-          </TabsContent>
+579-          <TabsContent value="life_events" className="mt-6">
+580-            <LifeEventsTab jurisdiction={jurisdiction} />
+581-          </TabsContent>
+582-        </Tabs>
+583-      </div>
+584-
+585-      {/* Detail Dialog Modal */}
+586-      <Dialog open={detailModal.isOpen} onOpenChange={open => setDetailModal(prev => ({ ...prev, isOpen: open }))}>
+587-        <DialogContent className="max-w-xl">
+588-          <DialogHeader>
+589-            <div className="flex items-center gap-2 mb-1">
+590-              {detailModal.badge && (
+591-                <Badge variant="outline" className="text-xs font-semibold">
+592-                  {detailModal.badge}
+593-                </Badge>
+594-              )}
+595-              <Badge variant="secondary" className="text-[10px] bg-green-50 text-green-700 border-green-200 flex items-center gap-1">
+596-                <ShieldCheck className="w-3 h-3" /> Verified Data
+597-              </Badge>
+598-            </div>
+599-            <DialogTitle className="text-xl font-bold text-gray-900 leading-snug">
+600-              {detailModal.title}
+601-            </DialogTitle>
+602-            {detailModal.subtitle && (
+603-              <DialogDescription className="text-sm font-medium text-emerald-800">
+604-                {detailModal.subtitle}
+605-              </DialogDescription>
+606-            )}
+607-          </DialogHeader>
+608-
+609-          <div className="space-y-4 py-2">
+610-            {detailModal.description && (
+611-              <div className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed">
+612-                {detailModal.description}
+613-              </div>
+614-            )}
+615-
+616-            {detailModal.plainLanguage && (
+617-              <div className="bg-amber-50/60 border border-amber-200 p-3 rounded-lg text-xs text-amber-900 space-y-1">
+618-                <p className="font-semibold flex items-center gap-1 text-amber-950">
+619-                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" /> Key Takeaway (Plain Language)
+620-                </p>
+621-                <p>{detailModal.plainLanguage}</p>
+622-              </div>
+623-            )}
+624-
+625-            {detailModal.details && detailModal.details.length > 0 && (
+626-              <div className="grid grid-cols-2 gap-2 text-xs bg-white border p-3 rounded-lg">
+627-                {detailModal.details.map((d, idx) => (
+628-                  <div key={idx}>
+629-                    <span className="text-gray-400 block">{d.label}</span>
+630-                    <span className="font-medium text-gray-800">{d.value}</span>
+631-                  </div>
+632-                ))}
+633-              </div>
+634-            )}
+635-
+636-            {detailModal.url && (
+637-              <div className="pt-2">
+638-                <a
+639-                  href={detailModal.url}
+640-                  target="_blank"
+641-                  rel="noopener noreferrer"
+642-                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg transition-colors"
+643-                >
+644-                  <ExternalLink className="w-3.5 h-3.5" />
+645-                  {detailModal.urlLabel || "Open External Official Portal"}
+646-                </a>
+647-              </div>
+648-            )}
+649-          </div>
+650-        </DialogContent>
+651-      </Dialog>
+652-    </AppLayout>
+653-  );
+654-}

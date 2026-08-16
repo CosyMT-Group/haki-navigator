@@ -1,0 +1,55 @@
+=== Browse references ===
+client/src/pages/AdminGovernance.tsx:13: *  8. Knowledge Graph — Edge browser (Stage 10)
+client/src/pages/BusinessDashboard.tsx:36:              Browse Directory to Claim
+client/src/pages/HumanIntentExplorer.tsx:30:              <p className="mt-3 text-muted-foreground">Browse a clear, reusable intent vocabulary. Each intent connects to journeys, organisations, knowledge, documents, locations, services, and regulations when verified canonical records are available.</p>
+client/src/pages/JourneyView.tsx:457:                  Browse Opportunities
+client/src/pages/KnowledgeBase.tsx:2: * KnowledgeBase — Universal data-driven browse page for all CKM entity types.
+client/src/pages/KnowledgeBase.tsx:513:            Browse verified Kenyan public sector organisations, canonical workflows, statutes, offices, and administrative services.
+client/src/pages/Navigate.tsx:159:      toast.error("Audio playback is not supported on this browser.");
+client/src/pages/Navigate.tsx:500:                              <li>Browse verified intent categories for related steps</li>
+client/src/pages/SupportCenter.tsx:72:                Submit a ticket or browse your support history.
+client/src/pages/TrustIntelligenceDashboardPage.tsx:57:            Browse Organisations
+client/src/pages/UniversalSearch.tsx:455:                Try different keywords or browse by category
+client/src/pages/UniversalSearch.tsx:458:                Browse Knowledge Base
+client/src/components/AppLayout.tsx:5: * It owns: header, primary navigation, Browse control, search entry point,
+client/src/components/AppLayout.tsx:9: * Browse menu is database-backed via taxonomy.list tRPC procedure.
+client/src/components/AppLayout.tsx:317:  const [browseOpen, setBrowseOpen] = useState(false);
+client/src/components/AppLayout.tsx:396:                  onClick={() => setBrowseOpen(true)}
+client/src/components/AppLayout.tsx:510:            {/* Browse — opens TaxonomyNav drawer */}
+client/src/components/AppLayout.tsx:515:                className={cn("gap-1.5 text-sm font-medium", browseOpen && "bg-muted")}
+client/src/components/AppLayout.tsx:516:                onClick={() => setBrowseOpen(true)}
+client/src/components/AppLayout.tsx:517:                aria-expanded={browseOpen}
+client/src/components/AppLayout.tsx:519:                aria-label="Browse categories"
+client/src/components/AppLayout.tsx:522:                <span>Browse</span>
+client/src/components/AppLayout.tsx:526:            {/* Browse drawer (desktop + any trigger) */}
+client/src/components/AppLayout.tsx:527:            <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
+client/src/components/AppLayout.tsx:529:                <SheetTitle className="sr-only">Browse Categories</SheetTitle>
+client/src/components/AppLayout.tsx:530:                <TaxonomyNav onClose={() => setBrowseOpen(false)} />
+client/src/components/AppLayout.tsx:687:            {/* Browse categories */}
+client/src/components/ContextualBackButton.tsx:5: * 1. Uses browser history.back() when there is history to go back to
+client/src/components/ContextualBackButton.tsx:18:  /** Fallback destination when there is no browser history */
+client/src/components/DesktopWorkspaceDock.tsx:89:          { label: "Browse Active Bills & Acts", href: "/cipe" },
+client/src/components/DesktopWorkspaceDock.tsx:274:                <p className="text-[11px] text-muted-foreground">No direct journey match found. You can ask below or browse services.</p>
+client/src/components/TaxonomyNav.tsx:660:          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Browse Categories</p>
+client/src/hooks/useVoiceNavigation.ts:18:  const browser = window as typeof window & {
+client/src/hooks/useVoiceNavigation.ts:22:  return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+client/src/hooks/useVoiceNavigation.ts:26: * Progressive browser voice routing. It intentionally keeps speech on-device/session-only:
+client/src/hooks/useVoiceNavigation.ts:37:      setMessage("Voice navigation is not available in this browser. Use search or the menu instead.");
+client/src/lib/i18n.ts:78:    "knowledge.subtitle": "Browse organisations, workflows, laws, and articles",
+client/src/lib/i18n.ts:282:  // Browser language detection
+client/src/lib/i18n.ts:283:  const browser = navigator.language?.split("-")[0] as SupportedLocale;
+client/src/lib/i18n.ts:284:  if (browser && bundles[browser]) return browser;
+client/src/main.tsx:77:        // Preview auto-login fallback: when the browser blocks iframe cookies
+server/_core/sdk.ts:264:    //    sessionStorage), used when the browser blocks iframe cookies such as
+server/best-time.test.ts:5: * the pure logic here to test it in isolation without a browser environment.
+
+=== route/navigation files ===
+client/src/pages/Navigate.tsx
+client/src/pages/NavigationEngineContract.tsx
+client/src/components/AppLayout.tsx
+client/src/components/CKMBreadcrumb.tsx
+client/src/components/DashboardLayout.tsx
+client/src/components/DashboardLayoutSkeleton.tsx
+client/src/components/NavigationUtilityBar.tsx
+client/src/components/TaxonomyNav.tsx
+client/src/App.tsx

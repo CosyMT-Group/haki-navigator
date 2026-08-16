@@ -87,6 +87,7 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
       selectedReasons,
       comment: commentText,
       county: selectedCounty,
+      consentGiven: true,
       enableNotifications: enableNotify,
       verificationToken: verData?.verificationToken || verifiedIdentity?.verificationToken,
       verificationId: verData?.verificationId || verifiedIdentity?.verificationId,
@@ -149,12 +150,17 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
 
   const handleAskHakiSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hakiQuery.trim()) return;
-    askHakiMutation.mutate({ pollId: poll.id, question: hakiQuery });
+    if (!poll || !hakiQuery.trim()) return;
+    askHakiMutation.mutate({ pollId: poll.id, query: hakiQuery });
   };
 
   return (
     <div className="space-y-6">
+      {poll.isDemo && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          Demonstration data only — this poll is not an official government consultation, survey, or public-opinion result.
+        </div>
+      )}
       {/* Top Flow Progress Tracker */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between text-xs font-bold mb-2">
@@ -217,7 +223,7 @@ export default function IntelligentPollExperience({ pollSlug, onCompleted, stand
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Closes {new Date(poll.closingDate).toLocaleDateString()}
+                  Closes {poll.closingDate ? new Date(poll.closingDate).toLocaleDateString() : "TBD"}
                 </span>
               </div>
             </div>
