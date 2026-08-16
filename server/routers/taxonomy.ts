@@ -374,7 +374,8 @@ export const taxonomyRouter = router({
 
     if (pins.length === 0) return [];
 
-    const slugs = pins.map((p: any) => p.categorySlug);
+    const slugs = pins.map((p: any) => p.categorySlug).filter(Boolean);
+    if (slugs.length === 0) return [];
 
     const categories = await db
       .select()
