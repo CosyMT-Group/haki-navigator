@@ -87,7 +87,34 @@ export default function CipeHub() {
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Header Section */}
         <header className="space-y-4">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/60">
+          {/* Horizontal Non-Wrapping Category Switcher Bar (Placed Above Heading) */}
+          <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
+            <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
+              {[
+                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "County Budget & CIDP", tab: "consultations", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environmental & NEMA", tab: "consultations", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory & Tariffs", tab: "consultations", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Civic Polls & Surveys", tab: "polls", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  onClick={() => setActiveTab(item.tab)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-2 shrink-0",
+                    item.color
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
+                    {item.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/60 pt-1">
             <div className="space-y-1">
               <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 font-serif uppercase">
                 Public Participation Portal
@@ -103,36 +130,6 @@ export default function CipeHub() {
               <PlusCircle className="w-4 h-4" />
               Publish Consultation
             </Button>
-          </div>
-
-          {/* Compact Kenya-Friendly Participation Bar */}
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-border/60 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground shrink-0 hidden sm:inline">
-              Quick Focus:
-            </span>
-            <div className="flex items-center gap-1.5 min-w-max sm:min-w-0 flex-wrap">
-              {[
-                { label: "Active Bills & Acts", tab: "consultations", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "County Budget & CIDP", tab: "consultations", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environmental & NEMA", tab: "consultations", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory & Tariffs", tab: "consultations", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Civic Polls & Surveys", tab: "polls", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
-              ].map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => setActiveTab(item.tab)}
-                  className={cn(
-                    "px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5",
-                    item.color
-                  )}
-                >
-                  <span>{item.label}</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-white dark:bg-card shadow-2xs">
-                    {item.count}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         </header>
 
