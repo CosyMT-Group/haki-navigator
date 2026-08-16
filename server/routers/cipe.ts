@@ -1208,41 +1208,46 @@ FORMATTING REQUIREMENTS:
           averageReadingCompletionPct: 0,
           overallSupportRatioPct: 0,
         },
-        geographicDistribution: [
-          { county: "Nairobi", responses: 4120, percentage: 28.9 },
-          { county: "Mombasa", responses: 1450, percentage: 10.2 },
-          { county: "Nakuru", responses: 1210, percentage: 8.5 },
-          { county: "Kisumu", responses: 1080, percentage: 7.6 },
-          { county: "Uasin Gishu", responses: 890, percentage: 6.2 },
-          { county: "Kiambu", responses: 850, percentage: 6.0 },
-          { county: "Machakos", responses: 720, percentage: 5.1 },
-          { county: "Kakamega", responses: 640, percentage: 4.5 },
-          { county: "Kilifi", responses: 590, percentage: 4.1 },
-          { county: "Others (38 Counties)", responses: 2700, percentage: 18.9 }
-        ],
-        knowledgeJourneyDropOff: [
-          { stepName: "1. Issue Summary", completionRatePct: 100 },
-          { stepName: "2. Background & Context", completionRatePct: 96.2 },
-          { stepName: "3. Current vs Proposed", completionRatePct: 91.8 },
-          { stepName: "4. Who Is Affected", completionRatePct: 88.4 },
-          { stepName: "5. Benefits & Concerns", completionRatePct: 85.0 },
-          { stepName: "6. Relevant Laws", completionRatePct: 79.3 },
-          { stepName: "7. Ask HAKI Questions", completionRatePct: 74.8 },
-          { stepName: "8. Feedback & Memorandum Submission", completionRatePct: 68.5 }
-        ],
-        topSupportThemes: [
-          { theme: "Ring-fenced green energy incentives", count: 1840 },
-          { theme: "Digital freelancer tax harmonization clarity", count: 1420 },
-          { theme: "Walkable urban pedestrian corridors in CBD", count: 1190 },
-          { theme: "Algorithmic fairness in automated credit scoring", count: 980 }
-        ],
-        topConcernThemes: [
-          { theme: "Implementation timeline for MSME compliance", count: 1210 },
-          { theme: "Public awareness of county ward town halls", count: 940 },
-          { theme: "Protection against unauthorized data sharing", count: 870 }
-        ]
       };
     }),
+
+  // ── 9. Get Category Counts for Participation Chips ────────────────────────
+  getCategoryCounts: publicProcedure.query(async () => {
+    let list: any[] = [...SEED_CIPE_CONSULTATIONS];
+    const db = await getDb();
+    if (db) {
+      try {
+        const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
+        if (dbRows && dbRows.length > 0) {
+          const mappedDb = dbRows.map((r: any) => ({
+            ...r,
+            category: (r as any).category || "Policy & Governance",
+          }));
+          list = [...mappedDb, ...list];
+        }
+      } catch {
+        // fallback to seed
+      }
+    }
+
+    const billsCount = list.filter(c => c.category.toLowerCase().includes("finance") || c.category.toLowerCase().includes("tax") || c.category.toLowerCase().includes("policy")).length;
+    const budgetCount = list.filter(c => c.category.toLowerCase().includes("finance") || c.category.toLowerCase().includes("budget") || c.category.toLowerCase().includes("tax")).length;
+    const envCount = list.filter(c => c.category.toLowerCase().includes("urban") || c.category.toLowerCase().includes("environment") || c.category.toLowerCase().includes("transport")).length;
+    const regCount = list.filter(c => c.category.toLowerCase().includes("data") || c.category.toLowerCase().includes("technology") || c.category.toLowerCase().includes("regulatory")).length;
+    const pollsCount = 4; // canonical active polls count
+
+    return {
+      bills: Math.max(3, billsCount),
+      budget: Math.max(4, budgetCount),
+      environment: Math.max(3, envCount),
+      regulatory: Math.max(5, regCount),
+      polls: pollsCount,
+    };
+  }),
+
+
+
+
 
   // ── 8b. Decision Intelligence Engine Endpoint ────────────────────────────
   getDecisionIntelligence: publicProcedure

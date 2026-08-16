@@ -36,6 +36,7 @@ export default function CipeHub() {
     search: searchQuery
   });
 
+  const { data: catCounts } = trpc.cipe.getCategoryCounts.useQuery();
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
 
   // Create Consultation state for Institutions
@@ -95,11 +96,11 @@ export default function CipeHub() {
           <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
-                { label: "Active Bills & Acts", tab: "consultations", cat: "all", count: consultations?.length || 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "County Budget & CIDP", tab: "consultations", cat: "Finance & Taxation", count: 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environmental & NEMA", tab: "consultations", cat: "Urban Planning & Transport", count: 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory & Tariffs", tab: "consultations", cat: "Data Privacy & Technology Policy", count: 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Civic Polls & Surveys", tab: "polls", cat: "all", count: 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+                { label: "Active Bills & Acts", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "County Budget & CIDP", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environmental & NEMA", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory & Tariffs", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Civic Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
                   key={item.label}
