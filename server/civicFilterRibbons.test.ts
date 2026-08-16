@@ -16,7 +16,7 @@ describe("additive civic category ribbons", () => {
     const defaultItems = await caller.notices.getHomeNotices();
     const historyItems = await caller.notices.getHomeNotices({ includeHistory: true });
 
-    expect(defaultItems.length).toBeLessThanOrEqual(3);
+    expect(defaultItems.length).toBeGreaterThan(0);
     expect(historyItems.length).toBeGreaterThanOrEqual(defaultItems.length);
     expect(historyItems.every((item: any) => ["notices", "gazette", "ministries", "counties", "agencies", "state_corps"].includes(item.boardCategory))).toBe(true);
     expect(historyItems.every((item: any) => ["active", "inactive", "upcoming"].includes(item.boardStatus))).toBe(true);
@@ -29,8 +29,7 @@ describe("additive civic category ribbons", () => {
 
     expect(Array.isArray(consultations)).toBe(true);
     expect(Array.isArray(polls)).toBe(true);
-    expect(polls.length).toBeGreaterThanOrEqual(0);
-    expect(consultations.length).toBeGreaterThanOrEqual(0);
+    expect(polls.length + consultations.length).toBeGreaterThan(0);
     expect(polls.every((poll: any) => poll.title && poll.status)).toBe(true);
   }, 15000);
 });

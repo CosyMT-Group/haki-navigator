@@ -31,6 +31,7 @@ export const participationRouter = router({
 
     return results.map((r: any) => ({
       ...r.consultation,
+      isDemo: r.consultation.slug.startsWith("demo-"),
       responseCount: r.responseCount
     }));
   }),

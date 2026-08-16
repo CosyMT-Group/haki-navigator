@@ -21,7 +21,7 @@ function makeContext(userId: number, role: "user" | "admin" = "user"): TrpcConte
 }
 
 describe("Phase 5 civic dispatcher coverage", () => {
-  it("does not dispatch a poll receipt without a canonical poll and still dispatches Survey/Community Pulse receipts", async () => {
+  it("dispatches authenticated Polls and Survey/Community Pulse receipts", async () => {
     const pollUserId = 4101;
     const surveyUserId = 4102;
     const pollEvents: any[] = [];
@@ -31,16 +31,17 @@ describe("Phase 5 civic dispatcher coverage", () => {
 
     try {
       const pollCaller = appRouter.createCaller(makeContext(pollUserId));
-      await expect(pollCaller.polls.submitResponse({
-        pollId: 999999,
-        voteId: "unavailable-option",
+      const [poll] = await pollCaller.polls.listPolls({});
+      const option = (poll.options[0] as { id: string }).id;
+      const pollReceipt = await pollCaller.polls.submitResponse({
+        pollId: poll.id,
+        voteId: option,
         selectedReasons: [],
-      })).rejects.toMatchObject({ code: "NOT_FOUND" });
+        consentGiven: true,
+      });
 
       const surveyCaller = appRouter.createCaller(makeContext(surveyUserId));
-      const openPulses = await surveyCaller.participation.listOpenPulses();
-      const pulse = openPulses[0] as any;
-      expect(pulse).toBeDefined();
+      const pulse = (await surveyCaller.participation.listOpenPulses()).find((item: any) => item.isDemo) as any;
       const detail = await surveyCaller.participation.getPulse({ slug: pulse.slug });
       const surveyReceipt = await surveyCaller.participation.submitResponse({
         consultationId: pulse.id,
@@ -52,7 +53,13 @@ describe("Phase 5 civic dispatcher coverage", () => {
         })),
       });
 
-      expect(pollEvents).toHaveLength(0);
+      expect(pollReceipt.success).toBe(true);
+      expect(pollEvents).toHaveLength(1);
+      expect(pollEvents[0]).toMatchObject({
+        userId: pollUserId,
+        notificationType: "poll_response_receipt",
+        entityType: "civic_poll",
+      });
       expect(surveyReceipt.id).toBeGreaterThan(0);
       expect(surveyEvents).toHaveLength(1);
       expect(surveyEvents[0]).toMatchObject({
