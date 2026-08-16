@@ -971,3 +971,9 @@
 - [x] Remove Business Directory static organization catalogues, named defaults, and fabricated result-field fallbacks
 - [x] Replace civic-poll seed and process-memory behavior with managed-database queries, responses, receipts, aggregates, and truthful UI states
 - [x] Add and run P0 database-first fallback-removal and canonical-data-flow regression coverage
+
+## Exact P1 Commit Rollback — Current Session
+- [x] Locate exact commit hash for P1 checkpoint (`d1d4566`)
+- [x] Roll back repository to commit `d1d4566`
+- [x] Verify TypeScript compilation and focused test suite
+- [x] Report successful restoration
