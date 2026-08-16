@@ -684,11 +684,11 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
 
       {/* ── Browse Drawer ── */}
       <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-        <SheetContent side="left" className="!inset-y-auto !top-16 !bottom-0 !h-[calc(100vh-4rem)] w-[92vw] max-w-md p-0 flex flex-col">
+        <SheetContent side="left" className="!inset-y-auto !top-16 !bottom-0 !h-[calc(100vh-4rem)] w-[92vw] max-w-md p-0 flex flex-col overflow-hidden">
           <SheetHeader className="sr-only">
             <SheetTitle>Browse HAKI entities</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <TaxonomyNav onClose={() => setBrowseOpen(false)} />
           </div>
         </SheetContent>

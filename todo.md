@@ -1031,3 +1031,9 @@
 - [x] Remove only the extra AppLayout “More HAKI destinations”, emergency, and account/sign-in footer block
 - [x] Preserve the database-backed TaxonomyNav drawer and all Browse/search/tree/recents behavior
 - [x] Validate the clean drawer composition and save a checkpoint
+
+## Restore Browse Full List Scrolling — Current Session
+- [x] Restore a full-height scroll boundary around the complete TaxonomyNav list
+- [x] Preserve the clean single-surface drawer without duplicate footer content
+- [x] Validate full list rendering, scroll behavior, and unchanged navigation contracts
+- [x] Save the scroll restoration checkpoint

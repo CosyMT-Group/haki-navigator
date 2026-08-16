@@ -109,3 +109,15 @@ describe("Browse composition contract", () => {
     expect(layoutSource).not.toContain("<MobileEmergencySection onCallMade={() => setBrowseOpen(false)} />");
   });
 });
+
+describe("Browse scroll contract", () => {
+  it("keeps the complete TaxonomyNav tree inside a constrained scroll region", () => {
+    const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+    const taxonomySource = projectFile("client", "src", "components", "TaxonomyNav.tsx");
+
+    expect(layoutSource).toContain("overflow-hidden");
+    expect(taxonomySource).toContain('<ScrollArea className="flex-1 min-h-0">');
+    expect(taxonomySource).toContain("All Categories");
+    expect(taxonomySource).toContain("Recently Used");
+  });
+});
