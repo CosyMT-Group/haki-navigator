@@ -981,3 +981,15 @@
 - [x] Trace directory routers, schemas, queries, mutations, and authorization paths
 - [x] Compare each directory page with the restored baseline and runtime contracts
 - [x] Produce a page-by-page audit and prioritized remediation ledger
+
+## Repository-Wide Rollback Investigation — Current Session
+- [x] Inventory current working tree, commits, and rollback baseline (d1d45660)
+- [x] Compare source, schema, migrations, routes, pages, and tests against d1d45660
+- [x] Trace runtime and dependency impact of rollback candidates
+- [x] Deliver the rollback investigation report and safe-scope recommendation
+
+## Repository-Wide Rollback Investigation — Current Session
+- [x] Inventory current working tree, commits, and rollback baseline (d1d45660)
+- [x] Compare source, schema, migrations, routes, pages, and tests against d1d45660
+- [x] Trace runtime and dependency impact of rollback candidates
+- [x] Deliver the repository-wide rollback investigation report
