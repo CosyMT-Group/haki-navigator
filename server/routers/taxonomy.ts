@@ -291,34 +291,40 @@ export const taxonomyRouter = router({
    * Get the current user's recently accessed categories (last 6).
    */
   getRecents: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
+    try {
+      const db = await getDb();
+      if (!db) return [];
 
-    const recents = await db
-      .select()
-      .from(taxonomyUserRecents)
-      .where(eq(taxonomyUserRecents.userId, ctx.user.id))
-      .orderBy(desc(taxonomyUserRecents.accessedAt))
-      .limit(6);
+      const recents = await db
+        .select()
+        .from(taxonomyUserRecents)
+        .where(eq(taxonomyUserRecents.userId, ctx.user.id))
+        .orderBy(desc(taxonomyUserRecents.accessedAt))
+        .limit(6);
 
-    if (recents.length === 0) return [];
+      if (recents.length === 0) return [];
 
-    const slugs = recents.map((r: any) => r.categorySlug);
+      const slugs = recents.map((r: any) => r.categorySlug).filter(Boolean);
+      if (slugs.length === 0) return [];
 
-    const categories = await db
-      .select()
-      .from(taxonomyCategories)
-      .where(
-        and(
-          eq(taxonomyCategories.isActive, true),
-          or(...slugs.map((s: any) => eq(taxonomyCategories.slug, s)))
-        )
-      );
+      const categories = await db
+        .select()
+        .from(taxonomyCategories)
+        .where(
+          and(
+            eq(taxonomyCategories.isActive, true),
+            or(...slugs.map((s: any) => eq(taxonomyCategories.slug, s)))
+          )
+        );
 
-    // Preserve access order
-    return slugs
-      .map((s: any) => categories.find((c: any) => c.slug === s))
-      .filter(Boolean);
+      // Preserve access order
+      return slugs
+        .map((s: any) => categories.find((c: any) => c.slug === s))
+        .filter(Boolean);
+    } catch (err) {
+      console.error("[taxonomy.getRecents] Error loading recents, returning empty:", err);
+      return [];
+    }
   }),
 
   /**
