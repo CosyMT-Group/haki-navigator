@@ -1,6 +1,8 @@
 # Haki Navigator — Project TODO
 
 ## Functional Restoration Audit — Active Session
+- [x] Produce an exhaustive evidence-classified machine handover package for Claude Code without modifying application state
+- [x] Produce a read-only inventory of all Markdown, documentation, audit, reference, handover, architecture, constitution, code-reference, and Git-history sources
 - [x] Produce a read-only codebase inventory of pages, routes, components, actions, routers, data models, and schema-driven UI dependencies
 - [x] Trace and document evidence-based disconnected, hidden, unreachable, or broken intended capabilities without modifying application behavior
 - [x] Create a functional map and restoration ledger with verification requirements and blocked architectural dependencies
@@ -963,3 +965,9 @@
 - [x] Produce a read-only P0 impact/remediation plan for polls, notices, CKM, journeys, and business-directory search
 - [x] Map every P0 affected file, canonical Supabase source, dependency chain, risk, proposed change, validation test, rollout, and rollback requirement
 - [x] Deliver the P0 plan for review without modifying application code, data, schema, migrations, Supabase, or runtime configuration
+
+## Shared User and Organization Profile Control — Active Session
+- [x] Audit the current profile icon, authenticated user menus, organization identity contracts, and existing shared infrastructure
+- [x] Define a distinct organization profile-control experience that reuses proven account and session infrastructure without duplicating data paths
+- [x] Implement the approved responsive, database-backed organization presentation and preserve the normal-user profile experience
+- [x] Add focused regression tests and validate the redesigned control across its supported identity states

@@ -49,11 +49,13 @@ describe("home navigation redesign", () => {
 
   it("preserves emergency, search, browsing, sign-in, and mobile-menu access in the shared header", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
+    const accountControlSource = projectFile("client", "src", "components", "AccountIdentityMenu.tsx");
 
     expect(layoutSource).toContain("<GlobalSearchTrigger />");
     expect(layoutSource).toContain("setEmergencyOpen(true)");
     expect(layoutSource).toContain("setBrowseOpen(true)");
     expect(layoutSource).toContain("setMobileMenuOpen(true)");
-    expect(layoutSource).toContain("getLoginUrl()");
+    expect(layoutSource).toContain("<AccountIdentityMenu");
+    expect(accountControlSource).toContain("getLoginUrl()");
   });
 });

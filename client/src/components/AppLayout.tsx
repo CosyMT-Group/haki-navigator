@@ -59,6 +59,7 @@ import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
+import { AccountIdentityMenu } from "@/components/AccountIdentityMenu";
 
 // ─── Navigation Configuration (single source of truth for all clients) ───────
 export const NAV_CONFIG = [
@@ -563,43 +564,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   </Button>
                 </Link>
 
-                {/* Account Avatar */}
-                {isAuthenticated ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Account menu">
-                        <Avatar className="h-7 w-7">
-                          <AvatarFallback className="text-xs bg-indigo-600 text-white font-bold">{initials}</AvatarFallback>
-                        </Avatar>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48 rounded-2xl">
-                      <div className="px-3 py-2">
-                        <p className="text-xs font-black truncate text-slate-900">{user?.name}</p>
-                        <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
-                      </div>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link href="/directory"><Store className="h-3.5 w-3.5 mr-2" />Directory Gateway</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/profile"><User className="h-3.5 w-3.5 mr-2" />Profile</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive focus:text-destructive text-xs cursor-pointer" onClick={() => logout()}>
-                        <LogOut className="h-3.5 w-3.5 mr-2" />Sign out
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl px-3 cursor-pointer"
-                    onClick={() => (window.location.href = getLoginUrl())}
-                  >
-                    Sign in
-                  </Button>
-                )}
+                <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} compact />
               </div>
             </div>
           ) : (
@@ -672,51 +637,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     </button>
                   </div>
 
-                  {/* Account */}
-                  {isAuthenticated ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label="Account menu">
-                          <Avatar className="h-7 w-7">
-                            <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
-                          </Avatar>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
-                        <div className="px-2 py-1.5">
-                          <p className="text-sm font-medium truncate">{user?.name}</p>
-                          <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                        </div>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild>
-                          <Link href="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href="/household"><Users className="h-4 w-4 mr-2" />Household</Link>
-                        </DropdownMenuItem>
-                        {(user as any)?.role === "admin" && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                              <Link href="/admin"><ShieldCheck className="h-4 w-4 mr-2" />Admin</Link>
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => logout()}>
-                          <LogOut className="h-4 w-4 mr-2" />Sign out
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : (
-                    <Button
-                      size="sm"
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl flex-shrink-0"
-                      onClick={() => (window.location.href = getLoginUrl())}
-                    >
-                      Sign in<ChevronRight className="h-3.5 w-3.5 ml-1" />
-                    </Button>
-                  )}
+                  <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} />
 
                   {/* Mobile hamburger */}
                   <Button
