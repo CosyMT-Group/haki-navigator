@@ -14,9 +14,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
 import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
-import { OrganizationWorkspacePanel } from "@/components/OrganizationWorkspacePanel";
-import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
 import StructuredFeedbackModal from "@/components/StructuredFeedbackModal";
+import { ContextualBackButton } from "@/components/ContextualBackButton";
+import { normalizeEcosystemKey, getEcosystem, buildEcosystemBreadcrumbs } from "@/lib/ecosystemIntelligence";
+import { resolveIndustryModule } from "@/lib/organizationIndustryModules";
 import {
   Bell,
   Bookmark,
@@ -47,7 +48,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "analytics" | "workspace";
+type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews";
 
 const safeUrl = (value?: string | null) => {
   if (!value) return undefined;
@@ -130,19 +131,57 @@ export default function BusinessProfile() {
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
   const companyColor = profileData.primaryColor || "#075bca";
-  const isFinancialInstitution = /bank|financial|credit|sacco|insurance/i.test(`${displayName} ${industry}`);
+
+  // Universal Organization Profile — industry classification is derived
+  // from the organization's own canonical data (category/subcategory/
+  // industry fields), never from its name. This replaces the previous
+  // `/kcb|bank/i` and `isFinancialInstitution` name-based checks. Reuses
+  // the exact taxonomy matching already used by the directory search page
+  // (normalizeEcosystemKey/getEcosystem) rather than inventing a second
+  // classification system.
+  const resolvedEcosystemKey = useMemo(
+    () => normalizeEcosystemKey(profileData.category) || normalizeEcosystemKey(profileData.subcategory) || normalizeEcosystemKey(profileData.industry),
+    [profileData.category, profileData.subcategory, profileData.industry]
+  );
+  const resolvedEcosystem = useMemo(() => getEcosystem(resolvedEcosystemKey ?? undefined), [resolvedEcosystemKey]);
+  const industryModule = useMemo(() => resolveIndustryModule(resolvedEcosystemKey), [resolvedEcosystemKey]);
+  const resolvedSubcategoryLabel = useMemo(() => {
+    if (!resolvedEcosystem || !profileData.subcategory) return profileData.subcategory || undefined;
+    const rawSub = String(profileData.subcategory).toLowerCase();
+    const matched = resolvedEcosystem.subcategories.find(
+      (sub) => sub.name.toLowerCase() === rawSub || rawSub.includes(sub.name.toLowerCase()) || sub.name.toLowerCase().includes(rawSub)
+    );
+    return matched ? matched.name : profileData.subcategory;
+  }, [resolvedEcosystem, profileData.subcategory]);
+  const breadcrumbs = useMemo(
+    () => buildEcosystemBreadcrumbs({
+      ecosystemKey: resolvedEcosystem?.key,
+      subcategory: resolvedSubcategoryLabel,
+      orgName: displayName,
+    }),
+    [resolvedEcosystem, resolvedSubcategoryLabel, displayName]
+  );
 
   const services = useMemo(() => offerings.slice(0, 5).map((offering: any) => ({
     name: offering.offeringName || offering.name || "Verified service",
     detail: offering.description || offering.category || "Details are available in the service catalogue.",
   })), [offerings]);
 
-  const presetQuestions = useMemo(() => {
-    if (/kcb|bank/i.test(`${displayName} ${industry}`)) {
-      return ["What documents are needed to open a business account?", "How do I apply for a business loan?", "Where is the nearest branch or ATM?"];
-    }
-    return ["What services does this organization provide?", "What documents are required?", "Where can I find an official office?"];
-  }, [displayName, industry]);
+  const presetQuestions = industryModule.askHakiPresets;
+
+  // Authorized Organization Intelligence Center (OIC) access — reuses
+  // the dedicated, server-verified OIC authorization boundary
+  // (businesses.getMyOicAuthorization, re-derives ownership from
+  // ctx.user.id server-side, never trusts a client-supplied ID). This is
+  // a link into the real OIC (/business/intelligence), not a second
+  // embedded intelligence surface — the public profile never renders
+  // private analytics inline. OIC is distinct from the Organization
+  // Workspace (/business/dashboard, day-to-day management) — the public
+  // profile bridges directly to OIC, per the OIC directive's Section 11.
+  const oicAuthQuery = trpc.businesses.getMyOicAuthorization.useQuery(undefined, { enabled: isAuthenticated });
+  const ownsThisProfile = Boolean(
+    !oicAuthQuery.error && oicAuthQuery.data?.authorized && oicAuthQuery.data.organizationSlug === profileData.slug
+  );
 
   const communication = [
     ...announcements.map((item: any) => ({ ...item, type: "announcement" })),
@@ -179,8 +218,8 @@ export default function BusinessProfile() {
     { label: "Head office", value: address || "Not published" },
   ];
   const tabs: Array<{ id: ProfileTab; label: string }> = [
-    { id: "overview", label: "Company overview" }, { id: "services", label: "Products & services" },
-    { id: "locations", label: "Branches & access" }, { id: "notices", label: "Announcements" },
+    { id: "overview", label: "Company overview" }, { id: "services", label: industryModule.offeringsLabel },
+    { id: "locations", label: industryModule.locationsLabel }, { id: "notices", label: "Announcements" },
     { id: "documents", label: "Requirements & documents" }, { id: "reviews", label: "Support & trust" },
   ];
   const canonicalProfileEntryPoints = [
@@ -280,8 +319,8 @@ export default function BusinessProfile() {
   const interactionGrid = (
     <section className="border-y border-slate-200 bg-white px-1 py-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1.05fr_1.15fr_1.15fr_1.8fr]">
-        <article className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Landmark className="mr-1.5 inline h-3.5 w-3.5" />{isFinancialInstitution ? "Financial products" : "Products & services"}</p><p className="mt-3 text-xs font-semibold text-slate-700">What this organization offers</p><div className="mt-3 space-y-3">{productItems.length ? productItems.map((item) => <button key={item} onClick={() => setActiveTab("services")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><ChevronRight className="mr-1 inline h-3.5 w-3.5 text-slate-400" />{item}</button>) : <p className="text-xs text-slate-500">No verified products are published.</p>}</div><button onClick={() => setActiveTab("services")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>Explore all products <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
-        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><MapPin className="mr-1.5 inline h-3.5 w-3.5" />Access & channels</p><p className="mt-3 text-xs font-semibold text-slate-700">Branches, digital access and support</p><div className="mt-3 space-y-3">{branchItems.length ? branchItems.map((item) => <button key={String(item)} onClick={() => setActiveTab("locations")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><MapPin className="mr-2 inline h-3 w-3 text-slate-400" />{String(item)}</button>) : <p className="text-xs text-slate-500">No verified access points are published.</p>}</div><button onClick={() => setActiveTab("locations")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View branches & access <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
+        <article className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Landmark className="mr-1.5 inline h-3.5 w-3.5" />{industryModule.offeringsLabel}</p><p className="mt-3 text-xs font-semibold text-slate-700">What this organization offers</p><div className="mt-3 space-y-3">{productItems.length ? productItems.map((item) => <button key={item} onClick={() => setActiveTab("services")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><ChevronRight className="mr-1 inline h-3.5 w-3.5 text-slate-400" />{item}</button>) : <p className="text-xs text-slate-500">No verified products are published.</p>}</div><button onClick={() => setActiveTab("services")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>Explore all products <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><MapPin className="mr-1.5 inline h-3.5 w-3.5" />{industryModule.locationsLabel}</p><p className="mt-3 text-xs font-semibold text-slate-700">{industryModule.locationsDescription}</p><div className="mt-3 space-y-3">{branchItems.length ? branchItems.map((item) => <button key={String(item)} onClick={() => setActiveTab("locations")} className="block text-left text-xs font-semibold text-slate-700 hover:underline" style={{ textDecorationColor: companyColor }}><MapPin className="mr-2 inline h-3 w-3 text-slate-400" />{String(item)}</button>) : <p className="text-xs text-slate-500">No verified access points are published.</p>}</div><button onClick={() => setActiveTab("locations")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View {industryModule.locationsLabel.toLowerCase()} <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
         <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><FileText className="mr-1.5 inline h-3.5 w-3.5" />Requirements & help</p><p className="mt-3 text-xs font-semibold text-slate-700">What to prepare before you apply</p><div className="mt-3 space-y-3">{requirementItems.length ? requirementItems.map((item) => <p key={String(item)} className="text-xs leading-5 text-slate-700"><CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-emerald-600" />{String(item)}</p>) : <p className="text-xs text-slate-500">No verified requirements are published. Use official channels for service eligibility.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
         <article className="rounded-xl border border-slate-200 bg-[#fbfcff] p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Bell className="mr-1.5 inline h-3.5 w-3.5" />Company updates</p>{featuredCommunication ? <div className="mt-3"><div className="flex items-start gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" /><div><p className="text-sm font-bold text-slate-900">{featuredCommunication.title}</p><p className="mt-2 text-xs leading-5 text-slate-600">{featuredCommunication.summary || "Official organization information."}</p></div></div><div className="mt-4 flex gap-5"><button onClick={() => setActiveTab("notices")} className="rounded-md px-3 py-2 text-xs font-bold text-white" style={{ backgroundColor: companyColor }}>Read update</button><button onClick={() => setCommunicationMode("announcements")} className="text-xs font-bold" style={{ color: companyColor }}>View all updates</button></div></div> : <div className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-xs leading-5 text-slate-500">No verified company updates are currently published. Event and advert content appears here when supplied by this organization.</div>}</article>
       </div>
@@ -299,8 +338,6 @@ export default function BusinessProfile() {
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
-      {activeTab === "workspace" && <OrganizationWorkspacePanel profile={profile as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onNavigateTab={(value) => setActiveTab(value as ProfileTab)} onOpenClaimModal={() => setClaimOpen(true)} />}
-      {activeTab === "analytics" && <div className="py-6"><OrganizationAnalyticsDashboard businessProfileId={profileData.id} /></div>}
       {activeTab === "notices" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Organization announcements</h2>{communication.length ? <div className="mt-5 space-y-3">{communication.map((item: any, index: number) => <div key={item.id || index} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{item.title}</p><p className="mt-1 text-xs leading-5 text-slate-600">{item.summary || "Official organization communication."}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-600">No source-verified announcements are published for this organization.</p>}</CardContent></Card></div>}
       {activeTab === "questions" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">{item}</button>)}</div></CardContent></Card></div>}
       {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#075bca]" /><h2 className="text-xl font-black text-slate-900">Ask HAKI</h2></div><p className="mt-2 text-sm text-slate-600">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div></CardContent></Card></div>}
@@ -318,11 +355,50 @@ export default function BusinessProfile() {
             <div className="ml-auto flex items-center gap-5 text-sm font-semibold"><button onClick={() => setActiveTab("ask-haki")} className="flex items-center gap-2 hover:text-blue-200"><MessageSquare className="h-5 w-5" />Ask HAKI</button><Link href="/notices" className="flex items-center gap-2 hover:text-blue-200"><Bell className="h-5 w-5" />Notifications</Link><button onClick={() => isAuthenticated ? navigate("/profile") : (window.location.href = getLoginUrl())} className="flex items-center gap-2 hover:text-blue-200"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button></div>
           </div>
         </header>
+        {/* NAV-A canonical navigation contract (pre-existing, tested by
+            server/navigation.navA.test.ts): every page links to the
+            generic citizen workspace hub and news feed. This is unrelated
+            to organization-owner intelligence and is preserved as-is. */}
         <nav aria-label="Canonical organization profile destinations" className="sr-only">
           <Link href="/workspace">Workspace</Link>
           {canonicalProfileEntryPoints.map((entryPoint) => <Link key={entryPoint.href} href={entryPoint.href}>{entryPoint.label}</Link>)}
         </nav>
         <main className="mx-auto w-full max-w-[1980px] px-6 py-7 xl:mx-0 xl:ml-8 xl:px-0">
+          {/* Universal Organization Profile navigation: restores
+              Home → Organization Intelligence → Ecosystem → Subcategory →
+              Organization, derived from this organization's own canonical
+              classification (not carried referrer state), reusing the
+              existing buildEcosystemBreadcrumbs() and the same inline
+              rendering pattern already used on the directory search page. */}
+          <div className="flex flex-col gap-2 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 overflow-x-auto text-xs font-semibold text-slate-500">
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={idx}>
+                  {idx > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
+                  {crumb.href ? (
+                    <Link href={crumb.href} className="shrink-0 transition-colors hover:text-slate-900">{crumb.label}</Link>
+                  ) : (
+                    <span className="shrink-0 font-extrabold text-slate-900">{crumb.label}</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="flex items-center gap-3">
+              <ContextualBackButton
+                fallbackHref={resolvedEcosystem ? `/directory/search?ecosystem=${resolvedEcosystem.key}` : "/directory"}
+                label="Back to directory"
+                className="!min-h-0 !px-0"
+              />
+              {ownsThisProfile && (
+                <Link href="/business/intelligence">
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-blue-200 text-xs font-bold text-[#075bca]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    View Organization Intelligence
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_560px]">
             {organizationCard}
             {communicationCard}

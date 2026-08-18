@@ -18,6 +18,8 @@ import {
   Radio,
   Palette,
   Globe,
+  Mountain,
+  Recycle,
   LucideIcon
 } from "lucide-react";
 
@@ -825,6 +827,161 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     ]
   },
   {
+    id: "mining",
+    key: "mining",
+    name: "Natural Resources & Mining",
+    categoryName: "Mining",
+    icon: Mountain,
+    color: "bg-stone-50 text-stone-600 border-stone-100 hover:bg-stone-100",
+    bgLight: "bg-stone-50/50 border-stone-100",
+    badgeText: "Ministry of Mining Regulated",
+    description: "Mineral Extraction, Quarrying, Processing & Exploration Companies.",
+    subcategories: [
+      {
+        id: "mineral_extraction",
+        name: "Mineral Extraction",
+        description: "Metallic & Non-Metallic Mineral Mining Operations",
+        countLabel: "Extraction Operators",
+        badge: "Mining License",
+        examples: ["Base Titanium Limited", "Kenya Fluorspar Company Limited", "Cortec Mining Kenya"]
+      },
+      {
+        id: "quarrying",
+        name: "Quarrying & Aggregates",
+        description: "Stone, Sand & Construction Aggregate Quarries",
+        countLabel: "Quarry Operators",
+        badge: "NEMA Permitted",
+        examples: []
+      },
+      {
+        id: "salt_mining",
+        name: "Salt & Industrial Minerals",
+        description: "Salt Extraction & Industrial Mineral Processing",
+        countLabel: "Industrial Mineral Operators",
+        badge: "Mining License",
+        examples: ["Krystalline Salt Limited (Kensalt)"]
+      },
+      {
+        id: "oil_gas_exploration",
+        name: "Oil & Gas Exploration",
+        description: "Petroleum Exploration & Production Operators",
+        countLabel: "Exploration Operators",
+        badge: "Ministry of Petroleum",
+        examples: ["Tullow Oil Kenya"]
+      }
+    ],
+    domainFilters: [
+      {
+        id: "miningPermit",
+        label: "Mining Licensing Category",
+        type: "select",
+        options: [
+          { label: "All Licensing Categories", value: "All" },
+          { label: "Prospecting License", value: "Prospecting" },
+          { label: "Mining License", value: "Mining License" },
+          { label: "Exploration License", value: "Exploration" }
+        ]
+      },
+      {
+        id: "mineralType",
+        label: "Mineral / Resource Type",
+        type: "select",
+        options: [
+          { label: "All Resource Types", value: "All" },
+          { label: "Metallic Minerals", value: "Metallic" },
+          { label: "Industrial Minerals & Salt", value: "Industrial Minerals" },
+          { label: "Construction Aggregates", value: "Aggregates" },
+          { label: "Oil & Gas", value: "Oil & Gas" }
+        ]
+      }
+    ],
+    featuredCollections: [
+      { title: "Licensed Mineral Extraction Operators", subcategory: "Mineral Extraction", count: "Active Operators", badge: "Mining License" }
+    ],
+    purposeShortcuts: [
+      { label: "Find a Mining Operator", subcategory: "Mineral Extraction", icon: Mountain },
+      { label: "Find a Quarry", subcategory: "Quarrying & Aggregates", icon: Mountain }
+    ]
+  },
+  {
+    id: "environment",
+    key: "environment",
+    name: "Environment & Waste Management",
+    categoryName: "Environment",
+    icon: Recycle,
+    color: "bg-lime-50 text-lime-600 border-lime-100 hover:bg-lime-100",
+    bgLight: "bg-lime-50/50 border-lime-100",
+    badgeText: "NEMA Licensed",
+    description: "Waste Collection, Recycling, Sanitation & Environmental Services.",
+    subcategories: [
+      {
+        id: "waste_management",
+        name: "Waste Management",
+        description: "Waste Collection, Sorting & Disposal Services",
+        countLabel: "Waste Operators",
+        badge: "NEMA Licensed",
+        examples: ["Mr. Green Africa", "Taka Taka Solutions"]
+      },
+      {
+        id: "recycling",
+        name: "Recycling & Sanitation",
+        description: "Recycling Plants & Sanitation Service Providers",
+        countLabel: "Recycling & Sanitation Operators",
+        badge: "NEMA Licensed",
+        examples: ["Sanergy (Fresh Life)"]
+      },
+      {
+        id: "ewaste",
+        name: "E-Waste Management",
+        description: "Electronic & Electrical Waste Collection and Recycling",
+        countLabel: "E-Waste Operators",
+        badge: "NEMA Licensed",
+        examples: ["WEEE Centre"]
+      },
+      {
+        id: "waste_to_value",
+        name: "Waste-to-Value & Sanitation Innovation",
+        description: "Waste-to-Energy, Waste-to-Fuel & Sanitation Innovation Services",
+        countLabel: "Innovation Operators",
+        badge: "Environmental Innovation",
+        examples: ["Sanivation"]
+      }
+    ],
+    domainFilters: [
+      {
+        id: "wasteService",
+        label: "Service Type",
+        type: "select",
+        options: [
+          { label: "All Services", value: "All" },
+          { label: "Collection & Disposal", value: "Collection" },
+          { label: "Recycling", value: "Recycling" },
+          { label: "Sanitation", value: "Sanitation" },
+          { label: "E-Waste", value: "E-Waste" },
+          { label: "Waste-to-Value", value: "Waste-to-Value" }
+        ]
+      },
+      {
+        id: "coverageArea",
+        label: "Service Coverage",
+        type: "select",
+        options: [
+          { label: "All Coverage Areas", value: "All" },
+          { label: "Nairobi & Metro Area", value: "Nairobi Metro" },
+          { label: "County-Wide", value: "County-Wide" },
+          { label: "Nationwide", value: "Nationwide" }
+        ]
+      }
+    ],
+    featuredCollections: [
+      { title: "NEMA Licensed Recycling Operators", subcategory: "Recycling & Sanitation", count: "Active Operators", badge: "NEMA Licensed" }
+    ],
+    purposeShortcuts: [
+      { label: "Find a Waste Service", subcategory: "Waste Management", icon: Recycle },
+      { label: "Find a Recycler", subcategory: "Recycling & Sanitation", icon: Recycle }
+    ]
+  },
+  {
     id: "ngo",
     key: "ngos",
     name: "NGOs & Development Partners",
@@ -879,6 +1036,8 @@ export function normalizeEcosystemKey(keyOrCategory?: string): string | null {
   if (q.includes("tech") || q.includes("software")) return "technology";
   if (q.includes("legal") || q.includes("law") || q.includes("advocate")) return "legal";
   if (q.includes("ngo") || q.includes("foundation")) return "ngos";
+  if (q.includes("mining") || q.includes("mineral") || q.includes("quarry") || q.includes("quarrying")) return "mining";
+  if (q.includes("waste") || q.includes("recycl") || q.includes("sanitation") || q.includes("environment")) return "environment";
 
   const direct = ECOSYSTEMS.find(e => e.key === q || e.categoryName.toLowerCase() === q);
   return direct ? direct.key : null;

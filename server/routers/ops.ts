@@ -35,7 +35,22 @@ import {
   opsAiLearningEvents,
   opsAiModelPerformance,
   ckmOrganisations,
+  businessProfiles,
+  businessServiceOfferings,
+  businessLocations,
+  businessFeedback,
 } from "../../drizzle/schema";
+
+// OIC Phase 3 data-provenance taxonomy — extends (does not replace) HAKI's
+// existing dataStatus convention (cipe.ts/pel.ts/polls.ts's "recorded" |
+// "illustrative"). Every field in getMyOrganizationOperations carries one of
+// these so the UI never has to guess whether a number is real.
+type OicDataProvenance =
+  | "observed"              // directly recorded platform activity (a submitted signal, a citizen report)
+  | "calculated"             // arithmetic over observed rows (rates, averages) done in this procedure
+  | "derived"                // a trend/direction inferred from >=2 calculated periods
+  | "organization_provided"  // the organization's own catalogue/location data
+  | "unavailable";           // the capability exists but has zero rows for this organization yet
 
 // ops_entity_status.operationalStatus is a free-form string (no enum
 // constraint, no confirmed canonical vocabulary) — normalize into the 4
@@ -1193,4 +1208,163 @@ export const opsRouter = router({
         generatedAt: new Date().toISOString(),
       };
     }),
+
+  // ── OIC Phase 3: Services & Operations Intelligence ──────────────────────────
+  // Reconnects two things that already exist but were never joined:
+  //   1. The organization's own real catalogue (business_service_offerings,
+  //      business_locations) and real citizen feedback (business_feedback) —
+  //      all populated, live tables already used by getBusinessProfile /
+  //      getMyBusinessDashboard.
+  //   2. The entity-generic operational intelligence layer above
+  //      (ops_entity_status / ops_signals / ops_service_performance /
+  //      ops_citizen_experiences), addressed here with entityType =
+  //      "business_profile" — a value that layer already supported (its
+  //      entityType column is a free-form varchar, never constrained to
+  //      "organisation"), simply never previously queried with it.
+  // No new table. No new metrics engine — every rate/average below reuses the
+  // same arithmetic the Trust dashboards above already compute. Authorization
+  // re-derives the caller's organization from ctx.user.id itself (never a
+  // client-supplied id), the same derivation getMyOicAuthorization uses, so
+  // this procedure is safe to call directly from the OIC shell.
+  getMyOrganizationOperations: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return null;
+
+    const [org] = await db
+      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+      .from(businessProfiles)
+      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+      .limit(1);
+    if (!org) return null;
+
+    const entityType = "business_profile";
+    const entityId = org.id;
+
+    const [offeringsRows, locationRows, feedbackRows, statusRows, performanceRows, experienceRows, signalRows] = await Promise.all([
+      db.select().from(businessServiceOfferings)
+        .where(and(eq(businessServiceOfferings.businessProfileId, org.id), eq(businessServiceOfferings.isActive, true))),
+      db.select().from(businessLocations)
+        .where(and(eq(businessLocations.businessProfileId, org.id), eq(businessLocations.isActive, true))),
+      db.select().from(businessFeedback)
+        .where(and(eq(businessFeedback.businessProfileId, org.id), eq(businessFeedback.moderationStatus, "approved")))
+        .orderBy(desc(businessFeedback.submittedAt)).limit(50),
+      db.select().from(opsEntityStatus)
+        .where(and(eq(opsEntityStatus.entityType, entityType), eq(opsEntityStatus.entityId, entityId))).limit(1),
+      db.select().from(opsServicePerformance)
+        .where(and(eq(opsServicePerformance.entityType, entityType), eq(opsServicePerformance.entityId, entityId), eq(opsServicePerformance.periodType, "monthly")))
+        .orderBy(desc(opsServicePerformance.periodStart)).limit(12),
+      db.select().from(opsCitizenExperiences)
+        .where(and(eq(opsCitizenExperiences.entityType, entityType), eq(opsCitizenExperiences.entityId, entityId)))
+        .orderBy(desc(opsCitizenExperiences.createdAt)).limit(50),
+      db.select().from(opsSignals)
+        .where(and(
+          eq(opsSignals.entityType, entityType), eq(opsSignals.entityId, entityId),
+          sql`${opsSignals.severity} IN ('warning','critical','emergency')`,
+        ))
+        .orderBy(desc(opsSignals.createdAt)).limit(20),
+    ]);
+
+    // A: Service/Offering Landscape — real, organization-provided.
+    const offeringsByType = { product: 0, service: 0 };
+    for (const o of offeringsRows) {
+      if (o.offeringType === "product") offeringsByType.product++;
+      else offeringsByType.service++;
+    }
+    const offeringLandscape = {
+      dataStatus: "organization_provided" as OicDataProvenance,
+      total: offeringsRows.length,
+      byType: offeringsByType,
+      list: offeringsRows,
+    };
+
+    // G: Geographic Operations — real, organization-provided.
+    const geographicOperations = {
+      dataStatus: "organization_provided" as OicDataProvenance,
+      total: locationRows.length,
+      list: locationRows.map(l => ({ id: l.id, locationName: l.locationName, locationType: l.locationType, town: l.town, county: l.county })),
+    };
+
+    // B: Operational Status — real if ever recorded, honestly absent otherwise.
+    const status = statusRows[0] ?? null;
+    const operationalStatus = {
+      dataStatus: (status ? "observed" : "unavailable") as OicDataProvenance,
+      status,
+    };
+
+    // C/D: Service Performance & Performance Metrics — real if ever recorded.
+    const servicePerformance = {
+      dataStatus: (performanceRows.length > 0 ? "calculated" : "unavailable") as OicDataProvenance,
+      periods: performanceRows,
+    };
+
+    // H: Trends — only derived when there are >=2 real periods to compare;
+    // never a single-point "trend".
+    let trend: { dataStatus: OicDataProvenance; direction: "improving" | "declining" | "stable" | "insufficient_data" } = {
+      dataStatus: "unavailable", direction: "insufficient_data",
+    };
+    if (performanceRows.length >= 2) {
+      const mostRecent = Number(performanceRows[0]!.completionRatePct ?? 0);
+      const priorAvg = performanceRows.slice(1).reduce((sum, p) => sum + Number(p.completionRatePct ?? 0), 0) / (performanceRows.length - 1);
+      const direction = mostRecent > priorAvg + 2 ? "improving" : mostRecent < priorAvg - 2 ? "declining" : "stable";
+      trend = { dataStatus: "derived", direction };
+    }
+
+    // E: Service Experience — two real, distinct sources, never merged into
+    // one fabricated number. business_feedback is HAKI's live, populated
+    // citizen-feedback channel for organizations (submitFeedback →
+    // getMyBusinessDashboard); ops_citizen_experiences is the platform-wide
+    // operational-telemetry channel, reconnected here for the first time for
+    // this entity type and currently unpopulated for it.
+    const feedbackByType = { positive: 0, neutral: 0, negative: 0, question: 0 } as Record<string, number>;
+    let ratingSum = 0;
+    for (const f of feedbackRows) {
+      feedbackByType[f.experienceType] = (feedbackByType[f.experienceType] ?? 0) + 1;
+      ratingSum += f.rating ?? 5;
+    }
+    const serviceExperience = {
+      citizenFeedback: {
+        dataStatus: (feedbackRows.length > 0 ? "observed" : "unavailable") as OicDataProvenance,
+        total: feedbackRows.length,
+        avgRating: feedbackRows.length > 0 ? Number((ratingSum / feedbackRows.length).toFixed(1)) : null,
+        byExperienceType: feedbackByType,
+        recent: feedbackRows.slice(0, 10),
+      },
+      operationalTelemetry: {
+        dataStatus: (experienceRows.length > 0 ? "observed" : "unavailable") as OicDataProvenance,
+        total: experienceRows.length,
+        statisticalReliability: getStatisticalReliability(experienceRows.length),
+      },
+    };
+
+    // F: Bottlenecks — real if ever recorded, honestly absent otherwise.
+    const bottlenecks = {
+      dataStatus: (signalRows.length > 0 ? "observed" : "unavailable") as OicDataProvenance,
+      total: signalRows.length,
+      list: signalRows,
+    };
+
+    // I: Operational Insights — a plain-language summary built only from
+    // fields already computed above; never a claim beyond what those fields
+    // show. J (drill-down) is satisfied by the raw lists already returned
+    // above (offerings/locations/feedback/signals/performance periods).
+    const insights: string[] = [];
+    if (offeringLandscape.total === 0) insights.push("No services or products are published yet — this organization's offering landscape is empty.");
+    if (operationalStatus.dataStatus === "unavailable") insights.push("No operational status has ever been recorded for this organization.");
+    if (servicePerformance.dataStatus === "unavailable") insights.push("No service performance data has been recorded — completion rates, wait times, and SLA compliance are not yet available.");
+    if (serviceExperience.citizenFeedback.total > 0) insights.push(`${serviceExperience.citizenFeedback.total} citizen feedback report(s) on file, averaging ${serviceExperience.citizenFeedback.avgRating}/5.`);
+    if (bottlenecks.total > 0) insights.push(`${bottlenecks.total} unresolved operational signal(s) at warning severity or above.`);
+
+    return {
+      organization: org,
+      offeringLandscape,
+      geographicOperations,
+      operationalStatus,
+      servicePerformance,
+      trend,
+      serviceExperience,
+      bottlenecks,
+      insights,
+      generatedAt: new Date().toISOString(),
+    };
+  }),
 });

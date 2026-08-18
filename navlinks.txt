@@ -1,0 +1,16 @@
+/admin
+/browse
+/directory
+/emergency
+/intents
+/knowledge
+/knowledge/organisations
+/my-journeys
+/navigate
+/offline
+/opportunities
+/profile
+/pulse
+/pulse/create
+/roadmap/building-haki-navigator
+/search

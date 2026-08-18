@@ -372,6 +372,37 @@ export const businessesRouter = router({
     return { profile, offerings, feedback, inquiries };
   }),
 
+  // OIC (Organization Intelligence Center) authorization boundary.
+  // Deliberately a thin, explicit check — `authenticated user →
+  // authorized organization → OIC capability` — rather than baking
+  // `user owns one business profile forever` into every OIC screen's own
+  // query. Reuses the exact same server-side ownership derivation as
+  // getMyBusinessDashboard (ctx.user.id, never a client-supplied ID).
+  // When a future organization-roles/membership system exists, only this
+  // procedure needs to change — every OIC screen built on top of it
+  // inherits the update automatically.
+  getMyOicAuthorization: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+    const [profile] = await db
+      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, claimStatus: businessProfiles.claimStatus })
+      .from(businessProfiles)
+      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+      .limit(1);
+
+    if (!profile) {
+      return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null };
+    }
+
+    return {
+      authorized: true as const,
+      organizationId: profile.id,
+      organizationSlug: profile.slug,
+      organizationName: profile.name,
+    };
+  }),
+
   respondToFeedback: protectedProcedure
     .input(z.object({
       feedbackId: z.number(),

@@ -1,0 +1,15 @@
+/archetypes
+/browse
+/cipe
+/directory
+/intents
+/journey
+/knowledge
+/notices
+/orchestrate
+/organisations
+/partners
+/resources
+/search
+/support
+/trust
