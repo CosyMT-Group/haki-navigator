@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -20,19 +21,22 @@ import MyJourneys from "./pages/MyJourneys";
 import Workspace from "./pages/Workspace";
 import SavedSearches from "./pages/SavedSearches";
 import ResumeJourney from "./pages/ResumeJourney";
-import AdminDashboard from "@/pages/AdminDashboard";
+// Admin pages and standalone architecture-transparency pages are lazy-loaded
+// (Track 6.1) — they're large, low-traffic bundles that don't need to ship in
+// every visitor's initial download. All other routes remain eagerly imported.
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 import Emergency from "./pages/Emergency";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import WorkflowDetail from "./pages/WorkflowDetail";
 import OrganisationDetail from "./pages/OrganisationDetail";
 import UniversalSearch from "./pages/UniversalSearch";
-import AdminCKM from "./pages/AdminCKM";
+const AdminCKM = lazy(() => import("./pages/AdminCKM"));
 import OfflinePacks from "./pages/OfflinePacks";
-import AdminGovernance from "./pages/AdminGovernance";
-import AdminArchitectureAudit from "./pages/AdminArchitectureAudit";
-import AdminOps from "./pages/AdminOps";
-import AdminUDRE from "./pages/AdminUDRE";
-import AdminControlPlane from "./pages/AdminControlPlane";
+const AdminGovernance = lazy(() => import("./pages/AdminGovernance"));
+const AdminArchitectureAudit = lazy(() => import("./pages/AdminArchitectureAudit"));
+const AdminOps = lazy(() => import("./pages/AdminOps"));
+const AdminUDRE = lazy(() => import("./pages/AdminUDRE"));
+const AdminControlPlane = lazy(() => import("./pages/AdminControlPlane"));
 import IdentityDomain from "./pages/IdentityDomain";
 import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
 import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
@@ -41,12 +45,11 @@ import { Phase5IntelligenceDashboard } from "./pages/Phase5IntelligenceDashboard
 import OrchestratorPage from "./pages/OrchestratorPage";
 import ContextIntakePage from "./pages/ContextIntakePage";
 import FounderRoadmap from "./pages/FounderRoadmap";
-import AdminFounderRoadmap from "./pages/AdminFounderRoadmap";
+const AdminFounderRoadmap = lazy(() => import("./pages/AdminFounderRoadmap"));
 import NoticeInbox from "./pages/NoticeInbox";
 import NoticeDetail from "./pages/NoticeDetail";
-import AdminNotices from "./pages/AdminNotices";
+const AdminNotices = lazy(() => import("./pages/AdminNotices"));
 
-import ParticipationDetail from "./pages/ParticipationDetail";
 import PollsHub from "./pages/PollsHub";
 import PartnerDirectory from "./pages/PartnerDirectory";
 import PartnerDetail from "./pages/PartnerDetail";
@@ -55,8 +58,8 @@ import ResourceDetail from "./pages/ResourceDetail";
 import SupportCenter from "./pages/SupportCenter";
 import TicketDetail from "./pages/TicketDetail";
 import InstitutionDashboard from "./pages/InstitutionDashboard";
-import AdminInstitutions from "./pages/AdminInstitutions";
-import AdminBusinesses from "./pages/AdminBusinesses";
+const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
+const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
@@ -64,18 +67,18 @@ import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
 import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
 import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
-import AdminOfficialConsultations from "./pages/AdminOfficialConsultations";
+const AdminOfficialConsultations = lazy(() => import("./pages/AdminOfficialConsultations"));
 import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
-import InteractionCapabilityMatrix from "./pages/InteractionCapabilityMatrix";
-import JourneyArchitectureMatrix from "./pages/JourneyArchitectureMatrix";
-import NavigationEngineContract from "./pages/NavigationEngineContract";
-import SearchExperienceMatrix from "./pages/SearchExperienceMatrix";
-import PersonalWorkspaceContract from "./pages/PersonalWorkspaceContract";
-import GuidanceModelMatrix from "./pages/GuidanceModelMatrix";
-import AdminAccessibility from "./pages/AdminAccessibility";
-import AdminAnalytics from "./pages/AdminAnalytics";
-import AdminFeedback from "./pages/AdminFeedback";
+const InteractionCapabilityMatrix = lazy(() => import("./pages/InteractionCapabilityMatrix"));
+const JourneyArchitectureMatrix = lazy(() => import("./pages/JourneyArchitectureMatrix"));
+const NavigationEngineContract = lazy(() => import("./pages/NavigationEngineContract"));
+const SearchExperienceMatrix = lazy(() => import("./pages/SearchExperienceMatrix"));
+const PersonalWorkspaceContract = lazy(() => import("./pages/PersonalWorkspaceContract"));
+const GuidanceModelMatrix = lazy(() => import("./pages/GuidanceModelMatrix"));
+const AdminAccessibility = lazy(() => import("./pages/AdminAccessibility"));
+const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
+const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
 import PulseInbox from "./pages/PulseInbox";
 import PulseDetail from "./pages/PulseDetail";
 import CipeHub from "./pages/CipeHub";
@@ -213,12 +216,22 @@ function Router() {
   );
 }
 
+function RouteLoadingFallback() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
+    </div>
+  );
+}
+
 function ApplicationRoutes() {
   const [location] = useLocation();
 
   return (
     <WorkspaceNewsNavigationFeedback key={location} path={location}>
-      <Router />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Router />
+      </Suspense>
     </WorkspaceNewsNavigationFeedback>
   );
 }

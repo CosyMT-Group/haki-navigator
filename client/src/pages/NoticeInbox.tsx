@@ -407,6 +407,7 @@ export default function NoticeInbox() {
                         variant="ghost"
                         className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
                         title={item.isRead ? "Mark as unread" : "Mark as read"}
+                        aria-label={item.isRead ? "Mark as unread" : "Mark as read"}
                         onClick={() => item.isRead ? markAsUnread(item.id) : markAsRead(item.id)}
                       >
                         <Check className={cn("w-4 h-4", item.isRead && "text-emerald-600")} />
@@ -419,6 +420,7 @@ export default function NoticeInbox() {
                           variant="ghost"
                           className="h-8 w-8 text-muted-foreground hover:text-amber-600 cursor-pointer"
                           title="Official business communication - Archive allowed"
+                          aria-label="Archive notification"
                           onClick={() => handleArchive(item.id)}
                         >
                           <Archive className="w-4 h-4 text-amber-600" />
@@ -429,6 +431,7 @@ export default function NoticeInbox() {
                           variant="ghost"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
                           title="Delete notification"
+                          aria-label="Delete notification"
                           onClick={() => deleteNotification(item.id)}
                         >
                           <Trash2 className="w-4 h-4" />

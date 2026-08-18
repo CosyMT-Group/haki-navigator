@@ -9,10 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown, Mic } from "lucide-react";
+import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown, Mic, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import * as XLSX from "xlsx";
 
+// Illustrative example chart data only — there is no real cross-industry
+// interaction-volume telemetry pipeline in this codebase. This does not
+// respond to the date-range/industry filters above it (MASTER/10: no
+// simulated live data).
 const MOCK_TIME_SERIES = [
   { date: "Aug 01", volume: 1240000, comp1: 980000, comp2: 750000, comp3: 620000, interactions: 450000, confidence: 98 },
   { date: "Aug 05", volume: 1380000, comp1: 1050000, comp2: 810000, comp3: 690000, interactions: 520000, confidence: 99 },
@@ -174,15 +178,15 @@ export function Phase5IntelligenceDashboard() {
               <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 font-medium">
                 HAKI Phase 5 GOIN Constitution v1.0
               </Badge>
-              <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/20 font-medium">
-                Verified Provenance Layer
+              <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/20 font-medium">
+                Illustrative Example — Not Yet Verified
               </Badge>
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">
               Organization & Economic Intelligence Dashboard
             </h1>
             <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-              Real-time semantic metrics, provenance tracking, and ecosystem intelligence connecting citizen demand to verified institutional entities.
+              A preview of HAKI's intended semantic metrics, provenance tracking, and ecosystem intelligence capability. Most figures below are a worked example, not live measured data.
             </p>
           </div>
 
@@ -238,6 +242,16 @@ export function Phase5IntelligenceDashboard() {
             <Button variant="default" size="sm" onClick={handleShareView} className="gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">
               <Share2 className="w-4 h-4" /> Share View
             </Button>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/40 p-4 flex items-start gap-3 print:hidden">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-sm text-amber-900 dark:text-amber-200">
+            <p className="font-bold">Illustrative example — not live or verified data</p>
+            <p className="mt-1 leading-relaxed">
+              This dashboard previews the format HAKI's semantic metrics, provenance registry, and ecosystem analytics will use once a real cross-organization data pipeline is connected. The chart, provenance entries, county figures, and AI summaries below are a worked example, not measurements of real platform activity. Filters (date range, industry, county selection) do not change illustrative example content.
+            </p>
           </div>
         </div>
 
@@ -319,9 +333,11 @@ export function Phase5IntelligenceDashboard() {
                         <Badge variant="secondary" className="text-xs uppercase tracking-wider font-semibold">
                           {metric.entityGrain}
                         </Badge>
-                        <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-0">
-                          {metric.trendPercentage || "+5.2%"}
-                        </Badge>
+                        {metric.trendPercentage && (
+                          <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-0">
+                            {metric.trendPercentage}
+                          </Badge>
+                        )}
                       </div>
                       <CardTitle className="text-lg font-semibold mt-2">{metric.name}</CardTitle>
                       <CardDescription className="text-xs text-muted-foreground line-clamp-2">
@@ -340,7 +356,7 @@ export function Phase5IntelligenceDashboard() {
 
                       <div className="pt-3 border-t border-border/40 flex justify-between items-center text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Confidence: {metric.confidenceScore}%
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {typeof metric.confidenceScore === "number" ? `Confidence: ${metric.confidenceScore}%` : "Not yet scored"}
                         </span>
                         <span className="uppercase text-[10px] bg-muted px-2 py-0.5 rounded font-mono">
                           {metric.provenance}
@@ -363,7 +379,7 @@ export function Phase5IntelligenceDashboard() {
                 <div>
                   <CardTitle className="text-xl">Multi-Industry Benchmark Comparison Overlay</CardTitle>
                   <CardDescription>
-                    Compare primary industry intent volume against up to three secondary sector benchmarks simultaneously.
+                    Illustrative example chart — demonstrates the intended comparison format with fixed sample data. Does not respond to the date-range/industry filters above.
                   </CardDescription>
                 </div>
                 <Button 
@@ -458,10 +474,9 @@ export function Phase5IntelligenceDashboard() {
                                   <p className="text-amber-600 font-semibold">Benchmark 3 ({compIndustry3}): {data.comp3.toLocaleString()}</p>
                                 </>
                               )}
-                              <p>Verified Interactions: <span className="font-mono font-bold">{data.interactions.toLocaleString()}</span></p>
+                              <p>Interactions (Example): <span className="font-mono font-bold">{data.interactions.toLocaleString()}</span></p>
                               <div className="pt-2 border-t mt-1 text-[10px] text-muted-foreground space-y-0.5">
-                                <p>Provenance: <span className="font-mono">Official Registry Sync</span></p>
-                                <p>Confidence Score: <span className="font-mono text-emerald-600 font-bold">{data.confidence}%</span></p>
+                                <p className="font-semibold text-amber-600">Illustrative example — not real registry data</p>
                               </div>
                             </div>
                           );
@@ -489,8 +504,8 @@ export function Phase5IntelligenceDashboard() {
                 <Card className="rounded-3xl border border-indigo-500/30 bg-indigo-500/5 shadow-sm">
                   <CardHeader className="pb-3">
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-indigo-600 text-white border-0 text-[10px] uppercase font-bold tracking-wider">AI Semantic Synthesizer</Badge>
-                      <span className="text-xs text-muted-foreground font-mono">Confidence: {aiSummary?.confidenceScore || 99}% • Verified Provenance</span>
+                      <Badge className="bg-amber-600 text-white border-0 text-[10px] uppercase font-bold tracking-wider">Illustrative Example</Badge>
+                      <span className="text-xs text-muted-foreground font-mono">No real analytics pipeline connected yet</span>
                     </div>
                     <CardTitle className="text-base font-bold mt-1">Automated Industry Trend & Anomaly Insights</CardTitle>
                   </CardHeader>
@@ -627,7 +642,7 @@ export function Phase5IntelligenceDashboard() {
                             <TableCell className="font-medium text-foreground">{m.name}</TableCell>
                             <TableCell><Badge variant="outline" className="text-xs uppercase">{m.entityGrain}</Badge></TableCell>
                             <TableCell className="font-mono font-bold text-emerald-600">{m.currentValue}</TableCell>
-                            <TableCell className="font-mono">{m.confidenceScore}%</TableCell>
+                            <TableCell className="font-mono">{typeof m.confidenceScore === "number" ? `${m.confidenceScore}%` : "—"}</TableCell>
                             <TableCell className="font-mono text-xs text-muted-foreground">{m.provenance}</TableCell>
                           </TableRow>
                         ))
@@ -675,7 +690,7 @@ export function Phase5IntelligenceDashboard() {
               <CardHeader>
                 <CardTitle className="text-xl">Evidence & Provenance Verification Registry</CardTitle>
                 <CardDescription>
-                  Every insight and entity record in HAKI Navigator maintains verifiable source provenance, timestamps, and confidence scores.
+                  Illustrative example of the source-provenance format HAKI intends to maintain per record. These two entries are a worked example, not a claim about the actual verification status of any real institution's data.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -683,27 +698,25 @@ export function Phase5IntelligenceDashboard() {
                   <div className="p-4 rounded-2xl border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-semibold text-foreground">Directorate of Immigration Services — Passport Workflow</h4>
-                        <Badge className="bg-emerald-500/10 text-emerald-600 border-0">Official Government Source</Badge>
+                        <h4 className="font-semibold text-foreground">Government Passport Workflow (Illustrative Example)</h4>
+                        <Badge className="bg-amber-500/10 text-amber-600 border-0">Illustrative Example</Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Source URL: <span className="underline font-mono text-xs">https://immigration.go.ke</span> • Verified via direct registry sync.
+                        Example source format: an official government registry URL, with a sync timestamp once a real integration exists.
                       </p>
                     </div>
-                    <Badge variant="outline" className="font-mono text-xs">Confidence: 100%</Badge>
                   </div>
 
                   <div className="p-4 rounded-2xl border bg-muted/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-semibold text-foreground">Central Bank of Kenya & Commercial Bank Profiles</h4>
-                        <Badge className="bg-blue-500/10 text-blue-600 border-0">Verified Organization Submission</Badge>
+                        <h4 className="font-semibold text-foreground">Financial Institution Branch Profiles (Illustrative Example)</h4>
+                        <Badge className="bg-amber-500/10 text-amber-600 border-0">Illustrative Example</Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Source URL: <span className="underline font-mono text-xs">https://centralbank.go.ke</span> • Verified tariff & branch registers.
+                        Example source format: an organization-submitted registry, with a real confidence score once real submissions exist.
                       </p>
                     </div>
-                    <Badge variant="outline" className="font-mono text-xs">Confidence: 99%</Badge>
                   </div>
                 </div>
               </CardContent>
@@ -715,19 +728,15 @@ export function Phase5IntelligenceDashboard() {
               <CardHeader>
                 <CardTitle className="text-xl">Ecosystem & County Economic Activity Map</CardTitle>
                 <CardDescription>
-                  Click any county below to drill down into regional economic activity, organization density, and sector growth.
+                  Illustrative example — click any county below to see the intended drill-down format. Figures are a worked example, not measured county economic data.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {(() => {
-                    const { data: countyData } = trpc.phase5Intelligence.getCountyAnalytics.useQuery({ industry: selectedIndustry, dateRange });
+                    const { data: countyResult } = trpc.phase5Intelligence.getCountyAnalytics.useQuery({ industry: selectedIndustry, dateRange });
                     const [selectedCounty, setSelectedCounty] = useState<any>(null);
-                    const counties = countyData || [
-                      { countyCode: "047", countyName: "Nairobi", economicVolume: 18500000, activeOrganizations: 412, primarySector: "Banking & Finance", growthRate: "+16.4%" },
-                      { countyCode: "001", countyName: "Mombasa", economicVolume: 9200000, activeOrganizations: 218, primarySector: "Maritime & Trade", growthRate: "+11.2%" },
-                      { countyCode: "032", countyName: "Nakuru", economicVolume: 6400000, activeOrganizations: 154, primarySector: "Agriculture & Commerce", growthRate: "+9.8%" },
-                    ];
+                    const counties = countyResult?.counties || [];
                     return (
                       <>
                         <div className="col-span-full md:col-span-2 space-y-3">
@@ -774,15 +783,15 @@ export function Phase5IntelligenceDashboard() {
                                 <p className="text-muted-foreground font-semibold text-sm text-foreground">{selectedCounty.countyName} County (Code {selectedCounty.countyCode})</p>
                                 <div className="p-3 bg-card rounded-xl border space-y-1">
                                   <p>Economic Activity: <span className="font-mono font-bold text-emerald-600">KES {(selectedCounty.economicVolume).toLocaleString()}</span></p>
-                                  <p>Verified Entities: <span className="font-mono font-bold">{selectedCounty.activeOrganizations}</span></p>
+                                  <p>Entities (Example): <span className="font-mono font-bold">{selectedCounty.activeOrganizations}</span></p>
                                   <p>Dominant Sector: <span className="font-semibold">{selectedCounty.primarySector}</span></p>
                                   <p>Quarterly Growth: <span className="font-mono text-emerald-600 font-bold">{selectedCounty.growthRate}</span></p>
                                 </div>
-                                <p className="text-[10px] text-muted-foreground italic">Source provenance: Direct county registry synchronization with verified entity telemetry.</p>
+                                <p className="text-[10px] text-muted-foreground italic">Illustrative example — not a real county registry sync.</p>
                               </div>
                             ) : (
                               <p className="text-xs text-muted-foreground mt-4">
-                                Click any county card on the left to inspect regional economic volume, active entity counts, and sector distribution telemetry.
+                                Click any county card on the left to see the intended drill-down format (illustrative example).
                               </p>
                             )}
                           </div>

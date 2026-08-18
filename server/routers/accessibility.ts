@@ -9,7 +9,10 @@ export const accessibilityRouter = router({
   submitReport: protectedProcedure
     .input(z.object({
       targetType: z.enum(['physical_location', 'digital_service', 'journey_step', 'other']),
-      targetId: z.number(),
+      // Optional — no lookup UI exists yet to resolve a real record ID from
+      // the free-text targetReference below (MASTER/10 Track 5.4). Never
+      // default this to a placeholder value.
+      targetId: z.number().optional(),
       targetReference: z.string().trim().min(2).max(500).optional(),
       accessibilityType: z.enum(['mobility', 'visual', 'hearing', 'cognitive', 'other']),
       issueDescription: z.string().trim().min(10).max(4000),

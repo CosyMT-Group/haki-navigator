@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { trpc } from "../lib/trpc";
-import { ShieldCheck, Lock, Smartphone, CheckCircle2, AlertCircle, RefreshCw, KeyRound, Sparkles, Building2, Fingerprint } from "lucide-react";
+import { ShieldCheck, Lock, Smartphone, CheckCircle2, AlertCircle, RefreshCw, KeyRound, Fingerprint } from "lucide-react";
 
 interface CipeIdentityVerificationModalProps {
   isOpen: boolean;
@@ -31,7 +31,7 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
   const [verificationId, setVerificationId] = useState<number | null>(null);
   const [maskedPhone, setMaskedPhone] = useState("");
   const [maskedId, setMaskedId] = useState("");
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [otpForManualEntry, setOtpForManualEntry] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(60);
   const [verifiedToken, setVerifiedToken] = useState("");
 
@@ -40,8 +40,8 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
       setVerificationId(data.verificationId);
       setMaskedPhone(data.maskedPhone);
       setMaskedId(data.maskedNationalId);
-      if (data.devOtp) {
-        setDevOtp(data.devOtp);
+      if (data.otpCode) {
+        setOtpForManualEntry(data.otpCode);
       }
       setStep("otp");
       setErrorMsg(null);
@@ -123,15 +123,9 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
     });
   };
 
-  const handlePrefillDemo = () => {
-    setNationalId("28475912");
-    setPhone("0712345678");
-    setErrorMsg(null);
-  };
-
   const handleAutoFillOtp = () => {
-    if (devOtp) {
-      setOtpCode(devOtp);
+    if (otpForManualEntry) {
+      setOtpCode(otpForManualEntry);
       setErrorMsg(null);
     }
   };
@@ -245,16 +239,7 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
                 </p>
               </div>
 
-              <div className="pt-2 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={handlePrefillDemo}
-                  className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline flex items-center space-x-1 font-medium"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Use Demo Credentials</span>
-                </button>
-
+              <div className="pt-2 flex items-center justify-end">
                 <button
                   type="submit"
                   disabled={requestOtpMutation.isPending}
@@ -290,19 +275,24 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
                 </div>
               </div>
 
-              {devOtp && (
-                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs flex items-center justify-between text-amber-900 dark:text-amber-300">
-                  <div className="flex items-center space-x-2">
-                    <KeyRound className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Dev/Demo OTP Code: <strong className="font-mono text-amber-950 dark:text-amber-100 text-sm tracking-widest">{devOtp}</strong></span>
+              {otpForManualEntry && (
+                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs text-amber-900 dark:text-amber-300 space-y-2">
+                  <p className="leading-relaxed opacity-90">
+                    SMS delivery is not yet configured for this environment. Your verification code is provided below for manual entry — this does not yet confirm possession of the phone number.
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <KeyRound className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Verification Code: <strong className="font-mono text-amber-950 dark:text-amber-100 text-sm tracking-widest">{otpForManualEntry}</strong></span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAutoFillOtp}
+                      className="px-2.5 py-1 bg-amber-200 dark:bg-amber-800 hover:bg-amber-300 rounded-lg font-semibold text-[11px] transition-colors"
+                    >
+                      Auto-fill
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleAutoFillOtp}
-                    className="px-2.5 py-1 bg-amber-200 dark:bg-amber-800 hover:bg-amber-300 rounded-lg font-semibold text-[11px] transition-colors"
-                  >
-                    Auto-fill
-                  </button>
                 </div>
               )}
 

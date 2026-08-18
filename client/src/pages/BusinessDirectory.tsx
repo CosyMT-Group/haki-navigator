@@ -295,6 +295,13 @@ export default function BusinessDirectory() {
                 Ecosystem Intelligence & Analytics
               </button>
 
+              <Link href="/directory/analytics">
+                <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800">
+                  <BarChart3 className="w-4 h-4" />
+                  Full Sector Analytics Dashboard
+                </button>
+              </Link>
+
               <Link href="/phase5/intelligence">
                 <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700 shadow-md">
                   <BarChart3 className="w-4 h-4" />

@@ -529,9 +529,12 @@ export default function BusinessDirectorySearch() {
   const displayedOrganizations = useMemo(() => {
     let baseList: any[] = [];
 
-    // Check fallback database
+    // Check fallback database. MASTER/10 Track 1.5 governance ruling:
+    // illustrative fallback content must be explicitly tagged with
+    // provenance, never merged indistinguishably with real businesses.
     const key = activeEcosystem?.key || "government";
-    const fallbacks = activeEcosystem ? (FALLBACK_ORGANIZATIONS_DATABASE[key] || []) : (FALLBACK_ORGANIZATIONS_DATABASE.government || []);
+    const fallbacks = (activeEcosystem ? (FALLBACK_ORGANIZATIONS_DATABASE[key] || []) : (FALLBACK_ORGANIZATIONS_DATABASE.government || []))
+      .map((f: any) => ({ ...f, dataStatus: "illustrative" as const }));
 
     if (serverBusinesses && serverBusinesses.length > 0) {
       const mapped = serverBusinesses.map((b: any) => ({
@@ -541,18 +544,23 @@ export default function BusinessDirectorySearch() {
         tradingName: b.tradingName || b.name,
         category: b.category || activeEcosystem?.categoryName || "Organization",
         subcategory: b.subcategory || selectedSubcategory || "General",
-        verificationStatus: b.verificationStatus || "verified",
-        county: b.county || "Nairobi",
-        town: b.town || "Nairobi",
+        // Real business, real fields only — a missing field is represented as
+        // null/honest-default, never a fabricated placeholder value. A
+        // business with no verificationStatus on record is "unverified", not
+        // silently upgraded to "verified".
+        verificationStatus: b.verificationStatus || "unverified",
+        county: b.county ?? null,
+        town: b.town ?? null,
         tags: [b.category || "Organization", b.verificationStatus === "verified" ? "Verified" : "Registered"],
-        description: b.description || "Official verified entity listed in the HAKI National Organization Intelligence Registry.",
-        intelligenceScore: b.intelligenceScore?.overallScore || 88,
-        rating: b.rating || 4.7,
-        reviewsCount: b.reviewCount || 120,
+        description: b.description ?? null,
+        intelligenceScore: b.intelligenceScore?.overallScore ?? null,
+        rating: b.rating ?? null,
+        reviewsCount: b.reviewCount ?? 0,
         initials: (b.tradingName || b.name).substring(0, 3).toUpperCase(),
-        phone: b.contactPhone || "+254 700 000 000",
-        email: b.contactEmail || "contact@org.co.ke",
-        website: b.websiteUrl || "https://org.co.ke"
+        phone: b.contactPhone ?? null,
+        email: b.contactEmail ?? null,
+        website: b.websiteUrl ?? null,
+        dataStatus: "recorded" as const,
       }));
 
       baseList = [...mapped, ...fallbacks];
@@ -581,7 +589,7 @@ export default function BusinessDirectorySearch() {
 
       if (search) {
         const q = search.toLowerCase();
-        const matches = org.name.toLowerCase().includes(q) || org.description.toLowerCase().includes(q) || (org.tradingName && org.tradingName.toLowerCase().includes(q));
+        const matches = org.name.toLowerCase().includes(q) || (org.description && org.description.toLowerCase().includes(q)) || (org.tradingName && org.tradingName.toLowerCase().includes(q));
         if (!matches) return false;
       }
 
@@ -592,7 +600,7 @@ export default function BusinessDirectorySearch() {
       }
 
       if (selectedCounty && selectedCounty !== "All") {
-        if (!org.county.toLowerCase().includes(selectedCounty.toLowerCase())) return false;
+        if (!org.county || !org.county.toLowerCase().includes(selectedCounty.toLowerCase())) return false;
       }
 
       // Dynamic Context-Aware Domain Filter Evaluation
@@ -620,6 +628,18 @@ export default function BusinessDirectorySearch() {
       return true;
     });
   }, [serverBusinesses, activeEcosystem, search, selectedSubcategory, selectedCounty, dynamicFilters]);
+
+  // Real counts derived from what's actually displayed — never a fabricated
+  // multiplier/offset formula (MASTER/10 production integrity: no
+  // fabricated metrics).
+  const directoryMetrics = useMemo(() => {
+    const totalCount = displayedOrganizations.length;
+    const verifiedCount = displayedOrganizations.filter(
+      (org) => org.verificationStatus === "verified" || org.claimStatus === "verified"
+    ).length;
+    const verifiedPct = totalCount > 0 ? Math.round((verifiedCount / totalCount) * 100) : 0;
+    return { totalCount, verifiedCount, verifiedPct };
+  }, [displayedOrganizations]);
 
   // Breadcrumbs
   const breadcrumbs = useMemo(() => {
@@ -728,18 +748,20 @@ export default function BusinessDirectorySearch() {
             </div>
           </div>
 
-          {/* 4 Summary Metric Cards */}
+          {/* 4 Summary Metric Cards — real counts derived from the actual
+              displayed list, never a fabricated multiplier/offset formula
+              (MASTER/10 production integrity: no fabricated metrics). */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="text-slate-500 text-[11px] font-semibold">Total Organizations</div>
-              <div className="text-xl font-black text-slate-900 mt-1">{displayedOrganizations.length * 12 + 140}</div>
+              <div className="text-slate-500 text-[11px] font-semibold">Organizations Shown</div>
+              <div className="text-xl font-black text-slate-900 mt-1">{directoryMetrics.totalCount}</div>
               <div className="text-[10px] text-emerald-600 font-bold mt-0.5">Active Directory Registry</div>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
               <div className="text-slate-500 text-[11px] font-semibold">Verified Entities</div>
-              <div className="text-xl font-black text-slate-900 mt-1">{Math.floor((displayedOrganizations.length * 12 + 140) * 0.94)}</div>
-              <div className="text-[10px] text-blue-600 font-bold mt-0.5">94% Verification Rate</div>
+              <div className="text-xl font-black text-slate-900 mt-1">{directoryMetrics.verifiedCount}</div>
+              <div className="text-[10px] text-blue-600 font-bold mt-0.5">{directoryMetrics.verifiedPct}% of shown entries</div>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -1037,33 +1059,41 @@ export default function BusinessDirectorySearch() {
                         {previewOrg.tradingName || previewOrg.name}
                       </DialogTitle>
                       <DialogDescription className="text-xs font-semibold text-slate-500">
-                        {previewOrg.category} • {previewOrg.county}
+                        {previewOrg.category}{previewOrg.county ? ` • ${previewOrg.county}` : ""}
                       </DialogDescription>
                     </div>
                   </div>
                 </DialogHeader>
 
                 <div className="space-y-3 text-xs text-slate-600">
-                  <p className="leading-relaxed">{previewOrg.description}</p>
+                  <p className="leading-relaxed">{previewOrg.description || "No description provided."}</p>
 
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-                    <div className="flex justify-between font-bold text-slate-700">
-                      <span>Official Contact:</span>
-                      <span>{previewOrg.phone}</span>
+                  {(previewOrg.phone || previewOrg.email || previewOrg.website) ? (
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+                      {previewOrg.phone && (
+                        <div className="flex justify-between font-bold text-slate-700">
+                          <span>Official Contact:</span>
+                          <span>{previewOrg.phone}</span>
+                        </div>
+                      )}
+                      {previewOrg.email && (
+                        <div className="flex justify-between font-bold text-slate-700">
+                          <span>Official Email:</span>
+                          <span>{previewOrg.email}</span>
+                        </div>
+                      )}
+                      {previewOrg.website && (
+                        <div className="flex justify-between font-bold text-indigo-600">
+                          <span>Website:</span>
+                          <a href={previewOrg.website} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
+                            {previewOrg.website}
+                          </a>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex justify-between font-bold text-slate-700">
-                      <span>Official Email:</span>
-                      <span>{previewOrg.email}</span>
-                    </div>
-                    {previewOrg.website && (
-                      <div className="flex justify-between font-bold text-indigo-600">
-                        <span>Website:</span>
-                        <a href={previewOrg.website} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
-                          {previewOrg.website}
-                        </a>
-                      </div>
-                    )}
-                  </div>
+                  ) : (
+                    <p className="text-slate-400 italic">No contact information on file.</p>
+                  )}
                 </div>
 
                 <div className="pt-2 flex justify-end gap-2">

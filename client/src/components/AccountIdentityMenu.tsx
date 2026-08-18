@@ -50,6 +50,14 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
     staleTime: 5 * 60_000,
     retry: 0,
   });
+  // /institution/dashboard previously had no discoverable link anywhere in
+  // the app — an institution administrator had no way to find their own
+  // workspace short of typing the URL directly (MASTER/10 Track 6).
+  const ownedInstitution = trpc.institutions.getDashboard.useQuery(undefined, {
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+    retry: 0,
+  });
 
   if (!isAuthenticated) {
     return (
@@ -158,6 +166,11 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
         <DropdownMenuItem asChild>
           <Link href="/household"><Users className="mr-2 h-4 w-4" />Household</Link>
         </DropdownMenuItem>
+        {ownedInstitution.data?.institution && (
+          <DropdownMenuItem asChild>
+            <Link href="/institution/dashboard"><Building2 className="mr-2 h-4 w-4" />Institution workspace</Link>
+          </DropdownMenuItem>
+        )}
         {ownedOrganization.isLoading && (
           <DropdownMenuItem disabled>
             <Building2 className="mr-2 h-4 w-4" />Checking organization access…

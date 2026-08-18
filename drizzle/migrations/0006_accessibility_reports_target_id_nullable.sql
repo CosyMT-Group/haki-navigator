@@ -1,0 +1,12 @@
+-- MASTER/10 Track 5.4 (autonomous build sequence, approved 2026-08-18):
+-- accessibility_reports.targetId was NOT NULL, but no lookup/picker UI exists
+-- anywhere to resolve a real business/institution/journey-step ID from the
+-- free-text targetReference field a reporting user fills in. The submit
+-- procedure was working around this by inserting a hardcoded 0 into every
+-- row — a fake foreign key silently written into real data on every real
+-- report. This migration relaxes the constraint so the column is honestly
+-- absent when no real ID is available, rather than populated with a
+-- meaningless placeholder. Additive/reversible: no data is altered or
+-- dropped, and NOT NULL can be safely re-added later if a real ID-resolution
+-- UI is built and starts populating this column for every row.
+ALTER TABLE accessibility_reports ALTER COLUMN "targetId" DROP NOT NULL;

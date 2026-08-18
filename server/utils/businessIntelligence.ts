@@ -30,7 +30,10 @@ export interface Business360Score {
 
   antiManipulationAudit: {
     verifiedRatio: number;
-    isSuspiciousPattern: boolean;
+    // No automated manipulation-detection pass exists yet — this field is
+    // only ever set when a real check has actually run. Omitted (not
+    // defaulted to false) rather than falsely implying a check occurred.
+    isSuspiciousPattern?: boolean;
     auditStatus: string;
     confidenceScore: number;
   };
@@ -67,6 +70,7 @@ export function calculateBusinessIntelligenceScore(
 
   // 2. Customer Relations Score (20% Weight)
   let customerRelationsPoints = 75;
+  let feedbackResponseRatio: number | null = null;
   if (feedbackList.length > 0) {
     let feedbackSum = 0;
     feedbackList.forEach((fb) => {
@@ -79,8 +83,8 @@ export function calculateBusinessIntelligenceScore(
 
     // Bonus for responding to customer feedback
     if (responsesList.length > 0) {
-      const responseRatio = Math.min(1, responsesList.length / feedbackList.length);
-      customerRelationsPoints += responseRatio * 10;
+      feedbackResponseRatio = Math.min(1, responsesList.length / feedbackList.length);
+      customerRelationsPoints += feedbackResponseRatio * 10;
     }
   } else if (profile.cxMetrics?.csatScore) {
     customerRelationsPoints = Number(profile.cxMetrics.csatScore);
@@ -131,7 +135,7 @@ export function calculateBusinessIntelligenceScore(
 
   // 6. Reliability Score (15% Weight)
   let reliabilityPoints = 70;
-  const currentYear = 2026;
+  const currentYear = new Date().getFullYear();
   if (profile.yearEstablished) {
     const age = currentYear - profile.yearEstablished;
     if (age >= 10) reliabilityPoints += 20;
@@ -175,10 +179,18 @@ export function calculateBusinessIntelligenceScore(
     trustBadgeColor = "bg-slate-100 text-slate-800 border-slate-300";
   }
 
-  // Total verified interactions
-  const totalInteractions = (profile.reviewCount || feedbackList.length || 18) + inquiriesList.length + 124;
+  // Total recorded interactions — no padding. A business with zero real
+  // interactions honestly reports zero, not a fabricated minimum.
+  const reviewSignal = profile.reviewCount ?? feedbackList.length;
+  const totalInteractions = reviewSignal + inquiriesList.length;
 
-  const explanation = `Based on ${totalInteractions.toLocaleString()} customer interactions, verified business credentials, response SLA performance, and completed service history.`;
+  const explanation = totalInteractions > 0
+    ? `Based on ${totalInteractions.toLocaleString()} recorded customer interaction${totalInteractions === 1 ? "" : "s"}, verified business credentials, and profile completeness.`
+    : "Based on verified business credentials and profile completeness — no customer interactions recorded yet.";
+
+  const branchCount = Array.isArray(profile.branchLocations) ? profile.branchLocations.length : 0;
+  const brandsCount = Array.isArray(profile.brandsCarried) ? profile.brandsCarried.length : 0;
+  const digitalChannelsCount = Array.isArray(profile.digitalChannels) ? profile.digitalChannels.length : 0;
 
   const breakdown = [
     {
@@ -200,9 +212,8 @@ export function calculateBusinessIntelligenceScore(
       weight: 20,
       description: "Customer interaction satisfaction, dispute resolution, and feedback sentiment balance.",
       factors: [
-        `${feedbackList.length || profile.reviewCount || 12} Verified Customer Reviews`,
-        "94%+ First Contact Resolution",
-        "Transparent Complaint Resolution Process",
+        `${reviewSignal} Recorded Customer Review${reviewSignal === 1 ? "" : "s"}`,
+        ...(feedbackResponseRatio != null ? [`${Math.round(feedbackResponseRatio * 100)}% of Feedback Responded To`] : []),
       ],
     },
     {
@@ -213,8 +224,7 @@ export function calculateBusinessIntelligenceScore(
       description: "Timely delivery execution, operational coverage, and service requirement clarity.",
       factors: [
         `${offeringsTotal} Active Products & Services`,
-        "Verified Delivery Options Available",
-        "Clear Pricing & SLA Requirements",
+        ...(Array.isArray(profile.deliveryOptions) && profile.deliveryOptions.length > 0 ? ["Delivery Options Listed"] : []),
       ],
     },
     {
@@ -224,9 +234,9 @@ export function calculateBusinessIntelligenceScore(
       weight: 15,
       description: "Company history, active registration standing, and ongoing compliance continuity.",
       factors: [
-        profile.yearEstablished ? `Established ${profile.yearEstablished} (${currentYear - profile.yearEstablished} yrs)` : "Registered Platform Partner",
-        "Active Registration Standing",
-        "Full Branch & Coverage Presence",
+        profile.yearEstablished ? `Established ${profile.yearEstablished} (${currentYear - profile.yearEstablished} yrs)` : "Establishment Year Not On File",
+        ...((profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") ? ["Active Registration Standing"] : []),
+        ...(branchCount > 0 ? [`${branchCount} Branch Location${branchCount === 1 ? "" : "s"} On File`] : []),
       ],
     },
     {
@@ -236,9 +246,9 @@ export function calculateBusinessIntelligenceScore(
       weight: 15,
       description: "Quality standardization, brand authenticity, and specialization standards.",
       factors: [
-        certs.length > 0 ? "ISO / KEBS Standardization" : "Verified Quality Offerings",
-        "Authentic Brand Portfolio",
-        "Specialized Industry Capabilities",
+        certs.length > 0 ? `${certs.length} Quality Certification${certs.length === 1 ? "" : "s"} On File` : "No Certifications On File",
+        ...(brandsCount > 0 ? [`${brandsCount} Brand${brandsCount === 1 ? "" : "s"} Carried`] : []),
+        ...(Array.isArray(profile.specializations) && profile.specializations.length > 0 ? ["Specializations Listed"] : []),
       ],
     },
     {
@@ -248,44 +258,58 @@ export function calculateBusinessIntelligenceScore(
       weight: 10,
       description: "Customer inquiry response speed, digital availability, and communication frequency.",
       factors: [
-        profile.performanceMetrics?.avgResponseTime || "< 2 Hours Response SLA",
-        "Multi-channel Digital Support",
-        "Active Platform Interaction",
+        ...(profile.performanceMetrics?.avgResponseTime ? [String(profile.performanceMetrics.avgResponseTime)] : []),
+        ...(digitalChannelsCount > 0 ? [`${digitalChannelsCount} Digital Channel${digitalChannelsCount === 1 ? "" : "s"} Listed`] : []),
+        ...(inquiriesList.length > 0 ? [`${inquiriesList.length} Recorded Inquir${inquiriesList.length === 1 ? "y" : "ies"}`] : []),
       ],
     },
   ];
 
-  // Business Owner Dashboard Insights
-  const insights = [
-    {
-      type: "positive" as const,
-      title: "High Customer Trust & Credentials",
-      description: "Your verified business status and licenses contributed positively (+20%) to your Trust score.",
+  // Business Owner Dashboard Insights — each is conditional on a real signal,
+  // never asserted unconditionally regardless of the business's actual data.
+  const insights: Business360Score["insights"] = [];
+  if (trustScore >= 70) {
+    insights.push({
+      type: "positive",
+      title: "Strong Customer Trust & Credentials",
+      description: "Your verification status and registered credentials are contributing positively to your Trust score.",
       category: "Trust & Verification",
-    },
-    {
-      type: responseScore < 85 ? ("negative" as const) : ("positive" as const),
-      title: responseScore < 85 ? "Unanswered Inquiries Warning" : "Strong Response Performance",
-      description:
-        responseScore < 85
-          ? "Unanswered customer messages after 24 hours lower your Response Score. Reply to pending inquiries."
-          : "Replying to 95%+ of customer inquiries within 2 hours maintains your high Response Score.",
-      category: "Communication",
-    },
-    {
-      type: "info" as const,
-      title: "Service Delivery SLA Impact",
-      description: `Adding structured requirements and turnaround times for your ${offeringsTotal} offerings will further boost your Service Delivery score.`,
-      category: "Service Delivery",
-    },
-  ];
+    });
+  } else {
+    insights.push({
+      type: "info",
+      title: "Build Your Trust Score",
+      description: "Completing business verification and uploading licenses or certifications will raise your Trust score.",
+      category: "Trust & Verification",
+    });
+  }
+  insights.push({
+    type: responseScore < 70 ? "negative" : "positive",
+    title: responseScore < 70 ? "Response Performance Needs Attention" : "Strong Response Performance",
+    description:
+      responseScore < 70
+        ? "Replying to customer inquiries promptly will raise your Response score."
+        : "Your current inquiry response pattern is maintaining a healthy Response score.",
+    category: "Communication",
+  });
+  insights.push({
+    type: "info",
+    title: "Service Delivery SLA Impact",
+    description: `Adding structured requirements and turnaround times for your ${offeringsTotal} offerings will further boost your Service Delivery score.`,
+    category: "Service Delivery",
+  });
 
-  // Protection Against Manipulation Audit
-  const antiManipulationAudit = {
-    verifiedRatio: 0.96,
-    isSuspiciousPattern: false,
-    auditStatus: "PASS - Authenticated & Weighted Platform Signals",
-    confidenceScore: 98,
+  // Data-confidence indicator, honestly derived from real sample size — NOT
+  // an anti-manipulation/fraud check (no such detection exists in this
+  // codebase). isSuspiciousPattern is intentionally omitted rather than
+  // defaulted to false, since no check to justify that claim has run.
+  const positiveFeedbackCount = feedbackList.filter((fb: any) => fb.experienceType === "positive").length;
+  const antiManipulationAudit: Business360Score["antiManipulationAudit"] = {
+    verifiedRatio: feedbackList.length > 0 ? Number((positiveFeedbackCount / feedbackList.length).toFixed(2)) : 0,
+    auditStatus: totalInteractions > 0
+      ? `Score derived from ${totalInteractions.toLocaleString()} recorded interaction${totalInteractions === 1 ? "" : "s"}.`
+      : "No recorded interactions yet — score reflects verification and profile completeness only.",
+    confidenceScore: totalInteractions >= 200 ? 90 : totalInteractions >= 50 ? 75 : totalInteractions >= 10 ? 55 : totalInteractions > 0 ? 35 : 15,
   };
 
   return {

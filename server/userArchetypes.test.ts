@@ -5,7 +5,12 @@
  * count invariant (exactly 30), group coverage, accessibility flags,
  * and tRPC router procedures.
  *
- * These tests are fully in-memory — no DB connection required.
+ * The catalog unit tests are fully in-memory — no DB connection required.
+ * The router tests (MASTER/10 Track 4.4, since this router became database-
+ * first) run against the real seeded PGlite database in this environment —
+ * see the final describe block for a test that specifically proves the
+ * router reads from the database rather than coincidentally matching the
+ * in-memory fallback.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -19,6 +24,9 @@ import {
 } from "../shared/userArchetypes";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { getDb } from "./db";
+import { userArchetypes } from "../drizzle/schema";
+import { eq } from "drizzle-orm";
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
@@ -208,4 +216,38 @@ describe("userArchetypes router", () => {
     const result = await caller.userArchetypes.supportedIntents({ slug: "not-valid" });
     expect(result.intents).toEqual([]);
   });
+});
+
+// MASTER/10 Track 4.4: proves the router genuinely reads from user_archetypes
+// rather than only coincidentally matching the in-memory register (every
+// test above would still pass if the DB wiring were silently a no-op).
+describe("userArchetypes router — database-first proof", () => {
+  it("surfaces a row inserted directly into user_archetypes that was never in the in-memory catalog", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("DB unavailable");
+    const slug = `test-db-only-archetype-${Date.now()}`;
+
+    await db.insert(userArchetypes).values({
+      slug, label: "Test DB-Only Archetype", group: "civic",
+      description: "Exists only in the database, never in shared/userArchetypes.ts.",
+      primaryNeeds: ["test need"], primaryCapabilities: ["test capability"],
+      constraints: [], preferredInteractions: [], accessibilityFlags: [],
+      supportedIntentSlugs: ["participate-in-community"],
+    });
+
+    // Proves this cannot be the in-memory fallback: that array has no such slug.
+    expect(isUserArchetypeSlug(slug)).toBe(false);
+
+    const caller = appRouter.createCaller(makePublicCtx());
+    const detail = await caller.userArchetypes.detail({ slug });
+    expect(detail.label).toBe("Test DB-Only Archetype");
+
+    const listResult = await caller.userArchetypes.list({ group: "civic", limit: 50 });
+    expect(listResult.items.some((a) => a.slug === slug)).toBe(true);
+
+    const intents = await caller.userArchetypes.supportedIntents({ slug });
+    expect(intents.intents).toEqual(["participate-in-community"]);
+
+    await db.delete(userArchetypes).where(eq(userArchetypes.slug, slug));
+  }, 30000);
 });

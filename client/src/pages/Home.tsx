@@ -34,6 +34,7 @@ import {
   Store,
   MessageSquare,
   Mic,
+  ShieldAlert,
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
@@ -56,6 +57,7 @@ const HOME_NAVIGATION_ACTIONS = [
   { href: "/directory", label: "Find a service", description: "Explore verified providers", icon: Store },
   { href: "/notices", label: "Official notices", description: "Check public updates", icon: BookOpen },
   { href: "/cipe", label: "Have your say", description: "Join public participation", icon: Users },
+  { href: "/preventive", label: "Avoid problems early", description: "Before-you-begin checklists by domain", icon: ShieldAlert },
 ] as const;
 
 export default function Home() {

@@ -25,7 +25,14 @@ describe("Phase 5 Organization & Economic Intelligence Backend", () => {
     expect(result.success).toBe(true);
   });
 
-  it("retrieves semantic metrics with measured data status and provenance", async () => {
+  // MASTER/10: when phase5SemanticMetrics is unseeded, this previously
+  // fell back to hand-authored numbers (including a fabricated engagement
+  // figure attributed to a real, named bank) stamped dataStatus:
+  // "measured" — falsely claiming verified status on invented data. The
+  // fallback is now honestly labeled "illustrative" instead. A real
+  // "measured" row would only ever come from an actual seeded
+  // phase5SemanticMetrics DB record.
+  it("retrieves semantic metrics and honestly labels the unseeded fallback as illustrative, not measured", async () => {
     const caller = appRouter.createCaller({
       user: { id: 1, role: "admin", openId: "test", name: "Test Admin" },
       req: { cookies: { sessionId: "test-session" } } as any,
@@ -36,7 +43,8 @@ describe("Phase 5 Organization & Economic Intelligence Backend", () => {
     expect(Array.isArray(metrics)).toBe(true);
     expect(metrics.length).toBeGreaterThan(0);
     expect(metrics[0].metricId).toBeDefined();
-    expect(metrics[0].dataStatus).toBe("measured");
+    expect(metrics[0].dataStatus).toBe("illustrative");
     expect(metrics[0].provenance).toBeDefined();
+    expect(metrics.map((m: any) => m.name).join(" ")).not.toMatch(/KCB/i);
   });
 });

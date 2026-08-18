@@ -71,8 +71,13 @@ export default function AdminOps() {
     { staleTime: 60 * 1000 }
   );
 
+  // ops_change_intelligence has no reviewStatus column in production (see
+  // MASTER/10 ops/pcp reconciliation) — the changeFilter buttons below were
+  // never able to filter against real data and are now a known, reported
+  // limitation rather than a query that would error. The list itself is real
+  // (jurisdiction-wide, unfiltered).
   const { data: changes, refetch: refetchChanges } = trpc.ops.listChangeIntelligence.useQuery(
-    { reviewStatus: changeFilter, jurisdictionCode: "KE", limit: 20 },
+    { jurisdictionCode: "KE", limit: 20 },
     { staleTime: 60 * 1000 }
   );
 

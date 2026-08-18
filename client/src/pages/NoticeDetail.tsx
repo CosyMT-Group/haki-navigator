@@ -24,12 +24,7 @@ import {
   Building2,
   ChevronDown,
   ChevronUp,
-  Bell,
-  BellRing,
-  ThumbsUp,
   MapPin,
-  Check,
-  Plus,
   Lock,
   ArrowUpRight
 } from "lucide-react";
@@ -123,10 +118,6 @@ export default function NoticeDetail() {
     onSuccess: () => utils.notices.getNotice.invalidate()
   });
 
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [isReminderSet, setIsReminderSet] = useState(false);
-  const [helpfulCount, setHelpfulCount] = useState(42);
-  const [hasVotedHelpful, setHasVotedHelpful] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showFullLegalText, setShowFullLegalText] = useState(false);
 
@@ -170,31 +161,16 @@ export default function NoticeDetail() {
     }
   };
 
-  const handleToggleFollow = () => {
-    setIsFollowing(!isFollowing);
-    if (!isFollowing) {
-      toast.success(`You are now following official updates from ${sourceName}`);
-    } else {
-      toast.info(`Unfollowed updates from ${sourceName}`);
-    }
-  };
-
-  const handleToggleReminder = () => {
-    setIsReminderSet(!isReminderSet);
-    if (!isReminderSet) {
-      toast.success("Deadline reminder set! You will receive notifications before compliance date.");
-    } else {
-      toast.info("Deadline reminder removed.");
-    }
-  };
-
-  const handleVoteHelpful = () => {
-    if (!hasVotedHelpful) {
-      setHelpfulCount(helpfulCount + 1);
-      setHasVotedHelpful(true);
-      toast.success("Thank you for your feedback! Marked as helpful.");
-    }
-  };
+  // The source-follow button, deadline-alert button, and community
+  // feedback vote widget were removed here: none of them had a backing
+  // subscription, reminder-delivery, or vote-persistence system anywhere
+  // in this codebase — they were local component state only (not even
+  // persisted across a page reload) behind toasts claiming a real official
+  // notification/community count. The deadline-alert button specifically
+  // promised delivery ahead of a real regulatory deadline. Real, working
+  // bookmarking (DB-backed via notices.toggleSave) and link sharing
+  // (clipboard) remain (MASTER/10: no simulated success on a claim of a
+  // future official notification).
 
   // Derive affected groups array
   const affectedGroupsList = notice.affectedGroups 
@@ -234,36 +210,17 @@ export default function NoticeDetail() {
           {/* Quick Bar Action Badges */}
           <div className="flex items-center gap-2 flex-wrap">
             <Button
-              variant={isFollowing ? "secondary" : "outline"}
-              size="sm"
-              onClick={handleToggleFollow}
-              className="h-8 text-xs font-semibold gap-1.5"
-            >
-              {isFollowing ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{isFollowing ? `Following ${sourceName}` : `Follow Source`}</span>
-            </Button>
-
-            <Button
-              variant={isReminderSet ? "secondary" : "outline"}
-              size="sm"
-              onClick={handleToggleReminder}
-              className="h-8 text-xs font-semibold gap-1.5"
-            >
-              {isReminderSet ? <BellRing className="w-3.5 h-3.5 text-blue-600" /> : <Bell className="w-3.5 h-3.5" />}
-              <span>{isReminderSet ? "Reminder Set" : "Set Alert"}</span>
-            </Button>
-
-            <Button
               variant="outline"
               size="sm"
               className={cn("h-8 w-8 p-0", (notice as any).isSaved && "text-blue-600 border-blue-300 bg-blue-50 dark:bg-blue-950")}
               onClick={() => toggleSave.mutate({ noticeId: notice.id })}
               title={(notice as any).isSaved ? "Saved to your binder" : "Save notice"}
+              aria-label={(notice as any).isSaved ? "Saved to your binder" : "Save notice"}
             >
               <Bookmark className={cn("w-3.5 h-3.5", (notice as any).isSaved && "fill-current")} />
             </Button>
 
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={handleShare} title="Share link">
+            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={handleShare} title="Share link" aria-label="Share link">
               <Share2 className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -577,7 +534,12 @@ export default function NoticeDetail() {
               </CardContent>
             </Card>
 
-            {/* PANEL 5 — TRUST & VERIFICATION */}
+            {/* PANEL 5 — TRUST & VERIFICATION. Reads the real per-notice
+                notices.verificationStatus/reviewedAt columns instead of a
+                single hardcoded verification badge and sync-time claim
+                that applied identically to every notice regardless of its
+                actual review state (MASTER/10: no fabricated metrics on
+                official government content). */}
             <Card className="border-slate-200 dark:border-slate-800 shadow-xs bg-slate-50/50 dark:bg-slate-900/50">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">
@@ -585,9 +547,15 @@ export default function NoticeDetail() {
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     Trust & Verification
                   </CardTitle>
-                  <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded">
-                    99.8% Verified
-                  </span>
+                  {(notice as any).verificationStatus === "verified" ? (
+                    <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded">
+                      Verified
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                      Not Yet Verified
+                    </span>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2 text-[11px]">
@@ -597,38 +565,16 @@ export default function NoticeDetail() {
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-200/60 dark:border-slate-800">
                   <span className="text-slate-500 font-medium">Verification Status</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">Official Gazette</span>
+                  <span className={cn("font-bold", (notice as any).verificationStatus === "verified" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400")}>
+                    {(notice as any).verificationStatus === "verified" ? "Verified" : "Unverified"}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-500 font-medium">Last Audit Sync</span>
-                  <span className="font-bold text-slate-700 dark:text-slate-300">Real-time</span>
+                  <span className="text-slate-500 font-medium">Last Reviewed</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-300">
+                    {(notice as any).reviewedAt ? format(new Date((notice as any).reviewedAt), "MMM d, yyyy") : "Not yet reviewed"}
+                  </span>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* PERSONAL RELEVANCE WIDGET */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
-                  <ThumbsUp className="w-3.5 h-3.5 text-blue-600" />
-                  <CardTitle className="text-xs font-black uppercase tracking-wider">
-                    Helpfulness & Community Feedback
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                  Did this simplified public communication help you understand your legal requirements?
-                </p>
-                <Button
-                  variant={hasVotedHelpful ? "secondary" : "outline"}
-                  size="sm"
-                  onClick={handleVoteHelpful}
-                  className="w-full h-8 text-xs font-bold gap-1.5"
-                >
-                  <ThumbsUp className={cn("w-3.5 h-3.5", hasVotedHelpful && "fill-current text-blue-600")} />
-                  <span>{hasVotedHelpful ? `Helpful (${helpfulCount})` : `Mark as Helpful (${helpfulCount})`}</span>
-                </Button>
               </CardContent>
             </Card>
 

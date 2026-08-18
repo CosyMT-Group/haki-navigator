@@ -65,6 +65,12 @@ export interface PelJourneyBundle {
   steps: PelJourneyStep[];
   estimatedTotalDays?: number;
   totalCostInKes?: number;
+  // "recorded" — a real, verified journey_templates row was found.
+  // "illustrative" — no matching journey exists yet; this is a generic
+  // process outline, not institution-specific verified guidance (MASTER/10
+  // Track 1.5 governance ruling: illustrative fallback content must be
+  // explicitly disclosed, never indistinguishable from real data).
+  dataStatus: "recorded" | "illustrative";
 }
 
 export interface PelUdreEvaluation {

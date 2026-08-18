@@ -918,6 +918,16 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </div>
             <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
           </div>
+          <div className="mt-6 pt-6 border-t border-border/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+            <span className="font-medium">Platform architecture:</span>
+            <Link href="/archetypes" className="hover:text-foreground transition-colors">User Archetypes</Link>
+            <Link href="/interaction-capabilities" className="hover:text-foreground transition-colors">Interaction Model</Link>
+            <Link href="/journey-architecture" className="hover:text-foreground transition-colors">Journey Architecture</Link>
+            <Link href="/navigation-engine" className="hover:text-foreground transition-colors">Navigation Engine</Link>
+            <Link href="/search-experience" className="hover:text-foreground transition-colors">Search Experience</Link>
+            <Link href="/personal-workspace" className="hover:text-foreground transition-colors">Personal Workspace</Link>
+            <Link href="/guidance-model" className="hover:text-foreground transition-colors">Guidance Model</Link>
+          </div>
         </div>
       </footer>
 

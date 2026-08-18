@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import AIDraftModal from "@/components/AIDraftModal";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
   FileText, Building2, Calendar, MessageSquare, Users, BookOpen,
   TrendingDown, ArrowLeft, Eye, CheckCheck, X, Loader2, Flag,
   BarChart3, Layers, ClipboardList, Sparkles,
+  Activity, Scale, Settings2, Rocket, Bell, Landmark, Briefcase, Vote, Accessibility, LineChart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
@@ -130,6 +131,28 @@ function SortIcon({ active, dir }: { active: boolean; dir: "asc" | "desc" }) {
     ? <ChevronUp className="h-3.5 w-3.5 text-primary" />
     : <ChevronDown className="h-3.5 w-3.5 text-primary" />;
 }
+
+// ─── Admin tool directory. /admin previously had no navigation to any of
+// its sibling admin pages — an admin had to already know and type the
+// exact URL for CKM, governance, UDRE, ops, etc. (MASTER/10 Track 6:
+// navigation completion, same defect class as the public footer
+// transparency-page links added earlier). ───────────────────────────────
+const ADMIN_TOOLS: Array<{ href: string; label: string; description: string; icon: React.ReactNode }> = [
+  { href: "/admin/ckm", label: "Knowledge Graph", description: "Manage CKM entities", icon: <BookOpen className="h-4 w-4" /> },
+  { href: "/admin/governance", label: "Governance", description: "Editorial review workflow", icon: <CheckCheck className="h-4 w-4" /> },
+  { href: "/admin/udre", label: "UDRE Rules", description: "Decision rules engine", icon: <Scale className="h-4 w-4" /> },
+  { href: "/admin/ops", label: "Operational Intelligence", description: "Real-time civic signals", icon: <Activity className="h-4 w-4" /> },
+  { href: "/admin/pcp", label: "Control Plane", description: "Feature flags & announcements", icon: <Settings2 className="h-4 w-4" /> },
+  { href: "/admin/architecture-audit", label: "Architecture Audit", description: "System architecture review", icon: <ClipboardList className="h-4 w-4" /> },
+  { href: "/admin/founder-roadmap", label: "Founder Roadmap", description: "Product roadmap tracking", icon: <Rocket className="h-4 w-4" /> },
+  { href: "/admin/notices", label: "Notices", description: "Official notice board", icon: <Bell className="h-4 w-4" /> },
+  { href: "/admin/institutions", label: "Institutions", description: "Institution directory", icon: <Landmark className="h-4 w-4" /> },
+  { href: "/admin/businesses", label: "Businesses", description: "Business directory", icon: <Briefcase className="h-4 w-4" /> },
+  { href: "/admin/consultations", label: "Consultations", description: "Official public participation", icon: <Vote className="h-4 w-4" /> },
+  { href: "/admin/feedback", label: "Feedback", description: "User feedback inbox", icon: <MessageSquare className="h-4 w-4" /> },
+  { href: "/admin/accessibility", label: "Accessibility", description: "Accessibility reports", icon: <Accessibility className="h-4 w-4" /> },
+  { href: "/admin/analytics", label: "Analytics", description: "Platform analytics", icon: <LineChart className="h-4 w-4" /> },
+];
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function AdminDashboard() {
@@ -319,6 +342,26 @@ export default function AdminDashboard() {
       </header>
 
       <main className="max-w-screen-xl mx-auto px-6 py-8 space-y-8">
+
+        {/* ── Admin Tools Navigation ─────────────────────────────────────── */}
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin Tools</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {ADMIN_TOOLS.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="flex items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm hover:border-primary/40 hover:bg-accent transition-smooth"
+              >
+                <span className="text-muted-foreground mt-0.5">{tool.icon}</span>
+                <span className="min-w-0">
+                  <span className="block font-medium text-foreground truncate">{tool.label}</span>
+                  <span className="block text-xs text-muted-foreground truncate">{tool.description}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* ── Overview Stats ─────────────────────────────────────────────── */}
         <section className="space-y-4">

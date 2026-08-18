@@ -177,6 +177,7 @@ export default function MyJourneys() {
                             archiveMutation.mutate({ journeyId: journey.id });
                           }}
                           title="Archive journey"
+                          aria-label="Archive journey"
                         >
                           <Archive className="h-4 w-4" />
                         </Button>

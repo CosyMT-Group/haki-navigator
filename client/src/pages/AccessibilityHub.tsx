@@ -280,7 +280,6 @@ export default function AccessibilityHub() {
                   event.preventDefault();
                   submitReport.mutate({
                     targetType: report.targetType,
-                    targetId: 0,
                     targetReference: report.targetReference.trim(),
                     accessibilityType: report.accessibilityType,
                     issueDescription: report.issueDescription.trim(),

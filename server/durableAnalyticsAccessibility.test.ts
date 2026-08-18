@@ -62,9 +62,11 @@ describe("durable organization analytics and accessibility reporting", () => {
     const targetReference = `Accessibility page /navigate ${Date.now()}`;
     const caller = appRouter.createCaller(makeContext(userId));
 
+    // targetId is intentionally omitted (MASTER/10 Track 5.4) — no lookup UI
+    // exists to resolve a real record ID from targetReference, and the
+    // procedure must never substitute a fake placeholder for a missing one.
     await caller.accessibility.submitReport({
       targetType: "digital_service",
-      targetId: 0,
       targetReference,
       accessibilityType: "visual",
       issueDescription: "The required controls do not expose a readable accessible name.",
@@ -79,6 +81,8 @@ describe("durable organization analytics and accessibility reporting", () => {
     expect(reports).toHaveLength(1);
     expect(reports[0]?.status).toBe("reported");
     expect(reports[0]?.accessibilityType).toBe("visual");
+    // Must be genuinely absent, never a fabricated placeholder like 0.
+    expect(reports[0]?.targetId).toBeNull();
   });
 
   it("keeps the barrier-report interface sign-in-aware and accessible", () => {
@@ -90,5 +94,7 @@ describe("durable organization analytics and accessibility reporting", () => {
     expect(source).toContain("targetReference");
     expect(source).toContain('role="status"');
     expect(source).toContain("Submitting your report");
+    // MASTER/10 Track 5.4: must never send a fabricated placeholder targetId.
+    expect(source).not.toContain("targetId: 0");
   });
 });

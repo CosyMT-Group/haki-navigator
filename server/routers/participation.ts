@@ -122,13 +122,15 @@ export const participationRouter = router({
           isIdentityVerified: isVerified ? true : false
         }).returning();
 
-        for (const ans of input.answers) {
-          await tx.insert(responseAnswers).values({
-            responseId: resp.id,
-            questionId: ans.questionId,
-            answerText: ans.answerText,
-            answerChoicesJson: ans.answerChoicesJson
-          });
+        if (input.answers.length > 0) {
+          await tx.insert(responseAnswers).values(
+            input.answers.map((ans) => ({
+              responseId: resp.id,
+              questionId: ans.questionId,
+              answerText: ans.answerText,
+              answerChoicesJson: ans.answerChoicesJson
+            }))
+          );
         }
 
         const receiptCode = `HAKI-${uuidv4().substring(0, 8).toUpperCase()}`;
@@ -354,29 +356,39 @@ export const participationRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       if (!input.consentGiven) throw new TRPCError({ code: "BAD_REQUEST", message: "Consent required" });
 
-      const [result] = await db.insert(participationResponses).values({
-        consultationId: input.consultationId,
-        respondentId: ctx.user.id,
-        consentGiven: true,
-        isAnonymous: false
-      } as any).returning();
-      
-      const responseId = result.id;
-      for (const ans of input.answers) {
-        await db.insert(responseAnswers).values({
+      // Wrapped in a transaction (previously three separate awaited
+      // writes) so a mid-write crash can no longer leave an orphaned
+      // response with partial answers and no receipt. Answers are batch-
+      // inserted in one statement instead of one round-trip per answer.
+      const { receiptCode } = await db.transaction(async (tx) => {
+        const [result] = await tx.insert(participationResponses).values({
+          consultationId: input.consultationId,
+          respondentId: ctx.user.id,
+          consentGiven: true,
+          isAnonymous: false
+        } as any).returning();
+
+        const responseId = result.id;
+        if (input.answers.length > 0) {
+          await tx.insert(responseAnswers).values(
+            input.answers.map((ans) => ({
+              responseId,
+              questionId: ans.questionId,
+              answerText: ans.answerText,
+              answerChoicesJson: ans.answerChoicesJson
+            } as any))
+          );
+        }
+
+        const receiptCode = `OFFICIAL-${responseId}-${Math.random().toString(36).substring(7).toUpperCase()}`;
+        await tx.insert(responseReceipts).values({
           responseId,
-          questionId: ans.questionId,
-          answerText: ans.answerText,
-          answerChoicesJson: ans.answerChoicesJson
+          receiptCode,
+          issuedAt: new Date()
         } as any);
-      }
-      
-            const receiptCode = `OFFICIAL-${responseId}-${Math.random().toString(36).substring(7).toUpperCase()}`;
-      await db.insert(responseReceipts).values({
-        responseId,
-        receiptCode,
-        issuedAt: new Date()
-      } as any);
+
+        return { receiptCode };
+      });
       return { receiptCode };
     }),
 

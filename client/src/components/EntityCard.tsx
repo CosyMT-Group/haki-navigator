@@ -197,6 +197,7 @@ export function EntityCard({
             onClick={handleShare}
             className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
             title="Share"
+            aria-label="Share"
           >
             <Share2 className="w-4 h-4" />
           </button>

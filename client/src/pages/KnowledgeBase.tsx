@@ -5,11 +5,11 @@
  */
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import {
   Search, Building2, MapPin, Scale, GitBranch, BookOpen,
   Briefcase, CalendarHeart, Filter, X, ExternalLink, Clock,
-  CheckCircle2, AlertTriangle, ShieldCheck
+  CheckCircle2, AlertTriangle, ShieldCheck, IdCard, ChevronRight
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Input } from "../components/ui/input";
@@ -546,6 +546,26 @@ export default function KnowledgeBase() {
             </Badge>
           </div>
         )}
+
+        {/* Featured Domain: Identity — a curated cross-entity hub (ID
+            card/passport workflows + office finder), distinct from the
+            generic entity-type tabs below. Previously had zero inbound
+            links anywhere in the app (MASTER/10 Track 6). */}
+        <Link
+          href="/knowledge/identity"
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 hover:border-primary/40 hover:bg-accent transition-smooth"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <IdCard className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Identity Documents</p>
+              <p className="text-xs text-muted-foreground">National ID, passport, and identity workflows in one place</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
 
         {/* Tabs */}
         <Tabs defaultValue="organisations">

@@ -38,6 +38,30 @@ describe("Platform Execution Layer (PEL)", () => {
     expect(result.context.aiGuidance).toBeDefined();
   });
 
+  // MASTER/10 Track 1.5/4.1: when candidateJourneySlugs points at a journey
+  // that doesn't exist in journey_templates, the bundle previously fabricated
+  // a specific-looking process (fake institution names, a fake KES 500 fee,
+  // fake day estimates) with no way to tell it apart from real, verified
+  // guidance. It must now be explicitly labeled illustrative and must not
+  // invent specific fees/institutions.
+  it("labels a journey bundle as illustrative and does not fabricate specifics when no verified journey exists", async () => {
+    const caller = appRouter.createCaller(makePublicCtx());
+    const result = await caller.pel.execute({
+      query: "I feel stressed and need someone to talk to",
+      citizenContext: { county: "Nairobi", language: "en" },
+    });
+
+    const bundle = result.context.journeyBundle;
+    expect(bundle).toBeDefined();
+    if (bundle && bundle.slug === "emergency-mental-health") {
+      expect(bundle.dataStatus).toBe("illustrative");
+      expect(bundle.totalCostInKes).toBeUndefined();
+      for (const step of bundle.steps) {
+        expect(step.institution).not.toMatch(/Huduma Centre|Ministry|Issuing Authority Office/);
+      }
+    }
+  });
+
   it("handles ambiguous intent input with disambiguation status", async () => {
     const caller = appRouter.createCaller(makePublicCtx());
     const result = await caller.pel.execute({

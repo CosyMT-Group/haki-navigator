@@ -105,18 +105,19 @@ All your future work will fall into one of four categories:
 ### Tech Stack
 - **Frontend**: React, TailwindCSS, Vite, Lucide Icons
 - **Backend**: Node.js, tRPC, Drizzle ORM
-- **Database**: MySQL / TiDB
+- **Database**: PostgreSQL (Supabase in production; PGlite embedded fallback for local dev/tests, activated via `HAKI_TEST_MODE=true`)
+- **Package manager**: pnpm (see `pnpm-workspace.yaml`) — do not use `npm`/`yarn`
 
 ### Commands
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Push the database schema (Run this first!)
-npm run db:push
+pnpm db:push
 
 # Start the development server
-npm run dev
+pnpm dev
 ```
 
 ---
@@ -135,12 +136,12 @@ You have access to five powerful admin dashboards at `/admin/*`:
 
 ## 8. Your Next Task
 
-**Feature Implementation 01 (FI-01), FI-02, FI-03, FI-04, and FI-05 are COMPLETE.**
-You are now inheriting a system that has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, a Citizen Journey Orchestrator, a Universal Location Finder, and an Offline Pack Generator.
+> **This section is stale (last verified 2026-08-18) and should not be trusted at face value.** FI-01 through FI-07 are complete as described below, and FI-08 (Trust Score Governance Dashboard) has *also* since been built — `client/src/components/TrustGovernanceDashboard.tsx` exists in the codebase. Substantial further work (security/integrity fixes, fabrication removal, navigation completion, accessibility, and more) has also shipped since this section was last written. **Before starting any task described as "next" here, re-verify against the current codebase and git history rather than trusting this file** — it is handover documentation, not a live task tracker.
 
-Your next task is **Feature Implementation 08 (FI-08)**: Trust Score Governance Dashboard. Check `references/NEXT_SESSION.md` for the exact instructions.
+**Feature Implementation 01 (FI-01) through FI-08 are COMPLETE.**
+The system has a fully functional UDRE Citizen Query Interface, a Citizen Context Intake wizard, a Citizen Journey Orchestrator, a Universal Location Finder, an Offline Pack Generator, a County-Level InstitutionCard filter, an Emergency Fast-Path, and a Trust Score Governance Dashboard.
 
-*Note: FI-06 (County-Level InstitutionCard filter) and FI-07 (Emergency Fast-Path) are complete and merged into main.*
+Check the git log and current route table (`client/src/App.tsx`) for what has been built beyond this list — this document has not been kept in sync with every session's work.
 
 Good luck. You are building the future of civic technology.
 
@@ -150,14 +151,15 @@ Good luck. You are building the future of civic technology.
 
 ### Current Freeze Point
 
-| Field | Value |
+> **Stale as of 2026-08-18 — do not trust the values below.** FI-08 (listed here as "next planned feature") has already been built, and this freeze point predates substantial further work. Re-verify the actual freeze commit and latest approved state with the implementation account before treating this table as current.
+
+| Field | Value (last known, unverified) |
 |---|---|
 | **Freeze commit** | `4d2a744ddee322eb50895d330a95d442d2c400ef` |
 | **Date frozen** | 2026-07-18 |
 | **Last confirmed working page** | `/journey/60001` — Register a Birth in Kenya |
-| **Next planned feature** | FI-08: Trust Score Governance Dashboard |
 
-**This is the stable baseline.** Any new commit from the implementation account must be explicitly approved before the preview account advances past this point.
+**This table describes a historical baseline, not the current state.** Any new commit from the implementation account must be explicitly approved before the preview account advances past whatever the *current* approved freeze point is — confirm that point directly rather than assuming it matches this table.
 
 ### Preview Account Rules (Permanent)
 
@@ -181,9 +183,11 @@ This repository is operated by two accounts:
 
 ### Database Migration Protocol (CRITICAL — Read Before Every Clone)
 
-The migration SQL files in `drizzle/` are the schema source of truth. When cloning or setting up a new environment, **all migration files must be applied in order**.
+> **The MySQL/TiDB-specific content previously in this section was incorrect** and has been removed (verified 2026-08-18: `drizzle/schema.ts` uses `pgTable` throughout — the live database is PostgreSQL, not MySQL/TiDB). The `references/migrations-mysql-compat/` files it pointed to are leftover from an earlier, since-abandoned direction and do not apply to the current stack. Do not use them.
 
-**Known issue:** Migration files `0009_udre.sql` and `0010_platform_control_plane.sql` were written in SQLite syntax and will fail on MySQL/TiDB. Apply the MySQL-compatible versions below instead.
+**Database: PostgreSQL** — Supabase in production, with a PGlite embedded fallback for local dev/tests (`HAKI_TEST_MODE=true`; see `server/db.ts`'s `getDb()` for the mode-selection logic — `initializing`/`managed`/`embedded`/`unavailable`).
+
+The real migration files live in `drizzle/migrations/*.sql`; `drizzle/schema.ts` is the canonical schema source of truth (per the Engineering Standards — never reference historical seed scripts as a schema source). **Known issue, tracked and intentionally not yet resolved (blocked pending a governance decision — see the standing Stage 1 backlog):** migration filenames in `drizzle/migrations/` are non-sequential and contain duplicates (e.g. two files numbered `0002`, two numbered `0003`, then a gap from `0006` to `0012`). Do not assume the migration history is a clean, linear sequence; do not attempt to renumber or reconcile it without that governance decision.
 
 #### Step-by-step setup after clone
 
@@ -191,37 +195,19 @@ The migration SQL files in `drizzle/` are the schema source of truth. When cloni
 # 1. Install dependencies
 pnpm install
 
-# 2. Apply migrations 0000–0008 (these are valid MySQL)
-# Run via the Manus Database panel or pnpm drizzle-kit migrate
+# 2. Apply the real Postgres migrations
+pnpm db:push
 
-# 3. For migrations 0009 and 0010, use the MySQL-compatible SQL
-# stored in references/migrations-mysql-compat/
-# (see section below)
-
-# 4. Start the development server
+# 3. Start the development server
 pnpm dev
+
+# For test/dev without real Postgres credentials, HAKI_TEST_MODE=true
+# routes the app to an embedded PGlite database instead.
 ```
 
 #### Tables that must exist for the app to function
 
-All tables below must be present. If any are missing, the corresponding page will throw a tRPC query error.
-
-| Migration | Tables |
-|---|---|
-| 0000–0003 | `users`, `journey_templates`, `journey_nodes`, `active_journeys`, `action_completions`, `conversation_messages`, `opportunities`, `household_members`, `delegations`, `emergency_contacts`, `feedback`, `verification_requests` |
-| 0004 | `taxonomy_categories`, `taxonomy_user_recents`, `taxonomy_user_pins` |
-| 0005 | `ckm_jurisdictions`, `ckm_organisations`, `ckm_workflows`, `ckm_workflow_steps`, `ckm_workflow_organisations`, `ckm_workflow_laws`, `ckm_workflow_locations` |
-| 0006 | `ckm_laws`, `ckm_life_events`, `ckm_services`, `ckm_contacts`, `ckm_locations`, `ckm_administrative_areas`, `ckm_cases`, `ckm_appeals`, `ckm_complaints`, `ckm_knowledge_articles`, `ckm_analytics_records`, `ckm_notifications`, `ckm_verification_records`, `ckm_offline_packs` |
-| 0007 | `gov_sources`, `gov_evidence`, `gov_verification_metadata`, `gov_verification_history`, `gov_quality_scores`, `gov_change_flags`, `gov_editorial_tasks`, `gov_import_jobs`, `gov_knowledge_edges`, `gov_audit_trail` |
-| 0008 | `ops_entity_status`, `ops_status_events`, `ops_status_history`, `ops_service_performance`, `ops_quality_scores`, `ops_analytics_snapshots`, `ops_recommendations`, `ops_ai_model_performance`, `ops_ai_learning_events`, `ops_change_intelligence`, `ops_intelligence_summary`, `institution_county_offices` |
-| 0009 (MySQL compat) | `udre_decisions`, `udre_rules`, `udre_conditions`, `udre_actions`, `udre_executions`, `udre_emergency_rules`, `udre_execution_cache` |
-| 0010 (MySQL compat) | `pcp_feature_flags`, `pcp_config`, `pcp_announcements`, `pcp_experiments`, `pcp_kill_switches` |
-
-#### MySQL-compatible SQL for migrations 0009 and 0010
-
-See `references/migrations-mysql-compat/0009_udre_mysql.sql` and `references/migrations-mysql-compat/0010_pcp_mysql.sql`. These files contain the corrected MySQL syntax and must be used instead of the originals when setting up a new environment.
-
-**Implementation account action required:** Rewrite `drizzle/0009_udre.sql` and `drizzle/0010_platform_control_plane.sql` in proper MySQL syntax so future `pnpm drizzle-kit migrate` runs work cleanly.
+The authoritative table list is `drizzle/schema.ts` — read it directly rather than trusting a hand-maintained table here, since the migration file numbering does not reliably map to feature areas (see the known issue above). If a page throws a tRPC query error citing a missing table, check whether that table's `pgTable(...)` definition in `drizzle/schema.ts` has a corresponding applied migration.
 
 ---
 
@@ -403,4 +389,4 @@ The platform has been unified to combine the foundational Volume I/II sequential
 ### **Developer Note on Conflicts:**
 During the merge, "Theirs" (advanced branch) was preferred for most UI/UX components to ensure the highest quality "masterpiece" experience. However, all Volume I/II specific logic and tables have been manually re-integrated into the unified schema and routers.
 
-**Immediate Next Action:** Phase 14 — Security Hardening (RLS).
+> **Stale as of 2026-08-18 — do not trust "Immediate Next Action" claims in this document.** This section, §8, and §13 have each independently claimed a different "next task" at different points without being kept in sync. Row-Level Security hardening is a real, still-pending, deliberately-gated item (it requires a governance decision — a stable, reconciled schema — before it can begin; do not start it "because a handover doc says it's next"), but whether it is genuinely the *next* priority task depends on the current state of the whole backlog, which this document does not track live. Confirm with the current session owner or task backlog before treating any single "next action" line in this file as authoritative.

@@ -117,8 +117,19 @@ export async function getDb(): Promise<any> {
   return res;
 }
 
-function convertMysqlToPostgres(sql: string): string {
+export function convertMysqlToPostgres(sql: string): string {
   let res = sql;
+  // Strip single-line "-- comment" text FIRST, before any other transform or
+  // the caller's naive semicolon-split. This function and initPgliteSchema's
+  // statement splitter have no awareness of SQL comments or quoted strings —
+  // a comment containing a semicolon, or the literal phrase "ON DUPLICATE KEY
+  // UPDATE", previously corrupted statement boundaries for everything that
+  // followed it in the file (confirmed directly: drizzle/migrations/0005's
+  // header comment silently swallowed its own CREATE UNIQUE INDEX statement
+  // this way, with the failure hidden by the blanket try/catch below). The
+  // negative lookahead preserves the drizzle-kit "--> statement-breakpoint"
+  // marker, which intentionally starts with "--".
+  res = res.replace(/--(?!>)[^\n]*/g, "");
   // Convert backticks to double quotes
   res = res.replace(/`([^`]+)`/g, '"$1"');
   // Remove COMMENT strings

@@ -477,6 +477,7 @@ async function resolveJourneyBundle(
       steps,
       estimatedTotalDays: template.estimatedDays || steps.reduce((a, s) => a + (s.estimatedDays || 0), 0),
       totalCostInKes: steps.reduce((a, s) => a + (s.costInKes || 0), 0),
+      dataStatus: "recorded",
     };
   } catch (err) {
     console.warn(`[PEL Journey] DB fetch failed for ${journeySlug}, using fallback:`, err);
@@ -484,44 +485,42 @@ async function resolveJourneyBundle(
   }
 }
 
+// No verified journey_templates row matches this slug. MASTER/10 Track
+// 1.5/4.1: rather than fabricating specific-looking institution names, fees,
+// and day estimates that no citizen should rely on, this returns a clearly
+// labeled (dataStatus: "illustrative") generic outline with no invented
+// specifics — honest about what is and isn't verified.
 function createFallbackJourneyBundle(slug: string): PelJourneyBundle {
   return {
     slug,
     title: slug.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
-    description: `Guided civic pathway for ${slug.replace(/-/g, " ")}.`,
+    description: `No verified step-by-step guide exists yet for "${slug.replace(/-/g, " ")}". The general outline below is illustrative only — confirm requirements, fees, and offices directly with the relevant government office before relying on it.`,
     domain: "public_services",
     jurisdiction: "KE",
     steps: [
       {
         stepNumber: 1,
-        title: "Verify Requirements & Eligibility",
-        description: "Check necessary supporting documents and official criteria before visiting.",
-        institution: "Huduma Centre / Public Registry",
-        estimatedDays: 1,
-        costInKes: 0,
-        requiredDocuments: ["National ID Card / Passport"],
-        tips: ["Visit early in the morning to avoid long queues."],
+        title: "Verify requirements & eligibility",
+        description: "Confirm the exact supporting documents and official criteria with the relevant office — these are not yet verified in HAKI Navigator for this specific process.",
+        institution: "Office not yet verified",
+        requiredDocuments: ["National ID Card / Passport (confirm exact requirements with the office)"],
       },
       {
         stepNumber: 2,
-        title: "Submit Application Form & Pay Fee",
-        description: "Complete formal application online or at designated service counter.",
-        institution: "Relevant Ministry / Agency Office",
-        estimatedDays: 3,
-        costInKes: 500,
-        requiredDocuments: ["Passport Photos", "Application Form"],
+        title: "Submit application",
+        description: "Complete the formal application through the appropriate channel for this service.",
+        institution: "Office not yet verified",
+        requiredDocuments: [],
       },
       {
         stepNumber: 3,
-        title: "Verification & Document Issuance",
-        description: "Official processing and collection of completed certificate or permit.",
-        institution: "Issuing Authority Office",
-        estimatedDays: 7,
-        costInKes: 0,
+        title: "Verification & issuance",
+        description: "Official processing and collection of the completed certificate, permit, or outcome.",
+        institution: "Office not yet verified",
+        requiredDocuments: [],
       },
     ],
-    estimatedTotalDays: 11,
-    totalCostInKes: 500,
+    dataStatus: "illustrative",
   };
 }
 

@@ -1854,7 +1854,11 @@ export const accessibilityReports = pgTable("accessibility_reports", {
   id: serial("id").primaryKey(),
   userId: integer("userId"),
   targetType: text("targetType").notNull(), // "physical_location" | "digital_service" | "journey_step" | "other"
-  targetId: integer("targetId").notNull(),
+  // Nullable (MASTER/10 Track 5.4): no lookup UI exists to resolve a real
+  // record ID from the free-text targetReference below; this was previously
+  // NOT NULL and always received a fake placeholder 0. targetReference is
+  // the real, honest signal for manual report review.
+  targetId: integer("targetId"),
   targetReference: text("targetReference"),
   accessibilityType: text("accessibilityType").notNull(), // "mobility" | "visual" | "hearing" | "cognitive" | "other"
   issueDescription: text("issueDescription").notNull(),
@@ -2108,3 +2112,366 @@ export const phase5ProvenanceRecords = pgTable("phase5_provenance_records", {
 
 export type Phase5ProvenanceRecord = typeof phase5ProvenanceRecords.$inferSelect;
 export type InsertPhase5ProvenanceRecord = typeof phase5ProvenanceRecords.$inferInsert;
+
+// ─── Operational Intelligence (OPS) & Platform Control Plane (PCP) ─────────────
+// These 20 tables were, until this migration, created only as a side effect of
+// application traffic via raw, unguarded `CREATE TABLE IF NOT EXISTS` calls in
+// server/routers/ops.ts (`ensureOpsTables`) and server/routers/pcp.ts
+// (`ensurePcpTables`) — never represented in Drizzle's type system. Column
+// shapes below are transcribed directly from a live production schema snapshot
+// (haki-transfer-package/ARCHIVE/CANONICAL-TABLE-MATRIX.md, collected
+// 2026-08-17), not from either of the two prior, mutually-inconsistent raw-SQL
+// definitions (the pre-conversion MySQL migration files `drizzle/0008_operational_intelligence.sql`/
+// `drizzle/0010_platform_control_plane.sql`, and `ensureOpsTables`/`ensurePcpTables`
+// themselves) — both of which disagree with production and with each other.
+// See MASTER/03 §2.1.1 and MASTER/10 Track 2 for the full investigation.
+
+export const opsEntityStatus = pgTable("ops_entity_status", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  entityType: varchar("entityType", { length: 80 }),
+  entityId: integer("entityId"),
+  entitySlug: varchar("entitySlug", { length: 200 }),
+  operationalStatus: varchar("operationalStatus", { length: 64 }).default("operational"),
+  availabilityPct: real("availabilityPct").default(100),
+  avgResponseHours: real("avgResponseHours").default(24),
+  backlogCount: integer("backlogCount").default(0),
+  lastVerifiedAt: timestamp("lastVerifiedAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  // Class-B expansion (MASTER/10 ops/pcp reconciliation, approved 2026-08-17):
+  // confirmed live consumers in OrganisationTrustProfile.tsx / TrustIntelligenceDashboard.tsx.
+  statusMessage: text("statusMessage"),
+  alternativeLocations: text("alternativeLocations"),
+  recommendedActions: text("recommendedActions"),
+  citizenSatisfaction: real("citizenSatisfaction"),
+  operationalConfidence: integer("operationalConfidence").default(50),
+});
+
+export const opsStatusHistory = pgTable("ops_status_history", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  entityType: varchar("entityType", { length: 80 }),
+  entityId: integer("entityId"),
+  entitySlug: varchar("entitySlug", { length: 200 }),
+  previousStatus: varchar("previousStatus", { length: 64 }),
+  newStatus: varchar("newStatus", { length: 64 }),
+  reason: text("reason"),
+  changedBy: varchar("changedBy", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const opsSignals = pgTable("ops_signals", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  signalType: varchar("signalType", { length: 80 }),
+  entityType: varchar("entityType", { length: 80 }),
+  entityId: integer("entityId"),
+  severity: varchar("severity", { length: 32 }).default("info"),
+  title: text("title"),
+  description: text("description"),
+  source: varchar("source", { length: 255 }),
+  status: varchar("status", { length: 32 }).default("active"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  // Class-B expansion (approved 2026-08-17): AdminOps.tsx's signal intake/review
+  // console is live but was writing to columns that never existed in production.
+  originatorType: varchar("originatorType", { length: 32 }).default("citizen"),
+  confidenceScore: integer("confidenceScore").default(50),
+  locationJson: text("locationJson"),
+  affectedEntities: text("affectedEntities"),
+  estimatedDuration: integer("estimatedDuration"),
+  expiresAt: timestamp("expiresAt"),
+  evidenceJson: text("evidenceJson"),
+  reviewStatus: varchar("reviewStatus", { length: 32 }).default("pending"),
+  reviewedById: integer("reviewedById"),
+  reviewedAt: timestamp("reviewedAt"),
+  reviewNotes: text("reviewNotes"),
+  resolutionStatus: varchar("resolutionStatus", { length: 32 }),
+});
+
+export const opsServicePerformance = pgTable("ops_service_performance", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  serviceSlug: varchar("serviceSlug", { length: 200 }),
+  successRatePct: real("successRatePct").default(95.0),
+  avgProcessingDays: real("avgProcessingDays").default(3.0),
+  userRating: real("userRating").default(4.2),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  // Class-B expansion (approved 2026-08-17): the period-based SLA model backing
+  // OrganisationTrustProfile.tsx and TrustIntelligenceDashboard.tsx's trend/momentum
+  // sections, which the original flat columns above cannot represent.
+  entityType: varchar("entityType", { length: 80 }),
+  entityId: integer("entityId"),
+  entitySlug: varchar("entitySlug", { length: 200 }),
+  periodType: varchar("periodType", { length: 32 }).default("monthly"),
+  periodStart: timestamp("periodStart"),
+  periodEnd: timestamp("periodEnd"),
+  officialTimelineDays: integer("officialTimelineDays"),
+  actualMedianDays: real("actualMedianDays"),
+  actualP90Days: real("actualP90Days"),
+  totalRequests: integer("totalRequests").default(0),
+  completedRequests: integer("completedRequests").default(0),
+  failedRequests: integer("failedRequests").default(0),
+  abandonedRequests: integer("abandonedRequests").default(0),
+  totalDelayed: integer("totalDelayed").default(0),
+  repeatVisits: integer("repeatVisits").default(0),
+  completionRatePct: real("completionRatePct"),
+  failureRatePct: real("failureRatePct"),
+  abandonmentRatePct: real("abandonmentRatePct"),
+  slaCompliancePct: real("slaCompliancePct"),
+  avgOfficeVisits: real("avgOfficeVisits"),
+  avgWaitTimeMinutes: real("avgWaitTimeMinutes"),
+  citizenEffortScore: real("citizenEffortScore"),
+  resolutionQualityScore: real("resolutionQualityScore"),
+  operationalStabilityPct: real("operationalStabilityPct"),
+  uptimePct: real("uptimePct"),
+  sampleSize: integer("sampleSize").default(0),
+  confidenceScore: integer("confidenceScore").default(50),
+}, (table) => ({
+  // Declared here for Drizzle's onConflictDoUpdate() target matching; the
+  // actual migration (0005) creates this as a UNIQUE INDEX of the same name,
+  // not a table constraint — see that file's header comment for why.
+  periodUnique: unique("ops_service_performance_period_unique").on(
+    table.entityType, table.entityId, table.periodType, table.periodStart
+  ),
+}));
+
+export const opsQualityScores = pgTable("ops_quality_scores", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  entityType: varchar("entityType", { length: 80 }),
+  entityId: integer("entityId"),
+  score: real("score").default(85.0),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const opsCitizenExperiences = pgTable("ops_citizen_experiences", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE").notNull(),
+  entityType: varchar("entityType", { length: 80 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 200 }),
+  workflowSlug: varchar("workflowSlug", { length: 200 }),
+  outcomeType: varchar("outcomeType", { length: 64 }).notNull(),
+  sessionHash: varchar("sessionHash", { length: 255 }),
+  countyCode: varchar("countyCode", { length: 50 }),
+  deviceType: varchar("deviceType", { length: 50 }).default("mobile"),
+  networkType: varchar("networkType", { length: 50 }).default("online"),
+  satisfactionScore: integer("satisfactionScore"),
+  effortScore: integer("effortScore"),
+  completionTimeMinutes: integer("completionTimeMinutes"),
+  stepsCompleted: integer("stepsCompleted"),
+  totalSteps: integer("totalSteps"),
+  feedbackText: text("feedbackText"),
+  feedbackLanguage: varchar("feedbackLanguage", { length: 10 }).default("en"),
+  isAnonymised: boolean("isAnonymised").default(true),
+  consentGiven: boolean("consentGiven").default(false),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const opsChangeIntelligence = pgTable("ops_change_intelligence", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  changeType: varchar("changeType", { length: 80 }),
+  title: text("title"),
+  description: text("description"),
+  impact: varchar("impact", { length: 32 }).default("medium"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const opsRecommendations = pgTable("ops_recommendations", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  category: varchar("category", { length: 128 }),
+  title: text("title"),
+  description: text("description"),
+  priority: varchar("priority", { length: 32 }).default("medium"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const opsAnalyticsSnapshots = pgTable("ops_analytics_snapshots", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  metric: varchar("metric", { length: 128 }),
+  value: real("value"),
+  snapshotDate: timestamp("snapshotDate").defaultNow(),
+});
+
+export const opsAiLearningEvents = pgTable("ops_ai_learning_events", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  eventType: varchar("eventType", { length: 80 }),
+  details: text("details"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const opsAiModelPerformance = pgTable("ops_ai_model_performance", {
+  id: serial("id").primaryKey(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }).default("KE"),
+  model: varchar("model", { length: 128 }),
+  accuracy: real("accuracy"),
+  latencyms: real("latencyms"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const pcpConfig = pgTable("pcp_config", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 255 }).notNull(),
+  scope: varchar("scope", { length: 64 }).notNull().default("global"),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }),
+  county: varchar("county", { length: 128 }),
+  valueType: varchar("valueType", { length: 32 }).notNull().default("string"),
+  value: text("value"),
+  description: text("description"),
+  isSecret: boolean("isSecret").default(false),
+  version: integer("version").default(1),
+  updatedBy: varchar("updatedBy", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+// NOTE: this table's live columns are genuinely lowercase (not camelCase) —
+// confirmed via CANONICAL-TABLE-MATRIX.md, unlike every other table in this
+// section. This reflects a real, historical raw-SQL creation defect (unquoted
+// identifiers folded by Postgres), preserved here to match ground truth rather
+// than "corrected" to what it should have been. `createdat` is also `text`,
+// not `timestamp`, in production — see MASTER/10 for the follow-up task to
+// investigate and, if warranted, migrate this table onto the standard shape.
+export const pcpConfigHistory = pgTable("pcp_config_history", {
+  id: serial("id").primaryKey(),
+  configKey: varchar("configkey", { length: 255 }).notNull(),
+  scope: varchar("scope", { length: 64 }).notNull(),
+  previousVal: text("previousval"),
+  newVal: text("newval"),
+  changedBy: text("changedby"),
+  reason: text("reason"),
+  createdAt: text("createdat"),
+});
+
+export const pcpFeatureFlags = pgTable("pcp_feature_flags", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 255 }).notNull(),
+  displayName: text("displayName").notNull(),
+  description: text("description"),
+  enabled: boolean("enabled").notNull().default(false),
+  rolloutMode: varchar("rolloutMode", { length: 32 }).notNull().default("global"),
+  rolloutPct: integer("rolloutPct").notNull().default(100),
+  targetAudience: text("targetAudience"),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }),
+  county: varchar("county", { length: 128 }),
+  platform: varchar("platform", { length: 32 }),
+  minAppVersion: varchar("minAppVersion", { length: 32 }),
+  maxAppVersion: varchar("maxAppVersion", { length: 32 }),
+  environment: varchar("environment", { length: 32 }).notNull().default("production"),
+  effectiveDate: text("effectiveDate"),
+  expiryDate: text("expiryDate"),
+  dependencies: text("dependencies"),
+  owner: varchar("owner", { length: 255 }),
+  tags: text("tags"),
+  metadata: text("metadata"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const pcpFlagHistory = pgTable("pcp_flag_history", {
+  id: serial("id").primaryKey(),
+  flagKey: varchar("flagKey", { length: 255 }).notNull(),
+  action: varchar("action", { length: 64 }).notNull(),
+  previousVal: text("previousVal"),
+  newVal: text("newVal"),
+  changedBy: varchar("changedBy", { length: 255 }),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const pcpKillSwitches = pgTable("pcp_kill_switches", {
+  id: serial("id").primaryKey(),
+  capability: varchar("capability", { length: 128 }).notNull().unique(),
+  isKilled: boolean("isKilled").notNull().default(false),
+  killedBy: varchar("killedBy", { length: 255 }),
+  reason: text("reason"),
+  killedAt: timestamp("killedAt").defaultNow(),
+});
+
+export const pcpAnnouncements = pgTable("pcp_announcements", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 255 }).notNull().unique(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  announcementType: varchar("announcementType", { length: 32 }).default("info"),
+  severity: varchar("severity", { length: 32 }).default("info"),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }),
+  county: varchar("county", { length: 128 }),
+  targetAudience: varchar("targetAudience", { length: 32 }).default("all"),
+  isActive: boolean("isActive").default(true),
+  startDate: timestamp("startDate"),
+  endDate: timestamp("endDate"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  // Class-B expansion (approved 2026-08-17): AdminControlPlane.tsx's announcement
+  // editor is a live bilingual (en/sw) CTA-capable console; production only ever
+  // had the generic title/message pair above.
+  titleEn: text("titleEn"),
+  titleSw: text("titleSw"),
+  bodyEn: text("bodyEn"),
+  bodySw: text("bodySw"),
+  ctaLabel: text("ctaLabel"),
+  ctaUrl: text("ctaUrl"),
+});
+
+export const pcpExperiments = pgTable("pcp_experiments", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 255 }).notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  status: varchar("status", { length: 32 }).default("draft"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  // Class-B expansion (approved 2026-08-17): AdminControlPlane.tsx's experiment
+  // editor is a live A/B-testing console that was writing to columns production
+  // never had.
+  hypothesis: text("hypothesis"),
+  type: varchar("type", { length: 32 }).default("ab"),
+  rolloutPct: integer("rolloutPct").default(100),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 10 }),
+  startsAt: timestamp("startsAt"),
+  endsAt: timestamp("endsAt"),
+});
+
+export const pcpExperimentVariants = pgTable("pcp_experiment_variants", {
+  id: serial("id").primaryKey(),
+  experimentKey: varchar("experimentKey", { length: 255 }).notNull(),
+  variantKey: varchar("variantKey", { length: 255 }).notNull(),
+  weight: integer("weight").default(50),
+  config: text("config"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export const pcpExperimentEvents = pgTable("pcp_experiment_events", {
+  id: serial("id").primaryKey(),
+  experimentKey: varchar("experimentKey", { length: 255 }).notNull(),
+  variantKey: varchar("variantKey", { length: 255 }).notNull(),
+  eventType: varchar("eventType", { length: 80 }).notNull(),
+  sessionHash: varchar("sessionHash", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+
+export type OpsEntityStatusRow = typeof opsEntityStatus.$inferSelect;
+export type OpsStatusHistoryRow = typeof opsStatusHistory.$inferSelect;
+export type OpsSignalRow = typeof opsSignals.$inferSelect;
+export type OpsServicePerformanceRow = typeof opsServicePerformance.$inferSelect;
+export type OpsQualityScoreRow = typeof opsQualityScores.$inferSelect;
+export type OpsCitizenExperienceRow = typeof opsCitizenExperiences.$inferSelect;
+export type OpsChangeIntelligenceRow = typeof opsChangeIntelligence.$inferSelect;
+export type OpsRecommendationRow = typeof opsRecommendations.$inferSelect;
+export type OpsAnalyticsSnapshotRow = typeof opsAnalyticsSnapshots.$inferSelect;
+export type OpsAiLearningEventRow = typeof opsAiLearningEvents.$inferSelect;
+export type OpsAiModelPerformanceRow = typeof opsAiModelPerformance.$inferSelect;
+export type PcpConfigRow = typeof pcpConfig.$inferSelect;
+export type PcpConfigHistoryRow = typeof pcpConfigHistory.$inferSelect;
+export type PcpFeatureFlagRow = typeof pcpFeatureFlags.$inferSelect;
+export type PcpFlagHistoryRow = typeof pcpFlagHistory.$inferSelect;
+export type PcpKillSwitchRow = typeof pcpKillSwitches.$inferSelect;
+export type PcpAnnouncementRow = typeof pcpAnnouncements.$inferSelect;
+export type PcpExperimentRow = typeof pcpExperiments.$inferSelect;
+export type PcpExperimentVariantRow = typeof pcpExperimentVariants.$inferSelect;
+export type PcpExperimentEventRow = typeof pcpExperimentEvents.$inferSelect;

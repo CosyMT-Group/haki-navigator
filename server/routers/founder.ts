@@ -23,8 +23,12 @@ import { TRPCError } from "@trpc/server";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Verify the requesting user owns the workspace (or is a member). Throws FORBIDDEN otherwise. */
-async function assertWorkspaceAccess(
+/**
+ * Verify the requesting user owns the workspace (or is a member). Throws FORBIDDEN otherwise.
+ * Exported for reuse by server/_core/storageProxy.ts, which enforces the same
+ * workspace-membership rule before serving task_evidence-owned storage keys.
+ */
+export async function assertWorkspaceAccess(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
   workspaceId: number,
   userId: number,

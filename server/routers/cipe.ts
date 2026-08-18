@@ -558,6 +558,41 @@ const SEED_MEMORANDA: Record<number, any[]> = {
   ]
 };
 
+// Enriches a raw `consultations` DB row into the full shape the seed data
+// already provides, so a real, database-backed consultation can be used
+// anywhere SEED_CIPE_CONSULTATIONS entries are used (getConsultationBySlug,
+// askHakiCipeAssistant). Fields the consultations table doesn't track use
+// clearly generic, non-consultation-specific placeholder text rather than
+// inventing consultation-specific claims — this mirrors the existing,
+// already-accepted mapping in getConsultationBySlug (not new behavior).
+function enrichConsultationFromDbRecord(dbRecord: any) {
+  return {
+    ...dbRecord,
+    jurisdiction: dbRecord.jurisdiction || "national",
+    category: dbRecord.category || "General Policy",
+    issueSummary: dbRecord.description || "Public consultation on policy proposals.",
+    backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
+    currentPosition: "Standard regulatory framework currently applies.",
+    proposedChanges: "Proposed statutory adjustments under public review.",
+    whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
+    benefits: ["Enhanced governance and transparency", "Citizen-centered public service delivery"],
+    potentialConcerns: ["Implementation timelines", "Administrative compliance costs"],
+    relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
+    relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
+    relatedJourneys: [],
+    supportingDocuments: dbRecord.officialMandateUrl ? [{ title: "Official Mandate Document", url: dbRecord.officialMandateUrl, fileType: "URL" }] : [],
+    faqs: [{ question: "Who can participate?", answer: "All citizens, institutions, organizations, and affected parties are welcome to submit responses and memoranda." }],
+    questions: [
+      { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
+      { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
+    ],
+    responseCount: 15,
+    memorandaCount: 2,
+    askHakiCount: 45,
+    createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString(),
+  };
+}
+
 export const cipeRouter = router({
   // ── 1. List CIPE Consultations with Filtering ─────────────────────────────
   listConsultations: publicProcedure
@@ -633,31 +668,7 @@ export const cipeRouter = router({
         try {
           const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
           if (dbRecord) {
-            found = {
-              ...dbRecord,
-              jurisdiction: (dbRecord as any).jurisdiction || "national",
-              category: (dbRecord as any).category || "General Policy",
-              issueSummary: dbRecord.description || "Public consultation on policy proposals.",
-              backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
-              currentPosition: "Standard regulatory framework currently applies.",
-              proposedChanges: "Proposed statutory adjustments under public review.",
-              whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
-              benefits: ["Enhanced governance and transparency", "Citizen-centered public service delivery"],
-              potentialConcerns: ["Implementation timelines", "Administrative compliance costs"],
-              relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
-              relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
-              relatedJourneys: [],
-              supportingDocuments: dbRecord.officialMandateUrl ? [{ title: "Official Mandate Document", url: dbRecord.officialMandateUrl, fileType: "URL" }] : [],
-              faqs: [{ question: "Who can participate?", answer: "All citizens, institutions, organizations, and affected parties are welcome to submit responses and memoranda." }],
-              questions: [
-                { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
-                { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
-              ],
-              responseCount: 15,
-              memorandaCount: 2,
-              askHakiCount: 45,
-              createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString()
-            } as any;
+            found = enrichConsultationFromDbRecord(dbRecord) as any;
           }
         } catch {
           // ignore
@@ -682,7 +693,32 @@ export const cipeRouter = router({
       })).optional()
     }))
     .mutation(async ({ input }) => {
-      const consultation = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId) || SEED_CIPE_CONSULTATIONS[0];
+      // Database-first (MASTER/10 Track 4.3, matching the existing pattern in
+      // getDiscussions/getConsultationBySlug): a real query is attempted
+      // before falling back to the curated seed set, and an unmatched ID
+      // throws NOT_FOUND rather than silently answering questions about a
+      // completely different, wrong consultation (the previous
+      // `SEED_CIPE_CONSULTATIONS[0]` fallback did exactly that for any real
+      // database-sourced consultation ID, since it was never present in the
+      // seed array at all).
+      let consultation: any = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
+      let matchedFromCuratedSeed = Boolean(consultation);
+
+      if (!consultation) {
+        const db = await getDb();
+        if (db) {
+          try {
+            const [dbRecord] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+            if (dbRecord) consultation = enrichConsultationFromDbRecord(dbRecord);
+          } catch {
+            // fall through to NOT_FOUND below
+          }
+        }
+      }
+
+      if (!consultation) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
+      }
 
       const systemPrompt = `You are "Ask HAKI", the Civic Intelligence AI Assistant embedded inside the HAKI Navigator platform.
 Your purpose is to help citizens, researchers, and organizations understand public participation issues thoroughly BEFORE they respond or submit memoranda.
@@ -723,31 +759,52 @@ FORMATTING REQUIREMENTS:
           maxTokens: 1000
         });
 
-        const answerText = response.choices[0]?.message?.content || "Thank you for asking. Based on the official consultation materials, this proposal aims to balance public finance priorities with legal compliance under Kenya law.";
+        const answerText = response.choices[0]?.message?.content;
+        // An empty/missing LLM response is a genuine failure, not a "thank
+        // you for asking" success — route it through the same honest,
+        // fact-grounded fallback the catch block below uses, rather than
+        // returning confident-sounding generic filler as if it answered the
+        // question.
+        if (!answerText) {
+          throw new Error("LLM returned an empty response");
+        }
+        const rawAnswer = typeof answerText === "string" ? answerText : JSON.stringify(answerText);
+        // MASTER/10 Track 1.5 governance ruling: illustrative-fallback
+        // content must be explicitly disclosed, not indistinguishable from a
+        // real-data-backed answer. This consultation came from the curated
+        // seed set, not the live consultations table.
+        const disclosedAnswer = matchedFromCuratedSeed
+          ? `${rawAnswer}\n\n*This response references illustrative demonstration consultation data, not a live public consultation record.*`
+          : rawAnswer;
 
         return {
-          answer: typeof answerText === "string" ? answerText : JSON.stringify(answerText),
+          answer: disclosedAnswer,
           retrievalProvenance: {
-            internalKnowledgeMatched: true,
+            // false for illustrative/seed-sourced matches — no genuine
+            // internal knowledge (a real consultation record) was found.
+            internalKnowledgeMatched: !matchedFromCuratedSeed,
             searchedOnline: false,
             fallbackNotice: null,
+            dataStatus: matchedFromCuratedSeed ? "illustrative" : "recorded",
             sourcesUsed: [
               { name: "HAKI Knowledge Graph", type: "Internal" },
               { name: consultation.verifiedIssuerName, type: "Official Issuing Authority" },
               { name: consultation.mandateSource, type: "Statutory Source" }
             ],
-            confidenceScore: 0.96
           }
         };
       } catch (err) {
+        const factSheet = `Based on the official materials for "${consultation.title}":\n\n${consultation.issueSummary}\n\n**Key Details:**\n- **Issuing Body:** ${consultation.verifiedIssuerName}\n- **Legal Basis:** ${consultation.mandateSource}\n- **Closing Date:** ${new Date(consultation.collectionWindowEnd).toLocaleDateString()}\n\nYou can ask further questions or submit a formal memorandum directly on this page.`;
         return {
-          answer: `Based on the official materials for "${consultation.title}":\n\n${consultation.issueSummary}\n\n**Key Details:**\n- **Issuing Body:** ${consultation.verifiedIssuerName}\n- **Legal Basis:** ${consultation.mandateSource}\n- **Closing Date:** ${new Date(consultation.collectionWindowEnd).toLocaleDateString()}\n\nYou can ask further questions or submit a formal memorandum directly on this page.`,
+          answer: matchedFromCuratedSeed
+            ? `${factSheet}\n\n*This response references illustrative demonstration consultation data, not a live public consultation record.*`
+            : factSheet,
           retrievalProvenance: {
-            internalKnowledgeMatched: true,
+            internalKnowledgeMatched: !matchedFromCuratedSeed,
             searchedOnline: false,
-            fallbackNotice: null,
+            fallbackNotice: "The AI assistant is temporarily unavailable — showing consultation facts directly instead of a generated answer.",
+            dataStatus: matchedFromCuratedSeed ? "illustrative" : "recorded",
             sourcesUsed: [{ name: "HAKI Offline Context Engine", type: "Internal" }],
-            confidenceScore: 0.90
           }
         };
       }
@@ -914,8 +971,18 @@ FORMATTING REQUIREMENTS:
         maskedPhone,
         maskedNationalId,
         otpExpiresInSeconds: 600,
-        devOtp: otpCode,
-        message: `OTP sent successfully to ${maskedPhone}. Please enter the 6-digit code to complete identity verification.`
+        // No SMS gateway is integrated anywhere in this codebase, in any
+        // environment — there is no channel to dispatch this code
+        // out-of-band, so it cannot be claimed "sent" and must be returned
+        // here for manual entry instead. This means OTP verification
+        // currently proves format validity plus one-hash-per-consultation
+        // deduplication, not possession of the phone number. Wiring a real
+        // SMS provider requires production credentials not available in
+        // this environment (MASTER/10: known limitation, not silently
+        // hidden — see execution ledger).
+        smsDispatchConfigured: false,
+        otpCode,
+        message: "SMS delivery is not yet configured for this environment. Your verification code is provided below for manual entry."
       };
     }),
 
@@ -973,7 +1040,7 @@ FORMATTING REQUIREMENTS:
           } catch {}
         }
         SEED_IDENTITY_VERIFICATIONS[input.verificationId].attempts = attempts;
-        throw new TRPCError({ code: "BAD_REQUEST", message: `Invalid OTP code. Please check your mobile messages. (${5 - attempts} attempts remaining)` });
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Invalid OTP code. Please re-check the code and try again. (${5 - attempts} attempts remaining)` });
       }
 
       const verificationToken = `CIPE-VERIFIED-${crypto.randomUUID()}`;
@@ -1298,15 +1365,36 @@ FORMATTING REQUIREMENTS:
         } as any;
       }
 
-      // Return comprehensive, explainable decision intelligence dataset
+      // No consultationId scopes this to a national cross-consultation
+      // view. There is no real cross-consultation NLP/sentiment/predictive
+      // analytics pipeline in this codebase (drivers, quotes, county/
+      // demographic breakdowns, and predictions below are a hand-authored
+      // illustrative example of the intended future capability, not
+      // computed from real data) — so this must never present itself as
+      // verified or live (MASTER/10 Track 1.5: illustrative content must
+      // be explicitly disclosed). Real, currently-computable aggregate
+      // counts are fetched here and exposed separately as `realActivity`
+      // instead of being blended into the fabricated narrative numbers.
+      const db = await getDb();
+      const [realResponseTotal] = db ? await db.select({ value: count() }).from(participationResponses) : [];
+      const [realMemorandaTotal] = db ? await db.select({ value: count() }).from(cipeMemoranda) : [];
+      const realActivity = {
+        totalParticipants: Number(realResponseTotal?.value ?? 0),
+        totalMemoranda: Number(realMemorandaTotal?.value ?? 0),
+      };
+
+      // Return an explainable illustrative example of the platform's
+      // intended national decision-intelligence capability.
       return {
+        dataStatus: "illustrative",
+        realActivity,
         executiveBrief: {
-          title: "HAKI Civic Intelligence Executive Brief: National Public Consultations 2026",
-          subtitle: "Synthesized AI Decision Intelligence across 14,250 verified responses & 342 institutional memoranda",
+          title: "HAKI Civic Intelligence Executive Brief: National Public Consultations (Illustrative Example)",
+          subtitle: "Illustrative example of synthesized AI decision intelligence — demonstrates the intended format, not real analysis of current responses",
           date: "July 2026",
           issuingBody: "HAKI Civic Intelligence Engine (CIPE) National Synthesis",
-          status: "Verified & Cryptographically Stamped",
-          executiveSummaryText: "Public participation across active national consultations indicates strong broad-based consensus (68.2% support) for modernization, provided that statutory transition grace periods for micro-enterprises are extended from 30 to 90 days. Primary driver of public confidence is pre-participation knowledge access via Ask HAKI AI, which reduced reported policy confusion by 41.2% across rural and urban wards.",
+          status: "Illustrative Example — Not Yet Verified",
+          executiveSummaryText: "This brief illustrates the format HAKI's national decision-intelligence synthesis will use once enough verified responses accumulate and a real analysis pipeline is connected. The narrative, figures, quotes, and recommendations below are a worked example, not a finding about any real consultation. " + (realActivity.totalParticipants > 0 ? `${realActivity.totalParticipants} real response(s) and ${realActivity.totalMemoranda} real memorandum/memoranda are currently recorded platform-wide.` : "No real participation responses are recorded platform-wide yet."),
           totalParticipants: 14250,
           verifiedParticipantsPct: 98.4,
           dataQualityScore: 94.6,
@@ -1532,11 +1620,11 @@ FORMATTING REQUIREMENTS:
         confidenceEngine: {
           sampleSize: 14250,
           representativenessScorePct: 94.2,
-          dataFreshness: "Live (Updated 5 mins ago)",
+          dataFreshness: "Illustrative example — not live data",
           sourceDiversityScorePct: 92.8,
           marginOfError: "± 1.4%"
         }
-      };
+      } as any;
     }),
 
   // ── 9. Institutional Consultation Creation (Phase 9 Integration) ────────

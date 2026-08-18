@@ -9,7 +9,7 @@ import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
   ArrowLeft, Play, CheckCircle, AlertTriangle, Scale,
-  Clock, Share2, Bookmark, Bell, BellOff, ChevronRight,
+  Clock, Share2, ChevronRight,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
@@ -24,7 +24,6 @@ export default function WorkflowDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
-  const [notificationsOn, setNotificationsOn] = useState(false);
 
   const { data: workflow, isLoading, error } = trpc.ckm.getWorkflow.useQuery(
     { slug: slug! },
@@ -45,10 +44,11 @@ export default function WorkflowDetail() {
     navigate(`/navigate?situation=${encodeURIComponent(workflow?.situation ?? workflow?.title ?? "")}`);
   }
 
-  function toggleNotifications() {
-    setNotificationsOn(n => !n);
-    toast.success(notificationsOn ? "Notifications off" : "You'll be notified of updates to this workflow");
-  }
+  // The workflow-updates notify toggle was removed here: notificationsOn
+  // was local component state only (not persisted, no subscription/
+  // delivery system anywhere in this codebase) behind a toast claiming
+  // the user would receive real future update notifications (MASTER/10:
+  // no simulated success on a claim of a future notification).
 
   if (isLoading) {
     return (
@@ -100,10 +100,6 @@ export default function WorkflowDetail() {
         <Button onClick={handleStartJourney} className="gap-1.5">
           <Play className="w-4 h-4" />
           Start This Process
-        </Button>
-        <Button variant="outline" size="sm" onClick={toggleNotifications} className="gap-1.5">
-          {notificationsOn ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
-          {notificationsOn ? "Mute" : "Notify me"}
         </Button>
         <Button variant="outline" size="sm" onClick={handleShare} className="gap-1.5">
           <Share2 className="w-4 h-4" />

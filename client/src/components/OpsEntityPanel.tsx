@@ -86,8 +86,12 @@ export function OpsEntityPanel({
     { staleTime: 5 * 60 * 1000 }
   );
 
+  // ops_recommendations has no entity-context columns in production (see
+  // MASTER/10 ops/pcp reconciliation) — this was never a working entity-scoped
+  // filter against real data. Reconnected to the jurisdiction-wide feed the
+  // schema actually supports.
   const { data: recommendations } = trpc.ops.getRecommendations.useQuery(
-    { contextEntityType: entityType, contextEntityId: entityId, limit: 3 },
+    { limit: 3 },
     { staleTime: 5 * 60 * 1000 }
   );
 

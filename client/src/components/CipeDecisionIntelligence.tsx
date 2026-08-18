@@ -64,14 +64,56 @@ export default function CipeDecisionIntelligence() {
   if (simAmendments.hudumaDesksDeployed) simulatedAcceptance += 8.9;
   simulatedAcceptance = Math.min(Math.round(simulatedAcceptance * 10) / 10, 98.5);
 
+  // Generates and downloads a real text file of what's currently on
+  // screen, including the illustrative-data disclosure, instead of
+  // claiming a "Decision Package" export occurred when nothing was
+  // generated (MASTER/10: no simulated success).
   const handleExportReport = (format: string) => {
-    toast.success(`Exporting Decision Package in ${format.toUpperCase()} format...`, {
-      description: "Includes Executive Brief, Technical Matrix, Policy Recommendations, and Confidence Certifications."
+    const lines = [
+      `${executiveBrief.title}`,
+      `Status: ${executiveBrief.status}`,
+      "",
+      executiveBrief.executiveSummaryText,
+      "",
+      "Primary Support Drivers:",
+      ...executiveBrief.topSupportDrivers.map((d: string) => `- ${d}`),
+      "",
+      "Primary Concern Drivers:",
+      ...executiveBrief.topOppositionDrivers.map((d: string) => `- ${d}`),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `haki-cipe-decision-brief.${format === "pdf" ? "txt" : format}`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("Brief downloaded as a text file.", {
+      description: format === "pdf" ? "PDF formatting isn't available yet — downloaded as plain text instead." : undefined,
     });
   };
 
+  const isIllustrative = (analytics as any).dataStatus === "illustrative";
+
   return (
     <div className="space-y-8">
+      {isIllustrative && (
+        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/40 p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-sm text-amber-900 dark:text-amber-200">
+            <p className="font-bold">Illustrative example — not live or verified data</p>
+            <p className="mt-1 leading-relaxed">
+              Everything below demonstrates the format HAKI's national decision-intelligence synthesis will use once a real cross-consultation analysis pipeline is connected. The figures, quotes, drivers, and predictions are a worked example, not findings about any real consultation.
+              {(analytics as any).realActivity && (
+                <>
+                  {" "}Real platform-wide activity right now: <strong>{(analytics as any).realActivity.totalParticipants}</strong> recorded response(s) and <strong>{(analytics as any).realActivity.totalMemoranda}</strong> recorded memorandum/memoranda.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ── 1. EXECUTIVE AI INTELLIGENCE BRIEF (HERO MODULE) ────────────────── */}
       <Card className="border-blue-200 dark:border-blue-900 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white shadow-xl overflow-hidden relative">
         <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">

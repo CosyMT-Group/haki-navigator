@@ -1,3 +1,18 @@
 allowBuilds:
   '@tailwindcss/oxide': true
   esbuild: true
+
+# pnpm 10+ no longer reads `pnpm.overrides`/`pnpm.patchedDependencies` from
+# package.json (see the "no longer read by pnpm" warning on every install)
+# — they must live here instead. Moved from package.json, where they were
+# silently inert: the wouter route-collection patch was not being applied,
+# and fast-xml-parser was pinned to a stale, still-vulnerable 4.x range
+# instead of the version that actually fixes the critical CVE
+# (GHSA-vxr8-fq34-vvx9 and related, entity-encoding/regex-injection
+# bypass, pulled in transitively via @aws-sdk/client-s3).
+patchedDependencies:
+  wouter@3.7.1: patches/wouter@3.7.1.patch
+
+overrides:
+  tailwindcss>nanoid: 3.3.7
+  fast-xml-parser: ^5.3.5

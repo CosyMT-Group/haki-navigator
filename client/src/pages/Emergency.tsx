@@ -225,17 +225,54 @@ function MissingChildGuidedWorkflow() {
     if (e.target.files?.[0]) {
       setPhotoUploaded(true);
       setPhotoName(e.target.files[0].name);
-      toast.success(`Photo uploaded: ${e.target.files[0].name}. Ready for alert dispatch.`);
+      toast.success(`Photo saved on this device: ${e.target.files[0].name}. Attach it yourself when you report to police or share the alert message.`);
     }
   };
 
-  const handleTriggerAlert = () => {
+  // HAKI does not operate a community alert broadcast, volunteer, or area-
+  // administrator network — no such system exists to dispatch to. Instead
+  // of fabricating a "broadcast", this composes a real alert message the
+  // parent/guardian sends themselves via their own phone's share sheet,
+  // WhatsApp, or SMS to their actual contacts (MASTER/10 production
+  // integrity: no simulated success on a safety-critical action).
+  const handleTriggerAlert = async () => {
     if (!consentChecked) {
-      toast.error("Please confirm safeguarding & consent guidelines before broadcasting alerts.");
+      toast.error("Please confirm safeguarding & consent guidelines before sharing this alert.");
       return;
     }
+
+    const alertMessage = [
+      "MISSING CHILD ALERT",
+      childName ? `Name: ${childName}` : null,
+      childAge ? `Age/Height: ${childAge}` : null,
+      lastLocation ? `Last seen: ${lastLocation}` : null,
+      clothing ? `Clothing: ${clothing}` : null,
+      `Please share as widely as possible (${alertRadius === "national" ? "nationally" : `within ~${alertRadius}`}) and call Childline Kenya 116 or the nearest police station with any information.`,
+    ].filter(Boolean).join("\n");
+
     setAlertTriggered(true);
-    toast.success(`Community Alert Broadcasted! Target area: ${alertRadius.toUpperCase()} radius.`);
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Missing Child Alert", text: alertMessage });
+        toast.success("Alert message ready to share — send it to your contacts and local groups now.");
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall through to clipboard.
+      }
+    }
+
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(alertMessage);
+        toast.success("Alert message copied to your clipboard — paste and send it via WhatsApp, SMS, or social media now.");
+        return;
+      } catch {
+        // Clipboard unavailable — leave the composed message visible in the dossier below.
+      }
+    }
+
+    toast.success("Alert message composed below — copy it and send it via WhatsApp, SMS, or social media now.");
   };
 
   return (
@@ -302,21 +339,23 @@ function MissingChildGuidedWorkflow() {
         <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-teal-500/40 rounded-xl bg-teal-500/5 hover:bg-teal-500/10 transition-colors cursor-pointer text-center">
           <Camera className="h-6 w-6 text-teal-600 mb-1" />
           <span className="text-xs font-medium text-foreground">
-            {photoUploaded ? `Uploaded: ${photoName}` : "Upload Recent Clear Photograph"}
+            {photoUploaded ? `Saved: ${photoName}` : "Upload Recent Clear Photograph"}
           </span>
-          <span className="text-[10px] text-muted-foreground mt-0.5">Required for community radius broadcast</span>
+          <span className="text-[10px] text-muted-foreground mt-0.5">Saved on this device only — attach it yourself to your alert message and police report</span>
           <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
         </label>
       </div>
 
-      {/* Step 3: Staged Radius Alert Dispatch */}
+      {/* Step 3: Compose & Share Alert Message. HAKI has no community
+          broadcast network — this composes a message the parent/guardian
+          sends themselves via their own phone. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
         <div className="text-xs font-semibold text-foreground flex items-center justify-between">
-          <span className="flex items-center gap-1.5"><Radio className="h-4 w-4 text-teal-600 animate-pulse" /> Step 3: Staged Local Geographic Expansion Alert</span>
-          <Badge variant="outline" className="text-[10px]">Configurable Radius</Badge>
+          <span className="flex items-center gap-1.5"><Radio className="h-4 w-4 text-teal-600 animate-pulse" /> Step 3: Compose & Share Alert Message</span>
+          <Badge variant="outline" className="text-[10px]">You Send This</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          Select notification range. In accordance with child safeguarding practices, alerts are broadcasted to verified local volunteers and area administrators.
+          HAKI does not operate a broadcast network. Choose how widely you intend to share, then send the composed message yourself to family, neighbourhood groups, and local contacts via WhatsApp or SMS.
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -346,7 +385,7 @@ function MissingChildGuidedWorkflow() {
             onChange={(e) => setConsentChecked(e.target.checked)}
             className="mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
           />
-          <span>I confirm I am parent/guardian and consent to public safeguard alert dispatch under Kenyan Child Protection laws.</span>
+          <span>I confirm I am parent/guardian and consent to sharing this safeguard alert under Kenyan Child Protection laws.</span>
         </label>
 
         <Button
@@ -355,16 +394,22 @@ function MissingChildGuidedWorkflow() {
           className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs py-2.5 rounded-xl gap-2"
         >
           <Radio className="h-4 w-4" />
-          {alertTriggered ? `Alert Broadcast Active (${alertRadius.toUpperCase()})` : `Dispatch ${alertRadius.toUpperCase()} Community Alert`}
+          {alertTriggered ? "Alert Message Shared" : `Share ${alertRadius.toUpperCase()} Alert Message`}
         </Button>
       </div>
 
-      {/* Step 4: Police OB Number Logging */}
+      {/* Step 4: Police OB Number — a personal note, not a police-linked
+          system. HAKI has no integration with police occurrence-book
+          records; this only saves the number for the parent's own
+          reference on this device. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Shield className="h-4 w-4 text-blue-600" />
-          Step 4: Police Reporting & Occurrence Book (OB) Number Log
+          Step 4: Note Your Police OB Number
         </div>
+        <p className="text-[11px] text-muted-foreground">
+          This saves the number here for your own reference only — it is not submitted to or synced with police records.
+        </p>
         <div className="flex gap-2">
           <input
             type="text"
@@ -378,7 +423,7 @@ function MissingChildGuidedWorkflow() {
             onClick={() => {
               if (obNumber) {
                 setObSaved(true);
-                toast.success("Police OB Number recorded into tracking dossier!");
+                toast.success("OB number saved here for your reference.");
               }
             }}
             className="bg-blue-600 text-white hover:bg-blue-700 text-xs"
@@ -476,15 +521,22 @@ function RoadAccidentGuidedWorkflow() {
         </div>
       </div>
 
-      {/* Pre-arrival Receiving Hospital Notification */}
+      {/* Pre-arrival Receiving Hospital Notification. HAKI has no
+          integration with any hospital's ER system — there is no channel
+          to "transmit" a notification through. The real, working action
+          here is calling the ER directly (below) and, optionally, copying
+          a spoken summary to read out on that call. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
             <Hospital className="h-4 w-4 text-blue-600" />
-            Step 3: Pre-Arrival ER Notification & Hospital Referral
+            Step 3: Call the Receiving ER Directly
           </div>
           <Badge className="bg-blue-600 text-white text-[10px]">Level 5/6 Network</Badge>
         </div>
+        <p className="text-[11px] text-muted-foreground">
+          HAKI is not connected to hospital systems — pre-arrival notice only reaches the ER if you call them directly.
+        </p>
 
         <div className="flex items-center gap-2">
           <label className="text-xs text-muted-foreground shrink-0">Number of Casualties:</label>
@@ -513,15 +565,24 @@ function RoadAccidentGuidedWorkflow() {
         </div>
 
         <Button
-          onClick={() => {
+          onClick={async () => {
+            const summary = `PRE-ARRIVAL: ${victimsCount} casualty(ies). Triage: ${triage.toUpperCase()}. Injury type: ${injuryType}.`;
             setPreArrivalNotified(true);
-            toast.success(`Pre-arrival alert transmitted to receiving hospital ER for ${victimsCount} victim(s)!`);
+            if (typeof navigator !== "undefined" && navigator.clipboard) {
+              try {
+                await navigator.clipboard.writeText(summary);
+                toast.success("Summary copied — read this out when you call the ER above.");
+                return;
+              } catch {
+                // Clipboard unavailable — the summary text stays visible on the button below.
+              }
+            }
+            toast.success(`Summary ready — read this out when you call: "${summary}"`);
           }}
-          disabled={preArrivalNotified}
           className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl gap-2"
         >
           <Send className="h-4 w-4" />
-          {preArrivalNotified ? "Hospital Pre-Arrival ER Alert Sent!" : "Transmit Pre-Arrival Notification to Receiving ER"}
+          {preArrivalNotified ? "Copy Summary Again" : "Copy Pre-Arrival Summary to Read on Call"}
         </Button>
       </div>
     </div>
@@ -824,21 +885,24 @@ export default function Emergency() {
                     <Mic className="h-4 w-4 text-primary" />
                     Incident Attachment
                   </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Files stay on this device only — HAKI does not submit them anywhere. Bring or send them yourself when you file your report.
+                  </p>
                   <div className="grid grid-cols-3 gap-2">
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Camera className="h-5 w-5 text-primary" />
                       Photo
-                      <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached photo: ${e.target.files[0].name}`)} />
+                      <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
                     </label>
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Mic className="h-5 w-5 text-primary" />
                       Video
-                      <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached video: ${e.target.files[0].name}`)} />
+                      <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
                     </label>
                     <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
                       <Mic className="h-5 w-5 text-primary" />
                       Voice Note
-                      <input type="file" accept="audio/*" capture="user" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Attached voice note: ${e.target.files[0].name}`)} />
+                      <input type="file" accept="audio/*" capture="user" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
                     </label>
                   </div>
                 </div>

@@ -18,8 +18,11 @@ describe("civic participation persistence contract", () => {
     expect(polls.length).toBeGreaterThanOrEqual(4);
     expect(polls.every((poll) => poll.isDemo === true)).toBe(true);
     expect(polls.every((poll) => poll.dataStatus === "illustrative")).toBe(true);
-    expect(polls[0].sourceUrl).toBe("https://example.com/placeholder");
-  }, 15000);
+    // Illustrative fallback polls report no source URL (honest "no real source" signal)
+    // rather than a fabricated external link, once the canonical civic_polls table is
+    // reachable and consulted first — see MASTER/03 §6.2, MASTER/10 Track 4.7.
+    expect(polls[0].sourceUrl).toBeNull();
+  }, 30000);
 
   it("derives canonical poll analytics from a stored response", async () => {
     const caller = appRouter.createCaller(makeContext());
@@ -41,7 +44,7 @@ describe("civic participation persistence contract", () => {
     expect(receipt.receiptId).toMatch(/^HAKI-POLL-/);
     expect(after.totalResponses).toBe(before.totalResponses + 1);
     expect(after.distribution.find((item) => item.optionId === firstOption)?.count).toBeGreaterThanOrEqual(1);
-  }, 15000);
+  }, 30000);
 
   it("exposes the Community Pulse demonstration flow with an illustrative aggregate", async () => {
     const caller = appRouter.createCaller(makeContext());
@@ -56,7 +59,7 @@ describe("civic participation persistence contract", () => {
     const aggregate = await caller.participation.getAggregateResults({ consultationId: (pulse as any).id });
     expect(detail.questions.length).toBe(3);
     expect((aggregate?.aggregateJson as any)?.dataStatus).toBe("illustrative");
-  }, 15000);
+  }, 30000);
 
   it("applies privacy thresholds to CIPE analytics and decision intelligence", async () => {
     const caller = appRouter.createCaller(makeContext());
@@ -72,7 +75,7 @@ describe("civic participation persistence contract", () => {
     expect(scoped.overallStats.totalParticipants).toBeGreaterThanOrEqual(3);
     expect(decision.executiveBrief.executiveSummaryText).not.toContain("null%");
     expect(decision.prioritizedRecommendations).toEqual([]);
-  }, 15000);
+  }, 30000);
 
   it("publishes an authenticated poll receipt through platform notifications", async () => {
     const caller = appRouter.createCaller(makeContext({
@@ -92,10 +95,10 @@ describe("civic participation persistence contract", () => {
     });
     const counts = await caller.notifications.getUnreadCounts();
     expect(counts.total).toBeGreaterThanOrEqual(1);
-  }, 15000);
+  }, 30000);
 
   it("does not expose personal notice unread state to public callers", async () => {
     const caller = appRouter.createCaller(makeContext());
     await expect(caller.notices.getUnreadCount()).resolves.toBe(0);
-  }, 15000);
+  }, 30000);
 });

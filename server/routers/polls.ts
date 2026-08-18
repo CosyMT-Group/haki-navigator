@@ -1,10 +1,31 @@
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { router, publicProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
+import { getDb } from "../db";
+import {
+  civicPollAggregates,
+  civicPollNotificationSubscriptions,
+  civicPollReceipts,
+  civicPollResponses,
+  civicPolls,
+} from "../../drizzle/schema";
 import { invokeLLM } from "../_core/llm";
+import { nanoid } from "nanoid";
 import { publishCivicNotification } from "../_core/civicNotifications";
 
-// Seed Intelligent Polls dataset
+export interface PollAnalytics {
+  pollId: string;
+  totalResponses: number;
+  distribution: Array<{ optionId: string; label: string; count: number; percentage: number }>;
+  topDrivers: Array<{ reason: string; count: number; percentage: number }>;
+  regionalBreakdown: Array<{ county: string; count: number; percentage: number }>;
+  aiThemes: Array<{ theme: string; sentiment: string; mentionPct: number; summary: string }>;
+  lastUpdated: string | null;
+  dataStatus: "illustrative" | "recorded";
+  methodologyNotes?: string;
+}
+
 export interface IntelligentPoll {
   id: string;
   title: string;
@@ -54,8 +75,16 @@ export interface IntelligentPoll {
   relatedJourneySlug?: string;
   relatedLawUrl?: string;
   status: "active" | "closing_soon" | "completed";
+  isDemo?: boolean;
+  sourceUrl?: string | null;
+  verificationStatus?: string;
+  dataStatus?: "illustrative" | "recorded";
 }
 
+// Illustrative fallback dataset — used ONLY when the canonical civic_polls table
+// is unreachable or empty. Every response is explicitly labeled dataStatus:
+// "illustrative" so the client never confuses it with a recorded, database-backed
+// poll. See MASTER/03 §6.2 and MASTER/10 Track 4.7 for the governing decision.
 const SEED_POLLS: IntelligentPoll[] = [
   {
     id: "poll-001",
@@ -243,7 +272,8 @@ const SEED_POLLS: IntelligentPoll[] = [
   }
 ];
 
-// In-memory store for submitted responses
+// Illustrative-fallback-only response store — never used once the canonical
+// civic_poll_responses table is reachable.
 const POLL_RESPONSES_STORE: Record<string, Array<{
   id: string;
   voteId: string;
@@ -251,16 +281,226 @@ const POLL_RESPONSES_STORE: Record<string, Array<{
   comment?: string;
   county?: string;
   submittedAt: string;
-}>> = {
-  "poll-001": [
-    { id: "r1", voteId: "strongly_support", selectedReasons: ["Government Revenue", "Environmental Impact"], comment: "Ring-fencing for e-waste recycling is vital for urban centers.", county: "Nairobi", submittedAt: new Date(Date.now() - 3600000).toISOString() },
-    { id: "r2", voteId: "oppose", selectedReasons: ["Cost of Living", "Business Competitiveness"], comment: "Small tech repair shops will face margin pressure.", county: "Mombasa", submittedAt: new Date(Date.now() - 7200000).toISOString() },
-    { id: "r3", voteId: "support", selectedReasons: ["Economic Growth", "Transparency & Ring-fencing"], county: "Kiambu", submittedAt: new Date(Date.now() - 10800000).toISOString() }
-  ]
+}>> = {};
+
+type PollFilters = {
+  category?: string;
+  jurisdiction?: string;
+  status?: string;
+  search?: string;
 };
 
+type CanonicalPollLookup = {
+  available: boolean;
+  row: any | null;
+};
+
+function jsonValue<T>(value: unknown, fallback: T): T {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return value as T;
+}
+
+function toDemoPoll(poll: IntelligentPoll): IntelligentPoll {
+  return {
+    ...poll,
+    isDemo: true,
+    dataStatus: "illustrative",
+    verificationStatus: "demo",
+    sourceUrl: null,
+  };
+}
+
+function mapCanonicalPoll(row: any): IntelligentPoll {
+  return {
+    id: `poll-${row.id}`,
+    title: row.title,
+    slug: row.slug,
+    organization: {
+      name: row.organizationName,
+      verified: Boolean(row.isIssuerVerified),
+      type: row.organizationType as IntelligentPoll["organization"]["type"],
+      logoBadge: row.logoUrl ?? undefined,
+    },
+    whyItMatters: row.whyItMatters,
+    essentialBackground: row.essentialBackground,
+    policyComparison: jsonValue(row.policyComparison, undefined),
+    estimatedTimeSeconds: row.estimatedTimeSeconds,
+    closingDate: row.closingDate ? new Date(row.closingDate).toISOString() : "",
+    timezone: row.timezone,
+    totalResponses: row.totalResponses,
+    category: row.category,
+    jurisdiction: row.jurisdiction,
+    county: row.county ?? undefined,
+    pollType: row.pollType as IntelligentPoll["pollType"],
+    question: row.question,
+    options: jsonValue(row.optionsJson, []),
+    scenarios: jsonValue(row.scenariosJson, undefined),
+    budgetCategories: jsonValue(row.budgetCategoriesJson, undefined),
+    influenceReasons: jsonValue(row.influenceReasonsJson, []),
+    relatedConsultationSlug: row.relatedConsultationSlug ?? undefined,
+    relatedJourneySlug: row.relatedJourneySlug ?? undefined,
+    relatedLawUrl: row.relatedLawUrl ?? undefined,
+    status: row.status as IntelligentPoll["status"],
+    isDemo: Boolean(row.isDemo),
+    sourceUrl: row.sourceUrl ?? null,
+    verificationStatus: row.verificationStatus ?? "unverified",
+    dataStatus: row.isDemo ? "illustrative" : "recorded",
+  };
+}
+
+function filterDemoPolls(filters?: PollFilters): IntelligentPoll[] {
+  let result = SEED_POLLS.map(toDemoPoll);
+  if (filters?.category && filters.category !== "all") {
+    result = result.filter(p => p.category.toLowerCase().includes(filters.category!.toLowerCase()));
+  }
+  if (filters?.jurisdiction && filters.jurisdiction !== "all") {
+    result = result.filter(p => p.jurisdiction === filters.jurisdiction);
+  }
+  if (filters?.status && filters.status !== "all") {
+    result = result.filter(p => p.status === filters.status);
+  }
+  if (filters?.search && filters.search.trim() !== "") {
+    const q = filters.search.toLowerCase();
+    result = result.filter(p =>
+      p.title.toLowerCase().includes(q) ||
+      p.whyItMatters.toLowerCase().includes(q) ||
+      p.organization.name.toLowerCase().includes(q)
+    );
+  }
+  return result;
+}
+
+async function getCanonicalPoll(identifier?: string): Promise<CanonicalPollLookup> {
+  const db = await getDb();
+  if (!db) return { available: false, row: null };
+  try {
+    const existing = await db.select({ id: civicPolls.id }).from(civicPolls).limit(1);
+    if (existing.length === 0) return { available: false, row: null };
+    if (!identifier) return { available: true, row: null };
+    const predicates = [eq(civicPolls.slug, identifier)];
+    const numericIdentifier = identifier.match(/^(?:poll-)?(\d+)$/)?.[1];
+    if (numericIdentifier) predicates.push(eq(civicPolls.id, Number(numericIdentifier)));
+    const rows = await db.select().from(civicPolls).where(or(...predicates)).limit(1);
+    return { available: true, row: rows[0] ?? null };
+  } catch (error) {
+    console.warn("[Polls] Canonical poll lookup unavailable:", (error as Error).message);
+    return { available: false, row: null };
+  }
+}
+
+async function listCanonicalPolls(filters?: PollFilters): Promise<IntelligentPoll[] | null> {
+  const db = await getDb();
+  if (!db) return null;
+  try {
+    const predicates = [] as any[];
+    if (filters?.category && filters.category !== "all") {
+      predicates.push(ilike(civicPolls.category, `%${filters.category}%`));
+    }
+    if (filters?.jurisdiction && filters.jurisdiction !== "all") {
+      predicates.push(eq(civicPolls.jurisdiction, filters.jurisdiction));
+    }
+    if (filters?.status && filters.status !== "all") {
+      predicates.push(eq(civicPolls.status, filters.status));
+    }
+    if (filters?.search?.trim()) {
+      const term = `%${filters.search.trim()}%`;
+      predicates.push(or(
+        ilike(civicPolls.title, term),
+        ilike(civicPolls.whyItMatters, term),
+        ilike(civicPolls.organizationName, term),
+      ));
+    }
+    const rows = await db
+      .select()
+      .from(civicPolls)
+      .where(predicates.length ? and(...predicates) : undefined)
+      .orderBy(desc(civicPolls.createdAt));
+    return rows.length ? rows.map(mapCanonicalPoll) : null;
+  } catch (error) {
+    console.warn("[Polls] Canonical poll list unavailable:", (error as Error).message);
+    return null;
+  }
+}
+
+async function getRecordedPollAnalytics(poll: any): Promise<PollAnalytics | null> {
+  const db = await getDb();
+  if (!db) return null;
+  try {
+    const [published] = await db
+      .select()
+      .from(civicPollAggregates)
+      .where(and(eq(civicPollAggregates.pollId, poll.id), eq(civicPollAggregates.isPublished, true)))
+      .orderBy(desc(civicPollAggregates.generatedAt))
+      .limit(1);
+    if (published) {
+      return {
+        pollId: poll.slug,
+        totalResponses: published.totalResponses,
+        distribution: jsonValue(published.distributionJson, []),
+        topDrivers: jsonValue(published.topDriversJson, []),
+        regionalBreakdown: jsonValue(published.regionalBreakdownJson, []),
+        aiThemes: jsonValue(published.aiThemesJson, []),
+        lastUpdated: published.generatedAt ? new Date(published.generatedAt).toISOString() : new Date().toISOString(),
+        dataStatus: poll.isDemo ? "illustrative" : "recorded",
+        methodologyNotes: published.methodologyNotes ?? "Published aggregate derived from stored poll responses.",
+      };
+    }
+
+    const responses = await db
+      .select()
+      .from(civicPollResponses)
+      .where(eq(civicPollResponses.pollId, poll.id));
+    if (!responses.length) return null;
+
+    const options = jsonValue<any[]>(poll.optionsJson, []);
+    const optionCounts = new Map(options.map(option => [option.id, 0]));
+    const driverCounts = new Map<string, number>();
+    const countyCounts = new Map<string, number>();
+    for (const response of responses) {
+      optionCounts.set(response.voteId, (optionCounts.get(response.voteId) ?? 0) + 1);
+      for (const reason of jsonValue<string[]>(response.selectedReasonsJson, [])) {
+        driverCounts.set(reason, (driverCounts.get(reason) ?? 0) + 1);
+      }
+      if (response.county) countyCounts.set(response.county, (countyCounts.get(response.county) ?? 0) + 1);
+    }
+    const total = responses.length;
+    const distribution = options.map(option => {
+      const count = optionCounts.get(option.id) ?? 0;
+      return { optionId: option.id, label: option.label, count, percentage: Math.round((count / total) * 100) };
+    });
+    const topDrivers = [...driverCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([reason, count]) => ({ reason, count, percentage: Math.round((count / total) * 100) }));
+    const regionalBreakdown = [...countyCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([county, count]) => ({ county, count, percentage: Math.round((count / total) * 100) }));
+
+    return {
+      pollId: poll.slug,
+      totalResponses: total,
+      distribution,
+      topDrivers,
+      regionalBreakdown,
+      aiThemes: [],
+      lastUpdated: new Date().toISOString(),
+      dataStatus: poll.isDemo ? "illustrative" : "recorded",
+      methodologyNotes: "Derived from stored poll responses. AI themes are omitted until a reviewed aggregate is published.",
+    };
+  } catch (error) {
+    console.warn("[Polls] Recorded analytics unavailable:", (error as Error).message);
+    return null;
+  }
+}
+
 export const pollsRouter = router({
-  // 1. List All Intelligent Polls
   listPolls: publicProcedure
     .input(z.object({
       category: z.string().optional(),
@@ -268,172 +508,181 @@ export const pollsRouter = router({
       status: z.string().optional(),
       search: z.string().optional()
     }).optional())
-    .query(({ input }) => {
-      let result = [...SEED_POLLS];
-      if (input?.category && input.category !== "all") {
-        result = result.filter(p => p.category.toLowerCase().includes(input.category!.toLowerCase()));
-      }
-      if (input?.jurisdiction && input.jurisdiction !== "all") {
-        result = result.filter(p => p.jurisdiction === input.jurisdiction);
-      }
-      if (input?.status && input.status !== "all") {
-        result = result.filter(p => p.status === input.status);
-      }
-      if (input?.search && input.search.trim() !== "") {
-        const q = input.search.toLowerCase();
-        result = result.filter(p =>
-          p.title.toLowerCase().includes(q) ||
-          p.whyItMatters.toLowerCase().includes(q) ||
-          p.organization.name.toLowerCase().includes(q)
-        );
-      }
-      return result.map((poll) => ({
-        ...poll,
-        isDemo: true,
-        dataStatus: "illustrative" as const,
-        sourceUrl: "https://example.com/placeholder",
-      }));
+    .query(async ({ input }) => {
+      return (await listCanonicalPolls(input)) ?? filterDemoPolls(input);
     }),
 
-  // 2. Get Single Poll Detail
   getPollBySlug: publicProcedure
     .input(z.object({ slug: z.string() }))
-    .query(({ input }) => {
+    .query(async ({ input }) => {
+      const canonical = await getCanonicalPoll(input.slug);
+      if (canonical.available) {
+        if (!canonical.row) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+        }
+        return mapCanonicalPoll(canonical.row);
+      }
       const poll = SEED_POLLS.find(p => p.slug === input.slug || p.id === input.slug);
       if (!poll) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
       }
-      return poll;
+      return toDemoPoll(poll);
     }),
 
-  // 3. Submit Poll Vote & Drivers
   submitResponse: publicProcedure
     .input(z.object({
       pollId: z.string(),
-      voteId: z.string(),
+      voteId: z.string().min(1),
       selectedReasons: z.array(z.string()).max(3, "Select up to 3 primary reasons"),
       comment: z.string().max(500).optional(),
-      county: z.string().optional(),
-      enableNotifications: z.boolean().optional(),
+      county: z.string().max(128).optional(),
+      enableNotifications: z.boolean().optional().default(false),
+      consentGiven: z.boolean().optional().default(true),
+      sessionToken: z.string().max(128).optional(),
       verificationToken: z.string().optional(),
       verificationId: z.number().optional()
     }))
     .mutation(async ({ input, ctx }) => {
+      const canonical = await getCanonicalPoll(input.pollId);
+      if (canonical.available) {
+        if (!canonical.row) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+        }
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Poll responses are temporarily unavailable." });
+        const [response] = await db.insert(civicPollResponses).values({
+          pollId: canonical.row.id,
+          respondentId: ctx.user?.id ?? null,
+          sessionToken: input.sessionToken ?? null,
+          voteId: input.voteId,
+          selectedReasonsJson: input.selectedReasons,
+          comment: input.comment ?? null,
+          county: input.county ?? null,
+          enableNotifications: input.enableNotifications,
+          consentGiven: input.consentGiven,
+          isAnonymous: !ctx.user,
+          verificationId: input.verificationId ?? null,
+          identityHash: input.verificationToken ? `token:${input.verificationToken.slice(-12)}` : null,
+        }).returning();
+        const receiptCode = `HAKI-POLL-${nanoid(12).toUpperCase()}`;
+        await db.insert(civicPollReceipts).values({ responseId: response.id, receiptCode });
+        if (input.enableNotifications && (ctx.user?.id || input.sessionToken)) {
+          await db.insert(civicPollNotificationSubscriptions).values({
+            pollId: canonical.row.id,
+            userId: ctx.user?.id ?? null,
+            sessionToken: input.sessionToken ?? null,
+          });
+        }
+        if (ctx.user?.id) {
+          await publishCivicNotification({
+            userId: ctx.user.id,
+            notificationType: "poll_response_receipt",
+            title: "Poll response receipt ready",
+            body: `Your response to ${canonical.row.title} has been recorded. Receipt: ${receiptCode}`,
+            actionUrl: `/polls/${canonical.row.slug}`,
+            entityType: "civic_poll",
+            entityId: String(canonical.row.id),
+          });
+        }
+        await db.update(civicPolls)
+          .set({ totalResponses: sql`${civicPolls.totalResponses} + 1`, updatedAt: new Date() })
+          .where(eq(civicPolls.id, canonical.row.id));
+        return {
+          success: true,
+          receiptId: receiptCode,
+          message: "Your voice has been registered in the Civic Intelligence Engine.",
+          totalResponsesNow: canonical.row.totalResponses + 1,
+          dataStatus: canonical.row.isDemo ? "illustrative" : "recorded",
+        };
+      }
+
       const poll = SEED_POLLS.find(p => p.id === input.pollId);
-      if (poll) {
-        poll.totalResponses += 1;
-      }
-
-      if (!POLL_RESPONSES_STORE[input.pollId]) {
-        POLL_RESPONSES_STORE[input.pollId] = [];
-      }
-
-      const responseRecord = {
+      if (poll) poll.totalResponses += 1;
+      if (!POLL_RESPONSES_STORE[input.pollId]) POLL_RESPONSES_STORE[input.pollId] = [];
+      POLL_RESPONSES_STORE[input.pollId].push({
         id: `res-${Date.now()}`,
         voteId: input.voteId,
         selectedReasons: input.selectedReasons,
         comment: input.comment,
         county: input.county || "Nairobi",
         submittedAt: new Date().toISOString(),
-        isIdentityVerified: !!(input.verificationToken || input.verificationId)
-      };
-
-      POLL_RESPONSES_STORE[input.pollId].push(responseRecord);
-
-      const receiptId = `HAKI-POLL-VRF-${Math.floor(100000 + Math.random() * 900000)}`;
-
-      if (ctx.user) {
+      });
+      const demoReceiptId = `HAKI-POLL-DEMO-${nanoid(8).toUpperCase()}`;
+      if (ctx.user?.id) {
         await publishCivicNotification({
           userId: ctx.user.id,
           notificationType: "poll_response_receipt",
-          title: "Your poll response was received",
-          body: `Your response to “${poll?.title ?? "this poll"}” has been recorded.` ,
+          title: "Poll response receipt ready",
+          body: `Your illustrative response to ${poll?.title ?? "this poll"} has been recorded. Receipt: ${demoReceiptId}`,
+          actionUrl: poll ? `/polls/${poll.slug}` : undefined,
           entityType: "civic_poll",
           entityId: input.pollId,
         });
       }
-
       return {
         success: true,
-        receiptId,
-        message: "Your voice has been registered in the Civic Intelligence Engine.",
-        totalResponsesNow: poll ? poll.totalResponses : 1000,
-        dataStatus: "illustrative" as const,
+        receiptId: demoReceiptId,
+        message: "Your illustrative response was recorded in the development fallback. It is not a production poll result.",
+        totalResponsesNow: poll ? poll.totalResponses : 0,
+        dataStatus: "illustrative",
       };
     }),
 
-  // 4. Get Real-Time Aggregated Analytics
   getPollAnalytics: publicProcedure
     .input(z.object({ pollId: z.string() }))
-    .query(({ input }) => {
-      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
-      const responses = POLL_RESPONSES_STORE[input.pollId] || POLL_RESPONSES_STORE["poll-001"] || [];
-
-      // Generate distribution percentages based on poll options
-      const total = poll?.totalResponses || 1000;
-
-      let distribution: Array<{ optionId: string; label: string; count: number; percentage: number }> = [];
-      if (poll) {
-        const optionCount = poll.options.length;
-        // Mock realistic weighted distribution
-        const weights = [0.38, 0.27, 0.12, 0.15, 0.08];
-        distribution = poll.options.map((opt, idx) => {
-          const pct = Math.round((weights[idx % weights.length] || 0.2) * 100);
-          return {
-            optionId: opt.id,
-            label: opt.label,
-            count: Math.round((pct / 100) * total),
-            percentage: pct
-          };
-        });
+    .query(async ({ input }) => {
+      const canonical = await getCanonicalPoll(input.pollId);
+      if (canonical.available) {
+        if (!canonical.row) throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+        const recorded = await getRecordedPollAnalytics(canonical.row);
+        if (recorded) return recorded;
+        return {
+          pollId: canonical.row.slug,
+          totalResponses: 0,
+          distribution: [],
+          topDrivers: [],
+          regionalBreakdown: [],
+          aiThemes: [],
+          lastUpdated: null,
+          dataStatus: canonical.row.isDemo ? "illustrative" : "recorded",
+          methodologyNotes: "No published aggregate or response records are available yet; results are withheld.",
+        };
       }
 
-      // Top selected driver reasons
-      const topDrivers = [
-        { reason: "Cost of Living & Household Relief", count: Math.round(total * 0.42), percentage: 42 },
-        { reason: "Economic Growth & Jobs", count: Math.round(total * 0.35), percentage: 35 },
-        { reason: "Transparency & Ring-fencing", count: Math.round(total * 0.28), percentage: 28 },
-        { reason: "Government Revenue", count: Math.round(total * 0.21), percentage: 21 },
-        { reason: "Environmental Impact & Health", count: Math.round(total * 0.18), percentage: 18 }
-      ];
-
-      // Regional Distribution
-      const regionalBreakdown = [
-        { county: "Nairobi", count: Math.round(total * 0.32), percentage: 32 },
-        { county: "Mombasa", count: Math.round(total * 0.16), percentage: 16 },
-        { county: "Kisumu", count: Math.round(total * 0.14), percentage: 14 },
-        { county: "Nakuru", count: Math.round(total * 0.12), percentage: 12 },
-        { county: "Kiambu", count: Math.round(total * 0.11), percentage: 11 },
-        { county: "Uasin Gishu", count: Math.round(total * 0.08), percentage: 8 },
-        { county: "Other 41 Counties", count: Math.round(total * 0.07), percentage: 7 }
-      ];
-
-      // AI Sentiment & Emerging Themes
-      const aiThemes = [
-        { theme: "Demand for Revenue Ring-fencing", sentiment: "positive", mentionPct: 64, summary: "Citizens strongly favor eco-levy funds being directly allocated to county e-waste infrastructure rather than consolidated funds." },
-        { theme: "Protection for Micro Digital Creators", sentiment: "neutral", mentionPct: 52, summary: "High concern over ensuring freelancers under KES 500,000 annual turnover are exempted from administrative filing burdens." },
-        { theme: "Healthcare Allocation Priority", sentiment: "positive", mentionPct: 48, summary: "Widespread agreement that tax revenues should prioritize primary care facilities in rural counties." }
-      ];
-
+      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
+      if (!poll) throw new TRPCError({ code: "NOT_FOUND", message: "Intelligent Poll not found." });
+      // poll.totalResponses is already incremented per vote in submitResponse's
+      // illustrative branch — do not also add POLL_RESPONSES_STORE[poll.id].length
+      // here, or every vote is counted twice.
+      const total = poll.totalResponses;
+      const weights = [0.38, 0.27, 0.12, 0.15, 0.08];
+      const distribution = poll.options.map((opt, idx) => {
+        const percentage = Math.round((weights[idx % weights.length] || 0.2) * 100);
+        return { optionId: opt.id, label: opt.label, count: Math.round((percentage / 100) * total), percentage };
+      });
       return {
-        pollId: input.pollId,
+        pollId: poll.id,
         totalResponses: total,
         distribution,
-        topDrivers,
-        regionalBreakdown,
-        aiThemes,
-        lastUpdated: new Date().toISOString()
+        topDrivers: [],
+        regionalBreakdown: [],
+        aiThemes: [],
+        lastUpdated: new Date().toISOString(),
+        dataStatus: "illustrative",
+        methodologyNotes: "Illustrative development fallback only; not a measured result and not suitable for policy decisions.",
       };
     }),
 
-  // 5. Ask HAKI AI Instant Pre-Vote Guidance
   askPollHaki: publicProcedure
     .input(z.object({
       pollId: z.string(),
       question: z.string()
     }))
     .mutation(async ({ input }) => {
-      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
+      const canonical = await getCanonicalPoll(input.pollId);
+      const poll = canonical.available && canonical.row
+        ? mapCanonicalPoll(canonical.row)
+        : SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
       const prompt = `You are HAKI AI Civic Assistant. Answer this citizen question clearly, objectively, and in under 120 words.
 Poll Context: ${poll?.title}
 Organization: ${poll?.organization.name}
@@ -457,11 +706,13 @@ Provide an unbiased, fact-based response explaining the law, current policy, or 
       }
     }),
 
-  // 6. Generate AI Decision Briefing for Issuing Authority
   generateDecisionBriefing: publicProcedure
     .input(z.object({ pollId: z.string() }))
     .mutation(async ({ input }) => {
-      const poll = SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
+      const canonical = await getCanonicalPoll(input.pollId);
+      const poll = canonical.available && canonical.row
+        ? mapCanonicalPoll(canonical.row)
+        : SEED_POLLS.find(p => p.id === input.pollId || p.slug === input.pollId);
       const prompt = `Generate an Executive Civic Intelligence Briefing for ${poll?.organization.name} regarding the poll '${poll?.title}'.
 Synthesize public sentiment, key drivers (cost of living, transparency), and 3 actionable policy recommendations. Keep it under 250 words.`;
 
