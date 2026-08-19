@@ -36,8 +36,12 @@ export default function PartnerDetail() {
   if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
   if (!data) return <AppLayout><div className="p-8 text-center">Partner not found</div></AppLayout>;
 
-  const { partner, locations, services, reviews } = data;
+  const { partner, locations, services, reviews, linkedBusinessProfile, linkedCkmOrganisation } = data;
   const primaryLocation = locations.find(l => l.isPrimary) || locations[0];
+  // Organization identity bridge — reuse the linked organization's real
+  // currency instead of assuming KES for every partner regardless of where
+  // it actually operates.
+  const currency = linkedBusinessProfile?.currency ?? "KES";
 
   return (
     <AppLayout>
@@ -69,6 +73,18 @@ export default function PartnerDetail() {
                   <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none gap-1 py-0.5 text-[10px] font-bold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Verified Partner
+                  </Badge>
+                )}
+                {linkedBusinessProfile && (
+                  <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-800 gap-1 py-0.5 text-[10px] font-bold">
+                    <Building2 className="w-3.5 h-3.5" />
+                    Also in HAKI's business directory
+                  </Badge>
+                )}
+                {linkedCkmOrganisation && (
+                  <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-800 gap-1 py-0.5 text-[10px] font-bold">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Also in the government &amp; regulatory registry
                   </Badge>
                 )}
               </div>
@@ -131,7 +147,7 @@ export default function PartnerDetail() {
                           {service.costType.replace("_", " ")}
                         </Badge>
                         {service.costAmount && (
-                          <p className="text-lg font-black mt-1">KSh {parseFloat(service.costAmount).toLocaleString()}</p>
+                          <p className="text-lg font-black mt-1">{currency} {parseFloat(service.costAmount).toLocaleString()}</p>
                         )}
                       </div>
                     </CardContent>

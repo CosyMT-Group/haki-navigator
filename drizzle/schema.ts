@@ -1380,6 +1380,21 @@ export const servicePartners = pgTable("service_partners", {
   logoUrl: varchar("logoUrl", { length: 512 }),
   isVerified: boolean("isVerified").notNull().default(false),
   verificationDate: timestamp("verificationDate"),
+
+  // Partners bridge (Universal Organization Intelligence audit, Section 7.1):
+  // service_partners was a third, completely unlinked organization-like
+  // system alongside business_profiles and ckm_organisations. Same pattern
+  // as the Gate 1 fix, same reasoning (real organizations can be
+  // independently listed here AND in the business directory or the
+  // government/regulatory registry), housed on THIS table rather than
+  // adding partner-pointer columns to the other two, so a partner record
+  // stays the single place that declares "this is the same organization as
+  // that business_profiles/ckm_organisations row" without touching those
+  // tables a second time. Nullable, admin-gated linking only (never
+  // self-service — same impersonation-risk reasoning as Gate 1).
+  businessProfileId: integer("businessProfileId"),
+  ckmOrganisationId: integer("ckmOrganisationId"),
+
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
@@ -1593,6 +1608,36 @@ export type ServiceCatalogueItem = typeof serviceCatalogue.$inferSelect;
 export type ServiceMetricDefinition = typeof serviceMetricDefinitions.$inferSelect;
 export type MetricObservation = typeof metricObservations.$inferSelect;
 
+// ─── Jurisdictions (Gate 5 correction) ────────────────────────────────────────
+// A real canonical jurisdiction registry -- ISO code, currency,
+// administrative levels, legal framework -- rather than loose free-text
+// country/currency strings scattered across organization tables. Kenya is
+// seeded as the first, authoritative entry ("Kenya-first"); the table itself
+// is jurisdiction-agnostic and adding a second country requires inserting a
+// row here, never a schema or code change ("not Kenya-hardcoded").
+export const jurisdictions = pgTable("jurisdictions", {
+  id: serial("id").primaryKey(),
+  isoCode: varchar("isoCode", { length: 8 }).notNull().unique(), // "KE"
+  name: varchar("name", { length: 128 }).notNull(), // "Kenya"
+  currency: varchar("currency", { length: 8 }).notNull(), // "KES"
+  legalFrameworkNote: text("legalFrameworkNote"), // e.g. "Constitution of Kenya (2010)"
+  legalFrameworkUrl: varchar("legalFrameworkUrl", { length: 512 }),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type Jurisdiction = typeof jurisdictions.$inferSelect;
+
+export const jurisdictionAdministrativeLevels = pgTable("jurisdiction_administrative_levels", {
+  id: serial("id").primaryKey(),
+  jurisdictionId: integer("jurisdictionId").notNull(),
+  code: varchar("code", { length: 20 }).notNull(), // "KE-047"
+  name: varchar("name", { length: 128 }).notNull(), // "Nairobi County"
+  level: varchar("level", { length: 32 }).notNull(), // "county" | "region" | "province" | organization-defined
+  createdAt: timestamp("createdAt").defaultNow(),
+}, (table) => ({
+  jurisdictionCodeUnique: unique("jurisdiction_admin_levels_code_unique").on(table.jurisdictionId, table.code),
+}));
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
@@ -1603,6 +1648,15 @@ export const businessProfiles = pgTable("business_profiles", {
   industry: varchar("industry", { length: 128 }),
   category: varchar("category", { length: 128 }).notNull(),
   subcategory: varchar("subcategory", { length: 128 }),
+  // Gate 12 fix (Universal Organization Intelligence audit): category/
+  // subcategory/industry above remain the organization's PRIMARY
+  // classification (unchanged). This additive column represents which
+  // OTHER ecosystem keys (from client/src/lib/ecosystemIntelligence.ts's
+  // ECOSYSTEMS) the same organization also genuinely operates in — e.g. a
+  // financial group whose primary category is "Technology" but that also
+  // offers insurance and asset management — without a second organization
+  // row and without touching the primary fields anything else already reads.
+  secondaryIndustries: json("secondaryIndustries"), // string[] of ecosystem keys
   area: varchar("area", { length: 128 }).notNull(),
   county: varchar("county", { length: 128 }),
   town: varchar("town", { length: 128 }),
@@ -1660,6 +1714,13 @@ export const businessProfiles = pgTable("business_profiles", {
   legalStatus: varchar("legalStatus", { length: 128 }),
   country: varchar("country", { length: 128 }).default("Kenya"),
   region: varchar("region", { length: 128 }),
+  // Gate 5 fix (Universal Organization Intelligence audit): "Kenya-first,
+  // not Kenya-hardcoded" — Kenya remains the default (KES), but every
+  // organization's own currency is now a real, overridable field instead
+  // of a currency symbol baked into the UI. See InstitutionCard.tsx's
+  // pre-existing `f.currency ?? "KES"` for the established pattern this
+  // mirrors.
+  currency: varchar("currency", { length: 8 }).default("KES"),
   solutionsOffered: json("solutionsOffered"), // string[]
   industriesServed: json("industriesServed"), // string[]
   customerGroupsServed: json("customerGroupsServed"), // string[]
@@ -1686,6 +1747,49 @@ export const businessProfiles = pgTable("business_profiles", {
   // Claim
   claimedByUserId: integer("claimedByUserId"),
   claimStatus: text("claimStatus").notNull().default("unclaimed"), // "unclaimed" | "pending" | "claimed" | "verified"
+
+  // Gate 1 fix (Universal Organization Intelligence audit): business_profiles
+  // (this table, the commercial/claimed organization universe) and
+  // ckm_organisations (the government/regulatory universe, its own trust
+  // and relationship-graph stack) are NOT merged into one physical table —
+  // that would require rewriting governance.ts/institutions.ts/ckm.ts and
+  // every trust dashboard that already depends on ckm_organisations, a far
+  // riskier undertaking than a bounded reconnection. Instead this is a real,
+  // enforced identity BRIDGE: when set, this business_profiles row and that
+  // ckm_organisations row are declared to be the SAME real-world
+  // organization (e.g. NTSA exists as real, independently-authored rows in
+  // both tables today) -- getBusinessProfile surfaces both as one canonical
+  // identity. Admin-gated only (never owner-self-service -- falsely
+  // claiming to BE a government regulator is an impersonation risk). See
+  // migration 0018 for the uniqueness constraint and the real NTSA backfill.
+  ckmOrganisationId: integer("ckmOrganisationId"),
+
+  // Gate 5 correction: jurisdiction as a real canonical entity (ISO code,
+  // currency, administrative levels, legal framework -- see the new
+  // `jurisdictions` table), not just loose country/currency strings. This
+  // is additive, optional, richer metadata layered on top of the
+  // already-shipped country/currency fields above, which remain the
+  // always-available simple layer -- the same "existing data stays
+  // readable while information is progressively normalized" pattern
+  // business_locations already established for this schema.
+  //
+  // Section 7.3 (home vs. operating vs. location jurisdiction): this field
+  // is explicitly the organization's HOME/LEGAL jurisdiction (where it is
+  // incorporated/legally based) -- it must never be inferred or overwritten
+  // from where the organization happens to have a location. A US-
+  // incorporated company with a Nairobi office keeps jurisdictionId ->
+  // "United States" regardless of that office. OPERATING jurisdictions
+  // (plural -- everywhere the org actually has a presence) are deliberately
+  // NOT a new column/table here: business_locations already carries its own
+  // independent `country` per row (see below), so "operating jurisdictions"
+  // is simply the distinct set of business_locations.country values for
+  // this organization -- reusing existing structure rather than
+  // duplicating it, per the CKM precedent (ckm_locations already carries
+  // its own jurisdictionCode/addressCountry independent of the parent
+  // ckm_organisations row -- this mirrors that established pattern, not a
+  // new architecture).
+  jurisdictionId: integer("jurisdictionId"),
+
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
@@ -1712,13 +1816,55 @@ export const businessServiceOfferings = pgTable("business_service_offerings", {
   description: text("description"),
   category: varchar("category", { length: 128 }),
   priceRangeLabel: varchar("priceRangeLabel", { length: 128 }),
-  requirements: json("requirements"), // string[]
+  // LEGACY, read-only in practice: a flat, non-jurisdictional string[] of
+  // requirement text. Section 7.2 (requirements consolidation) confirmed
+  // there is no live write path to this column anywhere in the codebase
+  // (no createOffering/addOffering/upsertOffering procedure exists —
+  // offerings are seed/admin-DB-managed only) — it cannot grow further,
+  // only be read. Superseded by the structured, jurisdiction-aware
+  // business_offering_requirements table (Gate 13) for anything new.
+  // Deliberately NOT migrated into that table: each string here is
+  // unstructured free text ("Valid ID and KES 500 fee" mixes an identity
+  // requirement and a payment requirement) with no deterministic, safe way
+  // to split it into typed rows — auto-inferring that structure is a
+  // product-policy decision, not an engineering one, and was explicitly
+  // not made unilaterally here. Never dropped (real historic data); the
+  // public profile shows it only as a fallback when no structured
+  // requirements exist for an offering, never alongside/duplicating them.
+  requirements: json("requirements"), // string[] — legacy/general, superseded by business_offering_requirements
   availability: varchar("availability", { length: 128 }), // "Online" | "In-Person" | "24/7" | "On-Demand"
   locationAvailability: varchar("locationAvailability", { length: 255 }),
   relatedDocuments: json("relatedDocuments"), // string[]
   relatedRegulations: json("relatedRegulations"), // string[]
   isActive: boolean("isActive").notNull().default(true),
   createdAt: timestamp("createdAt").defaultNow(),
+});
+
+// Gate 13 fix (Universal Organization Intelligence audit): the requirements
+// field above is a flat, non-jurisdictional string list — it cannot express
+// "this offering requires different documents in Nairobi County than in
+// Mombasa County" or "this requirement only applies online, not in person",
+// or represent optional/alternative/dependent requirements at all. This
+// table is additive alongside it (existing readers of `requirements` are
+// untouched) and implements the checklist's own formula: Offering +
+// Jurisdiction + Channel + Date -> Applicable Requirements.
+export const businessOfferingRequirements = pgTable("business_offering_requirements", {
+  id: serial("id").primaryKey(),
+  businessServiceOfferingId: integer("businessServiceOfferingId").notNull(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 20 }).notNull().default("KE"), // "KE" (nationwide) or a county/regional code — never enum-constrained to Kenya
+  channel: varchar("channel", { length: 32 }).notNull().default("all"), // "online" | "in_person" | "all" | organization-defined
+  requirementType: varchar("requirementType", { length: 32 }).notNull(), // "document" | "identity" | "qualification" | "age" | "location" | "membership" | "payment" | "approval" | "consent" | "certification" | "previous_action" | "other"
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  isOptional: boolean("isOptional").notNull().default(false),
+  alternativeGroupId: varchar("alternativeGroupId", { length: 64 }), // requirements sharing this value are alternatives (satisfy ONE of them), not all required
+  dependsOnRequirementId: integer("dependsOnRequirementId"), // self-referential — must be satisfied before this one applies
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  effectiveFrom: timestamp("effectiveFrom"),
+  effectiveTo: timestamp("effectiveTo"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
 });
 
 // Canonical Phase 4 catalogue records. Existing business-profile JSON remains readable
@@ -1731,6 +1877,16 @@ export const businessLocations = pgTable("business_locations", {
   address: text("address"),
   town: varchar("town", { length: 128 }),
   county: varchar("county", { length: 128 }),
+  // Section 7.3: this is the location's OPERATING jurisdiction (where this
+  // specific office/branch physically operates), deliberately independent
+  // of the parent business_profiles row's own `country`/`jurisdictionId`
+  // (its HOME/LEGAL jurisdiction). A US-incorporated company's Nairobi
+  // branch has country="Kenya" here while the parent organization's own
+  // jurisdiction stays "United States" -- the two are never conflated. An
+  // organization's full set of operating jurisdictions is simply the
+  // distinct `country` values across its business_locations rows; a
+  // second/third distinct value here is what makes an organization
+  // multi-jurisdiction, with no new column or table required.
   country: varchar("country", { length: 128 }).notNull().default("Kenya"),
   phone: varchar("phone", { length: 64 }),
   email: varchar("email", { length: 320 }),

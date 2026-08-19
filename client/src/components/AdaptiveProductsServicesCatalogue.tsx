@@ -3,7 +3,77 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, CircleAlert, Layers, Search, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, Layers, Search, X, ScrollText } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+
+const REQUIREMENT_TYPE_LABELS: Record<string, string> = {
+  document: "Document", identity: "Identity", qualification: "Qualification", age: "Age",
+  location: "Location", membership: "Membership", payment: "Payment", approval: "Approval",
+  consent: "Consent", certification: "Certification", previous_action: "Prior step", other: "Other",
+};
+
+// Section 7.2 (requirements consolidation) — ONE requirements section per
+// offering, never two. The structured, jurisdiction/channel/date-aware
+// engine (Gate 13) takes priority whenever real data exists for it. The
+// legacy flat business_service_offerings.requirements list (unstructured,
+// no live write path anywhere in the codebase — offerings have no
+// create/edit procedure at all, so this data can only be read, never grow)
+// is shown ONLY as a fallback when no structured requirements exist for
+// that offering, clearly labeled as general/non-jurisdiction-specific
+// rather than duplicated alongside the structured ones. Renders nothing at
+// all when neither source has data — no fabrication either way.
+function OfferingRequirementsPanel({ offeringId, legacyRequirements }: { offeringId: number | string; legacyRequirements: string[] }) {
+  const { data, isLoading } = trpc.businesses.getApplicableRequirements.useQuery(
+    { offeringId: Number(offeringId) },
+    { enabled: typeof offeringId === "number" || !Number.isNaN(Number(offeringId)) }
+  );
+
+  if (isLoading) return null;
+
+  const hasStructured = Boolean(data && data.dataStatus !== "unavailable" && data.groups.length > 0);
+
+  if (hasStructured) {
+    return (
+      <div>
+        <dt className="flex items-center gap-1.5 font-bold uppercase tracking-wide text-slate-500">
+          <ScrollText className="h-3 w-3" /> Requirements ({data!.jurisdictionCode})
+        </dt>
+        <dd className="mt-1.5 space-y-2 text-slate-700">
+          {data!.groups.map((group, i) => (
+            <div key={group.alternativeGroupId ?? `single-${i}`}>
+              {group.requirements.length > 1 && <p className="text-[10px] font-bold uppercase text-slate-400">One of:</p>}
+              {group.requirements.map((req: any) => (
+                <div key={req.id} className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <div>
+                    <span>{req.title}</span>
+                    <Badge variant="outline" className="ml-1.5 text-[9px] uppercase text-slate-500">{REQUIREMENT_TYPE_LABELS[req.requirementType] ?? req.requirementType}</Badge>
+                    {req.isOptional && <Badge variant="outline" className="ml-1 text-[9px] uppercase text-amber-600">Optional</Badge>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </dd>
+      </div>
+    );
+  }
+
+  if (legacyRequirements.length > 0) {
+    return (
+      <div>
+        <dt className="font-bold uppercase tracking-wide text-slate-500">General requirements</dt>
+        <dd className="mt-1 space-y-1 text-slate-700">
+          {legacyRequirements.map((requirement) => (
+            <span key={requirement} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{requirement}</span>
+          ))}
+        </dd>
+      </div>
+    );
+  }
+
+  return null;
+}
 
 interface AdaptiveProductsServicesCatalogueProps {
   profile: Record<string, unknown>;
@@ -129,7 +199,11 @@ export function AdaptiveProductsServicesCatalogue({
                 <p className="mt-3 text-sm leading-6 text-slate-600">{offering.description ?? "A detailed description has not been published by this organization."}</p>
                 <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 text-xs">
                   {offering.availability && <div><dt className="font-bold uppercase tracking-wide text-slate-500">Access</dt><dd className="mt-1 text-slate-700">{offering.availability}</dd></div>}
-                  {offering.requirements.length > 0 && <div><dt className="font-bold uppercase tracking-wide text-slate-500">Published requirements</dt><dd className="mt-1 space-y-1 text-slate-700">{offering.requirements.map((requirement) => <span key={requirement} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{requirement}</span>)}</dd></div>}
+                  {typeof offering.id === "number" ? (
+                    <OfferingRequirementsPanel offeringId={offering.id} legacyRequirements={offering.requirements} />
+                  ) : (
+                    offering.requirements.length > 0 && <div><dt className="font-bold uppercase tracking-wide text-slate-500">General requirements</dt><dd className="mt-1 space-y-1 text-slate-700">{offering.requirements.map((requirement) => <span key={requirement} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{requirement}</span>)}</dd></div>
+                  )}
                 </dl>
                 {onAskHaki && <button onClick={() => onAskHaki(`Tell me about ${offering.name}`)} className="mt-5 text-xs font-bold text-[#075bca] hover:underline">Ask about this offering</button>}
               </CardContent>

@@ -5,15 +5,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  Store, 
-  ShieldCheck, 
-  MessageSquare, 
+import {
+  Store,
+  ShieldCheck,
+  MessageSquare,
   UserCheck,
   CheckCircle2,
   XCircle,
   MoreVertical,
-  ExternalLink
+  ExternalLink,
+  Link2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,6 +25,22 @@ export default function AdminBusinesses() {
   const { data: businesses, isLoading: loadingBusinesses } = trpc.businesses.adminListBusinesses.useQuery();
   const { data: claims, isLoading: loadingClaims } = trpc.businesses.adminListClaims.useQuery();
   const { data: feedback, isLoading: loadingFeedback } = trpc.businesses.adminListFeedback.useQuery();
+  const { data: ckmOverlaps, isLoading: loadingOverlaps } = trpc.businesses.adminFindUnlinkedCkmOverlaps.useQuery();
+  const { data: partnerOverlaps, isLoading: loadingPartnerOverlaps } = trpc.partners.adminFindUnlinkedPartnerOverlaps.useQuery();
+
+  const autoLinkOverlapsMutation = trpc.businesses.adminAutoLinkUnambiguousCkmOverlaps.useMutation({
+    onSuccess: (result) => {
+      toast({ title: `Linked ${result.linked} organization${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
+      utils.businesses.adminFindUnlinkedCkmOverlaps.invalidate();
+    },
+  });
+
+  const autoLinkPartnerOverlapsMutation = trpc.partners.adminAutoLinkUnambiguousPartnerOverlaps.useMutation({
+    onSuccess: (result) => {
+      toast({ title: `Linked ${result.linked} partner${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
+      utils.partners.adminFindUnlinkedPartnerOverlaps.invalidate();
+    },
+  });
 
   const verifyMutation = trpc.businesses.adminVerifyBusiness.useMutation({
     onSuccess: () => {
@@ -65,6 +82,9 @@ export default function AdminBusinesses() {
             </TabsTrigger>
             <TabsTrigger value="feedback" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
               Feedback Moderation
+            </TabsTrigger>
+            <TabsTrigger value="duplicates" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
             </TabsTrigger>
           </TabsList>
 
@@ -195,6 +215,78 @@ export default function AdminBusinesses() {
                   </Card>
                 ))}
               </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="duplicates" className="space-y-4">
+            <p className="text-xs text-slate-500 max-w-2xl">
+              These organizations exist as separate, independently-authored records in both the commercial business directory and HAKI's government/regulatory registry — the same real-world organization represented twice. Linking them resolves the duplicate into one canonical identity without merging or altering either record.
+            </p>
+            {loadingOverlaps ? <div className="p-8 text-center">Checking for duplicate identities...</div> : (
+              (ckmOverlaps?.length ?? 0) === 0 ? (
+                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  No unresolved duplicate identities found
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <Button
+                    className="bg-purple-600 font-black uppercase tracking-widest text-[10px] h-9 px-6"
+                    onClick={() => autoLinkOverlapsMutation.mutate()}
+                    disabled={autoLinkOverlapsMutation.isPending}
+                  >
+                    <Link2 className="w-3 h-3 mr-2" /> Link all {ckmOverlaps?.length} unambiguous match{ckmOverlaps?.length === 1 ? "" : "es"}
+                  </Button>
+                  <div className="grid grid-cols-1 gap-4">
+                    {ckmOverlaps?.map((pair) => (
+                      <Card key={`${pair.businessProfileId}-${pair.ckmOrganisationId}`} className="border-slate-200 shadow-none">
+                        <CardContent className="p-6 flex items-center justify-between">
+                          <div>
+                            <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">business_profiles:{pair.businessSlug} &harr; ckm_organisations:{pair.ckmSlug}</p>
+                          </div>
+                          <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+              These partner directory records exist as separate, independently-authored organizations in the business directory or the government/regulatory registry too.
+            </p>
+            {loadingPartnerOverlaps ? <div className="p-8 text-center">Checking partner directory for duplicate identities...</div> : (
+              (partnerOverlaps?.length ?? 0) === 0 ? (
+                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  No unresolved partner duplicate identities found
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <Button
+                    className="bg-purple-600 font-black uppercase tracking-widest text-[10px] h-9 px-6"
+                    onClick={() => autoLinkPartnerOverlapsMutation.mutate()}
+                    disabled={autoLinkPartnerOverlapsMutation.isPending}
+                  >
+                    <Link2 className="w-3 h-3 mr-2" /> Link all {partnerOverlaps?.length} unambiguous partner match{partnerOverlaps?.length === 1 ? "" : "es"}
+                  </Button>
+                  <div className="grid grid-cols-1 gap-4">
+                    {partnerOverlaps?.map((pair) => (
+                      <Card key={`${pair.partnerId}-${pair.linkType}-${pair.targetId}`} className="border-slate-200 shadow-none">
+                        <CardContent className="p-6 flex items-center justify-between">
+                          <div>
+                            <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                              service_partners:{pair.partnerSlug} &harr; {pair.linkType === "business_profile" ? "business_profiles" : "ckm_organisations"}:{pair.targetSlug}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )
             )}
           </TabsContent>
         </Tabs>

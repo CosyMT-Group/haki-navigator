@@ -1,0 +1,11 @@
+-- Universal Organization Intelligence audit, Gate 5 fix: "Kenya-first, not
+-- Kenya-hardcoded." Kenya/KES remains the default -- this column does not
+-- change that -- but an organization's currency is now a real, overridable
+-- field instead of a "KSh" string baked into the UI regardless of what
+-- country the organization actually operates in. Additive only.
+--
+-- CAUTION FOR FUTURE EDITS TO THIS FILE: the PGlite dev/test migration
+-- runner in server/db.ts has no awareness of SQL comments or quoted
+-- strings, and splits statements on a bare semicolon character. Do not put
+-- a semicolon inside a comment in this file, quoted or not.
+ALTER TABLE business_profiles ADD COLUMN IF NOT EXISTS "currency" VARCHAR(8) DEFAULT 'KES';

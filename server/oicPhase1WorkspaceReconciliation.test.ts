@@ -32,8 +32,13 @@ describe("OIC Phase 1 — canonical organization workspace reconciliation", () =
   });
 
   it("BusinessDashboard.tsx now surfaces real inquiries data (previously read from the API but never rendered)", () => {
+    // Updated for the Gate 6 (evidence/provenance) reconnection: the
+    // dashboard's destructure grew to include locations/documents/provenance
+    // alongside the original feedback/inquiries fields — the underlying
+    // capability this test guards (real inquiries data reaching the UI)
+    // still holds.
     const source = projectFile("client", "src", "pages", "BusinessDashboard.tsx");
-    expect(source).toContain("const { profile, offerings, feedback, inquiries } = data");
+    expect(source).toContain("const { profile, offerings, locations, documents, feedback, inquiries, provenance } = data");
     expect(source).toContain("Customer Inquiries");
   });
 

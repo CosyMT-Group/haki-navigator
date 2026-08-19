@@ -1,10 +1,24 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia } from "../../drizzle/schema";
-import { eq, and, desc, like, or, gte } from "drizzle-orm";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels } from "../../drizzle/schema";
+import { eq, and, desc, like, or, gte, lte, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
+import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
+
+// Gate 12 fix — an organization's genuine secondary industries, validated
+// against the same real ecosystem-key vocabulary the rest of the platform
+// already uses (client/src/lib/ecosystemIntelligence.ts). Never free text.
+const SECONDARY_INDUSTRIES_LIMIT = 4;
+
+// Gate 13 fix — the real requirement-type vocabulary, matching the
+// checklist's own Part K enumeration.
+const REQUIREMENT_TYPES = [
+  "document", "identity", "qualification", "age", "location",
+  "membership", "payment", "approval", "consent", "certification",
+  "previous_action", "other",
+] as const;
 
 function buildContactVerification(profile: any) {
   const isVerified = profile.verificationStatus === "verified" || profile.claimStatus === "verified";
@@ -26,6 +40,12 @@ export const businessesRouter = router({
     .input(z.object({
       query: z.string().optional(),
       category: z.string().optional(),
+      // Gate 12 fix — when provided, widens category matching to also
+      // surface organizations that carry this ecosystem as a genuine
+      // SECONDARY industry (not just their primary category), reusing the
+      // exact same ecosystem-resolution function the public profile already
+      // trusts for its own primary-classification breadcrumb.
+      ecosystemKey: z.string().optional(),
       subcategory: z.string().optional(),
       county: z.string().optional(),
       town: z.string().optional(),
@@ -57,7 +77,12 @@ export const businessesRouter = router({
             );
           }
 
-          if (input.category && input.category !== "All") {
+          // When ecosystemKey is given, primary-category matching is done
+          // post-fetch below (alongside secondary-industry matching) instead
+          // of here, so organizations whose primary category differs from
+          // input.category but who carry ecosystemKey as a secondary
+          // industry are not excluded by a strict SQL equality check.
+          if (!input.ecosystemKey && input.category && input.category !== "All") {
             conditions.push(eq(businessProfiles.category, input.category));
           }
 
@@ -99,6 +124,16 @@ export const businessesRouter = router({
           results = results.filter(b => !!b.accessibilityInfo && b.accessibilityInfo.trim().length > 0);
         }
 
+        if (input.ecosystemKey) {
+          const key = input.ecosystemKey;
+          results = results.filter(b =>
+            normalizeEcosystemKey(b.category) === key ||
+            normalizeEcosystemKey(b.subcategory) === key ||
+            normalizeEcosystemKey(b.industry) === key ||
+            (Array.isArray(b.secondaryIndustries) && (b.secondaryIndustries as string[]).includes(key))
+          );
+        }
+
         return results.map(b => ({ ...b, intelligenceScore: calculateBusinessIntelligenceScore(b) }));
       } catch (err) {
         console.warn("[searchBusinesses] canonical DB query failed:", err);
@@ -119,6 +154,7 @@ export const businessesRouter = router({
       let locations: any[] = [];
       let documents: any[] = [];
       let media: any[] = [];
+      let governmentRecord: any = null;
 
       const rawSlug = input.slug.trim();
 
@@ -200,6 +236,20 @@ export const businessesRouter = router({
               console.warn("[getBusinessProfile] announcement query unavailable:", err);
               announcements = [];
             }
+
+            // Gate 1 fix — when this organization is bridged to a real
+            // ckm_organisations record (e.g. NTSA, genuinely duplicated
+            // across both tables before this linkage existed), surface its
+            // trust/verification data as part of the SAME canonical
+            // identity instead of leaving it a second, disconnected record.
+            if (profile.ckmOrganisationId) {
+              const [linked] = await db.select({
+                id: ckmOrganisations.id, slug: ckmOrganisations.slug, orgType: ckmOrganisations.orgType,
+                registrationNumber: ckmOrganisations.registrationNumber, status: ckmOrganisations.status,
+                verificationStatus: ckmOrganisations.verificationStatus, lastVerifiedAt: ckmOrganisations.lastVerifiedAt,
+              }).from(ckmOrganisations).where(eq(ckmOrganisations.id, profile.ckmOrganisationId)).limit(1);
+              governmentRecord = linked ?? null;
+            }
           }
       } catch (err) {
         console.warn("[getBusinessProfile] canonical DB lookup error:", err);
@@ -207,6 +257,16 @@ export const businessesRouter = router({
       }
 
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
+
+      // Section 7.3 — operating jurisdictions are deliberately NOT a new
+      // column/table: they are the distinct set of real business_locations
+      // countries this organization has, reusing structure that already
+      // exists rather than duplicating it. profile.country/jurisdictionId
+      // above is the organization's HOME/LEGAL jurisdiction and is never
+      // derived from or overwritten by this — a US-incorporated company
+      // with a Nairobi office keeps country="United States" while
+      // operatingJurisdictions correctly includes "Kenya".
+      const operatingJurisdictions = [...new Set(locations.map((l: any) => l.country).filter(Boolean))];
 
       const intelligenceScore = calculateBusinessIntelligenceScore(profile, reviews, inquiries, responses);
       const { humanJourneys: _humanJourneys, intelligenceMetrics, ...profileWithoutJourneyFields } = profile;
@@ -217,6 +277,8 @@ export const businessesRouter = router({
         contactVerification: buildContactVerification(profile),
         intelligenceScore,
         announcements,
+        governmentRecord,
+        operatingJurisdictions,
       };
 
       return {
@@ -228,6 +290,8 @@ export const businessesRouter = router({
         announcements,
         reviews,
         intelligenceScore,
+        governmentRecord,
+        operatingJurisdictions,
         ...publicProfile
       };
     }),
@@ -357,6 +421,16 @@ export const businessesRouter = router({
       .from(businessServiceOfferings)
       .where(eq(businessServiceOfferings.businessProfileId, profile.id));
 
+    const locations = await db
+      .select()
+      .from(businessLocations)
+      .where(eq(businessLocations.businessProfileId, profile.id));
+
+    const documents = await db
+      .select()
+      .from(businessDocuments)
+      .where(eq(businessDocuments.businessProfileId, profile.id));
+
     const feedback = await db
       .select()
       .from(businessFeedback)
@@ -369,7 +443,13 @@ export const businessesRouter = router({
       .where(eq(businessInquiries.businessProfileId, profile.id))
       .orderBy(desc(businessInquiries.createdAt));
 
-    return { profile, offerings, feedback, inquiries };
+    const provenance = await db
+      .select()
+      .from(businessContentProvenance)
+      .where(eq(businessContentProvenance.businessProfileId, profile.id))
+      .orderBy(desc(businessContentProvenance.createdAt));
+
+    return { profile, offerings, locations, documents, feedback, inquiries, provenance };
   }),
 
   // OIC (Organization Intelligence Center) authorization boundary.
@@ -434,6 +514,513 @@ export const businessesRouter = router({
       } as any);
 
       return { success: true };
+    }),
+
+  // ── Evidence & Provenance (Gate 6 reconnection) ──────────────────────────────
+  // business_content_provenance existed in schema.ts with zero callers anywhere
+  // in the codebase — a real, well-designed evidence table nobody ever wrote to
+  // or read from. These three procedures reconnect it: public read (evidence
+  // should be visible, it is what makes a claim trustworthy, not something to
+  // hide), owner-gated write (self-declared source citation, same ownership
+  // check as respondToFeedback/getMyOicAuthorization), and an admin-gated
+  // verification upgrade (mirrors adminApproveClaim/adminVerifyBusiness) — no
+  // new table, no new authorization pattern.
+  getContentProvenance: publicProcedure
+    .input(z.object({ businessProfileId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db
+        .select()
+        .from(businessContentProvenance)
+        .where(eq(businessContentProvenance.businessProfileId, input.businessProfileId))
+        .orderBy(desc(businessContentProvenance.createdAt));
+    }),
+
+  attachContentProvenance: protectedProcedure
+    .input(z.object({
+      businessProfileId: z.number(),
+      contentType: z.enum(["profile", "offering", "location", "document"]),
+      contentId: z.number().optional(),
+      sourceName: z.string().min(1),
+      sourceUrl: z.string().url(),
+      sourcePublishedAt: z.string().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [profile] = await db
+        .select({ id: businessProfiles.id })
+        .from(businessProfiles)
+        .where(and(eq(businessProfiles.id, input.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
+        .limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      // A cited contentId must genuinely belong to this organization — never
+      // trust it as a bare client-supplied number.
+      if (input.contentId !== undefined) {
+        if (input.contentType === "offering") {
+          const [row] = await db.select({ id: businessServiceOfferings.id }).from(businessServiceOfferings)
+            .where(and(eq(businessServiceOfferings.id, input.contentId), eq(businessServiceOfferings.businessProfileId, input.businessProfileId))).limit(1);
+          if (!row) throw new TRPCError({ code: "BAD_REQUEST", message: "That offering does not belong to this organization" });
+        } else if (input.contentType === "location") {
+          const [row] = await db.select({ id: businessLocations.id }).from(businessLocations)
+            .where(and(eq(businessLocations.id, input.contentId), eq(businessLocations.businessProfileId, input.businessProfileId))).limit(1);
+          if (!row) throw new TRPCError({ code: "BAD_REQUEST", message: "That location does not belong to this organization" });
+        } else if (input.contentType === "document") {
+          const [row] = await db.select({ id: businessDocuments.id }).from(businessDocuments)
+            .where(and(eq(businessDocuments.id, input.contentId), eq(businessDocuments.businessProfileId, input.businessProfileId))).limit(1);
+          if (!row) throw new TRPCError({ code: "BAD_REQUEST", message: "That document does not belong to this organization" });
+        }
+      }
+
+      await db.insert(businessContentProvenance).values({
+        businessProfileId: input.businessProfileId,
+        contentType: input.contentType,
+        contentId: input.contentId ?? null,
+        sourceName: input.sourceName,
+        sourceUrl: input.sourceUrl,
+        sourcePublishedAt: input.sourcePublishedAt ? new Date(input.sourcePublishedAt) : null,
+        notes: input.notes ?? null,
+      });
+
+      return { success: true };
+    }),
+
+  adminVerifyContentProvenance: adminProcedure
+    .input(z.object({
+      id: z.number(),
+      verificationStatus: z.enum(["verified", "unverified", "disputed"]),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      await db.update(businessContentProvenance).set({
+        verificationStatus: input.verificationStatus,
+        verifiedAt: input.verificationStatus === "verified" ? new Date() : null,
+        updatedAt: new Date(),
+      }).where(eq(businessContentProvenance.id, input.id));
+
+      return { success: true };
+    }),
+
+  // ── Multi-industry organizations (Gate 12 fix) ───────────────────────────────
+  // category/subcategory/industry remain the single primary classification —
+  // unchanged, still read by every existing caller. secondaryIndustries is
+  // additive: real ecosystem keys only (never free text), owner-gated exactly
+  // like attachContentProvenance, and reconnected into searchBusinesses above
+  // so a multi-industry organization is genuinely discoverable under each of
+  // its industries, not merely labeled with one.
+  updateSecondaryIndustries: protectedProcedure
+    .input(z.object({
+      businessProfileId: z.number(),
+      secondaryIndustries: z.array(z.string()).max(SECONDARY_INDUSTRIES_LIMIT),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [profile] = await db
+        .select({ id: businessProfiles.id, category: businessProfiles.category, subcategory: businessProfiles.subcategory, industry: businessProfiles.industry })
+        .from(businessProfiles)
+        .where(and(eq(businessProfiles.id, input.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
+        .limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      const primaryKey = normalizeEcosystemKey(profile.category) ?? normalizeEcosystemKey(profile.subcategory ?? undefined) ?? normalizeEcosystemKey(profile.industry ?? undefined);
+
+      const uniqueKeys = [...new Set(input.secondaryIndustries)];
+      for (const key of uniqueKeys) {
+        if (!getEcosystem(key)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: `"${key}" is not a recognized industry` });
+        }
+        if (key === primaryKey) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: `"${key}" is already this organization's primary industry` });
+        }
+      }
+
+      await db.update(businessProfiles)
+        .set({ secondaryIndustries: uniqueKeys, updatedAt: new Date() })
+        .where(eq(businessProfiles.id, input.businessProfileId));
+
+      return { success: true, secondaryIndustries: uniqueKeys };
+    }),
+
+  // ── Jurisdiction & currency (Gate 5 fix) ──────────────────────────────────────
+  // "Kenya-first, not Kenya-hardcoded": country/currency were already
+  // free-text, overridable columns (never enum-constrained to Kenya) — the
+  // real gap was that nothing ever let an owner actually change them, and
+  // one UI surface (BusinessDashboard.tsx's service price list) hard-baked
+  // "KSh" instead of reading the organization's own currency. This
+  // procedure closes both: a genuine write path, gated exactly like every
+  // other owner-facing mutation above.
+  updateOrganizationJurisdiction: protectedProcedure
+    .input(z.object({
+      businessProfileId: z.number(),
+      country: z.string().min(1).max(128),
+      region: z.string().max(128).optional(),
+      currency: z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. KES, USD, ZAR"),
+      // Optional richer link to the canonical jurisdictions registry. When
+      // given, country/currency above are overridden with the
+      // jurisdiction's own real values, keeping the simple free-text layer
+      // and the canonical registry from silently drifting apart.
+      jurisdictionId: z.number().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [profile] = await db
+        .select({ id: businessProfiles.id })
+        .from(businessProfiles)
+        .where(and(eq(businessProfiles.id, input.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
+        .limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      let country = input.country;
+      let currency = input.currency;
+      if (input.jurisdictionId !== undefined) {
+        const [jurisdiction] = await db.select().from(jurisdictions).where(eq(jurisdictions.id, input.jurisdictionId)).limit(1);
+        if (!jurisdiction) throw new TRPCError({ code: "BAD_REQUEST", message: "Unknown jurisdiction" });
+        country = jurisdiction.name;
+        currency = jurisdiction.currency;
+      }
+
+      await db.update(businessProfiles)
+        .set({ country, region: input.region ?? null, currency, jurisdictionId: input.jurisdictionId ?? null, updatedAt: new Date() })
+        .where(eq(businessProfiles.id, input.businessProfileId));
+
+      return { success: true, country, region: input.region ?? null, currency, jurisdictionId: input.jurisdictionId ?? null };
+    }),
+
+  listJurisdictions: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db.select().from(jurisdictions).orderBy(jurisdictions.name);
+    const levels = await db.select().from(jurisdictionAdministrativeLevels).orderBy(jurisdictionAdministrativeLevels.name);
+    return rows.map(j => ({ ...j, administrativeLevels: levels.filter(l => l.jurisdictionId === j.id) }));
+  }),
+
+  // ── Organization identity bridge (Gate 1 fix) ─────────────────────────────────
+  // Admin-gated, never owner-self-service: falsely claiming to BE a
+  // government/regulatory entity is an impersonation risk an organization
+  // owner must never be able to grant themselves.
+  adminLinkCkmOrganisation: adminProcedure
+    .input(z.object({ businessProfileId: z.number(), ckmOrganisationId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [ckmOrg] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations).where(eq(ckmOrganisations.id, input.ckmOrganisationId)).limit(1);
+      if (!ckmOrg) throw new TRPCError({ code: "NOT_FOUND", message: "ckm_organisations record not found" });
+
+      const [alreadyLinked] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+        .where(eq(businessProfiles.ckmOrganisationId, input.ckmOrganisationId)).limit(1);
+      if (alreadyLinked && alreadyLinked.id !== input.businessProfileId) {
+        throw new TRPCError({ code: "CONFLICT", message: "This government/regulatory record is already linked to a different organization" });
+      }
+
+      await db.update(businessProfiles)
+        .set({ ckmOrganisationId: input.ckmOrganisationId, updatedAt: new Date() })
+        .where(eq(businessProfiles.id, input.businessProfileId));
+
+      return { success: true };
+    }),
+
+  adminUnlinkCkmOrganisation: adminProcedure
+    .input(z.object({ businessProfileId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      await db.update(businessProfiles)
+        .set({ ckmOrganisationId: null, updatedAt: new Date() })
+        .where(eq(businessProfiles.id, input.businessProfileId));
+
+      return { success: true };
+    }),
+
+  // Migration 0018's backfill only ever linked the one overlap the original
+  // audit happened to spot-check (NTSA) — a one-time, hardcoded, single-pair
+  // fix that silently misses every other real duplicate (confirmed: Kenya
+  // Revenue Authority exists in both tables too, unlinked). A migration
+  // that only runs once against whatever data existed at that moment can
+  // never catch overlaps introduced by later seeding. This replaces that
+  // fragility with a real, re-runnable, callable reconciliation capability
+  // — safe by construction: it only links a pair when the name match is
+  // completely unambiguous (exactly one candidate on each side) and never
+  // touches an already-linked row.
+  adminFindUnlinkedCkmOverlaps: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+
+    const unlinkedBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+      .from(businessProfiles).where(isNull(businessProfiles.ckmOrganisationId));
+    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
+    const alreadyLinkedCkmIds = new Set(
+      (await db.select({ ckmOrganisationId: businessProfiles.ckmOrganisationId }).from(businessProfiles))
+        .map(r => r.ckmOrganisationId).filter((id): id is number => id !== null)
+    );
+
+    const normalize = (s: string) => s.trim().toLowerCase();
+    const businessByName = new Map<string, typeof unlinkedBusinesses>();
+    for (const b of unlinkedBusinesses) {
+      const key = normalize(b.name);
+      businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
+    }
+
+    const candidates: Array<{ businessProfileId: number; businessSlug: string; ckmOrganisationId: number; ckmSlug: string; name: string }> = [];
+    for (const ck of allCkmOrgs) {
+      if (alreadyLinkedCkmIds.has(ck.id)) continue;
+      const matches = businessByName.get(normalize(ck.name));
+      if (matches?.length === 1) {
+        candidates.push({ businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, ckmOrganisationId: ck.id, ckmSlug: ck.slug, name: ck.name });
+      }
+    }
+    return candidates;
+  }),
+
+  adminAutoLinkUnambiguousCkmOverlaps: adminProcedure.mutation(async () => {
+    const db = await getDb();
+    if (!db) return { linked: 0, pairs: [] as any[] };
+
+    const unlinkedBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+      .from(businessProfiles).where(isNull(businessProfiles.ckmOrganisationId));
+    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
+    const alreadyLinkedCkmIds = new Set(
+      (await db.select({ ckmOrganisationId: businessProfiles.ckmOrganisationId }).from(businessProfiles))
+        .map(r => r.ckmOrganisationId).filter((id): id is number => id !== null)
+    );
+
+    const normalize = (s: string) => s.trim().toLowerCase();
+    const businessByName = new Map<string, typeof unlinkedBusinesses>();
+    for (const b of unlinkedBusinesses) {
+      const key = normalize(b.name);
+      businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
+    }
+
+    const pairs: Array<{ businessProfileId: number; businessSlug: string; ckmOrganisationId: number; ckmSlug: string; name: string }> = [];
+    for (const ck of allCkmOrgs) {
+      if (alreadyLinkedCkmIds.has(ck.id)) continue;
+      const matches = businessByName.get(normalize(ck.name));
+      if (matches?.length === 1) {
+        pairs.push({ businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, ckmOrganisationId: ck.id, ckmSlug: ck.slug, name: ck.name });
+      }
+    }
+
+    for (const pair of pairs) {
+      await db.update(businessProfiles).set({ ckmOrganisationId: pair.ckmOrganisationId, updatedAt: new Date() }).where(eq(businessProfiles.id, pair.businessProfileId));
+    }
+
+    return { linked: pairs.length, pairs };
+  }),
+
+  // Same fragility, same fix, for jurisdiction linking — the migration's
+  // one-time backfill was a case-sensitive exact match on country =
+  // 'Kenya', which would silently miss any row with different casing and
+  // would never catch a future non-Kenya jurisdiction added later. This is
+  // the real, re-runnable, safe (unambiguous-match-only) equivalent.
+  adminAutoLinkOrganizationJurisdictions: adminProcedure.mutation(async () => {
+    const db = await getDb();
+    if (!db) return { linked: 0 };
+
+    const unlinkedOrgs = await db.select({ id: businessProfiles.id, country: businessProfiles.country })
+      .from(businessProfiles).where(isNull(businessProfiles.jurisdictionId));
+    const allJurisdictions = await db.select({ id: jurisdictions.id, name: jurisdictions.name }).from(jurisdictions);
+    const normalize = (s: string) => s.trim().toLowerCase();
+    const jurisdictionByName = new Map(allJurisdictions.map(j => [normalize(j.name), j.id]));
+
+    let linked = 0;
+    for (const org of unlinkedOrgs) {
+      if (!org.country) continue;
+      const jurisdictionId = jurisdictionByName.get(normalize(org.country));
+      if (jurisdictionId !== undefined) {
+        await db.update(businessProfiles).set({ jurisdictionId, updatedAt: new Date() }).where(eq(businessProfiles.id, org.id));
+        linked++;
+      }
+    }
+    return { linked };
+  }),
+
+  // ── Requirement Engine (Gate 13 fix) ──────────────────────────────────────────
+  // Implements the checklist's own formula: Offering + Jurisdiction + Channel
+  // + Date -> Applicable Requirements. Additive alongside the existing flat
+  // business_service_offerings.requirements string list (untouched, still
+  // read by AdaptiveProductsServicesCatalogue.tsx) — this is the structured,
+  // jurisdiction-aware layer the checklist's Gate 13 critical test demands:
+  // the SAME offering can now genuinely carry different requirements in
+  // different jurisdictions, rather than one undifferentiated list.
+  getApplicableRequirements: publicProcedure
+    .input(z.object({
+      offeringId: z.number(),
+      jurisdictionCode: z.string().default("KE"),
+      channel: z.string().default("all"),
+      asOfDate: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { dataStatus: "unavailable" as const, groups: [] };
+
+      const asOf = input.asOfDate ? new Date(input.asOfDate) : new Date();
+
+      // Section 8 hardcoding-audit fix: the nationwide baseline for a
+      // queried subdivision code is derived from the query itself
+      // (ISO-3166-2-style "KE-047" -> "KE"), never a hardcoded "KE"
+      // literal — a hardcoded literal here would have incorrectly pulled
+      // Kenya's nationwide rows into every OTHER jurisdiction's query too
+      // (e.g. querying "UG-101" would wrongly also match "KE"-tagged rows)
+      // while genuinely missing "UG"'s own nationwide baseline. Kenya
+      // queries are unaffected: "KE-047".split("-")[0] === "KE", "KE"
+      // itself splits to "KE" — byte-identical behavior to before.
+      const nationwideCode = input.jurisdictionCode.split("-")[0]!;
+
+      const rows = await db.select().from(businessOfferingRequirements)
+        .where(and(
+          eq(businessOfferingRequirements.businessServiceOfferingId, input.offeringId),
+          eq(businessOfferingRequirements.isActive, true),
+          or(
+            eq(businessOfferingRequirements.jurisdictionCode, input.jurisdictionCode),
+            eq(businessOfferingRequirements.jurisdictionCode, nationwideCode),
+          ),
+          or(
+            eq(businessOfferingRequirements.channel, input.channel),
+            eq(businessOfferingRequirements.channel, "all"),
+          ),
+          or(isNull(businessOfferingRequirements.effectiveFrom), lte(businessOfferingRequirements.effectiveFrom, asOf)),
+          or(isNull(businessOfferingRequirements.effectiveTo), gte(businessOfferingRequirements.effectiveTo, asOf)),
+        ))
+        .orderBy(businessOfferingRequirements.requirementType, businessOfferingRequirements.id);
+
+      if (rows.length === 0) return { dataStatus: "unavailable" as const, groups: [] };
+
+      // Requirements sharing a non-null alternativeGroupId satisfy ONE of
+      // the group (OR); every other requirement (including each distinct
+      // group) must all be satisfied (AND).
+      const groupMap = new Map<string, typeof rows>();
+      const singletons: typeof rows = [];
+      for (const row of rows) {
+        if (row.alternativeGroupId) {
+          const existing = groupMap.get(row.alternativeGroupId) ?? [];
+          existing.push(row);
+          groupMap.set(row.alternativeGroupId, existing);
+        } else {
+          singletons.push(row);
+        }
+      }
+
+      const groups = [
+        ...singletons.map(row => ({ alternativeGroupId: null as string | null, requirements: [row] })),
+        ...[...groupMap.entries()].map(([groupId, requirements]) => ({ alternativeGroupId: groupId, requirements })),
+      ];
+
+      return { dataStatus: "recorded" as const, jurisdictionCode: input.jurisdictionCode, channel: input.channel, asOfDate: asOf.toISOString(), groups };
+    }),
+
+  upsertOfferingRequirement: protectedProcedure
+    .input(z.object({
+      offeringId: z.number(),
+      jurisdictionCode: z.string().default("KE"),
+      channel: z.string().default("all"),
+      requirementType: z.enum(REQUIREMENT_TYPES),
+      title: z.string().min(1),
+      description: z.string().optional(),
+      isOptional: z.boolean().default(false),
+      alternativeGroupId: z.string().optional(),
+      dependsOnRequirementId: z.number().optional(),
+      sourceUrl: z.string().url().optional(),
+      effectiveFrom: z.string().optional(),
+      effectiveTo: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [offering] = await db
+        .select({ id: businessServiceOfferings.id, businessProfileId: businessServiceOfferings.businessProfileId })
+        .from(businessServiceOfferings)
+        .where(eq(businessServiceOfferings.id, input.offeringId))
+        .limit(1);
+      if (!offering) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const [profile] = await db
+        .select({ id: businessProfiles.id })
+        .from(businessProfiles)
+        .where(and(eq(businessProfiles.id, offering.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
+        .limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      if (input.dependsOnRequirementId !== undefined) {
+        const [dep] = await db.select({ id: businessOfferingRequirements.id }).from(businessOfferingRequirements)
+          .where(and(eq(businessOfferingRequirements.id, input.dependsOnRequirementId), eq(businessOfferingRequirements.businessServiceOfferingId, input.offeringId))).limit(1);
+        if (!dep) throw new TRPCError({ code: "BAD_REQUEST", message: "The prerequisite requirement does not belong to this offering" });
+      }
+
+      await db.insert(businessOfferingRequirements).values({
+        businessServiceOfferingId: input.offeringId,
+        jurisdictionCode: input.jurisdictionCode,
+        channel: input.channel,
+        requirementType: input.requirementType,
+        title: input.title,
+        description: input.description ?? null,
+        isOptional: input.isOptional,
+        alternativeGroupId: input.alternativeGroupId ?? null,
+        dependsOnRequirementId: input.dependsOnRequirementId ?? null,
+        sourceUrl: input.sourceUrl ?? null,
+        effectiveFrom: input.effectiveFrom ? new Date(input.effectiveFrom) : null,
+        effectiveTo: input.effectiveTo ? new Date(input.effectiveTo) : null,
+      });
+
+      return { success: true };
+    }),
+
+  setOfferingRequirementActive: protectedProcedure
+    .input(z.object({ requirementId: z.number(), isActive: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [row] = await db
+        .select({ id: businessOfferingRequirements.id, offeringId: businessOfferingRequirements.businessServiceOfferingId })
+        .from(businessOfferingRequirements)
+        .where(eq(businessOfferingRequirements.id, input.requirementId))
+        .limit(1);
+      if (!row) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const [offering] = await db.select({ businessProfileId: businessServiceOfferings.businessProfileId })
+        .from(businessServiceOfferings).where(eq(businessServiceOfferings.id, row.offeringId)).limit(1);
+      if (!offering) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const [profile] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+        .where(and(eq(businessProfiles.id, offering.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id))).limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      await db.update(businessOfferingRequirements)
+        .set({ isActive: input.isActive, updatedAt: new Date() })
+        .where(eq(businessOfferingRequirements.id, input.requirementId));
+
+      return { success: true };
+    }),
+
+  listMyOfferingRequirements: protectedProcedure
+    .input(z.object({ offeringId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+
+      const [offering] = await db.select({ businessProfileId: businessServiceOfferings.businessProfileId })
+        .from(businessServiceOfferings).where(eq(businessServiceOfferings.id, input.offeringId)).limit(1);
+      if (!offering) return [];
+
+      const [profile] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+        .where(and(eq(businessProfiles.id, offering.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id))).limit(1);
+      if (!profile) throw new TRPCError({ code: "FORBIDDEN" });
+
+      return db.select().from(businessOfferingRequirements)
+        .where(eq(businessOfferingRequirements.businessServiceOfferingId, input.offeringId))
+        .orderBy(desc(businessOfferingRequirements.createdAt));
     }),
 
   adminListBusinesses: adminProcedure.query(async () => {

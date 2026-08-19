@@ -123,6 +123,11 @@ export default function BusinessProfile() {
   const media = profileQuery.data?.media ?? [];
   const announcements = profileQuery.data?.announcements ?? [];
   const reviews = profileQuery.data?.reviews ?? [];
+  const provenanceQuery = trpc.businesses.getContentProvenance.useQuery(
+    { businessProfileId: profileData.id },
+    { enabled: Boolean(profileData.id) }
+  );
+  const provenance = provenanceQuery.data ?? [];
   const displayName = profileData.tradingName || profileData.name || "Organization profile";
   const industry = profileData.industry || profileData.category || "Organization";
   const website = safeUrl(profileData.websiteUrl || profileData.website);
@@ -145,6 +150,16 @@ export default function BusinessProfile() {
   );
   const resolvedEcosystem = useMemo(() => getEcosystem(resolvedEcosystemKey ?? undefined), [resolvedEcosystemKey]);
   const industryModule = useMemo(() => resolveIndustryModule(resolvedEcosystemKey), [resolvedEcosystemKey]);
+  // Gate 12 — a multi-industry organization's secondary industries, each
+  // resolved through the exact same ecosystem lookup the primary
+  // classification above uses, so they are real, linkable ecosystems, not
+  // decorative tags.
+  const secondaryEcosystems = useMemo(
+    () => (Array.isArray(profileData.secondaryIndustries) ? profileData.secondaryIndustries : [])
+      .map((key: string) => getEcosystem(key))
+      .filter((eco: ReturnType<typeof getEcosystem>): eco is NonNullable<typeof eco> => Boolean(eco)),
+    [profileData.secondaryIndustries]
+  );
   const resolvedSubcategoryLabel = useMemo(() => {
     if (!resolvedEcosystem || !profileData.subcategory) return profileData.subcategory || undefined;
     const rawSub = String(profileData.subcategory).toLowerCase();
@@ -279,12 +294,31 @@ export default function BusinessProfile() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Badge variant="outline" className="h-8 rounded-md border-emerald-200 bg-emerald-50 px-3 text-[11px] font-bold text-emerald-800"><ShieldCheck className="mr-1.5 h-4 w-4" />Verified organization</Badge>
               <Badge variant="outline" className="h-8 rounded-md border-blue-200 bg-blue-50 px-3 text-[11px] font-bold text-blue-800"><Landmark className="mr-1.5 h-4 w-4" />{industry}</Badge>
+              {profileData.governmentRecord && (
+                <Badge variant="outline" className="h-8 rounded-md border-purple-200 bg-purple-50 px-3 text-[11px] font-bold text-purple-800">
+                  <Landmark className="mr-1.5 h-4 w-4" />
+                  Also verified in HAKI's government &amp; regulatory registry
+                  {profileData.governmentRecord.verificationStatus === "verified" && " — verified"}
+                </Badge>
+              )}
             </div>
             <p className="mt-3 max-w-5xl line-clamp-2 text-[15px] leading-6 text-slate-700">{profileData.description || "A verified organization profile. Description and service information will appear when supplied by authoritative sources."}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
               <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4" />Last verified: {profileData.lastVerifiedAt ? new Date(profileData.lastVerifiedAt).toLocaleDateString() : "Verification date not published"}</span>
-              <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" />{address || "Location not published"}</span>
+              <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" />
+                {address || "Location not published"}
+                {profileData.country && !String(address || "").toLowerCase().includes(String(profileData.country).toLowerCase()) ? `, ${profileData.country}` : ""}
+              </span>
             </div>
+            {/* Section 7.3 — home/legal jurisdiction vs. operating jurisdictions,
+                shown separately only when they genuinely differ, so this never
+                implies an organization is headquartered wherever it merely has
+                a location. */}
+            {Array.isArray(profileData.operatingJurisdictions) && profileData.operatingJurisdictions.some((j: string) => j !== profileData.country) && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                Headquartered in {profileData.country || "an unpublished jurisdiction"} &middot; Operating in {profileData.operatingJurisdictions.join(", ")}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-3 pt-1">
             {phone && <a href={`tel:${phone}`}><Button className="h-10 rounded-md bg-[#075bca] hover:bg-[#054ba8] px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
@@ -341,7 +375,39 @@ export default function BusinessProfile() {
       {activeTab === "notices" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Organization announcements</h2>{communication.length ? <div className="mt-5 space-y-3">{communication.map((item: any, index: number) => <div key={item.id || index} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{item.title}</p><p className="mt-1 text-xs leading-5 text-slate-600">{item.summary || "Official organization communication."}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-600">No source-verified announcements are published for this organization.</p>}</CardContent></Card></div>}
       {activeTab === "questions" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">{item}</button>)}</div></CardContent></Card></div>}
       {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#075bca]" /><h2 className="text-xl font-black text-slate-900">Ask HAKI</h2></div><p className="mt-2 text-sm text-slate-600">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div></CardContent></Card></div>}
-      {activeTab === "reviews" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-slate-900">Feedback & trust</h2><p className="mt-1 text-sm text-slate-600">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)} className="bg-[#0b5ecf] hover:bg-[#084eae]">Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-slate-600">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No verified feedback has been published for this organization.</div>}</CardContent></Card></div>}
+      {activeTab === "reviews" && <div className="py-6 space-y-4">
+        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-slate-900">Feedback & trust</h2><p className="mt-1 text-sm text-slate-600">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)} className="bg-[#0b5ecf] hover:bg-[#084eae]">Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-slate-600">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No verified feedback has been published for this organization.</div>}</CardContent></Card>
+        <Card className="rounded-xl border-slate-200 shadow-none">
+          <CardContent className="p-6">
+            <h2 className="text-xl font-black text-slate-900">Evidence & sources</h2>
+            <p className="mt-1 text-sm text-slate-600">Where the information on this profile was sourced from, and its verification status.</p>
+            {provenance.length ? (
+              <div className="mt-5 space-y-3">
+                {provenance.map((item: any) => (
+                  <div key={item.id} className="rounded-lg border border-slate-200 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Badge variant="outline" className="shrink-0 text-[10px] uppercase text-slate-500">{item.contentType}</Badge>
+                        <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-[#0b5ecf] hover:underline flex items-center gap-1">
+                          {item.sourceName}<ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      </div>
+                      <Badge className={item.verificationStatus === "verified" ? "shrink-0 bg-emerald-100 text-emerald-700" : item.verificationStatus === "disputed" ? "shrink-0 bg-rose-100 text-rose-700" : "shrink-0 bg-slate-100 text-slate-600"}>
+                        {item.verificationStatus === "verified" && <CheckCircle2 className="mr-1 h-3 w-3" />}
+                        {item.verificationStatus}
+                      </Badge>
+                    </div>
+                    {item.notes && <p className="mt-2 text-xs leading-5 text-slate-600">{item.notes}</p>}
+                    {item.sourcePublishedAt && <p className="mt-1 text-[11px] text-slate-400">Published {new Date(item.sourcePublishedAt).toLocaleDateString()}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No cited sources have been added for this organization yet.</div>
+            )}
+          </CardContent>
+        </Card>
+      </div>}
     </>
   );
 
@@ -399,6 +465,20 @@ export default function BusinessProfile() {
               )}
             </div>
           </div>
+          {secondaryEcosystems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pb-4 text-xs">
+              <span className="font-bold uppercase tracking-wide text-slate-400">Also operates in</span>
+              {secondaryEcosystems.map((eco) => (
+                <Link
+                  key={eco.key}
+                  href={`/directory/search?ecosystem=${eco.key}`}
+                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                >
+                  {eco.name}
+                </Link>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_560px]">
             {organizationCard}
             {communicationCard}

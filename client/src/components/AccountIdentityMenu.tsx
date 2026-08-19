@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { Building2, CircleAlert, ExternalLink, House, LogOut, User, Users } from "lucide-react";
+import { Building2, CircleAlert, ExternalLink, House, LogOut, ShieldCheck, User, Users } from "lucide-react";
 import { Link } from "wouter";
 
 type AccountUser = {
@@ -46,6 +46,18 @@ function getSafeBrandColor(value?: string | null) {
  */
 export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact = false }: AccountIdentityMenuProps) {
   const ownedOrganization = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, {
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+    retry: 0,
+  });
+  // The canonical OIC authorization boundary — re-derived server-side from
+  // ctx.user.id on every load, never inferred from ownedOrganization above.
+  // This is deliberately a second, independent query rather than reusing
+  // ownedOrganization's presence: if organization access ever moves from
+  // "user owns the org" to "user has a role within the org", only
+  // getMyOicAuthorization needs to change, and every surface that gates on
+  // it (this menu, the OIC shell itself) updates automatically.
+  const oicAuthorization = trpc.businesses.getMyOicAuthorization.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 5 * 60_000,
     retry: 0,
@@ -145,6 +157,11 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
             <DropdownMenuItem asChild>
               <Link href="/business/dashboard"><House className="mr-2 h-4 w-4" />Organization workspace</Link>
             </DropdownMenuItem>
+            {oicAuthorization.data?.authorized && (
+              <DropdownMenuItem asChild>
+                <Link href="/business/intelligence"><ShieldCheck className="mr-2 h-4 w-4" />View Organization Intelligence</Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <Link href={`/directory/${profile?.slug}`}><ExternalLink className="mr-2 h-4 w-4" />Public organization profile</Link>
             </DropdownMenuItem>
@@ -157,6 +174,11 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
+            {!ownedOrganization.isLoading && !ownedOrganization.data?.profile && (
+              <DropdownMenuItem asChild>
+                <Link href="/directory"><Building2 className="mr-2 h-4 w-4" />Represent an organization on HAKI</Link>
+              </DropdownMenuItem>
+            )}
           </>
         )}
 
