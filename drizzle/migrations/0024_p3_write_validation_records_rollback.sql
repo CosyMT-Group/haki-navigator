@@ -1,0 +1,12 @@
+-- Phase 3 controlled write-capability rollback (P3-019/P3-020).
+-- Removes the Phase 3 test fixture. Migrations 0020-0023 remain in the
+-- repository and in the Supabase migration ledger as an honest historical
+-- record that these objects were created and later rolled back -- this
+-- file does not rewrite or delete that history, only reverses its effect
+-- on live database state, per explicit instruction.
+--
+-- CAUTION FOR FUTURE EDITS TO THIS FILE: the PGlite dev/test migration
+-- runner in server/db.ts has no awareness of SQL comments or quoted
+-- strings, and splits statements on a bare semicolon character. Do not put
+-- a semicolon inside a comment in this file, quoted or not.
+DROP TABLE IF EXISTS p3_write_validation_records;

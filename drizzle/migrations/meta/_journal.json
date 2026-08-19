@@ -29,6 +29,76 @@
       "when": 1786796314323,
       "tag": "0003_supreme_nightmare",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1787119680000,
+      "tag": "0020_p3_write_validation_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1787119800000,
+      "tag": "0021_p3_write_validation_records_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1787119900000,
+      "tag": "0022_p3_write_validation_records_user_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1787120000000,
+      "tag": "0023_p3_write_validation_records_external_ref_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1787120100000,
+      "tag": "0024_p3_write_validation_records_rollback",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1787126525000,
+      "tag": "0025_jurisdictions",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1787126531000,
+      "tag": "0026_organizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1787126536000,
+      "tag": "0027_organization_jurisdictional_presences",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1787126544000,
+      "tag": "0028_organization_memberships",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1787126549000,
+      "tag": "0029_organization_domain_bridge_columns",
+      "breakpoints": true
     }
   ]
 }
