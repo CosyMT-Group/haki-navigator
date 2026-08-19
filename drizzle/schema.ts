@@ -12,6 +12,7 @@ import {
   date,
   primaryKey,
   unique,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // ─── Core Users ────────────────────────────────────────────────────────────────
@@ -404,6 +405,11 @@ export type CKMJurisdictionRow = typeof ckmJurisdictions.$inferSelect;
 // ─── CKM Organisations ────────────────────────────────────────────────────────
 export const ckmOrganisations = pgTable("ckm_organisations", {
   id: serial("id").primaryKey(),
+  // Foundational Remediation Phase 5 / ADR-001: nullable bridge to the
+  // canonical organizations table. Not populated by Phase 5 -- see
+  // migration 0029 for the uniqueness constraint (at most one
+  // ckm_organisations row per canonical organization).
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
   slug: varchar("slug", { length: 128 }).notNull().unique(),
   jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
   name: text("name").notNull(),
@@ -1525,6 +1531,11 @@ export type PlatformFeedback = typeof platformFeedback.$inferSelect;
 // ─── Institutional Service Intelligence ──────────────────────────────────────
 export const institutions = pgTable("institutions", {
   id: serial("id").primaryKey(),
+  // Foundational Remediation Phase 5 / ADR-001: nullable bridge to the
+  // canonical organizations table. Not populated by Phase 5 -- see
+  // migration 0029 for the uniqueness constraint (at most one
+  // institutions row per canonical organization).
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
   name: varchar("name", { length: 255 }).notNull(),
   slug: varchar("slug", { length: 255 }).notNull().unique(),
   institutionType: text("institutionType").notNull().default("other"), // "ministry" | "state_agency" | "regulatory_body" | "county_government" | "judiciary" | "other"
@@ -1638,9 +1649,83 @@ export const jurisdictionAdministrativeLevels = pgTable("jurisdiction_administra
   jurisdictionCodeUnique: unique("jurisdiction_admin_levels_code_unique").on(table.jurisdictionId, table.code),
 }));
 
+// ─── Foundational Remediation Phase 5 — Canonical Organization Identity ──────
+// Global, jurisdiction-agnostic (Phase 4 Architecture Decision Gate ADR-001).
+// A NEW minimal table, not any existing table promoted. No jurisdiction
+// field here by design -- jurisdiction is exclusively a property of
+// organizationJurisdictionalPresences below. Empty by design in Phase 5;
+// population is a later, separately-gated phase. Real FKs are declared
+// here (unlike most of this file's existing tables) per the approved
+// remediation plan's explicit requirement that new tables be FK-enforced
+// in both Postgres and Drizzle -- a deliberate improvement, not the
+// established convention elsewhere in this file.
+export const organizations = pgTable("organizations", {
+  id: serial("id").primaryKey(),
+  canonicalName: varchar("canonicalName", { length: 255 }).notNull(),
+  orgType: text("orgType").notNull(), // "government" | "business" | "ngo" | "institution" | "regulatory" | "other"
+  globalParentOrganizationId: integer("globalParentOrganizationId").references((): AnyPgColumn => organizations.id, { onDelete: "set null" }),
+  verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationRow = typeof organizations.$inferSelect;
+export type InsertOrganization = typeof organizations.$inferInsert;
+
+// ─── Foundational Remediation Phase 5 — Jurisdictional Presence ─────────────
+// Where/how a canonical organization exists within a jurisdiction --
+// headquarters, subsidiary, branch, franchise, etc. An organization must
+// never need a new organizations row merely to gain a new presence.
+export const organizationJurisdictionalPresences = pgTable("organization_jurisdictional_presences", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  jurisdictionId: integer("jurisdictionId").notNull().references(() => jurisdictions.id, { onDelete: "restrict" }),
+  presenceType: text("presenceType").notNull(), // "headquarters" | "subsidiary" | "branch" | "franchise" | "representative_office" | "other"
+  legalRegistrationNumber: varchar("legalRegistrationNumber", { length: 128 }),
+  legalName: varchar("legalName", { length: 255 }),
+  registrationStatus: text("registrationStatus").notNull().default("active"), // "active" | "dissolved" | "suspended" | "pending"
+  registeredAt: timestamp("registeredAt"),
+  parentPresenceId: integer("parentPresenceId").references((): AnyPgColumn => organizationJurisdictionalPresences.id, { onDelete: "set null" }),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationJurisdictionalPresenceRow = typeof organizationJurisdictionalPresences.$inferSelect;
+export type InsertOrganizationJurisdictionalPresence = typeof organizationJurisdictionalPresences.$inferInsert;
+
+// ─── Foundational Remediation Phase 5 — Organization Membership ─────────────
+// Reusable, platform-wide organization membership/authorization primitive
+// (ADR-002) -- not OIC-specific. Structure only: no enforcement logic is
+// wired to this table yet (that is a later, separately-gated phase).
+export const organizationMemberships = pgTable("organization_memberships", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  userId: integer("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // "owner" | "admin" | "editor" | "contributor" | "verifier" | "viewer" | "delegated"
+  status: text("status").notNull().default("pending"), // "active" | "pending" | "revoked" | "suspended"
+  scopeType: text("scopeType").notNull().default("organization"), // "organization" | "presence"
+  scopePresenceId: integer("scopePresenceId").references(() => organizationJurisdictionalPresences.id, { onDelete: "set null" }),
+  invitedBy: integer("invitedBy").references(() => users.id, { onDelete: "set null" }),
+  invitedAt: timestamp("invitedAt"),
+  revokedBy: integer("revokedBy").references(() => users.id, { onDelete: "set null" }),
+  revokedAt: timestamp("revokedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+}, (table) => ({
+  orgUserUnique: unique("org_memberships_org_user_unique").on(table.organizationId, table.userId),
+}));
+export type OrganizationMembershipRow = typeof organizationMemberships.$inferSelect;
+export type InsertOrganizationMembership = typeof organizationMemberships.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
+  // Foundational Remediation Phase 5 / ADR-001: nullable bridge to the
+  // canonical organizations table -- supersedes the ckmOrganisationId
+  // lateral bridge further below (migration 0018, never applied). Not
+  // populated by Phase 5 -- see migration 0029 for the uniqueness
+  // constraint (at most one business_profiles row per canonical
+  // organization).
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
   name: varchar("name", { length: 255 }).notNull(),
   tradingName: varchar("tradingName", { length: 255 }),
   slug: varchar("slug", { length: 255 }).notNull().unique(),
@@ -1746,7 +1831,21 @@ export const businessProfiles = pgTable("business_profiles", {
 
   // Claim
   claimedByUserId: integer("claimedByUserId"),
-  claimStatus: text("claimStatus").notNull().default("unclaimed"), // "unclaimed" | "pending" | "claimed" | "verified"
+  claimStatus: text("claimStatus").notNull().default("unclaimed"), // "unclaimed" | "pending" | "claimed" | "verified" | "rejected"
+
+  // Organization self-registration (adapted auth/onboarding task): every
+  // business_profiles row was previously seed-data only -- there was no
+  // user-facing path to create a genuinely NEW organization. These three
+  // columns support that path without a second identity/approval system:
+  // registrationNumber/contactPersonName are real fields the registration
+  // form captures (matching what ckm_organisations already calls
+  // "registrationNumber" for the same concept); isActive gates public
+  // visibility until an admin approves via the existing adminVerifyBusiness
+  // action -- defaults true so every already-seeded organization is
+  // unaffected, new self-registrations insert it false.
+  registrationNumber: varchar("registrationNumber", { length: 128 }),
+  contactPersonName: varchar("contactPersonName", { length: 255 }),
+  isActive: boolean("isActive").notNull().default(true),
 
   // Gate 1 fix (Universal Organization Intelligence audit): business_profiles
   // (this table, the commercial/claimed organization universe) and

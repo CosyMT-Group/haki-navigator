@@ -61,6 +61,7 @@ import InstitutionDashboard from "./pages/InstitutionDashboard";
 const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
+import RegisterOrganization from "./pages/RegisterOrganization";
 import OrganizationIntelligenceCenter from "./pages/OrganizationIntelligenceCenter";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
@@ -198,6 +199,7 @@ function Router() {
         <Route path="/admin/institutions" component={AdminInstitutions} />
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
+        <Route path="/organizations/register" component={RegisterOrganization} />
         <Route path="/business/intelligence" component={OrganizationIntelligenceCenter} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/explore" component={BusinessDirectoryExplore} />

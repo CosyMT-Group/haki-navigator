@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { Building2, CircleAlert, ExternalLink, House, LogOut, ShieldCheck, User, Users } from "lucide-react";
+import { Building2, CircleAlert, ExternalLink, House, LogOut, PlusCircle, ShieldCheck, User, Users } from "lucide-react";
 import { Link } from "wouter";
 
 type AccountUser = {
@@ -175,9 +175,14 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
             </div>
             <DropdownMenuSeparator />
             {!ownedOrganization.isLoading && !ownedOrganization.data?.profile && (
-              <DropdownMenuItem asChild>
-                <Link href="/directory"><Building2 className="mr-2 h-4 w-4" />Represent an organization on HAKI</Link>
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem asChild>
+                  <Link href="/directory"><Building2 className="mr-2 h-4 w-4" />Claim an existing organization listing</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/organizations/register"><PlusCircle className="mr-2 h-4 w-4" />Register a new organization</Link>
+                </DropdownMenuItem>
+              </>
             )}
           </>
         )}

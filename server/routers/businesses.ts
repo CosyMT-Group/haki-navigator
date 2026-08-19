@@ -61,7 +61,13 @@ export const businessesRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
       try {
-        const conditions: any[] = [];
+        const conditions: any[] = [
+          // Self-registered organizations awaiting admin approval
+          // (isActive=false) never appear in public search, unlike
+          // verificationStatus above (which is opt-in and only affects
+          // already-legitimate, already-public listings).
+          eq(businessProfiles.isActive, true),
+        ];
 
           if (input.query) {
             const q = `%${input.query}%`;
@@ -402,6 +408,79 @@ export const businessesRouter = router({
       }
 
       return { success: true, message: "Claim request submitted for verification." };
+    }),
+
+  // Organization self-registration (adapted auth/onboarding task). Distinct
+  // from submitClaimRequest above (which claims an EXISTING, already-seeded
+  // profile) — this creates a genuinely NEW one. Requires the caller to
+  // already be authenticated via HAKI's real identity provider (there is no
+  // separate organization credential system — see getLoginUrl/oauth.ts);
+  // this procedure only establishes ORGANIZATION ownership on top of that
+  // already-real authentication, exactly like getMyOicAuthorization/
+  // respondToFeedback do elsewhere. The new row is inactive
+  // (isActive=false) and unverified until an admin approves it via the
+  // existing adminVerifyBusiness action — no second approval system.
+  registerOrganization: protectedProcedure
+    .input(z.object({
+      name: z.string().trim().min(2, "Organization name is required").max(255),
+      category: z.string().trim().min(2, "Sector/category is required").max(128),
+      subcategory: z.string().trim().max(128).optional(),
+      industry: z.string().trim().max(128).optional(),
+      registrationNumber: z.string().trim().max(128).optional(),
+      contactPersonName: z.string().trim().min(2, "A contact person's name is required").max(255),
+      contactEmail: z.string().trim().email("Enter a valid contact email"),
+      contactPhone: z.string().trim().min(7, "Enter a valid contact phone number").max(20),
+      area: z.string().trim().min(2, "Area/locality is required").max(128),
+      county: z.string().trim().max(128).optional(),
+      town: z.string().trim().max(128).optional(),
+      physicalAddress: z.string().trim().max(2000).optional(),
+      description: z.string().trim().max(2000).optional(),
+      websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      logoUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      // One organization per user, matching the single-owner assumption
+      // already relied on by getMyBusinessDashboard/getMyOicAuthorization
+      // (both take the FIRST claimedByUserId match). Supporting multiple
+      // organizations per user, or multiple people per organization, is a
+      // separate multi-user-roles architecture decision — deliberately out
+      // of scope here, exactly as it has been throughout this engagement.
+      const [existing] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id)).limit(1);
+      if (existing) {
+        throw new TRPCError({ code: "CONFLICT", message: "You already manage an organization on HAKI. Contact support to register an additional one." });
+      }
+
+      const slugBase = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
+      const slug = `${slugBase}-${Date.now().toString(36)}`;
+
+      const [created] = await db.insert(businessProfiles).values({
+        name: input.name,
+        slug,
+        category: input.category,
+        subcategory: input.subcategory || null,
+        industry: input.industry || null,
+        registrationNumber: input.registrationNumber || null,
+        contactPersonName: input.contactPersonName,
+        contactEmail: input.contactEmail,
+        contactPhone: input.contactPhone,
+        area: input.area,
+        county: input.county || null,
+        town: input.town || null,
+        physicalAddress: input.physicalAddress || null,
+        description: input.description || null,
+        websiteUrl: input.websiteUrl || null,
+        logoUrl: input.logoUrl || null,
+        claimedByUserId: ctx.user.id,
+        claimStatus: "pending",
+        verificationStatus: "unverified",
+        isActive: false,
+      } as any).returning();
+
+      return { success: true, id: created.id, slug: created.slug };
     }),
 
   getMyBusinessDashboard: protectedProcedure.query(async ({ ctx }) => {
@@ -1066,7 +1145,29 @@ export const businessesRouter = router({
       await db.update(businessProfiles).set({
         verificationStatus: "verified",
         claimStatus: "verified",
+        // Approving a self-registered organization (previously
+        // isActive=false, pending) is what makes it publicly visible —
+        // already-active organizations are unaffected by this no-op set.
+        isActive: true,
         updatedAt: new Date()
+      } as any).where(eq(businessProfiles.id, input.id));
+      return { success: true };
+    }),
+
+  // Rejects a self-registered organization submission. The row is kept
+  // (never deleted) for audit purposes, marked rejected and left inactive
+  // — distinct from adminModerateFeedback's "rejected" (that moderates a
+  // citizen's feedback text; this moderates an organization's own
+  // registration submission).
+  adminRejectOrganization: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.update(businessProfiles).set({
+        claimStatus: "rejected",
+        isActive: false,
+        updatedAt: new Date(),
       } as any).where(eq(businessProfiles.id, input.id));
       return { success: true };
     }),

@@ -42,6 +42,13 @@ export default function AdminBusinesses() {
     },
   });
 
+  const rejectOrganizationMutation = trpc.businesses.adminRejectOrganization.useMutation({
+    onSuccess: () => {
+      toast({ title: "Registration rejected" });
+      utils.businesses.adminListBusinesses.invalidate();
+    }
+  });
+
   const verifyMutation = trpc.businesses.adminVerifyBusiness.useMutation({
     onSuccess: () => {
       toast({ title: "Business verified" });
@@ -102,21 +109,37 @@ export default function AdminBusinesses() {
                           <div className="flex items-center gap-2">
                             <h3 className="font-black uppercase tracking-tight">{b.name}</h3>
                             {b.claimStatus === 'verified' && <ShieldCheck className="w-4 h-4 text-blue-600" />}
+                            {!b.isActive && b.claimStatus === 'pending' && (
+                              <Badge className="bg-amber-100 text-amber-700 font-black uppercase text-[9px]">New submission</Badge>
+                            )}
                           </div>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{b.category} • {b.area}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="font-black uppercase text-[10px]">{b.claimStatus}</Badge>
-                        {b.claimStatus !== 'verified' && (
-                          <Button 
-                            size="sm" 
-                            className="bg-blue-600 font-black uppercase tracking-widest text-[10px] h-8 px-4"
-                            onClick={() => verifyMutation.mutate({ id: b.id })}
-                            disabled={verifyMutation.isPending}
-                          >
-                            Verify
-                          </Button>
+                        {b.claimStatus !== 'verified' && b.claimStatus !== 'rejected' && (
+                          <>
+                            <Button
+                              size="sm"
+                              className="bg-blue-600 font-black uppercase tracking-widest text-[10px] h-8 px-4"
+                              onClick={() => verifyMutation.mutate({ id: b.id })}
+                              disabled={verifyMutation.isPending}
+                            >
+                              Verify
+                            </Button>
+                            {!b.isActive && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-rose-200 text-rose-700 hover:bg-rose-50 font-black uppercase tracking-widest text-[10px] h-8 px-4"
+                                onClick={() => rejectOrganizationMutation.mutate({ id: b.id })}
+                                disabled={rejectOrganizationMutation.isPending}
+                              >
+                                Reject
+                              </Button>
+                            )}
+                          </>
                         )}
                         <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
                       </div>

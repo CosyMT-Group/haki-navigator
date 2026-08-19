@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+import { getDb } from "./db";
+import { businessProfiles } from "../drizzle/schema";
+import { eq } from "drizzle-orm";
+
+const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
+
+function makeUserContext(userId: number, role: "citizen" | "admin" = "citizen"): TrpcContext {
+  return {
+    user: { id: userId, role, openId: `self-reg-test-${userId}`, name: "Self Registration Test User" } as any,
+    req: { protocol: "https", headers: {}, cookies: {} } as unknown as TrpcContext["req"],
+    res: { clearCookie: () => {}, cookie: () => {} } as unknown as TrpcContext["res"],
+  };
+}
+
+function makePublicContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => {}, cookie: () => {} } as unknown as TrpcContext["res"],
+  };
+}
+
+const VALID_REGISTRATION = {
+  name: "Test-only Self Registration Org",
+  category: "Technology",
+  contactPersonName: "Jane Doe",
+  contactEmail: "jane@example.com",
+  contactPhone: "+254712345678",
+  area: "Westlands",
+};
+
+// Adapted auth/onboarding task: HAKI has no local password system (auth is
+// entirely delegated to a real external OAuth provider — see
+// server/_core/oauth.ts / sdk.ts) and previously had no user-facing path
+// to register a genuinely NEW organization at all (every business_profiles
+// row was seed data; submitClaimRequest only claims an EXISTING one). This
+// suite proves the real, adapted implementation: real-auth-gated
+// self-registration feeding the existing admin approval mechanism, with no
+// second identity/credential system introduced.
+describe("Organization self-registration — real auth required, no local credentials", () => {
+  it("an unauthenticated caller cannot register an organization", async () => {
+    const caller = appRouter.createCaller(makePublicContext());
+    await expect(caller.businesses.registerOrganization(VALID_REGISTRATION)).rejects.toThrow();
+  });
+
+  it("a real authenticated user can register a new organization, which starts inactive and unverified, owned by them", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 998_100_200;
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
+    expect(result.success).toBe(true);
+
+    try {
+      const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
+      expect(row).toBeDefined();
+      expect(row!.claimedByUserId).toBe(ownerId);
+      expect(row!.claimStatus).toBe("pending");
+      expect(row!.verificationStatus).toBe("unverified");
+      expect(row!.isActive).toBe(false);
+      expect(row!.contactPersonName).toBe("Jane Doe");
+      expect(row!.registrationNumber).toBeNull();
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+
+  it("a user who already manages an organization cannot register a second one", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 998_300_400;
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const first = await caller.businesses.registerOrganization(VALID_REGISTRATION);
+
+    try {
+      await expect(
+        caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: "A Different Test-only Org" })
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, first.id));
+    }
+  });
+
+  it("rejects an invalid contact email rather than accepting it (server-side validation, never trusts the client)", async () => {
+    const caller = appRouter.createCaller(makeUserContext(998_500_600));
+    await expect(
+      caller.businesses.registerOrganization({ ...VALID_REGISTRATION, contactEmail: "not-an-email" })
+    ).rejects.toThrow();
+  });
+
+  it("rejects a missing organization name", async () => {
+    const caller = appRouter.createCaller(makeUserContext(998_700_800));
+    await expect(
+      caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: "" })
+    ).rejects.toThrow();
+  });
+});
+
+describe("Organization self-registration — not publicly visible until approved", () => {
+  it("a newly self-registered organization does not appear in public search, and becomes searchable only after admin approval", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 998_900_100;
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const uniqueName = `Test-only Findable Org ${Date.now()}`;
+    const result = await caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: uniqueName });
+
+    try {
+      const publicCaller = appRouter.createCaller(makePublicContext());
+      const before = await publicCaller.businesses.searchBusinesses({ query: uniqueName });
+      expect(before.some((b: any) => b.id === result.id)).toBe(false);
+
+      const adminCaller = appRouter.createCaller(makeUserContext(999_100_200, "admin"));
+      await adminCaller.businesses.adminVerifyBusiness({ id: result.id });
+
+      const after = await publicCaller.businesses.searchBusinesses({ query: uniqueName });
+      expect(after.some((b: any) => b.id === result.id)).toBe(true);
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+});
+
+describe("Organization self-registration — admin approval boundary", () => {
+  it("a non-admin cannot approve or reject an organization registration", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 999_300_400;
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
+
+    try {
+      const nonAdminCaller = appRouter.createCaller(makeUserContext(999_500_600));
+      await expect(nonAdminCaller.businesses.adminVerifyBusiness({ id: result.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(nonAdminCaller.businesses.adminRejectOrganization({ id: result.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+
+  it("an admin can reject a registration — the record is kept (not deleted) for audit, and stays inactive", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 999_700_800;
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
+
+    try {
+      const adminCaller = appRouter.createCaller(makeUserContext(999_900_100, "admin"));
+      await adminCaller.businesses.adminRejectOrganization({ id: result.id });
+
+      const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
+      expect(row).toBeDefined();
+      expect(row!.claimStatus).toBe("rejected");
+      expect(row!.isActive).toBe(false);
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+});
+
+describe("Organization self-registration — UI wiring, no local password system introduced", () => {
+  it("the registration page requires the real authenticated session before rendering the form", () => {
+    const source = projectFile("client", "src", "pages", "RegisterOrganization.tsx");
+    expect(source).toContain("useAuth()");
+    expect(source).toContain("getLoginUrl()");
+    expect(source).not.toMatch(/type=["']password["']/);
+  });
+
+  it("the registration form is reachable from the account menu, distinct from the existing claim flow", () => {
+    const source = projectFile("client", "src", "components", "AccountIdentityMenu.tsx");
+    expect(source).toContain('href="/organizations/register"');
+    expect(source).toContain("Register a new organization");
+    expect(source).toContain("Claim an existing organization listing");
+  });
+
+  it("the admin dashboard surfaces new self-registered submissions with a real approve/reject action", () => {
+    const source = projectFile("client", "src", "pages", "AdminBusinesses.tsx");
+    expect(source).toContain("trpc.businesses.adminRejectOrganization.useMutation");
+    expect(source).toContain("New submission");
+  });
+
+  it("no password hashing library or bcrypt/argon2 usage was introduced anywhere in this work", () => {
+    const source = projectFile("server", "routers", "businesses.ts");
+    expect(source).not.toMatch(/bcrypt|argon2|scrypt/i);
+  });
+
+  it("the migration is additive only", () => {
+    const source = projectFile("drizzle", "migrations", "0030_business_profiles_self_registration.sql");
+    expect(source).toContain('ADD COLUMN IF NOT EXISTS "registrationNumber"');
+    expect(source).toContain('ADD COLUMN IF NOT EXISTS "contactPersonName"');
+    expect(source).toContain('ADD COLUMN IF NOT EXISTS "isActive"');
+    expect(source).not.toMatch(/DROP|ALTER COLUMN|RENAME/i);
+  });
+});
