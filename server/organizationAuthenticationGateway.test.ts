@@ -98,11 +98,15 @@ describe("Organization authentication gateway — ownership establishment", () =
     // submitClaimRequest (public) must never itself set claimedByUserId on
     // business_profiles — it only ever creates a pending business_claims row.
     // Scoped tightly to this one procedure's own body (it ends where the
-    // next top-level procedure, getMyBusinessDashboard, begins) so this
+    // next top-level procedure, registerOrganization, begins) so this
     // doesn't accidentally sweep in later procedures that legitimately
-    // *read* claimedByUserId (getMyOicAuthorization, respondToFeedback).
+    // *write* claimedByUserId for a different reason: registerOrganization
+    // is a protected (authenticated-only) self-registration path that sets
+    // claimedByUserId on a row the caller is creating themselves, which is
+    // not the "claim an existing, possibly-someone-else's row" risk this
+    // test guards against.
     const submitStart = source.indexOf("submitClaimRequest: publicProcedure");
-    const nextProcedureStart = source.indexOf("getMyBusinessDashboard: protectedProcedure");
+    const nextProcedureStart = source.indexOf("registerOrganization: protectedProcedure");
     expect(submitStart).toBeGreaterThan(-1);
     expect(nextProcedureStart).toBeGreaterThan(submitStart);
     const submitBody = source.slice(submitStart, nextProcedureStart);

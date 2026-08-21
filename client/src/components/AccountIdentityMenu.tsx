@@ -176,6 +176,7 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
             <DropdownMenuSeparator />
             {!ownedOrganization.isLoading && !ownedOrganization.data?.profile && (
               <>
+                <p className="px-2.5 pt-1 pb-0.5 text-xs font-medium text-muted-foreground">Represent an organization on HAKI</p>
                 <DropdownMenuItem asChild>
                   <Link href="/directory"><Building2 className="mr-2 h-4 w-4" />Claim an existing organization listing</Link>
                 </DropdownMenuItem>
