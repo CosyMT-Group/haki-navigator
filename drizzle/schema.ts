@@ -1814,16 +1814,67 @@ export const incidents = pgTable("incidents", {
 export type IncidentRow = typeof incidents.$inferSelect;
 export type InsertIncident = typeof incidents.$inferInsert;
 
-// ─── Emergency Architecture Phase 5 — ResponseAction (migration 0037) ───────
-// Which organization, providing which capability, is responding to which
-// incident. Empty by design -- response actions are events, not
-// vocabulary, so none are seeded. Whether the organization actually holds
-// the claimed capability is an application-layer check against
-// organization_capabilities (0034) at write time, not a database
-// constraint here.
-export const responseActions = pgTable("response_actions", {
+// ─── Emergency Architecture — IncidentSubject / IncidentDimension (migration 0041) ─
+// Cardinality: incidents (1) -> incident_subjects (many) ->
+// incident_dimensions (many) -> response_actions (many). incidents.scenarioId
+// above is untouched -- still "what the citizen reported"; a scenario's own
+// dimensionTypeId seeds a new incident's first dimension, so the simple
+// single-dimension case stays a one-call flow through reportIncident.
+export const incidentSubjects = pgTable("incident_subjects", {
   id: serial("id").primaryKey(),
   incidentId: integer("incidentId").notNull().references(() => incidents.id, { onDelete: "cascade" }),
+  subjectType: text("subjectType").notNull(), // "individual" | "population" | "infrastructure"
+  identificationStatus: text("identificationStatus").notNull().default("unidentified"), // "unidentified" | "partial" | "identified"
+  displayLabel: text("displayLabel"),
+  estimatedCount: integer("estimatedCount"),
+  linkedUserId: integer("linkedUserId").references(() => users.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type IncidentSubjectRow = typeof incidentSubjects.$inferSelect;
+export type InsertIncidentSubject = typeof incidentSubjects.$inferInsert;
+
+// A subject can hold multiple simultaneous dimensions (e.g. a stabbing
+// victim: medical + criminal_security), each independently closable, each
+// with its own severity and privacy classification. Deliberately no
+// "required capabilities" join table -- inferred from dimensionTypeId's
+// own key matching capabilities.domainGroup, not a second declaration
+// mechanism. Deliberately no true per-responder-per-dimension visibility
+// ACL yet -- privacyClassification is stored honestly; differential
+// visibility across simultaneous responders is a distinct, larger
+// authorization problem than the existing incident-level owner-or-admin
+// gate, an explicit follow-up, not built here.
+export const incidentDimensions = pgTable("incident_dimensions", {
+  id: serial("id").primaryKey(),
+  subjectId: integer("subjectId").notNull().references(() => incidentSubjects.id, { onDelete: "cascade" }),
+  dimensionTypeId: integer("dimensionTypeId").notNull().references(() => emergencyDimensionTypes.id, { onDelete: "restrict" }),
+  status: text("status").notNull().default("open"), // "open" | "in_progress" | "resolved" | "closed"
+  severity: text("severity"), // "critical" | "high" | "moderate" | "low", nullable: unknown by default
+  privacyClassification: text("privacyClassification").notNull().default("standard"), // "standard" | "sensitive" | "restricted"
+  openedAt: timestamp("openedAt").defaultNow().notNull(),
+  closedAt: timestamp("closedAt"),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type IncidentDimensionRow = typeof incidentDimensions.$inferSelect;
+export type InsertIncidentDimension = typeof incidentDimensions.$inferInsert;
+
+// ─── Emergency Architecture Phase 5 — ResponseAction (migration 0037, restructured 0041) ─
+// Which organization, providing which capability, is responding to which
+// incident DIMENSION (was: whole incident, until 0041 -- moved so that
+// different dimensions of the same incident can have different responders,
+// and so response data is dimension-scoped, not incident-scoped). Empty by
+// design -- response actions are events, not vocabulary, so none are
+// seeded. Whether the organization actually holds the claimed capability
+// is an application-layer check against organization_capabilities (0034)
+// at write time, not a database constraint here.
+export const responseActions = pgTable("response_actions", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
   organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "restrict" }),
   capabilityId: integer("capabilityId").notNull().references(() => capabilities.id, { onDelete: "restrict" }),
   status: text("status").notNull().default("assigned"), // "assigned" | "dispatched" | "on_scene" | "completed" | "cancelled" | "declined"
@@ -1839,6 +1890,73 @@ export const responseActions = pgTable("response_actions", {
 });
 export type ResponseActionRow = typeof responseActions.$inferSelect;
 export type InsertResponseAction = typeof responseActions.$inferInsert;
+
+// ─── Emergency Architecture — Escalation (migration 0042) ───────────────────
+// A first-class event scoped to an incident DIMENSION (0041), not the
+// whole incident -- different dimensions of one incident escalate
+// independently. Target is dual: targetOrganizationId when escalating to
+// a real canonical organization, targetDescription (free text) when the
+// authority doesn't have a canonical organizations row yet -- never
+// fabricates one just to have something to point at. requiresAuthorization
+// + authorizedByUserId/authorizedAt is the "cross-border escalation
+// requires human authorization" rule, enforced at the application layer
+// (server/routers/emergency.ts), not auto-detected from jurisdiction data.
+export const escalations = pgTable("escalations", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
+  triggeredByUserId: integer("triggeredByUserId").references(() => users.id, { onDelete: "set null" }),
+  trigger: text("trigger").notNull(), // "severity_increase" | "responder_unavailable" | "capability_insufficient" | "response_timeout" | "jurisdiction_change" | "manual"
+  reason: text("reason"),
+  targetOrganizationId: integer("targetOrganizationId").references(() => organizations.id, { onDelete: "set null" }),
+  targetDescription: text("targetDescription"),
+  requiresAuthorization: boolean("requiresAuthorization").notNull().default(false),
+  authorizedByUserId: integer("authorizedByUserId").references(() => users.id, { onDelete: "set null" }),
+  authorizedAt: timestamp("authorizedAt"),
+  status: text("status").notNull().default("pending"), // "pending" | "acknowledged" | "actioned" | "declined" | "expired"
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  outcome: text("outcome"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type EscalationRow = typeof escalations.$inferSelect;
+export type InsertEscalation = typeof escalations.$inferInsert;
+
+// ─── Emergency Architecture — Public Alerts (migration 0044) ────────────────
+// A deliberately curated, human-approved DERIVATIVE of an incident, never
+// a live read-through of it -- title/message/generalArea are written by
+// hand by whoever drafts the alert, not auto-derived from
+// incidents/incident_subjects/incident_dimensions. No latitude/longitude
+// column exists here, by design: unsafe precise-location information must
+// never be exposed publicly, so this table is structurally incapable of
+// holding it. Publishing requires an expiresAt, enforced at the
+// application layer (server/routers/emergency.ts) -- an alert with no
+// expiry can never go out. Only publicAlerts.list/get (public, narrow
+// field selection) are meant to ever be citizen-visible; every other
+// Emergency query in this file stays owner/admin/responder-gated.
+export const publicAlerts = pgTable("public_alerts", {
+  id: serial("id").primaryKey(),
+  incidentId: integer("incidentId").notNull().references(() => incidents.id, { onDelete: "cascade" }),
+  dimensionId: integer("dimensionId").references(() => incidentDimensions.id, { onDelete: "set null" }),
+  dimensionTypeId: integer("dimensionTypeId").references(() => emergencyDimensionTypes.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  generalArea: text("generalArea"),
+  status: text("status").notNull().default("draft"), // "draft" | "published" | "revoked"
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  approvedByUserId: integer("approvedByUserId").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approvedAt"),
+  publishedAt: timestamp("publishedAt"),
+  expiresAt: timestamp("expiresAt"),
+  revokedByUserId: integer("revokedByUserId").references(() => users.id, { onDelete: "set null" }),
+  revokedAt: timestamp("revokedAt"),
+  revocationReason: text("revocationReason"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type PublicAlertRow = typeof publicAlerts.$inferSelect;
+export type InsertPublicAlert = typeof publicAlerts.$inferInsert;
 
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
@@ -2803,6 +2921,218 @@ export const pcpExperimentEvents = pgTable("pcp_experiment_events", {
   sessionHash: varchar("sessionHash", { length: 255 }),
   createdAt: timestamp("createdAt").defaultNow(),
 });
+
+// ─── Knowledge Governance (Deferred Work Audit remediation, Phase 1) ────────
+// server/routers/governance.ts targeted these 11 tables since Phase 22, via
+// raw, unparameterized SQL, but none of them were ever created -- every
+// procedure threw at runtime and the live /admin/governance dashboard has
+// been non-functional this whole time. Provisioned here for the first time,
+// matching exactly the columns governance.ts's Zod inputs already assume.
+export const govSources = pgTable("gov_sources", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  title: varchar("title", { length: 500 }).notNull(),
+  sourceType: varchar("sourceType", { length: 64 }).notNull(),
+  issuingAuthority: varchar("issuingAuthority", { length: 255 }),
+  publisher: varchar("publisher", { length: 255 }),
+  publicationDate: varchar("publicationDate", { length: 32 }),
+  effectiveDate: varchar("effectiveDate", { length: 32 }),
+  reviewDate: varchar("reviewDate", { length: 32 }),
+  url: varchar("url", { length: 1024 }),
+  documentIdentifier: varchar("documentIdentifier", { length: 255 }),
+  reliability: varchar("reliability", { length: 32 }).notNull().default("unverified"),
+  status: varchar("status", { length: 32 }).notNull().default("active"),
+  language: varchar("language", { length: 16 }).notNull().default("en"),
+  version: varchar("version", { length: 32 }),
+  notes: text("notes"),
+  createdBy: integer("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govEvidence = pgTable("gov_evidence", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  factField: varchar("factField", { length: 128 }).notNull(),
+  factValue: text("factValue").notNull(),
+  sourceId: integer("sourceId").notNull().references(() => govSources.id, { onDelete: "cascade" }),
+  evidenceType: varchar("evidenceType", { length: 32 }).notNull().default("primary"),
+  confidenceScore: integer("confidenceScore").notNull().default(80),
+  notes: text("notes"),
+  expiresAt: timestamp("expiresAt"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdBy: integer("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govVersions = pgTable("gov_versions", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  versionNumber: integer("versionNumber").notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("draft"),
+  snapshotJson: text("snapshotJson").notNull(),
+  changeSummary: text("changeSummary"),
+  changeReason: text("changeReason"),
+  authorId: integer("authorId"),
+  approverId: integer("approverId"),
+  publishedAt: timestamp("publishedAt"),
+  supersededAt: timestamp("supersededAt"),
+  effectiveAt: timestamp("effectiveAt"),
+  scheduledFor: timestamp("scheduledFor"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govVerificationMetadata = pgTable("gov_verification_metadata", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull(),
+  verificationMethod: varchar("verificationMethod", { length: 64 }).notNull().default("manual_review"),
+  reviewFrequency: varchar("reviewFrequency", { length: 32 }).notNull().default("quarterly"),
+  nextReviewDate: timestamp("nextReviewDate"),
+  confidenceLevel: varchar("confidenceLevel", { length: 32 }).notNull().default("unknown"),
+  verificationNotes: text("verificationNotes"),
+  verifiedById: integer("verifiedById"),
+  verifiedByName: varchar("verifiedByName", { length: 255 }),
+  verificationDate: timestamp("verificationDate"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govVerificationHistory = pgTable("gov_verification_history", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  previousStatus: varchar("previousStatus", { length: 32 }),
+  newStatus: varchar("newStatus", { length: 32 }).notNull(),
+  changedById: integer("changedById"),
+  changedByName: varchar("changedByName", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govEditorialTasks = pgTable("gov_editorial_tasks", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  taskType: varchar("taskType", { length: 64 }).notNull(),
+  assignedToId: integer("assignedToId"),
+  assignedToName: varchar("assignedToName", { length: 255 }),
+  assignedById: integer("assignedById"),
+  dueDate: timestamp("dueDate"),
+  notes: text("notes"),
+  priority: varchar("priority", { length: 16 }).notNull().default("medium"),
+  status: varchar("status", { length: 32 }).notNull().default("open"),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govAuditTrail = pgTable("gov_audit_trail", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  action: varchar("action", { length: 64 }).notNull(),
+  actorId: integer("actorId"),
+  actorName: varchar("actorName", { length: 255 }),
+  actorRole: varchar("actorRole", { length: 64 }),
+  changeJson: json("changeJson"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govQualityScores = pgTable("gov_quality_scores", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  completenessScore: integer("completenessScore").notNull(),
+  accuracyScore: integer("accuracyScore").notNull(),
+  consistencyScore: integer("consistencyScore").notNull(),
+  freshnessScore: integer("freshnessScore").notNull(),
+  evidenceCoverageScore: integer("evidenceCoverageScore").notNull(),
+  verificationScore: integer("verificationScore").notNull(),
+  relationshipScore: integer("relationshipScore").notNull(),
+  languageQualityScore: integer("languageQualityScore").notNull(),
+  accessibilityScore: integer("accessibilityScore").notNull(),
+  aiReadinessScore: integer("aiReadinessScore").notNull(),
+  offlineReadinessScore: integer("offlineReadinessScore").notNull(),
+  overallScore: integer("overallScore").notNull(),
+  minimumThreshold: integer("minimumThreshold").notNull().default(60),
+  meetsThreshold: boolean("meetsThreshold").notNull(),
+  scoringNotes: text("scoringNotes"),
+  lastScoredAt: timestamp("lastScoredAt"),
+  scoredById: integer("scoredById"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govChangeFlags = pgTable("gov_change_flags", {
+  id: serial("id").primaryKey(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: integer("entityId").notNull(),
+  entitySlug: varchar("entitySlug", { length: 255 }),
+  flagType: varchar("flagType", { length: 64 }).notNull(),
+  severity: varchar("severity", { length: 16 }).notNull().default("warning"),
+  description: text("description").notNull(),
+  sourceUrl: varchar("sourceUrl", { length: 1024 }),
+  status: varchar("status", { length: 32 }).notNull().default("open"),
+  resolvedById: integer("resolvedById"),
+  resolvedAt: timestamp("resolvedAt"),
+  resolutionNotes: text("resolutionNotes"),
+  detectedAt: timestamp("detectedAt").defaultNow().notNull(),
+});
+
+export const govImportJobs = pgTable("gov_import_jobs", {
+  id: serial("id").primaryKey(),
+  jobName: varchar("jobName", { length: 255 }).notNull(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  importFormat: varchar("importFormat", { length: 32 }).notNull(),
+  sourceFileUrl: varchar("sourceFileUrl", { length: 1024 }),
+  mappingJson: json("mappingJson"),
+  status: varchar("status", { length: 32 }).notNull().default("pending"),
+  totalRecords: integer("totalRecords"),
+  validRecords: integer("validRecords"),
+  invalidRecords: integer("invalidRecords"),
+  importedRecords: integer("importedRecords"),
+  errorLog: json("errorLog"),
+  createdById: integer("createdById"),
+  startedAt: timestamp("startedAt"),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const govKnowledgeEdges = pgTable("gov_knowledge_edges", {
+  id: serial("id").primaryKey(),
+  fromEntityType: varchar("fromEntityType", { length: 64 }).notNull(),
+  fromEntityId: integer("fromEntityId").notNull(),
+  fromEntitySlug: varchar("fromEntitySlug", { length: 255 }),
+  toEntityType: varchar("toEntityType", { length: 64 }).notNull(),
+  toEntityId: integer("toEntityId").notNull(),
+  toEntitySlug: varchar("toEntitySlug", { length: 255 }),
+  relationshipType: varchar("relationshipType", { length: 64 }).notNull().default("related_to"),
+  weight: integer("weight").notNull().default(50),
+  isDirectional: boolean("isDirectional").notNull().default(true),
+  notes: text("notes"),
+  sourceId: integer("sourceId").references(() => govSources.id, { onDelete: "set null" }),
+  createdById: integer("createdById"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type GovSourceRow = typeof govSources.$inferSelect;
+export type GovEvidenceRow = typeof govEvidence.$inferSelect;
+export type GovVersionRow = typeof govVersions.$inferSelect;
+export type GovVerificationMetadataRow = typeof govVerificationMetadata.$inferSelect;
+export type GovVerificationHistoryRow = typeof govVerificationHistory.$inferSelect;
+export type GovEditorialTaskRow = typeof govEditorialTasks.$inferSelect;
+export type GovAuditTrailRow = typeof govAuditTrail.$inferSelect;
+export type GovQualityScoreRow = typeof govQualityScores.$inferSelect;
+export type GovChangeFlagRow = typeof govChangeFlags.$inferSelect;
+export type GovImportJobRow = typeof govImportJobs.$inferSelect;
+export type GovKnowledgeEdgeRow = typeof govKnowledgeEdges.$inferSelect;
 
 export type OpsEntityStatusRow = typeof opsEntityStatus.$inferSelect;
 export type OpsStatusHistoryRow = typeof opsStatusHistory.$inferSelect;

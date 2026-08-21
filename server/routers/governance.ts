@@ -5,12 +5,26 @@
  * Provides all server-side procedures for the governance system.
  * Covers: sources, evidence, versions, verification, editorial workflow,
  * audit trail, quality scoring, change detection, import jobs, and knowledge graph.
+ *
+ * Deferred Work Audit remediation, Phase 1: this router originally targeted
+ * 11 tables that were never created (every procedure threw at runtime) via
+ * raw, unparameterized SQL with zero authorization on every mutation --
+ * reachable, in principle, by any authenticated citizen account, and in one
+ * case (getEdges) by anyone at all. The tables are now provisioned
+ * (migration 0044) and every procedure below uses Drizzle's query builder
+ * exclusively -- no string-interpolated SQL anywhere in this file -- with
+ * every mutation gated behind adminProcedure, consistent with ckm.ts's
+ * equivalent knowledge-editing procedures.
  */
 
 import { z } from "zod";
-import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { router, adminProcedure, publicProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { sql } from "drizzle-orm";
+import {
+  govSources, govEvidence, govVersions, govVerificationMetadata, govVerificationHistory,
+  govEditorialTasks, govAuditTrail, govQualityScores, govChangeFlags, govImportJobs, govKnowledgeEdges,
+} from "../../drizzle/schema";
+import { eq, and, or, like, desc, asc, lt, lte, count, avg, sql, type SQL } from "drizzle-orm";
 
 // ─── Input Schemas ────────────────────────────────────────────────────────────
 
@@ -41,37 +55,33 @@ export const governanceRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const where: string[] = [`status = '${input.status}'`];
-      if (input.jurisdictionCode) where.push(`jurisdictionCode = '${input.jurisdictionCode}'`);
-      if (input.sourceType)       where.push(`sourceType = '${input.sourceType}'`);
-      if (input.reliability)      where.push(`reliability = '${input.reliability}'`);
+      if (!db) return { sources: [], total: 0 };
+      const conditions = [eq(govSources.status, input.status)];
+      if (input.jurisdictionCode) conditions.push(eq(govSources.jurisdictionCode, input.jurisdictionCode));
+      if (input.sourceType)       conditions.push(eq(govSources.sourceType, input.sourceType));
+      if (input.reliability)      conditions.push(eq(govSources.reliability, input.reliability));
       if (input.search) {
-        const q = input.search.replace(/'/g, "''");
-        where.push(`(title LIKE '%${q}%' OR issuingAuthority LIKE '%${q}%' OR publisher LIKE '%${q}%')`);
+        const q = `%${input.search}%`;
+        conditions.push(or(like(govSources.title, q), like(govSources.issuingAuthority, q), like(govSources.publisher, q))!);
       }
-      const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const sources = (await db.execute(sql.raw(
-        `SELECT * FROM gov_sources ${whereClause} ORDER BY reliability DESC, title ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      const count = (await db.execute(sql.raw(
-        `SELECT COUNT(*) as total FROM gov_sources ${whereClause}`
-      ))).rows as any[];
-      return { sources, total: (count as any)[0]?.total ?? 0 };
+      const where = and(...conditions);
+      const sources = await db.select().from(govSources).where(where)
+        .orderBy(desc(govSources.reliability), asc(govSources.title))
+        .limit(input.limit).offset(input.offset);
+      const [{ total }] = await db.select({ total: count() }).from(govSources).where(where);
+      return { sources, total };
     }),
 
   getSource: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_sources WHERE slug = '${input.slug}' LIMIT 1`
-      ))).rows as any[];
-      return (rows as unknown as any[])[0] ?? undefined;
+      if (!db) return undefined;
+      const [row] = await db.select().from(govSources).where(eq(govSources.slug, input.slug)).limit(1);
+      return row;
     }),
 
-  createSource: protectedProcedure
+  createSource: adminProcedure
     .input(z.object({
       slug:              z.string().min(1),
       jurisdictionCode:  z.string().default("KE"),
@@ -92,16 +102,8 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const fields = Object.entries(input)
-        .map(([k, v]) => `\`${k}\``)
-        .join(", ");
-      const values = Object.values(input)
-        .map(v => v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`)
-        .join(", ");
-      await db.execute(sql.raw(
-        `INSERT INTO gov_sources (${fields}, createdBy) VALUES (${values}, ${ctx.user?.id ?? "NULL"})`
-      ));
+      if (!db) return { success: false };
+      await db.insert(govSources).values({ ...input, createdBy: ctx.user.id });
       return { success: true };
     }),
 
@@ -111,19 +113,21 @@ export const governanceRouter = router({
     .input(entityRefSchema.extend({ factField: z.string().optional() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const where = `entityType = '${input.entityType}' AND entityId = ${input.entityId} AND isActive = TRUE`;
-      const rows = (await db.execute(sql.raw(
-        `SELECT e.*, s.title as sourceTitle, s.reliability as sourceReliability, s.url as sourceUrl
-         FROM gov_evidence e
-         LEFT JOIN gov_sources s ON s.id = e.sourceId
-         WHERE ${where}
-         ORDER BY e.confidenceScore DESC`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      return db.select({
+        id: govEvidence.id, entityType: govEvidence.entityType, entityId: govEvidence.entityId,
+        entitySlug: govEvidence.entitySlug, factField: govEvidence.factField, factValue: govEvidence.factValue,
+        sourceId: govEvidence.sourceId, evidenceType: govEvidence.evidenceType, confidenceScore: govEvidence.confidenceScore,
+        notes: govEvidence.notes, expiresAt: govEvidence.expiresAt, createdAt: govEvidence.createdAt,
+        sourceTitle: govSources.title, sourceReliability: govSources.reliability, sourceUrl: govSources.url,
+      })
+        .from(govEvidence)
+        .leftJoin(govSources, eq(govSources.id, govEvidence.sourceId))
+        .where(and(eq(govEvidence.entityType, input.entityType), eq(govEvidence.entityId, input.entityId), eq(govEvidence.isActive, true)))
+        .orderBy(desc(govEvidence.confidenceScore));
     }),
 
-  addEvidence: protectedProcedure
+  addEvidence: adminProcedure
     .input(z.object({
       entityType:      z.string(),
       entityId:        z.number(),
@@ -138,21 +142,12 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `INSERT INTO gov_evidence
-         (entityType, entityId, entitySlug, factField, factValue, sourceId, evidenceType, confidenceScore, notes, expiresAt, createdBy)
-         VALUES
-         ('${input.entityType}', ${input.entityId}, ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-          '${input.factField}', '${input.factValue.replace(/'/g,"''")}', ${input.sourceId},
-          '${input.evidenceType}', ${input.confidenceScore},
-          ${input.notes ? `'${input.notes.replace(/'/g,"''")}'` : "NULL"},
-          ${input.expiresAt ? `'${input.expiresAt}'` : "NULL"},
-          ${ctx.user?.id ?? "NULL"})`
-      ));
-      // Log audit
+      if (!db) return { success: false };
+      await db.insert(govEvidence).values({
+        ...input, expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined, createdBy: ctx.user.id,
+      });
       await _logAudit(input.entityType, input.entityId, "evidence_added",
-        ctx.user?.id, ctx.user?.name ?? undefined, "knowledge_contributor", { factField: input.factField });
+        ctx.user.id, ctx.user.name ?? undefined, "knowledge_contributor", { factField: input.factField });
       return { success: true };
     }),
 
@@ -162,31 +157,30 @@ export const governanceRouter = router({
     .input(entityRefSchema)
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT id, entityType, entityId, entitySlug, versionNumber, status,
-                changeSummary, changeReason, authorId, publishedAt, effectiveAt, createdAt
-         FROM gov_versions
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
-         ORDER BY versionNumber DESC`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      return db.select({
+        id: govVersions.id, entityType: govVersions.entityType, entityId: govVersions.entityId,
+        entitySlug: govVersions.entitySlug, versionNumber: govVersions.versionNumber, status: govVersions.status,
+        changeSummary: govVersions.changeSummary, changeReason: govVersions.changeReason, authorId: govVersions.authorId,
+        publishedAt: govVersions.publishedAt, effectiveAt: govVersions.effectiveAt, createdAt: govVersions.createdAt,
+      })
+        .from(govVersions)
+        .where(and(eq(govVersions.entityType, input.entityType), eq(govVersions.entityId, input.entityId)))
+        .orderBy(desc(govVersions.versionNumber));
     }),
 
   getVersion: publicProcedure
     .input(z.object({ entityType: z.string(), entityId: z.number(), versionNumber: z.number() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_versions
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
-         AND versionNumber = ${input.versionNumber} LIMIT 1`
-      ))).rows as any[];
-      return (rows as unknown as any[])[0] ?? undefined;
+      if (!db) return undefined;
+      const [row] = await db.select().from(govVersions)
+        .where(and(eq(govVersions.entityType, input.entityType), eq(govVersions.entityId, input.entityId), eq(govVersions.versionNumber, input.versionNumber)))
+        .limit(1);
+      return row;
     }),
 
-  createVersion: protectedProcedure
+  createVersion: adminProcedure
     .input(z.object({
       entityType:    z.string(),
       entityId:      z.number(),
@@ -199,50 +193,33 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      // Get next version number
-      const maxRow = (await db.execute(sql.raw(
-        `SELECT COALESCE(MAX(versionNumber), 0) + 1 as nextVersion
-         FROM gov_versions WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}`
-      ))).rows as any[];
-      const nextVersion = (maxRow as any)[0]?.nextVersion ?? 1;
-      await db.execute(sql.raw(
-        `INSERT INTO gov_versions
-         (entityType, entityId, entitySlug, versionNumber, status, snapshotJson, changeSummary, changeReason, authorId, scheduledFor)
-         VALUES
-         ('${input.entityType}', ${input.entityId},
-          ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-          ${nextVersion}, '${input.status}',
-          '${input.snapshotJson.replace(/'/g,"''")}',
-          ${input.changeSummary ? `'${input.changeSummary.replace(/'/g,"''")}'` : "NULL"},
-          ${input.changeReason ? `'${input.changeReason.replace(/'/g,"''")}'` : "NULL"},
-          ${ctx.user?.id ?? "NULL"},
-          ${input.scheduledFor ? `'${input.scheduledFor}'` : "NULL"})`
-      ));
+      if (!db) return { success: false, versionNumber: 0 };
+      const [{ maxVersion }] = await db.select({ maxVersion: sql<number>`coalesce(max(${govVersions.versionNumber}), 0)` })
+        .from(govVersions)
+        .where(and(eq(govVersions.entityType, input.entityType), eq(govVersions.entityId, input.entityId)));
+      const nextVersion = (maxVersion ?? 0) + 1;
+      await db.insert(govVersions).values({
+        entityType: input.entityType, entityId: input.entityId, entitySlug: input.entitySlug,
+        versionNumber: nextVersion, status: input.status, snapshotJson: input.snapshotJson,
+        changeSummary: input.changeSummary, changeReason: input.changeReason, authorId: ctx.user.id,
+        scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : undefined,
+      });
       await _logAudit(input.entityType, input.entityId, "version_created",
-        ctx.user?.id, ctx.user?.name ?? undefined, "publisher", { versionNumber: nextVersion });
+        ctx.user.id, ctx.user.name ?? undefined, "publisher", { versionNumber: nextVersion });
       return { success: true, versionNumber: nextVersion };
     }),
 
-  publishVersion: protectedProcedure
+  publishVersion: adminProcedure
     .input(z.object({ entityType: z.string(), entityId: z.number(), versionNumber: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      // Supersede all currently published versions
-      await db.execute(sql.raw(
-        `UPDATE gov_versions SET status = 'superseded', supersededAt = NOW()
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
-         AND status = 'published'`
-      ));
-      // Publish the target version
-      await db.execute(sql.raw(
-        `UPDATE gov_versions SET status = 'published', publishedAt = NOW(), approverId = ${ctx.user?.id ?? "NULL"}
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
-         AND versionNumber = ${input.versionNumber}`
-      ));
+      if (!db) return { success: false };
+      await db.update(govVersions).set({ status: "superseded", supersededAt: new Date() })
+        .where(and(eq(govVersions.entityType, input.entityType), eq(govVersions.entityId, input.entityId), eq(govVersions.status, "published")));
+      await db.update(govVersions).set({ status: "published", publishedAt: new Date(), approverId: ctx.user.id })
+        .where(and(eq(govVersions.entityType, input.entityType), eq(govVersions.entityId, input.entityId), eq(govVersions.versionNumber, input.versionNumber)));
       await _logAudit(input.entityType, input.entityId, "published",
-        ctx.user?.id, ctx.user?.name ?? undefined, "publisher", { versionNumber: input.versionNumber });
+        ctx.user.id, ctx.user.name ?? undefined, "publisher", { versionNumber: input.versionNumber });
       return { success: true };
     }),
 
@@ -252,15 +229,14 @@ export const governanceRouter = router({
     .input(entityRefSchema)
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_verification_metadata
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ))).rows as any[];
-      return (rows as unknown as any[])[0] ?? undefined;
+      if (!db) return undefined;
+      const [row] = await db.select().from(govVerificationMetadata)
+        .where(and(eq(govVerificationMetadata.entityType, input.entityType), eq(govVerificationMetadata.entityId, input.entityId)))
+        .limit(1);
+      return row;
     }),
 
-  upsertVerification: protectedProcedure
+  upsertVerification: adminProcedure
     .input(z.object({
       entityType:          z.string(),
       entityId:            z.number(),
@@ -274,77 +250,55 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const existing = (await db.execute(sql.raw(
-        `SELECT id, verificationStatus FROM gov_verification_metadata
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ))).rows as any[];
-      const previousStatus = (existing as unknown as any[])[0]?.verificationStatus;
-      if ((existing as unknown as any[]).length > 0) {
-        await db.execute(sql.raw(
-          `UPDATE gov_verification_metadata SET
-           verificationStatus = '${input.verificationStatus}',
-           verificationMethod = '${input.verificationMethod}',
-           reviewFrequency = '${input.reviewFrequency}',
-           nextReviewDate = ${input.nextReviewDate ? `'${input.nextReviewDate}'` : "NULL"},
-           confidenceLevel = '${input.confidenceLevel}',
-           verificationNotes = ${input.verificationNotes ? `'${input.verificationNotes.replace(/'/g,"''")}'` : "NULL"},
-           verifiedById = ${ctx.user?.id ?? "NULL"},
-           verifiedByName = ${ctx.user?.name ? `'${ctx.user.name}'` : "NULL"},
-           verificationDate = NOW()
-           WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}`
-        ));
+      if (!db) return { success: false };
+      const [existing] = await db.select({ id: govVerificationMetadata.id, verificationStatus: govVerificationMetadata.verificationStatus })
+        .from(govVerificationMetadata)
+        .where(and(eq(govVerificationMetadata.entityType, input.entityType), eq(govVerificationMetadata.entityId, input.entityId)))
+        .limit(1);
+      const previousStatus = existing?.verificationStatus;
+
+      const shared = {
+        verificationStatus: input.verificationStatus, verificationMethod: input.verificationMethod,
+        reviewFrequency: input.reviewFrequency, nextReviewDate: input.nextReviewDate ? new Date(input.nextReviewDate) : undefined,
+        confidenceLevel: input.confidenceLevel, verificationNotes: input.verificationNotes,
+        verifiedById: ctx.user.id, verifiedByName: ctx.user.name ?? undefined, verificationDate: new Date(),
+      };
+      if (existing) {
+        await db.update(govVerificationMetadata).set(shared)
+          .where(and(eq(govVerificationMetadata.entityType, input.entityType), eq(govVerificationMetadata.entityId, input.entityId)));
       } else {
-        await db.execute(sql.raw(
-          `INSERT INTO gov_verification_metadata
-           (entityType, entityId, entitySlug, verificationStatus, verificationMethod, reviewFrequency, nextReviewDate, confidenceLevel, verificationNotes, verifiedById, verifiedByName, verificationDate)
-           VALUES
-           ('${input.entityType}', ${input.entityId},
-            ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-            '${input.verificationStatus}', '${input.verificationMethod}', '${input.reviewFrequency}',
-            ${input.nextReviewDate ? `'${input.nextReviewDate}'` : "NULL"},
-            '${input.confidenceLevel}',
-            ${input.verificationNotes ? `'${input.verificationNotes.replace(/'/g,"''")}'` : "NULL"},
-            ${ctx.user?.id ?? "NULL"},
-            ${ctx.user?.name ? `'${ctx.user.name}'` : "NULL"},
-            NOW())`
-        ));
+        await db.insert(govVerificationMetadata).values({ entityType: input.entityType, entityId: input.entityId, entitySlug: input.entitySlug, ...shared });
       }
-      // Record history
+
       if (previousStatus !== input.verificationStatus) {
-        await db.execute(sql.raw(
-          `INSERT INTO gov_verification_history
-           (entityType, entityId, previousStatus, newStatus, changedById, changedByName)
-           VALUES
-           ('${input.entityType}', ${input.entityId},
-            ${previousStatus ? `'${previousStatus}'` : "NULL"},
-            '${input.verificationStatus}',
-            ${ctx.user?.id ?? "NULL"},
-            ${ctx.user?.name ? `'${ctx.user.name}'` : "NULL"})`
-        ));
+        await db.insert(govVerificationHistory).values({
+          entityType: input.entityType, entityId: input.entityId,
+          previousStatus, newStatus: input.verificationStatus,
+          changedById: ctx.user.id, changedByName: ctx.user.name ?? undefined,
+        });
       }
       await _logAudit(input.entityType, input.entityId, "verified",
-        ctx.user?.id, ctx.user?.name ?? undefined, "reviewer",
-        { from: previousStatus, to: input.verificationStatus });
+        ctx.user.id, ctx.user.name ?? undefined, "reviewer", { from: previousStatus, to: input.verificationStatus });
       return { success: true };
     }),
 
-  listStaleEntities: protectedProcedure
+  listStaleEntities: adminProcedure
     .input(z.object({ jurisdictionCode: z.string().default("KE"), ...paginationSchema.shape }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_verification_metadata
-         WHERE (nextReviewDate <= CURDATE() OR verificationStatus IN ('stale','critical','unverified'))
-         ORDER BY nextReviewDate ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      return db.select().from(govVerificationMetadata)
+        .where(or(
+          lte(govVerificationMetadata.nextReviewDate, new Date()),
+          sql`${govVerificationMetadata.verificationStatus} IN ('stale','critical','unverified')`,
+        ))
+        .orderBy(asc(govVerificationMetadata.nextReviewDate))
+        .limit(input.limit).offset(input.offset);
     }),
 
   // ── Stage 6: Editorial Workflow ──────────────────────────────────────────────
 
-  listEditorialTasks: protectedProcedure
+  listEditorialTasks: adminProcedure
     .input(z.object({
       entityType:    z.string().optional(),
       entityId:      z.number().optional(),
@@ -355,23 +309,20 @@ export const governanceRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const where: string[] = [];
-      if (input.entityType)   where.push(`entityType = '${input.entityType}'`);
-      if (input.entityId)     where.push(`entityId = ${input.entityId}`);
-      if (input.assignedToId) where.push(`assignedToId = ${input.assignedToId}`);
-      if (input.status)       where.push(`status = '${input.status}'`);
-      if (input.priority)     where.push(`priority = '${input.priority}'`);
-      const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_editorial_tasks ${whereClause}
-         ORDER BY CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END, dueDate ASC
-         LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      const conditions: SQL[] = [];
+      if (input.entityType)   conditions.push(eq(govEditorialTasks.entityType, input.entityType));
+      if (input.entityId !== undefined) conditions.push(eq(govEditorialTasks.entityId, input.entityId));
+      if (input.assignedToId !== undefined) conditions.push(eq(govEditorialTasks.assignedToId, input.assignedToId));
+      if (input.status)       conditions.push(eq(govEditorialTasks.status, input.status));
+      if (input.priority)     conditions.push(eq(govEditorialTasks.priority, input.priority));
+      return db.select().from(govEditorialTasks)
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(sql`CASE ${govEditorialTasks.priority} WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END`, asc(govEditorialTasks.dueDate))
+        .limit(input.limit).offset(input.offset);
     }),
 
-  createEditorialTask: protectedProcedure
+  createEditorialTask: adminProcedure
     .input(z.object({
       entityType:     z.string(),
       entityId:       z.number(),
@@ -385,53 +336,39 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `INSERT INTO gov_editorial_tasks
-         (entityType, entityId, entitySlug, taskType, assignedToId, assignedToName, assignedById, dueDate, notes, priority)
-         VALUES
-         ('${input.entityType}', ${input.entityId},
-          ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-          '${input.taskType}',
-          ${input.assignedToId ?? "NULL"},
-          ${input.assignedToName ? `'${input.assignedToName}'` : "NULL"},
-          ${ctx.user?.id ?? "NULL"},
-          ${input.dueDate ? `'${input.dueDate}'` : "NULL"},
-          ${input.notes ? `'${input.notes.replace(/'/g,"''")}'` : "NULL"},
-          '${input.priority}')`
-      ));
+      if (!db) return { success: false };
+      await db.insert(govEditorialTasks).values({
+        ...input, dueDate: input.dueDate ? new Date(input.dueDate) : undefined, assignedById: ctx.user.id,
+      });
       await _logAudit(input.entityType, input.entityId, "assigned",
-        ctx.user?.id, ctx.user?.name ?? undefined, "administrator",
+        ctx.user.id, ctx.user.name ?? undefined, "administrator",
         { taskType: input.taskType, assignedTo: input.assignedToName });
       return { success: true };
     }),
 
-  completeEditorialTask: protectedProcedure
+  completeEditorialTask: adminProcedure
     .input(z.object({ taskId: z.number(), notes: z.string().optional() }))
-    .mutation(async ({ input, ctx }) => {
+    .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `UPDATE gov_editorial_tasks SET status = 'completed', completedAt = NOW(),
-         notes = CONCAT(COALESCE(notes,''), ${input.notes ? `' | ${input.notes.replace(/'/g,"''")}'` : "''"})
-         WHERE id = ${input.taskId}`
-      ));
+      if (!db) return { success: false };
+      await db.update(govEditorialTasks).set({
+        status: "completed", completedAt: new Date(),
+        notes: input.notes ? sql`COALESCE(${govEditorialTasks.notes}, '') || ${` | ${input.notes}`}` : govEditorialTasks.notes,
+      }).where(eq(govEditorialTasks.id, input.taskId));
       return { success: true };
     }),
 
   // ── Stage 6: Audit Trail ─────────────────────────────────────────────────────
 
-  listAuditTrail: protectedProcedure
+  listAuditTrail: adminProcedure
     .input(entityRefSchema.extend(paginationSchema.shape))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_audit_trail
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId}
-         ORDER BY createdAt DESC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      return db.select().from(govAuditTrail)
+        .where(and(eq(govAuditTrail.entityType, input.entityType), eq(govAuditTrail.entityId, input.entityId)))
+        .orderBy(desc(govAuditTrail.createdAt))
+        .limit(input.limit).offset(input.offset);
     }),
 
   // ── Stage 7: Quality Scoring ─────────────────────────────────────────────────
@@ -440,15 +377,14 @@ export const governanceRouter = router({
     .input(entityRefSchema)
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_quality_scores
-         WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ))).rows as any[];
-      return (rows as unknown as any[])[0] ?? undefined;
+      if (!db) return undefined;
+      const [row] = await db.select().from(govQualityScores)
+        .where(and(eq(govQualityScores.entityType, input.entityType), eq(govQualityScores.entityId, input.entityId)))
+        .limit(1);
+      return row;
     }),
 
-  upsertQualityScore: protectedProcedure
+  upsertQualityScore: adminProcedure
     .input(z.object({
       entityType:             z.string(),
       entityId:               z.number(),
@@ -469,8 +405,7 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      // Compute weighted overall score
+      if (!db) return { success: false, overallScore: 0, meetsThreshold: false };
       const weights: Record<string, number> = {
         completenessScore: 20, accuracyScore: 20, consistencyScore: 10,
         freshnessScore: 15, evidenceCoverageScore: 15, verificationScore: 10,
@@ -478,65 +413,46 @@ export const governanceRouter = router({
         aiReadinessScore: 1, offlineReadinessScore: 1,
       };
       const overallScore = Math.round(
-        Object.entries(weights).reduce((sum, [key, weight]) => {
-          return sum + ((input as any)[key] * weight) / 100;
-        }, 0)
+        Object.entries(weights).reduce((sum, [key, weight]) => sum + ((input as any)[key] * weight) / 100, 0)
       );
       const meetsThreshold = overallScore >= input.minimumThreshold;
-      const existing = (await db.execute(sql.raw(
-        `SELECT id FROM gov_quality_scores WHERE entityType = '${input.entityType}' AND entityId = ${input.entityId} LIMIT 1`
-      ))).rows as any[];
-      if ((existing as unknown as any[]).length > 0) {
-        await db.execute(sql.raw(
-          `UPDATE gov_quality_scores SET
-           completenessScore=${input.completenessScore}, accuracyScore=${input.accuracyScore},
-           consistencyScore=${input.consistencyScore}, freshnessScore=${input.freshnessScore},
-           evidenceCoverageScore=${input.evidenceCoverageScore}, verificationScore=${input.verificationScore},
-           relationshipScore=${input.relationshipScore}, languageQualityScore=${input.languageQualityScore},
-           accessibilityScore=${input.accessibilityScore}, aiReadinessScore=${input.aiReadinessScore},
-           offlineReadinessScore=${input.offlineReadinessScore}, overallScore=${overallScore},
-           minimumThreshold=${input.minimumThreshold}, meetsThreshold=${meetsThreshold},
-           scoringNotes=${input.scoringNotes ? `'${input.scoringNotes.replace(/'/g,"''")}'` : "NULL"},
-           lastScoredAt=NOW(), scoredById=${ctx.user?.id ?? "NULL"}
-           WHERE entityType='${input.entityType}' AND entityId=${input.entityId}`
-        ));
+
+      const [existing] = await db.select({ id: govQualityScores.id }).from(govQualityScores)
+        .where(and(eq(govQualityScores.entityType, input.entityType), eq(govQualityScores.entityId, input.entityId)))
+        .limit(1);
+
+      const shared = {
+        completenessScore: input.completenessScore, accuracyScore: input.accuracyScore,
+        consistencyScore: input.consistencyScore, freshnessScore: input.freshnessScore,
+        evidenceCoverageScore: input.evidenceCoverageScore, verificationScore: input.verificationScore,
+        relationshipScore: input.relationshipScore, languageQualityScore: input.languageQualityScore,
+        accessibilityScore: input.accessibilityScore, aiReadinessScore: input.aiReadinessScore,
+        offlineReadinessScore: input.offlineReadinessScore, overallScore, minimumThreshold: input.minimumThreshold,
+        meetsThreshold, scoringNotes: input.scoringNotes, lastScoredAt: new Date(), scoredById: ctx.user.id,
+      };
+      if (existing) {
+        await db.update(govQualityScores).set(shared)
+          .where(and(eq(govQualityScores.entityType, input.entityType), eq(govQualityScores.entityId, input.entityId)));
       } else {
-        await db.execute(sql.raw(
-          `INSERT INTO gov_quality_scores
-           (entityType, entityId, entitySlug, completenessScore, accuracyScore, consistencyScore,
-            freshnessScore, evidenceCoverageScore, verificationScore, relationshipScore,
-            languageQualityScore, accessibilityScore, aiReadinessScore, offlineReadinessScore,
-            overallScore, minimumThreshold, meetsThreshold, scoringNotes, scoredById)
-           VALUES
-           ('${input.entityType}', ${input.entityId},
-            ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-            ${input.completenessScore}, ${input.accuracyScore}, ${input.consistencyScore},
-            ${input.freshnessScore}, ${input.evidenceCoverageScore}, ${input.verificationScore},
-            ${input.relationshipScore}, ${input.languageQualityScore}, ${input.accessibilityScore},
-            ${input.aiReadinessScore}, ${input.offlineReadinessScore},
-            ${overallScore}, ${input.minimumThreshold}, ${meetsThreshold},
-            ${input.scoringNotes ? `'${input.scoringNotes.replace(/'/g,"''")}'` : "NULL"},
-            ${ctx.user?.id ?? "NULL"})`
-        ));
+        await db.insert(govQualityScores).values({ entityType: input.entityType, entityId: input.entityId, entitySlug: input.entitySlug, ...shared });
       }
       return { success: true, overallScore, meetsThreshold };
     }),
 
-  listLowQualityEntities: protectedProcedure
+  listLowQualityEntities: adminProcedure
     .input(z.object({ threshold: z.number().default(60), ...paginationSchema.shape }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_quality_scores WHERE overallScore < ${input.threshold}
-         ORDER BY overallScore ASC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      return db.select().from(govQualityScores)
+        .where(lt(govQualityScores.overallScore, input.threshold))
+        .orderBy(asc(govQualityScores.overallScore))
+        .limit(input.limit).offset(input.offset);
     }),
 
   // ── Stage 8: Change Detection ────────────────────────────────────────────────
 
-  listChangeFlags: protectedProcedure
+  listChangeFlags: adminProcedure
     .input(z.object({
       entityType: z.string().optional(),
       entityId:   z.number().optional(),
@@ -546,21 +462,18 @@ export const governanceRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const where: string[] = [`status = '${input.status}'`];
-      if (input.entityType) where.push(`entityType = '${input.entityType}'`);
-      if (input.entityId)   where.push(`entityId = ${input.entityId}`);
-      if (input.severity)   where.push(`severity = '${input.severity}'`);
-      const whereClause = `WHERE ${where.join(" AND ")}`;
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_change_flags ${whereClause}
-         ORDER BY CASE severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 WHEN 'info' THEN 3 ELSE 4 END, detectedAt DESC
-         LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      const conditions = [eq(govChangeFlags.status, input.status)];
+      if (input.entityType) conditions.push(eq(govChangeFlags.entityType, input.entityType));
+      if (input.entityId !== undefined) conditions.push(eq(govChangeFlags.entityId, input.entityId));
+      if (input.severity)   conditions.push(eq(govChangeFlags.severity, input.severity));
+      return db.select().from(govChangeFlags)
+        .where(and(...conditions))
+        .orderBy(sql`CASE ${govChangeFlags.severity} WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 WHEN 'info' THEN 3 ELSE 4 END`, desc(govChangeFlags.detectedAt))
+        .limit(input.limit).offset(input.offset);
     }),
 
-  createChangeFlag: protectedProcedure
+  createChangeFlag: adminProcedure
     .input(z.object({
       entityType:  z.string(),
       entityId:    z.number(),
@@ -572,21 +485,12 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `INSERT INTO gov_change_flags
-         (entityType, entityId, entitySlug, flagType, severity, description, sourceUrl)
-         VALUES
-         ('${input.entityType}', ${input.entityId},
-          ${input.entitySlug ? `'${input.entitySlug}'` : "NULL"},
-          '${input.flagType}', '${input.severity}',
-          '${input.description.replace(/'/g,"''")}',
-          ${input.sourceUrl ? `'${input.sourceUrl}'` : "NULL"})`
-      ));
+      if (!db) return { success: false };
+      await db.insert(govChangeFlags).values(input);
       return { success: true };
     }),
 
-  resolveChangeFlag: protectedProcedure
+  resolveChangeFlag: adminProcedure
     .input(z.object({
       flagId:           z.number(),
       status:           z.enum(["resolved","dismissed","under_review"]),
@@ -594,36 +498,30 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `UPDATE gov_change_flags SET
-         status = '${input.status}',
-         resolvedById = ${ctx.user?.id ?? "NULL"},
-         resolvedAt = NOW(),
-         resolutionNotes = ${input.resolutionNotes ? `'${input.resolutionNotes.replace(/'/g,"''")}'` : "NULL"}
-         WHERE id = ${input.flagId}`
-      ));
+      if (!db) return { success: false };
+      await db.update(govChangeFlags).set({
+        status: input.status, resolvedById: ctx.user.id, resolvedAt: new Date(), resolutionNotes: input.resolutionNotes,
+      }).where(eq(govChangeFlags.id, input.flagId));
       return { success: true };
     }),
 
   // ── Stage 9: Import Jobs ─────────────────────────────────────────────────────
 
-  listImportJobs: protectedProcedure
+  listImportJobs: adminProcedure
     .input(z.object({ entityType: z.string().optional(), status: z.string().optional(), ...paginationSchema.shape }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const where: string[] = [];
-      if (input.entityType) where.push(`entityType = '${input.entityType}'`);
-      if (input.status)     where.push(`status = '${input.status}'`);
-      const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-      const rows = (await db.execute(sql.raw(
-        `SELECT * FROM gov_import_jobs ${whereClause} ORDER BY createdAt DESC LIMIT ${input.limit} OFFSET ${input.offset}`
-      ))).rows as any[];
-      return rows;
+      if (!db) return [];
+      const conditions: SQL[] = [];
+      if (input.entityType) conditions.push(eq(govImportJobs.entityType, input.entityType));
+      if (input.status)     conditions.push(eq(govImportJobs.status, input.status));
+      return db.select().from(govImportJobs)
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(desc(govImportJobs.createdAt))
+        .limit(input.limit).offset(input.offset);
     }),
 
-  createImportJob: protectedProcedure
+  createImportJob: adminProcedure
     .input(z.object({
       jobName:          z.string(),
       jurisdictionCode: z.string().default("KE"),
@@ -634,21 +532,12 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `INSERT INTO gov_import_jobs
-         (jobName, jurisdictionCode, entityType, importFormat, sourceFileUrl, mappingJson, createdById)
-         VALUES
-         ('${input.jobName.replace(/'/g,"''")}', '${input.jurisdictionCode}', '${input.entityType}',
-          '${input.importFormat}',
-          ${input.sourceFileUrl ? `'${input.sourceFileUrl}'` : "NULL"},
-          ${input.mappingJson ? `'${JSON.stringify(input.mappingJson).replace(/'/g,"''")}'` : "NULL"},
-          ${ctx.user?.id ?? "NULL"})`
-      ));
+      if (!db) return { success: false };
+      await db.insert(govImportJobs).values({ ...input, createdById: ctx.user.id });
       return { success: true };
     }),
 
-  updateImportJobStatus: protectedProcedure
+  updateImportJobStatus: adminProcedure
     .input(z.object({
       jobId:           z.number(),
       status:          z.string(),
@@ -660,18 +549,16 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const updates: string[] = [`status = '${input.status}'`];
-      if (input.totalRecords    !== undefined) updates.push(`totalRecords = ${input.totalRecords}`);
-      if (input.validRecords    !== undefined) updates.push(`validRecords = ${input.validRecords}`);
-      if (input.invalidRecords  !== undefined) updates.push(`invalidRecords = ${input.invalidRecords}`);
-      if (input.importedRecords !== undefined) updates.push(`importedRecords = ${input.importedRecords}`);
-      if (input.errorLog)                      updates.push(`errorLog = '${JSON.stringify(input.errorLog).replace(/'/g,"''")}'`);
-      if (input.status === "importing")        updates.push(`startedAt = NOW()`);
-      if (["completed","failed","cancelled"].includes(input.status)) updates.push(`completedAt = NOW()`);
-      await db.execute(sql.raw(
-        `UPDATE gov_import_jobs SET ${updates.join(", ")} WHERE id = ${input.jobId}`
-      ));
+      if (!db) return { success: false };
+      const updates: Record<string, unknown> = { status: input.status };
+      if (input.totalRecords    !== undefined) updates.totalRecords = input.totalRecords;
+      if (input.validRecords    !== undefined) updates.validRecords = input.validRecords;
+      if (input.invalidRecords  !== undefined) updates.invalidRecords = input.invalidRecords;
+      if (input.importedRecords !== undefined) updates.importedRecords = input.importedRecords;
+      if (input.errorLog)                      updates.errorLog = input.errorLog;
+      if (input.status === "importing")        updates.startedAt = new Date();
+      if (["completed","failed","cancelled"].includes(input.status)) updates.completedAt = new Date();
+      await db.update(govImportJobs).set(updates).where(eq(govImportJobs.id, input.jobId));
       return { success: true };
     }),
 
@@ -686,26 +573,28 @@ export const governanceRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const conditions: string[] = ["e.isActive = TRUE"];
+      if (!db) return [];
+      const directionConditions: SQL[] = [];
       if (input.direction === "from" || input.direction === "both")
-        conditions.push(`(e.fromEntityType = '${input.entityType}' AND e.fromEntityId = ${input.entityId})`);
+        directionConditions.push(and(eq(govKnowledgeEdges.fromEntityType, input.entityType), eq(govKnowledgeEdges.fromEntityId, input.entityId))!);
       if (input.direction === "to" || input.direction === "both")
-        conditions.push(`(e.toEntityType = '${input.entityType}' AND e.toEntityId = ${input.entityId})`);
-      if (input.relationshipType)
-        conditions.push(`e.relationshipType = '${input.relationshipType}'`);
-      const whereClause = `WHERE ${conditions.join(" AND ")}`;
-      const rows = (await db.execute(sql.raw(
-        `SELECT e.*, s.title as sourceTitle
-         FROM gov_knowledge_edges e
-         LEFT JOIN gov_sources s ON s.id = e.sourceId
-         ${whereClause}
-         ORDER BY e.weight DESC`
-      ))).rows as any[];
-      return rows;
+        directionConditions.push(and(eq(govKnowledgeEdges.toEntityType, input.entityType), eq(govKnowledgeEdges.toEntityId, input.entityId))!);
+      const conditions = [eq(govKnowledgeEdges.isActive, true), or(...directionConditions)!];
+      if (input.relationshipType) conditions.push(eq(govKnowledgeEdges.relationshipType, input.relationshipType));
+      return db.select({
+        id: govKnowledgeEdges.id, fromEntityType: govKnowledgeEdges.fromEntityType, fromEntityId: govKnowledgeEdges.fromEntityId,
+        fromEntitySlug: govKnowledgeEdges.fromEntitySlug, toEntityType: govKnowledgeEdges.toEntityType, toEntityId: govKnowledgeEdges.toEntityId,
+        toEntitySlug: govKnowledgeEdges.toEntitySlug, relationshipType: govKnowledgeEdges.relationshipType, weight: govKnowledgeEdges.weight,
+        isDirectional: govKnowledgeEdges.isDirectional, notes: govKnowledgeEdges.notes, sourceId: govKnowledgeEdges.sourceId,
+        sourceTitle: govSources.title,
+      })
+        .from(govKnowledgeEdges)
+        .leftJoin(govSources, eq(govSources.id, govKnowledgeEdges.sourceId))
+        .where(and(...conditions))
+        .orderBy(desc(govKnowledgeEdges.weight));
     }),
 
-  addEdge: protectedProcedure
+  addEdge: adminProcedure
     .input(z.object({
       fromEntityType:   z.string(),
       fromEntityId:     z.number(),
@@ -721,57 +610,38 @@ export const governanceRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await db.execute(sql.raw(
-        `INSERT IGNORE INTO gov_knowledge_edges
-         (fromEntityType, fromEntityId, fromEntitySlug, toEntityType, toEntityId, toEntitySlug,
-          relationshipType, weight, isDirectional, notes, sourceId, createdById)
-         VALUES
-         ('${input.fromEntityType}', ${input.fromEntityId},
-          ${input.fromEntitySlug ? `'${input.fromEntitySlug}'` : "NULL"},
-          '${input.toEntityType}', ${input.toEntityId},
-          ${input.toEntitySlug ? `'${input.toEntitySlug}'` : "NULL"},
-          '${input.relationshipType}', ${input.weight}, ${input.isDirectional},
-          ${input.notes ? `'${input.notes.replace(/'/g,"''")}'` : "NULL"},
-          ${input.sourceId ?? "NULL"},
-          ${ctx.user?.id ?? "NULL"})`
-      ));
+      if (!db) return { success: false };
+      const [existing] = await db.select({ id: govKnowledgeEdges.id }).from(govKnowledgeEdges)
+        .where(and(
+          eq(govKnowledgeEdges.fromEntityType, input.fromEntityType), eq(govKnowledgeEdges.fromEntityId, input.fromEntityId),
+          eq(govKnowledgeEdges.toEntityType, input.toEntityType), eq(govKnowledgeEdges.toEntityId, input.toEntityId),
+          eq(govKnowledgeEdges.relationshipType, input.relationshipType),
+        )).limit(1);
+      if (existing) return { success: true };
+      await db.insert(govKnowledgeEdges).values({ ...input, createdById: ctx.user.id });
       return { success: true };
     }),
 
   // ── Governance Dashboard ─────────────────────────────────────────────────────
 
-  getDashboardStats: protectedProcedure
+  getDashboardStats: adminProcedure
     .query(async () => {
       const db = await getDb();
-      if (!db) return {} as any;
-      const lifecycle = (await db.execute(sql.raw(
-        `SELECT lifecycleStatus, COUNT(*) as count FROM ckm_organisations
-         WHERE lifecycleStatus IS NOT NULL GROUP BY lifecycleStatus
-         UNION ALL
-         SELECT lifecycleStatus, COUNT(*) as count FROM ckm_workflows
-         WHERE lifecycleStatus IS NOT NULL GROUP BY lifecycleStatus`
-      ))).rows as any[];
-      const verification = (await db.execute(sql.raw(
-        `SELECT verificationStatus, COUNT(*) as count FROM gov_verification_metadata GROUP BY verificationStatus`
-      ))).rows as any[];
-      const quality = (await db.execute(sql.raw(
-        `SELECT
-           COUNT(*) as total,
-           SUM(CASE WHEN meetsThreshold = TRUE THEN 1 ELSE 0 END) as passing,
-           AVG(overallScore) as avgScore
-         FROM gov_quality_scores`
-      ))).rows as any[];
-      const flags = (await db.execute(sql.raw(
-        `SELECT severity, COUNT(*) as count FROM gov_change_flags WHERE status = 'open' GROUP BY severity`
-      ))).rows as any[];
-      const tasks = (await db.execute(sql.raw(
-        `SELECT status, COUNT(*) as count FROM gov_editorial_tasks GROUP BY status`
-      ))).rows as any[];
-      const sources = (await db.execute(sql.raw(
-        `SELECT reliability, COUNT(*) as count FROM gov_sources WHERE status = 'active' GROUP BY reliability`
-      ))).rows as any[];
-      return { lifecycle, verification, quality: (quality as unknown as any[])[0], flags, tasks, sources };
+      if (!db) return {};
+      const verification = await db.select({ verificationStatus: govVerificationMetadata.verificationStatus, count: count() })
+        .from(govVerificationMetadata).groupBy(govVerificationMetadata.verificationStatus);
+      const [quality] = await db.select({
+        total: count(),
+        passing: sql<number>`sum(case when ${govQualityScores.meetsThreshold} then 1 else 0 end)`,
+        avgScore: avg(govQualityScores.overallScore),
+      }).from(govQualityScores);
+      const flags = await db.select({ severity: govChangeFlags.severity, count: count() })
+        .from(govChangeFlags).where(eq(govChangeFlags.status, "open")).groupBy(govChangeFlags.severity);
+      const tasks = await db.select({ status: govEditorialTasks.status, count: count() })
+        .from(govEditorialTasks).groupBy(govEditorialTasks.status);
+      const sources = await db.select({ reliability: govSources.reliability, count: count() })
+        .from(govSources).where(eq(govSources.status, "active")).groupBy(govSources.reliability);
+      return { verification, quality, flags, tasks, sources };
     }),
 });
 
@@ -789,16 +659,7 @@ async function _logAudit(
   try {
     const db = await getDb();
     if (!db) return;
-    await db.execute(sql.raw(
-      `INSERT INTO gov_audit_trail
-       (entityType, entityId, action, actorId, actorName, actorRole, changeJson)
-       VALUES
-       ('${entityType}', ${entityId}, '${action}',
-        ${actorId ?? "NULL"},
-        ${actorName ? `'${actorName.replace(/'/g,"''")}'` : "NULL"},
-        ${actorRole ? `'${actorRole}'` : "NULL"},
-        ${changeJson ? `'${JSON.stringify(changeJson).replace(/'/g,"''")}'` : "NULL"})`
-    ));
+    await db.insert(govAuditTrail).values({ entityType, entityId, action, actorId, actorName, actorRole, changeJson });
   } catch {
     // Audit failures must never break the main operation
   }
