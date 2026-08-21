@@ -398,7 +398,15 @@ export const businessesRouter = router({
       }
     }),
 
-  submitClaimRequest: publicProcedure
+  // A claim must be traceable to a real, authenticated person -- there is
+  // no contact field on this input for HAKI to follow up with an anonymous
+  // submitter, and adminApproveClaim grants real ownership (claimedByUserId)
+  // from claim.userId. Requiring authentication here (rather than the
+  // previous ctx.user?.id || 1 fallback) closes a real gap: an anonymous
+  // submission used to silently get attributed to whichever account
+  // happens to have id 1, which an admin approving the claim could have
+  // granted real ownership to without ever noticing.
+  submitClaimRequest: protectedProcedure
     .input(z.object({
       businessProfileId: z.number(),
       claimDescription: z.string().min(10, "Provide details proving ownership"),
@@ -413,7 +421,7 @@ export const businessesRouter = router({
       try {
         await db.insert(businessClaims).values({
           ...input,
-          userId: ctx.user?.id || 1,
+          userId: ctx.user.id,
           status: "pending"
         } as any);
 

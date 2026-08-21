@@ -93,19 +93,18 @@ describe("Organization authentication gateway — no client-trusted identifiers"
 });
 
 describe("Organization authentication gateway — ownership establishment", () => {
-  it("claimedByUserId is set only via the admin-gated adminApproveClaim path, never by a public/self-service procedure", () => {
+  it("claimedByUserId is set only via the admin-gated adminApproveClaim path, never by submitClaimRequest itself", () => {
     const source = projectFile("server", "routers", "businesses.ts");
-    // submitClaimRequest (public) must never itself set claimedByUserId on
-    // business_profiles — it only ever creates a pending business_claims row.
-    // Scoped tightly to this one procedure's own body (it ends where the
-    // next top-level procedure, registerOrganization, begins) so this
-    // doesn't accidentally sweep in later procedures that legitimately
-    // *write* claimedByUserId for a different reason: registerOrganization
-    // is a protected (authenticated-only) self-registration path that sets
-    // claimedByUserId on a row the caller is creating themselves, which is
-    // not the "claim an existing, possibly-someone-else's row" risk this
-    // test guards against.
-    const submitStart = source.indexOf("submitClaimRequest: publicProcedure");
+    // submitClaimRequest (authenticated, but self-service/non-admin) must
+    // never itself set claimedByUserId on business_profiles — it only ever
+    // creates a pending business_claims row. Scoped tightly to this one
+    // procedure's own body (it ends where the next top-level procedure,
+    // registerOrganization, begins) so this doesn't accidentally sweep in
+    // later procedures that legitimately *write* claimedByUserId for a
+    // different reason: registerOrganization sets claimedByUserId on a row
+    // the caller is creating themselves, which is not the "claim an
+    // existing, possibly-someone-else's row" risk this test guards against.
+    const submitStart = source.indexOf("submitClaimRequest: protectedProcedure");
     const nextProcedureStart = source.indexOf("registerOrganization: protectedProcedure");
     expect(submitStart).toBeGreaterThan(-1);
     expect(nextProcedureStart).toBeGreaterThan(submitStart);
