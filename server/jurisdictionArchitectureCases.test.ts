@@ -4,10 +4,22 @@ import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { businessProfiles, businessLocations, businessServiceOfferings, businessOfferingRequirements, jurisdictions } from "../drizzle/schema";
+import { businessProfiles, businessLocations, businessServiceOfferings, businessOfferingRequirements, jurisdictions, organizationJurisdictionalPresences } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
+
+// updateOrganizationJurisdiction now records the home jurisdiction as a
+// real organization_jurisdictional_presences row (restrict FK to
+// jurisdictions), not a lateral field -- test-only jurisdiction fixtures
+// must clear that presence before deleting the jurisdiction itself, or
+// the delete violates the FK and leaks the fixture into later tests.
+async function deletePresencesForBusinessProfile(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, businessProfileId: number) {
+  const [bp] = await db.select({ organizationId: businessProfiles.organizationId }).from(businessProfiles).where(eq(businessProfiles.id, businessProfileId)).limit(1);
+  if (bp?.organizationId) {
+    await db.delete(organizationJurisdictionalPresences).where(eq(organizationJurisdictionalPresences.organizationId, bp.organizationId));
+  }
+}
 
 function makeUserContext(userId: number): TrpcContext {
   return {
@@ -67,7 +79,7 @@ describe("Jurisdiction architecture — Case A: Kenyan organization (real produc
       expect((profile.profile as any).country).toBe("Kenya");
       expect((profile.profile as any).jurisdictionId).toBe(kenya.id);
     } finally {
-      await db.update(businessProfiles).set({ claimedByUserId: originalClaimedBy, jurisdictionId: null }).where(eq(businessProfiles.id, kcb.id));
+      await db.update(businessProfiles).set({ claimedByUserId: originalClaimedBy }).where(eq(businessProfiles.id, kcb.id));
     }
   });
 });
@@ -106,6 +118,7 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
       expect(profile.locations[0]!.country).toBe("Kenya");
       expect(profile.operatingJurisdictions).toEqual(["Kenya"]);
     } finally {
+      await deletePresencesForBusinessProfile(db, org.id);
       await db.delete(businessLocations).where(eq(businessLocations.id, location.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
       await db.delete(jurisdictions).where(eq(jurisdictions.id, usJurisdiction.id));
@@ -142,6 +155,7 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
       expect(profile.locations[0]!.country).toBe("Kenya");
       expect(profile.operatingJurisdictions).toEqual(["Kenya"]);
     } finally {
+      await deletePresencesForBusinessProfile(db, org.id);
       await db.delete(businessLocations).where(eq(businessLocations.id, location.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
       await db.delete(jurisdictions).where(eq(jurisdictions.id, hkJurisdiction.id));
@@ -179,6 +193,7 @@ describe("Jurisdiction architecture — Case D: multi-jurisdiction organization,
       expect(profile.operatingJurisdictions.sort()).toEqual(["Kenya", "Uganda"].sort());
       expect(profile.locations.length).toBe(2);
     } finally {
+      await deletePresencesForBusinessProfile(db, org.id);
       await db.delete(businessLocations).where(eq(businessLocations.id, nairobiLocation.id));
       await db.delete(businessLocations).where(eq(businessLocations.id, kampalaLocation.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
@@ -216,6 +231,7 @@ describe("Jurisdiction architecture — Case E: HAKI can add a new jurisdiction 
         expect(result.country).toBe("Uganda");
         expect(result.currency).toBe("UGX");
       } finally {
+        await deletePresencesForBusinessProfile(db, org.id);
         await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
       }
     } finally {

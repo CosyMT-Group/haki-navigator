@@ -49,7 +49,7 @@ describe("Organization duplicate reconciliation — catches what the one-time mi
     const [kraCkm] = await db.select().from(ckmOrganisations).where(eq(ckmOrganisations.slug, "kenya-revenue-authority")).limit(1);
     expect(kraBusiness).toBeDefined();
     expect(kraCkm).toBeDefined();
-    expect(kraBusiness!.ckmOrganisationId).toBeNull();
+    expect(kraBusiness!.organizationId).toBeNull();
 
     const adminCaller = appRouter.createCaller(makeAdminContext(980_300_400));
     const candidates = await adminCaller.businesses.adminFindUnlinkedCkmOverlaps();
@@ -70,7 +70,7 @@ describe("Organization duplicate reconciliation — catches what the one-time mi
       expect(firstRun.pairs.some((p: any) => p.ckmSlug === "kenya-revenue-authority")).toBe(true);
 
       const [kraBusiness] = await db.select().from(businessProfiles).where(eq(businessProfiles.slug, "kenya-revenue-authority")).limit(1);
-      expect(kraBusiness!.ckmOrganisationId).not.toBeNull();
+      expect(kraBusiness!.organizationId).not.toBeNull();
 
       // Re-running finds nothing left to link — already-linked pairs are
       // never touched again, and nothing gets double-linked.
@@ -90,29 +90,6 @@ describe("Organization duplicate reconciliation — catches what the one-time mi
     }
   });
 
-  it("jurisdiction auto-link resolves country-name matches without requiring exact migration-time casing", async () => {
-    const db = await getDb();
-    if (!db) throw new Error("Database unavailable");
-
-    const ownerId = 980_900_100;
-    const [org] = await db.insert(businessProfiles).values({
-      name: "Reconciliation Casing Test Org", slug: `reconcile-casing-test-${Date.now()}`,
-      area: "Test-only validation record", category: "Technology",
-      country: "kenya", // deliberately different casing than the seeded "Kenya" default / jurisdiction name
-      claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
-    } as any).returning();
-
-    try {
-      const adminCaller = appRouter.createCaller(makeAdminContext(981_100_200));
-      const result = await adminCaller.businesses.adminAutoLinkOrganizationJurisdictions();
-      expect(result.linked).toBeGreaterThanOrEqual(1);
-
-      const [refreshed] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, org.id)).limit(1);
-      expect(refreshed!.jurisdictionId).not.toBeNull();
-    } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
-    }
-  });
 });
 
 describe("Organization duplicate reconciliation — UI wiring", () => {

@@ -1387,19 +1387,14 @@ export const servicePartners = pgTable("service_partners", {
   isVerified: boolean("isVerified").notNull().default(false),
   verificationDate: timestamp("verificationDate"),
 
-  // Partners bridge (Universal Organization Intelligence audit, Section 7.1):
-  // service_partners was a third, completely unlinked organization-like
-  // system alongside business_profiles and ckm_organisations. Same pattern
-  // as the Gate 1 fix, same reasoning (real organizations can be
-  // independently listed here AND in the business directory or the
-  // government/regulatory registry), housed on THIS table rather than
-  // adding partner-pointer columns to the other two, so a partner record
-  // stays the single place that declares "this is the same organization as
-  // that business_profiles/ckm_organisations row" without touching those
-  // tables a second time. Nullable, admin-gated linking only (never
+  // Foundational Remediation reconciliation: supersedes the lateral
+  // businessProfileId/ckmOrganisationId bridge (migration
+  // 0032_service_partners_lateral_bridge_superseded.sql, never applied)
+  // with the canonical organizationId -> organizations.id bridge, the same
+  // pattern used by business_profiles/ckm_organisations/institutions
+  // (migration 0029). Nullable, admin-gated linking only (never
   // self-service — same impersonation-risk reasoning as Gate 1).
-  businessProfileId: integer("businessProfileId"),
-  ckmOrganisationId: integer("ckmOrganisationId"),
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
 
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
@@ -1847,47 +1842,17 @@ export const businessProfiles = pgTable("business_profiles", {
   contactPersonName: varchar("contactPersonName", { length: 255 }),
   isActive: boolean("isActive").notNull().default(true),
 
-  // Gate 1 fix (Universal Organization Intelligence audit): business_profiles
-  // (this table, the commercial/claimed organization universe) and
-  // ckm_organisations (the government/regulatory universe, its own trust
-  // and relationship-graph stack) are NOT merged into one physical table —
-  // that would require rewriting governance.ts/institutions.ts/ckm.ts and
-  // every trust dashboard that already depends on ckm_organisations, a far
-  // riskier undertaking than a bounded reconnection. Instead this is a real,
-  // enforced identity BRIDGE: when set, this business_profiles row and that
-  // ckm_organisations row are declared to be the SAME real-world
-  // organization (e.g. NTSA exists as real, independently-authored rows in
-  // both tables today) -- getBusinessProfile surfaces both as one canonical
-  // identity. Admin-gated only (never owner-self-service -- falsely
-  // claiming to BE a government regulator is an impersonation risk). See
-  // migration 0018 for the uniqueness constraint and the real NTSA backfill.
-  ckmOrganisationId: integer("ckmOrganisationId"),
-
-  // Gate 5 correction: jurisdiction as a real canonical entity (ISO code,
-  // currency, administrative levels, legal framework -- see the new
-  // `jurisdictions` table), not just loose country/currency strings. This
-  // is additive, optional, richer metadata layered on top of the
-  // already-shipped country/currency fields above, which remain the
-  // always-available simple layer -- the same "existing data stays
-  // readable while information is progressively normalized" pattern
-  // business_locations already established for this schema.
-  //
-  // Section 7.3 (home vs. operating vs. location jurisdiction): this field
-  // is explicitly the organization's HOME/LEGAL jurisdiction (where it is
-  // incorporated/legally based) -- it must never be inferred or overwritten
-  // from where the organization happens to have a location. A US-
-  // incorporated company with a Nairobi office keeps jurisdictionId ->
-  // "United States" regardless of that office. OPERATING jurisdictions
-  // (plural -- everywhere the org actually has a presence) are deliberately
-  // NOT a new column/table here: business_locations already carries its own
-  // independent `country` per row (see below), so "operating jurisdictions"
-  // is simply the distinct set of business_locations.country values for
-  // this organization -- reusing existing structure rather than
-  // duplicating it, per the CKM precedent (ckm_locations already carries
-  // its own jurisdictionCode/addressCountry independent of the parent
-  // ckm_organisations row -- this mirrors that established pattern, not a
-  // new architecture).
-  jurisdictionId: integer("jurisdictionId"),
+  // Foundational Remediation reconciliation: the ckmOrganisationId lateral
+  // bridge (migration 0018) and the jurisdictionId direct-on-domain-table
+  // field (migration 0019) that previously lived here are formally
+  // superseded by the canonical organizationId -> organizations.id /
+  // organization_jurisdictional_presences model above. Neither 0018 nor
+  // 0019's jurisdictionId addition was ever applied to the live database --
+  // removing them here brings this Drizzle model back in sync with live
+  // Postgres (Drizzle was ahead of the schema, generating queries that
+  // referenced nonexistent columns). 0018/0019 remain on disk, unmodified,
+  // formally superseded, not deleted or rewritten -- same principle as
+  // every other superseded migration in this repo's history.
 
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences } from "../../drizzle/schema";
 import { eq, and, desc, like, or, gte, lte, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -243,18 +243,33 @@ export const businessesRouter = router({
               announcements = [];
             }
 
-            // Gate 1 fix — when this organization is bridged to a real
-            // ckm_organisations record (e.g. NTSA, genuinely duplicated
-            // across both tables before this linkage existed), surface its
-            // trust/verification data as part of the SAME canonical
-            // identity instead of leaving it a second, disconnected record.
-            if (profile.ckmOrganisationId) {
+            // Gate 1 fix, adapted to the canonical organizations layer
+            // (Foundational Remediation reconciliation): when this
+            // business_profiles row and a ckm_organisations row share the
+            // same canonical organizationId (e.g. NTSA, genuinely
+            // duplicated across both tables), surface the ckm side's
+            // trust/verification data as part of the SAME identity instead
+            // of leaving it a second, disconnected record. Supersedes the
+            // former direct ckmOrganisationId lateral bridge, never applied
+            // to the live database.
+            if (profile.organizationId) {
               const [linked] = await db.select({
                 id: ckmOrganisations.id, slug: ckmOrganisations.slug, orgType: ckmOrganisations.orgType,
                 registrationNumber: ckmOrganisations.registrationNumber, status: ckmOrganisations.status,
                 verificationStatus: ckmOrganisations.verificationStatus, lastVerifiedAt: ckmOrganisations.lastVerifiedAt,
-              }).from(ckmOrganisations).where(eq(ckmOrganisations.id, profile.ckmOrganisationId)).limit(1);
+              }).from(ckmOrganisations).where(eq(ckmOrganisations.organizationId, profile.organizationId)).limit(1);
               governmentRecord = linked ?? null;
+
+              // Home/legal jurisdiction now lives on the canonical presence
+              // layer (organization_jurisdictional_presences), not as a
+              // lateral field on business_profiles -- surface it here so
+              // existing callers reading profile.jurisdictionId still see
+              // the real, current value.
+              const [primaryPresence] = await db.select({ jurisdictionId: organizationJurisdictionalPresences.jurisdictionId })
+                .from(organizationJurisdictionalPresences)
+                .where(and(eq(organizationJurisdictionalPresences.organizationId, profile.organizationId), eq(organizationJurisdictionalPresences.isPrimary, true)))
+                .limit(1);
+              if (primaryPresence) profile.jurisdictionId = primaryPresence.jurisdictionId;
             }
           }
       } catch (err) {
@@ -742,10 +757,12 @@ export const businessesRouter = router({
       country: z.string().min(1).max(128),
       region: z.string().max(128).optional(),
       currency: z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. KES, USD, ZAR"),
-      // Optional richer link to the canonical jurisdictions registry. When
-      // given, country/currency above are overridden with the
-      // jurisdiction's own real values, keeping the simple free-text layer
-      // and the canonical registry from silently drifting apart.
+      // Optional richer link to the canonical jurisdictions registry.
+      // Foundational Remediation reconciliation: this is the organization's
+      // HOME/legal jurisdiction -- recorded as its primary
+      // organization_jurisdictional_presences row (presenceType
+      // "headquarters", isPrimary true), the canonical home for this
+      // relationship, not a lateral field on business_profiles.
       jurisdictionId: z.number().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -753,7 +770,7 @@ export const businessesRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
       const [profile] = await db
-        .select({ id: businessProfiles.id })
+        .select({ id: businessProfiles.id, organizationId: businessProfiles.organizationId, name: businessProfiles.name, verificationStatus: businessProfiles.verificationStatus })
         .from(businessProfiles)
         .where(and(eq(businessProfiles.id, input.businessProfileId), eq(businessProfiles.claimedByUserId, ctx.user.id)))
         .limit(1);
@@ -766,10 +783,34 @@ export const businessesRouter = router({
         if (!jurisdiction) throw new TRPCError({ code: "BAD_REQUEST", message: "Unknown jurisdiction" });
         country = jurisdiction.name;
         currency = jurisdiction.currency;
+
+        let organizationId = profile.organizationId;
+        if (!organizationId) {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: profile.name, orgType: "business", verificationStatus: profile.verificationStatus,
+          }).returning({ id: organizations.id });
+          organizationId = newOrg!.id;
+          await db.update(businessProfiles).set({ organizationId, updatedAt: new Date() }).where(eq(businessProfiles.id, profile.id));
+        }
+
+        const [existingPrimary] = await db.select({ id: organizationJurisdictionalPresences.id })
+          .from(organizationJurisdictionalPresences)
+          .where(and(eq(organizationJurisdictionalPresences.organizationId, organizationId), eq(organizationJurisdictionalPresences.isPrimary, true)))
+          .limit(1);
+
+        if (existingPrimary) {
+          await db.update(organizationJurisdictionalPresences)
+            .set({ jurisdictionId: input.jurisdictionId, updatedAt: new Date() })
+            .where(eq(organizationJurisdictionalPresences.id, existingPrimary.id));
+        } else {
+          await db.insert(organizationJurisdictionalPresences).values({
+            organizationId, jurisdictionId: input.jurisdictionId, presenceType: "headquarters", isPrimary: true,
+          });
+        }
       }
 
       await db.update(businessProfiles)
-        .set({ country, region: input.region ?? null, currency, jurisdictionId: input.jurisdictionId ?? null, updatedAt: new Date() })
+        .set({ country, region: input.region ?? null, currency, updatedAt: new Date() })
         .where(eq(businessProfiles.id, input.businessProfileId));
 
       return { success: true, country, region: input.region ?? null, currency, jurisdictionId: input.jurisdictionId ?? null };
@@ -783,41 +824,113 @@ export const businessesRouter = router({
     return rows.map(j => ({ ...j, administrativeLevels: levels.filter(l => l.jurisdictionId === j.id) }));
   }),
 
-  // ── Organization identity bridge (Gate 1 fix) ─────────────────────────────────
+  // ── Organization identity bridge (Gate 1 fix, canonical reconciliation) ───────
   // Admin-gated, never owner-self-service: falsely claiming to BE a
   // government/regulatory entity is an impersonation risk an organization
-  // owner must never be able to grant themselves.
+  // owner must never be able to grant themselves. Supersedes the former
+  // direct ckmOrganisationId lateral bridge (migration 0018, never applied)
+  // with a merge onto the canonical organizations layer: linking declares
+  // the business_profiles row and the ckm_organisations row to be the same
+  // real-world organization by giving the ckm_organisations row the
+  // business_profiles row's existing canonical organizationId. Every
+  // domain row already has its own canonical organizationId (Phase 6's 1:1
+  // backfill) -- this never creates a new one, and the ckm_organisations
+  // row's previous organizations row is left orphaned, never deleted.
   adminLinkCkmOrganisation: adminProcedure
     .input(z.object({ businessProfileId: z.number(), ckmOrganisationId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      const [ckmOrg] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations).where(eq(ckmOrganisations.id, input.ckmOrganisationId)).limit(1);
+      const [bp] = await db.select({
+        id: businessProfiles.id, organizationId: businessProfiles.organizationId,
+        name: businessProfiles.name, verificationStatus: businessProfiles.verificationStatus,
+      }).from(businessProfiles).where(eq(businessProfiles.id, input.businessProfileId)).limit(1);
+      if (!bp) throw new TRPCError({ code: "NOT_FOUND", message: "business_profiles record not found" });
+
+      const [ckmOrg] = await db.select({ id: ckmOrganisations.id, organizationId: ckmOrganisations.organizationId })
+        .from(ckmOrganisations).where(eq(ckmOrganisations.id, input.ckmOrganisationId)).limit(1);
       if (!ckmOrg) throw new TRPCError({ code: "NOT_FOUND", message: "ckm_organisations record not found" });
 
-      const [alreadyLinked] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
-        .where(eq(businessProfiles.ckmOrganisationId, input.ckmOrganisationId)).limit(1);
-      if (alreadyLinked && alreadyLinked.id !== input.businessProfileId) {
-        throw new TRPCError({ code: "CONFLICT", message: "This government/regulatory record is already linked to a different organization" });
+      // Every domain row is expected to have a canonical organizationId
+      // (Phase 6's 1:1 backfill), but this cannot be assumed unconditionally
+      // -- a freshly self-registered organization (registerOrganization)
+      // does not create one at insert time. Rather than erroring on that
+      // legitimate state, lazily create one here, mirroring exactly what
+      // Phase 6's bulk backfill did per-row.
+      let organizationId = bp.organizationId;
+      if (!organizationId) {
+        const [newOrg] = await db.insert(organizations).values({
+          canonicalName: bp.name,
+          orgType: "business",
+          verificationStatus: bp.verificationStatus,
+        }).returning({ id: organizations.id });
+        organizationId = newOrg!.id;
+        await db.update(businessProfiles)
+          .set({ organizationId, updatedAt: new Date() })
+          .where(eq(businessProfiles.id, bp.id));
       }
 
-      await db.update(businessProfiles)
-        .set({ ckmOrganisationId: input.ckmOrganisationId, updatedAt: new Date() })
-        .where(eq(businessProfiles.id, input.businessProfileId));
+      if (ckmOrg.organizationId === organizationId) {
+        return { success: true, alreadyLinked: true };
+      }
 
-      return { success: true };
+      // Two independent 1:1 checks: no other business_profiles row may
+      // already be merged onto ckmOrg's organization (a ckm record can
+      // belong to at most one business), and bp's organization may not
+      // already have a different ckm record merged onto it (symmetric).
+      // ckmOrg.organizationId being non-null is not itself a conflict --
+      // every ckm_organisations row always has its own canonical identity;
+      // the conflict is another *business_profiles* row claiming it.
+      if (ckmOrg.organizationId !== null) {
+        const [ckmSideConflict] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+          .where(eq(businessProfiles.organizationId, ckmOrg.organizationId)).limit(1);
+        if (ckmSideConflict) {
+          throw new TRPCError({ code: "CONFLICT", message: "This government/regulatory record is already linked to a different organization" });
+        }
+      }
+
+      const [conflict] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations)
+        .where(eq(ckmOrganisations.organizationId, organizationId)).limit(1);
+      if (conflict) {
+        throw new TRPCError({ code: "CONFLICT", message: "This organization is already linked to a different government/regulatory record" });
+      }
+
+      await db.update(ckmOrganisations)
+        .set({ organizationId, updatedAt: new Date() })
+        .where(eq(ckmOrganisations.id, input.ckmOrganisationId));
+
+      return { success: true, alreadyLinked: false };
     }),
 
+  // Restores the ckm_organisations row's own independent canonical
+  // identity, mirroring exactly how Phase 6's original 1:1 backfill
+  // created it -- reversing adminLinkCkmOrganisation above.
   adminUnlinkCkmOrganisation: adminProcedure
     .input(z.object({ businessProfileId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      await db.update(businessProfiles)
-        .set({ ckmOrganisationId: null, updatedAt: new Date() })
-        .where(eq(businessProfiles.id, input.businessProfileId));
+      const [bp] = await db.select({ id: businessProfiles.id, organizationId: businessProfiles.organizationId })
+        .from(businessProfiles).where(eq(businessProfiles.id, input.businessProfileId)).limit(1);
+      if (!bp?.organizationId) return { success: true };
+
+      const [linkedCkm] = await db.select({
+        id: ckmOrganisations.id, name: ckmOrganisations.name,
+        orgType: ckmOrganisations.orgType, verificationStatus: ckmOrganisations.verificationStatus,
+      }).from(ckmOrganisations).where(eq(ckmOrganisations.organizationId, bp.organizationId)).limit(1);
+      if (!linkedCkm) return { success: true };
+
+      const [newOrg] = await db.insert(organizations).values({
+        canonicalName: linkedCkm.name,
+        orgType: linkedCkm.orgType,
+        verificationStatus: linkedCkm.verificationStatus,
+      }).returning({ id: organizations.id });
+
+      await db.update(ckmOrganisations)
+        .set({ organizationId: newOrg!.id, updatedAt: new Date() })
+        .where(eq(ckmOrganisations.id, linkedCkm.id));
 
       return { success: true };
     }),
@@ -825,103 +938,92 @@ export const businessesRouter = router({
   // Migration 0018's backfill only ever linked the one overlap the original
   // audit happened to spot-check (NTSA) — a one-time, hardcoded, single-pair
   // fix that silently misses every other real duplicate (confirmed: Kenya
-  // Revenue Authority exists in both tables too, unlinked). A migration
-  // that only runs once against whatever data existed at that moment can
-  // never catch overlaps introduced by later seeding. This replaces that
-  // fragility with a real, re-runnable, callable reconciliation capability
-  // — safe by construction: it only links a pair when the name match is
-  // completely unambiguous (exactly one candidate on each side) and never
-  // touches an already-linked row.
+  // Revenue Authority exists in both tables too, unlinked). Adapted to the
+  // canonical layer: surfaces same-name pairs whose organizationId still
+  // differs (i.e. not yet reconciled to one canonical identity) — read-only,
+  // never writes.
   adminFindUnlinkedCkmOverlaps: adminProcedure.query(async () => {
     const db = await getDb();
     if (!db) return [];
 
-    const unlinkedBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
-      .from(businessProfiles).where(isNull(businessProfiles.ckmOrganisationId));
-    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
-    const alreadyLinkedCkmIds = new Set(
-      (await db.select({ ckmOrganisationId: businessProfiles.ckmOrganisationId }).from(businessProfiles))
-        .map(r => r.ckmOrganisationId).filter((id): id is number => id !== null)
-    );
+    const allBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId })
+      .from(businessProfiles);
+    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId })
+      .from(ckmOrganisations);
 
     const normalize = (s: string) => s.trim().toLowerCase();
-    const businessByName = new Map<string, typeof unlinkedBusinesses>();
-    for (const b of unlinkedBusinesses) {
+    const businessByName = new Map<string, typeof allBusinesses>();
+    for (const b of allBusinesses) {
       const key = normalize(b.name);
       businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
     }
 
+    // Two rows share one canonical identity only when both carry the SAME
+    // NON-NULL organizationId -- "both still null" is not sameness, it is
+    // "neither has been reconciled yet" and must still surface as a
+    // candidate (the common PGlite/self-registration starting state).
+    const sameCanonicalIdentity = (a: number | null, b: number | null) => a !== null && a === b;
+
     const candidates: Array<{ businessProfileId: number; businessSlug: string; ckmOrganisationId: number; ckmSlug: string; name: string }> = [];
     for (const ck of allCkmOrgs) {
-      if (alreadyLinkedCkmIds.has(ck.id)) continue;
       const matches = businessByName.get(normalize(ck.name));
-      if (matches?.length === 1) {
+      if (matches?.length === 1 && !sameCanonicalIdentity(matches[0]!.organizationId, ck.organizationId)) {
         candidates.push({ businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, ckmOrganisationId: ck.id, ckmSlug: ck.slug, name: ck.name });
       }
     }
     return candidates;
   }),
 
+  // Preserved: AdminBusinesses.tsx renders adminFindUnlinkedCkmOverlaps'
+  // candidate list on screen first, then this button bulk-applies it — a
+  // human-reviewed-before-bulk-apply workflow, not blind background
+  // automation. Adapted to write the canonical organizationId merge (same
+  // logic as adminLinkCkmOrganisation above) instead of the old lateral
+  // column.
   adminAutoLinkUnambiguousCkmOverlaps: adminProcedure.mutation(async () => {
     const db = await getDb();
     if (!db) return { linked: 0, pairs: [] as any[] };
 
-    const unlinkedBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
-      .from(businessProfiles).where(isNull(businessProfiles.ckmOrganisationId));
-    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
-    const alreadyLinkedCkmIds = new Set(
-      (await db.select({ ckmOrganisationId: businessProfiles.ckmOrganisationId }).from(businessProfiles))
-        .map(r => r.ckmOrganisationId).filter((id): id is number => id !== null)
-    );
-
-    const normalize = (s: string) => s.trim().toLowerCase();
-    const businessByName = new Map<string, typeof unlinkedBusinesses>();
-    for (const b of unlinkedBusinesses) {
-      const key = normalize(b.name);
-      businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
-    }
+    const candidates = await (async () => {
+      const allBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId, verificationStatus: businessProfiles.verificationStatus })
+        .from(businessProfiles);
+      const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId })
+        .from(ckmOrganisations);
+      const normalize = (s: string) => s.trim().toLowerCase();
+      const businessByName = new Map<string, typeof allBusinesses>();
+      for (const b of allBusinesses) {
+        const key = normalize(b.name);
+        businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
+      }
+      const result: Array<{ businessProfileId: number; businessSlug: string; businessName: string; businessVerificationStatus: string; ckmOrganisationId: number; ckmSlug: string; name: string; businessOrganizationId: number | null }> = [];
+      const sameCanonicalIdentity = (a: number | null, b: number | null) => a !== null && a === b;
+      for (const ck of allCkmOrgs) {
+        const matches = businessByName.get(normalize(ck.name));
+        if (matches?.length === 1 && !sameCanonicalIdentity(matches[0]!.organizationId, ck.organizationId)) {
+          result.push({ businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, businessName: matches[0]!.name, businessVerificationStatus: matches[0]!.verificationStatus, ckmOrganisationId: ck.id, ckmSlug: ck.slug, name: ck.name, businessOrganizationId: matches[0]!.organizationId });
+        }
+      }
+      return result;
+    })();
 
     const pairs: Array<{ businessProfileId: number; businessSlug: string; ckmOrganisationId: number; ckmSlug: string; name: string }> = [];
-    for (const ck of allCkmOrgs) {
-      if (alreadyLinkedCkmIds.has(ck.id)) continue;
-      const matches = businessByName.get(normalize(ck.name));
-      if (matches?.length === 1) {
-        pairs.push({ businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, ckmOrganisationId: ck.id, ckmSlug: ck.slug, name: ck.name });
+    for (const c of candidates) {
+      // Same lazy-create as adminLinkCkmOrganisation: not every
+      // business_profiles row is guaranteed to already have a canonical
+      // organizationId (e.g. a freshly self-registered organization).
+      let businessOrganizationId = c.businessOrganizationId;
+      if (!businessOrganizationId) {
+        const [newOrg] = await db.insert(organizations).values({
+          canonicalName: c.businessName, orgType: "business", verificationStatus: c.businessVerificationStatus,
+        }).returning({ id: organizations.id });
+        businessOrganizationId = newOrg!.id;
+        await db.update(businessProfiles).set({ organizationId: businessOrganizationId, updatedAt: new Date() }).where(eq(businessProfiles.id, c.businessProfileId));
       }
-    }
-
-    for (const pair of pairs) {
-      await db.update(businessProfiles).set({ ckmOrganisationId: pair.ckmOrganisationId, updatedAt: new Date() }).where(eq(businessProfiles.id, pair.businessProfileId));
+      await db.update(ckmOrganisations).set({ organizationId: businessOrganizationId, updatedAt: new Date() }).where(eq(ckmOrganisations.id, c.ckmOrganisationId));
+      pairs.push({ businessProfileId: c.businessProfileId, businessSlug: c.businessSlug, ckmOrganisationId: c.ckmOrganisationId, ckmSlug: c.ckmSlug, name: c.name });
     }
 
     return { linked: pairs.length, pairs };
-  }),
-
-  // Same fragility, same fix, for jurisdiction linking — the migration's
-  // one-time backfill was a case-sensitive exact match on country =
-  // 'Kenya', which would silently miss any row with different casing and
-  // would never catch a future non-Kenya jurisdiction added later. This is
-  // the real, re-runnable, safe (unambiguous-match-only) equivalent.
-  adminAutoLinkOrganizationJurisdictions: adminProcedure.mutation(async () => {
-    const db = await getDb();
-    if (!db) return { linked: 0 };
-
-    const unlinkedOrgs = await db.select({ id: businessProfiles.id, country: businessProfiles.country })
-      .from(businessProfiles).where(isNull(businessProfiles.jurisdictionId));
-    const allJurisdictions = await db.select({ id: jurisdictions.id, name: jurisdictions.name }).from(jurisdictions);
-    const normalize = (s: string) => s.trim().toLowerCase();
-    const jurisdictionByName = new Map(allJurisdictions.map(j => [normalize(j.name), j.id]));
-
-    let linked = 0;
-    for (const org of unlinkedOrgs) {
-      if (!org.country) continue;
-      const jurisdictionId = jurisdictionByName.get(normalize(org.country));
-      if (jurisdictionId !== undefined) {
-        await db.update(businessProfiles).set({ jurisdictionId, updatedAt: new Date() }).where(eq(businessProfiles.id, org.id));
-        linked++;
-      }
-    }
-    return { linked };
   }),
 
   // ── Requirement Engine (Gate 13 fix) ──────────────────────────────────────────

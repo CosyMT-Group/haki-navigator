@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { servicePartners, partnerLocations, partnerServices, partnerReviews, businessProfiles, ckmOrganisations } from "../../drizzle/schema";
+import { servicePartners, partnerLocations, partnerServices, partnerReviews, businessProfiles, ckmOrganisations, organizations } from "../../drizzle/schema";
 import { eq, and, desc, sql, avg, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
@@ -56,20 +56,23 @@ export const partnersRouter = router({
         .where(and(eq(partnerReviews.partnerId, partner.id), eq(partnerReviews.status, "published")))
         .orderBy(desc(partnerReviews.createdAt));
 
-      // Partners bridge — when this partner is linked to a real
-      // business_profiles/ckm_organisations row, surface that identity and
-      // reuse its real currency instead of a hardcoded string.
+      // Partners bridge, adapted to the canonical organizations layer
+      // (Foundational Remediation reconciliation): when this partner
+      // shares a canonical organizationId with a business_profiles/
+      // ckm_organisations row, surface that identity and reuse its real
+      // currency instead of a hardcoded string. Supersedes the former
+      // direct businessProfileId/ckmOrganisationId lateral bridge
+      // (migration 0032, formerly 0020, never applied).
       let linkedBusinessProfile: { slug: string; name: string; currency: string | null } | null = null;
-      if (partner.businessProfileId) {
-        const [linked] = await db.select({ slug: businessProfiles.slug, name: businessProfiles.name, currency: businessProfiles.currency })
-          .from(businessProfiles).where(eq(businessProfiles.id, partner.businessProfileId)).limit(1);
-        linkedBusinessProfile = linked ?? null;
-      }
       let linkedCkmOrganisation: { slug: string; name: string; orgType: string; verificationStatus: string } | null = null;
-      if (partner.ckmOrganisationId) {
-        const [linked] = await db.select({ slug: ckmOrganisations.slug, name: ckmOrganisations.name, orgType: ckmOrganisations.orgType, verificationStatus: ckmOrganisations.verificationStatus })
-          .from(ckmOrganisations).where(eq(ckmOrganisations.id, partner.ckmOrganisationId)).limit(1);
-        linkedCkmOrganisation = linked ?? null;
+      if (partner.organizationId) {
+        const [linkedBp] = await db.select({ slug: businessProfiles.slug, name: businessProfiles.name, currency: businessProfiles.currency })
+          .from(businessProfiles).where(eq(businessProfiles.organizationId, partner.organizationId)).limit(1);
+        linkedBusinessProfile = linkedBp ?? null;
+
+        const [linkedCkm] = await db.select({ slug: ckmOrganisations.slug, name: ckmOrganisations.name, orgType: ckmOrganisations.orgType, verificationStatus: ckmOrganisations.verificationStatus })
+          .from(ckmOrganisations).where(eq(ckmOrganisations.organizationId, partner.organizationId)).limit(1);
+        linkedCkmOrganisation = linkedCkm ?? null;
       }
 
       return { partner, locations, services, reviews, linkedBusinessProfile, linkedCkmOrganisation };
@@ -155,10 +158,15 @@ export const partnersRouter = router({
       return { success: true };
     }),
 
-  // ── Organization identity bridge (Section 7.1 of the duplication plan) ───────
+  // ── Organization identity bridge (Section 7.1 of the duplication plan,
+  // canonical reconciliation) ───────────────────────────────────────────────────
   // Admin-gated only, same reasoning as businesses.adminLinkCkmOrganisation:
   // falsely claiming a partner IS a specific business or government entity
-  // is an impersonation/misattribution risk no self-service flow should grant.
+  // is an impersonation/misattribution risk no self-service flow should
+  // grant. Supersedes the former direct businessProfileId/ckmOrganisationId
+  // lateral bridge (migration 0032, formerly 0020, never applied) with a
+  // merge onto the canonical organizations layer: linking sets the
+  // partner's organizationId to the target's existing canonical identity.
   adminLinkPartnerOrganization: adminProcedure
     .input(z.object({
       partnerId: z.number(),
@@ -172,96 +180,131 @@ export const partnersRouter = router({
       const [partner] = await db.select({ id: servicePartners.id }).from(servicePartners).where(eq(servicePartners.id, input.partnerId)).limit(1);
       if (!partner) throw new TRPCError({ code: "NOT_FOUND", message: "Partner not found" });
 
-      const updates: Record<string, unknown> = { updatedAt: new Date() };
+      let targetOrgId: number | null = null;
 
+      // Every domain row is expected to have a canonical organizationId
+      // (Phase 6's 1:1 backfill), but this cannot be assumed unconditionally
+      // -- a freshly self-registered organization does not create one at
+      // insert time. Rather than erroring on that legitimate state, lazily
+      // create one here, mirroring businesses.adminLinkCkmOrganisation.
       if (input.businessProfileId !== undefined) {
-        const [target] = await db.select({ id: businessProfiles.id }).from(businessProfiles).where(eq(businessProfiles.id, input.businessProfileId)).limit(1);
+        const [target] = await db.select({
+          id: businessProfiles.id, organizationId: businessProfiles.organizationId,
+          name: businessProfiles.name, verificationStatus: businessProfiles.verificationStatus,
+        }).from(businessProfiles).where(eq(businessProfiles.id, input.businessProfileId)).limit(1);
         if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "business_profiles record not found" });
-        const [alreadyLinked] = await db.select({ id: servicePartners.id }).from(servicePartners).where(eq(servicePartners.businessProfileId, input.businessProfileId)).limit(1);
-        if (alreadyLinked && alreadyLinked.id !== input.partnerId) throw new TRPCError({ code: "CONFLICT", message: "This organization is already linked to a different partner record" });
-        updates.businessProfileId = input.businessProfileId;
+        targetOrgId = target.organizationId;
+        if (!targetOrgId) {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: target.name, orgType: "business", verificationStatus: target.verificationStatus,
+          }).returning({ id: organizations.id });
+          targetOrgId = newOrg!.id;
+          await db.update(businessProfiles).set({ organizationId: targetOrgId, updatedAt: new Date() }).where(eq(businessProfiles.id, target.id));
+        }
       }
 
       if (input.ckmOrganisationId !== undefined) {
-        const [target] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations).where(eq(ckmOrganisations.id, input.ckmOrganisationId)).limit(1);
+        const [target] = await db.select({
+          id: ckmOrganisations.id, organizationId: ckmOrganisations.organizationId,
+          name: ckmOrganisations.name, orgType: ckmOrganisations.orgType, verificationStatus: ckmOrganisations.verificationStatus,
+        }).from(ckmOrganisations).where(eq(ckmOrganisations.id, input.ckmOrganisationId)).limit(1);
         if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "ckm_organisations record not found" });
-        const [alreadyLinked] = await db.select({ id: servicePartners.id }).from(servicePartners).where(eq(servicePartners.ckmOrganisationId, input.ckmOrganisationId)).limit(1);
-        if (alreadyLinked && alreadyLinked.id !== input.partnerId) throw new TRPCError({ code: "CONFLICT", message: "This government/regulatory record is already linked to a different partner record" });
-        updates.ckmOrganisationId = input.ckmOrganisationId;
+        if (targetOrgId !== null && target.organizationId !== null && target.organizationId !== targetOrgId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "The given business_profiles and ckm_organisations records are not the same canonical organization — link them to each other first via businesses.adminLinkCkmOrganisation" });
+        }
+        if (target.organizationId) {
+          targetOrgId = target.organizationId;
+        } else if (targetOrgId !== null) {
+          await db.update(ckmOrganisations).set({ organizationId: targetOrgId, updatedAt: new Date() }).where(eq(ckmOrganisations.id, target.id));
+        } else {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: target.name, orgType: target.orgType, verificationStatus: target.verificationStatus,
+          }).returning({ id: organizations.id });
+          targetOrgId = newOrg!.id;
+          await db.update(ckmOrganisations).set({ organizationId: targetOrgId, updatedAt: new Date() }).where(eq(ckmOrganisations.id, target.id));
+        }
       }
 
-      await db.update(servicePartners).set(updates).where(eq(servicePartners.id, input.partnerId));
+      if (!targetOrgId) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Target organization has no canonical identity yet" });
+
+      const [conflict] = await db.select({ id: servicePartners.id }).from(servicePartners)
+        .where(eq(servicePartners.organizationId, targetOrgId)).limit(1);
+      if (conflict && conflict.id !== input.partnerId) {
+        throw new TRPCError({ code: "CONFLICT", message: "This organization is already linked to a different partner record" });
+      }
+
+      await db.update(servicePartners).set({ organizationId: targetOrgId, updatedAt: new Date() }).where(eq(servicePartners.id, input.partnerId));
       return { success: true };
     }),
 
+  // No frontend caller depends on the old two-target (business_profile vs.
+  // ckm_organisation) distinction — under the canonical layer there is only
+  // one organizationId to clear.
   adminUnlinkPartnerOrganization: adminProcedure
-    .input(z.object({ partnerId: z.number(), target: z.enum(["business_profile", "ckm_organisation"]) }))
+    .input(z.object({ partnerId: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
       await db.update(servicePartners)
-        .set(input.target === "business_profile" ? { businessProfileId: null, updatedAt: new Date() } : { ckmOrganisationId: null, updatedAt: new Date() })
+        .set({ organizationId: null, updatedAt: new Date() })
         .where(eq(servicePartners.id, input.partnerId));
 
       return { success: true };
     }),
 
   // Same reconciliation pattern proven for businesses.adminFindUnlinkedCkmOverlaps
-  // — a re-runnable scan, not a one-time backfill, so it catches any overlap
-  // introduced by future seeding, not just the ones spotted today.
+  // — a re-runnable scan, not a one-time backfill. Adapted to the canonical
+  // layer: surfaces same-name pairs whose organizationId still differs.
+  // Read-only, never writes.
   adminFindUnlinkedPartnerOverlaps: adminProcedure.query(async () => {
     const db = await getDb();
     if (!db) return [];
 
     const normalize = (s: string) => s.trim().toLowerCase();
 
-    const unlinkedToBusiness = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name })
-      .from(servicePartners).where(isNull(servicePartners.businessProfileId));
-    const unlinkedToCkm = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name })
-      .from(servicePartners).where(isNull(servicePartners.ckmOrganisationId));
-
-    const allBusinessProfiles = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name }).from(businessProfiles);
-    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
-    const linkedBusinessIds = new Set((await db.select({ businessProfileId: servicePartners.businessProfileId }).from(servicePartners)).map(r => r.businessProfileId).filter((id): id is number => id !== null));
-    const linkedCkmIds = new Set((await db.select({ ckmOrganisationId: servicePartners.ckmOrganisationId }).from(servicePartners)).map(r => r.ckmOrganisationId).filter((id): id is number => id !== null));
+    const allPartners = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name, organizationId: servicePartners.organizationId }).from(servicePartners);
+    const allBusinessProfiles = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId }).from(businessProfiles);
+    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId }).from(ckmOrganisations);
 
     const businessByName = new Map<string, typeof allBusinessProfiles>();
     for (const b of allBusinessProfiles) businessByName.set(normalize(b.name), [...(businessByName.get(normalize(b.name)) ?? []), b]);
     const ckmByName = new Map<string, typeof allCkmOrgs>();
     for (const c of allCkmOrgs) ckmByName.set(normalize(c.name), [...(ckmByName.get(normalize(c.name)) ?? []), c]);
 
+    // Two rows share one canonical identity only when both carry the SAME
+    // NON-NULL organizationId -- "both still null" is not sameness, it is
+    // "neither has been reconciled yet" and must still surface as a
+    // candidate (the common PGlite/self-registration starting state).
+    const sameCanonicalIdentity = (a: number | null, b: number | null) => a !== null && a === b;
+
     const candidates: Array<{ partnerId: number; partnerSlug: string; name: string; linkType: "business_profile" | "ckm_organisation"; targetId: number; targetSlug: string }> = [];
 
-    for (const p of unlinkedToBusiness) {
-      const matches = businessByName.get(normalize(p.name));
-      if (matches?.length === 1 && !linkedBusinessIds.has(matches[0]!.id)) {
-        candidates.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "business_profile", targetId: matches[0]!.id, targetSlug: matches[0]!.slug });
+    for (const p of allPartners) {
+      const bMatches = businessByName.get(normalize(p.name));
+      if (bMatches?.length === 1 && !sameCanonicalIdentity(bMatches[0]!.organizationId, p.organizationId)) {
+        candidates.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "business_profile", targetId: bMatches[0]!.id, targetSlug: bMatches[0]!.slug });
       }
-    }
-    for (const p of unlinkedToCkm) {
-      const matches = ckmByName.get(normalize(p.name));
-      if (matches?.length === 1 && !linkedCkmIds.has(matches[0]!.id)) {
-        candidates.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "ckm_organisation", targetId: matches[0]!.id, targetSlug: matches[0]!.slug });
+      const cMatches = ckmByName.get(normalize(p.name));
+      if (cMatches?.length === 1 && !sameCanonicalIdentity(cMatches[0]!.organizationId, p.organizationId)) {
+        candidates.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "ckm_organisation", targetId: cMatches[0]!.id, targetSlug: cMatches[0]!.slug });
       }
     }
     return candidates;
   }),
 
+  // Preserved for the same reason as businesses.adminAutoLinkUnambiguousCkmOverlaps
+  // — AdminBusinesses.tsx renders the candidate list on screen before this
+  // button bulk-applies it. Adapted to write the canonical organizationId.
   adminAutoLinkUnambiguousPartnerOverlaps: adminProcedure.mutation(async () => {
     const db = await getDb();
     if (!db) return { linked: 0, pairs: [] as any[] };
 
     const normalize = (s: string) => s.trim().toLowerCase();
 
-    const unlinkedToBusiness = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name })
-      .from(servicePartners).where(isNull(servicePartners.businessProfileId));
-    const unlinkedToCkm = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name })
-      .from(servicePartners).where(isNull(servicePartners.ckmOrganisationId));
-    const allBusinessProfiles = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name }).from(businessProfiles);
-    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name }).from(ckmOrganisations);
-    const linkedBusinessIds = new Set((await db.select({ businessProfileId: servicePartners.businessProfileId }).from(servicePartners)).map(r => r.businessProfileId).filter((id): id is number => id !== null));
-    const linkedCkmIds = new Set((await db.select({ ckmOrganisationId: servicePartners.ckmOrganisationId }).from(servicePartners)).map(r => r.ckmOrganisationId).filter((id): id is number => id !== null));
+    const allPartners = await db.select({ id: servicePartners.id, slug: servicePartners.slug, name: servicePartners.name, organizationId: servicePartners.organizationId }).from(servicePartners);
+    const allBusinessProfiles = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId, verificationStatus: businessProfiles.verificationStatus }).from(businessProfiles);
+    const allCkmOrgs = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId, orgType: ckmOrganisations.orgType, verificationStatus: ckmOrganisations.verificationStatus }).from(ckmOrganisations);
 
     const businessByName = new Map<string, typeof allBusinessProfiles>();
     for (const b of allBusinessProfiles) businessByName.set(normalize(b.name), [...(businessByName.get(normalize(b.name)) ?? []), b]);
@@ -269,23 +312,46 @@ export const partnersRouter = router({
     for (const c of allCkmOrgs) ckmByName.set(normalize(c.name), [...(ckmByName.get(normalize(c.name)) ?? []), c]);
 
     const pairs: Array<{ partnerId: number; partnerSlug: string; name: string; linkType: "business_profile" | "ckm_organisation"; targetId: number; targetSlug: string }> = [];
-    for (const p of unlinkedToBusiness) {
-      const matches = businessByName.get(normalize(p.name));
-      if (matches?.length === 1 && !linkedBusinessIds.has(matches[0]!.id)) {
-        pairs.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "business_profile", targetId: matches[0]!.id, targetSlug: matches[0]!.slug });
+    for (const p of allPartners) {
+      if (p.organizationId) continue; // already linked to something; do not silently overwrite
+      const bMatches = businessByName.get(normalize(p.name));
+      if (bMatches?.length === 1) {
+        pairs.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "business_profile", targetId: bMatches[0]!.id, targetSlug: bMatches[0]!.slug });
+        continue;
       }
-    }
-    for (const p of unlinkedToCkm) {
-      const matches = ckmByName.get(normalize(p.name));
-      if (matches?.length === 1 && !linkedCkmIds.has(matches[0]!.id)) {
-        pairs.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "ckm_organisation", targetId: matches[0]!.id, targetSlug: matches[0]!.slug });
+      const cMatches = ckmByName.get(normalize(p.name));
+      if (cMatches?.length === 1) {
+        pairs.push({ partnerId: p.id, partnerSlug: p.slug, name: p.name, linkType: "ckm_organisation", targetId: cMatches[0]!.id, targetSlug: cMatches[0]!.slug });
       }
     }
 
     for (const pair of pairs) {
-      await db.update(servicePartners)
-        .set(pair.linkType === "business_profile" ? { businessProfileId: pair.targetId, updatedAt: new Date() } : { ckmOrganisationId: pair.targetId, updatedAt: new Date() })
-        .where(eq(servicePartners.id, pair.partnerId));
+      // Same lazy-create as businesses.adminAutoLinkUnambiguousCkmOverlaps:
+      // not every matched row is guaranteed to already have a canonical
+      // organizationId.
+      let orgId: number | null;
+      if (pair.linkType === "business_profile") {
+        const target = allBusinessProfiles.find(b => b.id === pair.targetId)!;
+        orgId = target.organizationId;
+        if (!orgId) {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: target.name, orgType: "business", verificationStatus: target.verificationStatus,
+          }).returning({ id: organizations.id });
+          orgId = newOrg!.id;
+          await db.update(businessProfiles).set({ organizationId: orgId, updatedAt: new Date() }).where(eq(businessProfiles.id, target.id));
+        }
+      } else {
+        const target = allCkmOrgs.find(c => c.id === pair.targetId)!;
+        orgId = target.organizationId;
+        if (!orgId) {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: target.name, orgType: target.orgType, verificationStatus: target.verificationStatus,
+          }).returning({ id: organizations.id });
+          orgId = newOrg!.id;
+          await db.update(ckmOrganisations).set({ organizationId: orgId, updatedAt: new Date() }).where(eq(ckmOrganisations.id, target.id));
+        }
+      }
+      await db.update(servicePartners).set({ organizationId: orgId, updatedAt: new Date() }).where(eq(servicePartners.id, pair.partnerId));
     }
 
     return { linked: pairs.length, pairs };

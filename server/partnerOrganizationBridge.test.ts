@@ -52,7 +52,7 @@ describe("Partner organization bridge — the real Haki Navigator Secretariat du
     expect(ckmRow).toBeDefined();
     expect(partnerRow!.name).toBe("Haki Navigator Secretariat");
     expect(ckmRow!.name).toBe("Haki Navigator Secretariat");
-    expect(partnerRow!.ckmOrganisationId).toBeNull();
+    expect(partnerRow!.organizationId).toBeNull();
   });
 
   it("a non-admin cannot link or scan for partner organization overlaps", async () => {
@@ -88,7 +88,7 @@ describe("Partner organization bridge — the real Haki Navigator Secretariat du
       expect(detail.linkedCkmOrganisation!.slug).toBe("haki-navigator-sec");
     } finally {
       const [partnerRow] = await db.select().from(servicePartners).where(eq(servicePartners.slug, "haki-navigator")).limit(1);
-      if (partnerRow) await adminCaller.partners.adminUnlinkPartnerOrganization({ partnerId: partnerRow.id, target: "ckm_organisation" });
+      if (partnerRow) await adminCaller.partners.adminUnlinkPartnerOrganization({ partnerId: partnerRow.id });
     }
   });
 
@@ -165,10 +165,9 @@ describe("Partner organization bridge — UI wiring and no-fabrication", () => {
     expect(source).toContain("trpc.partners.adminAutoLinkUnambiguousPartnerOverlaps.useMutation");
   });
 
-  it("the migration establishes real uniqueness constraints on both bridge columns, and deliberately contains no hardcoded one-time backfill", () => {
-    const source = projectFile("drizzle", "migrations", "0020_service_partners_organization_bridge.sql");
-    expect(source).toContain("service_partners_business_profile_unique");
-    expect(source).toContain("service_partners_ckm_organisation_unique");
+  it("the migration establishes a real uniqueness constraint on the canonical bridge column, and deliberately contains no hardcoded one-time backfill", () => {
+    const source = projectFile("drizzle", "migrations", "0031_service_partners_organization_bridge.sql");
+    expect(source).toContain("service_partners_organization_unique");
     expect(source).not.toMatch(/UPDATE service_partners/i);
   });
 });
