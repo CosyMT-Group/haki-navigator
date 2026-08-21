@@ -176,7 +176,7 @@ export async function seedEmergencies(overrideDb?: any) {
     },
     {
       name: "National Legal Aid Service (NLAS)",
-      phone: "0800 720 434",
+      phone: "0800 720 640",
       altPhone: "+254 20 2221662",
       category: "legal_aid",
       county: "All Counties",

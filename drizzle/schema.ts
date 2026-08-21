@@ -1711,6 +1711,135 @@ export const organizationMemberships = pgTable("organization_memberships", {
 export type OrganizationMembershipRow = typeof organizationMemberships.$inferSelect;
 export type InsertOrganizationMembership = typeof organizationMemberships.$inferInsert;
 
+// ─── Emergency Architecture Phase 2 — Capability Model (migration 0034) ─────
+// Structured, queryable capability model. Additive; connects to the
+// canonical organizations table above -- no second organization graph.
+// Reusable outside the Emergency domain by design.
+export const capabilities = pgTable("capabilities", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  domainGroup: varchar("domainGroup", { length: 64 }).notNull().default("general"),
+  isActive: boolean("isActive").notNull().default(true),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type CapabilityRow = typeof capabilities.$inferSelect;
+export type InsertCapability = typeof capabilities.$inferInsert;
+
+// Static capability claim, provenance-aware -- deliberately NOT live
+// capacity/operational status (that is a separate, time-bounded
+// FactAssertion concept, a later phase). An organization may re-claim a
+// capability after a prior claim was retracted (isActive=false); uniqueness
+// among active rows is enforced in the database by a partial unique index
+// (migration 0034, same pattern as migration 0029) that schema.ts does not
+// mirror, consistent with how other partial indexes in this file are handled.
+export const organizationCapabilities = pgTable("organization_capabilities", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  capabilityId: integer("capabilityId").notNull().references(() => capabilities.id, { onDelete: "restrict" }),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"), // "unverified" | "verified" | "stale" | "critical"
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  sourceName: varchar("sourceName", { length: 255 }),
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  notes: text("notes"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type OrganizationCapabilityRow = typeof organizationCapabilities.$inferSelect;
+export type InsertOrganizationCapability = typeof organizationCapabilities.$inferInsert;
+
+// ─── Emergency Architecture Phase 3 — Dimension/Scenario Taxonomy (migration 0035) ─
+// Formalizes, as a first-class table, the same domain-group vocabulary
+// "capabilities.domainGroup" already uses informally. Reusable: any future
+// scenario-taxonomy feature can read this table without an Emergency-only
+// assumption baked in.
+export const emergencyDimensionTypes = pgTable("emergency_dimension_types", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type EmergencyDimensionTypeRow = typeof emergencyDimensionTypes.$inferSelect;
+export type InsertEmergencyDimensionType = typeof emergencyDimensionTypes.$inferInsert;
+
+// Canonical, queryable vocabulary of nameable emergency situations. Each
+// scenario carries exactly one primary dimension; mapping a scenario to the
+// capabilities actually needed to respond to it is deliberately deferred to
+// the Incident/ResponseAction phases (0036/0037) that consume this
+// vocabulary, not decided here.
+export const emergencyScenarios = pgTable("emergency_scenarios", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  dimensionTypeId: integer("dimensionTypeId").notNull().references(() => emergencyDimensionTypes.id, { onDelete: "restrict" }),
+  isActive: boolean("isActive").notNull().default(true),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type EmergencyScenarioRow = typeof emergencyScenarios.$inferSelect;
+export type InsertEmergencyScenario = typeof emergencyScenarios.$inferInsert;
+
+// ─── Emergency Architecture Phase 4 — Incident Foundation (migration 0036) ──
+// A real, live occurrence of an emergency_scenario. Empty by design --
+// incidents are events, not vocabulary, so none are seeded. Response
+// assignment (who/what capability is responding) is deliberately deferred
+// to ResponseAction (0037), which consumes this table -- not decided here.
+export const incidents = pgTable("incidents", {
+  id: serial("id").primaryKey(),
+  scenarioId: integer("scenarioId").notNull().references(() => emergencyScenarios.id, { onDelete: "restrict" }),
+  reportedByUserId: integer("reportedByUserId").references(() => users.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("reported"), // "reported" | "acknowledged" | "in_progress" | "resolved" | "closed" | "false_report"
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  locationDescription: text("locationDescription"),
+  latitude: real("latitude"),
+  longitude: real("longitude"),
+  description: text("description"),
+  occurredAt: timestamp("occurredAt").defaultNow().notNull(),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  resolvedAt: timestamp("resolvedAt"),
+  closedAt: timestamp("closedAt"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type IncidentRow = typeof incidents.$inferSelect;
+export type InsertIncident = typeof incidents.$inferInsert;
+
+// ─── Emergency Architecture Phase 5 — ResponseAction (migration 0037) ───────
+// Which organization, providing which capability, is responding to which
+// incident. Empty by design -- response actions are events, not
+// vocabulary, so none are seeded. Whether the organization actually holds
+// the claimed capability is an application-layer check against
+// organization_capabilities (0034) at write time, not a database
+// constraint here.
+export const responseActions = pgTable("response_actions", {
+  id: serial("id").primaryKey(),
+  incidentId: integer("incidentId").notNull().references(() => incidents.id, { onDelete: "cascade" }),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "restrict" }),
+  capabilityId: integer("capabilityId").notNull().references(() => capabilities.id, { onDelete: "restrict" }),
+  status: text("status").notNull().default("assigned"), // "assigned" | "dispatched" | "on_scene" | "completed" | "cancelled" | "declined"
+  assignedByUserId: integer("assignedByUserId").references(() => users.id, { onDelete: "set null" }),
+  assignedAt: timestamp("assignedAt").defaultNow().notNull(),
+  dispatchedAt: timestamp("dispatchedAt"),
+  onSceneAt: timestamp("onSceneAt"),
+  completedAt: timestamp("completedAt"),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type ResponseActionRow = typeof responseActions.$inferSelect;
+export type InsertResponseAction = typeof responseActions.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
