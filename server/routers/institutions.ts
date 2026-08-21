@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations } from "../../drizzle/schema";
+import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations, businessProfiles, organizations } from "../../drizzle/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
@@ -206,4 +206,91 @@ export const institutionsRouter = router({
       await db.update(metricObservations).set({ dataQualityState: input.action }).where(eq(metricObservations.id, input.id));
       return { success: true };
     }),
+
+  // Institutions was seeded independently of business_profiles, with no
+  // cross-reference between them -- a real, live-verified gap found while
+  // closing out the Foundational Remediation reconciliation: 43 institutions
+  // rows exact-name-match a business_profiles row under a different
+  // organizationId. Same reconciliation pattern already proven for
+  // businesses.adminFindUnlinkedCkmOverlaps / partners.adminFindUnlinkedPartnerOverlaps
+  // -- a re-runnable scan, not a one-time backfill. Read-only, never writes.
+  adminFindUnlinkedInstitutionOverlaps: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+
+    const allInstitutions = await db.select({ id: institutions.id, slug: institutions.slug, name: institutions.name, organizationId: institutions.organizationId })
+      .from(institutions);
+    const allBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId })
+      .from(businessProfiles);
+
+    const normalize = (s: string) => s.trim().toLowerCase();
+    const businessByName = new Map<string, typeof allBusinesses>();
+    for (const b of allBusinesses) {
+      const key = normalize(b.name);
+      businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
+    }
+
+    // Two rows share one canonical identity only when both carry the SAME
+    // NON-NULL organizationId -- "both still null" is not sameness, it is
+    // "neither has been reconciled yet" and must still surface as a
+    // candidate (the state every one of these 43 pairs is in today).
+    const sameCanonicalIdentity = (a: number | null, b: number | null) => a !== null && a === b;
+
+    const candidates: Array<{ institutionId: number; institutionSlug: string; businessProfileId: number; businessSlug: string; name: string }> = [];
+    for (const inst of allInstitutions) {
+      const matches = businessByName.get(normalize(inst.name));
+      if (matches?.length === 1 && !sameCanonicalIdentity(inst.organizationId, matches[0]!.organizationId)) {
+        candidates.push({ institutionId: inst.id, institutionSlug: inst.slug, businessProfileId: matches[0]!.id, businessSlug: matches[0]!.slug, name: inst.name });
+      }
+    }
+    return candidates;
+  }),
+
+  // Preserved-pattern equivalent of businesses.adminAutoLinkUnambiguousCkmOverlaps
+  // -- a human reviews adminFindUnlinkedInstitutionOverlaps' candidate list on
+  // screen first, then this button bulk-applies it. Merges onto whichever
+  // side already has a canonical organizationId; if neither side has one
+  // yet, lazily creates one (the same self-healing behaviour as every other
+  // link procedure in this codebase), rather than skipping the pair.
+  adminAutoLinkUnambiguousInstitutionOverlaps: adminProcedure.mutation(async () => {
+    const db = await getDb();
+    if (!db) return { linked: 0, pairs: [] as any[] };
+
+    const allInstitutions = await db.select({ id: institutions.id, slug: institutions.slug, name: institutions.name, organizationId: institutions.organizationId })
+      .from(institutions);
+    const allBusinesses = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId, verificationStatus: businessProfiles.verificationStatus })
+      .from(businessProfiles);
+
+    const normalize = (s: string) => s.trim().toLowerCase();
+    const businessByName = new Map<string, typeof allBusinesses>();
+    for (const b of allBusinesses) {
+      const key = normalize(b.name);
+      businessByName.set(key, [...(businessByName.get(key) ?? []), b]);
+    }
+    const sameCanonicalIdentity = (a: number | null, b: number | null) => a !== null && a === b;
+
+    const candidates: Array<{ institution: (typeof allInstitutions)[number]; business: (typeof allBusinesses)[number] }> = [];
+    for (const inst of allInstitutions) {
+      const matches = businessByName.get(normalize(inst.name));
+      if (matches?.length === 1 && !sameCanonicalIdentity(inst.organizationId, matches[0]!.organizationId)) {
+        candidates.push({ institution: inst, business: matches[0]! });
+      }
+    }
+
+    const pairs: Array<{ institutionId: number; institutionSlug: string; businessProfileId: number; businessSlug: string; name: string }> = [];
+    for (const c of candidates) {
+      let organizationId = c.business.organizationId ?? c.institution.organizationId;
+      if (!organizationId) {
+        const [newOrg] = await db.insert(organizations).values({
+          canonicalName: c.business.name, orgType: "business", verificationStatus: c.business.verificationStatus,
+        }).returning({ id: organizations.id });
+        organizationId = newOrg!.id;
+      }
+      await db.update(businessProfiles).set({ organizationId, updatedAt: new Date() }).where(eq(businessProfiles.id, c.business.id));
+      await db.update(institutions).set({ organizationId, updatedAt: new Date() }).where(eq(institutions.id, c.institution.id));
+      pairs.push({ institutionId: c.institution.id, institutionSlug: c.institution.slug, businessProfileId: c.business.id, businessSlug: c.business.slug, name: c.institution.name });
+    }
+
+    return { linked: pairs.length, pairs };
+  }),
 });

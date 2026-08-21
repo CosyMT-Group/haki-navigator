@@ -27,6 +27,7 @@ export default function AdminBusinesses() {
   const { data: feedback, isLoading: loadingFeedback } = trpc.businesses.adminListFeedback.useQuery();
   const { data: ckmOverlaps, isLoading: loadingOverlaps } = trpc.businesses.adminFindUnlinkedCkmOverlaps.useQuery();
   const { data: partnerOverlaps, isLoading: loadingPartnerOverlaps } = trpc.partners.adminFindUnlinkedPartnerOverlaps.useQuery();
+  const { data: institutionOverlaps, isLoading: loadingInstitutionOverlaps } = trpc.institutions.adminFindUnlinkedInstitutionOverlaps.useQuery();
 
   const autoLinkOverlapsMutation = trpc.businesses.adminAutoLinkUnambiguousCkmOverlaps.useMutation({
     onSuccess: (result) => {
@@ -39,6 +40,13 @@ export default function AdminBusinesses() {
     onSuccess: (result) => {
       toast({ title: `Linked ${result.linked} partner${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
       utils.partners.adminFindUnlinkedPartnerOverlaps.invalidate();
+    },
+  });
+
+  const autoLinkInstitutionOverlapsMutation = trpc.institutions.adminAutoLinkUnambiguousInstitutionOverlaps.useMutation({
+    onSuccess: (result) => {
+      toast({ title: `Linked ${result.linked} institution${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
+      utils.institutions.adminFindUnlinkedInstitutionOverlaps.invalidate();
     },
   });
 
@@ -91,7 +99,7 @@ export default function AdminBusinesses() {
               Feedback Moderation
             </TabsTrigger>
             <TabsTrigger value="duplicates" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
-              Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
+              Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0) + (institutionOverlaps?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
             </TabsTrigger>
           </TabsList>
 
@@ -302,6 +310,40 @@ export default function AdminBusinesses() {
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                               service_partners:{pair.partnerSlug} &harr; {pair.linkType === "business_profile" ? "business_profiles" : "ckm_organisations"}:{pair.targetSlug}
                             </p>
+                          </div>
+                          <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+              These institutions were seeded independently of the commercial business directory, with no cross-reference between them — the same real-world organization represented twice.
+            </p>
+            {loadingInstitutionOverlaps ? <div className="p-8 text-center">Checking institutions for duplicate identities...</div> : (
+              (institutionOverlaps?.length ?? 0) === 0 ? (
+                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  No unresolved institution duplicate identities found
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <Button
+                    className="bg-purple-600 font-black uppercase tracking-widest text-[10px] h-9 px-6"
+                    onClick={() => autoLinkInstitutionOverlapsMutation.mutate()}
+                    disabled={autoLinkInstitutionOverlapsMutation.isPending}
+                  >
+                    <Link2 className="w-3 h-3 mr-2" /> Link all {institutionOverlaps?.length} unambiguous institution match{institutionOverlaps?.length === 1 ? "" : "es"}
+                  </Button>
+                  <div className="grid grid-cols-1 gap-4">
+                    {institutionOverlaps?.map((pair) => (
+                      <Card key={`${pair.institutionId}-${pair.businessProfileId}`} className="border-slate-200 shadow-none">
+                        <CardContent className="p-6 flex items-center justify-between">
+                          <div>
+                            <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">institutions:{pair.institutionSlug} &harr; business_profiles:{pair.businessSlug}</p>
                           </div>
                           <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
                         </CardContent>
