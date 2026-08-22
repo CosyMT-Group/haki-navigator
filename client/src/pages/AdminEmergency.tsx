@@ -291,9 +291,67 @@ function AlertsTab() {
   );
 }
 
+function ReunificationPanel({ match, onDone }: { match: any; onDone: () => void }) {
+  const { data: missingCase, isLoading } = trpc.emergency.getMissingPersonCase.useQuery({ id: match.missingPersonCaseId });
+  const [guardianUserId, setGuardianUserId] = useState("");
+  const [notes, setNotes] = useState("");
+  const reunifyMutation = trpc.emergency.recordReunification.useMutation({
+    onSuccess: () => { toast.success("Reunification recorded."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground py-2 flex items-center gap-1.5"><Loader2 className="h-3 w-3 animate-spin" /> Checking case…</div>;
+  if (!missingCase) return <div className="text-[11px] text-destructive py-2">Couldn't load the missing-person case.</div>;
+
+  const needsGuardian = missingCase.isMinor;
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+      {needsGuardian && (
+        <div className="text-[11px] text-amber-700 flex items-start gap-1.5">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          This case is marked as a minor — guardian verification is required before reunification can be recorded.
+        </div>
+      )}
+      {needsGuardian && (
+        <input
+          type="number"
+          value={guardianUserId}
+          onChange={(e) => setGuardianUserId(e.target.value)}
+          placeholder="Guardian's user ID (must be the real, verified guardian)"
+          className="w-full text-[11px] p-2 rounded-md border bg-background outline-none"
+        />
+      )}
+      <textarea
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Verification notes (e.g. how identity was confirmed)"
+        rows={2}
+        className="w-full text-[11px] p-2 rounded-md border bg-background outline-none resize-none"
+      />
+      <Button
+        size="sm"
+        className="text-[10px] h-7 gap-1"
+        disabled={reunifyMutation.isPending || (needsGuardian && !guardianUserId)}
+        onClick={() => reunifyMutation.mutate({
+          missingPersonCaseId: match.missingPersonCaseId,
+          foundPersonCaseId: match.foundPersonCaseId,
+          candidateMatchId: match.id,
+          guardianVerifiedByUserId: needsGuardian ? Number(guardianUserId) : undefined,
+          notes: notes || undefined,
+        })}
+      >
+        <CheckCircle2 className="h-3 w-3" /> Record Reunification
+      </Button>
+    </div>
+  );
+}
+
 function MatchesTab() {
   const utils = trpc.useUtils();
   const { data: matches, isLoading } = trpc.emergency.adminListCandidateMatches.useQuery();
+  const [reunifying, setReunifying] = useState<number | null>(null);
+  const [reunified, setReunified] = useState<Set<number>>(new Set());
   const reviewMutation = trpc.emergency.reviewCandidateMatch.useMutation({
     onSuccess: () => { toast.success("Match reviewed."); utils.emergency.adminListCandidateMatches.invalidate(); },
     onError: (e) => toast.error(e.message),
@@ -305,7 +363,7 @@ function MatchesTab() {
   return (
     <div className="space-y-2.5">
       <p className="text-xs text-muted-foreground">
-        Every match here was proposed by a human, never algorithmically. Confirming here does not record a reunification — that is a separate, more involved verification step.
+        Every match here was proposed by a human, never algorithmically. Confirming a match does not by itself reunite anyone — recording a reunification is a separate, more involved verification step.
       </p>
       {matches.map((m) => (
         <div key={m.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
@@ -333,6 +391,16 @@ function MatchesTab() {
               </Button>
             </div>
           )}
+          {m.status === "confirmed" && !reunified.has(m.id) && (
+            reunifying === m.id ? (
+              <ReunificationPanel match={m} onDone={() => { setReunified((prev) => new Set(prev).add(m.id)); setReunifying(null); }} />
+            ) : (
+              <Button size="sm" variant="outline" className="text-xs h-7 gap-1" onClick={() => setReunifying(m.id)}>
+                <CheckCircle2 className="h-3 w-3" /> Record Reunification
+              </Button>
+            )
+          )}
+          {reunified.has(m.id) && <Badge className="text-[10px] bg-emerald-100 text-emerald-700 border-emerald-200">Reunified</Badge>}
         </div>
       ))}
     </div>
