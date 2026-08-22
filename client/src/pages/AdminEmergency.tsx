@@ -742,6 +742,50 @@ function ReunificationPanel({ match, onDone }: { match: any; onDone: () => void 
   );
 }
 
+// Without this, proposeCandidateMatch (real, tested since migration
+// 0048) had no reachable UI path at all -- an admin could review matches
+// already in the database but had no way to create one, so the matching
+// half of the missing/found workflow only ever worked via direct API call.
+function ProposeMatchForm({ onDone }: { onDone: () => void }) {
+  const { data: missingCases } = trpc.emergency.adminListMissingPersonCases.useQuery();
+  const { data: foundCases } = trpc.emergency.adminListFoundPersonCases.useQuery();
+  const [missingPersonCaseId, setMissingPersonCaseId] = useState("");
+  const [foundPersonCaseId, setFoundPersonCaseId] = useState("");
+  const [matchNotes, setMatchNotes] = useState("");
+  const proposeMutation = trpc.emergency.proposeCandidateMatch.useMutation({
+    onSuccess: () => { toast.success("Match proposed."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const openMissing = (missingCases || []).filter((c: any) => c.status === "open");
+  const openFound = (foundCases || []).filter((c: any) => c.status === "open");
+
+  return (
+    <div className="rounded-xl border border-dashed border-border bg-muted/20 p-3.5 space-y-2">
+      <p className="text-xs font-semibold text-foreground">Propose a New Match</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select value={missingPersonCaseId} onChange={(e) => setMissingPersonCaseId(e.target.value)} className="text-[11px] p-2 rounded-md border bg-background">
+          <option value="">Missing case…</option>
+          {openMissing.map((c: any) => <option key={c.id} value={c.id}>#{c.id} — {c.fullName || "Unnamed"}</option>)}
+        </select>
+        <select value={foundPersonCaseId} onChange={(e) => setFoundPersonCaseId(e.target.value)} className="text-[11px] p-2 rounded-md border bg-background">
+          <option value="">Found case…</option>
+          {openFound.map((c: any) => <option key={c.id} value={c.id}>#{c.id} — {c.description ? c.description.slice(0, 40) : "No description"}</option>)}
+        </select>
+      </div>
+      <textarea value={matchNotes} onChange={(e) => setMatchNotes(e.target.value)} placeholder="Why do these look like a match?" rows={2} className="w-full text-[11px] p-2 rounded-md border bg-background resize-none" />
+      <Button
+        size="sm"
+        className="text-[10px] h-7 gap-1"
+        disabled={proposeMutation.isPending || !missingPersonCaseId || !foundPersonCaseId}
+        onClick={() => proposeMutation.mutate({ missingPersonCaseId: Number(missingPersonCaseId), foundPersonCaseId: Number(foundPersonCaseId), matchNotes: matchNotes.trim() || undefined })}
+      >
+        Propose Match
+      </Button>
+    </div>
+  );
+}
+
 function MatchesTab() {
   const utils = trpc.useUtils();
   const { data: matches, isLoading } = trpc.emergency.adminListCandidateMatches.useQuery();
@@ -752,15 +796,17 @@ function MatchesTab() {
     onError: (e) => toast.error(e.message),
   });
 
-  if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading candidate matches…</div>;
-  if (!matches || matches.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No proposed matches yet.</div>;
-
   return (
     <div className="space-y-2.5">
       <p className="text-xs text-muted-foreground">
         Every match here was proposed by a human, never algorithmically. Confirming a match does not by itself reunite anyone — recording a reunification is a separate, more involved verification step.
       </p>
-      {matches.map((m) => (
+      <ProposeMatchForm onDone={() => utils.emergency.adminListCandidateMatches.invalidate()} />
+      {isLoading ? (
+        <div className="text-sm text-muted-foreground py-6 text-center">Loading candidate matches…</div>
+      ) : !matches || matches.length === 0 ? (
+        <div className="text-sm text-muted-foreground py-6 text-center">No proposed matches yet.</div>
+      ) : matches.map((m) => (
         <div key={m.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-sm text-foreground">Missing case #{m.missingPersonCaseId} ↔ Found case #{m.foundPersonCaseId}</span>

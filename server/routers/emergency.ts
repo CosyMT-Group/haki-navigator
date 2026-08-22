@@ -1093,6 +1093,23 @@ export const emergencyRouter = router({
     return db.select().from(missingPersonCandidateMatches).orderBy(desc(missingPersonCandidateMatches.createdAt));
   }),
 
+  // Back proposeCandidateMatch's admin console UI -- without these, an
+  // admin has no way to browse open missing/found cases to link, so
+  // proposeCandidateMatch (real, tested since migration 0048) had no
+  // reachable UI path at all and the whole matching workflow was
+  // API-only.
+  adminListMissingPersonCases: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(missingPersonCases).orderBy(desc(missingPersonCases.createdAt));
+  }),
+
+  adminListFoundPersonCases: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(foundPersonCases).orderBy(desc(foundPersonCases.createdAt));
+  }),
+
   // Migration 0047: Communication. No real provider is wired in -- this
   // never auto-advances past "queued." See the migration/schema comments
   // for why that is deliberate, not a gap.

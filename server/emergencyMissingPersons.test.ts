@@ -229,6 +229,39 @@ describe("Emergency missing persons (migration 0048)", () => {
     }
   });
 
+  // Backs the admin console's "Propose New Match" form (client/src/pages/
+  // AdminEmergency.tsx) -- an admin browsing open cases to link needs
+  // these; a non-admin must not see the full case list.
+  it("adminListMissingPersonCases and adminListFoundPersonCases are real, admin-only, full-fidelity lists", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const { reporter, caller, incident, subject } = await makeReporterAndSubject(db);
+    const missingCase = await caller.emergency.reportMissingPerson({ incidentSubjectId: subject.id, fullName: "Test-only Admin-List Case" });
+    const foundSubject = await caller.emergency.addSubject({ incidentId: incident.id, subjectType: "individual" });
+    const foundCase = await caller.emergency.reportFoundPerson({ incidentSubjectId: foundSubject.id, description: "Test-only found fixture" });
+
+    const [adminUser] = await db.insert(users).values({ openId: `test-only-mp-adminlist-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+    const adminCaller = appRouter.createCaller(makeUserContext(adminUser.id, "admin"));
+
+    try {
+      const missingList = await adminCaller.emergency.adminListMissingPersonCases();
+      expect(missingList.some((c) => c.id === missingCase.id)).toBe(true);
+      const foundList = await adminCaller.emergency.adminListFoundPersonCases();
+      expect(foundList.some((c) => c.id === foundCase.id)).toBe(true);
+
+      const strangerCaller = appRouter.createCaller(makeUserContext(995_600_600));
+      await expect(strangerCaller.emergency.adminListMissingPersonCases()).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(strangerCaller.emergency.adminListFoundPersonCases()).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      await db.delete(users).where(eq(users.id, adminUser.id));
+    } finally {
+      await db.delete(foundPersonCases).where(eq(foundPersonCases.id, foundCase.id));
+      await db.delete(missingPersonCases).where(eq(missingPersonCases.id, missingCase.id));
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
+
   // Backs the "My Emergency Reports" tracking page (client/src/pages/
   // MyEmergencyReports.tsx) -- the reporter and the represented guardian
   // both need to find their own cases without knowing case ids up front.
