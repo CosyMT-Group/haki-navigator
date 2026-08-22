@@ -611,14 +611,10 @@ export const governanceRouter = router({
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      const [existing] = await db.select({ id: govKnowledgeEdges.id }).from(govKnowledgeEdges)
-        .where(and(
-          eq(govKnowledgeEdges.fromEntityType, input.fromEntityType), eq(govKnowledgeEdges.fromEntityId, input.fromEntityId),
-          eq(govKnowledgeEdges.toEntityType, input.toEntityType), eq(govKnowledgeEdges.toEntityId, input.toEntityId),
-          eq(govKnowledgeEdges.relationshipType, input.relationshipType),
-        )).limit(1);
-      if (existing) return { success: true };
-      await db.insert(govKnowledgeEdges).values({ ...input, createdById: ctx.user.id });
+      // Race-safe dedup via the real unique index (migration 0045),
+      // matching the original (invalid, MySQL-only) INSERT IGNORE's intent
+      // without a separate check-then-insert window.
+      await db.insert(govKnowledgeEdges).values({ ...input, createdById: ctx.user.id }).onConflictDoNothing();
       return { success: true };
     }),
 

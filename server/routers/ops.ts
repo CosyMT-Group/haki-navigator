@@ -39,6 +39,7 @@ import {
   businessServiceOfferings,
   businessLocations,
   businessFeedback,
+  govEditorialTasks,
 } from "../../drizzle/schema";
 
 // OIC Phase 3 data-provenance taxonomy — extends (does not replace) HAKI's
@@ -87,12 +88,6 @@ const paginationSchema = z.object({
 const jurisdictionSchema = z.object({
   jurisdictionCode: z.string().default("KE"),
 });
-
-// ─── Helper: safe SQL string literal (only remaining raw-SQL usage — see
-// flagChange's gov_editorial_tasks write, which is a cross-domain governance
-// table out of scope for this reconciliation) ─────────────────────────────────
-const s = (v: string | undefined | null) =>
-  v === undefined || v === null ? "NULL" : `'${String(v).replace(/'/g, "''")}'`;
 
 // ─── Helper: compute statistical reliability ──────────────────────────────────
 function getStatisticalReliability(sampleSize: number): string {
@@ -567,19 +562,16 @@ export const opsRouter = router({
         description: input.description,
         impact: input.severity,
       });
-      // ALWAYS create a governance review task — never auto-publish. This write
-      // targets gov_editorial_tasks, governance.ts's primary table, entirely
-      // outside the ops/pcp 20-table reconciliation scope — left untouched
-      // per the approved report (flagged for a future governance.ts pass).
-      await db.execute(sql.raw(
-        `INSERT INTO gov_editorial_tasks
-         (entityType, entityId, entitySlug, taskType, priority, notes)
-         VALUES
-         (${s(input.entityType)}, ${input.entityId}, NULL,
-          'review_change_intelligence', ${s(input.severity)},
-          ${s(`Operational change detected: ${input.changeType} — ${input.description}`)})`
-      )).catch((err: Error) => {
-        console.warn("[ops.flagChange] gov_editorial_tasks write failed (out of scope for this reconciliation):", err.message);
+      // ALWAYS create a governance review task — never auto-publish. Writes
+      // into governance.ts's real gov_editorial_tasks table (Deferred Work
+      // Audit remediation Phase 1 provisioned it and moved this router onto
+      // Drizzle's query builder — no more raw SQL for this write either).
+      await db.insert(govEditorialTasks).values({
+        entityType: input.entityType, entityId: input.entityId,
+        taskType: "review_change_intelligence", priority: input.severity,
+        notes: `Operational change detected: ${input.changeType} — ${input.description}`,
+      }).catch((err: Error) => {
+        console.warn("[ops.flagChange] gov_editorial_tasks write failed:", err.message);
       });
       return { success: true };
     }),
