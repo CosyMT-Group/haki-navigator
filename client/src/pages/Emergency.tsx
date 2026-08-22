@@ -1,22 +1,63 @@
 import { useState, useMemo } from "react";
+import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 import {
   Phone, MessageCircle, AlertTriangle, ChevronRight,
   Shield, Heart, Flame, Droplets, UserX,
   Baby, Home, Brain, Zap, Building2, Cloud, Car, Wrench,
   Waves, HelpCircle, Users, MapPin,
   Camera, Mic, ArrowLeft, Radio, AlertCircle,
-  Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock
+  Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock,
+  CheckCircle2, Loader2, ClipboardList, LogIn
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
+
+// Emergency Architecture backend (migrations 0034-0050, server/routers/emergency.ts)
+// was built and tested this session with zero frontend consumer -- a
+// citizen had no way to actually create a trackable incident/missing-person
+// case. This maps the pre-existing static category list to real
+// emergencyScenarios.key values so "Report to HAKI" can call the real
+// reportIncident/reportMissingPerson procedures. Only categories with a
+// genuine, non-forced scenario match are wired -- misclassifying a report's
+// dimension type would be its own data-integrity problem, so categories
+// without a real match (electrical_hazard, drowning, theft, etc.) keep the
+// existing hotline/guidance-only experience rather than a guessed mapping.
+const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
+  fire: "structure_fire",
+  flood: "flood",
+  building_collapse: "building_collapse",
+  gas_leak: "gas_leak",
+  accident: "road_traffic_accident",
+  medical: "medical_emergency",
+  poisoning: "poisoning",
+  domestic_violence: "domestic_violence",
+  sexual_violence: "sexual_assault",
+  human_trafficking: "human_trafficking",
+  crime_in_progress: "physical_assault_or_threat",
+  mental_health: "mental_health_crisis",
+  suicide_intervention: "suicide_self_harm",
+  child_protection: "child_abuse",
+};
+
+// All five map to the same "missing_person" scenario -- what differs is
+// isMinor and the on-screen language, not the underlying case type.
+const MISSING_PERSON_CATEGORIES: Record<string, { isMinor: boolean; personLabel: string }> = {
+  missing_child: { isMinor: true, personLabel: "child" },
+  missing_adult: { isMinor: false, personLabel: "adult" },
+  lost_person: { isMinor: false, personLabel: "person" },
+  missing_elderly: { isMinor: false, personLabel: "elderly person" },
+  missing_dementia: { isMinor: false, personLabel: "person with dementia" },
+};
 
 type TrafficLevel = "low" | "moderate" | "high" | "unknown";
 
@@ -207,8 +248,147 @@ const CATEGORY_GUIDANCE: Record<string, {
   },
 };
 
-// ── Specialized Interactive Guided Workflow Component: Missing Child ──
-function MissingChildGuidedWorkflow() {
+// ── Real incident reporting: creates an actual, trackable incident via
+// server/routers/emergency.ts's reportIncident (publicProcedure -- GBV and
+// child-safety scenarios need a non-forced-login path, matching that
+// procedure's own precedent). Anonymous reporters get a reference number
+// to save; logged-in reporters get it saved to "My Emergency Reports"
+// automatically since reportIncident sets reportedByUserId from ctx.user.
+function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
+  const { isAuthenticated } = useAuth();
+  const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
+  const scenario = scenarios?.find((s) => s.key === scenarioKey);
+
+  const [description, setDescription] = useState("");
+  const [locationDescription, setLocationDescription] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [submitted, setSubmitted] = useState<{ incidentId: number } | null>(null);
+
+  const reportMutation = trpc.emergency.reportIncident.useMutation();
+
+  const useMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error("Location isn't available on this device or browser.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+        toast.success("Location captured.");
+      },
+      () => {
+        setLocating(false);
+        toast.error("Couldn't get your location — you can still describe it below.");
+      },
+      { timeout: 10000 },
+    );
+  };
+
+  const submit = async () => {
+    if (!scenario) {
+      toast.error("This category isn't connected to structured reporting yet — please use the hotlines above.");
+      return;
+    }
+    try {
+      const result = await reportMutation.mutateAsync({
+        scenarioId: scenario.id,
+        description: description.trim() || undefined,
+        locationDescription: locationDescription.trim() || undefined,
+        latitude: coords?.lat,
+        longitude: coords?.lng,
+      });
+      setSubmitted({ incidentId: result.incident.id });
+      try {
+        const raw = window.localStorage.getItem("haki_emergency_report_refs");
+        const existing: number[] = raw ? JSON.parse(raw) : [];
+        window.localStorage.setItem("haki_emergency_report_refs", JSON.stringify([...existing, result.incident.id]));
+      } catch {
+        // localStorage unavailable — the on-screen reference is still shown below.
+      }
+      toast.success(`Reported to HAKI — reference #${result.incident.id}`);
+    } catch (e: any) {
+      toast.error(e?.message || "Could not submit this report. Please use the hotlines above instead.");
+    }
+  };
+
+  if (submitted) {
+    return (
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-base">
+          <CheckCircle2 className="h-5 w-5" />
+          Reported to HAKI
+        </div>
+        <p className="text-sm text-foreground">
+          Your reference number is <span className="font-mono font-bold">#{submitted.incidentId}</span>. Save it — you'll need it if you contact HAKI or a responder about this report.
+        </p>
+        {isAuthenticated ? (
+          <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+            <ClipboardList className="h-3.5 w-3.5" /> Track this report in My Emergency Reports
+          </Link>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Signed out — this reference is saved on this device only.{" "}
+            <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline">
+              Sign in
+            </button>{" "}
+            to track it under your account instead.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 space-y-3">
+      <div className="flex items-center gap-2 text-primary font-bold text-base">
+        <ClipboardList className="h-5 w-5" />
+        Report This to HAKI
+      </div>
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        This creates a real, trackable incident record — separate from calling the hotlines above. Use both: call for immediate response, and report here so it can be tracked and escalated.
+      </p>
+      <textarea
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Briefly describe what's happening"
+        rows={3}
+        className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary resize-none"
+      />
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={locationDescription}
+          onChange={(e) => setLocationDescription(e.target.value)}
+          placeholder="Location (e.g. Kibera Olympic, near the market)"
+          className="flex-1 text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary"
+        />
+        <Button type="button" variant="outline" size="sm" onClick={useMyLocation} disabled={locating} className="gap-1.5 text-xs shrink-0">
+          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
+          {coords ? "Location captured" : "Use my location"}
+        </Button>
+      </div>
+      <Button
+        onClick={submit}
+        disabled={reportMutation.isPending || !scenario}
+        className="w-full font-semibold text-xs sm:text-sm py-2.5 rounded-xl gap-2"
+      >
+        {reportMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        Submit Report to HAKI
+      </Button>
+      {!isAuthenticated && (
+        <p className="text-[11px] text-muted-foreground">
+          You can report without signing in. Signing in lets you track this report's status afterward.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Specialized Interactive Guided Workflow Component: Missing Person ──
+function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: { isMinor?: boolean; personLabel?: string }) {
   const [childName, setChildName] = useState("");
   const [childAge, setChildAge] = useState("");
   const [clothing, setClothing] = useState("");
@@ -221,11 +401,48 @@ function MissingChildGuidedWorkflow() {
   const [alertTriggered, setAlertTriggered] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
 
+  const { isAuthenticated } = useAuth();
+  const { data: missingPersonScenarios } = trpc.emergency.listScenarios.useQuery();
+  const missingPersonScenario = missingPersonScenarios?.find((s) => s.key === "missing_person");
+  const reportIncidentMutation = trpc.emergency.reportIncident.useMutation();
+  const reportMissingPersonMutation = trpc.emergency.reportMissingPerson.useMutation();
+  const [caseReference, setCaseReference] = useState<{ incidentId: number; caseId: number } | null>(null);
+
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
       setPhotoUploaded(true);
       setPhotoName(e.target.files[0].name);
       toast.success(`Photo saved on this device: ${e.target.files[0].name}. Attach it yourself when you report to police or share the alert message.`);
+    }
+  };
+
+  // Real, trackable case creation -- separate from the self-share alert
+  // below. Requires login: reportMissingPerson uses assertCanManageIncident,
+  // which needs a real user id to establish standing (owner/guardian), and
+  // a case this sensitive should be attributable, not anonymous.
+  const submitTrackableCase = async () => {
+    if (!missingPersonScenario) {
+      toast.error("Structured reporting isn't available right now — use the alert and OB steps below.");
+      return;
+    }
+    try {
+      const { subject } = await reportIncidentMutation.mutateAsync({
+        scenarioId: missingPersonScenario.id,
+        subjectType: "individual",
+        description: clothing ? `Clothing: ${clothing}` : undefined,
+        locationDescription: lastLocation || undefined,
+        isMinor,
+      });
+      const record = await reportMissingPersonMutation.mutateAsync({
+        incidentSubjectId: subject.id,
+        fullName: childName || undefined,
+        lastSeenDescription: lastLocation || undefined,
+        isMinor,
+      });
+      setCaseReference({ incidentId: subject.incidentId, caseId: record.id });
+      toast.success(`Filed with HAKI — case reference #${record.id}`);
+    } catch (e: any) {
+      toast.error(e?.message || "Could not file this report. Please continue with the alert and OB steps below.");
     }
   };
 
@@ -242,19 +459,19 @@ function MissingChildGuidedWorkflow() {
     }
 
     const alertMessage = [
-      "MISSING CHILD ALERT",
+      `MISSING ${personLabel.toUpperCase()} ALERT`,
       childName ? `Name: ${childName}` : null,
       childAge ? `Age/Height: ${childAge}` : null,
       lastLocation ? `Last seen: ${lastLocation}` : null,
       clothing ? `Clothing: ${clothing}` : null,
-      `Please share as widely as possible (${alertRadius === "national" ? "nationally" : `within ~${alertRadius}`}) and call Childline Kenya 116 or the nearest police station with any information.`,
+      `Please share as widely as possible (${alertRadius === "national" ? "nationally" : `within ~${alertRadius}`}) and call ${isMinor ? "Childline Kenya 116" : "999 or 112"} or the nearest police station with any information.`,
     ].filter(Boolean).join("\n");
 
     setAlertTriggered(true);
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: "Missing Child Alert", text: alertMessage });
+        await navigator.share({ title: `Missing ${personLabel} Alert`, text: alertMessage });
         toast.success("Alert message ready to share — send it to your contacts and local groups now.");
         return;
       } catch {
@@ -279,10 +496,10 @@ function MissingChildGuidedWorkflow() {
     <div className="space-y-4 rounded-2xl border border-teal-500/30 bg-teal-500/5 p-4 sm:p-5">
       <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 font-bold text-base">
         <Baby className="h-5 w-5 text-teal-600" />
-        <span>Missing Child Rapid Guided Emergency Protocol</span>
+        <span>Missing {personLabel[0]!.toUpperCase() + personLabel.slice(1)} Rapid Guided Emergency Protocol</span>
       </div>
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Complete these steps in sequence. Information entered below instantly builds an actionable missing child dossier for police & community search response.
+        Complete these steps in sequence. Information entered below instantly builds an actionable missing-person dossier for police & search response.
       </p>
 
       {/* Step 1: Immediate Action Checklist */}
@@ -292,22 +509,26 @@ function MissingChildGuidedWorkflow() {
           Step 1: Immediate Safety Checklist
         </div>
         <ul className="text-xs text-muted-foreground space-y-1.5 list-disc pl-4">
-          <li>Call Childline Kenya: <a href="tel:116" className="font-bold text-primary underline">116 (Toll Free)</a> immediately.</li>
+          {isMinor ? (
+            <li>Call Childline Kenya: <a href="tel:116" className="font-bold text-primary underline">116 (Toll Free)</a> immediately.</li>
+          ) : (
+            <li>Call the Police Emergency line: <a href="tel:999" className="font-bold text-primary underline">999</a> or <a href="tel:112" className="font-bold text-primary underline">112</a> immediately.</li>
+          )}
           <li>Check high-risk locations nearby: swimming pools, busy roads, construction sites, riverbanks.</li>
           <li>Gather neighbours and designate one person to stay at home while others search routes.</li>
         </ul>
       </div>
 
-      {/* Step 2: Child Details & Photograph Upload */}
+      {/* Step 2: Details & Photograph Upload */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Upload className="h-4 w-4 text-teal-600" />
-          Step 2: Child Details & Photo Dossier
+          Step 2: Details & Photo Dossier
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
             type="text"
-            placeholder="Child Full Name"
+            placeholder="Full Name"
             value={childName}
             onChange={(e) => setChildName(e.target.value)}
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
@@ -346,12 +567,52 @@ function MissingChildGuidedWorkflow() {
         </label>
       </div>
 
-      {/* Step 3: Compose & Share Alert Message. HAKI has no community
+      {/* Step 3: File a real, trackable case with HAKI -- distinct from
+          the self-share alert below. */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <ClipboardList className="h-4 w-4 text-primary" />
+          Step 3: File a Trackable Report with HAKI
+        </div>
+        {caseReference ? (
+          <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4" /> Filed — case reference #{caseReference.caseId}
+            </p>
+            <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+              <ClipboardList className="h-3.5 w-3.5" /> Track this case in My Emergency Reports
+            </Link>
+          </div>
+        ) : isAuthenticated ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              Uses the {personLabel} details above to create a real case HAKI staff and partner responders can see and act on.
+            </p>
+            <Button
+              onClick={submitTrackableCase}
+              disabled={reportIncidentMutation.isPending || reportMissingPersonMutation.isPending || !missingPersonScenario}
+              className="w-full font-semibold text-xs py-2.5 rounded-xl gap-2"
+            >
+              {(reportIncidentMutation.isPending || reportMissingPersonMutation.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardList className="h-4 w-4" />}
+              File Trackable Report
+            </Button>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
+              <LogIn className="h-3 w-3" /> Sign in
+            </button>{" "}
+            to file a trackable case HAKI staff and partner responders can act on. You can still share the alert below without signing in.
+          </p>
+        )}
+      </div>
+
+      {/* Step 4: Compose & Share Alert Message. HAKI has no community
           broadcast network — this composes a message the parent/guardian
           sends themselves via their own phone. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
         <div className="text-xs font-semibold text-foreground flex items-center justify-between">
-          <span className="flex items-center gap-1.5"><Radio className="h-4 w-4 text-teal-600 animate-pulse" /> Step 3: Compose & Share Alert Message</span>
+          <span className="flex items-center gap-1.5"><Radio className="h-4 w-4 text-teal-600 animate-pulse" /> Step 4: Compose & Share Alert Message</span>
           <Badge variant="outline" className="text-[10px]">You Send This</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -385,7 +646,7 @@ function MissingChildGuidedWorkflow() {
             onChange={(e) => setConsentChecked(e.target.checked)}
             className="mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
           />
-          <span>I confirm I am parent/guardian and consent to sharing this safeguard alert under Kenyan Child Protection laws.</span>
+          <span>{isMinor ? "I confirm I am parent/guardian and consent to sharing this safeguard alert under Kenyan Child Protection laws." : "I confirm the information above is accurate and consent to sharing this alert."}</span>
         </label>
 
         <Button
@@ -398,14 +659,14 @@ function MissingChildGuidedWorkflow() {
         </Button>
       </div>
 
-      {/* Step 4: Police OB Number — a personal note, not a police-linked
+      {/* Step 5: Police OB Number — a personal note, not a police-linked
           system. HAKI has no integration with police occurrence-book
-          records; this only saves the number for the parent's own
+          records; this only saves the number for the reporter's own
           reference on this device. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Shield className="h-4 w-4 text-blue-600" />
-          Step 4: Note Your Police OB Number
+          Step 5: Note Your Police OB Number
         </div>
         <p className="text-[11px] text-muted-foreground">
           This saves the number here for your own reference only — it is not submitted to or synced with police records.
@@ -643,6 +904,24 @@ export default function Emergency() {
 
   const groups = useMemo(() => Array.from(new Set(categories.map((c) => c.group))), [categories]);
 
+  const { isAuthenticated } = useAuth();
+  const missingPersonMeta = MISSING_PERSON_CATEGORIES[guidanceKey];
+  const genericScenarioKey = CATEGORY_TO_SCENARIO_KEY[guidanceKey];
+  const tabs = genericScenarioKey
+    ? [
+        { n: 1, label: "Contacts" },
+        { n: 2, label: "Facilities" },
+        { n: 3, label: "Guidance" },
+        { n: 4, label: "Evidence & Log" },
+        { n: 5, label: "Report to HAKI" },
+      ]
+    : [
+        { n: 1, label: "Contacts" },
+        { n: 2, label: "Facilities" },
+        { n: 3, label: "Guidance" },
+        { n: 4, label: "Evidence & Log" },
+      ];
+
   useHumanNavigationDisclosureTelemetry({
     surface: "emergency",
     enabled: humanNavigationContract.enabled && Boolean(selectedCategory),
@@ -653,30 +932,40 @@ export default function Emergency() {
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          {selectedCategory && (
-            <button
-              onClick={() => { setSelectedCategory(null); setActiveStep(1); }}
-              className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
-              aria-label="Back to emergency categories"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-          )}
-          <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <span className="text-red-600">⚡</span>
-              {selectedCategory ? category?.label : "Your Emergency Services"}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {selectedCategory
-                ? (category?.description || "Follow these verified emergency steps immediately")
-                : "Select your situation below to access instant hotlines and guided resolution workflows."}
-            </p>
-            {selectedCategory && humanNavigationContract.enabled && (
-              <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {selectedCategory && (
+              <button
+                onClick={() => { setSelectedCategory(null); setActiveStep(1); }}
+                className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
+                aria-label="Back to emergency categories"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
             )}
+            <div>
+              <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                <span className="text-red-600">⚡</span>
+                {selectedCategory ? category?.label : "Your Emergency Services"}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {selectedCategory
+                  ? (category?.description || "Follow these verified emergency steps immediately")
+                  : "Select your situation below to access instant hotlines and guided resolution workflows."}
+              </p>
+              {selectedCategory && humanNavigationContract.enabled && (
+                <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
+              )}
+            </div>
           </div>
+          {isAuthenticated && (
+            <Link
+              href="/emergency/reports"
+              className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <ClipboardList className="h-3.5 w-3.5" /> My Reports
+            </Link>
+          )}
         </div>
 
         {/* Guided Emergency Quick Select Chips */}
@@ -716,18 +1005,13 @@ export default function Emergency() {
         {selectedCategory ? (
           <div className="space-y-5">
 
-            {/* Specialized interactive guided workflows for Missing Child & Road Accident */}
-            {guidanceKey === "missing_child" && <MissingChildGuidedWorkflow />}
+            {/* Specialized interactive guided workflows for Missing Persons & Road Accident */}
+            {missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
             {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
 
             {/* Step navigation tabs */}
             <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
-              {[
-                { n: 1, label: "Contacts" },
-                { n: 2, label: "Facilities" },
-                { n: 3, label: "Guidance" },
-                { n: 4, label: "Evidence & Log" },
-              ].map(({ n, label }) => (
+              {tabs.map(({ n, label }) => (
                 <button
                   key={n}
                   onClick={() => setActiveStep(n)}
@@ -906,7 +1190,20 @@ export default function Emergency() {
                     </label>
                   </div>
                 </div>
+                {genericScenarioKey && (
+                  <button
+                    onClick={() => setActiveStep(5)}
+                    className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  >
+                    Next: Report to HAKI <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
               </div>
+            )}
+
+            {/* Step 5: Real, trackable incident reporting */}
+            {activeStep === 5 && genericScenarioKey && (
+              <ReportToHakiPanel scenarioKey={genericScenarioKey} />
             )}
 
           </div>

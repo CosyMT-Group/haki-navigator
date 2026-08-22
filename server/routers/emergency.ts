@@ -1446,6 +1446,21 @@ export const emergencyRouter = router({
       return record;
     }),
 
+  // Mirrors listMyIncidents' pattern -- the "My Emergency Reports" tracking
+  // view needs this to resolve a reporter's or guardian's missing-person
+  // cases without knowing case ids up front.
+  listMyMissingPersonCases: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db
+      .select({ case: missingPersonCases, incidentId: incidentSubjects.incidentId })
+      .from(missingPersonCases)
+      .innerJoin(incidentSubjects, eq(missingPersonCases.incidentSubjectId, incidentSubjects.id))
+      .where(or(eq(missingPersonCases.reportedByUserId, ctx.user.id), eq(missingPersonCases.guardianUserId, ctx.user.id)))
+      .orderBy(asc(missingPersonCases.createdAt));
+    return rows.map((r) => ({ ...r.case, incidentId: r.incidentId }));
+  }),
+
   // Migration 0050: an organization reporting its own current operational
   // state -- a real, legitimate signal, not a live sensor feed. Upserts
   // the organization's single current-status row.

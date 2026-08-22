@@ -192,4 +192,38 @@ describe("Emergency missing persons (migration 0048)", () => {
       await db.delete(users).where(eq(users.id, reporter.id));
     }
   });
+
+  // Backs the "My Emergency Reports" tracking page (client/src/pages/
+  // MyEmergencyReports.tsx) -- the reporter and the represented guardian
+  // both need to find their own cases without knowing case ids up front.
+  it("listMyMissingPersonCases returns a reporter's and a guardian's own cases, and nothing for a stranger", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const { reporter, caller, incident, subject } = await makeReporterAndSubject(db);
+    const [guardian] = await db.insert(users).values({ openId: `test-only-mp-list-guardian-${Date.now()}`, name: "Test-only Guardian" } as any).returning();
+    const missingCase = await caller.emergency.reportMissingPerson({
+      incidentSubjectId: subject.id, fullName: "Test-only Listed Case", isMinor: true, guardianUserId: guardian.id,
+    });
+
+    try {
+      const reporterList = await caller.emergency.listMyMissingPersonCases();
+      expect(reporterList.some((c) => c.id === missingCase.id)).toBe(true);
+      const reporterEntry = reporterList.find((c) => c.id === missingCase.id)!;
+      expect(reporterEntry.incidentId).toBe(incident.id);
+
+      const guardianCaller = appRouter.createCaller(makeUserContext(guardian.id));
+      const guardianList = await guardianCaller.emergency.listMyMissingPersonCases();
+      expect(guardianList.some((c) => c.id === missingCase.id)).toBe(true);
+
+      const strangerCaller = appRouter.createCaller(makeUserContext(995_400_400));
+      const strangerList = await strangerCaller.emergency.listMyMissingPersonCases();
+      expect(strangerList.some((c) => c.id === missingCase.id)).toBe(false);
+
+      await db.delete(missingPersonCases).where(eq(missingPersonCases.id, missingCase.id));
+      await db.delete(users).where(eq(users.id, guardian.id));
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
 });

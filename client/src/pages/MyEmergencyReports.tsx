@@ -1,0 +1,225 @@
+import { useMemo, useState } from "react";
+import { Link } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
+import {
+  ArrowRight, ClipboardList, ChevronDown, ChevronUp, MapPin, Clock3,
+  UserSearch, ShieldAlert, Loader2,
+} from "lucide-react";
+
+const INCIDENT_STATUS_STYLE: Record<string, string> = {
+  reported: "bg-amber-100 text-amber-700 border-amber-200",
+  acknowledged: "bg-blue-100 text-blue-700 border-blue-200",
+  in_progress: "bg-blue-100 text-blue-700 border-blue-200",
+  resolved: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+  false_report: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+const DIMENSION_STATUS_STYLE: Record<string, string> = {
+  open: "bg-amber-100 text-amber-700 border-amber-200",
+  in_progress: "bg-blue-100 text-blue-700 border-blue-200",
+  resolved: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+};
+
+const CASE_STATUS_STYLE: Record<string, string> = {
+  open: "bg-amber-100 text-amber-700 border-amber-200",
+  candidate_matched: "bg-purple-100 text-purple-700 border-purple-200",
+  reunified: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+  merged: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+function StatusBadge({ status, styles }: { status: string; styles: Record<string, string> }) {
+  return (
+    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${styles[status] || "bg-muted text-muted-foreground border-border"}`}>
+      {status.replace(/_/g, " ")}
+    </span>
+  );
+}
+
+function IncidentDetail({ incidentId }: { incidentId: number }) {
+  const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
+  const { data: dimensionTypes } = trpc.emergency.listDimensionTypes.useQuery();
+  const dimensionLabel = (id: number) => dimensionTypes?.find((d) => d.id === id)?.label || `Dimension #${id}`;
+
+  if (isLoading) return <div className="text-xs text-muted-foreground py-3 flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading details…</div>;
+  if (error) return <div className="text-xs text-destructive py-3">Couldn't load details for this report.</div>;
+  if (!data) return null;
+
+  return (
+    <div className="space-y-3 pt-2">
+      {data.subjects.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No subjects recorded yet on this report.</p>
+      ) : (
+        data.subjects.map((s) => (
+          <div key={s.id} className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+            <p className="text-xs font-semibold text-foreground">
+              {s.displayLabel || `${s.subjectType.charAt(0).toUpperCase() + s.subjectType.slice(1)} subject`}
+              {s.isMinor && <span className="ml-1.5 text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
+            </p>
+            {s.dimensions.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">No response dimensions visible.</p>
+            ) : (
+              <div className="space-y-1.5">
+                {s.dimensions.map((d: any) => (
+                  <div key={d.id} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-foreground">{dimensionLabel(d.dimensionTypeId)}</span>
+                    <span className="flex items-center gap-1.5">
+                      {d.severity && <Badge variant="outline" className="text-[9px] uppercase">{d.severity}</Badge>}
+                      <StatusBadge status={d.status} styles={DIMENSION_STATUS_STYLE} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function IncidentCard({ incident, scenarioLabel }: { incident: any; scenarioLabel: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="rounded-xl border border-border bg-card p-3.5">
+      <button onClick={() => setExpanded((v) => !v)} className="w-full flex items-start justify-between gap-3 text-left cursor-pointer">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-sm text-foreground">{scenarioLabel}</span>
+            <StatusBadge status={incident.status} styles={INCIDENT_STATUS_STYLE} />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono">#{incident.id}</span>
+            <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {new Date(incident.createdAt).toLocaleString()}</span>
+            {incident.locationDescription && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {incident.locationDescription}</span>}
+          </p>
+          {incident.description && <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{incident.description}</p>}
+        </div>
+        {expanded ? <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
+      </button>
+      {expanded && <IncidentDetail incidentId={incident.id} />}
+    </div>
+  );
+}
+
+export default function MyEmergencyReports() {
+  const { isAuthenticated, loading } = useAuth();
+  const { data: incidents, isLoading: incidentsLoading } = trpc.emergency.listMyIncidents.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: missingPersonCases, isLoading: casesLoading } = trpc.emergency.listMyMissingPersonCases.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
+
+  const scenarioLabel = useMemo(() => {
+    const map = new Map<number, string>();
+    scenarios?.forEach((s) => map.set(s.id, s.label));
+    return (id: number) => map.get(id) || "Emergency report";
+  }, [scenarios]);
+
+  if (loading) {
+    return (
+      <AppLayout>
+        <main className="max-w-3xl mx-auto px-4 py-10 space-y-5" aria-busy="true">
+          <div className="skeleton h-10 w-64" />
+          <div className="skeleton h-40" />
+        </main>
+      </AppLayout>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <AppLayout>
+        <main className="max-w-xl mx-auto px-4 py-20 text-center space-y-5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><ClipboardList className="h-8 w-8" /></div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold text-foreground">My Emergency Reports</h1>
+            <p className="text-muted-foreground">Sign in to track incidents and missing-person cases you've reported to HAKI.</p>
+          </div>
+          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
+            Sign in to continue <ArrowRight className="h-4 w-4" />
+          </Button>
+        </main>
+      </AppLayout>
+    );
+  }
+
+  const isLoadingData = incidentsLoading || casesLoading;
+
+  return (
+    <AppLayout>
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+        <div className="flex items-center gap-3">
+          <Link href="/emergency" className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer" aria-label="Back to Emergency Services">
+            <ArrowRight className="h-5 w-5 rotate-180" />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <ClipboardList className="h-6 w-6 text-primary" /> My Emergency Reports
+            </h1>
+            <p className="text-sm text-muted-foreground">Real status for what you've reported to HAKI — pulled live, never simulated.</p>
+          </div>
+        </div>
+
+        {isLoadingData ? (
+          <div className="space-y-3">
+            <div className="skeleton h-24" />
+            <div className="skeleton h-24" />
+          </div>
+        ) : (
+          <>
+            <section className="space-y-2.5">
+              <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <ShieldAlert className="h-3.5 w-3.5" /> Incident Reports
+              </h2>
+              {!incidents || incidents.length === 0 ? (
+                <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                  You haven't reported any incidents yet. Reports you file from the Emergency page will appear here.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {incidents.map((incident) => (
+                    <IncidentCard key={incident.id} incident={incident} scenarioLabel={scenarioLabel(incident.scenarioId)} />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <UserSearch className="h-3.5 w-3.5" /> Missing Person Cases
+              </h2>
+              {!missingPersonCases || missingPersonCases.length === 0 ? (
+                <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                  You haven't filed any missing-person cases yet.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {missingPersonCases.map((c) => (
+                    <div key={c.id} className="rounded-xl border border-border bg-card p-3.5 space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-sm text-foreground">{c.fullName || "Unnamed case"}</span>
+                        {c.isMinor && <span className="text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
+                        <StatusBadge status={c.status} styles={CASE_STATUS_STYLE} />
+                      </div>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono">#{c.id}</span>
+                        <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {c.createdAt ? new Date(c.createdAt).toLocaleString() : "—"}</span>
+                        {c.lastSeenDescription && <span>Last seen: {c.lastSeenDescription}</span>}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </AppLayout>
+  );
+}

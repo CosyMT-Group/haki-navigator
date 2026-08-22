@@ -26,6 +26,7 @@ import ResumeJourney from "./pages/ResumeJourney";
 // every visitor's initial download. All other routes remain eagerly imported.
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 import Emergency from "./pages/Emergency";
+import MyEmergencyReports from "./pages/MyEmergencyReports";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import WorkflowDetail from "./pages/WorkflowDetail";
 import OrganisationDetail from "./pages/OrganisationDetail";
@@ -131,6 +132,7 @@ function Router() {
       <Route path="/household" component={Household} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/emergency" component={Emergency} />
+      <Route path="/emergency/reports" component={MyEmergencyReports} />
       <Route path="/knowledge" component={KnowledgeBase} />
       <Route path="/knowledge/identity" component={IdentityDomain} />
       <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
