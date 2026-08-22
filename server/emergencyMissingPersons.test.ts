@@ -193,6 +193,42 @@ describe("Emergency missing persons (migration 0048)", () => {
     }
   });
 
+  // Mirrors the missing-case merge test above -- mergeFoundPersonCase had
+  // no test coverage at all before this pass, and now backs the admin
+  // console's "Merge into…" action on the Cases tab for found-person
+  // duplicates too.
+  it("duplicate found-person cases merge without deleting the original", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const { reporter, caller, incident } = await makeReporterAndSubject(db);
+    const foundSubjectA = await caller.emergency.addSubject({ incidentId: incident.id, subjectType: "individual" });
+    const foundSubjectB = await caller.emergency.addSubject({ incidentId: incident.id, subjectType: "individual" });
+    const caseA = await caller.emergency.reportFoundPerson({ incidentSubjectId: foundSubjectA.id, description: "Test-only found Person A" });
+    const caseB = await caller.emergency.reportFoundPerson({ incidentSubjectId: foundSubjectB.id, description: "Test-only found Person A duplicate" });
+
+    const [adminUser] = await db.insert(users).values({ openId: `test-only-fp-admin-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+    const adminCaller = appRouter.createCaller(makeUserContext(adminUser.id, "admin"));
+
+    try {
+      await expect(adminCaller.emergency.mergeFoundPersonCase({ caseId: caseA.id, mergeIntoId: caseA.id }))
+        .rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+      const merged = await adminCaller.emergency.mergeFoundPersonCase({ caseId: caseB.id, mergeIntoId: caseA.id });
+      expect(merged.status).toBe("merged");
+      expect(merged.mergedIntoId).toBe(caseA.id);
+
+      const [stillExists] = await db.select().from(foundPersonCases).where(eq(foundPersonCases.id, caseB.id)).limit(1);
+      expect(stillExists).toBeTruthy();
+
+      await db.delete(users).where(eq(users.id, adminUser.id));
+    } finally {
+      await db.delete(foundPersonCases).where(eq(foundPersonCases.id, caseA.id));
+      await db.delete(foundPersonCases).where(eq(foundPersonCases.id, caseB.id));
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
+
   // Backs FoundPersonGuidedWorkflow (client/src/pages/Emergency.tsx) -- a
   // bystander with zero prior incidents or standing anywhere must be able
   // to report someone they found. They can: reportIncident makes them the

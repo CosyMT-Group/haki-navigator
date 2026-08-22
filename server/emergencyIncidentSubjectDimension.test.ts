@@ -199,4 +199,31 @@ describe("Emergency incident subject/dimension model (migration 0041)", () => {
       await db.delete(users).where(eq(users.id, responder.id));
     }
   });
+
+  // Backs the admin console's "Update identification" action (client/src/
+  // pages/AdminEmergency.tsx) -- the honest path from "unidentified" to
+  // "identified" as a real name/detail becomes known.
+  it("updateSubject lets the incident owner or admin change identification status and display label; a stranger cannot", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-updatesubject-reporter-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "missing_person")).limit(1);
+    if (!scenario) throw new Error("missing_person scenario fixture unavailable");
+    const { incident, subject } = await caller.emergency.reportIncident({ scenarioId: scenario.id, subjectType: "individual", description: "Test-only update-subject fixture" });
+    expect(subject.identificationStatus).toBe("unidentified");
+
+    try {
+      const strangerCaller = appRouter.createCaller(makeUserContext(991_950_150));
+      await expect(strangerCaller.emergency.updateSubject({ subjectId: subject.id, identificationStatus: "identified" }))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      const updated = await caller.emergency.updateSubject({ subjectId: subject.id, identificationStatus: "identified", displayLabel: "Test-only Real Name" });
+      expect(updated.identificationStatus).toBe("identified");
+      expect(updated.displayLabel).toBe("Test-only Real Name");
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
 });

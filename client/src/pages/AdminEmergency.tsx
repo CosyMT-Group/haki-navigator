@@ -11,7 +11,7 @@ import {
   ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3, MessageSquare, RotateCcw,
 } from "lucide-react";
 
-type Tab = "incidents" | "escalations" | "alerts" | "matches";
+type Tab = "incidents" | "escalations" | "alerts" | "matches" | "cases";
 
 const INCIDENT_STATUS_STYLE: Record<string, string> = {
   reported: "bg-amber-100 text-amber-700 border-amber-200",
@@ -47,6 +47,14 @@ const MATCH_STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700 border-amber-200",
   confirmed: "bg-emerald-100 text-emerald-700 border-emerald-200",
   rejected: "bg-red-100 text-red-700 border-red-200",
+};
+
+const CASE_STATUS_STYLE: Record<string, string> = {
+  open: "bg-amber-100 text-amber-700 border-amber-200",
+  candidate_matched: "bg-purple-100 text-purple-700 border-purple-200",
+  reunified: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+  merged: "bg-slate-100 text-slate-500 border-slate-200",
 };
 
 const COMMUNICATION_STATUS_STYLE: Record<string, string> = {
@@ -746,6 +754,126 @@ function ReunificationPanel({ match, onDone }: { match: any; onDone: () => void 
 // 0048) had no reachable UI path at all -- an admin could review matches
 // already in the database but had no way to create one, so the matching
 // half of the missing/found workflow only ever worked via direct API call.
+function UpdateIdentificationForm({ subjectId, onDone }: { subjectId: number; onDone: () => void }) {
+  const [identificationStatus, setIdentificationStatus] = useState("");
+  const [displayLabel, setDisplayLabel] = useState("");
+  const updateMutation = trpc.emergency.updateSubject.useMutation({
+    onSuccess: () => { toast.success("Subject updated."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-md border border-border bg-background p-2 space-y-1.5">
+      <select value={identificationStatus} onChange={(e) => setIdentificationStatus(e.target.value)} className="w-full text-[10px] p-1.5 rounded border bg-background">
+        <option value="">Identification status…</option>
+        <option value="unidentified">Unidentified</option>
+        <option value="partial">Partially identified</option>
+        <option value="identified">Identified</option>
+      </select>
+      <input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Display label (e.g. real name once known)" className="w-full text-[10px] p-1.5 rounded border bg-background" />
+      <Button
+        size="sm" className="text-[10px] h-6"
+        disabled={updateMutation.isPending || (!identificationStatus && !displayLabel.trim())}
+        onClick={() => updateMutation.mutate({ subjectId, identificationStatus: (identificationStatus || undefined) as any, displayLabel: displayLabel.trim() || undefined })}
+      >
+        Save
+      </Button>
+    </div>
+  );
+}
+
+function CaseCard({ kind, caseRow, allCases, onDone }: { kind: "missing" | "found"; caseRow: any; allCases: any[]; onDone: () => void }) {
+  const [showIdentify, setShowIdentify] = useState(false);
+  const [mergeTargetId, setMergeTargetId] = useState("");
+  const mergeMissingMutation = trpc.emergency.mergeMissingPersonCase.useMutation({
+    onSuccess: () => { toast.success("Cases merged."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const mergeFoundMutation = trpc.emergency.mergeFoundPersonCase.useMutation({
+    onSuccess: () => { toast.success("Cases merged."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const mergeMutation = kind === "missing" ? mergeMissingMutation : mergeFoundMutation;
+  const otherOpenCases = allCases.filter((c) => c.id !== caseRow.id && c.status === "open");
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="font-semibold text-sm text-foreground">{caseRow.fullName || caseRow.description || "Unnamed case"}</span>
+        <StatusBadge status={caseRow.status} styles={CASE_STATUS_STYLE} />
+        {caseRow.isMinor && <Badge className="text-[9px] bg-teal-100 text-teal-700 border-teal-200">MINOR</Badge>}
+      </div>
+      <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+        <span className="font-mono">#{caseRow.id}</span>
+        <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {new Date(caseRow.createdAt).toLocaleString()}</span>
+        {caseRow.lastSeenDescription && <span>Last seen: {caseRow.lastSeenDescription}</span>}
+        {caseRow.foundLocationDescription && <span>Found at: {caseRow.foundLocationDescription}</span>}
+      </p>
+      {caseRow.status === "open" && (
+        <div className="flex gap-2 flex-wrap items-center">
+          <button onClick={() => setShowIdentify((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline">
+            {showIdentify ? "Cancel" : "Update identification"}
+          </button>
+          {otherOpenCases.length > 0 && (
+            <>
+              <select value={mergeTargetId} onChange={(e) => setMergeTargetId(e.target.value)} className="text-[10px] border rounded bg-background px-1 py-0.5">
+                <option value="">Merge into…</option>
+                {otherOpenCases.map((c) => <option key={c.id} value={c.id}>#{c.id} — {c.fullName || c.description || "Unnamed"}</option>)}
+              </select>
+              {mergeTargetId && (
+                <Button
+                  size="sm" variant="outline" className="text-[10px] h-6"
+                  disabled={mergeMutation.isPending}
+                  onClick={() => mergeMutation.mutate({ caseId: caseRow.id, mergeIntoId: Number(mergeTargetId) })}
+                >
+                  Confirm Merge
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {showIdentify && <UpdateIdentificationForm subjectId={caseRow.incidentSubjectId} onDone={() => setShowIdentify(false)} />}
+    </div>
+  );
+}
+
+function CasesTab() {
+  const utils = trpc.useUtils();
+  const { data: missingCases, isLoading: missingLoading } = trpc.emergency.adminListMissingPersonCases.useQuery();
+  const { data: foundCases, isLoading: foundLoading } = trpc.emergency.adminListFoundPersonCases.useQuery();
+  const refresh = () => { utils.emergency.adminListMissingPersonCases.invalidate(); utils.emergency.adminListFoundPersonCases.invalidate(); };
+
+  return (
+    <div className="space-y-5">
+      <section className="space-y-2.5">
+        <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Missing Person Cases</h2>
+        {missingLoading ? (
+          <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>
+        ) : !missingCases || missingCases.length === 0 ? (
+          <div className="text-sm text-muted-foreground py-4 text-center">No missing-person cases yet.</div>
+        ) : (
+          <div className="space-y-2.5">
+            {missingCases.map((c: any) => <CaseCard key={c.id} kind="missing" caseRow={c} allCases={missingCases} onDone={refresh} />)}
+          </div>
+        )}
+      </section>
+      <section className="space-y-2.5">
+        <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Found Person Cases</h2>
+        {foundLoading ? (
+          <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>
+        ) : !foundCases || foundCases.length === 0 ? (
+          <div className="text-sm text-muted-foreground py-4 text-center">No found-person cases yet.</div>
+        ) : (
+          <div className="space-y-2.5">
+            {foundCases.map((c: any) => <CaseCard key={c.id} kind="found" caseRow={c} allCases={foundCases} onDone={refresh} />)}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function ProposeMatchForm({ onDone }: { onDone: () => void }) {
   const { data: missingCases } = trpc.emergency.adminListMissingPersonCases.useQuery();
   const { data: foundCases } = trpc.emergency.adminListFoundPersonCases.useQuery();
@@ -878,6 +1006,7 @@ export default function AdminEmergency() {
     { id: "escalations", label: "Escalations", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
     { id: "alerts", label: "Public Alerts", icon: <Megaphone className="h-3.5 w-3.5" /> },
     { id: "matches", label: "Missing/Found Matches", icon: <UserSearch className="h-3.5 w-3.5" /> },
+    { id: "cases", label: "Cases", icon: <UserSearch className="h-3.5 w-3.5" /> },
   ];
 
   return (
@@ -906,6 +1035,7 @@ export default function AdminEmergency() {
         {tab === "escalations" && <EscalationsTab />}
         {tab === "alerts" && <AlertsTab />}
         {tab === "matches" && <MatchesTab />}
+        {tab === "cases" && <CasesTab />}
       </div>
     </AppLayout>
   );
