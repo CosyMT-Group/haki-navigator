@@ -6,18 +6,40 @@
  * - Rules determine outcomes. AI explains them.
  * - Application code contains ZERO business logic.
  * - All decisions originate from reusable, declarative, versioned rules.
+ *
+ * Deferred Work Audit remediation, Phase 2: this router was built against a
+ * SQLite/libSQL-style driver API ((db as any).get/.all/.run, "?"
+ * placeholders, db.query?.udreDecisions?.findFirst?.()) that does not exist
+ * on this app's real Postgres client (drizzle-orm/node-postgres) -- every
+ * call silently no-opped instead of throwing (optional chaining swallowed
+ * the missing methods), and none of the 11 tables it targeted ever
+ * existed either. The tables are now provisioned (migration 0046) and
+ * every procedure below uses Drizzle's query builder exclusively. Every
+ * mutation that authors rules/decisions is now admin-gated, matching the
+ * pattern established for governance.ts in Phase 1.
  */
 
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
-import { getDb, db } from "../db";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
+import { getDb } from "../db";
 import {
   ckmWorkflows,
   ckmLifeEvents,
   ckmKnowledgeArticles,
   taxonomyCategories,
+  udreDecisions,
+  udreRules,
+  udreConditionGroups,
+  udreConditions,
+  udreActions,
+  udreExecutions,
+  udreEmergencyRules,
+  udreJourneyPlans,
+  udreJourneySteps,
+  udreInputs,
+  udreConflictLog,
 } from "../../drizzle/schema";
-import { eq, and, like, or, asc } from "drizzle-orm";
+import { eq, and, like, or, asc, desc, inArray, gt, count, avg, sql } from "drizzle-orm";
 import type {
   UDREExecutionContext,
   UDREDecisionOutput,
@@ -299,97 +321,83 @@ async function executeDecision(
   offlineMode: boolean = false
 ): Promise<UDREDecisionOutput> {
   const startTime = Date.now();
+  const db = await getDb();
+
+  const notFound = (): UDREDecisionOutput => ({
+    decisionSlug,
+    decisionName: decisionSlug,
+    category: "routing",
+    rulesEvaluated: [],
+    actionsTriggered: [],
+    outputSummary: { error: "Decision not found", decisionSlug },
+    explanation: `The decision "${decisionSlug}" could not be found. Please contact support.`,
+    alternativePaths: [],
+    confidenceScore: 0,
+    executionTimeMs: Date.now() - startTime,
+    fromCache: false,
+    offlineExecution: offlineMode,
+  });
+
+  if (!db) return notFound();
 
   // 1. Load decision
-  const decision = await (db as any).query?.udreDecisions?.findFirst?.({
-    where: (t: any, { eq, and }: any) =>
-      and(eq(t.slug, decisionSlug), eq(t.isActive, 1)),
-  }) ?? await (db as any).select?.().from?.("udre_decisions")
-    .where?.(`slug = '${decisionSlug}' AND isActive = 1`)
-    .get?.();
+  const [decision] = await db.select().from(udreDecisions)
+    .where(and(eq(udreDecisions.slug, decisionSlug), eq(udreDecisions.isActive, true)))
+    .limit(1);
+  if (!decision) return notFound();
 
-  if (!decision) {
-    return {
-      decisionSlug,
-      decisionName: decisionSlug,
-      category: "routing",
-      rulesEvaluated: [],
-      actionsTriggered: [],
-      outputSummary: { error: "Decision not found", decisionSlug },
-      explanation: `The decision "${decisionSlug}" could not be found. Please contact support.`,
-      alternativePaths: [],
-      confidenceScore: 0,
-      executionTimeMs: Date.now() - startTime,
-      fromCache: false,
-      offlineExecution: offlineMode,
-    };
-  }
+  // 2. Load rules ordered by priority, plus every condition group/condition/
+  // action across all of them in three batched queries (not N+1).
+  const rules = await db.select().from(udreRules)
+    .where(and(eq(udreRules.decisionId, decision.id), eq(udreRules.isActive, true)))
+    .orderBy(asc(udreRules.priority));
+  const ruleIds = rules.map(r => r.id);
 
-  // 2. Load rules ordered by priority
-  const rules = await (db as any).all?.(
-    `SELECT r.*, 
-     (SELECT json_group_array(json_object(
-       'id', cg.id, 'logicalOperator', cg.logicalOperator, 'groupOrder', cg.groupOrder,
-       'parentGroupId', cg.parentGroupId
-     )) FROM udre_condition_groups cg WHERE cg.ruleId = r.id AND cg.isActive = 1) as conditionGroupsJson,
-     (SELECT json_group_array(json_object(
-       'id', c.id, 'groupId', c.groupId, 'inputSlug', c.inputSlug, 'operator', c.operator,
-       'value', c.value, 'valueType', c.valueType, 'explanation', c.explanation
-     )) FROM udre_conditions c 
-     INNER JOIN udre_condition_groups cg ON c.groupId = cg.id
-     WHERE cg.ruleId = r.id AND c.isActive = 1) as conditionsJson,
-     (SELECT json_group_array(json_object(
-       'id', a.id, 'actionType', a.actionType, 'actionOrder', a.actionOrder,
-       'parameters', a.parameters, 'outputVariable', a.outputVariable
-     )) FROM udre_actions a WHERE a.ruleId = r.id AND a.isActive = 1 ORDER BY a.actionOrder) as actionsJson
-     FROM udre_rules r
-     WHERE r.decisionId = ? AND r.isActive = 1
-     ORDER BY r.priority ASC`,
-    [decision.id]
-  ) ?? [];
+  const [allGroups, allConditions, allActions] = ruleIds.length === 0 ? [[], [], []] : await Promise.all([
+    db.select().from(udreConditionGroups).where(and(inArray(udreConditionGroups.ruleId, ruleIds), eq(udreConditionGroups.isActive, true))),
+    db.select({
+      id: udreConditions.id, groupId: udreConditions.groupId, inputSlug: udreConditions.inputSlug,
+      operator: udreConditions.operator, value: udreConditions.value, valueType: udreConditions.valueType,
+      explanation: udreConditions.explanation,
+    }).from(udreConditions)
+      .innerJoin(udreConditionGroups, eq(udreConditions.groupId, udreConditionGroups.id))
+      .where(and(inArray(udreConditionGroups.ruleId, ruleIds), eq(udreConditions.isActive, true))),
+    db.select().from(udreActions).where(and(inArray(udreActions.ruleId, ruleIds), eq(udreActions.isActive, true))).orderBy(asc(udreActions.actionOrder)),
+  ]);
 
   const ruleResults: UDRERuleResult[] = [];
   const allActionsTriggered: UDREActionResult[] = [];
   const outputContext: Record<string, unknown> = {};
-  let totalConditionResults: UDREConditionResult[] = [];
 
   // 3. Evaluate each rule
   for (const rule of rules) {
-    let conditionGroups: any[] = [];
-    let conditions: any[] = [];
-    let actions: any[] = [];
-
-    try { conditionGroups = JSON.parse(rule.conditionGroupsJson || "[]"); } catch {}
-    try { conditions = JSON.parse(rule.conditionsJson || "[]"); } catch {}
-    try { actions = JSON.parse(rule.actionsJson || "[]"); } catch {}
+    const conditionGroups = allGroups.filter(g => g.ruleId === rule.id);
+    const conditions = allConditions.filter(c => conditionGroups.some(g => g.id === c.groupId));
+    const actions = allActions.filter(a => a.ruleId === rule.id);
 
     // Check exception conditions
-    if (rule.exceptionConditions) {
-      try {
-        const exc = JSON.parse(rule.exceptionConditions);
-        if (exc && exc.conditions) {
-          const { result: skip } = evaluateConditionGroup(
-            { logicalOperator: "AND", conditions: exc.conditions, childGroups: [] },
-            context
-          );
-          if (skip) {
-            ruleResults.push({
-              ruleSlug: rule.slug,
-              ruleName: rule.name,
-              matched: false,
-              conditionResults: [],
-              actionsTriggered: [],
-              reason: "Skipped due to exception condition",
-              confidenceScore: 0,
-            });
-            continue;
-          }
-        }
-      } catch {}
+    if (rule.exceptionConditions && (rule.exceptionConditions as any).conditions) {
+      const exc = rule.exceptionConditions as any;
+      const { result: skip } = evaluateConditionGroup(
+        { logicalOperator: "AND", conditions: exc.conditions, childGroups: [] },
+        context
+      );
+      if (skip) {
+        ruleResults.push({
+          ruleSlug: rule.slug,
+          ruleName: rule.name,
+          matched: false,
+          conditionResults: [],
+          actionsTriggered: [],
+          reason: "Skipped due to exception condition",
+          confidenceScore: 0,
+        });
+        continue;
+      }
     }
 
     // Build condition group tree
-    const rootGroups = conditionGroups.filter((g: any) => !g.parentGroupId);
+    const rootGroups = conditionGroups.filter((g) => !g.parentGroupId);
     let ruleMatched = true;
     const ruleConditionResults: UDREConditionResult[] = [];
 
@@ -407,13 +415,13 @@ async function executeDecision(
     } else {
       // Grouped conditions
       for (const group of rootGroups) {
-        const groupConditions = conditions.filter((c: any) => c.groupId === group.id);
+        const groupConditions = conditions.filter((c) => c.groupId === group.id);
         const childGroups = conditionGroups
-          .filter((g: any) => g.parentGroupId === group.id)
-          .map((child: any) => ({
+          .filter((g) => g.parentGroupId === group.id)
+          .map((child) => ({
             ...child,
-            conditions: conditions.filter((c: any) => c.groupId === child.id),
-            childGroups: [],
+            conditions: conditions.filter((c) => c.groupId === child.id),
+            childGroups: [] as any[],
           }));
 
         const { result, conditionResults } = evaluateConditionGroup(
@@ -425,15 +433,12 @@ async function executeDecision(
       }
     }
 
-    totalConditionResults.push(...ruleConditionResults);
-
     const ruleActionResults: UDREActionResult[] = [];
 
     if (ruleMatched) {
       // Dispatch actions
       for (const action of actions) {
-        let params: Record<string, unknown> = {};
-        try { params = JSON.parse(action.parameters || "{}"); } catch {}
+        const params = (action.parameters as Record<string, unknown>) ?? {};
 
         const actionResult = await dispatchAction(
           action.actionType as UDREActionType,
@@ -493,7 +498,7 @@ async function executeDecision(
   return {
     decisionSlug,
     decisionName: decision.name,
-    category: decision.category,
+    category: decision.category as any,
     rulesEvaluated: ruleResults,
     actionsTriggered: allActionsTriggered,
     outputSummary,
@@ -503,8 +508,8 @@ async function executeDecision(
     executionTimeMs: Date.now() - startTime,
     fromCache: false,
     offlineExecution: offlineMode,
-    applicableLaws: (() => { try { return JSON.parse(decision.applicableLaws || "[]"); } catch { return []; } })(),
-    applicableWorkflows: (() => { try { return JSON.parse(decision.applicableWorkflows || "[]"); } catch { return []; } })(),
+    applicableLaws: (decision.applicableLaws as string[]) ?? [],
+    applicableWorkflows: (decision.applicableWorkflows as string[]) ?? [],
   };
 }
 
@@ -523,7 +528,6 @@ export const udreRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
       const result = await executeDecision(
         input.decisionSlug,
         input.context as UDREExecutionContext,
@@ -532,28 +536,24 @@ export const udreRouter = router({
       );
 
       // Persist execution record (anonymised)
-      if (input.sessionHash) {
+      if (db && input.sessionHash) {
         try {
-          await (db as any).run?.(
-            `INSERT INTO udre_executions (sessionHash, decisionSlug, inputSnapshot, rulesEvaluated, conditionsEvaluated, actionsTriggered, outputSummary, explanation, alternativePaths, confidenceScore, executionTimeMs, fromCache, offlineExecution, jurisdictionCode)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              input.sessionHash,
-              input.decisionSlug,
-              JSON.stringify(input.context),
-              JSON.stringify(result.rulesEvaluated.map(r => ({ ruleSlug: r.ruleSlug, matched: r.matched, reason: r.reason }))),
-              JSON.stringify(result.rulesEvaluated.flatMap(r => r.conditionResults)),
-              JSON.stringify(result.actionsTriggered),
-              JSON.stringify(result.outputSummary),
-              result.explanation,
-              JSON.stringify(result.alternativePaths),
-              result.confidenceScore,
-              result.executionTimeMs,
-              0,
-              input.offlineMode ? 1 : 0,
-              input.jurisdictionCode,
-            ]
-          );
+          await db.insert(udreExecutions).values({
+            sessionHash: input.sessionHash,
+            decisionSlug: input.decisionSlug,
+            inputSnapshot: input.context,
+            rulesEvaluated: result.rulesEvaluated.map(r => ({ ruleSlug: r.ruleSlug, matched: r.matched, reason: r.reason })),
+            conditionsEvaluated: result.rulesEvaluated.flatMap(r => r.conditionResults),
+            actionsTriggered: result.actionsTriggered,
+            outputSummary: result.outputSummary,
+            explanation: result.explanation,
+            alternativePaths: result.alternativePaths,
+            confidenceScore: result.confidenceScore,
+            executionTimeMs: result.executionTimeMs,
+            fromCache: false,
+            offlineExecution: input.offlineMode,
+            jurisdictionCode: input.jurisdictionCode,
+          });
         } catch {}
       }
 
@@ -569,29 +569,17 @@ export const udreRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rule = await (db as any).get?.(
-        `SELECT * FROM udre_emergency_rules WHERE emergencyType = ? AND jurisdictionCode = ? AND isActive = 1 ORDER BY priority ASC LIMIT 1`,
-        [input.emergencyType, input.jurisdictionCode]
-      );
+      if (!db) return null;
+      const [rule] = await db.select().from(udreEmergencyRules)
+        .where(and(eq(udreEmergencyRules.emergencyType, input.emergencyType), eq(udreEmergencyRules.jurisdictionCode, input.jurisdictionCode), eq(udreEmergencyRules.isActive, true)))
+        .orderBy(asc(udreEmergencyRules.priority)).limit(1);
+      if (rule) return rule;
 
-      if (!rule) {
-        // Fallback to global
-        const fallback = await (db as any).get?.(
-          `SELECT * FROM udre_emergency_rules WHERE emergencyType = ? AND isActive = 1 ORDER BY priority ASC LIMIT 1`,
-          [input.emergencyType]
-        );
-        return fallback ?? null;
-      }
-
-      return {
-        ...rule,
-        immediateActions: (() => { try { return JSON.parse(rule.immediateActions); } catch { return []; } })(),
-        primaryContacts:  (() => { try { return JSON.parse(rule.primaryContacts); } catch { return []; } })(),
-        escalationPath:   (() => { try { return JSON.parse(rule.escalationPath || "[]"); } catch { return []; } })(),
-        safetyProtocol:   (() => { try { return JSON.parse(rule.safetyProtocol || "[]"); } catch { return []; } })(),
-        evidenceGuidance: (() => { try { return JSON.parse(rule.evidenceGuidance || "[]"); } catch { return []; } })(),
-      };
+      // Fallback to global
+      const [fallback] = await db.select().from(udreEmergencyRules)
+        .where(and(eq(udreEmergencyRules.emergencyType, input.emergencyType), eq(udreEmergencyRules.isActive, true)))
+        .orderBy(asc(udreEmergencyRules.priority)).limit(1);
+      return fallback ?? null;
     }),
 
   // ── Get journey plan ────────────────────────────────────────────────────────
@@ -599,17 +587,14 @@ export const udreRouter = router({
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const plan = await (db as any).get?.(
-        `SELECT * FROM udre_journey_plans WHERE slug = ? AND isActive = 1`,
-        [input.slug]
-      );
+      if (!db) return null;
+      const [plan] = await db.select().from(udreJourneyPlans)
+        .where(and(eq(udreJourneyPlans.slug, input.slug), eq(udreJourneyPlans.isActive, true))).limit(1);
       if (!plan) return null;
 
-      const steps = await (db as any).all?.(
-        `SELECT * FROM udre_journey_steps WHERE journeyPlanId = ? AND isActive = 1 ORDER BY stepOrder ASC`,
-        [plan.id]
-      ) ?? [];
+      const steps = await db.select().from(udreJourneySteps)
+        .where(and(eq(udreJourneySteps.journeyPlanId, plan.id), eq(udreJourneySteps.isActive, true)))
+        .orderBy(asc(udreJourneySteps.stepOrder));
 
       return { ...plan, steps };
     }),
@@ -625,13 +610,16 @@ export const udreRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      let sql = `SELECT * FROM udre_decisions WHERE jurisdictionCode = ? AND status = ? AND isActive = 1`;
-      const params: unknown[] = [input.jurisdictionCode, input.status];
-      if (input.category) { sql += ` AND category = ?`; params.push(input.category); }
-      sql += ` ORDER BY priority ASC, name ASC LIMIT ? OFFSET ?`;
-      params.push(input.limit, input.offset);
-      return await (db as any).all?.(sql, params) ?? [];
+      if (!db) return [];
+      const conditions = [
+        eq(udreDecisions.jurisdictionCode, input.jurisdictionCode),
+        eq(udreDecisions.status, input.status),
+        eq(udreDecisions.isActive, true),
+      ];
+      if (input.category) conditions.push(eq(udreDecisions.category, input.category));
+      return db.select().from(udreDecisions).where(and(...conditions))
+        .orderBy(asc(udreDecisions.priority), asc(udreDecisions.name))
+        .limit(input.limit).offset(input.offset);
     }),
 
   // ── UDRE Citizen-Facing Cross-Entity Query ─────────────────────────────────
@@ -935,23 +923,20 @@ export const udreRouter = router({
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const decision = await (db as any).get?.(
-        `SELECT * FROM udre_decisions WHERE slug = ? AND isActive = 1`,
-        [input.slug]
-      );
+      if (!db) return null;
+      const [decision] = await db.select().from(udreDecisions)
+        .where(and(eq(udreDecisions.slug, input.slug), eq(udreDecisions.isActive, true))).limit(1);
       if (!decision) return null;
 
-      const rules = await (db as any).all?.(
-        `SELECT * FROM udre_rules WHERE decisionId = ? AND isActive = 1 ORDER BY priority ASC`,
-        [decision.id]
-      ) ?? [];
+      const rules = await db.select().from(udreRules)
+        .where(and(eq(udreRules.decisionId, decision.id), eq(udreRules.isActive, true)))
+        .orderBy(asc(udreRules.priority));
 
       return { ...decision, rules };
     }),
 
   // ── Create decision ─────────────────────────────────────────────────────────
-  createDecision: protectedProcedure
+  createDecision: adminProcedure
     .input(z.object({
       slug:             z.string(),
       name:             z.string(),
@@ -963,17 +948,16 @@ export const udreRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      await (db as any).run?.(
-        `INSERT INTO udre_decisions (slug, name, description, category, jurisdictionCode, priority)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [input.slug, input.name, input.description, input.category, input.jurisdictionCode, input.priority]
-      );
+      if (!db) return { success: false };
+      await db.insert(udreDecisions).values({
+        slug: input.slug, name: input.name, description: input.description,
+        category: input.category, jurisdictionCode: input.jurisdictionCode, priority: input.priority,
+      });
       return { success: true };
     }),
 
   // ── Create rule ─────────────────────────────────────────────────────────────
-  createRule: protectedProcedure
+  createRule: adminProcedure
     .input(z.object({
       decisionSlug:  z.string(),
       slug:          z.string(),
@@ -986,22 +970,21 @@ export const udreRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const decision = await (db as any).get?.(
-        `SELECT id FROM udre_decisions WHERE slug = ?`, [input.decisionSlug]
-      );
+      if (!db) return { success: false };
+      const [decision] = await db.select({ id: udreDecisions.id }).from(udreDecisions)
+        .where(eq(udreDecisions.slug, input.decisionSlug)).limit(1);
       if (!decision) throw new Error("Decision not found");
 
-      await (db as any).run?.(
-        `INSERT INTO udre_rules (decisionId, slug, name, purpose, decisionType, priority, explanation, explanationSw)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [decision.id, input.slug, input.name, input.purpose, input.decisionType, input.priority, input.explanation, input.explanationSw]
-      );
+      await db.insert(udreRules).values({
+        decisionId: decision.id, slug: input.slug, name: input.name, purpose: input.purpose,
+        decisionType: input.decisionType, priority: input.priority,
+        explanation: input.explanation, explanationSw: input.explanationSw,
+      });
       return { success: true };
     }),
 
   // ── Add condition to rule ───────────────────────────────────────────────────
-  addCondition: protectedProcedure
+  addCondition: adminProcedure
     .input(z.object({
       ruleSlug:     z.string(),
       inputSlug:    z.string(),
@@ -1013,36 +996,28 @@ export const udreRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rule = await (db as any).get?.(`SELECT id FROM udre_rules WHERE slug = ?`, [input.ruleSlug]);
+      if (!db) return { success: false };
+      const [rule] = await db.select({ id: udreRules.id }).from(udreRules).where(eq(udreRules.slug, input.ruleSlug)).limit(1);
       if (!rule) throw new Error("Rule not found");
 
       // Get or create root condition group
-      let group = await (db as any).get?.(
-        `SELECT id FROM udre_condition_groups WHERE ruleId = ? AND parentGroupId IS NULL LIMIT 1`,
-        [rule.id]
-      );
+      let [group] = await db.select({ id: udreConditionGroups.id }).from(udreConditionGroups)
+        .where(and(eq(udreConditionGroups.ruleId, rule.id), sql`${udreConditionGroups.parentGroupId} IS NULL`)).limit(1);
       if (!group) {
-        await (db as any).run?.(
-          `INSERT INTO udre_condition_groups (ruleId, logicalOperator) VALUES (?, ?)`,
-          [rule.id, input.groupOperator]
-        );
-        group = await (db as any).get?.(
-          `SELECT id FROM udre_condition_groups WHERE ruleId = ? AND parentGroupId IS NULL LIMIT 1`,
-          [rule.id]
-        );
+        [group] = await db.insert(udreConditionGroups).values({
+          ruleId: rule.id, logicalOperator: input.groupOperator,
+        }).returning({ id: udreConditionGroups.id });
       }
 
-      await (db as any).run?.(
-        `INSERT INTO udre_conditions (groupId, inputSlug, operator, value, valueType, explanation)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [group.id, input.inputSlug, input.operator, JSON.stringify(input.value), input.valueType, input.explanation]
-      );
+      await db.insert(udreConditions).values({
+        groupId: group!.id, inputSlug: input.inputSlug, operator: input.operator,
+        value: JSON.stringify(input.value), valueType: input.valueType, explanation: input.explanation,
+      });
       return { success: true };
     }),
 
   // ── Add action to rule ──────────────────────────────────────────────────────
-  addAction: protectedProcedure
+  addAction: adminProcedure
     .input(z.object({
       ruleSlug:       z.string(),
       actionType:     z.string(),
@@ -1052,31 +1027,30 @@ export const udreRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rule = await (db as any).get?.(`SELECT id FROM udre_rules WHERE slug = ?`, [input.ruleSlug]);
+      if (!db) return { success: false };
+      const [rule] = await db.select({ id: udreRules.id }).from(udreRules).where(eq(udreRules.slug, input.ruleSlug)).limit(1);
       if (!rule) throw new Error("Rule not found");
 
-      await (db as any).run?.(
-        `INSERT INTO udre_actions (ruleId, actionType, actionOrder, parameters, outputVariable)
-         VALUES (?, ?, ?, ?, ?)`,
-        [rule.id, input.actionType, input.actionOrder, JSON.stringify(input.parameters), input.outputVariable]
-      );
+      await db.insert(udreActions).values({
+        ruleId: rule.id, actionType: input.actionType, actionOrder: input.actionOrder,
+        parameters: input.parameters, outputVariable: input.outputVariable,
+      });
       return { success: true };
     }),
 
   // ── Test a rule ─────────────────────────────────────────────────────────────
-  testRule: protectedProcedure
+  testRule: adminProcedure
     .input(z.object({
       ruleSlug:     z.string(),
       inputFixture: ExecutionContextSchema,
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const rule = await (db as any).get?.(`SELECT * FROM udre_rules WHERE slug = ?`, [input.ruleSlug]);
+      if (!db) return { ruleResult: undefined, fullOutput: undefined };
+      const [rule] = await db.select().from(udreRules).where(eq(udreRules.slug, input.ruleSlug)).limit(1);
       if (!rule) throw new Error("Rule not found");
 
-      const decision = await (db as any).get?.(`SELECT slug FROM udre_decisions WHERE id = ?`, [rule.decisionId]);
+      const [decision] = await db.select({ slug: udreDecisions.slug }).from(udreDecisions).where(eq(udreDecisions.id, rule.decisionId)).limit(1);
       if (!decision) throw new Error("Decision not found");
 
       const result = await executeDecision(
@@ -1091,25 +1065,27 @@ export const udreRouter = router({
     }),
 
   // ── Detect conflicts ────────────────────────────────────────────────────────
-  detectConflicts: protectedProcedure
+  detectConflicts: adminProcedure
     .input(z.object({ decisionSlug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
+      if (!db) return [];
       // Return existing conflict log entries for this decision's rules
-      const conflicts = await (db as any).all?.(
-        `SELECT cl.* FROM udre_conflict_log cl
-         INNER JOIN udre_rules ra ON cl.ruleSlugA = ra.slug
-         INNER JOIN udre_decisions d ON ra.decisionId = d.id
-         WHERE d.slug = ? AND cl.resolvedAt IS NULL
-         ORDER BY cl.detectedAt DESC`,
-        [input.decisionSlug]
-      ) ?? [];
-      return conflicts;
+      return db.select({
+        id: udreConflictLog.id, conflictType: udreConflictLog.conflictType,
+        ruleSlugA: udreConflictLog.ruleSlugA, ruleSlugB: udreConflictLog.ruleSlugB,
+        description: udreConflictLog.description, severity: udreConflictLog.severity,
+        detectedAt: udreConflictLog.detectedAt,
+      })
+        .from(udreConflictLog)
+        .innerJoin(udreRules, eq(udreConflictLog.ruleSlugA, udreRules.slug))
+        .innerJoin(udreDecisions, eq(udreRules.decisionId, udreDecisions.id))
+        .where(and(eq(udreDecisions.slug, input.decisionSlug), sql`${udreConflictLog.resolvedAt} IS NULL`))
+        .orderBy(desc(udreConflictLog.detectedAt));
     }),
 
   // ── Get execution history ───────────────────────────────────────────────────
-  getExecutionHistory: protectedProcedure
+  getExecutionHistory: adminProcedure
     .input(z.object({
       decisionSlug: z.string().optional(),
       limit:        z.number().default(20),
@@ -1117,13 +1093,17 @@ export const udreRouter = router({
     }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      let sql = `SELECT id, decisionSlug, confidenceScore, executionTimeMs, fromCache, offlineExecution, jurisdictionCode, createdAt FROM udre_executions WHERE 1=1`;
-      const params: unknown[] = [];
-      if (input.decisionSlug) { sql += ` AND decisionSlug = ?`; params.push(input.decisionSlug); }
-      sql += ` ORDER BY createdAt DESC LIMIT ? OFFSET ?`;
-      params.push(input.limit, input.offset);
-      return await (db as any).all?.(sql, params) ?? [];
+      if (!db) return [];
+      const cols = {
+        id: udreExecutions.id, decisionSlug: udreExecutions.decisionSlug, confidenceScore: udreExecutions.confidenceScore,
+        executionTimeMs: udreExecutions.executionTimeMs, fromCache: udreExecutions.fromCache,
+        offlineExecution: udreExecutions.offlineExecution, jurisdictionCode: udreExecutions.jurisdictionCode,
+        createdAt: udreExecutions.createdAt,
+      };
+      return db.select(cols).from(udreExecutions)
+        .where(input.decisionSlug ? eq(udreExecutions.decisionSlug, input.decisionSlug) : undefined)
+        .orderBy(desc(udreExecutions.createdAt))
+        .limit(input.limit).offset(input.offset);
     }),
 
   // ── List inputs ─────────────────────────────────────────────────────────────
@@ -1131,12 +1111,10 @@ export const udreRouter = router({
     .input(z.object({ inputType: z.string().optional() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      let sql = `SELECT * FROM udre_inputs WHERE isActive = 1`;
-      const params: unknown[] = [];
-      if (input.inputType) { sql += ` AND inputType = ?`; params.push(input.inputType); }
-      sql += ` ORDER BY name ASC`;
-      return await (db as any).all?.(sql, params) ?? [];
+      if (!db) return [];
+      const conditions = [eq(udreInputs.isActive, true)];
+      if (input.inputType) conditions.push(eq(udreInputs.inputType, input.inputType));
+      return db.select().from(udreInputs).where(and(...conditions)).orderBy(asc(udreInputs.name));
     }),
 
   // ── List emergency rules ────────────────────────────────────────────────────
@@ -1144,48 +1122,43 @@ export const udreRouter = router({
     .input(z.object({ jurisdictionCode: z.string().default("KE") }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      return await (db as any).all?.(
-        `SELECT * FROM udre_emergency_rules WHERE jurisdictionCode = ? AND isActive = 1 ORDER BY priority ASC`,
-        [input.jurisdictionCode]
-      ) ?? [];
+      if (!db) return [];
+      return db.select().from(udreEmergencyRules)
+        .where(and(eq(udreEmergencyRules.jurisdictionCode, input.jurisdictionCode), eq(udreEmergencyRules.isActive, true)))
+        .orderBy(asc(udreEmergencyRules.priority));
     }),
 
   // ── Dashboard stats ─────────────────────────────────────────────────────────
-  getDashboardStats: protectedProcedure
+  getDashboardStats: adminProcedure
     .input(z.object({ jurisdictionCode: z.string().default("KE") }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return [] as any;
-      const [totalDecisions, activeDecisions, totalRules, totalExecutions, recentExecutions, conflicts] =
-        await Promise.all([
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_decisions WHERE jurisdictionCode = ?`, [input.jurisdictionCode]),
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_decisions WHERE jurisdictionCode = ? AND status = 'active' AND isActive = 1`, [input.jurisdictionCode]),
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_rules r INNER JOIN udre_decisions d ON r.decisionId = d.id WHERE d.jurisdictionCode = ? AND r.isActive = 1`, [input.jurisdictionCode]),
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_executions WHERE jurisdictionCode = ?`, [input.jurisdictionCode]),
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_executions WHERE jurisdictionCode = ? AND createdAt > datetime('now', '-24 hours')`, [input.jurisdictionCode]),
-          (db as any).get?.(`SELECT COUNT(*) as count FROM udre_conflict_log WHERE resolvedAt IS NULL`),
-        ]);
+      if (!db) return {};
+      const [[{ totalDecisions }], [{ activeDecisions }], [{ totalRules }], [{ totalExecutions }], [{ recentExecutions }], [{ openConflicts }]] = await Promise.all([
+        db.select({ totalDecisions: count() }).from(udreDecisions).where(eq(udreDecisions.jurisdictionCode, input.jurisdictionCode)),
+        db.select({ activeDecisions: count() }).from(udreDecisions).where(and(eq(udreDecisions.jurisdictionCode, input.jurisdictionCode), eq(udreDecisions.status, "active"), eq(udreDecisions.isActive, true))),
+        db.select({ totalRules: count() }).from(udreRules).innerJoin(udreDecisions, eq(udreRules.decisionId, udreDecisions.id))
+          .where(and(eq(udreDecisions.jurisdictionCode, input.jurisdictionCode), eq(udreRules.isActive, true))),
+        db.select({ totalExecutions: count() }).from(udreExecutions).where(eq(udreExecutions.jurisdictionCode, input.jurisdictionCode)),
+        db.select({ recentExecutions: count() }).from(udreExecutions)
+          .where(and(eq(udreExecutions.jurisdictionCode, input.jurisdictionCode), gt(udreExecutions.createdAt, sql`NOW() - INTERVAL '24 hours'`))),
+        db.select({ openConflicts: count() }).from(udreConflictLog).where(sql`${udreConflictLog.resolvedAt} IS NULL`),
+      ]);
 
-      const categoryBreakdown = await (db as any).all?.(
-        `SELECT category, COUNT(*) as count FROM udre_decisions WHERE jurisdictionCode = ? AND isActive = 1 GROUP BY category ORDER BY count DESC`,
-        [input.jurisdictionCode]
-      ) ?? [];
+      const categoryBreakdown = await db.select({ category: udreDecisions.category, count: count() })
+        .from(udreDecisions)
+        .where(and(eq(udreDecisions.jurisdictionCode, input.jurisdictionCode), eq(udreDecisions.isActive, true)))
+        .groupBy(udreDecisions.category)
+        .orderBy(desc(count()));
 
-      const avgConfidence = await (db as any).get?.(
-        `SELECT AVG(confidenceScore) as avg FROM udre_executions WHERE jurisdictionCode = ? AND createdAt > datetime('now', '-7 days')`,
-        [input.jurisdictionCode]
-      );
+      const [avgConfidenceRow] = await db.select({ avgScore: avg(udreExecutions.confidenceScore) })
+        .from(udreExecutions)
+        .where(and(eq(udreExecutions.jurisdictionCode, input.jurisdictionCode), gt(udreExecutions.createdAt, sql`NOW() - INTERVAL '7 days'`)));
 
       return {
-        totalDecisions: totalDecisions?.count ?? 0,
-        activeDecisions: activeDecisions?.count ?? 0,
-        totalRules: totalRules?.count ?? 0,
-        totalExecutions: totalExecutions?.count ?? 0,
-        recentExecutions: recentExecutions?.count ?? 0,
-        openConflicts: conflicts?.count ?? 0,
+        totalDecisions, activeDecisions, totalRules, totalExecutions, recentExecutions, openConflicts,
         categoryBreakdown,
-        avgConfidenceLast7Days: avgConfidence?.avg ? Number(avgConfidence.avg).toFixed(1) : null,
+        avgConfidenceLast7Days: avgConfidenceRow?.avgScore ? Number(avgConfidenceRow.avgScore).toFixed(1) : null,
       };
     }),
 });

@@ -3294,3 +3294,172 @@ export type PcpAnnouncementRow = typeof pcpAnnouncements.$inferSelect;
 export type PcpExperimentRow = typeof pcpExperiments.$inferSelect;
 export type PcpExperimentVariantRow = typeof pcpExperimentVariants.$inferSelect;
 export type PcpExperimentEventRow = typeof pcpExperimentEvents.$inferSelect;
+
+// ─── Universal Decision & Rules Engine (Deferred Work Audit remediation,
+// Phase 2) ───────────────────────────────────────────────────────────────
+// server/routers/udre.ts was built against a SQLite/libSQL-style driver API
+// ((db as any).get/.all/.run, "?" placeholders) that does not exist on this
+// app's real Postgres client (drizzle-orm/node-postgres) -- every call
+// silently no-opped instead of throwing, and none of these 11 tables ever
+// existed either. Provisioned here for the first time, matching the shapes
+// udre.ts's own raw SQL and shared/udre.ts's exported types already assume.
+export const udreDecisions = pgTable("udre_decisions", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 32 }).notNull(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  priority: integer("priority").notNull().default(50),
+  status: varchar("status", { length: 16 }).notNull().default("draft"),
+  applicableLaws: json("applicableLaws"),
+  applicableWorkflows: json("applicableWorkflows"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const udreRules = pgTable("udre_rules", {
+  id: serial("id").primaryKey(),
+  decisionId: integer("decisionId").notNull().references(() => udreDecisions.id, { onDelete: "cascade" }),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  purpose: text("purpose"),
+  decisionType: varchar("decisionType", { length: 32 }).notNull().default("boolean"),
+  priority: integer("priority").notNull().default(50),
+  explanation: text("explanation"),
+  explanationSw: text("explanationSw"),
+  exceptionConditions: json("exceptionConditions"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const udreConditionGroups = pgTable("udre_condition_groups", {
+  id: serial("id").primaryKey(),
+  ruleId: integer("ruleId").notNull().references(() => udreRules.id, { onDelete: "cascade" }),
+  logicalOperator: varchar("logicalOperator", { length: 8 }).notNull().default("AND"),
+  groupOrder: integer("groupOrder").notNull().default(0),
+  parentGroupId: integer("parentGroupId").references((): AnyPgColumn => udreConditionGroups.id, { onDelete: "cascade" }),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreConditions = pgTable("udre_conditions", {
+  id: serial("id").primaryKey(),
+  groupId: integer("groupId").notNull().references(() => udreConditionGroups.id, { onDelete: "cascade" }),
+  inputSlug: varchar("inputSlug", { length: 128 }).notNull(),
+  operator: varchar("operator", { length: 32 }).notNull(),
+  value: text("value"),
+  valueType: varchar("valueType", { length: 16 }).notNull().default("literal"),
+  explanation: text("explanation"),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreActions = pgTable("udre_actions", {
+  id: serial("id").primaryKey(),
+  ruleId: integer("ruleId").notNull().references(() => udreRules.id, { onDelete: "cascade" }),
+  actionType: varchar("actionType", { length: 32 }).notNull(),
+  actionOrder: integer("actionOrder").notNull().default(0),
+  parameters: json("parameters"),
+  outputVariable: varchar("outputVariable", { length: 128 }),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreExecutions = pgTable("udre_executions", {
+  id: serial("id").primaryKey(),
+  sessionHash: varchar("sessionHash", { length: 255 }),
+  decisionSlug: varchar("decisionSlug", { length: 255 }).notNull(),
+  inputSnapshot: json("inputSnapshot"),
+  rulesEvaluated: json("rulesEvaluated"),
+  conditionsEvaluated: json("conditionsEvaluated"),
+  actionsTriggered: json("actionsTriggered"),
+  outputSummary: json("outputSummary"),
+  explanation: text("explanation"),
+  alternativePaths: json("alternativePaths"),
+  confidenceScore: integer("confidenceScore"),
+  executionTimeMs: integer("executionTimeMs"),
+  fromCache: boolean("fromCache").notNull().default(false),
+  offlineExecution: boolean("offlineExecution").notNull().default(false),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const udreEmergencyRules = pgTable("udre_emergency_rules", {
+  id: serial("id").primaryKey(),
+  emergencyType: varchar("emergencyType", { length: 32 }).notNull(),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  priority: integer("priority").notNull().default(50),
+  immediateActions: json("immediateActions"),
+  primaryContacts: json("primaryContacts"),
+  nearestFacilityType: varchar("nearestFacilityType", { length: 64 }),
+  alternativeFacilityType: varchar("alternativeFacilityType", { length: 64 }),
+  escalationPath: json("escalationPath"),
+  safetyProtocol: json("safetyProtocol"),
+  evidenceGuidance: json("evidenceGuidance"),
+  recoveryWorkflowSlug: varchar("recoveryWorkflowSlug", { length: 255 }),
+  caseTrackingEnabled: boolean("caseTrackingEnabled").notNull().default(false),
+  offlineAvailable: boolean("offlineAvailable").notNull().default(true),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreJourneyPlans = pgTable("udre_journey_plans", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  triggerDecisionSlug: varchar("triggerDecisionSlug", { length: 255 }),
+  jurisdictionCode: varchar("jurisdictionCode", { length: 16 }).notNull().default("KE"),
+  domainSlug: varchar("domainSlug", { length: 128 }),
+  targetPersonaType: varchar("targetPersonaType", { length: 32 }),
+  estimatedDurationDays: integer("estimatedDurationDays"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const udreJourneySteps = pgTable("udre_journey_steps", {
+  id: serial("id").primaryKey(),
+  journeyPlanId: integer("journeyPlanId").notNull().references(() => udreJourneyPlans.id, { onDelete: "cascade" }),
+  stepOrder: integer("stepOrder").notNull(),
+  stepType: varchar("stepType", { length: 32 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  decisionSlug: varchar("decisionSlug", { length: 255 }),
+  workflowSlug: varchar("workflowSlug", { length: 255 }),
+  isOptional: boolean("isOptional").notNull().default(false),
+  branchCondition: json("branchCondition"),
+  onCompleteDecision: varchar("onCompleteDecision", { length: 255 }),
+  onBlockDecision: varchar("onBlockDecision", { length: 255 }),
+  estimatedDurationDays: integer("estimatedDurationDays"),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreInputs = pgTable("udre_inputs", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 128 }).notNull(),
+  inputType: varchar("inputType", { length: 32 }).notNull(),
+  dataType: varchar("dataType", { length: 16 }),
+  description: text("description"),
+  isActive: boolean("isActive").notNull().default(true),
+});
+
+export const udreConflictLog = pgTable("udre_conflict_log", {
+  id: serial("id").primaryKey(),
+  conflictType: varchar("conflictType", { length: 32 }).notNull(),
+  ruleSlugA: varchar("ruleSlugA", { length: 255 }).notNull(),
+  ruleSlugB: varchar("ruleSlugB", { length: 255 }),
+  description: text("description"),
+  severity: varchar("severity", { length: 16 }).notNull().default("info"),
+  detectedAt: timestamp("detectedAt").defaultNow().notNull(),
+  resolvedAt: timestamp("resolvedAt"),
+  resolvedById: integer("resolvedById"),
+});
+
+export type UdreDecisionRow = typeof udreDecisions.$inferSelect;
+export type UdreRuleRow = typeof udreRules.$inferSelect;
+export type UdreConditionGroupRow = typeof udreConditionGroups.$inferSelect;
+export type UdreConditionRow = typeof udreConditions.$inferSelect;
+export type UdreActionRow = typeof udreActions.$inferSelect;
+export type UdreExecutionRow = typeof udreExecutions.$inferSelect;
+export type UdreEmergencyRuleRow = typeof udreEmergencyRules.$inferSelect;
+export type UdreJourneyPlanRow = typeof udreJourneyPlans.$inferSelect;
+export type UdreJourneyStepRow = typeof udreJourneySteps.$inferSelect;
+export type UdreInputRow = typeof udreInputs.$inferSelect;
+export type UdreConflictLogRow = typeof udreConflictLog.$inferSelect;
