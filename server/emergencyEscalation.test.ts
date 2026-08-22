@@ -86,6 +86,43 @@ describe("Emergency escalation (migration 0042)", () => {
     }
   });
 
+  // Fixed bug found during the case-by-case service review: the code only
+  // ever checked ctx.user.role for the no-target-org branch -- an admin
+  // acting on an escalation that DOES have a real targetOrganizationId
+  // fell through to requireOrgAccess and was incorrectly rejected, since
+  // organization_memberships has 0 rows in production. The comment above
+  // this describe block's first membership test already documented "or an
+  // admin" as the intent; this proves that path now actually works.
+  it("an admin can acknowledge and resolve an escalation that has a real target organization, without being a member of it", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const { reporter, caller, incident, dimension } = await makeReporterAndIncident(db, "flood");
+    const [targetOrg] = await db.insert(organizations).values({ canonicalName: `Test-only Admin-Escalation Target Org ${Date.now()}`, orgType: "other" } as any).returning();
+    const [adminUser] = await db.insert(users).values({ openId: `test-only-escalation-admin2-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+
+    const escalation = await caller.emergency.escalateDimension({
+      dimensionId: dimension.id, trigger: "responder_unavailable", targetOrganizationId: targetOrg.id,
+    });
+    const adminCaller = appRouter.createCaller(makeUserContext(adminUser.id, "admin"));
+
+    try {
+      const [membership] = await db.select().from(organizationMemberships).where(eq(organizationMemberships.organizationId, targetOrg.id)).limit(1);
+      expect(membership).toBeUndefined();
+
+      const acknowledged = await adminCaller.emergency.acknowledgeEscalation({ escalationId: escalation.id });
+      expect(acknowledged.status).toBe("acknowledged");
+
+      const resolved = await adminCaller.emergency.resolveEscalation({ escalationId: escalation.id, status: "declined", outcome: "Test-only: no capacity" });
+      expect(resolved.status).toBe("declined");
+    } finally {
+      await db.delete(escalations).where(eq(escalations.id, escalation.id));
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(organizations).where(eq(organizations.id, targetOrg.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+      await db.delete(users).where(eq(users.id, adminUser.id));
+    }
+  });
+
   it("an escalation requiring authorization cannot be resolved until an admin authorizes it", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");

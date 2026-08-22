@@ -615,9 +615,14 @@ export const emergencyRouter = router({
       const [escalation] = await db.select().from(escalations).where(eq(escalations.id, input.escalationId)).limit(1);
       if (!escalation) throw new TRPCError({ code: "NOT_FOUND", message: "Escalation not found." });
 
-      if (escalation.targetOrganizationId) {
+      // Fixed bug: the comment above already documented "a member of the
+      // target organization, OR an admin," but the code only ever checked
+      // ctx.user.role for the no-target-org branch -- an admin with a real
+      // targetOrganizationId still fell into requireOrgAccess and was
+      // rejected, since organization_memberships has 0 rows in production.
+      if (ctx.user.role !== "admin" && escalation.targetOrganizationId) {
         await requireOrgAccess(db, ctx.user.id, escalation.targetOrganizationId, "viewer");
-      } else if (ctx.user.role !== "admin") {
+      } else if (ctx.user.role !== "admin" && !escalation.targetOrganizationId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "This escalation has no canonical target organization -- only an admin can acknowledge it." });
       }
 
@@ -662,9 +667,10 @@ export const emergencyRouter = router({
       const [escalation] = await db.select().from(escalations).where(eq(escalations.id, input.escalationId)).limit(1);
       if (!escalation) throw new TRPCError({ code: "NOT_FOUND", message: "Escalation not found." });
 
-      if (escalation.targetOrganizationId) {
+      // Same fix as acknowledgeEscalation, same reason.
+      if (ctx.user.role !== "admin" && escalation.targetOrganizationId) {
         await requireOrgAccess(db, ctx.user.id, escalation.targetOrganizationId, "viewer");
-      } else if (ctx.user.role !== "admin") {
+      } else if (ctx.user.role !== "admin" && !escalation.targetOrganizationId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "This escalation has no canonical target organization -- only an admin can resolve it." });
       }
 
