@@ -146,6 +146,7 @@ const ADMIN_TOOLS: Array<{ href: string; label: string; description: string; ico
   { href: "/admin/architecture-audit", label: "Architecture Audit", description: "System architecture review", icon: <ClipboardList className="h-4 w-4" /> },
   { href: "/admin/founder-roadmap", label: "Founder Roadmap", description: "Product roadmap tracking", icon: <Rocket className="h-4 w-4" /> },
   { href: "/admin/notices", label: "Notices", description: "Official notice board", icon: <Bell className="h-4 w-4" /> },
+  { href: "/admin/emergency", label: "Emergency Oversight", description: "Incidents, escalations, alerts & missing-person matches", icon: <AlertTriangle className="h-4 w-4" /> },
   { href: "/admin/institutions", label: "Institutions", description: "Institution directory", icon: <Landmark className="h-4 w-4" /> },
   { href: "/admin/businesses", label: "Businesses", description: "Business directory", icon: <Briefcase className="h-4 w-4" /> },
   { href: "/admin/consultations", label: "Consultations", description: "Official public participation", icon: <Vote className="h-4 w-4" /> },

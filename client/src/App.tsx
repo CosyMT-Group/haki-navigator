@@ -50,6 +50,7 @@ const AdminFounderRoadmap = lazy(() => import("./pages/AdminFounderRoadmap"));
 import NoticeInbox from "./pages/NoticeInbox";
 import NoticeDetail from "./pages/NoticeDetail";
 const AdminNotices = lazy(() => import("./pages/AdminNotices"));
+const AdminEmergency = lazy(() => import("./pages/AdminEmergency"));
 
 import PollsHub from "./pages/PollsHub";
 import PartnerDirectory from "./pages/PartnerDirectory";
@@ -165,6 +166,7 @@ function Router() {
       <Route path="/news" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
         <Route path="/admin/notices" component={AdminNotices} />
+        <Route path="/admin/emergency" component={AdminEmergency} />
         <Route path="/cipe" component={CipeHub} />
         <Route path="/cipe/:slug" component={CipeConsultationDetail} />
         <Route path="/polls" component={PollsHub} />

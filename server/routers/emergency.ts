@@ -28,7 +28,7 @@ import {
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
-import { eq, and, or, like, asc, inArray, gt, isNull } from "drizzle-orm";
+import { eq, and, or, like, asc, desc, inArray, gt, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { requireOrgAccess } from "../_core/orgAccess";
 
@@ -1029,6 +1029,29 @@ export const emergencyRouter = router({
     const db = await getDb();
     if (!db) return [];
     return db.select().from(publicAlerts).orderBy(asc(publicAlerts.createdAt));
+  }),
+
+  // Admin oversight console (the frontend surface that was missing for
+  // every procedure below listCategories/listContacts): a citizen could
+  // report an incident with zero backend consumer to see it. These three
+  // mirror adminListAlerts' pattern -- full-fidelity, unfiltered, newest
+  // first; the frontend applies its own status filtering.
+  adminListIncidents: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(incidents).orderBy(desc(incidents.createdAt));
+  }),
+
+  adminListEscalations: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(escalations).orderBy(desc(escalations.createdAt));
+  }),
+
+  adminListCandidateMatches: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(missingPersonCandidateMatches).orderBy(desc(missingPersonCandidateMatches.createdAt));
   }),
 
   // Migration 0047: Communication. No real provider is wired in -- this

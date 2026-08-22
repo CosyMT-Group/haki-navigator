@@ -1,0 +1,344 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import {
+  ShieldCheck, ArrowLeft, Loader2, AlertTriangle, Megaphone, UserSearch,
+  ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3,
+} from "lucide-react";
+
+type Tab = "incidents" | "escalations" | "alerts" | "matches";
+
+const INCIDENT_STATUS_STYLE: Record<string, string> = {
+  reported: "bg-amber-100 text-amber-700 border-amber-200",
+  acknowledged: "bg-blue-100 text-blue-700 border-blue-200",
+  in_progress: "bg-blue-100 text-blue-700 border-blue-200",
+  resolved: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+  false_report: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+const DIMENSION_STATUS_STYLE: Record<string, string> = {
+  open: "bg-amber-100 text-amber-700 border-amber-200",
+  in_progress: "bg-blue-100 text-blue-700 border-blue-200",
+  resolved: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+};
+
+const ESCALATION_STATUS_STYLE: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700 border-amber-200",
+  acknowledged: "bg-blue-100 text-blue-700 border-blue-200",
+  actioned: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  declined: "bg-red-100 text-red-700 border-red-200",
+  expired: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+const ALERT_STATUS_STYLE: Record<string, string> = {
+  draft: "bg-amber-100 text-amber-700 border-amber-200",
+  published: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  revoked: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+const MATCH_STATUS_STYLE: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700 border-amber-200",
+  confirmed: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  rejected: "bg-red-100 text-red-700 border-red-200",
+};
+
+function StatusBadge({ status, styles }: { status: string; styles: Record<string, string> }) {
+  return (
+    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${styles[status] || "bg-muted text-muted-foreground border-border"}`}>
+      {status.replace(/_/g, " ")}
+    </span>
+  );
+}
+
+function IncidentDetail({ incidentId }: { incidentId: number }) {
+  const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
+  const { data: dimensionTypes } = trpc.emergency.listDimensionTypes.useQuery();
+  const dimensionLabel = (id: number) => dimensionTypes?.find((d) => d.id === id)?.label || `Dimension #${id}`;
+
+  if (isLoading) return <div className="text-xs text-muted-foreground py-3 flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>;
+  if (error || !data) return <div className="text-xs text-destructive py-3">Couldn't load details.</div>;
+
+  return (
+    <div className="space-y-2 pt-2">
+      {data.subjects.map((s: any) => (
+        <div key={s.id} className="rounded-lg border border-border bg-muted/20 p-3 space-y-1.5">
+          <p className="text-xs font-semibold text-foreground">
+            {s.displayLabel || `${s.subjectType} subject`}
+            {s.isMinor && <span className="ml-1.5 text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
+          </p>
+          {s.dimensions.map((d: any) => (
+            <div key={d.id} className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-foreground">{dimensionLabel(d.dimensionTypeId)}</span>
+              <span className="flex items-center gap-1.5">
+                {d.severity && <Badge variant="outline" className="text-[9px] uppercase">{d.severity}</Badge>}
+                <StatusBadge status={d.status} styles={DIMENSION_STATUS_STYLE} />
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IncidentsTab() {
+  const { data: incidents, isLoading } = trpc.emergency.adminListIncidents.useQuery();
+  const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const scenarioLabel = (id: number) => scenarios?.find((s) => s.id === id)?.label || "Emergency report";
+
+  if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading incidents…</div>;
+  if (!incidents || incidents.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No incidents reported yet.</div>;
+
+  return (
+    <div className="space-y-2.5">
+      {incidents.map((incident) => (
+        <div key={incident.id} className="rounded-xl border border-border bg-card p-3.5">
+          <button onClick={() => setExpandedId((v) => (v === incident.id ? null : incident.id))} className="w-full flex items-start justify-between gap-3 text-left cursor-pointer">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-foreground">{scenarioLabel(incident.scenarioId)}</span>
+                <StatusBadge status={incident.status} styles={INCIDENT_STATUS_STYLE} />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
+                <span className="font-mono">#{incident.id}</span>
+                <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {new Date(incident.createdAt).toLocaleString()}</span>
+                <span>{incident.reportedByUserId ? `Reporter #${incident.reportedByUserId}` : "Anonymous"}</span>
+                {incident.locationDescription && <span>{incident.locationDescription}</span>}
+              </p>
+              {incident.description && <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{incident.description}</p>}
+            </div>
+            {expandedId === incident.id ? <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
+          </button>
+          {expandedId === incident.id && <IncidentDetail incidentId={incident.id} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EscalationsTab() {
+  const utils = trpc.useUtils();
+  const { data: escalations, isLoading } = trpc.emergency.adminListEscalations.useQuery();
+  const authorizeMutation = trpc.emergency.authorizeEscalation.useMutation({
+    onSuccess: () => { toast.success("Escalation authorized."); utils.emergency.adminListEscalations.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const resolveMutation = trpc.emergency.resolveEscalation.useMutation({
+    onSuccess: () => { toast.success("Escalation updated."); utils.emergency.adminListEscalations.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading escalations…</div>;
+  if (!escalations || escalations.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No escalations yet.</div>;
+
+  return (
+    <div className="space-y-2.5">
+      {escalations.map((e) => (
+        <div key={e.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-sm text-foreground capitalize">{e.trigger.replace(/_/g, " ")}</span>
+            <StatusBadge status={e.status} styles={ESCALATION_STATUS_STYLE} />
+            {e.requiresAuthorization && !e.authorizedAt && <Badge variant="outline" className="text-[10px] border-red-300 text-red-700">Needs Authorization</Badge>}
+          </div>
+          <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono">#{e.id}</span>
+            <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {new Date(e.createdAt).toLocaleString()}</span>
+            {e.targetDescription && <span>Target: {e.targetDescription}</span>}
+          </p>
+          {e.reason && <p className="text-xs text-foreground">{e.reason}</p>}
+          <div className="flex gap-2 flex-wrap">
+            {e.requiresAuthorization && !e.authorizedAt && (
+              <Button size="sm" variant="outline" className="text-xs h-7" disabled={authorizeMutation.isPending} onClick={() => authorizeMutation.mutate({ escalationId: e.id })}>
+                Authorize
+              </Button>
+            )}
+            {e.status !== "actioned" && e.status !== "declined" && e.status !== "expired" && (
+              <>
+                <Button size="sm" variant="outline" className="text-xs h-7 gap-1" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ escalationId: e.id, status: "actioned" })}>
+                  <CheckCircle2 className="h-3 w-3" /> Mark Actioned
+                </Button>
+                <Button size="sm" variant="outline" className="text-xs h-7 gap-1 text-red-600" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ escalationId: e.id, status: "declined" })}>
+                  <XCircle className="h-3 w-3" /> Decline
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AlertsTab() {
+  const utils = trpc.useUtils();
+  const { data: alerts, isLoading } = trpc.emergency.adminListAlerts.useQuery();
+  const [expiryDrafts, setExpiryDrafts] = useState<Record<number, string>>({});
+  const approveMutation = trpc.emergency.approvePublicAlert.useMutation({
+    onSuccess: () => { toast.success("Alert published."); utils.emergency.adminListAlerts.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const revokeMutation = trpc.emergency.revokePublicAlert.useMutation({
+    onSuccess: () => { toast.success("Alert revoked."); utils.emergency.adminListAlerts.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading alerts…</div>;
+  if (!alerts || alerts.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No public alerts drafted yet.</div>;
+
+  return (
+    <div className="space-y-2.5">
+      {alerts.map((a) => (
+        <div key={a.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-sm text-foreground">{a.title}</span>
+            <StatusBadge status={a.status} styles={ALERT_STATUS_STYLE} />
+          </div>
+          <p className="text-xs text-foreground">{a.message}</p>
+          {a.generalArea && <p className="text-[11px] text-muted-foreground">Area: {a.generalArea}</p>}
+          {a.status === "draft" && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                type="datetime-local"
+                value={expiryDrafts[a.id] || ""}
+                onChange={(ev) => setExpiryDrafts((prev) => ({ ...prev, [a.id]: ev.target.value }))}
+                className="text-xs p-1.5 rounded border bg-background"
+              />
+              <Button
+                size="sm"
+                className="text-xs h-7 gap-1"
+                disabled={approveMutation.isPending || !expiryDrafts[a.id]}
+                onClick={() => approveMutation.mutate({ alertId: a.id, expiresAt: new Date(expiryDrafts[a.id]!) })}
+              >
+                <CheckCircle2 className="h-3 w-3" /> Approve & Publish
+              </Button>
+            </div>
+          )}
+          {a.status === "published" && (
+            <Button size="sm" variant="outline" className="text-xs h-7 gap-1 text-red-600" disabled={revokeMutation.isPending} onClick={() => revokeMutation.mutate({ alertId: a.id, revocationReason: "Revoked from admin console" })}>
+              <XCircle className="h-3 w-3" /> Revoke
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MatchesTab() {
+  const utils = trpc.useUtils();
+  const { data: matches, isLoading } = trpc.emergency.adminListCandidateMatches.useQuery();
+  const reviewMutation = trpc.emergency.reviewCandidateMatch.useMutation({
+    onSuccess: () => { toast.success("Match reviewed."); utils.emergency.adminListCandidateMatches.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading candidate matches…</div>;
+  if (!matches || matches.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No proposed matches yet.</div>;
+
+  return (
+    <div className="space-y-2.5">
+      <p className="text-xs text-muted-foreground">
+        Every match here was proposed by a human, never algorithmically. Confirming here does not record a reunification — that is a separate, more involved verification step.
+      </p>
+      {matches.map((m) => (
+        <div key={m.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-sm text-foreground">Missing case #{m.missingPersonCaseId} ↔ Found case #{m.foundPersonCaseId}</span>
+            <StatusBadge status={m.status} styles={MATCH_STATUS_STYLE} />
+          </div>
+          {m.matchNotes && <p className="text-xs text-foreground">{m.matchNotes}</p>}
+          {m.status === "pending" && (
+            <div className="flex gap-2">
+              <Button size="sm" className="text-xs h-7 gap-1" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ matchId: m.id, status: "confirmed" })}>
+                <CheckCircle2 className="h-3 w-3" /> Confirm
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs h-7 gap-1 text-red-600"
+                disabled={reviewMutation.isPending}
+                onClick={() => {
+                  const reason = window.prompt("Rejection reason (required):");
+                  if (reason) reviewMutation.mutate({ matchId: m.id, status: "rejected", rejectionReason: reason });
+                }}
+              >
+                <XCircle className="h-3 w-3" /> Reject
+              </Button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function AdminEmergency() {
+  const { user, loading: authLoading } = useAuth();
+  const [, navigate] = useLocation();
+  const [tab, setTab] = useState<Tab>("incidents");
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4">
+        <ShieldCheck className="h-12 w-12 text-muted-foreground" />
+        <h1 className="font-display text-2xl font-semibold">Admin Access Required</h1>
+        <p className="text-muted-foreground max-w-sm">This console is restricted to administrators. Please sign in with an admin account.</p>
+        <Button onClick={() => navigate("/")} variant="outline" className="gap-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Haki Navigator
+        </Button>
+      </div>
+    );
+  }
+
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    { id: "incidents", label: "Incidents", icon: <AlertTriangle className="h-3.5 w-3.5" /> },
+    { id: "escalations", label: "Escalations", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+    { id: "alerts", label: "Public Alerts", icon: <Megaphone className="h-3.5 w-3.5" /> },
+    { id: "matches", label: "Missing/Found Matches", icon: <UserSearch className="h-3.5 w-3.5" /> },
+  ];
+
+  return (
+    <AppLayout>
+      <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <ShieldCheck className="h-6 w-6 text-primary" /> Emergency Oversight Console
+          </h1>
+          <p className="text-sm text-muted-foreground">Real, live data pulled directly from the Emergency Architecture — nothing simulated.</p>
+        </div>
+
+        <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex-1 min-w-[120px] py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${tab === t.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "incidents" && <IncidentsTab />}
+        {tab === "escalations" && <EscalationsTab />}
+        {tab === "alerts" && <AlertsTab />}
+        {tab === "matches" && <MatchesTab />}
+      </div>
+    </AppLayout>
+  );
+}
