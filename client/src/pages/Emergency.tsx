@@ -246,6 +246,116 @@ const CATEGORY_GUIDANCE: Record<string, {
     ],
     evidenceNote: "Take photographs from safe assembly points after evacuation.",
   },
+  // Previously, every category below silently fell back to this file's
+  // "accident" guidance -- road-trauma triage steps shown for domestic
+  // violence, suicide intervention, human trafficking, and more. That
+  // fallback is now removed (see CATEGORY_GUIDANCE lookup below); these
+  // are real, added entries for the categories where showing NO steps at
+  // all would be a worse outcome than a small set of standard,
+  // universally-taught safety-first steps. Deliberately conservative:
+  // no invented clinical/legal protocol, no new facility names or phone
+  // numbers -- every contact referenced already exists in this file's
+  // vetted STATIC_CONTACTS list.
+  domestic_violence: {
+    contacts: ["gbv", "domestic_violence", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "If you are in immediate danger, get to a safe location first — a neighbour, relative, or public place." },
+      { step: 2, action: "Call the GBV Hotline: 1195 (toll-free) for confidential support and safe-shelter referral." },
+      { step: 3, action: "Call 999 or 112 if there is an immediate physical threat.", warning: true },
+      { step: 4, action: "If safe to do so, keep any evidence (messages, injuries, damaged property) — do not confront the person yourself.", warning: true },
+      { step: 5, action: "Seek medical attention for any injuries, even if they seem minor." },
+    ],
+    evidenceNote: "Photos of injuries or damage, and saved messages, can support a protection order — only collect these if it is safe to do so.",
+  },
+  sexual_violence: {
+    contacts: ["gbv", "domestic_violence", "police", "medical"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Get to a safe location first." },
+      { step: 2, action: "Call the GBV Hotline: 1195 (toll-free) for confidential support and guidance on next steps." },
+      { step: 3, action: "Seek medical care as soon as possible — timing matters for both health and evidence.", warning: true },
+      { step: 4, action: "If possible, avoid washing, changing clothes, or cleaning up before a medical exam, so evidence is preserved — your safety and wellbeing still come first.", warning: true },
+      { step: 5, action: "Report to the nearest police station when you are ready; a GBV Hotline counsellor can help you through this." },
+    ],
+    evidenceNote: "A medical exam soon after the incident can both treat you and preserve evidence — the GBV Hotline (1195) can guide you to a facility equipped for this.",
+  },
+  mental_health: {
+    contacts: ["mental", "mental_health"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "If there is immediate danger to life, call 999 or 112.", warning: true },
+      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support." },
+      { step: 3, action: "Stay with the person if it is safe to do so, and speak calmly." },
+      { step: 4, action: "Remove access to anything that could be used for immediate self-harm, if you can do so safely." },
+      { step: 5, action: "Encourage — don't force — professional follow-up care after the immediate crisis passes." },
+    ],
+    evidenceNote: "No evidence collection applies here — focus on the person's immediate safety and getting them connected to support.",
+  },
+  suicide_intervention: {
+    contacts: ["mental", "mental_health"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "If there is immediate danger to life, call 999 or 112.", warning: true },
+      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support, immediately." },
+      { step: 3, action: "Do not leave the person alone if you can safely stay with them.", warning: true },
+      { step: 4, action: "Remove access to means of self-harm if you can do so safely." },
+      { step: 5, action: "Listen without judgment — you do not need to have the answers, just help them reach real support." },
+    ],
+    evidenceNote: "No evidence collection applies here — focus on the person's immediate safety and getting them connected to support.",
+  },
+  human_trafficking: {
+    contacts: ["crime", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Do not confront suspected traffickers directly — this can endanger the victim and yourself.", warning: true },
+      { step: 2, action: "Call the DCI Hotline: 0800 722 203 (toll-free) to report what you've seen." },
+      { step: 3, action: "Note identifying details safely if possible: location, vehicle, description — only if it does not put you at risk." },
+      { step: 4, action: "If a victim is in immediate danger, call 999 or 112.", warning: true },
+    ],
+    evidenceNote: "Details you note safely (time, place, descriptions) help investigators — never attempt to intervene directly.",
+  },
+  child_protection: {
+    contacts: ["child", "missing_child", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "If a child is in immediate danger, call 999 or 112.", warning: true },
+      { step: 2, action: "Call Childline Kenya: 116 (toll-free) to report concerns about a child's safety." },
+      { step: 3, action: "Do not confront a suspected abuser directly — report to the police or Childline instead.", warning: true },
+      { step: 4, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
+    ],
+    evidenceNote: "Note dates, locations, and what was observed as soon as possible — Childline (116) can advise on next steps.",
+  },
+};
+
+// Every remaining category still gets routed to its real, correct hotline
+// (via relevantContacts below), even without a full CATEGORY_GUIDANCE
+// entry -- this only fixes which existing STATIC_CONTACTS/DB contact
+// category tags are considered relevant. It intentionally does not
+// invent step-by-step guidance for categories like burns, poisoning, or
+// electrical hazards, where wrong specifics could cause real harm; those
+// categories show an honest "no detailed guidance yet" state instead.
+const CATEGORY_CONTACT_HINTS: Record<string, string[]> = {
+  flood: ["disaster", "rescue"],
+  building_collapse: ["rescue", "disaster"],
+  gas_leak: ["fire", "rescue"],
+  electrical_hazard: ["fire", "rescue"],
+  drowning: ["rescue", "medical"],
+  disaster_response: ["disaster", "rescue"],
+  medical: ["medical"],
+  poisoning: ["medical"],
+  burns: ["medical", "fire"],
+  animal_attack: ["medical"],
+  missing_adult: ["child", "missing_child", "crime", "police"],
+  lost_person: ["child", "missing_child", "crime", "police"],
+  found_child: ["child", "missing_child", "crime", "police"],
+  missing_elderly: ["child", "missing_child", "crime", "police"],
+  missing_dementia: ["child", "missing_child", "crime", "police", "medical"],
+  crime_in_progress: ["crime", "police"],
+  theft: ["crime", "police"],
+  robbery: ["crime", "police"],
+  terror_incident: ["crime", "police"],
+  public_disorder: ["crime", "police"],
 };
 
 // ── Real, admin-approved public alerts (draftPublicAlert -> approvePublicAlert,
@@ -1040,10 +1150,16 @@ export default function Emergency() {
 
   const category = categories.find((c) => c.id === selectedCategory || c.slug === selectedCategory);
   const guidanceKey = selectedCategory?.replace(/^emergency-/, "") || "";
-  const guidance = guidanceKey ? CATEGORY_GUIDANCE[guidanceKey] || CATEGORY_GUIDANCE["accident"] : null;
+  // Fixed: this used to fall back to CATEGORY_GUIDANCE["accident"] for any
+  // unmapped category -- road-trauma triage steps shown for domestic
+  // violence, suicide intervention, human trafficking, and more. No
+  // fallback now; a category either has its own real guidance or shows an
+  // honest "not yet available" state (Step 3 below), never someone else's.
+  const guidance = guidanceKey ? CATEGORY_GUIDANCE[guidanceKey] ?? null : null;
+  const contactHints = guidance?.contacts ?? CATEGORY_CONTACT_HINTS[guidanceKey];
 
-  const relevantContacts = guidance
-    ? contacts.filter((c) => guidance.contacts.some((cat) => c.category.includes(cat) || cat.includes(c.category)))
+  const relevantContacts = contactHints
+    ? contacts.filter((c) => contactHints.some((cat) => c.category.includes(cat) || cat.includes(c.category)))
     : contacts.slice(0, 5);
 
   const groups = useMemo(() => Array.from(new Set(categories.map((c) => c.group))), [categories]);
@@ -1267,9 +1383,15 @@ export default function Emergency() {
             {/* Step 3: Life-Saving Guidance */}
             {activeStep === 3 && (
               <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  Follow these verified action steps in order.
-                </p>
+                {guidance ? (
+                  <p className="text-xs text-muted-foreground">
+                    Follow these verified action steps in order.
+                  </p>
+                ) : (
+                  <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                    Detailed step-by-step guidance isn't available yet for this specific category. Call the hotline above — they will guide you through what to do next.
+                  </div>
+                )}
                 {guidance?.guidance.map((g) => (
                   <div
                     key={g.step}
