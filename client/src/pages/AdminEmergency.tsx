@@ -185,10 +185,92 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
   );
 }
 
+function AddDimensionForm({ subjectId, dimensionTypes, onDone }: { subjectId: number; dimensionTypes: any[]; onDone: () => void }) {
+  const [dimensionTypeKey, setDimensionTypeKey] = useState("");
+  const [severity, setSeverity] = useState("");
+  const [privacyClassification, setPrivacyClassification] = useState("standard");
+  const addDimensionMutation = trpc.emergency.addDimension.useMutation({
+    onSuccess: () => { toast.success("Dimension added."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-md border border-border bg-background p-2 space-y-1.5">
+      <select value={dimensionTypeKey} onChange={(e) => setDimensionTypeKey(e.target.value)} className="w-full text-[10px] p-1.5 rounded border bg-background">
+        <option value="">Dimension type…</option>
+        {dimensionTypes.map((dt: any) => <option key={dt.id} value={dt.key}>{dt.label}</option>)}
+      </select>
+      <div className="flex gap-1.5">
+        <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="flex-1 text-[10px] p-1.5 rounded border bg-background">
+          <option value="">Severity (unknown)</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="moderate">Moderate</option>
+          <option value="low">Low</option>
+        </select>
+        <select value={privacyClassification} onChange={(e) => setPrivacyClassification(e.target.value)} className="flex-1 text-[10px] p-1.5 rounded border bg-background">
+          <option value="standard">Standard privacy</option>
+          <option value="sensitive">Sensitive</option>
+          <option value="restricted">Restricted</option>
+        </select>
+      </div>
+      <Button
+        size="sm"
+        className="text-[10px] h-6 gap-1"
+        disabled={addDimensionMutation.isPending || !dimensionTypeKey}
+        onClick={() => addDimensionMutation.mutate({ subjectId, dimensionTypeKey, severity: (severity || undefined) as any, privacyClassification: privacyClassification as any })}
+      >
+        Add
+      </Button>
+    </div>
+  );
+}
+
+function AddSubjectForm({ incidentId, onDone }: { incidentId: number; onDone: () => void }) {
+  const [subjectType, setSubjectType] = useState("individual");
+  const [displayLabel, setDisplayLabel] = useState("");
+  const [estimatedCount, setEstimatedCount] = useState("");
+  const addSubjectMutation = trpc.emergency.addSubject.useMutation({
+    onSuccess: () => { toast.success("Subject added."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-lg border border-dashed border-border bg-background p-3 space-y-1.5">
+      <div className="flex gap-1.5">
+        <select value={subjectType} onChange={(e) => setSubjectType(e.target.value)} className="text-[11px] p-1.5 rounded border bg-background">
+          <option value="individual">Individual</option>
+          <option value="population">Population</option>
+          <option value="infrastructure">Infrastructure</option>
+        </select>
+        <input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Label (e.g. 'Unknown adult male')" className="flex-1 text-[11px] p-1.5 rounded border bg-background" />
+      </div>
+      {subjectType === "population" && (
+        <input type="number" min="1" value={estimatedCount} onChange={(e) => setEstimatedCount(e.target.value)} placeholder="Estimated count" className="w-full text-[11px] p-1.5 rounded border bg-background" />
+      )}
+      <Button
+        size="sm"
+        className="text-[10px] h-6 gap-1"
+        disabled={addSubjectMutation.isPending}
+        onClick={() => addSubjectMutation.mutate({
+          incidentId, subjectType: subjectType as any, displayLabel: displayLabel.trim() || undefined,
+          estimatedCount: estimatedCount ? Number(estimatedCount) : undefined,
+        })}
+      >
+        Add Subject
+      </Button>
+    </div>
+  );
+}
+
 function IncidentDetail({ incidentId }: { incidentId: number }) {
+  const utils = trpc.useUtils();
   const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
   const { data: dimensionTypes } = trpc.emergency.listDimensionTypes.useQuery();
   const dimensionLabel = (id: number) => dimensionTypes?.find((d) => d.id === id)?.label || `Dimension #${id}`;
+  const [addingDimensionFor, setAddingDimensionFor] = useState<number | null>(null);
+  const [addingSubject, setAddingSubject] = useState(false);
+  const refresh = () => utils.emergency.getIncident.invalidate({ id: incidentId });
 
   if (isLoading) return <div className="text-xs text-muted-foreground py-3 flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>;
   if (error || !data) return <div className="text-xs text-destructive py-3">Couldn't load details.</div>;
@@ -200,12 +282,23 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
           <p className="text-xs font-semibold text-foreground">
             {s.displayLabel || `${s.subjectType} subject`}
             {s.isMinor && <span className="ml-1.5 text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
+            {s.subjectType === "population" && s.estimatedCount != null && <span className="ml-1.5 text-[10px] text-muted-foreground">(~{s.estimatedCount})</span>}
           </p>
           {s.dimensions.map((d: any) => (
             <DimensionRow key={d.id} incidentId={incidentId} dimension={d} label={dimensionLabel(d.dimensionTypeId)} />
           ))}
+          {addingDimensionFor === s.id ? (
+            <AddDimensionForm subjectId={s.id} dimensionTypes={dimensionTypes || []} onDone={() => { setAddingDimensionFor(null); refresh(); }} />
+          ) : (
+            <button onClick={() => setAddingDimensionFor(s.id)} className="text-[10px] font-semibold text-primary hover:underline">+ Add dimension to this subject</button>
+          )}
         </div>
       ))}
+      {addingSubject ? (
+        <AddSubjectForm incidentId={incidentId} onDone={() => { setAddingSubject(false); refresh(); }} />
+      ) : (
+        <button onClick={() => setAddingSubject(true)} className="text-[11px] font-semibold text-primary hover:underline">+ Add another subject (e.g. another injured person)</button>
+      )}
     </div>
   );
 }
