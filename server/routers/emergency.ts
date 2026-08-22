@@ -784,7 +784,17 @@ export const emergencyRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency response is temporarily unavailable" });
 
-      await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      // Admin override: organization_memberships has 0 rows in production
+      // (documented repeatedly across this Emergency Architecture sequence),
+      // so requiring org membership alone would mean literally nobody --
+      // not even an admin -- could ever assign a responder. An admin
+      // coordinating on the platform's behalf gets the same standing an
+      // active org member would, mirroring authorizeEscalation/
+      // approvePublicAlert/reviewCandidateMatch already being admin-capable
+      // without requiring org membership.
+      if (ctx.user.role !== "admin") {
+        await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      }
 
       const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
       if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
@@ -829,7 +839,10 @@ export const emergencyRouter = router({
       const [action] = await db.select().from(responseActions).where(eq(responseActions.id, input.responseActionId)).limit(1);
       if (!action) throw new TRPCError({ code: "NOT_FOUND", message: "Response action not found." });
 
-      await requireOrgAccess(db, ctx.user.id, action.organizationId, "editor");
+      // Same admin override as assignResponse, and for the same reason.
+      if (ctx.user.role !== "admin") {
+        await requireOrgAccess(db, ctx.user.id, action.organizationId, "editor");
+      }
 
       if ((TERMINAL_RESPONSE_STATUSES as readonly string[]).includes(action.status)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: `This response is already ${action.status} and cannot be changed further.` });

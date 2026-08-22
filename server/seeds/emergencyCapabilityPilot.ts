@@ -77,7 +77,7 @@ export async function seedEmergencyCapabilityPilot(overrideDb?: any) {
   }
 
   const allCapabilities = await db.select().from(capabilities);
-  const capabilityIdByKey = new Map(allCapabilities.map((c: any) => [c.key, c.id] as const));
+  const capabilityIdByKey = new Map<string, number>(allCapabilities.map((c: any) => [c.key as string, c.id as number]));
 
   for (const link of PILOT_CAPABILITY_LINKS) {
     const orgId = orgIdByKey.get(`${link.canonicalName}::${link.orgType}`);

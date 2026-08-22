@@ -57,6 +57,71 @@ function StatusBadge({ status, styles }: { status: string; styles: Record<string
   );
 }
 
+function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
+  const utils = trpc.useUtils();
+  const { data, isLoading, error } = trpc.emergency.rankRespondersForDimension.useQuery({ dimensionId });
+  const assignMutation = trpc.emergency.assignResponse.useMutation({
+    onSuccess: () => { toast.success("Responder assigned."); utils.emergency.rankRespondersForDimension.invalidate({ dimensionId }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground py-2 flex items-center gap-1.5"><Loader2 className="h-3 w-3 animate-spin" /> Ranking candidates…</div>;
+  if (error || !data) return <div className="text-[11px] text-destructive py-2">Couldn't rank responders for this dimension.</div>;
+  if (data.candidates.length === 0) return <div className="text-[11px] text-muted-foreground py-2">No organization holds the capability this dimension needs.</div>;
+
+  return (
+    <div className="space-y-1.5 pt-1">
+      {data.expanded && <p className="text-[10px] text-muted-foreground">Radius expanded — nothing capable had a known distance within the initial search.</p>}
+      {data.candidates.map((c: any) => (
+        <div key={c.organizationId} className={`flex items-center justify-between gap-2 rounded-md border p-2 text-[11px] ${c.excluded ? "border-border bg-muted/30 opacity-60" : "border-border bg-background"}`}>
+          <div className="min-w-0">
+            <p className="font-semibold text-foreground truncate">{c.canonicalName || `Org #${c.organizationId}`}</p>
+            <p className="text-muted-foreground flex items-center gap-1.5 flex-wrap">
+              <span>{c.capabilityKey}</span>
+              <span>· {c.distanceKm != null ? `${c.distanceKm.toFixed(1)}km` : "distance unknown"}</span>
+              <span>· capacity: {c.capacityStatus}</span>
+              {c.jurisdictionEligible && <Badge variant="outline" className="text-[9px]">In jurisdiction</Badge>}
+              {c.excluded && <span className="text-red-600">{c.exclusionReason}</span>}
+            </p>
+          </div>
+          {c.alreadyAssigned ? (
+            <Badge className="text-[9px] shrink-0 bg-emerald-100 text-emerald-700 border-emerald-200">Assigned</Badge>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-[10px] h-6 px-2 shrink-0"
+              disabled={c.excluded || assignMutation.isPending}
+              onClick={() => assignMutation.mutate({ dimensionId, organizationId: c.organizationId, capabilityKey: c.capabilityKey })}
+            >
+              Assign
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DimensionRow({ dimension, label }: { dimension: any; label: string }) {
+  const [showResponders, setShowResponders] = useState(false);
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-foreground">{label}</span>
+        <span className="flex items-center gap-1.5">
+          {dimension.severity && <Badge variant="outline" className="text-[9px] uppercase">{dimension.severity}</Badge>}
+          <StatusBadge status={dimension.status} styles={DIMENSION_STATUS_STYLE} />
+          <button onClick={() => setShowResponders((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline">
+            {showResponders ? "Hide responders" : "Find responders"}
+          </button>
+        </span>
+      </div>
+      {showResponders && <AssignResponderPanel dimensionId={dimension.id} />}
+    </div>
+  );
+}
+
 function IncidentDetail({ incidentId }: { incidentId: number }) {
   const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
   const { data: dimensionTypes } = trpc.emergency.listDimensionTypes.useQuery();
@@ -74,13 +139,7 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
             {s.isMinor && <span className="ml-1.5 text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
           </p>
           {s.dimensions.map((d: any) => (
-            <div key={d.id} className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="text-foreground">{dimensionLabel(d.dimensionTypeId)}</span>
-              <span className="flex items-center gap-1.5">
-                {d.severity && <Badge variant="outline" className="text-[9px] uppercase">{d.severity}</Badge>}
-                <StatusBadge status={d.status} styles={DIMENSION_STATUS_STYLE} />
-              </span>
-            </div>
+            <DimensionRow key={d.id} dimension={d} label={dimensionLabel(d.dimensionTypeId)} />
           ))}
         </div>
       ))}

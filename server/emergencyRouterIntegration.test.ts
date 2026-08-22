@@ -117,4 +117,52 @@ describe("Emergency router integration — incidents and response actions", () =
       await db.delete(users).where(eq(users.id, responder.id));
     }
   });
+
+  // organization_memberships has 0 rows in production (documented
+  // repeatedly across this Emergency Architecture sequence) -- without
+  // this override, literally nobody, not even an admin, could ever
+  // assign a responder today. Proves the override is real, not just a
+  // comment.
+  it("an admin can assign and update a response without an organization_memberships row", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const [reporter] = await db.insert(users).values({ openId: `test-only-router-admin-reporter-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const [adminUser] = await db.insert(users).values({ openId: `test-only-router-admin-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+    const [org] = await db.insert(organizations).values({ canonicalName: `Test-only Admin-Assigned Org ${Date.now()}`, orgType: "other" } as any).returning();
+    const [traumaCare] = await db.select().from(capabilities).where(eq(capabilities.key, "trauma_care")).limit(1);
+    if (!traumaCare) throw new Error("trauma_care capability fixture unavailable");
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "medical_emergency")).limit(1);
+    if (!scenario) throw new Error("medical_emergency scenario fixture unavailable");
+    const claim = await db.insert(organizationCapabilities).values({ organizationId: org.id, capabilityId: traumaCare.id } as any).returning();
+
+    const [incident] = await db.insert(incidents).values({
+      scenarioId: scenario.id, reportedByUserId: reporter.id, description: "Test-only admin-assignment fixture",
+    } as any).returning();
+    const [subject] = await db.insert(incidentSubjects).values({ incidentId: incident.id, subjectType: "individual" } as any).returning();
+    const [dimension] = await db.insert(incidentDimensions).values({ subjectId: subject.id, dimensionTypeId: scenario.dimensionTypeId } as any).returning();
+
+    const adminCaller = appRouter.createCaller(makeUserContext(adminUser.id, "admin"));
+
+    try {
+      // Confirm the org genuinely has no membership row -- the admin path
+      // is doing the work here, not a membership we forgot to check.
+      const [membership] = await db.select().from(organizationMemberships).where(eq(organizationMemberships.organizationId, org.id)).limit(1);
+      expect(membership).toBeUndefined();
+
+      const action = await adminCaller.emergency.assignResponse({ dimensionId: dimension.id, organizationId: org.id, capabilityKey: "trauma_care" });
+      expect(action.status).toBe("assigned");
+
+      const dispatched = await adminCaller.emergency.updateResponseStatus({ responseActionId: action.id, status: "dispatched" });
+      expect(dispatched.dispatchedAt).toBeTruthy();
+
+      await db.delete(responseActions).where(eq(responseActions.id, action.id));
+    } finally {
+      await db.delete(organizationCapabilities).where(eq(organizationCapabilities.id, claim[0]!.id));
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(organizations).where(eq(organizations.id, org.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+      await db.delete(users).where(eq(users.id, adminUser.id));
+    }
+  });
 });
