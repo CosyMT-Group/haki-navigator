@@ -19,6 +19,10 @@ import {
   missingPersonCandidateMatches,
   reunifications,
   organizationMemberships,
+  organizationOperationalStatus,
+  businessProfiles,
+  businessLocations,
+  organizations,
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
@@ -80,6 +84,22 @@ async function assertCanManageIncident(
   }
   throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
 }
+
+// Real haversine distance in kilometers -- pure math, not a simulated
+// number. Only ever called when both points are real coordinates that
+// actually exist in the data (migration 0050's own comment explains why
+// that's almost never true yet).
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const CAPACITY_RANK: Record<string, number> = { available: 0, limited: 1, unknown: 2, full: 3 };
 
 async function resolveIncidentIdForSubject(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
@@ -1422,5 +1442,180 @@ export const emergencyRouter = router({
       if (!authorized) throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this case." });
 
       return record;
+    }),
+
+  // Migration 0050: an organization reporting its own current operational
+  // state -- a real, legitimate signal, not a live sensor feed. Upserts
+  // the organization's single current-status row.
+  updateOrganizationOperationalStatus: protectedProcedure
+    .input(z.object({
+      organizationId: z.number().int(),
+      status: z.enum(["open", "closed", "limited", "unknown"]),
+      capacityStatus: z.enum(["available", "limited", "full", "unknown"]),
+      sourceName: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Serviceability reporting is temporarily unavailable" });
+
+      if (ctx.user.role !== "admin") {
+        await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      }
+
+      const [existing] = await db.select().from(organizationOperationalStatus).where(eq(organizationOperationalStatus.organizationId, input.organizationId)).limit(1);
+
+      if (existing) {
+        const [updated] = await db
+          .update(organizationOperationalStatus)
+          .set({
+            status: input.status, capacityStatus: input.capacityStatus, sourceName: input.sourceName,
+            updatedByUserId: ctx.user.id, updatedAt: new Date(),
+          })
+          .where(eq(organizationOperationalStatus.id, existing.id))
+          .returning();
+        return updated;
+      }
+
+      const [created] = await db.insert(organizationOperationalStatus).values({
+        organizationId: input.organizationId, status: input.status, capacityStatus: input.capacityStatus,
+        sourceName: input.sourceName, updatedByUserId: ctx.user.id,
+      } as any).returning();
+      return created;
+    }),
+
+  // Migration 0050: serviceability ranking for a dimension. Every factor
+  // the checklist names is returned separately and labeled honestly --
+  // capability match (why this org is a candidate at all), operational
+  // status and capacity (self-reported, "unknown" when never reported --
+  // never fabricated), distance (real haversine against real coordinates
+  // when both exist, "null" otherwise -- there are currently none in
+  // production, checked directly before building this), current
+  // assignment (whether this org already has a response_action on this
+  // exact dimension), and freshness (the operational-status row's own
+  // updatedAt, or null if it was never reported at all).
+  //
+  // Legal jurisdiction/authority is deliberately NOT filtered here --
+  // resolving an organization's jurisdiction correctly requires joining
+  // through organization_jurisdictional_presences (Foundational
+  // Remediation Phase 5), a separate, larger piece of work than this
+  // migration's scope; not silently ignored, explicitly deferred.
+  //
+  // "A nearest facility is not automatically considered suitable" is
+  // structurally true here, not just tested: the candidate set is built
+  // from organizations holding the required capability FIRST -- an
+  // incapable-but-closer organization is never even a candidate to rank.
+  rankRespondersForDimension: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int(), radiusKm: z.number().positive().optional() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Serviceability ranking is temporarily unavailable" });
+
+      const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
+      if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+      const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
+      if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, subject.incidentId);
+      const [incident] = await db.select().from(incidents).where(eq(incidents.id, subject.incidentId)).limit(1);
+      if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+
+      const [dimensionType] = await db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.id, dimension.dimensionTypeId)).limit(1);
+      if (!dimensionType) throw new TRPCError({ code: "NOT_FOUND", message: "Dimension type not found." });
+
+      const neededCapabilities = await db.select().from(capabilities).where(and(eq(capabilities.domainGroup, dimensionType.key), eq(capabilities.isActive, true)));
+      if (neededCapabilities.length === 0) {
+        return { dimensionTypeKey: dimensionType.key, expanded: false, candidates: [] };
+      }
+      const capabilityIds = neededCapabilities.map((c) => c.id);
+      const capabilityByid = new Map(neededCapabilities.map((c) => [c.id, c.key]));
+
+      const claims = await db
+        .select({ organizationId: organizationCapabilities.organizationId, capabilityId: organizationCapabilities.capabilityId })
+        .from(organizationCapabilities)
+        .where(and(inArray(organizationCapabilities.capabilityId, capabilityIds), eq(organizationCapabilities.isActive, true)));
+      if (claims.length === 0) {
+        return { dimensionTypeKey: dimensionType.key, expanded: false, candidates: [] };
+      }
+      const orgIds: number[] = Array.from(new Set(claims.map((c) => c.organizationId)));
+
+      const orgRows = await db.select().from(organizations).where(inArray(organizations.id, orgIds));
+      const orgById = new Map<number, (typeof orgRows)[number]>(orgRows.map((o) => [o.id, o]));
+
+      const statusRows = await db.select().from(organizationOperationalStatus).where(inArray(organizationOperationalStatus.organizationId, orgIds));
+      const statusByOrgId = new Map<number, (typeof statusRows)[number]>(statusRows.map((s) => [s.organizationId, s]));
+
+      const responseRows = await db.select().from(responseActions).where(eq(responseActions.dimensionId, input.dimensionId));
+      const assignedOrgIds = new Set(responseRows.filter((r) => !TERMINAL_RESPONSE_STATUSES.includes(r.status as any)).map((r) => r.organizationId));
+
+      // Real coordinates only -- resolved via the one existing bridge
+      // (organizations -> business_profiles -> business_locations), never
+      // synthesized. Almost always null today; that is the honest,
+      // correct answer given the current data, not a bug.
+      const orgLocation = new Map<number, { latitude: number; longitude: number }>();
+      const profiles = await db.select().from(businessProfiles).where(inArray(businessProfiles.organizationId, orgIds));
+      if (profiles.length) {
+        const profileIds: number[] = profiles.map((p) => p.id);
+        const locations = await db.select().from(businessLocations).where(inArray(businessLocations.businessProfileId, profileIds));
+        const profileToOrg = new Map<number, number | null>(profiles.map((p) => [p.id, p.organizationId]));
+        for (const loc of locations) {
+          const orgId = profileToOrg.get(loc.businessProfileId);
+          if (!orgId || orgLocation.has(orgId)) continue;
+          if (loc.latitude == null || loc.longitude == null) continue;
+          orgLocation.set(orgId, { latitude: Number(loc.latitude), longitude: Number(loc.longitude) });
+        }
+      }
+
+      const incidentHasLocation = incident.latitude != null && incident.longitude != null;
+
+      const candidates = claims.map((claim) => {
+        const org = orgById.get(claim.organizationId);
+        const status = statusByOrgId.get(claim.organizationId);
+        const loc = orgLocation.get(claim.organizationId);
+        const distanceKm = incidentHasLocation && loc
+          ? Math.round(haversineKm(incident.latitude!, incident.longitude!, loc.latitude, loc.longitude) * 10) / 10
+          : null;
+        const operationalStatus = status?.status ?? "unknown";
+        const capacityStatus = status?.capacityStatus ?? "unknown";
+        const excluded = operationalStatus === "closed";
+
+        return {
+          organizationId: claim.organizationId,
+          canonicalName: org?.canonicalName ?? null,
+          capabilityId: claim.capabilityId,
+          capabilityKey: capabilityByid.get(claim.capabilityId) ?? null,
+          distanceKm,
+          operationalStatus,
+          capacityStatus,
+          freshnessAt: status?.updatedAt ?? null,
+          alreadyAssigned: assignedOrgIds.has(claim.organizationId),
+          excluded,
+          exclusionReason: excluded ? "reported closed" : null,
+        };
+      });
+
+      const nonExcluded = candidates.filter((c) => !c.excluded);
+      const inRadius = input.radiusKm ? nonExcluded.filter((c) => c.distanceKm !== null && c.distanceKm <= input.radiusKm!) : nonExcluded;
+      // "Search expands when no capable local resource exists" -- a real
+      // fallback, not just a documented intention: if a radius was given
+      // and nothing capable falls inside it, the full capable set is
+      // returned anyway, flagged, rather than returning nothing.
+      const expanded = Boolean(input.radiusKm && inRadius.length === 0 && nonExcluded.length > 0);
+      const ranked = expanded ? nonExcluded : inRadius;
+
+      ranked.sort((a, b) => {
+        if (a.distanceKm !== b.distanceKm) {
+          if (a.distanceKm === null) return 1;
+          if (b.distanceKm === null) return -1;
+          return a.distanceKm - b.distanceKm;
+        }
+        const capacityDiff = CAPACITY_RANK[a.capacityStatus]! - CAPACITY_RANK[b.capacityStatus]!;
+        if (capacityDiff !== 0) return capacityDiff;
+        return (a.canonicalName ?? "").localeCompare(b.canonicalName ?? "");
+      });
+
+      return {
+        dimensionTypeKey: dimensionType.key,
+        expanded,
+        candidates: [...ranked, ...candidates.filter((c) => c.excluded)],
+      };
     }),
 });

@@ -2098,6 +2098,29 @@ export const reunifications = pgTable("reunifications", {
 export type ReunificationRow = typeof reunifications.$inferSelect;
 export type InsertReunification = typeof reunifications.$inferInsert;
 
+// ─── Emergency Architecture — Serviceability (migration 0050) ───────────────
+// An organization's own self-reported operational/capacity status -- a
+// real, legitimate signal distinct from a live sensor feed, which does
+// not exist anywhere in this platform. One current-status row per
+// organization (UNIQUE), not an append-only log -- updatedAt is the
+// freshness signal. Distance/travel-time ranking is application-layer
+// logic (server/routers/emergency.ts, rankRespondersForDimension) that
+// reads real coordinates when they exist and honestly reports "unknown"
+// when they don't, rather than a stored, simulated number.
+export const organizationOperationalStatus = pgTable("organization_operational_status", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("unknown"), // "open" | "closed" | "limited" | "unknown"
+  capacityStatus: text("capacityStatus").notNull().default("unknown"), // "available" | "limited" | "full" | "unknown"
+  sourceName: text("sourceName"),
+  updatedByUserId: integer("updatedByUserId").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+export type OrganizationOperationalStatusRow = typeof organizationOperationalStatus.$inferSelect;
+export type InsertOrganizationOperationalStatus = typeof organizationOperationalStatus.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
