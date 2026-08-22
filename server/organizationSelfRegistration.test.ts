@@ -4,10 +4,24 @@ import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { businessProfiles } from "../drizzle/schema";
+import { businessProfiles, users, organizationMemberships } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
+
+// registerOrganization now creates an organization_memberships row
+// (Deferred Work Audit remediation, Phase 3), which carries a real FK to
+// users.id -- unlike the legacy claimedByUserId, this cannot point at a
+// synthetic id with no backing row. Ensures one exists before any test
+// context that will call registerOrganization.
+async function ensureTestUser(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.id, id)).limit(1);
+  if (!existing) {
+    await db.insert(users).values({ id, openId: `self-reg-test-${id}`, name: "Self Registration Test User", role: "user" });
+  }
+}
 
 function makeUserContext(userId: number, role: "citizen" | "admin" = "citizen"): TrpcContext {
   return {
@@ -53,6 +67,7 @@ describe("Organization self-registration — real auth required, no local creden
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 998_100_200;
+    await ensureTestUser(ownerId);
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
     expect(result.success).toBe(true);
@@ -76,6 +91,7 @@ describe("Organization self-registration — real auth required, no local creden
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 998_300_400;
+    await ensureTestUser(ownerId);
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const first = await caller.businesses.registerOrganization(VALID_REGISTRATION);
 
@@ -89,6 +105,7 @@ describe("Organization self-registration — real auth required, no local creden
   });
 
   it("rejects an invalid contact email rather than accepting it (server-side validation, never trusts the client)", async () => {
+    await ensureTestUser(998_500_600);
     const caller = appRouter.createCaller(makeUserContext(998_500_600));
     await expect(
       caller.businesses.registerOrganization({ ...VALID_REGISTRATION, contactEmail: "not-an-email" })
@@ -96,6 +113,7 @@ describe("Organization self-registration — real auth required, no local creden
   });
 
   it("rejects a missing organization name", async () => {
+    await ensureTestUser(998_700_800);
     const caller = appRouter.createCaller(makeUserContext(998_700_800));
     await expect(
       caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: "" })
@@ -109,6 +127,7 @@ describe("Organization self-registration — not publicly visible until approved
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 998_900_100;
+    await ensureTestUser(ownerId);
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const uniqueName = `Test-only Findable Org ${Date.now()}`;
     const result = await caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: uniqueName });
@@ -135,6 +154,7 @@ describe("Organization self-registration — admin approval boundary", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 999_300_400;
+    await ensureTestUser(ownerId);
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
 
@@ -152,6 +172,7 @@ describe("Organization self-registration — admin approval boundary", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 999_700_800;
+    await ensureTestUser(ownerId);
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const result = await caller.businesses.registerOrganization(VALID_REGISTRATION);
 

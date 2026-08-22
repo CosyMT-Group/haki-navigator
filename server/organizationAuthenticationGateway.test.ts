@@ -114,8 +114,10 @@ describe("Organization authentication gateway — ownership establishment", () =
     expect(submitBody).not.toContain("claimedByUserId");
 
     const approveStart = source.indexOf("adminApproveClaim: adminProcedure");
+    const approveNextStart = source.indexOf("adminVerifyBusiness: adminProcedure");
     expect(approveStart).toBeGreaterThan(-1);
-    const approveBody = source.slice(approveStart, approveStart + 1200);
+    expect(approveNextStart).toBeGreaterThan(approveStart);
+    const approveBody = source.slice(approveStart, approveNextStart);
     expect(approveBody).toContain("claimedByUserId: claim.userId");
   });
 });

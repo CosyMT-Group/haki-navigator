@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships } from "../../drizzle/schema";
 import { eq, and, desc, like, or, gte, lte, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -480,6 +480,16 @@ export const businessesRouter = router({
       const slugBase = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
       const slug = `${slugBase}-${Date.now().toString(36)}`;
 
+      // Deferred Work Audit remediation, Phase 3: a self-registered
+      // organization now gets its canonical identity and an owner
+      // membership at the moment it's created, rather than only lazily on
+      // first cross-source link (adminLinkCkmOrganisation) -- the newest
+      // rows were previously the least integrated into the canonical
+      // spine, backwards from what a foundational identity system needs.
+      const [newOrg] = await db.insert(organizations).values({
+        canonicalName: input.name, orgType: "business", verificationStatus: "unverified",
+      }).returning({ id: organizations.id });
+
       const [created] = await db.insert(businessProfiles).values({
         name: input.name,
         slug,
@@ -501,7 +511,12 @@ export const businessesRouter = router({
         claimStatus: "pending",
         verificationStatus: "unverified",
         isActive: false,
+        organizationId: newOrg!.id,
       } as any).returning();
+
+      await db.insert(organizationMemberships).values({
+        organizationId: newOrg!.id, userId: ctx.user.id, role: "owner", status: "active", scopeType: "organization",
+      });
 
       return { success: true, id: created.id, slug: created.slug };
     }),
@@ -560,18 +575,31 @@ export const businessesRouter = router({
   // `user owns one business profile forever` into every OIC screen's own
   // query. Reuses the exact same server-side ownership derivation as
   // getMyBusinessDashboard (ctx.user.id, never a client-supplied ID).
-  // When a future organization-roles/membership system exists, only this
-  // procedure needs to change — every OIC screen built on top of it
-  // inherits the update automatically.
+  //
+  // Deferred Work Audit remediation, Phase 3: the future organization-
+  // roles/membership system this comment used to point to now exists
+  // (organization_memberships / requireOrgAccess) and is checked first.
+  // The legacy claimedByUserId lookup remains as a fallback -- defensive,
+  // not currently load-bearing (a live query found zero claimed
+  // business_profiles rows in production at the time this was written,
+  // so there was nothing to backfill), but kept so no ownership path this
+  // procedure doesn't yet know about silently loses access.
   getMyOicAuthorization: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-    const [profile] = await db
-      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, claimStatus: businessProfiles.claimStatus })
+    const [viaMembership] = await db
+      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+      .from(organizationMemberships)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+      .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+      .limit(1);
+
+    const profile = viaMembership ?? (await db
+      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
       .from(businessProfiles)
       .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
-      .limit(1);
+      .limit(1))[0];
 
     if (!profile) {
       return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null };
@@ -1232,6 +1260,12 @@ export const businessesRouter = router({
 
       if (!claim) throw new TRPCError({ code: "NOT_FOUND" });
 
+      const [profile] = await db.select({
+        id: businessProfiles.id, name: businessProfiles.name,
+        verificationStatus: businessProfiles.verificationStatus, organizationId: businessProfiles.organizationId,
+      }).from(businessProfiles).where(eq(businessProfiles.id, claim.businessProfileId)).limit(1);
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "business_profiles record not found" });
+
       await db.update(businessClaims).set({
         status: "approved",
         reviewedBy: ctx.user.id,
@@ -1243,6 +1277,36 @@ export const businessesRouter = router({
         verificationStatus: "verified",
         claimedByUserId: claim.userId
       }).where(eq(businessProfiles.id, claim.businessProfileId));
+
+      // Deferred Work Audit remediation, Phase 3: approving a claim grants
+      // real ownership -- it must also grant the canonical membership that
+      // ownership implies, not just the legacy claimedByUserId flag.
+      // Lazily creates a canonical identity if this row still doesn't have
+      // one (same pattern as adminLinkCkmOrganisation), same reasoning:
+      // Phase 6's backfill covered rows that existed then, not every row
+      // that exists now.
+      let organizationId = profile.organizationId;
+      if (!organizationId) {
+        const [newOrg] = await db.insert(organizations).values({
+          canonicalName: profile.name, orgType: "business", verificationStatus: profile.verificationStatus,
+        }).returning({ id: organizations.id });
+        organizationId = newOrg!.id;
+        await db.update(businessProfiles).set({ organizationId }).where(eq(businessProfiles.id, profile.id));
+      }
+
+      const [existingMembership] = await db.select({ id: organizationMemberships.id })
+        .from(organizationMemberships)
+        .where(and(eq(organizationMemberships.organizationId, organizationId), eq(organizationMemberships.userId, claim.userId)))
+        .limit(1);
+      if (existingMembership) {
+        await db.update(organizationMemberships)
+          .set({ role: "owner", status: "active", revokedBy: null, revokedAt: null, updatedAt: new Date() })
+          .where(eq(organizationMemberships.id, existingMembership.id));
+      } else {
+        await db.insert(organizationMemberships).values({
+          organizationId, userId: claim.userId, role: "owner", status: "active", scopeType: "organization",
+        });
+      }
 
       return { success: true };
     }),
