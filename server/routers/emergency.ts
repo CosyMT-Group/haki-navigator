@@ -14,6 +14,10 @@ import {
   escalations,
   publicAlerts,
   communications,
+  missingPersonCases,
+  foundPersonCases,
+  missingPersonCandidateMatches,
+  reunifications,
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
@@ -63,6 +67,15 @@ async function assertCanManageIncident(
     }
   }
   throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
+}
+
+async function resolveIncidentIdForSubject(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  incidentSubjectId: number,
+) {
+  const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, incidentSubjectId)).limit(1);
+  if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+  return subject.incidentId;
 }
 
 async function resolveIncidentIdForDimension(
@@ -1088,5 +1101,232 @@ export const emergencyRouter = router({
       if (!db) return [];
       await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
       return db.select().from(communications).where(eq(communications.incidentId, input.incidentId)).orderBy(asc(communications.createdAt));
+    }),
+
+  // Migration 0048: Missing Persons. Never publicly listed -- any public-
+  // facing derivative goes through draftPublicAlert/approvePublicAlert,
+  // same as everything else in this router.
+  reportMissingPerson: protectedProcedure
+    .input(z.object({
+      incidentSubjectId: z.number().int(),
+      fullName: z.string().optional(),
+      description: z.string().optional(),
+      lastSeenDescription: z.string().optional(),
+      lastSeenAt: z.date().optional(),
+      isMinor: z.boolean().optional(),
+      guardianUserId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+
+      const incidentId = await resolveIncidentIdForSubject(db, input.incidentSubjectId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const [record] = await db.insert(missingPersonCases).values({
+        incidentSubjectId: input.incidentSubjectId,
+        reportedByUserId: ctx.user.id,
+        fullName: input.fullName,
+        description: input.description,
+        lastSeenDescription: input.lastSeenDescription,
+        lastSeenAt: input.lastSeenAt,
+        isMinor: input.isMinor ?? false,
+        guardianUserId: input.guardianUserId,
+      } as any).returning();
+
+      return record;
+    }),
+
+  reportFoundPerson: protectedProcedure
+    .input(z.object({
+      incidentSubjectId: z.number().int(),
+      description: z.string().optional(),
+      foundLocationDescription: z.string().optional(),
+      foundAt: z.date().optional(),
+      isMinor: z.boolean().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Found person reporting is temporarily unavailable" });
+
+      const incidentId = await resolveIncidentIdForSubject(db, input.incidentSubjectId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const [record] = await db.insert(foundPersonCases).values({
+        incidentSubjectId: input.incidentSubjectId,
+        foundByUserId: ctx.user.id,
+        description: input.description,
+        foundLocationDescription: input.foundLocationDescription,
+        foundAt: input.foundAt,
+        isMinor: input.isMinor ?? false,
+      } as any).returning();
+
+      return record;
+    }),
+
+  // No algorithmic matching of any kind -- the caller explicitly names
+  // both cases. Authorization: admin, someone genuinely involved in the
+  // missing case (reporter or guardian), or whoever found the person.
+  proposeCandidateMatch: protectedProcedure
+    .input(z.object({
+      missingPersonCaseId: z.number().int(),
+      foundPersonCaseId: z.number().int(),
+      matchNotes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+
+      const [missingCase] = await db.select().from(missingPersonCases).where(eq(missingPersonCases.id, input.missingPersonCaseId)).limit(1);
+      if (!missingCase) throw new TRPCError({ code: "NOT_FOUND", message: "Missing person case not found." });
+      const [foundCase] = await db.select().from(foundPersonCases).where(eq(foundPersonCases.id, input.foundPersonCaseId)).limit(1);
+      if (!foundCase) throw new TRPCError({ code: "NOT_FOUND", message: "Found person case not found." });
+
+      const involved = ctx.user.role === "admin"
+        || ctx.user.id === missingCase.reportedByUserId || ctx.user.id === missingCase.guardianUserId
+        || ctx.user.id === foundCase.foundByUserId;
+      if (!involved) throw new TRPCError({ code: "FORBIDDEN", message: "You are not party to either case." });
+
+      const [match] = await db.insert(missingPersonCandidateMatches).values({
+        missingPersonCaseId: input.missingPersonCaseId,
+        foundPersonCaseId: input.foundPersonCaseId,
+        suggestedByUserId: ctx.user.id,
+        matchNotes: input.matchNotes,
+      } as any).returning();
+
+      await db.update(missingPersonCases).set({ status: "candidate_matched", updatedAt: new Date() })
+        .where(and(eq(missingPersonCases.id, input.missingPersonCaseId), eq(missingPersonCases.status, "open")));
+      await db.update(foundPersonCases).set({ status: "candidate_matched", updatedAt: new Date() })
+        .where(and(eq(foundPersonCases.id, input.foundPersonCaseId), eq(foundPersonCases.status, "open")));
+
+      return match;
+    }),
+
+  // Deliberately admin-only. A rejected match is never deleted -- no
+  // delete procedure exists for this table, by design.
+  reviewCandidateMatch: adminProcedure
+    .input(z.object({
+      matchId: z.number().int(),
+      status: z.enum(["confirmed", "rejected"]),
+      rejectionReason: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+
+      if (input.status === "rejected" && !input.rejectionReason) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A rejection reason is required." });
+      }
+
+      const [updated] = await db
+        .update(missingPersonCandidateMatches)
+        .set({ status: input.status, rejectionReason: input.rejectionReason, reviewedByUserId: ctx.user.id, reviewedAt: new Date(), updatedAt: new Date() })
+        .where(eq(missingPersonCandidateMatches.id, input.matchId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Candidate match not found." });
+
+      return updated;
+    }),
+
+  // Deliberately admin-only -- "reunification requires proper
+  // verification." Guardian verification is enforced here, not just
+  // documented, specifically when the missing-person case is isMinor.
+  recordReunification: adminProcedure
+    .input(z.object({
+      missingPersonCaseId: z.number().int(),
+      foundPersonCaseId: z.number().int(),
+      candidateMatchId: z.number().int().optional(),
+      guardianVerifiedByUserId: z.number().int().optional(),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+
+      const [missingCase] = await db.select().from(missingPersonCases).where(eq(missingPersonCases.id, input.missingPersonCaseId)).limit(1);
+      if (!missingCase) throw new TRPCError({ code: "NOT_FOUND", message: "Missing person case not found." });
+
+      if (input.candidateMatchId) {
+        const [match] = await db.select().from(missingPersonCandidateMatches).where(eq(missingPersonCandidateMatches.id, input.candidateMatchId)).limit(1);
+        if (!match || match.status !== "confirmed") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "The referenced candidate match must be confirmed before reunification." });
+        }
+      }
+
+      if (missingCase.isMinor && !input.guardianVerifiedByUserId) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Guardian verification is required to reunify a minor." });
+      }
+
+      const [reunification] = await db.insert(reunifications).values({
+        missingPersonCaseId: input.missingPersonCaseId,
+        foundPersonCaseId: input.foundPersonCaseId,
+        candidateMatchId: input.candidateMatchId,
+        verifiedByUserId: ctx.user.id,
+        guardianVerifiedByUserId: input.guardianVerifiedByUserId,
+        notes: input.notes,
+      } as any).returning();
+
+      await db.update(missingPersonCases).set({ status: "reunified", updatedAt: new Date() }).where(eq(missingPersonCases.id, input.missingPersonCaseId));
+      await db.update(foundPersonCases).set({ status: "reunified", updatedAt: new Date() }).where(eq(foundPersonCases.id, input.foundPersonCaseId));
+
+      return reunification;
+    }),
+
+  // Merges never delete -- the original row is retained, marked 'merged',
+  // and pointed at its canonical case.
+  mergeMissingPersonCase: adminProcedure
+    .input(z.object({ caseId: z.number().int(), mergeIntoId: z.number().int() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+      if (input.caseId === input.mergeIntoId) throw new TRPCError({ code: "BAD_REQUEST", message: "A case cannot be merged into itself." });
+
+      const [target] = await db.select().from(missingPersonCases).where(eq(missingPersonCases.id, input.mergeIntoId)).limit(1);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Target case not found." });
+
+      const [updated] = await db
+        .update(missingPersonCases)
+        .set({ status: "merged", mergedIntoId: input.mergeIntoId, updatedAt: new Date() })
+        .where(eq(missingPersonCases.id, input.caseId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found." });
+
+      return updated;
+    }),
+
+  mergeFoundPersonCase: adminProcedure
+    .input(z.object({ caseId: z.number().int(), mergeIntoId: z.number().int() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Found person reporting is temporarily unavailable" });
+      if (input.caseId === input.mergeIntoId) throw new TRPCError({ code: "BAD_REQUEST", message: "A case cannot be merged into itself." });
+
+      const [target] = await db.select().from(foundPersonCases).where(eq(foundPersonCases.id, input.mergeIntoId)).limit(1);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Target case not found." });
+
+      const [updated] = await db
+        .update(foundPersonCases)
+        .set({ status: "merged", mergedIntoId: input.mergeIntoId, updatedAt: new Date() })
+        .where(eq(foundPersonCases.id, input.caseId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found." });
+
+      return updated;
+    }),
+
+  // Not publicly listable -- owner, guardian, or admin only.
+  getMissingPersonCase: protectedProcedure
+    .input(z.object({ id: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Missing person reporting is temporarily unavailable" });
+
+      const [record] = await db.select().from(missingPersonCases).where(eq(missingPersonCases.id, input.id)).limit(1);
+      if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Case not found." });
+
+      const authorized = ctx.user.role === "admin" || ctx.user.id === record.reportedByUserId || ctx.user.id === record.guardianUserId;
+      if (!authorized) throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this case." });
+
+      return record;
     }),
 });

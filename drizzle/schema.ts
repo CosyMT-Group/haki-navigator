@@ -2000,6 +2000,96 @@ export const communications = pgTable("communications", {
 export type CommunicationRow = typeof communications.$inferSelect;
 export type InsertCommunication = typeof communications.$inferInsert;
 
+// ─── Emergency Architecture — Missing Persons (migration 0048) ──────────────
+// A missing_person_case (identity known, whereabouts not) and a
+// found_person_case (person present, identity uncertain) are mirror
+// concepts related only via candidate matches. Both reference an existing
+// incident_subjects row -- a further-specialized record about a subject
+// that already exists in the incident model, not a parallel person-
+// tracking system. Missing-person cases are never directly exposed to
+// public search -- any public-facing derivative goes through publicAlerts
+// (0044), same as every other Emergency public-facing surface.
+export const missingPersonCases = pgTable("missing_person_cases", {
+  id: serial("id").primaryKey(),
+  incidentSubjectId: integer("incidentSubjectId").notNull().references(() => incidentSubjects.id, { onDelete: "cascade" }),
+  reportedByUserId: integer("reportedByUserId").references(() => users.id, { onDelete: "set null" }),
+  fullName: text("fullName"),
+  description: text("description"),
+  lastSeenDescription: text("lastSeenDescription"),
+  lastSeenAt: timestamp("lastSeenAt"),
+  isMinor: boolean("isMinor").notNull().default(false),
+  guardianUserId: integer("guardianUserId").references(() => users.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("open"), // "open" | "candidate_matched" | "reunified" | "closed" | "merged"
+  mergedIntoId: integer("mergedIntoId").references((): AnyPgColumn => missingPersonCases.id, { onDelete: "set null" }),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type MissingPersonCaseRow = typeof missingPersonCases.$inferSelect;
+export type InsertMissingPersonCase = typeof missingPersonCases.$inferInsert;
+
+export const foundPersonCases = pgTable("found_person_cases", {
+  id: serial("id").primaryKey(),
+  incidentSubjectId: integer("incidentSubjectId").notNull().references(() => incidentSubjects.id, { onDelete: "cascade" }),
+  foundByUserId: integer("foundByUserId").references(() => users.id, { onDelete: "set null" }),
+  description: text("description"),
+  foundLocationDescription: text("foundLocationDescription"),
+  foundAt: timestamp("foundAt"),
+  isMinor: boolean("isMinor").notNull().default(false),
+  status: text("status").notNull().default("open"), // "open" | "candidate_matched" | "reunified" | "closed" | "merged"
+  mergedIntoId: integer("mergedIntoId").references((): AnyPgColumn => foundPersonCases.id, { onDelete: "set null" }),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type FoundPersonCaseRow = typeof foundPersonCases.$inferSelect;
+export type InsertFoundPersonCase = typeof foundPersonCases.$inferInsert;
+
+// No algorithmic scoring column and no automatic-match mechanism of any
+// kind -- this codebase has no face-matching or identity-resolution
+// capability. Every row is created by a human explicitly naming both
+// cases (server/routers/emergency.ts), reviewed by a human, and a
+// rejected match is never deleted -- retained for audit by design (no
+// delete procedure exists for this table).
+export const missingPersonCandidateMatches = pgTable("missing_person_candidate_matches", {
+  id: serial("id").primaryKey(),
+  missingPersonCaseId: integer("missingPersonCaseId").notNull().references(() => missingPersonCases.id, { onDelete: "cascade" }),
+  foundPersonCaseId: integer("foundPersonCaseId").notNull().references(() => foundPersonCases.id, { onDelete: "cascade" }),
+  suggestedByUserId: integer("suggestedByUserId").references(() => users.id, { onDelete: "set null" }),
+  matchNotes: text("matchNotes"),
+  status: text("status").notNull().default("pending"), // "pending" | "confirmed" | "rejected"
+  reviewedByUserId: integer("reviewedByUserId").references(() => users.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewedAt"),
+  rejectionReason: text("rejectionReason"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type MissingPersonCandidateMatchRow = typeof missingPersonCandidateMatches.$inferSelect;
+export type InsertMissingPersonCandidateMatch = typeof missingPersonCandidateMatches.$inferInsert;
+
+// verifiedByUserId is NOT NULL with ON DELETE RESTRICT -- a reunification
+// without a real, permanently-attributable human verifier cannot exist in
+// this schema. guardianVerifiedByUserId is nullable but is enforced as
+// required at the application layer specifically when the missing-person
+// case isMinor -- guardian verification exists where required, not
+// unconditionally.
+export const reunifications = pgTable("reunifications", {
+  id: serial("id").primaryKey(),
+  missingPersonCaseId: integer("missingPersonCaseId").notNull().references(() => missingPersonCases.id, { onDelete: "cascade" }),
+  foundPersonCaseId: integer("foundPersonCaseId").notNull().references(() => foundPersonCases.id, { onDelete: "cascade" }),
+  candidateMatchId: integer("candidateMatchId").references(() => missingPersonCandidateMatches.id, { onDelete: "set null" }),
+  verifiedByUserId: integer("verifiedByUserId").notNull().references(() => users.id, { onDelete: "restrict" }),
+  guardianVerifiedByUserId: integer("guardianVerifiedByUserId").references(() => users.id, { onDelete: "set null" }),
+  reunifiedAt: timestamp("reunifiedAt").defaultNow().notNull(),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type ReunificationRow = typeof reunifications.$inferSelect;
+export type InsertReunification = typeof reunifications.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
