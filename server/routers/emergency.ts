@@ -18,6 +18,7 @@ import {
   foundPersonCases,
   missingPersonCandidateMatches,
   reunifications,
+  organizationMemberships,
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
@@ -660,11 +661,27 @@ export const emergencyRouter = router({
 
   // No public read of incident content -- owner or admin only. This is
   // the access-control gap the audit flagged for this table.
-  // Returns subjects and their dimensions nested in one response. Still
-  // gated at the single incident-level owner-or-admin check -- true
-  // per-dimension differential visibility across multiple simultaneous
-  // responders is a distinct, larger authorization problem, an explicit
-  // follow-up, not built here.
+  //
+  // Migration-free (0050): real per-dimension differential visibility,
+  // the follow-up explicitly deferred in 0041/0042/0044's own comments,
+  // built entirely on data that already existed --
+  // incidentDimensions.privacyClassification, incidentSubjects.guardianUserId,
+  // response_actions, organizationMemberships.
+  //
+  // The owner and an admin see everything, unfiltered -- unchanged.
+  // Everyone else (a subject's guardian, or an active-responder org
+  // member) previously couldn't call this at all; now they can, but see
+  // only what they have real standing over: a guardian sees their own
+  // subject's dimensions in full; a responder sees only the dimension(s)
+  // their organization is actively responding to. A dimension marked
+  // "standard" privacyClassification is visible to anyone with any
+  // standing on the incident; "sensitive"/"restricted" dimensions are
+  // visible only to the guardian of that specific subject or a responder
+  // actively assigned to that specific dimension. Excluded dimensions and
+  // subjects are omitted from the response entirely -- "unauthorized
+  // users receive denial/restricted/redacted results rather than hidden
+  // frontend controls" (checklist), enforced server-side, not by a UI
+  // that simply doesn't render a button.
   getIncident: protectedProcedure
     .input(z.object({ id: z.number().int() }))
     .query(async ({ ctx, input }) => {
@@ -674,23 +691,55 @@ export const emergencyRouter = router({
       const [incident] = await db.select().from(incidents).where(eq(incidents.id, input.id)).limit(1);
       if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
 
-      if (incident.reportedByUserId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
-      }
-
       const subjects = await db.select().from(incidentSubjects).where(eq(incidentSubjects.incidentId, incident.id));
       const subjectIds = subjects.map((s) => s.id);
       const dimensions = subjectIds.length
         ? await db.select().from(incidentDimensions).where(inArray(incidentDimensions.subjectId, subjectIds))
         : [];
 
-      return {
-        ...incident,
-        subjects: subjects.map((s) => ({
-          ...s,
-          dimensions: dimensions.filter((d) => d.subjectId === s.id),
-        })),
-      };
+      const isOwnerOrAdmin = incident.reportedByUserId === ctx.user.id || ctx.user.role === "admin";
+      if (isOwnerOrAdmin) {
+        return {
+          ...incident,
+          subjects: subjects.map((s) => ({ ...s, dimensions: dimensions.filter((d) => d.subjectId === s.id) })),
+        };
+      }
+
+      const guardianSubjectIds = new Set(subjects.filter((s) => s.guardianUserId === ctx.user.id).map((s) => s.id));
+
+      const responderDimensionIds = new Set<number>();
+      const dimensionIds = dimensions.map((d) => d.id);
+      if (dimensionIds.length) {
+        const myMemberships = await db
+          .select({ organizationId: organizationMemberships.organizationId })
+          .from(organizationMemberships)
+          .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")));
+        const myOrgIds = new Set(myMemberships.map((m) => m.organizationId));
+        if (myOrgIds.size) {
+          const myResponses = await db
+            .select({ dimensionId: responseActions.dimensionId, organizationId: responseActions.organizationId })
+            .from(responseActions)
+            .where(inArray(responseActions.dimensionId, dimensionIds));
+          for (const r of myResponses) {
+            if (myOrgIds.has(r.organizationId)) responderDimensionIds.add(r.dimensionId);
+          }
+        }
+      }
+
+      if (guardianSubjectIds.size === 0 && responderDimensionIds.size === 0) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
+      }
+
+      const visibleSubjects = subjects
+        .map((s) => {
+          const subjectDimensions = dimensions.filter((d) => d.subjectId === s.id).filter((d) =>
+            d.privacyClassification === "standard" || guardianSubjectIds.has(s.id) || responderDimensionIds.has(d.id)
+          );
+          return { ...s, dimensions: subjectDimensions };
+        })
+        .filter((s) => guardianSubjectIds.has(s.id) || s.dimensions.length > 0);
+
+      return { ...incident, subjects: visibleSubjects };
     }),
 
   listMyIncidents: protectedProcedure.query(async ({ ctx }) => {
