@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
   ShieldCheck, ArrowLeft, Loader2, AlertTriangle, Megaphone, UserSearch,
-  ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3,
+  ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3, MessageSquare, RotateCcw,
 } from "lucide-react";
 
 type Tab = "incidents" | "escalations" | "alerts" | "matches";
@@ -47,6 +47,16 @@ const MATCH_STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700 border-amber-200",
   confirmed: "bg-emerald-100 text-emerald-700 border-emerald-200",
   rejected: "bg-red-100 text-red-700 border-red-200",
+};
+
+const COMMUNICATION_STATUS_STYLE: Record<string, string> = {
+  created: "bg-muted text-muted-foreground border-border",
+  queued: "bg-amber-100 text-amber-700 border-amber-200",
+  sent: "bg-blue-100 text-blue-700 border-blue-200",
+  delivered: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  acknowledged: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  failed: "bg-red-100 text-red-700 border-red-200",
+  expired: "bg-slate-100 text-slate-500 border-slate-200",
 };
 
 function StatusBadge({ status, styles }: { status: string; styles: Record<string, string> }) {
@@ -263,6 +273,129 @@ function AddSubjectForm({ incidentId, onDone }: { incidentId: number; onDone: ()
   );
 }
 
+// Real record-keeping, deliberately bounded: no real SMS/WhatsApp
+// provider is wired anywhere in this system (server/routers/emergency.ts,
+// migration 0047's own comments), so recordDeliveryUpdate's "sent" and
+// "delivered" transitions -- which require a real providerReference --
+// stay API-only here rather than inviting an admin to type a fabricated
+// one. "Failed" is different: it only requires a real failureReason, which
+// an admin genuinely has after a real manual attempt (a phone call with
+// no answer, an SMS that bounced) -- so that transition, plus retry and
+// fallback-channel logging, are real, honest actions to expose.
+function CommunicationsPanel({ incidentId }: { incidentId: number }) {
+  const utils = trpc.useUtils();
+  const { data: comms, isLoading } = trpc.emergency.listCommunications.useQuery({ incidentId });
+  const [logging, setLogging] = useState(false);
+  const [channel, setChannel] = useState("sms");
+  const [recipientType, setRecipientType] = useState("citizen");
+  const [messageContent, setMessageContent] = useState("");
+  const refresh = () => utils.emergency.listCommunications.invalidate({ incidentId });
+
+  const queueMutation = trpc.emergency.queueCommunication.useMutation({
+    onSuccess: () => { toast.success("Communication logged."); setLogging(false); setMessageContent(""); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const failMutation = trpc.emergency.recordDeliveryUpdate.useMutation({
+    onSuccess: () => { toast.success("Recorded as failed."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const retryMutation = trpc.emergency.retryCommunication.useMutation({
+    onSuccess: () => { toast.success("Re-queued."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const fallbackMutation = trpc.emergency.createFallbackCommunication.useMutation({
+    onSuccess: () => { toast.success("Fallback communication logged."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+      <p className="text-xs font-semibold text-foreground flex items-center gap-1.5"><MessageSquare className="h-3.5 w-3.5" /> Communications</p>
+      {isLoading ? (
+        <div className="text-[11px] text-muted-foreground flex items-center gap-1.5"><Loader2 className="h-3 w-3 animate-spin" /> Loading…</div>
+      ) : comms && comms.length > 0 ? (
+        <div className="space-y-1.5">
+          {comms.map((c: any) => (
+            <div key={c.id} className="rounded-md border border-border bg-background p-2 text-[11px] space-y-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-semibold uppercase">{c.channel}</span>
+                <span className="text-muted-foreground">→ {c.recipientType}</span>
+                <StatusBadge status={c.status} styles={COMMUNICATION_STATUS_STYLE} />
+                {c.retryCount > 0 && <span className="text-muted-foreground">retry {c.retryCount}/3</span>}
+              </div>
+              <p className="text-foreground">{c.messageContent}</p>
+              {c.failureReason && <p className="text-red-600">Failed: {c.failureReason}</p>}
+              {c.status === "queued" && (
+                <Button
+                  size="sm" variant="outline" className="text-[10px] h-6 gap-1 text-red-600"
+                  disabled={failMutation.isPending}
+                  onClick={() => {
+                    const reason = window.prompt("What actually happened? (required, real outcome only)");
+                    if (reason) failMutation.mutate({ communicationId: c.id, status: "failed", failureReason: reason });
+                  }}
+                >
+                  Mark Failed
+                </Button>
+              )}
+              {c.status === "failed" && (
+                <div className="flex gap-1.5 flex-wrap">
+                  {c.retryCount < 3 && (
+                    <Button size="sm" variant="outline" className="text-[10px] h-6 gap-1" disabled={retryMutation.isPending} onClick={() => retryMutation.mutate({ communicationId: c.id })}>
+                      <RotateCcw className="h-3 w-3" /> Retry
+                    </Button>
+                  )}
+                  <Button
+                    size="sm" variant="outline" className="text-[10px] h-6 gap-1"
+                    disabled={fallbackMutation.isPending}
+                    onClick={() => {
+                      const newChannel = window.prompt("Fallback channel (sms, whatsapp, voice, push, email):", "voice");
+                      if (!newChannel) return;
+                      const newMessage = window.prompt("Fallback message:", c.messageContent);
+                      if (!newMessage) return;
+                      fallbackMutation.mutate({ originalCommunicationId: c.id, channel: newChannel as any, messageContent: newMessage });
+                    }}
+                  >
+                    Log Fallback Attempt
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-[11px] text-muted-foreground">No communications logged yet.</p>
+      )}
+      {logging ? (
+        <div className="rounded-md border border-border bg-background p-2 space-y-1.5">
+          <div className="flex gap-1.5">
+            <select value={channel} onChange={(e) => setChannel(e.target.value)} className="text-[10px] p-1.5 rounded border bg-background">
+              <option value="sms">SMS</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="voice">Voice call</option>
+              <option value="push">Push</option>
+              <option value="email">Email</option>
+            </select>
+            <select value={recipientType} onChange={(e) => setRecipientType(e.target.value)} className="text-[10px] p-1.5 rounded border bg-background">
+              <option value="citizen">Citizen</option>
+              <option value="organization">Organization</option>
+            </select>
+          </div>
+          <textarea value={messageContent} onChange={(e) => setMessageContent(e.target.value)} placeholder="Message content" rows={2} className="w-full text-[11px] p-2 rounded border bg-background resize-none" />
+          <Button
+            size="sm" className="text-[10px] h-6"
+            disabled={queueMutation.isPending || !messageContent.trim()}
+            onClick={() => queueMutation.mutate({ incidentId, channel: channel as any, recipientType: recipientType as any, messageContent: messageContent.trim() })}
+          >
+            Log
+          </Button>
+        </div>
+      ) : (
+        <button onClick={() => setLogging(true)} className="text-[10px] font-semibold text-primary hover:underline">+ Log a communication attempt</button>
+      )}
+    </div>
+  );
+}
+
 function IncidentDetail({ incidentId }: { incidentId: number }) {
   const utils = trpc.useUtils();
   const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
@@ -299,6 +432,7 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
       ) : (
         <button onClick={() => setAddingSubject(true)} className="text-[11px] font-semibold text-primary hover:underline">+ Add another subject (e.g. another injured person)</button>
       )}
+      <CommunicationsPanel incidentId={incidentId} />
     </div>
   );
 }
