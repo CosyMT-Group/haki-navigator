@@ -103,21 +103,84 @@ function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
   );
 }
 
-function DimensionRow({ dimension, label }: { dimension: any; label: string }) {
+function DraftAlertForm({ incidentId, dimensionId, dimensionTypeId, onDone }: { incidentId: number; dimensionId: number; dimensionTypeId: number; onDone: () => void }) {
+  const utils = trpc.useUtils();
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [generalArea, setGeneralArea] = useState("");
+  const draftMutation = trpc.emergency.draftPublicAlert.useMutation({
+    onSuccess: () => { toast.success("Alert drafted — approve it from the Public Alerts tab to publish."); utils.emergency.adminListAlerts.invalidate(); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+      <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Alert title" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
+      <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Alert message" rows={2} className="w-full text-[11px] p-2 rounded-md border bg-background outline-none resize-none" />
+      <input type="text" value={generalArea} onChange={(e) => setGeneralArea(e.target.value)} placeholder="General area (e.g. Kibera, Nairobi)" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
+      <Button
+        size="sm"
+        className="text-[10px] h-7 gap-1"
+        disabled={draftMutation.isPending || !title.trim() || !message.trim()}
+        onClick={() => draftMutation.mutate({ incidentId, dimensionId, dimensionTypeId, title: title.trim(), message: message.trim(), generalArea: generalArea.trim() || undefined })}
+      >
+        <Megaphone className="h-3 w-3" /> Draft Alert
+      </Button>
+    </div>
+  );
+}
+
+function DimensionRow({ incidentId, dimension, label }: { incidentId: number; dimension: any; label: string }) {
+  const utils = trpc.useUtils();
   const [showResponders, setShowResponders] = useState(false);
+  const [showAlertForm, setShowAlertForm] = useState(false);
+  const [alertDrafted, setAlertDrafted] = useState(false);
+  const updateStatusMutation = trpc.emergency.updateDimensionStatus.useMutation({
+    onSuccess: () => { toast.success("Dimension status updated."); utils.emergency.getIncident.invalidate({ id: incidentId }); },
+    onError: (e) => toast.error(e.message),
+  });
+  const isClosed = dimension.status === "resolved" || dimension.status === "closed";
+
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-[11px] flex-wrap">
         <span className="text-foreground">{label}</span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 flex-wrap">
           {dimension.severity && <Badge variant="outline" className="text-[9px] uppercase">{dimension.severity}</Badge>}
           <StatusBadge status={dimension.status} styles={DIMENSION_STATUS_STYLE} />
+          {!isClosed && (
+            <select
+              value=""
+              onChange={(e) => { if (e.target.value) updateStatusMutation.mutate({ dimensionId: dimension.id, status: e.target.value as any }); }}
+              disabled={updateStatusMutation.isPending}
+              className="text-[10px] border rounded bg-background px-1 py-0.5"
+            >
+              <option value="">Set status…</option>
+              {dimension.status !== "in_progress" && <option value="in_progress">In progress</option>}
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          )}
           <button onClick={() => setShowResponders((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline">
             {showResponders ? "Hide responders" : "Find responders"}
           </button>
+          {!alertDrafted && (
+            <button onClick={() => setShowAlertForm((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline">
+              {showAlertForm ? "Cancel alert" : "Draft alert"}
+            </button>
+          )}
+          {alertDrafted && <Badge variant="outline" className="text-[9px]">Alert drafted</Badge>}
         </span>
       </div>
       {showResponders && <AssignResponderPanel dimensionId={dimension.id} />}
+      {showAlertForm && (
+        <DraftAlertForm
+          incidentId={incidentId}
+          dimensionId={dimension.id}
+          dimensionTypeId={dimension.dimensionTypeId}
+          onDone={() => { setAlertDrafted(true); setShowAlertForm(false); }}
+        />
+      )}
     </div>
   );
 }
@@ -139,7 +202,7 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
             {s.isMinor && <span className="ml-1.5 text-[10px] font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">MINOR</span>}
           </p>
           {s.dimensions.map((d: any) => (
-            <DimensionRow key={d.id} dimension={d} label={dimensionLabel(d.dimensionTypeId)} />
+            <DimensionRow key={d.id} incidentId={incidentId} dimension={d} label={dimensionLabel(d.dimensionTypeId)} />
           ))}
         </div>
       ))}
