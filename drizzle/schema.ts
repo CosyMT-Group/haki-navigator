@@ -1829,6 +1829,14 @@ export const incidentSubjects = pgTable("incident_subjects", {
   estimatedCount: integer("estimatedCount"),
   linkedUserId: integer("linkedUserId").references(() => users.id, { onDelete: "set null" }),
   notes: text("notes"),
+  // Migration 0049: child status is cross-cutting, not confined to
+  // missing_person_cases -- any subject, regardless of scenario or
+  // dimension, can be flagged as a minor with a represented guardian. A
+  // guardianUserId here grants the same incident-management standing as
+  // an owner/admin/active responder (assertCanManageIncident, server/
+  // routers/emergency.ts).
+  isMinor: boolean("isMinor").notNull().default(false),
+  guardianUserId: integer("guardianUserId").references(() => users.id, { onDelete: "set null" }),
   schemaVersion: integer("schemaVersion").notNull().default(1),
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),

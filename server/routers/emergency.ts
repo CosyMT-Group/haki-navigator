@@ -41,6 +41,10 @@ const TERMINAL_RESPONSE_STATUSES = ["completed", "cancelled", "declined"] as con
 // succeeds. Real and tested, but currently unreachable in production for
 // the same already-documented reason as assignResponse/claimForOrganization:
 // organization_memberships has 0 rows.
+//
+// Migration 0049: a represented guardian of any subject in the incident
+// gets the same standing -- "guardian relationship can be represented"
+// and "safeguarding rules are enforceable," not merely stored data.
 async function assertCanManageIncident(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
   userId: number,
@@ -50,6 +54,13 @@ async function assertCanManageIncident(
   const [incident] = await db.select().from(incidents).where(eq(incidents.id, incidentId)).limit(1);
   if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
   if (incident.reportedByUserId === userId || role === "admin") return incident;
+
+  const [guardianedSubject] = await db
+    .select({ id: incidentSubjects.id })
+    .from(incidentSubjects)
+    .where(and(eq(incidentSubjects.incidentId, incidentId), eq(incidentSubjects.guardianUserId, userId)))
+    .limit(1);
+  if (guardianedSubject) return incident;
 
   const responderOrgs = await db
     .selectDistinct({ organizationId: responseActions.organizationId })
@@ -389,6 +400,8 @@ export const emergencyRouter = router({
       locationDescription: z.string().optional(),
       latitude: z.number().optional(),
       longitude: z.number().optional(),
+      isMinor: z.boolean().optional(),
+      guardianUserId: z.number().int().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -409,6 +422,8 @@ export const emergencyRouter = router({
       const [subject] = await db.insert(incidentSubjects).values({
         incidentId: incident.id,
         subjectType: input.subjectType,
+        isMinor: input.isMinor ?? false,
+        guardianUserId: input.guardianUserId,
       } as any).returning();
 
       const [dimension] = await db.insert(incidentDimensions).values({
@@ -426,6 +441,8 @@ export const emergencyRouter = router({
       identificationStatus: z.enum(["unidentified", "partial", "identified"]).optional(),
       displayLabel: z.string().optional(),
       estimatedCount: z.number().int().optional(),
+      isMinor: z.boolean().optional(),
+      guardianUserId: z.number().int().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -439,6 +456,8 @@ export const emergencyRouter = router({
         identificationStatus: input.identificationStatus,
         displayLabel: input.displayLabel,
         estimatedCount: input.estimatedCount,
+        isMinor: input.isMinor ?? false,
+        guardianUserId: input.guardianUserId,
       } as any).returning();
 
       return subject;
@@ -771,6 +790,11 @@ export const emergencyRouter = router({
   // addSubject/addDimension/escalateDimension (owner, admin, or active
   // responder); approve/revoke are deliberately admin-only, matching the
   // checklist's "public alerts require human approval" rule.
+  // Migration 0049: a public alert whose dimension is 'gbv' is refused
+  // outright -- the checklist's own precise rule. Missing children DO get
+  // public alerts in reality, gated by the approval workflow below; GBV
+  // specifically must never, for victim safety. Not a blanket ban on
+  // alerts touching a minor.
   draftPublicAlert: protectedProcedure
     .input(z.object({
       incidentId: z.number().int(),
@@ -785,6 +809,18 @@ export const emergencyRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Public alerts are temporarily unavailable" });
 
       await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+
+      let resolvedDimensionTypeId = input.dimensionTypeId;
+      if (!resolvedDimensionTypeId && input.dimensionId) {
+        const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
+        resolvedDimensionTypeId = dimension?.dimensionTypeId;
+      }
+      if (resolvedDimensionTypeId) {
+        const [dimensionType] = await db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.id, resolvedDimensionTypeId)).limit(1);
+        if (dimensionType?.key === "gbv") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Public alerts are never available for gender-based violence dimensions, for victim safety." });
+        }
+      }
 
       const [alert] = await db.insert(publicAlerts).values({
         incidentId: input.incidentId,
@@ -811,6 +847,15 @@ export const emergencyRouter = router({
 
       const [alert] = await db.select().from(publicAlerts).where(eq(publicAlerts.id, input.alertId)).limit(1);
       if (!alert) throw new TRPCError({ code: "NOT_FOUND", message: "Public alert not found." });
+
+      // Defense in depth: re-check at publish time too, not just at draft
+      // time -- the same GBV rule enforced in draftPublicAlert.
+      if (alert.dimensionTypeId) {
+        const [dimensionType] = await db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.id, alert.dimensionTypeId)).limit(1);
+        if (dimensionType?.key === "gbv") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Public alerts are never available for gender-based violence dimensions, for victim safety." });
+        }
+      }
 
       const expiresAt = input.expiresAt ?? alert.expiresAt;
       if (!expiresAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Public alerts must have an expiry before they can be published." });
