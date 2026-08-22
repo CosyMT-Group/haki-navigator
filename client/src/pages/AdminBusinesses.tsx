@@ -28,6 +28,9 @@ export default function AdminBusinesses() {
   const { data: ckmOverlaps, isLoading: loadingOverlaps } = trpc.businesses.adminFindUnlinkedCkmOverlaps.useQuery();
   const { data: partnerOverlaps, isLoading: loadingPartnerOverlaps } = trpc.partners.adminFindUnlinkedPartnerOverlaps.useQuery();
   const { data: institutionOverlaps, isLoading: loadingInstitutionOverlaps } = trpc.institutions.adminFindUnlinkedInstitutionOverlaps.useQuery();
+  const { data: ckmInternalDuplicates, isLoading: loadingCkmInternalDuplicates } = trpc.businesses.adminFindDuplicateCkmOrganisations.useQuery();
+  const { data: businessInternalDuplicates, isLoading: loadingBusinessInternalDuplicates } = trpc.businesses.adminFindDuplicateBusinessProfiles.useQuery();
+  const { data: institutionInternalDuplicates, isLoading: loadingInstitutionInternalDuplicates } = trpc.institutions.adminFindDuplicateInstitutions.useQuery();
 
   const autoLinkOverlapsMutation = trpc.businesses.adminAutoLinkUnambiguousCkmOverlaps.useMutation({
     onSuccess: (result) => {
@@ -99,7 +102,7 @@ export default function AdminBusinesses() {
               Feedback Moderation
             </TabsTrigger>
             <TabsTrigger value="duplicates" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
-              Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0) + (institutionOverlaps?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
+              Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0) + (institutionOverlaps?.length ?? 0) + (ckmInternalDuplicates?.length ?? 0) + (businessInternalDuplicates?.length ?? 0) + (institutionInternalDuplicates?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
             </TabsTrigger>
           </TabsList>
 
@@ -352,6 +355,42 @@ export default function AdminBusinesses() {
                   </div>
                 </div>
               )
+            )}
+
+            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+              These rows appear twice within the SAME table — not two different sources describing one organization, but one source containing the same real-world organization as two separate records. Merging them means moving every child record from one row onto the other, which is a bigger, more destructive operation than linking across tables — review and merge these by hand rather than with a bulk action.
+            </p>
+            {(loadingCkmInternalDuplicates || loadingBusinessInternalDuplicates || loadingInstitutionInternalDuplicates) ? (
+              <div className="p-8 text-center">Checking for duplicates within each table...</div>
+            ) : (
+              (() => {
+                const groups = [
+                  ...(ckmInternalDuplicates ?? []).map((g) => ({ ...g, table: "ckm_organisations" })),
+                  ...(businessInternalDuplicates ?? []).map((g) => ({ ...g, table: "business_profiles" })),
+                  ...(institutionInternalDuplicates ?? []).map((g) => ({ ...g, table: "institutions" })),
+                ];
+                return groups.length === 0 ? (
+                  <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                    No duplicate rows found within any single table
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {groups.map((group) => (
+                      <Card key={`${group.table}-${group.name}`} className="border-slate-200 shadow-none">
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-black uppercase tracking-tight">{group.name}</h3>
+                            <Badge variant="outline" className="font-black uppercase text-[10px] border-amber-200 text-amber-700">{group.table}: {group.rows.length} rows</Badge>
+                          </div>
+                          <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            {group.rows.map((r) => r.slug).join("  ↔  ")}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                );
+              })()
             )}
           </TabsContent>
         </Tabs>

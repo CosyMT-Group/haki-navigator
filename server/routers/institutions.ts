@@ -5,6 +5,25 @@ import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObserva
 import { eq, and, desc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
+// Deferred Work Audit remediation, Phase 5 -- groups exact-name-match rows
+// WITHIN a single table (as opposed to adminFindUnlinkedInstitutionOverlaps
+// below, which compares institutions against business_profiles). Same
+// helper as businesses.ts's groupInternalDuplicates, kept local rather
+// than shared across routers for a function this small and self-contained.
+function groupInternalDuplicates<T extends { id: number; slug: string; name: string; organizationId: number | null }>(rows: T[]) {
+  const byName = new Map<string, T[]>();
+  for (const r of rows) {
+    const key = r.name.trim().toLowerCase();
+    byName.set(key, [...(byName.get(key) ?? []), r]);
+  }
+  return [...byName.values()]
+    .filter(group => group.length > 1)
+    .map(group => ({
+      name: group[0]!.name,
+      rows: group.map(r => ({ id: r.id, slug: r.slug, organizationId: r.organizationId })),
+    }));
+}
+
 export const institutionsRouter = router({
   getMyInstitution: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
@@ -292,5 +311,15 @@ export const institutionsRouter = router({
     }
 
     return { linked: pairs.length, pairs };
+  }),
+
+  // Deferred Work Audit remediation, Phase 5 -- read-only, mirrors
+  // businesses.adminFindDuplicateCkmOrganisations/BusinessProfiles.
+  adminFindDuplicateInstitutions: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db.select({ id: institutions.id, slug: institutions.slug, name: institutions.name, organizationId: institutions.organizationId })
+      .from(institutions);
+    return groupInternalDuplicates(rows);
   }),
 });

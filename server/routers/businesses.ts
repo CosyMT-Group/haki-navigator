@@ -35,6 +35,24 @@ function buildContactVerification(profile: any) {
   };
 }
 
+// Deferred Work Audit remediation, Phase 5 -- groups exact-name-match rows
+// WITHIN a single table (as opposed to the cross-table overlap tools
+// elsewhere in this file, which compare two different tables). Shared by
+// every adminFindDuplicate*Row procedure so the grouping logic exists once.
+function groupInternalDuplicates<T extends { id: number; slug: string; name: string; organizationId: number | null }>(rows: T[]) {
+  const byName = new Map<string, T[]>();
+  for (const r of rows) {
+    const key = r.name.trim().toLowerCase();
+    byName.set(key, [...(byName.get(key) ?? []), r]);
+  }
+  return [...byName.values()]
+    .filter(group => group.length > 1)
+    .map(group => ({
+      name: group[0]!.name,
+      rows: group.map(r => ({ id: r.id, slug: r.slug, organizationId: r.organizationId })),
+    }));
+}
+
 export const businessesRouter = router({
   searchBusinesses: publicProcedure
     .input(z.object({
@@ -1060,6 +1078,35 @@ export const businessesRouter = router({
     }
 
     return { linked: pairs.length, pairs };
+  }),
+
+  // Deferred Work Audit remediation, Phase 5 -- every reconciliation tool
+  // built so far (this file's own adminFindUnlinkedCkmOverlaps included)
+  // compares two DIFFERENT tables. None look for a table duplicating
+  // itself, which is the actual cause of the "Kenya Revenue Authority
+  // appears twice" oddity the reconciliation report noted: it isn't a
+  // cross-table problem, ckm_organisations contains the same real
+  // authority as two separate rows. Read-only, never writes -- unlike the
+  // cross-table overlap tools, there is no separate canonical pointer to
+  // converge two same-table rows onto; actually merging them means
+  // migrating every child-table reference from one row to the other, which
+  // is a materially bigger, more destructive operation than repointing an
+  // organizationId, and is deliberately left for a human to do by hand
+  // once these are surfaced, not offered as a one-click bulk action here.
+  adminFindDuplicateCkmOrganisations: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db.select({ id: ckmOrganisations.id, slug: ckmOrganisations.slug, name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId })
+      .from(ckmOrganisations);
+    return groupInternalDuplicates(rows);
+  }),
+
+  adminFindDuplicateBusinessProfiles: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db.select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId })
+      .from(businessProfiles);
+    return groupInternalDuplicates(rows);
   }),
 
   // ── Requirement Engine (Gate 13 fix) ──────────────────────────────────────────
