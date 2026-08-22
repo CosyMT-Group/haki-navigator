@@ -193,6 +193,42 @@ describe("Emergency missing persons (migration 0048)", () => {
     }
   });
 
+  // Backs FoundPersonGuidedWorkflow (client/src/pages/Emergency.tsx) -- a
+  // bystander with zero prior incidents or standing anywhere must be able
+  // to report someone they found. They can: reportIncident makes them the
+  // owner of a brand-new incident (and its first subject), so
+  // reportFoundPerson against that subject succeeds via ordinary owner
+  // standing -- no special-cased "finder" authorization was ever needed.
+  it("a bystander with no prior standing anywhere can file a found-person report against their own newly-created incident", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [bystander] = await db.insert(users).values({ openId: `test-only-mp-bystander-${Date.now()}`, name: "Test-only Bystander" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(bystander.id));
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "missing_person")).limit(1);
+    if (!scenario) throw new Error("missing_person scenario fixture unavailable");
+
+    const { incident, subject } = await caller.emergency.reportIncident({
+      scenarioId: scenario.id, subjectType: "individual", locationDescription: "Test-only fixture -- should never persist", isMinor: false,
+    });
+    const foundCase = await caller.emergency.reportFoundPerson({
+      incidentSubjectId: subject.id, description: "Test-only found-person fixture", foundLocationDescription: "Test-only location",
+    });
+
+    try {
+      expect(foundCase.status).toBe("open");
+      expect(foundCase.foundByUserId).toBe(bystander.id);
+
+      const strangerCaller = appRouter.createCaller(makeUserContext(995_500_500));
+      await expect(strangerCaller.emergency.reportFoundPerson({ incidentSubjectId: subject.id, description: "Test-only intrusion" }))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      await db.delete(foundPersonCases).where(eq(foundPersonCases.id, foundCase.id));
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, bystander.id));
+    }
+  });
+
   // Backs the "My Emergency Reports" tracking page (client/src/pages/
   // MyEmergencyReports.tsx) -- the reporter and the represented guardian
   // both need to find their own cases without knowing case ids up front.

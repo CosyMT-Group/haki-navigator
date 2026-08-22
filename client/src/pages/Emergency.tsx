@@ -248,6 +248,35 @@ const CATEGORY_GUIDANCE: Record<string, {
   },
 };
 
+// ── Real, admin-approved public alerts (draftPublicAlert -> approvePublicAlert,
+// server/routers/emergency.ts) had no citizen-facing surface at all -- the
+// entire broadcast half of the public-alerts feature was invisible. This
+// is the missing display side: real, currently-published, non-expired
+// alerts only (listPublicAlerts already filters status='published' and
+// expiresAt in the future -- nothing here is simulated or pre-filtered
+// client-side).
+function PublicAlertsBanner() {
+  const { data: alerts } = trpc.emergency.listPublicAlerts.useQuery();
+  if (!alerts || alerts.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {alerts.map((a) => (
+        <div key={a.id} className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 flex items-start gap-3">
+          <Siren className="h-5 w-5 text-red-600 shrink-0 mt-0.5 animate-pulse" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-red-700 dark:text-red-400">{a.title}</p>
+            <p className="text-xs text-foreground mt-0.5">{a.message}</p>
+            <p className="text-[10px] text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
+              {a.generalArea && <span>{a.generalArea}</span>}
+              {a.publishedAt && <span>Published {new Date(a.publishedAt).toLocaleString()}</span>}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── Real incident reporting: creates an actual, trackable incident via
 // server/routers/emergency.ts's reportIncident (publicProcedure -- GBV and
 // child-safety scenarios need a non-forced-login path, matching that
@@ -850,6 +879,121 @@ function RoadAccidentGuidedWorkflow() {
   );
 }
 
+// ── Found Person: the symmetric counterpart to the missing-person
+// workflow above, and previously entirely unbuilt -- "found_child" has
+// existed as a category since this file's original category list with no
+// UI at all. reportFoundPerson requires standing on the incident it
+// attaches to (assertCanManageIncident) -- but reportIncident already
+// makes its caller the incident's owner, so a bystander finding someone
+// files their OWN incident first (creating a subject they own), then
+// attaches the found-person record to it. No new backend procedure
+// needed; this was a missing frontend path on top of already-real logic.
+function FoundPersonGuidedWorkflow() {
+  const { isAuthenticated } = useAuth();
+  const [description, setDescription] = useState("");
+  const [foundLocationDescription, setFoundLocationDescription] = useState("");
+  const [isMinor, setIsMinor] = useState(false);
+  const [caseReference, setCaseReference] = useState<{ caseId: number } | null>(null);
+
+  const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
+  const missingPersonScenario = scenarios?.find((s) => s.key === "missing_person");
+  const reportIncidentMutation = trpc.emergency.reportIncident.useMutation();
+  const reportFoundPersonMutation = trpc.emergency.reportFoundPerson.useMutation();
+
+  const submit = async () => {
+    if (!missingPersonScenario) {
+      toast.error("Structured reporting isn't available right now — call the hotlines above instead.");
+      return;
+    }
+    try {
+      const { subject } = await reportIncidentMutation.mutateAsync({
+        scenarioId: missingPersonScenario.id,
+        subjectType: "individual",
+        locationDescription: foundLocationDescription || undefined,
+        isMinor,
+      });
+      const record = await reportFoundPersonMutation.mutateAsync({
+        incidentSubjectId: subject.id,
+        description: description || undefined,
+        foundLocationDescription: foundLocationDescription || undefined,
+        isMinor,
+      });
+      setCaseReference({ caseId: record.id });
+      toast.success(`Filed with HAKI — case reference #${record.id}`);
+    } catch (e: any) {
+      toast.error(e?.message || "Could not file this report. Please call the hotlines above.");
+    }
+  };
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-base">
+        <Baby className="h-5 w-5 text-emerald-600" />
+        <span>Found Person Guided Protocol</span>
+      </div>
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        If you've found someone who appears lost, unaccompanied, or unable to say where they belong, this files a real case
+        HAKI staff and partner responders can match against open missing-person reports.
+      </p>
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <ul className="text-xs text-muted-foreground space-y-1.5 list-disc pl-4">
+          <li>Call the Police Emergency line: <a href="tel:999" className="font-bold text-primary underline">999</a> or <a href="tel:112" className="font-bold text-primary underline">112</a> for immediate safety concerns.</li>
+          <li>Stay with the person in a safe, public place if possible.</li>
+        </ul>
+      </div>
+
+      {caseReference ? (
+        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4" /> Filed — case reference #{caseReference.caseId}
+          </p>
+          {isAuthenticated && (
+            <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+              <ClipboardList className="h-3.5 w-3.5" /> Track this case in My Emergency Reports
+            </Link>
+          )}
+        </div>
+      ) : isAuthenticated ? (
+        <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe the person (appearance, approximate age, clothing)"
+            rows={3}
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-emerald-500 resize-none"
+          />
+          <input
+            type="text"
+            value={foundLocationDescription}
+            onChange={(e) => setFoundLocationDescription(e.target.value)}
+            placeholder="Where you found them (e.g. Kibera Olympic)"
+            className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-emerald-500"
+          />
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+            <input type="checkbox" checked={isMinor} onChange={(e) => setIsMinor(e.target.checked)} className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
+            This person appears to be a minor
+          </label>
+          <Button
+            onClick={submit}
+            disabled={reportIncidentMutation.isPending || reportFoundPersonMutation.isPending || !missingPersonScenario}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 rounded-xl gap-2"
+          >
+            {(reportIncidentMutation.isPending || reportFoundPersonMutation.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardList className="h-4 w-4" />}
+            File Found-Person Report
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
+            <LogIn className="h-3 w-3" /> Sign in
+          </button>{" "}
+          to file a found-person report HAKI staff and partner responders can match against open missing-person cases.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Emergency() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<number>(1);
@@ -968,6 +1112,8 @@ export default function Emergency() {
           )}
         </div>
 
+        <PublicAlertsBanner />
+
         {/* Guided Emergency Quick Select Chips */}
         {!selectedCategory && (
           <div className="p-4 rounded-2xl bg-red-500/5 border border-red-500/20 space-y-2.5">
@@ -1005,8 +1151,9 @@ export default function Emergency() {
         {selectedCategory ? (
           <div className="space-y-5">
 
-            {/* Specialized interactive guided workflows for Missing Persons & Road Accident */}
+            {/* Specialized interactive guided workflows for Missing/Found Persons & Road Accident */}
             {missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
+            {guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
             {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
 
             {/* Step navigation tabs */}
