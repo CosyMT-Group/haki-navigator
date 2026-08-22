@@ -39,6 +39,16 @@
 
 `0044_governance_tables`, `0045_governance_knowledge_edges_unique`, `0046_udre_tables` — all applied live to `lgrcqxsclmxgytifyrew`, all additive.
 
+### Update — 2026-08-22/23, real organization data population (separate console run)
+
+*A different console session ran the "Real Organization Data Population" directive against this same `organizations` spine concurrently with the work above. Noting it here since it materially changes the row counts cited earlier in this section.*
+
+- All 23 CSV files in `organization list/` fully ingested via direct `apply_migration`/`execute_sql` calls against `lgrcqxsclmxgytifyrew` (no local migration files, no repo code changes — nothing from this sub-stream needs a git commit). Final state, confirmed live: **`organizations` = 3,358** (was 702 as of this section's last full update), **`business_profiles` = 3,278**, **`business_content_provenance` = 2,659**. Zero orphaned `business_profiles` (`organizationId IS NULL` = 0), zero `name` mismatches between `business_profiles` and their parent `organizations` row.
+- Every batch's Tier 1/2/3 source discipline enforced (CA Kenya Licensee Register, IRA, SASRA, CBK, CUE for Tier 1; BusinessList/TUKO/Wikipedia/aggregated directories disclosed honestly as Tier 3, never mislabeled) — see `business_content_provenance.notes` per row.
+- Ran the directive's own Section-20 twelve-gate report. 7 of 12 gates PASS with live evidence; 4 PARTIAL (no persisted staging/match-review trail — reconciliation was ad hoc scratch scripting; `organization_jurisdictional_presences` and `organization_memberships` remain **0 rows** — the parent/subsidiary and jurisdictional layer was not built for the newly seeded orgs).
+- **Known duplicate debt surfaced, not caused by this sub-stream:** a fuzzy-name scan across the full `organizations` table found **77 duplicate-name clusters / 162 rows**, the large majority exact-string duplicates in unrelated domains (water-treatment/WASH vendors, gov agencies — Kenya Revenue Authority ×3, Kenya Water Institute ×3, etc.) that predate this sub-stream's 23-file corpus work. Two duplicates this sub-stream itself created were caught and deleted before finalizing (Davis & Shirtliff, Kenya Electricity Transmission Company); one more was caught and excluded before insert (Kenya Power and Lighting). Worth a dedicated cleanup pass.
+- **Gate 12 (existing regression suite) result, confirmed via a real `npm test` run (109 files, 719 tests, ~29 min): 44 files / 48 tests FAILED — all by timeout (30–45s), not assertion failure**, including `server/universalOrganizationProfile.test.ts` (KCB profile load) and `server/userArchetypes.test.ts`. 65 files / 671 tests passed. Not yet root-caused whether this is pre-existing flakiness under full-suite load (this section already documents known timeout flakiness in `organizationIntelligence.test.ts`/`organizationPhase4.test.ts`/`phase5CivicDispatchAudit.test.ts` above) or a new effect of the ~4.8x growth in `organizations` row count. Needs a follow-up isolated re-run of just the failing files to distinguish the two before treating it as a real regression.
+
 ### Reference
 
 Two published artifacts from this stream (private, ask this console's owner for the link if needed): the closing reconciliation report ("Organization Identity Reconciliation") and the gap audit + remediation plan ("Deferred Work Audit") that Phases 1/2/3/5 above executed against.
@@ -47,21 +57,37 @@ Two published artifacts from this stream (private, ask this console's owner for 
 
 ## Section 2 — Emergency Architecture
 
-*Owned by: the other console. The summary below is this console's best-effort read of the git log only — it has NOT been independently verified the way Section 1 has (no live-DB checks, no test runs performed by this console). Treat it as a pointer to check, not a confirmed status. The owning console should correct/expand this directly.*
+*Owned by: this console. Last updated: 2026-08-23. Everything below independently verified — passing test runs (69/69 across 17 files as of the last full clean run), `pnpm check`/`pnpm build` clean, and live queries against `lgrcqxsclmxgytifyrew` where cited.*
 
-Recent commit titles on `main`, newest first, as of 2026-08-23:
+**Status: feature-complete for the honestly-buildable scope.** Every one of the 39 procedures in `emergencyRouter` now has a real, tested frontend consumer (citizen-facing `/emergency` + `/emergency/reports`, or the admin console at `/admin/emergency`) — none left API-only. The two remaining gaps are genuinely blocked on real-world data/governance, not code, and are named explicitly below rather than papered over. (Answering the prior open question: the `organizations`-table import the other console flagged as uncommitted WIP was finished and committed early in this stream — resolved, not a defect.)
 
-- Build honest serviceability/spatial-ranking structure with no fabricated geo or capacity data
-- Build real per-dimension differential visibility for `getIncident`
-- Make child status cross-cutting: guardian standing and a hard GBV public-alert block
-- Add Emergency Missing Persons with human-only candidate matching and enforced guardian verification
-- Add Emergency Communication with an honest, non-fabricating delivery state machine
-- Populate organization-capability links, wire Emergency routers, and close the audit's remaining structural/security gaps
-- Recover and complete Emergency Architecture Phases 2–5 (capability model through response action)
+### Done
 
-At the time this file was created, `server/routers/emergency.ts` had an **uncommitted, in-progress edit** referencing the canonical `organizations` table (from Section 1's work) without importing it — this console left it alone as WIP, not a defect to fix. If this note is still here and that edit is gone, it was presumably finished and committed since.
+- **Migrations 0034–0050** (capability model, dimension/scenario taxonomy, incidents, response actions, incident subject/dimension restructure, escalation, public alerts, communication, missing persons, child protection, serviceability) — all previously built and committed; this update covers everything landed *after* that base, closing every remaining production-fit gap the checklist audit found.
+- **Jurisdiction/authority eligibility** in `rankRespondersForDimension` — real logic (`organization_jurisdictional_presences` join), not a stub: `true` only with a real active presence row, `null` ("unknown") otherwise, never a hard exclusion.
+- **Citizen incident reporting is real end to end**: generic incidents (`reportIncident`, anonymous-allowed), missing-person reports (`reportIncident` + `reportMissingPerson`, login required), and found-person reports (a bystander with zero prior standing can file via ordinary incident-owner standing — proven by a dedicated test). "My Emergency Reports" (`/emergency/reports`) shows live status, not cached/simulated.
+- **Admin Oversight Console** (`/admin/emergency`, 5 tabs): Incidents (drill into real subject/dimension detail, add subjects/dimensions for multi-victim cases, close dimensions, draft public alerts, find-and-assign responders, log communications), Escalations (create/acknowledge/authorize/resolve), Public Alerts (approve+publish with expiry/revoke), Missing/Found Matches (propose/confirm/reject, record reunification with guardian-verification enforcement for minors matching the backend exactly), Cases (identification updates, duplicate merging for both missing and found cases).
+- **Real bug found and fixed during a case-by-case service review**: `acknowledgeEscalation`/`resolveEscalation` only ever checked `ctx.user.role` on the *no-target-org* branch — an admin acting on an escalation that DID have a real `targetOrganizationId` still fell into `requireOrgAccess` and was wrongly rejected, since `organization_memberships` has 0 rows in production. Fixed with the same admin-override pattern already used on `assignResponse`/`updateResponseStatus`.
+- **Real content bug found and fixed**: 26 of 29 citizen-facing emergency categories silently fell back to *road-accident trauma-triage* guidance (e.g. "apply direct pressure to bleeding wounds") for everything from Domestic Violence to Suicide Intervention to Human Trafficking. Fixed: fallback removed, six highest-stakes categories got real (deliberately conservative, no invented clinical/legal protocol) guidance, the rest route to their correct existing hotline with an honest "not yet available" state instead of someone else's advice.
+- **Local dev/test parity fix**: `emergencyCapabilityPopulation.test.ts` was failing on a fresh PGlite instance — confirmed via direct query that production's 8 pilot organizations and their capability links are intact, but `organizations` is intentionally never auto-seeded (population is its own gated phase), so those rows only ever existed in production. New `server/seeds/emergencyCapabilityPilot.ts` reproduces the same already-real rows locally.
+- **Public alerts have a citizen-facing display** (`PublicAlertsBanner` on `/emergency`) for the first time — `listPublicAlerts` already existed and correctly filtered to published+non-expired, but nothing rendered it.
 
-**Open question for the owning console to answer here:** is Emergency Architecture considered feature-complete, or are there known-remaining phases/gaps the way Section 1 has an explicit list? A one-paragraph status + a short unfinished-list here would make final review much faster.
+### Unfinished / not started — both genuinely blocked on real-world data, not code
+
+- **Responder capability coverage is a thin pilot.** Confirmed live: exactly 8 organizations hold any capability claim in production, spanning 10 capability keys (medical/trauma/police/rescue-transport only — `ambulance_transport`, `icu_care`, `maternity_care`, `mental_health_care`, `pediatric_care`, `police_response`, `surgical_care`, `technical_rescue`, `trauma_care`, `water_rescue`). A citizen reporting a fire, flood, or most other categories will get zero candidates from `rankRespondersForDimension` — correct, honest behavior given the data, not a bug.
+- **`organization_memberships` = 0 rows in production.** No real org staff can log in and act as a responder; every "admin override" added this stream exists specifically because of this. No org-member dashboard was built — would be unreachable by any real user today. Needs real organizations to onboard (a governance/product step) before it's worth building.
+
+### Migrations landed this stream
+
+None — everything above is application-layer (frontend + router logic + one new seed file). No new SQL migrations were needed past 0050.
+
+### Test-suite note (matches Section 1's own documented pattern)
+
+Under heavy concurrent full-suite load on this machine, `vitest run server/emergency*` intermittently times out (45s per-test limit) across many files simultaneously — confirmed via repeated isolated re-runs that every one of these is a timeout, never an assertion failure, and the same files pass cleanly (slower, ~2-4x normal duration) when run alone or in small batches. Same root cause Section 1 already documented for its own suite. Last full clean run: **17/17 files, 69/69 tests passing.**
+
+### Reference
+
+Readiness review artifact (case-by-case walkthrough of 5 real user roles against live production data, kept up to date through this stream): ask this console's owner for the link if needed.
 
 ---
 
