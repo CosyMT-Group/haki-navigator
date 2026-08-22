@@ -1,12 +1,79 @@
 import { z } from "zod";
-import { publicProcedure, router } from "../_core/trpc";
+import { publicProcedure, protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   emergencyContacts,
   taxonomyCategories,
   ckmWorkflows,
+  emergencyDimensionTypes,
+  emergencyScenarios,
+  incidents,
+  incidentSubjects,
+  incidentDimensions,
+  responseActions,
+  escalations,
+  publicAlerts,
+  capabilities,
+  organizationCapabilities,
 } from "../../drizzle/schema";
-import { eq, and, or, like, asc } from "drizzle-orm";
+import { eq, and, or, like, asc, inArray, gt, isNull } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { requireOrgAccess } from "../_core/orgAccess";
+
+// Response lifecycle states response_actions can never leave once reached
+// (migration 0037's own status vocabulary) -- a terminal state stays
+// terminal.
+const TERMINAL_RESPONSE_STATUSES = ["completed", "cancelled", "declined"] as const;
+
+// Migration 0041: who may add subjects/dimensions or change dimension
+// status on an incident -- the incident's own reporter, an admin, or any
+// active member of an organization currently holding a response_actions
+// row on one of the incident's dimensions (a responder can expand
+// classification based on what they find on scene). The third path
+// reuses requireOrgAccess (server/_core/orgAccess.ts) rather than
+// reimplementing its role-rank comparison, trying each distinct
+// responding organization at the lowest bar ("viewer") until one
+// succeeds. Real and tested, but currently unreachable in production for
+// the same already-documented reason as assignResponse/claimForOrganization:
+// organization_memberships has 0 rows.
+async function assertCanManageIncident(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId: number,
+  role: string,
+  incidentId: number,
+) {
+  const [incident] = await db.select().from(incidents).where(eq(incidents.id, incidentId)).limit(1);
+  if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+  if (incident.reportedByUserId === userId || role === "admin") return incident;
+
+  const responderOrgs = await db
+    .selectDistinct({ organizationId: responseActions.organizationId })
+    .from(responseActions)
+    .innerJoin(incidentDimensions, eq(incidentDimensions.id, responseActions.dimensionId))
+    .innerJoin(incidentSubjects, eq(incidentSubjects.id, incidentDimensions.subjectId))
+    .where(eq(incidentSubjects.incidentId, incidentId));
+
+  for (const { organizationId } of responderOrgs) {
+    try {
+      await requireOrgAccess(db, userId, organizationId, "viewer");
+      return incident;
+    } catch {
+      // not a member of this responding org -- try the next one
+    }
+  }
+  throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
+}
+
+async function resolveIncidentIdForDimension(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  dimensionId: number,
+) {
+  const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, dimensionId)).limit(1);
+  if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+  const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
+  if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+  return subject.incidentId;
+}
 
 // ── Display Helper Maps for Backward Compatibility ────────────────────────────
 
@@ -270,4 +337,567 @@ export const emergencyRouter = router({
         contacts,
       };
     }),
+
+  // ── Emergency Architecture Phases 3–5 (migrations 0035–0037) ─────────────
+  // The structured taxonomy/incident/response model, separate from the
+  // legacy taxonomyCategories/emergencyContacts surface above -- neither
+  // replaces the other in this pass.
+
+  listDimensionTypes: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.isActive, true));
+  }),
+
+  listScenarios: publicProcedure
+    .input(z.object({ dimensionTypeId: z.number().int().optional() }).optional())
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const conditions = [eq(emergencyScenarios.isActive, true)];
+      if (input?.dimensionTypeId) conditions.push(eq(emergencyScenarios.dimensionTypeId, input.dimensionTypeId));
+      return db.select().from(emergencyScenarios).where(and(...conditions));
+    }),
+
+  // Anonymous reporting stays possible -- matching the moderationReports /
+  // accessibilityReports precedent already in this codebase. GBV and
+  // child-safety scenarios need a non-forced-login path.
+  // Also creates the incident's first subject and dimension (migration
+  // 0041) -- seeded from the scenario's own dimensionTypeId, so the
+  // simple, single-dimension case stays a one-call flow. Multi-subject/
+  // multi-dimension incidents are built afterward via addSubject/
+  // addDimension, not by making every report complex up front.
+  reportIncident: publicProcedure
+    .input(z.object({
+      scenarioId: z.number().int(),
+      subjectType: z.enum(["individual", "population", "infrastructure"]).default("individual"),
+      description: z.string().optional(),
+      locationDescription: z.string().optional(),
+      latitude: z.number().optional(),
+      longitude: z.number().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.id, input.scenarioId)).limit(1);
+      if (!scenario) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown emergency scenario." });
+
+      const [incident] = await db.insert(incidents).values({
+        scenarioId: input.scenarioId,
+        reportedByUserId: ctx.user?.id ?? null,
+        description: input.description,
+        locationDescription: input.locationDescription,
+        latitude: input.latitude,
+        longitude: input.longitude,
+      } as any).returning();
+
+      const [subject] = await db.insert(incidentSubjects).values({
+        incidentId: incident.id,
+        subjectType: input.subjectType,
+      } as any).returning();
+
+      const [dimension] = await db.insert(incidentDimensions).values({
+        subjectId: subject.id,
+        dimensionTypeId: scenario.dimensionTypeId,
+      } as any).returning();
+
+      return { incident, subject, dimension };
+    }),
+
+  addSubject: protectedProcedure
+    .input(z.object({
+      incidentId: z.number().int(),
+      subjectType: z.enum(["individual", "population", "infrastructure"]),
+      identificationStatus: z.enum(["unidentified", "partial", "identified"]).optional(),
+      displayLabel: z.string().optional(),
+      estimatedCount: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+
+      const [subject] = await db.insert(incidentSubjects).values({
+        incidentId: input.incidentId,
+        subjectType: input.subjectType,
+        identificationStatus: input.identificationStatus,
+        displayLabel: input.displayLabel,
+        estimatedCount: input.estimatedCount,
+      } as any).returning();
+
+      return subject;
+    }),
+
+  addDimension: protectedProcedure
+    .input(z.object({
+      subjectId: z.number().int(),
+      dimensionTypeKey: z.string(),
+      severity: z.enum(["critical", "high", "moderate", "low"]).optional(),
+      privacyClassification: z.enum(["standard", "sensitive", "restricted"]).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, input.subjectId)).limit(1);
+      if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, subject.incidentId);
+
+      const [dimensionType] = await db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.key, input.dimensionTypeKey)).limit(1);
+      if (!dimensionType) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown dimension type." });
+
+      const [dimension] = await db.insert(incidentDimensions).values({
+        subjectId: input.subjectId,
+        dimensionTypeId: dimensionType.id,
+        severity: input.severity,
+        privacyClassification: input.privacyClassification,
+      } as any).returning();
+
+      return dimension;
+    }),
+
+  updateSubject: protectedProcedure
+    .input(z.object({
+      subjectId: z.number().int(),
+      identificationStatus: z.enum(["unidentified", "partial", "identified"]).optional(),
+      displayLabel: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, input.subjectId)).limit(1);
+      if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, subject.incidentId);
+
+      const [updated] = await db
+        .update(incidentSubjects)
+        .set({
+          ...(input.identificationStatus ? { identificationStatus: input.identificationStatus } : {}),
+          ...(input.displayLabel !== undefined ? { displayLabel: input.displayLabel } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(incidentSubjects.id, input.subjectId))
+        .returning();
+
+      return updated;
+    }),
+
+  updateDimensionStatus: protectedProcedure
+    .input(z.object({
+      dimensionId: z.number().int(),
+      status: z.enum(["open", "in_progress", "resolved", "closed"]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
+      if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+      const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
+      if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, subject.incidentId);
+
+      const closing = input.status === "resolved" || input.status === "closed";
+      const [updated] = await db
+        .update(incidentDimensions)
+        .set({
+          status: input.status,
+          updatedAt: new Date(),
+          ...(closing ? { closedAt: new Date() } : {}),
+        })
+        .where(eq(incidentDimensions.id, input.dimensionId))
+        .returning();
+
+      return updated;
+    }),
+
+  // Migration 0042: Escalation. Scoped to a dimension, same authorization
+  // as addDimension/updateDimensionStatus (incident owner, admin, or an
+  // active responder on this incident).
+  escalateDimension: protectedProcedure
+    .input(z.object({
+      dimensionId: z.number().int(),
+      trigger: z.enum(["severity_increase", "responder_unavailable", "capability_insufficient", "response_timeout", "jurisdiction_change", "manual"]),
+      reason: z.string().optional(),
+      targetOrganizationId: z.number().int().optional(),
+      targetDescription: z.string().optional(),
+      requiresAuthorization: z.boolean().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency escalation is temporarily unavailable" });
+
+      const incidentId = await resolveIncidentIdForDimension(db, input.dimensionId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const [escalation] = await db.insert(escalations).values({
+        dimensionId: input.dimensionId,
+        triggeredByUserId: ctx.user.id,
+        trigger: input.trigger,
+        reason: input.reason,
+        targetOrganizationId: input.targetOrganizationId,
+        targetDescription: input.targetDescription,
+        requiresAuthorization: input.requiresAuthorization ?? false,
+      } as any).returning();
+
+      return escalation;
+    }),
+
+  // Who may acknowledge: a member of the target organization, or an
+  // admin. An escalation with no canonical targetOrganizationId (only a
+  // free-text targetDescription) can only be acknowledged by an admin --
+  // there is no organization to check membership against.
+  acknowledgeEscalation: protectedProcedure
+    .input(z.object({ escalationId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency escalation is temporarily unavailable" });
+
+      const [escalation] = await db.select().from(escalations).where(eq(escalations.id, input.escalationId)).limit(1);
+      if (!escalation) throw new TRPCError({ code: "NOT_FOUND", message: "Escalation not found." });
+
+      if (escalation.targetOrganizationId) {
+        await requireOrgAccess(db, ctx.user.id, escalation.targetOrganizationId, "viewer");
+      } else if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This escalation has no canonical target organization -- only an admin can acknowledge it." });
+      }
+
+      const [updated] = await db
+        .update(escalations)
+        .set({ status: "acknowledged", acknowledgedAt: new Date(), updatedAt: new Date() })
+        .where(eq(escalations.id, input.escalationId))
+        .returning();
+
+      return updated;
+    }),
+
+  // Deliberately admin-only: the checklist's explicit "cross-border
+  // escalation requires human authorization" rule, kept strict rather
+  // than delegated to any org member.
+  authorizeEscalation: adminProcedure
+    .input(z.object({ escalationId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency escalation is temporarily unavailable" });
+
+      const [updated] = await db
+        .update(escalations)
+        .set({ authorizedByUserId: ctx.user.id, authorizedAt: new Date(), updatedAt: new Date() })
+        .where(eq(escalations.id, input.escalationId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Escalation not found." });
+
+      return updated;
+    }),
+
+  resolveEscalation: protectedProcedure
+    .input(z.object({
+      escalationId: z.number().int(),
+      status: z.enum(["actioned", "declined", "expired"]),
+      outcome: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency escalation is temporarily unavailable" });
+
+      const [escalation] = await db.select().from(escalations).where(eq(escalations.id, input.escalationId)).limit(1);
+      if (!escalation) throw new TRPCError({ code: "NOT_FOUND", message: "Escalation not found." });
+
+      if (escalation.targetOrganizationId) {
+        await requireOrgAccess(db, ctx.user.id, escalation.targetOrganizationId, "viewer");
+      } else if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This escalation has no canonical target organization -- only an admin can resolve it." });
+      }
+
+      if (escalation.requiresAuthorization && !escalation.authorizedAt) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This escalation requires human authorization before it can be resolved." });
+      }
+
+      const [updated] = await db
+        .update(escalations)
+        .set({ status: input.status, outcome: input.outcome, updatedAt: new Date() })
+        .where(eq(escalations.id, input.escalationId))
+        .returning();
+
+      return updated;
+    }),
+
+  // No public read of incident content -- owner or admin only. This is
+  // the access-control gap the audit flagged for this table.
+  // Returns subjects and their dimensions nested in one response. Still
+  // gated at the single incident-level owner-or-admin check -- true
+  // per-dimension differential visibility across multiple simultaneous
+  // responders is a distinct, larger authorization problem, an explicit
+  // follow-up, not built here.
+  getIncident: protectedProcedure
+    .input(z.object({ id: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [incident] = await db.select().from(incidents).where(eq(incidents.id, input.id)).limit(1);
+      if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+
+      if (incident.reportedByUserId !== ctx.user.id && ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
+      }
+
+      const subjects = await db.select().from(incidentSubjects).where(eq(incidentSubjects.incidentId, incident.id));
+      const subjectIds = subjects.map((s) => s.id);
+      const dimensions = subjectIds.length
+        ? await db.select().from(incidentDimensions).where(inArray(incidentDimensions.subjectId, subjectIds))
+        : [];
+
+      return {
+        ...incident,
+        subjects: subjects.map((s) => ({
+          ...s,
+          dimensions: dimensions.filter((d) => d.subjectId === s.id),
+        })),
+      };
+    }),
+
+  listMyIncidents: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(incidents).where(eq(incidents.reportedByUserId, ctx.user.id)).orderBy(asc(incidents.createdAt));
+  }),
+
+  // Migration 0041: keyed to an incident DIMENSION, not the whole incident
+  // -- so different dimensions of the same incident can have different
+  // responders, and one org's response is scoped to what it's actually
+  // responding to.
+  assignResponse: protectedProcedure
+    .input(z.object({
+      dimensionId: z.number().int(),
+      organizationId: z.number().int(),
+      capabilityKey: z.string(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency response is temporarily unavailable" });
+
+      await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+
+      const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
+      if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+
+      const [capability] = await db.select().from(capabilities).where(eq(capabilities.key, input.capabilityKey)).limit(1);
+      if (!capability) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown capability." });
+
+      // The application-layer check migration 0037's own comment
+      // deliberately deferred to this layer: the organization must
+      // actually hold an active claim for the capability it's being
+      // assigned to respond with.
+      const [claim] = await db
+        .select()
+        .from(organizationCapabilities)
+        .where(and(
+          eq(organizationCapabilities.organizationId, input.organizationId),
+          eq(organizationCapabilities.capabilityId, capability.id),
+          eq(organizationCapabilities.isActive, true),
+        ))
+        .limit(1);
+      if (!claim) throw new TRPCError({ code: "BAD_REQUEST", message: "This organization has no active claim for that capability." });
+
+      const [action] = await db.insert(responseActions).values({
+        dimensionId: input.dimensionId,
+        organizationId: input.organizationId,
+        capabilityId: capability.id,
+        assignedByUserId: ctx.user.id,
+      } as any).returning();
+
+      return action;
+    }),
+
+  updateResponseStatus: protectedProcedure
+    .input(z.object({
+      responseActionId: z.number().int(),
+      status: z.enum(["assigned", "dispatched", "on_scene", "completed", "cancelled", "declined"]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency response is temporarily unavailable" });
+
+      const [action] = await db.select().from(responseActions).where(eq(responseActions.id, input.responseActionId)).limit(1);
+      if (!action) throw new TRPCError({ code: "NOT_FOUND", message: "Response action not found." });
+
+      await requireOrgAccess(db, ctx.user.id, action.organizationId, "editor");
+
+      if ((TERMINAL_RESPONSE_STATUSES as readonly string[]).includes(action.status)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `This response is already ${action.status} and cannot be changed further.` });
+      }
+
+      const timestampField: Record<string, "dispatchedAt" | "onSceneAt" | "completedAt" | undefined> = {
+        dispatched: "dispatchedAt",
+        on_scene: "onSceneAt",
+        completed: "completedAt",
+      };
+      const field = timestampField[input.status];
+
+      const [updated] = await db
+        .update(responseActions)
+        .set({
+          status: input.status,
+          updatedAt: new Date(),
+          ...(field ? { [field]: new Date() } : {}),
+        } as any)
+        .where(eq(responseActions.id, input.responseActionId))
+        .returning();
+
+      return updated;
+    }),
+
+  // Migration 0046: Public Alerts. A deliberately curated, human-approved
+  // derivative of an incident -- never a live read of incidents/subjects/
+  // dimensions. draftPublicAlert reuses the same authorization as
+  // addSubject/addDimension/escalateDimension (owner, admin, or active
+  // responder); approve/revoke are deliberately admin-only, matching the
+  // checklist's "public alerts require human approval" rule.
+  draftPublicAlert: protectedProcedure
+    .input(z.object({
+      incidentId: z.number().int(),
+      dimensionId: z.number().int().optional(),
+      dimensionTypeId: z.number().int().optional(),
+      title: z.string().min(1),
+      message: z.string().min(1),
+      generalArea: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Public alerts are temporarily unavailable" });
+
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+
+      const [alert] = await db.insert(publicAlerts).values({
+        incidentId: input.incidentId,
+        dimensionId: input.dimensionId,
+        dimensionTypeId: input.dimensionTypeId,
+        title: input.title,
+        message: input.message,
+        generalArea: input.generalArea,
+        createdByUserId: ctx.user.id,
+      } as any).returning();
+
+      return alert;
+    }),
+
+  // Publishing requires an expiresAt -- either already on the draft or
+  // provided here -- an alert with no expiry can never go out. This is
+  // the real enforcement of "public alert can expire," not a documented
+  // intention.
+  approvePublicAlert: adminProcedure
+    .input(z.object({ alertId: z.number().int(), expiresAt: z.date().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Public alerts are temporarily unavailable" });
+
+      const [alert] = await db.select().from(publicAlerts).where(eq(publicAlerts.id, input.alertId)).limit(1);
+      if (!alert) throw new TRPCError({ code: "NOT_FOUND", message: "Public alert not found." });
+
+      const expiresAt = input.expiresAt ?? alert.expiresAt;
+      if (!expiresAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Public alerts must have an expiry before they can be published." });
+
+      const [updated] = await db
+        .update(publicAlerts)
+        .set({
+          status: "published",
+          approvedByUserId: ctx.user.id,
+          approvedAt: new Date(),
+          publishedAt: new Date(),
+          expiresAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(publicAlerts.id, input.alertId))
+        .returning();
+
+      return updated;
+    }),
+
+  revokePublicAlert: adminProcedure
+    .input(z.object({ alertId: z.number().int(), revocationReason: z.string().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Public alerts are temporarily unavailable" });
+
+      const [updated] = await db
+        .update(publicAlerts)
+        .set({
+          status: "revoked",
+          revokedByUserId: ctx.user.id,
+          revokedAt: new Date(),
+          revocationReason: input.revocationReason,
+          updatedAt: new Date(),
+        })
+        .where(eq(publicAlerts.id, input.alertId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Public alert not found." });
+
+      return updated;
+    }),
+
+  // Citizen-facing. Narrow, explicit field selection -- never select(*) --
+  // so an internal-only column can never leak here by accident. Published
+  // and not past its own expiresAt only; a draft or revoked alert is
+  // never returned, not even to a caller who somehow knows its id.
+  listPublicAlerts: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db
+      .select({
+        id: publicAlerts.id,
+        title: publicAlerts.title,
+        message: publicAlerts.message,
+        generalArea: publicAlerts.generalArea,
+        dimensionTypeId: publicAlerts.dimensionTypeId,
+        publishedAt: publicAlerts.publishedAt,
+        expiresAt: publicAlerts.expiresAt,
+      })
+      .from(publicAlerts)
+      .where(and(
+        eq(publicAlerts.status, "published"),
+        or(isNull(publicAlerts.expiresAt), gt(publicAlerts.expiresAt, new Date())),
+      ))
+      .orderBy(asc(publicAlerts.publishedAt));
+  }),
+
+  getPublicAlert: publicProcedure
+    .input(z.object({ id: z.number().int() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Public alerts are temporarily unavailable" });
+
+      const [alert] = await db
+        .select({
+          id: publicAlerts.id,
+          title: publicAlerts.title,
+          message: publicAlerts.message,
+          generalArea: publicAlerts.generalArea,
+          dimensionTypeId: publicAlerts.dimensionTypeId,
+          publishedAt: publicAlerts.publishedAt,
+          expiresAt: publicAlerts.expiresAt,
+        })
+        .from(publicAlerts)
+        .where(and(
+          eq(publicAlerts.id, input.id),
+          eq(publicAlerts.status, "published"),
+          or(isNull(publicAlerts.expiresAt), gt(publicAlerts.expiresAt, new Date())),
+        ))
+        .limit(1);
+      // NOT_FOUND, never FORBIDDEN -- a draft/revoked/expired alert's
+      // existence is not disclosed to an unauthenticated caller.
+      if (!alert) throw new TRPCError({ code: "NOT_FOUND", message: "Public alert not found." });
+
+      return alert;
+    }),
+
+  // Full-fidelity administrative view -- every field, every status.
+  adminListAlerts: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(publicAlerts).orderBy(asc(publicAlerts.createdAt));
+  }),
 });

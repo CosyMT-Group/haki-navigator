@@ -63,7 +63,7 @@ const STATIC_CONTACTS: EmergencyContact[] = [
   { name: "Police Emergency", number: "999", tollFree: true, description: "National police emergency line", traffic: "moderate", category: "police" },
   { name: "Ambulance / Emergency", number: "112", tollFree: true, description: "Multi-agency emergency response", traffic: "low", category: "medical" },
   { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & ambulance rescue", traffic: "low", category: "rescue" },
-  { name: "NLAS Legal Aid", number: "0800 720 434", tollFree: true, description: "Free legal assistance", traffic: "low", category: "legal" },
+  { name: "NLAS Legal Aid", number: "0800 720 640", tollFree: true, description: "Free legal assistance", traffic: "low", category: "legal" },
   { name: "Childline Kenya", number: "116", tollFree: true, description: "Child protection & missing child hotline", traffic: "low", category: "child" },
   { name: "GBV Hotline", number: "1195", tollFree: true, whatsapp: "+254719638006", description: "Gender-based violence support", traffic: "moderate", category: "gbv" },
   { name: "Mental Health Helpline", number: "0800 723 253", tollFree: true, description: "Befrienders Kenya — crisis support", traffic: "low", category: "mental" },

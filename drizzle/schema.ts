@@ -1922,7 +1922,7 @@ export const escalations = pgTable("escalations", {
 export type EscalationRow = typeof escalations.$inferSelect;
 export type InsertEscalation = typeof escalations.$inferInsert;
 
-// ─── Emergency Architecture — Public Alerts (migration 0044) ────────────────
+// ─── Emergency Architecture — Public Alerts (migration 0046) ────────────────
 // A deliberately curated, human-approved DERIVATIVE of an incident, never
 // a live read-through of it -- title/message/generalArea are written by
 // hand by whoever drafts the alert, not auto-derived from

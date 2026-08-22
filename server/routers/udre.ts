@@ -665,39 +665,85 @@ export const udreRouter = router({
       // emergencyRedirect payload immediately so the client can navigate to
       // /emergency without waiting for search results.
       // Keyword list is deterministic — no AI inference, pure string matching.
-      const EMERGENCY_KEYWORDS: readonly string[] = [
+      // Deliberately still DB-free (FI-07's certified property: this must
+      // work even when the database is unavailable) -- reconciliation with
+      // the emergency_scenarios taxonomy (migration 0035) is done by
+      // attaching a static scenarioKey to each keyword below, not by
+      // querying the DB on every keystroke. A keyword with no clean 1:1
+      // scenario (the bare emergency numbers) maps to null rather than
+      // guessing.
+      const EMERGENCY_KEYWORDS: readonly { keyword: string; scenarioKey: string | null }[] = [
         // Physical safety
-        "arrest", "arrested", "detained", "detention", "police brutality",
-        "abduction", "kidnapped", "kidnapping", "missing person",
-        "domestic violence", "gender violence", "gbv", "sexual assault",
-        "rape", "femicide", "assault", "attacked", "threatened",
+        { keyword: "arrest", scenarioKey: "unlawful_arrest_detention" },
+        { keyword: "arrested", scenarioKey: "unlawful_arrest_detention" },
+        { keyword: "detained", scenarioKey: "unlawful_arrest_detention" },
+        { keyword: "detention", scenarioKey: "unlawful_arrest_detention" },
+        { keyword: "police brutality", scenarioKey: "unlawful_arrest_detention" },
+        { keyword: "abduction", scenarioKey: "abduction_kidnapping" },
+        { keyword: "kidnapped", scenarioKey: "abduction_kidnapping" },
+        { keyword: "kidnapping", scenarioKey: "abduction_kidnapping" },
+        { keyword: "missing person", scenarioKey: "missing_person" },
+        { keyword: "domestic violence", scenarioKey: "domestic_violence" },
+        { keyword: "gender violence", scenarioKey: "domestic_violence" },
+        { keyword: "gbv", scenarioKey: "domestic_violence" },
+        { keyword: "sexual assault", scenarioKey: "sexual_assault" },
+        { keyword: "rape", scenarioKey: "sexual_assault" },
+        { keyword: "femicide", scenarioKey: "femicide" },
+        { keyword: "assault", scenarioKey: "physical_assault_or_threat" },
+        { keyword: "attacked", scenarioKey: "physical_assault_or_threat" },
+        { keyword: "threatened", scenarioKey: "physical_assault_or_threat" },
         // Medical
-        "medical emergency", "ambulance", "heart attack", "stroke",
-        "unconscious", "overdose", "poisoning", "suicide", "self harm",
-        "mental health crisis", "psychiatric emergency",
+        { keyword: "medical emergency", scenarioKey: "medical_emergency" },
+        { keyword: "ambulance", scenarioKey: "medical_emergency" },
+        { keyword: "heart attack", scenarioKey: "cardiac_arrest" },
+        { keyword: "stroke", scenarioKey: "stroke" },
+        { keyword: "unconscious", scenarioKey: "unconscious_collapse" },
+        { keyword: "overdose", scenarioKey: "overdose" },
+        { keyword: "poisoning", scenarioKey: "poisoning" },
+        { keyword: "suicide", scenarioKey: "suicide_self_harm" },
+        { keyword: "self harm", scenarioKey: "suicide_self_harm" },
+        { keyword: "mental health crisis", scenarioKey: "mental_health_crisis" },
+        { keyword: "psychiatric emergency", scenarioKey: "mental_health_crisis" },
         // Disaster
-        "fire", "flood", "building collapse", "gas leak", "explosion",
-        "earthquake", "landslide", "road accident",
+        { keyword: "fire", scenarioKey: "structure_fire" },
+        { keyword: "flood", scenarioKey: "flood" },
+        { keyword: "building collapse", scenarioKey: "building_collapse" },
+        { keyword: "gas leak", scenarioKey: "gas_leak" },
+        { keyword: "explosion", scenarioKey: "explosion" },
+        { keyword: "earthquake", scenarioKey: "earthquake" },
+        { keyword: "landslide", scenarioKey: "landslide" },
+        { keyword: "road accident", scenarioKey: "road_traffic_accident" },
         // Children & vulnerable persons
-        "child abuse", "child labour", "trafficking", "fgm",
+        { keyword: "child abuse", scenarioKey: "child_abuse" },
+        { keyword: "child labour", scenarioKey: "child_labour" },
+        { keyword: "trafficking", scenarioKey: "human_trafficking" },
+        { keyword: "fgm", scenarioKey: "fgm" },
         // Rights violations
-        "torture", "enforced disappearance", "extrajudicial",
-        // Kenyan emergency numbers (citizen typing a number)
-        "999", "112",
+        { keyword: "torture", scenarioKey: "torture" },
+        { keyword: "enforced disappearance", scenarioKey: "enforced_disappearance" },
+        { keyword: "extrajudicial", scenarioKey: "extrajudicial_killing" },
+        // Kenyan emergency numbers (citizen typing a number) -- not a
+        // situation, so no scenario mapping.
+        { keyword: "999", scenarioKey: null },
+        { keyword: "112", scenarioKey: null },
       ] as const;
       const queryLower = input.query.toLowerCase().trim();
-      const matchedKeyword = EMERGENCY_KEYWORDS.find((kw) =>
-        queryLower.includes(kw)
+      const matchedEntry = EMERGENCY_KEYWORDS.find((entry) =>
+        queryLower.includes(entry.keyword)
       );
-      if (matchedKeyword) {
+      if (matchedEntry) {
+        const route = matchedEntry.scenarioKey
+          ? `/emergency?scenario=${encodeURIComponent(matchedEntry.scenarioKey)}`
+          : "/emergency";
         return {
           query:             input.query,
           results:           [] as any[],
           total:             0,
           emergencyRedirect: {
-            matched:  true,
-            keyword:  matchedKeyword,
-            route:    "/emergency",
+            matched:     true,
+            keyword:     matchedEntry.keyword,
+            scenarioKey: matchedEntry.scenarioKey,
+            route,
             message:  "We detected an urgent situation. Connecting you to emergency services now.",
           } as const,
         };

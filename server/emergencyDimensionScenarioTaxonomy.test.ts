@@ -11,13 +11,15 @@ import { eq } from "drizzle-orm";
 // resolves to (production or the PGlite fallback, which applies the same
 // migration file).
 describe("Emergency Architecture Phase 3 — dimension/scenario taxonomy (migration 0035)", () => {
-  it("all six domain-group dimension types are seeded and active", async () => {
+  it("the original six domain-group dimension types are seeded and active", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
     const rows = await db.select().from(emergencyDimensionTypes);
-    const keys = rows.map((r) => r.key).sort();
-    expect(keys).toEqual(["legal", "medical", "rescue", "safeguarding", "shelter", "transport"].sort());
+    const keys = rows.map((r) => r.key);
+    for (const expected of ["legal", "medical", "rescue", "safeguarding", "shelter", "transport"]) {
+      expect(keys).toContain(expected);
+    }
     expect(rows.every((r) => r.isActive)).toBe(true);
   });
 
@@ -31,10 +33,13 @@ describe("Emergency Architecture Phase 3 — dimension/scenario taxonomy (migrat
     const scenarios = await db.select().from(emergencyScenarios);
     expect(scenarios.length).toBeGreaterThanOrEqual(30);
 
+    // Re-pointed to more precise dimensions by migration 0039 -- see
+    // emergencyDimensionTaxonomyExpansion.test.ts for the full picture.
     const expectedDimension: Record<string, string> = {
       structure_fire: "rescue", road_traffic_accident: "rescue", earthquake: "rescue",
-      cardiac_arrest: "medical", mental_health_crisis: "medical", poisoning: "medical",
-      domestic_violence: "safeguarding", fgm: "safeguarding", missing_person: "safeguarding",
+      cardiac_arrest: "medical", poisoning: "medical",
+      mental_health_crisis: "mental_health",
+      domestic_violence: "gbv", fgm: "child_protection", missing_person: "missing_person",
     };
     for (const s of scenarios) {
       const dimensionKey = dimensionById.get(s.dimensionTypeId);

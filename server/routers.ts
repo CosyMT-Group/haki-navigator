@@ -9,6 +9,7 @@ import { householdRouter } from "./routers/household";
 import { opportunityRouter } from "./routers/opportunity";
 import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
+import { capabilitiesRouter } from "./routers/capabilities";
 import { adminRouter } from "./routers/admin";
 import { taxonomyRouter } from "./routers/taxonomy";
 import { ckmRouter } from "./routers/ckm";
@@ -76,6 +77,7 @@ export const appRouter = router({
   opportunity: opportunityRouter,
   feedback: feedbackRouter,
   emergency: emergencyRouter,
+  capabilities: capabilitiesRouter,
   admin: adminRouter,
   taxonomy: taxonomyRouter,
   ckm: ckmRouter,
