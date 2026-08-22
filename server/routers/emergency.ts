@@ -23,6 +23,8 @@ import {
   businessProfiles,
   businessLocations,
   organizations,
+  organizationJurisdictionalPresences,
+  jurisdictions,
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
@@ -1494,11 +1496,16 @@ export const emergencyRouter = router({
   // exact dimension), and freshness (the operational-status row's own
   // updatedAt, or null if it was never reported at all).
   //
-  // Legal jurisdiction/authority is deliberately NOT filtered here --
-  // resolving an organization's jurisdiction correctly requires joining
-  // through organization_jurisdictional_presences (Foundational
-  // Remediation Phase 5), a separate, larger piece of work than this
-  // migration's scope; not silently ignored, explicitly deferred.
+  // Legal jurisdiction: jurisdictionEligible is true only when a real,
+  // active organization_jurisdictional_presences row (Foundational
+  // Remediation Phase 5) exists for the incident's own jurisdictionCode;
+  // otherwise null ("unknown"), never false. Checked directly before
+  // building this: that table has 0 rows in production, so this
+  // correctly returns "unknown" for every organization today -- that is
+  // the honest answer, not a bug. It is deliberately never used as a hard
+  // exclusion: absence of a presence row means "no data recorded," not
+  // "not authorized" -- a national body (e.g. Kenya Red Cross, National
+  // Police Service) legitimately has no per-jurisdiction row at all.
   //
   // "A nearest facility is not automatically considered suitable" is
   // structurally true here, not just tested: the candidate set is built
@@ -1566,6 +1573,23 @@ export const emergencyRouter = router({
 
       const incidentHasLocation = incident.latitude != null && incident.longitude != null;
 
+      // jurisdictionEligible: true only with a real, active presence row
+      // for the incident's own jurisdiction; null ("unknown") otherwise,
+      // never a hard exclusion -- see the comment above this procedure.
+      const eligibleOrgIds = new Set<number>();
+      const [incidentJurisdiction] = await db.select().from(jurisdictions).where(eq(jurisdictions.isoCode, incident.jurisdictionCode)).limit(1);
+      if (incidentJurisdiction) {
+        const presences = await db
+          .select({ organizationId: organizationJurisdictionalPresences.organizationId })
+          .from(organizationJurisdictionalPresences)
+          .where(and(
+            inArray(organizationJurisdictionalPresences.organizationId, orgIds),
+            eq(organizationJurisdictionalPresences.jurisdictionId, incidentJurisdiction.id),
+            eq(organizationJurisdictionalPresences.registrationStatus, "active"),
+          ));
+        for (const p of presences) eligibleOrgIds.add(p.organizationId);
+      }
+
       const candidates = claims.map((claim) => {
         const org = orgById.get(claim.organizationId);
         const status = statusByOrgId.get(claim.organizationId);
@@ -1585,6 +1609,7 @@ export const emergencyRouter = router({
           distanceKm,
           operationalStatus,
           capacityStatus,
+          jurisdictionEligible: eligibleOrgIds.has(claim.organizationId) ? true : null,
           freshnessAt: status?.updatedAt ?? null,
           alreadyAssigned: assignedOrgIds.has(claim.organizationId),
           excluded,
@@ -1606,6 +1631,9 @@ export const emergencyRouter = router({
           if (a.distanceKm === null) return 1;
           if (b.distanceKm === null) return -1;
           return a.distanceKm - b.distanceKm;
+        }
+        if (a.jurisdictionEligible !== b.jurisdictionEligible) {
+          return a.jurisdictionEligible ? -1 : b.jurisdictionEligible ? 1 : 0;
         }
         const capacityDiff = CAPACITY_RANK[a.capacityStatus]! - CAPACITY_RANK[b.capacityStatus]!;
         if (capacityDiff !== 0) return capacityDiff;
