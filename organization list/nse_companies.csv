@@ -1,0 +1,69 @@
+name|trading_name|legal_form|industry|sub_industry|sector_code|county|town|address|phone|email|website|established_year|employee_range|description|source_name|source_url|source_type|verification_status|confidence
+Eaagads Ltd|EGAD|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kapchorua Tea Co. Ltd|KAPC|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kakuzi|KUKZ|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Limuru Tea Co. Ltd|LIMT|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Sasini Ltd|SASN|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Williamson Tea Kenya Ltd|WTK|NULL|AGRICULTURE|NULL|AG|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Car and General (K) Ltd|CGEN|NULL|AUTOMOBILES AND ACCESSORIES|NULL|TP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Absa Bank Kenya PLC|ABSA|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Stanbic Holdings Plc.|SBIC|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+I&M Holdings Ltd|IMH|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Diamond Trust Bank Kenya Ltd|DTK|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Standard Chartered Bank Ltd|SCBK|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Equity Group Holdings|EQTY|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+The Co-operative Bank of Kenya Ltd|COOP|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+BK Group PLC|BKG|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Family Bank Limited|FMLY|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+HF Group Ltd|HFCK|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+KCB Group Ltd|KCB|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+NCBA Group PLC|NCBA|NULL|BANKING|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Express Ltd|XPRS|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Sameer Africa PLC|SMER|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kenya Airways Ltd|KQ|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Nation Media Group|NMG|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Standard Group Ltd|SGL|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+TPS Eastern Africa (Serena) Ltd|TPSE|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Scangroup Ltd|SCAN|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Uchumi Supermarket Ltd|UCHM|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Longhorn Publishers Ltd|LKL|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Deacons (East Africa) Plc|DCON|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Nairobi Business Ventures Ltd|NBV|NULL|COMMERCIAL AND SERVICES|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Athi River Mining|ARM|NULL|CONSTRUCTION AND ALLIED|NULL|CN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Bamburi Cement PLC|BAMB|NULL|CONSTRUCTION AND ALLIED|NULL|CN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Crown Paints Kenya PLC.|CRWN|NULL|CONSTRUCTION AND ALLIED|NULL|CN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+E.A.Cables PLC|CABL|NULL|CONSTRUCTION AND ALLIED|NULL|CN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+E.A.Portland Cement Ltd|PORT|NULL|CONSTRUCTION AND ALLIED|NULL|CN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Total Kenya Ltd|TOTL|NULL|ENERGY AND PETROLEUM|NULL|EN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+KenGen Ltd|KEGN|NULL|ENERGY AND PETROLEUM|NULL|EN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kenya Power & Lighting Co Ltd|KPLC|NULL|ENERGY AND PETROLEUM|NULL|EN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Umeme Ltd|UMME|NULL|ENERGY AND PETROLEUM|NULL|EN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kenya Pipeline Company|KPC|NULL|ENERGY AND PETROLEUM|NULL|EN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Jubilee Holdings Ltd|JUB|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Sanlam Allianz Holdings (Kenya) PLC|SLAM|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kenya Re-Insurance Corporation Ltd|KNRE|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Liberty Kenya Holdings Ltd|LBTY|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Britam Holdings Ltd|BRIT|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+CIC Insurance Group Ltd|CIC|NULL|INSURANCE|NULL|IN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Olympia Capital Holdings ltd|OCH|NULL|INVESTMENT|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Centum Investment Co Ltd|CTUM|NULL|INVESTMENT|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Trans-Century Ltd|TCL|NULL|INVESTMENT|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Home Afrika Ltd|HAFR|NULL|INVESTMENT|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Kurwitu Ventures|KURV|NULL|INVESTMENT|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Nairobi Securities Exchange Ltd|NSE|NULL|INVESTMENT SERVICES|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+B.O.C Kenya Ltd|BOC|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+British American Tobacco Kenya Ltd|BAT|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Carbacid Investments Ltd|CARB|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+East African Breweries Ltd|EABL|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Mumias Sugar Co. Ltd|MSC|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Unga Group Ltd|UNGA|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Eveready East Africa Ltd|EVRD|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+AFRICA MEGA AGRICORP PLC|AMAC|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Flame Tree Group Holdings Ltd|FTGH|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Shri Krishana Overseas (SKL)|SKL.O0000|NULL|MANUFACTURING AND ALLIED|NULL|MN|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Safaricom PLC|SCOM|NULL|TELECOMMUNICATION AND TECHNOLOGY|NULL|TC|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Laptrust Imara I-REIT|LAPR|NULL|REAL ESTATE INVESTMENT TRUST|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+ALP Industrial Real Estate Investment Trust|ALP|NULL|REAL ESTATE INVESTMENT TRUST|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+TRIFIC Green USD I-REIT|TRFC|NULL|REAL ESTATE INVESTMENT TRUST|NULL|BK|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+New Gold Issuer (RP) Ltd|GLD|NULL|EXCHANGE TRADED FUND|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95
+Satrix MSCI World Feeder ETF|SMWF.E0000|NULL|EXCHANGE TRADED FUND|NULL|OP|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|NULL|Nairobi Securities Exchange|https://www.nse.co.ke/listed-companies/|official|verified|95

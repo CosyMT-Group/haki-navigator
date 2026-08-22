@@ -1,0 +1,57 @@
+name,trading_name,legal_form,industry,sub_industry,sector_code,county,town,address,phone,email,website,established_year,employee_range,description,source_name,source_url,source_type,verification_status,confidence
+Tala,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Branch International,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Carbon (OneFi),NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Kwara,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Jenga Credit,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+P2Vest,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Asante Technologies,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Twiga Foods,NULL,NULL,NULL,NULL,AG,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Copia Global,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Sendy,NULL,NULL,NULL,NULL,TP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Lori Systems,NULL,NULL,NULL,NULL,TP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Wasoko,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Sokowatch,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Littlecab,NULL,NULL,NULL,NULL,TP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+SWVL Kenya,NULL,NULL,NULL,NULL,TP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Kopo Kopo,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Lipa Later,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Xpress Money Kenya,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+dLocal Kenya,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Flutterwave Kenya,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Chipper Cash Kenya,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+TymeBank Kenya,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+iHub,NULL,NULL,NULL,NULL,SV,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Nairobi Garage,NULL,NULL,NULL,NULL,SV,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Turaco,NULL,NULL,NULL,NULL,IN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Workpay,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Apollo Agriculture,NULL,NULL,NULL,NULL,AG,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+BasiGo,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Leta,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Sun King,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+M-KOPA,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Watu Credit,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Kotani Pay,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Octavia Carbon,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+SunCulture,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Craydel,NULL,NULL,NULL,NULL,ED,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Hisa,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Sukhiba,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Shamba,NULL,NULL,NULL,NULL,AG,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Apexloads,NULL,NULL,NULL,NULL,TP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Fuzu,NULL,NULL,NULL,NULL,ED,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Kyosk,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+KwikBasket,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Pezesha,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Koko Networks,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Roam Electric AB,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Victory Farms Ltd,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Ampersand,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Copia,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+MarketForce,NULL,NULL,NULL,NULL,RT,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Cellulant,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Cowrywise,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+ThriveAgric,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Bboxx,NULL,NULL,NULL,NULL,EN,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Carepay,NULL,NULL,NULL,NULL,BK,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
+Talabat,NULL,NULL,NULL,NULL,OP,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,TechCabal/Disrupt Africa,NULL,news,partially_verified,60
