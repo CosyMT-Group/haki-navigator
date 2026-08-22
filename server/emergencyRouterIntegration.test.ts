@@ -107,6 +107,12 @@ describe("Emergency router integration — incidents and response actions", () =
       await expect(caller.emergency.updateResponseStatus({ responseActionId: action.id, status: "dispatched" }))
         .rejects.toMatchObject({ code: "BAD_REQUEST" });
 
+      // Backs the admin console's per-dimension response list.
+      const listed = await caller.emergency.listResponseActionsForDimension({ dimensionId: dimension.id });
+      expect(listed.some((a) => a.id === action.id && a.status === "completed" && a.canonicalName === org.canonicalName)).toBe(true);
+      const strangerCaller = appRouter.createCaller(makeUserContext(991_300_400));
+      await expect(strangerCaller.emergency.listResponseActionsForDimension({ dimensionId: dimension.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+
       await db.delete(responseActions).where(eq(responseActions.id, action.id));
       await db.delete(organizationCapabilities).where(eq(organizationCapabilities.id, claim.id));
     } finally {

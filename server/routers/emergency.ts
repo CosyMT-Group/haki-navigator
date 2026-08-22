@@ -874,6 +874,26 @@ export const emergencyRouter = router({
       return updated;
     }),
 
+  // Backs the admin console's per-dimension response list -- assignResponse
+  // and rankRespondersForDimension both existed, but there was no way to
+  // see or act on a response_actions row once created (its id was never
+  // surfaced back to the caller after the initial assignment).
+  listResponseActionsForDimension: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const incidentId = await resolveIncidentIdForDimension(db, input.dimensionId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const rows = await db
+        .select({ action: responseActions, canonicalName: organizations.canonicalName })
+        .from(responseActions)
+        .leftJoin(organizations, eq(organizations.id, responseActions.organizationId))
+        .where(eq(responseActions.dimensionId, input.dimensionId));
+      return rows.map((r) => ({ ...r.action, canonicalName: r.canonicalName }));
+    }),
+
   // Migration 0046: Public Alerts. A deliberately curated, human-approved
   // derivative of an incident -- never a live read of incidents/subjects/
   // dimensions. draftPublicAlert reuses the same authorization as

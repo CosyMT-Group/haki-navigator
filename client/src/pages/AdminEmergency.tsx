@@ -113,6 +113,92 @@ function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
   );
 }
 
+const RESPONSE_STATUS_STYLE: Record<string, string> = {
+  assigned: "bg-amber-100 text-amber-700 border-amber-200",
+  dispatched: "bg-blue-100 text-blue-700 border-blue-200",
+  on_scene: "bg-blue-100 text-blue-700 border-blue-200",
+  completed: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  cancelled: "bg-slate-100 text-slate-500 border-slate-200",
+  declined: "bg-red-100 text-red-700 border-red-200",
+};
+const RESPONSE_TERMINAL = new Set(["completed", "cancelled", "declined"]);
+
+function ResponseActionsPanel({ dimensionId }: { dimensionId: number }) {
+  const utils = trpc.useUtils();
+  const { data: actions, isLoading } = trpc.emergency.listResponseActionsForDimension.useQuery({ dimensionId });
+  const updateMutation = trpc.emergency.updateResponseStatus.useMutation({
+    onSuccess: () => { toast.success("Response status updated."); utils.emergency.listResponseActionsForDimension.invalidate({ dimensionId }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return null;
+  if (!actions || actions.length === 0) return null;
+
+  return (
+    <div className="space-y-1 pt-1">
+      {actions.map((a: any) => (
+        <div key={a.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background p-2 text-[11px]">
+          <span className="font-semibold text-foreground truncate">{a.canonicalName || `Org #${a.organizationId}`}</span>
+          <span className="flex items-center gap-1.5">
+            <StatusBadge status={a.status} styles={RESPONSE_STATUS_STYLE} />
+            {!RESPONSE_TERMINAL.has(a.status) && (
+              <select
+                value=""
+                onChange={(e) => { if (e.target.value) updateMutation.mutate({ responseActionId: a.id, status: e.target.value as any }); }}
+                disabled={updateMutation.isPending}
+                className="text-[10px] border rounded bg-background px-1 py-0.5"
+              >
+                <option value="">Update…</option>
+                {a.status !== "dispatched" && a.status !== "on_scene" && <option value="dispatched">Dispatched</option>}
+                {a.status !== "on_scene" && <option value="on_scene">On scene</option>}
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="declined">Declined</option>
+              </select>
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EscalateForm({ dimensionId, onDone }: { dimensionId: number; onDone: () => void }) {
+  const [trigger, setTrigger] = useState("capability_insufficient");
+  const [reason, setReason] = useState("");
+  const [requiresAuthorization, setRequiresAuthorization] = useState(false);
+  const escalateMutation = trpc.emergency.escalateDimension.useMutation({
+    onSuccess: () => { toast.success("Escalation created — see the Escalations tab."); onDone(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+      <select value={trigger} onChange={(e) => setTrigger(e.target.value)} className="w-full text-[11px] p-2 rounded-md border bg-background">
+        <option value="severity_increase">Severity increase</option>
+        <option value="responder_unavailable">Responder unavailable</option>
+        <option value="capability_insufficient">No capable responder found</option>
+        <option value="response_timeout">Response timeout</option>
+        <option value="jurisdiction_change">Jurisdiction change</option>
+        <option value="manual">Other</option>
+      </select>
+      <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" rows={2} className="w-full text-[11px] p-2 rounded-md border bg-background resize-none" />
+      <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+        <input type="checkbox" checked={requiresAuthorization} onChange={(e) => setRequiresAuthorization(e.target.checked)} className="rounded border-gray-300" />
+        Requires human authorization before it can be resolved
+      </label>
+      <Button
+        size="sm"
+        className="text-[10px] h-7 gap-1"
+        disabled={escalateMutation.isPending}
+        onClick={() => escalateMutation.mutate({ dimensionId, trigger: trigger as any, reason: reason.trim() || undefined, requiresAuthorization })}
+      >
+        <AlertTriangle className="h-3 w-3" /> Escalate
+      </Button>
+    </div>
+  );
+}
+
 function DraftAlertForm({ incidentId, dimensionId, dimensionTypeId, onDone }: { incidentId: number; dimensionId: number; dimensionTypeId: number; onDone: () => void }) {
   const utils = trpc.useUtils();
   const [title, setTitle] = useState("");
@@ -145,6 +231,8 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
   const [showResponders, setShowResponders] = useState(false);
   const [showAlertForm, setShowAlertForm] = useState(false);
   const [alertDrafted, setAlertDrafted] = useState(false);
+  const [showEscalateForm, setShowEscalateForm] = useState(false);
+  const [escalated, setEscalated] = useState(false);
   const updateStatusMutation = trpc.emergency.updateDimensionStatus.useMutation({
     onSuccess: () => { toast.success("Dimension status updated."); utils.emergency.getIncident.invalidate({ id: incidentId }); },
     onError: (e) => toast.error(e.message),
@@ -180,9 +268,17 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
             </button>
           )}
           {alertDrafted && <Badge variant="outline" className="text-[9px]">Alert drafted</Badge>}
+          {!escalated && (
+            <button onClick={() => setShowEscalateForm((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline">
+              {showEscalateForm ? "Cancel escalate" : "Escalate"}
+            </button>
+          )}
+          {escalated && <Badge variant="outline" className="text-[9px]">Escalated</Badge>}
         </span>
       </div>
+      <ResponseActionsPanel dimensionId={dimension.id} />
       {showResponders && <AssignResponderPanel dimensionId={dimension.id} />}
+      {showEscalateForm && <EscalateForm dimensionId={dimension.id} onDone={() => { setEscalated(true); setShowEscalateForm(false); }} />}
       {showAlertForm && (
         <DraftAlertForm
           incidentId={incidentId}
@@ -484,6 +580,10 @@ function EscalationsTab() {
     onSuccess: () => { toast.success("Escalation updated."); utils.emergency.adminListEscalations.invalidate(); },
     onError: (e) => toast.error(e.message),
   });
+  const acknowledgeMutation = trpc.emergency.acknowledgeEscalation.useMutation({
+    onSuccess: () => { toast.success("Escalation acknowledged."); utils.emergency.adminListEscalations.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
 
   if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading escalations…</div>;
   if (!escalations || escalations.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No escalations yet.</div>;
@@ -504,6 +604,11 @@ function EscalationsTab() {
           </p>
           {e.reason && <p className="text-xs text-foreground">{e.reason}</p>}
           <div className="flex gap-2 flex-wrap">
+            {e.status === "pending" && (
+              <Button size="sm" variant="outline" className="text-xs h-7" disabled={acknowledgeMutation.isPending} onClick={() => acknowledgeMutation.mutate({ escalationId: e.id })}>
+                Acknowledge
+              </Button>
+            )}
             {e.requiresAuthorization && !e.authorizedAt && (
               <Button size="sm" variant="outline" className="text-xs h-7" disabled={authorizeMutation.isPending} onClick={() => authorizeMutation.mutate({ escalationId: e.id })}>
                 Authorize
