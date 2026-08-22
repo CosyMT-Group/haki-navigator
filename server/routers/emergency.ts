@@ -13,6 +13,7 @@ import {
   responseActions,
   escalations,
   publicAlerts,
+  communications,
   capabilities,
   organizationCapabilities,
 } from "../../drizzle/schema";
@@ -900,4 +901,192 @@ export const emergencyRouter = router({
     if (!db) return [];
     return db.select().from(publicAlerts).orderBy(asc(publicAlerts.createdAt));
   }),
+
+  // Migration 0047: Communication. No real provider is wired in -- this
+  // never auto-advances past "queued." See the migration/schema comments
+  // for why that is deliberate, not a gap.
+  queueCommunication: protectedProcedure
+    .input(z.object({
+      incidentId: z.number().int(),
+      dimensionId: z.number().int().optional(),
+      responseActionId: z.number().int().optional(),
+      channel: z.enum(["sms", "whatsapp", "voice", "push", "email"]),
+      recipientType: z.enum(["citizen", "organization"]),
+      recipientUserId: z.number().int().optional(),
+      recipientOrganizationId: z.number().int().optional(),
+      messageContent: z.string().min(1),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency communication is temporarily unavailable" });
+
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+
+      const [record] = await db.insert(communications).values({
+        incidentId: input.incidentId,
+        dimensionId: input.dimensionId,
+        responseActionId: input.responseActionId,
+        channel: input.channel,
+        recipientType: input.recipientType,
+        recipientUserId: input.recipientUserId,
+        recipientOrganizationId: input.recipientOrganizationId,
+        messageContent: input.messageContent,
+        status: "queued",
+        queuedAt: new Date(),
+        createdByUserId: ctx.user.id,
+      } as any).returning();
+
+      return record;
+    }),
+
+  // Deliberately admin-only, standing in for a real provider webhook that
+  // doesn't exist yet. Moving to "sent" or "delivered" requires a
+  // providerReference; moving to "failed" requires a failureReason. This
+  // is the one place in the whole Emergency model where a status
+  // transition is hard-blocked by a missing field, precisely because this
+  // is the one place the checklist explicitly forbids fabrication.
+  recordDeliveryUpdate: adminProcedure
+    .input(z.object({
+      communicationId: z.number().int(),
+      status: z.enum(["sent", "delivered", "failed"]),
+      providerReference: z.string().optional(),
+      failureReason: z.string().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency communication is temporarily unavailable" });
+
+      if ((input.status === "sent" || input.status === "delivered") && !input.providerReference) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A real provider reference is required to record a message as sent or delivered." });
+      }
+      if (input.status === "failed" && !input.failureReason) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A failure reason is required to record a message as failed." });
+      }
+
+      const timestampField: Record<string, "sentAt" | "deliveredAt" | "failedAt"> = {
+        sent: "sentAt", delivered: "deliveredAt", failed: "failedAt",
+      };
+
+      const [updated] = await db
+        .update(communications)
+        .set({
+          status: input.status,
+          providerReference: input.providerReference,
+          failureReason: input.failureReason,
+          updatedAt: new Date(),
+          [timestampField[input.status]]: new Date(),
+        } as any)
+        .where(eq(communications.id, input.communicationId))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Communication not found." });
+
+      return updated;
+    }),
+
+  // A human at the recipient organization actually engaging with the
+  // message -- distinct from, and only reachable after, provider-confirmed
+  // delivery. A citizen recipient acknowledges as themselves.
+  acknowledgeCommunication: protectedProcedure
+    .input(z.object({ communicationId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency communication is temporarily unavailable" });
+
+      const [record] = await db.select().from(communications).where(eq(communications.id, input.communicationId)).limit(1);
+      if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Communication not found." });
+
+      if (record.status !== "delivered") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Only a delivered message can be acknowledged." });
+      }
+
+      if (record.recipientOrganizationId) {
+        await requireOrgAccess(db, ctx.user.id, record.recipientOrganizationId, "viewer");
+      } else if (record.recipientUserId) {
+        if (record.recipientUserId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the recipient or an admin can acknowledge this message." });
+        }
+      } else if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This communication has no canonical recipient -- only an admin can acknowledge it." });
+      }
+
+      const [updated] = await db
+        .update(communications)
+        .set({ status: "acknowledged", acknowledgedByUserId: ctx.user.id, acknowledgedAt: new Date(), updatedAt: new Date() })
+        .where(eq(communications.id, input.communicationId))
+        .returning();
+
+      return updated;
+    }),
+
+  // Only from "failed," capped at 3 attempts -- resets to "queued," never
+  // fabricates a successful send.
+  retryCommunication: protectedProcedure
+    .input(z.object({ communicationId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency communication is temporarily unavailable" });
+
+      const [record] = await db.select().from(communications).where(eq(communications.id, input.communicationId)).limit(1);
+      if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Communication not found." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, record.incidentId);
+
+      if (record.status !== "failed") throw new TRPCError({ code: "BAD_REQUEST", message: "Only a failed message can be retried." });
+      if (record.retryCount >= 3) throw new TRPCError({ code: "BAD_REQUEST", message: "This message has already reached its retry limit." });
+
+      const [updated] = await db
+        .update(communications)
+        .set({
+          status: "queued", queuedAt: new Date(), retryCount: record.retryCount + 1,
+          failedAt: null, failureReason: null, updatedAt: new Date(),
+        })
+        .where(eq(communications.id, input.communicationId))
+        .returning();
+
+      return updated;
+    }),
+
+  // A new communication on a different channel, explicitly recorded as a
+  // fallback attempt for an earlier failed one -- e.g. SMS failed, fall
+  // back to voice.
+  createFallbackCommunication: protectedProcedure
+    .input(z.object({
+      originalCommunicationId: z.number().int(),
+      channel: z.enum(["sms", "whatsapp", "voice", "push", "email"]),
+      messageContent: z.string().min(1),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency communication is temporarily unavailable" });
+
+      const [original] = await db.select().from(communications).where(eq(communications.id, input.originalCommunicationId)).limit(1);
+      if (!original) throw new TRPCError({ code: "NOT_FOUND", message: "Original communication not found." });
+      if (original.status !== "failed") throw new TRPCError({ code: "BAD_REQUEST", message: "A fallback can only be created for a failed communication." });
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, original.incidentId);
+
+      const [fallback] = await db.insert(communications).values({
+        incidentId: original.incidentId,
+        dimensionId: original.dimensionId,
+        responseActionId: original.responseActionId,
+        channel: input.channel,
+        recipientType: original.recipientType,
+        recipientUserId: original.recipientUserId,
+        recipientOrganizationId: original.recipientOrganizationId,
+        messageContent: input.messageContent,
+        status: "queued",
+        queuedAt: new Date(),
+        fallbackForId: original.id,
+        createdByUserId: ctx.user.id,
+      } as any).returning();
+
+      return fallback;
+    }),
+
+  listCommunications: protectedProcedure
+    .input(z.object({ incidentId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+      return db.select().from(communications).where(eq(communications.incidentId, input.incidentId)).orderBy(asc(communications.createdAt));
+    }),
 });

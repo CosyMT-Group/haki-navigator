@@ -1958,6 +1958,48 @@ export const publicAlerts = pgTable("public_alerts", {
 export type PublicAlertRow = typeof publicAlerts.$inferSelect;
 export type InsertPublicAlert = typeof publicAlerts.$inferInsert;
 
+// ─── Emergency Architecture — Communication (migration 0047) ────────────────
+// This codebase has no real SMS/WhatsApp/voice provider integrated. The
+// honest response is a state machine that structurally cannot lie:
+// nothing here or in server/routers/emergency.ts auto-advances a
+// communication past "queued" -- moving to "sent"/"delivered" requires an
+// explicit action carrying a non-null providerReference, standing in for
+// a real provider webhook that doesn't exist yet, never simulating one.
+// responseActionId is a nullable, non-synced reference -- communication
+// status is deliberately kept separate from response-action acceptance.
+// acknowledgedByUserId/acknowledgedAt are separate from deliveredAt --
+// dashboard acknowledgement is a distinct human action, never implied by
+// delivery alone. fallbackForId is a nullable self-reference recording an
+// explicit fallback attempt, not a live-computed relationship.
+export const communications = pgTable("communications", {
+  id: serial("id").primaryKey(),
+  incidentId: integer("incidentId").notNull().references(() => incidents.id, { onDelete: "cascade" }),
+  dimensionId: integer("dimensionId").references(() => incidentDimensions.id, { onDelete: "set null" }),
+  responseActionId: integer("responseActionId").references(() => responseActions.id, { onDelete: "set null" }),
+  channel: text("channel").notNull(), // "sms" | "whatsapp" | "voice" | "push" | "email"
+  recipientType: text("recipientType").notNull(), // "citizen" | "organization"
+  recipientUserId: integer("recipientUserId").references(() => users.id, { onDelete: "set null" }),
+  recipientOrganizationId: integer("recipientOrganizationId").references(() => organizations.id, { onDelete: "set null" }),
+  messageContent: text("messageContent").notNull(),
+  status: text("status").notNull().default("created"), // "created" | "queued" | "sent" | "delivered" | "acknowledged" | "failed" | "expired"
+  providerReference: text("providerReference"),
+  queuedAt: timestamp("queuedAt"),
+  sentAt: timestamp("sentAt"),
+  deliveredAt: timestamp("deliveredAt"),
+  acknowledgedByUserId: integer("acknowledgedByUserId").references(() => users.id, { onDelete: "set null" }),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  failedAt: timestamp("failedAt"),
+  failureReason: text("failureReason"),
+  retryCount: integer("retryCount").notNull().default(0),
+  fallbackForId: integer("fallbackForId").references((): AnyPgColumn => communications.id, { onDelete: "set null" }),
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type CommunicationRow = typeof communications.$inferSelect;
+export type InsertCommunication = typeof communications.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
