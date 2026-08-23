@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { DimensionPathwaysPanel } from "@/components/DimensionPathwaysPanel";
 import {
   ShieldCheck, ArrowLeft, Loader2, AlertTriangle, Megaphone, UserSearch,
   ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3, MessageSquare, RotateCcw,
@@ -301,6 +302,7 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
         </span>
       </div>
       <ResponseActionsPanel dimensionId={dimension.id} />
+      <DimensionPathwaysPanel dimensionId={dimension.id} canAdvance />
       {showResponders && <AssignResponderPanel dimensionId={dimension.id} />}
       {showEscalateForm && <EscalateForm dimensionId={dimension.id} onDone={() => { setEscalated(true); setShowEscalateForm(false); }} />}
       {showAlertForm && (

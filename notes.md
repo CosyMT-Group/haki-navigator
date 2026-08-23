@@ -196,6 +196,8 @@ Two linked pieces of work, both on Emergency specifically.
 
 **Explicitly still open**: `Emergency.tsx`'s citizen UI still reads the old hardcoded `CATEGORY_GUIDANCE`/fake-facility-list, not the new `listPathways`/`getProtocol`/`getChecklist` procedures — the backend engine is built and proven, nothing in the citizen frontend consumes it yet. `escalation_policies` table exists but nothing populates or reads it yet.
 
+**Follow-up same day**: connected the built engine to the two pages that already show real incident/dimension detail (`MyEmergencyReports.tsx` citizen, `AdminEmergency.tsx` admin) via a new shared `DimensionPathwaysPanel.tsx` — shows live pathway instances, current stage, protocol steps, checklist items, questions for a reported incident's dimension, with citizens able to answer questions/fill checklists and admins additionally able to advance stages. Extended `listPathwaysForDimension`/`listChecklists` server-side to include stage-definition/item joins so the client avoids per-pathway round-trips. The pre-report `Emergency.tsx` guidance page (Finding 2) is still untouched — the engine has nothing to show before a real dimension exists, so that remains a separate, larger migration. `pnpm check`/`pnpm build` clean, `server/pathwayEngine.test.ts` still 8/8 after the router changes, verified live against production.
+
 ---
 
 ## Section 3 — Cross-cutting

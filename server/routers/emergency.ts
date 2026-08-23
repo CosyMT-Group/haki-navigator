@@ -2155,7 +2155,12 @@ export const emergencyRouter = router({
   listChecklists: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) return [];
-    return db.select().from(checklists).where(eq(checklists.isActive, true));
+    const rows = await db.select().from(checklists).where(eq(checklists.isActive, true));
+    const rowIds = rows.map((c) => c.id);
+    const items = rowIds.length
+      ? await db.select().from(checklistItems).where(inArray(checklistItems.checklistId, rowIds)).orderBy(checklistItems.sequenceOrder)
+      : [];
+    return rows.map((c) => ({ ...c, items: items.filter((i) => i.checklistId === c.id) }));
   }),
 
   getChecklist: publicProcedure
@@ -2196,10 +2201,23 @@ export const emergencyRouter = router({
         : [];
       const pathwayByI = new Map(pathwayRows.map((p) => [p.id, p]));
 
+      // stage_instances only records runtime state (status/timestamps) --
+      // the client also needs the stage DEFINITION (label, protocol/
+      // checklist/question references, requiresResponderAction) to render
+      // anything meaningful, so it's merged in here rather than making the
+      // frontend issue a second round-trip per pathway.
+      const stageDefIds: number[] = Array.from(new Set<number>(stages.map((s: any) => s.stageId as number)));
+      const stageDefs = stageDefIds.length
+        ? await db.select().from(pathwayStages).where(inArray(pathwayStages.id, stageDefIds))
+        : [];
+      const stageDefById = new Map(stageDefs.map((s) => [s.id, s]));
+
       return instances.map((instance) => ({
         ...instance,
         pathway: pathwayByI.get(instance.pathwayId) ?? null,
-        stages: stages.filter((s) => s.pathwayInstanceId === instance.id),
+        stages: stages
+          .filter((s) => s.pathwayInstanceId === instance.id)
+          .map((s) => ({ ...s, stage: stageDefById.get(s.stageId) ?? null })),
       }));
     }),
 
