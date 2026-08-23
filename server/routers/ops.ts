@@ -41,6 +41,7 @@ import {
   businessFeedback,
   govEditorialTasks,
 } from "../../drizzle/schema";
+import { resolveOicViewTarget } from "../_core/orgAccess";
 
 // OIC Phase 3 data-provenance taxonomy — extends (does not replace) HAKI's
 // existing dataStatus convention (cipe.ts/pel.ts/polls.ts's "recorded" |
@@ -1218,15 +1219,28 @@ export const opsRouter = router({
   // re-derives the caller's organization from ctx.user.id itself (never a
   // client-supplied id), the same derivation getMyOicAuthorization uses, so
   // this procedure is safe to call directly from the OIC shell.
-  getMyOrganizationOperations: protectedProcedure.query(async ({ ctx }) => {
+  // organizationSlug is the investigative counterpart to "my own
+  // organization" -- same resolveOicViewTarget 3-way check businesses.
+  // getMyOicAuthorization uses. Omitted -> unchanged claimedByUserId-only
+  // default, exactly as before this addition.
+  getMyOrganizationOperations: protectedProcedure
+    .input(z.object({ organizationSlug: z.string().trim().min(1).optional() }).optional())
+    .query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
 
-    const [org] = await db
-      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
-      .from(businessProfiles)
-      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
-      .limit(1);
+    let org: { id: number; slug: string; name: string } | undefined;
+    if (input?.organizationSlug) {
+      const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
+      if (!target) return null;
+      org = { id: target.organizationId, slug: target.organizationSlug, name: target.organizationName };
+    } else {
+      [org] = await db
+        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+        .from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+        .limit(1);
+    }
     if (!org) return null;
 
     const entityType = "business_profile";

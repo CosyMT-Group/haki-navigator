@@ -72,8 +72,10 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
   return <p className="text-xs text-slate-500 leading-relaxed">{children}</p>;
 }
 
-export function ServicesOperationsPanel() {
-  const { data, isLoading, isError } = trpc.ops.getMyOrganizationOperations.useQuery();
+export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug?: string } = {}) {
+  const { data, isLoading, isError } = trpc.ops.getMyOrganizationOperations.useQuery(
+    organizationSlug ? { organizationSlug } : undefined
+  );
 
   if (isLoading) {
     return (

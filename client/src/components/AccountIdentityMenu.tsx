@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { Building2, CircleAlert, ExternalLink, House, LogOut, PlusCircle, ShieldCheck, User, Users } from "lucide-react";
+import { Building2, CircleAlert, ExternalLink, FlaskConical, House, LogOut, PlusCircle, ShieldCheck, User, Users } from "lucide-react";
 import { Link } from "wouter";
 
 type AccountUser = {
@@ -212,6 +212,17 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
         {user?.role === "admin" && (
           <DropdownMenuItem asChild>
             <Link href="/admin"><Building2 className="mr-2 h-4 w-4" />Administration</Link>
+          </DropdownMenuItem>
+        )}
+        {/* Development investigation path into the real 7-screen OIC layer
+            for any organization, not just one this admin owns. What happens
+            after the click is decided entirely server-side by
+            resolveOicViewTarget (real membership/claim, or the
+            ORGANIZATION_ANALYTICS_DEV_ACCESS flag, which is hard-disabled in
+            production) -- this link never grants access on its own. */}
+        {user?.role === "admin" && (
+          <DropdownMenuItem asChild>
+            <Link href="/business/intelligence"><FlaskConical className="mr-2 h-4 w-4" />View Analytics</Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />

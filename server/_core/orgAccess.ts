@@ -20,8 +20,9 @@
  */
 import { and, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { organizationMemberships } from "../../drizzle/schema";
+import { businessProfiles, organizationMemberships } from "../../drizzle/schema";
 import type { getDb } from "../db";
+import { ENV } from "./env";
 
 export const ORG_ROLES = ["owner", "admin", "editor", "contributor", "verifier", "viewer", "delegated"] as const;
 export type OrgRole = (typeof ORG_ROLES)[number];
@@ -97,4 +98,78 @@ export async function requireOrgAccess(
   }
 
   return { membershipId: membership.id, role, scopeType };
+}
+
+export type OicViewTarget = {
+  /** business_profiles.id -- kept consistent with the existing
+   * getMyOicAuthorization/getMyOrganizationOperations convention, which has
+   * always called this "organizationId" despite it being the profile id,
+   * not organizations.id. Not renamed here to avoid a wider breaking change. */
+  organizationId: number;
+  organizationSlug: string;
+  organizationName: string;
+  viewMode: "owner" | "member" | "admin-dev-access";
+};
+
+/**
+ * Resolves whether the given user may view a SPECIFIC organization's
+ * Intelligence Center by slug -- the investigative counterpart to "my own
+ * organization" (getMyOicAuthorization/getMyOrganizationOperations with no
+ * slug, both untouched by this function). Three ways in, checked in order:
+ *
+ *   1. Real ownership (business_profiles.claimedByUserId).
+ *   2. Real organization_memberships row (any active role).
+ *   3. Admin + explicit ORGANIZATION_ANALYTICS_DEV_ACCESS=true (never true
+ *      in production -- see ENV.orgAnalyticsDevAccessEnabled). This is a
+ *      development investigation path, not a permission grant: it is never
+ *      persisted, never implied by role alone, and re-evaluated on every call.
+ *
+ * Never distinguishes "organization doesn't exist" from "not authorized" in
+ * its return value, matching requireOrgAccess's own anti-enumeration stance.
+ */
+export async function resolveOicViewTarget(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  user: { id: number; role: string },
+  organizationSlug: string,
+): Promise<OicViewTarget | null> {
+  const [target] = await db
+    .select({
+      id: businessProfiles.id,
+      slug: businessProfiles.slug,
+      name: businessProfiles.name,
+      organizationId: businessProfiles.organizationId,
+      claimedByUserId: businessProfiles.claimedByUserId,
+    })
+    .from(businessProfiles)
+    .where(eq(businessProfiles.slug, organizationSlug))
+    .limit(1);
+
+  if (!target) return null;
+
+  if (target.claimedByUserId === user.id) {
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "owner" };
+  }
+
+  if (target.organizationId) {
+    const [membership] = await db
+      .select({ id: organizationMemberships.id })
+      .from(organizationMemberships)
+      .where(
+        and(
+          eq(organizationMemberships.organizationId, target.organizationId),
+          eq(organizationMemberships.userId, user.id),
+          eq(organizationMemberships.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (membership) {
+      return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "member" };
+    }
+  }
+
+  if (user.role === "admin" && ENV.orgAnalyticsDevAccessEnabled) {
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "admin-dev-access" };
+  }
+
+  return null;
 }

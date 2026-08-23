@@ -22,14 +22,15 @@
  * organization ID), reusing the exact same pattern already proven by
  * getMyBusinessDashboard/respondToFeedback.
  */
-import { useState } from "react";
-import { Link } from "wouter";
+import { useMemo, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ServicesOperationsPanel } from "@/components/oic/ServicesOperationsPanel";
 import {
@@ -44,6 +45,8 @@ import {
   Compass,
   Network,
   ShieldAlert,
+  Search,
+  FlaskConical,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +75,69 @@ const SCREEN_READINESS: Record<OicScreen, { status: "reconnect-planned" | "needs
   explorer: { status: "reconnect-planned", note: "A real relationship-graph table exists in HAKI's governance system, but is currently reachable only through an unsafe, admin-only path. This screen is intentionally blocked until that is resolved through separately-approved security work — not bypassed." },
 };
 
+/**
+ * Admin-only investigation picker. Shown when an admin has no organization
+ * of their own to view and hasn't specified one via ?org=<slug> -- lets them
+ * search the real directory (businesses.searchBusinesses, already public)
+ * and jump straight into that organization's Intelligence Center. Whether
+ * the resulting view actually loads still depends entirely on
+ * resolveOicViewTarget server-side (real membership/claim, or
+ * ORGANIZATION_ANALYTICS_DEV_ACCESS) -- this UI never grants access itself.
+ */
+function AdminOrganizationPicker() {
+  const [, navigate] = useLocation();
+  const [query, setQuery] = useState("");
+  const results = trpc.businesses.searchBusinesses.useQuery(
+    { query: query.trim() || undefined, limit: 8 },
+    { enabled: query.trim().length >= 2 }
+  );
+
+  return (
+    <Card className="max-w-lg rounded-2xl border-slate-800 bg-[#0f1a2e] shadow-xl">
+      <CardContent className="p-8 space-y-5">
+        <div className="w-16 h-16 rounded-full bg-blue-500/10 text-blue-300 flex items-center justify-center mx-auto">
+          <FlaskConical className="w-8 h-8" />
+        </div>
+        <div className="space-y-2 text-center">
+          <Badge className="bg-blue-500/10 text-blue-300 border border-blue-500/30">Admin investigation</Badge>
+          <h1 className="text-xl font-black text-white">Open an organization's Intelligence Center</h1>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Search the real directory. Access still requires either real membership/ownership or development access to be explicitly enabled server-side — this does not grant access by itself.
+          </p>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search organizations (e.g. KCB)"
+            className="pl-9 bg-slate-900 border-slate-700 text-slate-100"
+          />
+        </div>
+        {query.trim().length >= 2 && (
+          <div className="space-y-1 max-h-72 overflow-y-auto">
+            {results.isLoading && <p className="text-xs text-slate-500 px-1">Searching…</p>}
+            {!results.isLoading && (results.data?.length ?? 0) === 0 && (
+              <p className="text-xs text-slate-500 px-1">No organizations match "{query}".</p>
+            )}
+            {results.data?.map((org: any) => (
+              <button
+                key={org.id}
+                onClick={() => navigate(`/business/intelligence?org=${encodeURIComponent(org.slug)}`)}
+                className="w-full text-left rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-2"
+              >
+                <span className="truncate font-semibold">{org.name}</span>
+                <span className="text-[10px] text-slate-500 shrink-0">{org.category}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function OicSkeleton() {
   return (
     <AppLayout hideHeader>
@@ -83,10 +149,16 @@ function OicSkeleton() {
 }
 
 export default function OrganizationIntelligenceCenter() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
   const [activeScreen, setActiveScreen] = useState<OicScreen>("executive");
+  const search = useSearch();
+  const orgSlug = useMemo(() => new URLSearchParams(search).get("org")?.trim() || undefined, [search]);
+  const isAdmin = user?.role === "admin";
 
-  const authQuery = trpc.businesses.getMyOicAuthorization.useQuery(undefined, { enabled: isAuthenticated });
+  const authQuery = trpc.businesses.getMyOicAuthorization.useQuery(
+    orgSlug ? { organizationSlug: orgSlug } : undefined,
+    { enabled: isAuthenticated }
+  );
 
   if (authLoading || (isAuthenticated && authQuery.isLoading)) {
     return <OicSkeleton />;
@@ -117,6 +189,22 @@ export default function OrganizationIntelligenceCenter() {
   }
 
   if (authQuery.isError || !authQuery.data?.authorized) {
+    // An admin who hasn't picked a specific organization yet gets the
+    // investigation picker instead of the generic "you haven't claimed
+    // one" message, which would be confusing/wrong for that case. An admin
+    // who DID specify ?org=<slug> and still isn't authorized (dev access
+    // off, or no real membership) gets an honest, admin-specific reason
+    // rather than the misleading claim-status message either.
+    if (isAdmin && !orgSlug) {
+      return (
+        <AppLayout hideHeader>
+          <div className="min-h-screen bg-[#0b1220] flex items-center justify-center px-6">
+            <AdminOrganizationPicker />
+          </div>
+        </AppLayout>
+      );
+    }
+
     return (
       <AppLayout hideHeader>
         <div className="min-h-screen bg-[#0b1220] flex items-center justify-center px-6">
@@ -129,12 +217,14 @@ export default function OrganizationIntelligenceCenter() {
                 <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/30">Restricted</Badge>
                 <h1 className="text-xl font-black text-white">Organization Intelligence Center</h1>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet.
+                  {isAdmin && orgSlug
+                    ? `Not authorized for "${orgSlug}". This requires either a real organization membership/claim, or admin development access (ORGANIZATION_ANALYTICS_DEV_ACCESS) to be explicitly enabled on the server — it is not enabled here.`
+                    : "This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet."}
                 </p>
               </div>
-              <Link href="/directory">
+              <Link href={isAdmin ? "/business/intelligence" : "/directory"}>
                 <Button variant="outline" className="w-full border-slate-700 text-slate-200 hover:bg-slate-800">
-                  Browse the directory to claim your organization
+                  {isAdmin ? "Back to organization search" : "Browse the directory to claim your organization"}
                 </Button>
               </Link>
             </CardContent>
@@ -144,7 +234,7 @@ export default function OrganizationIntelligenceCenter() {
     );
   }
 
-  const { organizationName } = authQuery.data;
+  const { organizationName, viewMode } = authQuery.data;
   const activeScreenDef = OIC_SCREENS.find((s) => s.id === activeScreen)!;
   const readiness = SCREEN_READINESS[activeScreen];
 
@@ -166,6 +256,17 @@ export default function OrganizationIntelligenceCenter() {
               <Badge className="bg-blue-500/10 text-blue-300 border border-blue-500/30 text-[10px] font-bold shrink-0">
                 Intelligence Center
               </Badge>
+              {viewMode === "admin-dev-access" && (
+                <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] font-bold shrink-0 gap-1">
+                  <FlaskConical className="h-3 w-3" />
+                  Admin dev access — not the real owner
+                </Badge>
+              )}
+              {viewMode === "member" && orgSlug && (
+                <Badge className="bg-slate-700/50 text-slate-300 border border-slate-600 text-[10px] font-bold shrink-0">
+                  Viewing via organization membership
+                </Badge>
+              )}
             </div>
           </div>
         </header>
@@ -202,7 +303,7 @@ export default function OrganizationIntelligenceCenter() {
             </div>
 
             {activeScreen === "services-operations" ? (
-              <ServicesOperationsPanel />
+              <ServicesOperationsPanel organizationSlug={orgSlug} />
             ) : (
               <Card className="rounded-2xl border-slate-800 bg-[#0f1a2e]">
                 <CardContent className="p-8 space-y-4">
