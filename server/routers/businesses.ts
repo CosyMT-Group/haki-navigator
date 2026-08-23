@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -1719,6 +1719,51 @@ export const businessesRouter = router({
       totalCounties: allCounties.size,
       totalServices,
     };
+  }),
+
+  // Category-normalization follow-up: the ID-based counterpart to
+  // getCategoryCounts above. That procedure groups by the organization's
+  // raw free-text category/subcategory (still the display/back-compat
+  // source); this one groups by the canonical organization_sector_taxonomy
+  // row every business_profiles record was backfilled against
+  // (server/scripts/backfillOrganizationSectorTaxonomy.ts -- 100% of
+  // categories and subcategories matched live, nothing left unmapped).
+  // Real counts only: COUNT(*) against the same FULL JOIN + isActive
+  // filter as searchBusinesses/countBusinesses, never a stored/cached
+  // number that can drift from the underlying data.
+  getSectorTaxonomy: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { taxonomy: [] };
+
+    const taxonomyRows = await db.select().from(organizationSectorTaxonomy);
+
+    const joined = await db
+      .select({ sectorCategoryId: businessProfiles.sectorCategoryId, sectorSubcategoryId: businessProfiles.sectorSubcategoryId })
+      .from(organizations)
+      .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+      .where(and(
+        or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+        or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+      ));
+
+    const counts = new Map<number, number>();
+    for (const row of joined) {
+      if (row.sectorCategoryId) counts.set(row.sectorCategoryId, (counts.get(row.sectorCategoryId) ?? 0) + 1);
+      if (row.sectorSubcategoryId) counts.set(row.sectorSubcategoryId, (counts.get(row.sectorSubcategoryId) ?? 0) + 1);
+    }
+
+    const taxonomy = taxonomyRows
+      .map(t => ({
+        id: t.id,
+        slug: t.slug,
+        parentSlug: t.parentSlug,
+        label: t.label,
+        isCurated: t.isCurated,
+        count: counts.get(t.id) ?? 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    return { taxonomy };
   }),
 
   getEcosystemAnalytics: publicProcedure.query(async () => {

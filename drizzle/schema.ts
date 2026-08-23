@@ -2198,6 +2198,35 @@ export const organizationOperationalStatus = pgTable("organization_operational_s
 export type OrganizationOperationalStatusRow = typeof organizationOperationalStatus.$inferSelect;
 export type InsertOrganizationOperationalStatus = typeof organizationOperationalStatus.$inferInsert;
 
+// ─── Organization Sector Taxonomy ────────────────────────────────────────────
+// Directory forensic investigation, category-normalization follow-up:
+// business_profiles.category/subcategory (below) are free text -- live data
+// held 58 distinct category strings and 357 distinct category+subcategory
+// pairs, with real near-duplicate fragmentation (a batch of ~40 water-sector
+// profiles each carrying a bespoke one-off category string). taxonomy_categories
+// was investigated and found to be a DIFFERENT domain (citizen situations/
+// journeys -- "emergency-fire", "housing-land" -- consumed by situation.ts/
+// emergency.ts/udre.ts), not organization sectors, so normalizing against it
+// would have corrupted an unrelated taxonomy. This table is seeded 1:1 from
+// the real, live category/subcategory values (nothing invented) so every
+// organization gets a stable, deduplicatable identity; isCurated marks the
+// subset that also matches a real, editorially-defined ECOSYSTEMS entry in
+// client/src/lib/ecosystemIntelligence.ts. Entries with isCurated=false are
+// real but not yet editorially reviewed/consolidated -- candidates for
+// future manual taxonomy curation, never silently merged by guesswork.
+export const organizationSectorTaxonomy = pgTable("organization_sector_taxonomy", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 160 }).notNull().unique(),
+  parentSlug: varchar("parentSlug", { length: 160 }), // NULL = top-level sector
+  label: varchar("label", { length: 255 }).notNull(),
+  jurisdiction: varchar("jurisdiction", { length: 8 }).notNull().default("KE"),
+  isCurated: boolean("isCurated").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationSectorTaxonomyRow = typeof organizationSectorTaxonomy.$inferSelect;
+export type InsertOrganizationSectorTaxonomy = typeof organizationSectorTaxonomy.$inferInsert;
+
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
@@ -2215,6 +2244,13 @@ export const businessProfiles = pgTable("business_profiles", {
   industry: varchar("industry", { length: 128 }),
   category: varchar("category", { length: 128 }).notNull(),
   subcategory: varchar("subcategory", { length: 128 }),
+  // Normalized bridge to organizationSectorTaxonomy above -- nullable,
+  // additive. category/subcategory (free text, just above) remain the
+  // display/back-compat source of truth and every existing filter/query
+  // continues to read them unchanged; these are populated by a one-time
+  // backfill matching the free text to its canonical taxonomy row.
+  sectorCategoryId: integer("sectorCategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
+  sectorSubcategoryId: integer("sectorSubcategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   // Gate 12 fix (Universal Organization Intelligence audit): category/
   // subcategory/industry above remain the organization's PRIMARY
   // classification (unchanged). This additive column represents which
