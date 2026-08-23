@@ -106,7 +106,12 @@ export default function BusinessProfile() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [claimDetails, setClaimDetails] = useState("");
   const [question, setQuestion] = useState("");
+  const [announceOpen, setAnnounceOpen] = useState(false);
+  const [announceTitle, setAnnounceTitle] = useState("");
+  const [announceSummary, setAnnounceSummary] = useState("");
+  const [announceContent, setAnnounceContent] = useState("");
 
+  const utils = trpc.useContext();
   const profileQuery = trpc.businesses.getBusinessProfile.useQuery({ slug }, { enabled: Boolean(slug) });
   const claimMutation = trpc.businesses.submitClaimRequest.useMutation({
     onSuccess: () => {
@@ -114,6 +119,17 @@ export default function BusinessProfile() {
       setClaimOpen(false);
       setClaimDetails("");
     },
+  });
+  const announceMutation = trpc.businesses.publishAnnouncement.useMutation({
+    onSuccess: () => {
+      toast({ title: "Announcement published", description: "Organization members were notified." });
+      setAnnounceOpen(false);
+      setAnnounceTitle("");
+      setAnnounceSummary("");
+      setAnnounceContent("");
+      utils.businesses.getBusinessProfile.invalidate({ slug });
+    },
+    onError: (err) => toast({ title: "Could not publish announcement", description: err.message, variant: "destructive" }),
   });
 
   const profile = profileQuery.data?.profile;
@@ -556,6 +572,12 @@ export default function BusinessProfile() {
                   </Button>
                 </Link>
               )}
+              {ownsThisProfile && (
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-emerald-200 text-xs font-bold text-emerald-700" onClick={() => setAnnounceOpen(true)}>
+                  <Bell className="h-3.5 w-3.5" />
+                  Publish Announcement
+                </Button>
+              )}
             </div>
           </div>
           {secondaryEcosystems.length > 0 && (
@@ -589,6 +611,7 @@ export default function BusinessProfile() {
         </main>
       </div>
       <Dialog open={claimOpen} onOpenChange={setClaimOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Claim {displayName}</DialogTitle><DialogDescription>Provide official representation details to request management access for this organization profile.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) claimMutation.mutate({ businessProfileId: profileData.id, claimDescription: claimDetails }); }} className="space-y-4"><Textarea value={claimDetails} onChange={(event) => setClaimDetails(event.target.value)} required placeholder="Designation, work email, and organization document reference" /><Button type="submit" disabled={!profileData.id || claimMutation.isPending} className="w-full bg-[#0b5ecf] hover:bg-[#084eae]">{claimMutation.isPending ? "Submitting…" : "Submit verification request"}</Button></form></DialogContent></Dialog>
+      <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Publish an announcement for {displayName}</DialogTitle><DialogDescription>Organization members are notified through the platform's notification center when this is published.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) announceMutation.mutate({ businessProfileId: profileData.id, title: announceTitle, summary: announceSummary, content: announceContent }); }} className="space-y-3"><Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" /><Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" /><Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" /><Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">{announceMutation.isPending ? "Publishing…" : "Publish announcement"}</Button></form></DialogContent></Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
     </AppLayout>
   );

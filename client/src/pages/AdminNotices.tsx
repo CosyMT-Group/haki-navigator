@@ -24,6 +24,13 @@ export default function AdminNotices() {
     onSuccess: () => {
       toast({ title: "Notice published successfully" });
       utils.notices.adminListNotices.invalidate();
+      // Publishing changes the citizen-facing unread count and list too --
+      // without this, an admin's own badge (and anyone else's, once their
+      // 8s poll catches up) stayed stuck at the pre-publish number.
+      utils.notices.getUnreadCount.invalidate();
+      utils.notices.listNotices.invalidate();
+      utils.notifications.getUnreadCounts.invalidate();
+      utils.notifications.listNotifications.invalidate();
     }
   });
 
@@ -31,6 +38,8 @@ export default function AdminNotices() {
     onSuccess: () => {
       toast({ title: "Notice retracted" });
       utils.notices.adminListNotices.invalidate();
+      utils.notices.getUnreadCount.invalidate();
+      utils.notices.listNotices.invalidate();
     }
   });
 

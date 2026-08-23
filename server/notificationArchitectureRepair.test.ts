@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { users, platformNotifications, notices, noticeSources, noticeSubscriptions, emergencyScenarios, incidents } from "../drizzle/schema";
+import { users, platformNotifications, notices, noticeSources, noticeSubscriptions, emergencyScenarios, incidents, businessProfiles, businessAnnouncements, organizations, organizationMemberships } from "../drizzle/schema";
 import { registerNotificationStream, formatSseFrame } from "./_core/realtimeNotifications";
 
 function makeUserContext(userId: number, role: string = "citizen"): TrpcContext {
@@ -158,4 +158,88 @@ describe("Notification architecture repair", () => {
       await db.delete(users).where(inArray(users.id, [reporter.id, admin.id]));
     }
   }, 20000);
+
+  describe("Business announcement publishing (previously: no real publish path existed at all)", () => {
+    it("a business owner (via claimedByUserId) can publish; a stranger cannot; the owner is notified with the real announcement id as entityId", async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const suffix = Date.now();
+      const [owner] = await db.insert(users).values({ openId: `test-only-announce-owner-${suffix}`, name: "Test-only Owner" } as any).returning();
+      const [stranger] = await db.insert(users).values({ openId: `test-only-announce-stranger-${suffix}`, name: "Test-only Stranger" } as any).returning();
+      const [profile] = await db.insert(businessProfiles).values({
+        name: `Test-only Bank ${suffix}`, slug: `test-only-bank-${suffix}`,
+        category: "Financial Services", area: "Nairobi", verificationStatus: "verified",
+        claimedByUserId: owner.id,
+      } as any).returning();
+
+      try {
+        const strangerCaller = appRouter.createCaller(makeUserContext(stranger.id));
+        await expect(strangerCaller.businesses.publishAnnouncement({
+          businessProfileId: profile.id, title: "Test-only", summary: "Test-only", content: "Test-only",
+        })).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+        const ownerCaller = appRouter.createCaller(makeUserContext(owner.id));
+        const announcement = await ownerCaller.businesses.publishAnnouncement({
+          businessProfileId: profile.id, title: "Test-only: new branch opening", summary: "Test-only summary", content: "Test-only full content",
+        });
+        expect(announcement.businessProfileId).toBe(profile.id);
+
+        const [row] = await db.select().from(businessAnnouncements).where(eq(businessAnnouncements.id, announcement.id));
+        expect(row).toBeTruthy();
+
+        const [notification] = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, owner.id));
+        expect(notification).toBeTruthy();
+        expect(notification!.category).toBe("business");
+        expect(notification!.notificationType).toBe("business_announcement_published");
+        // entityId must be the REAL business_announcements id -- getAnnouncementDetails
+        // looks it up by this id, not by the notification's own id.
+        expect(notification!.entityId).toBe(String(announcement.id));
+        expect(notification!.entityType).toBe("business_announcement");
+
+        const details = await ownerCaller.notifications.getAnnouncementDetails({ id: Number(notification!.entityId) });
+        expect(details.title).toBe("Test-only: new branch opening");
+      } finally {
+        await db.delete(platformNotifications).where(inArray(platformNotifications.userId, [owner.id, stranger.id]));
+        await db.delete(businessAnnouncements).where(eq(businessAnnouncements.businessProfileId, profile.id));
+        await db.delete(businessProfiles).where(eq(businessProfiles.id, profile.id));
+        await db.delete(users).where(inArray(users.id, [owner.id, stranger.id]));
+      }
+    });
+
+    it("an active organization member can also publish, and every active member (not just the publisher) is notified", async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const suffix = Date.now();
+      const [org] = await db.insert(organizations).values({ canonicalName: `Test-only Org ${suffix}`, orgType: "business" } as any).returning();
+      const [member] = await db.insert(users).values({ openId: `test-only-announce-member-${suffix}`, name: "Test-only Member" } as any).returning();
+      const [otherMember] = await db.insert(users).values({ openId: `test-only-announce-other-${suffix}`, name: "Test-only Other Member" } as any).returning();
+      await db.insert(organizationMemberships).values([
+        { organizationId: org.id, userId: member.id, role: "editor", status: "active" },
+        { organizationId: org.id, userId: otherMember.id, role: "viewer", status: "active" },
+      ] as any);
+      const [profile] = await db.insert(businessProfiles).values({
+        name: `Test-only Org Bank ${suffix}`, slug: `test-only-org-bank-${suffix}`,
+        category: "Financial Services", area: "Nairobi", verificationStatus: "verified",
+        organizationId: org.id,
+      } as any).returning();
+
+      try {
+        const memberCaller = appRouter.createCaller(makeUserContext(member.id));
+        const announcement = await memberCaller.businesses.publishAnnouncement({
+          businessProfileId: profile.id, title: "Test-only: org-wide update", summary: "Test-only summary", content: "Test-only content",
+        });
+
+        const notifiedUserIds = (await db.select({ userId: platformNotifications.userId }).from(platformNotifications)
+          .where(eq(platformNotifications.entityId, String(announcement.id)))).map((r) => r.userId);
+        expect(new Set(notifiedUserIds)).toEqual(new Set([member.id, otherMember.id]));
+      } finally {
+        await db.delete(platformNotifications).where(inArray(platformNotifications.userId, [member.id, otherMember.id]));
+        await db.delete(businessAnnouncements).where(eq(businessAnnouncements.businessProfileId, profile.id));
+        await db.delete(businessProfiles).where(eq(businessProfiles.id, profile.id));
+        await db.delete(organizationMemberships).where(eq(organizationMemberships.organizationId, org.id));
+        await db.delete(organizations).where(eq(organizations.id, org.id));
+        await db.delete(users).where(inArray(users.id, [member.id, otherMember.id]));
+      }
+    });
+  });
 });

@@ -121,9 +121,10 @@ export default function NoticeInbox() {
       await markAsRead(item.id);
     }
 
-    if (item.category === "business") {
-      // Requirement #2 & #7: Each Business Notification opens internal announcement details page/modal
-      setSelectedAnnouncementId(item.id);
+    if (item.category === "business" && item.entityType === "business_announcement" && item.entityId) {
+      // getAnnouncementDetails looks up business_announcements by its OWN id,
+      // not the notification's id -- entityId is the real announcement id.
+      setSelectedAnnouncementId(Number(item.entityId));
       setIsAnnouncementModalOpen(true);
     } else if (item.actionUrl) {
       navigate(item.actionUrl);

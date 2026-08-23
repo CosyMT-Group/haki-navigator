@@ -6,7 +6,8 @@ import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, sql, count }
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
-import { resolveOicViewTarget } from "../_core/orgAccess";
+import { resolveOicViewTarget, requireOrgAccess } from "../_core/orgAccess";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 // Gate 12 fix — an organization's genuine secondary industries, validated
 // against the same real ecosystem-key vocabulary the rest of the platform
@@ -775,6 +776,84 @@ export const businessesRouter = router({
         secondaryColor: profile.secondaryColor,
         accentColor: profile.accentColor,
       };
+    }),
+
+  // The real publish path business_announcements never had -- prior to
+  // this, every row in that table came from seed/test data only, and
+  // notifications.ts's category:"business" pipeline (getUnreadCounts,
+  // getAnnouncementDetails, trackAnnouncementEvent) had nothing real to
+  // ever notify about. Authorization mirrors getMyOicAuthorization's own
+  // owner/member check exactly (claimedByUserId or an active
+  // organizationMemberships row) rather than inventing a new pattern.
+  publishAnnouncement: protectedProcedure
+    .input(z.object({
+      businessProfileId: z.number().int(),
+      title: z.string().trim().min(1).max(255),
+      category: z.string().trim().min(1).max(64).default("Announcements"),
+      summary: z.string().trim().min(1),
+      content: z.string().trim().min(1),
+      imageUrl: z.string().url().optional(),
+      websiteUrl: z.string().url().optional(),
+      contactEmail: z.string().email().optional(),
+      contactPhone: z.string().max(64).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [profile] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, input.businessProfileId)).limit(1);
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found." });
+
+      const isOwner = profile.claimedByUserId === ctx.user.id;
+      const isAdmin = ctx.user.role === "admin";
+      let isMember = false;
+      if (!isOwner && !isAdmin && profile.organizationId) {
+        const access = await requireOrgAccess(db, ctx.user.id, profile.organizationId, "editor").catch(() => null);
+        isMember = access !== null;
+      }
+      if (!isOwner && !isAdmin && !isMember) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have publishing access to this business profile." });
+      }
+
+      const [announcement] = await db.insert(businessAnnouncements).values({
+        businessProfileId: profile.id,
+        businessName: profile.name,
+        businessLogoUrl: profile.logoUrl,
+        isVerified: profile.verificationStatus === "verified" || profile.claimStatus === "verified",
+        title: input.title,
+        category: input.category,
+        summary: input.summary,
+        content: input.content,
+        imageUrl: input.imageUrl ?? null,
+        websiteUrl: input.websiteUrl ?? profile.websiteUrl ?? null,
+        contactEmail: input.contactEmail ?? profile.contactEmail ?? null,
+        contactPhone: input.contactPhone ?? profile.contactPhone ?? null,
+      } as any).returning();
+
+      // Real recipients only: organization members (0 rows in production
+      // today -- ready for when real orgs onboard, never fabricated) plus
+      // the publisher's own receipt, matching the self-receipt pattern
+      // already established for polls/participation.
+      const recipientUserIds = new Set<number>([ctx.user.id]);
+      if (profile.organizationId) {
+        const members = await db
+          .select({ userId: organizationMemberships.userId })
+          .from(organizationMemberships)
+          .where(and(eq(organizationMemberships.organizationId, profile.organizationId), eq(organizationMemberships.status, "active")));
+        members.forEach((m) => recipientUserIds.add(m.userId));
+      }
+
+      await Promise.all([...recipientUserIds].map((userId) => publishCivicNotification({
+        userId,
+        category: "business" as const,
+        notificationType: "business_announcement_published",
+        title: input.title,
+        body: input.summary,
+        entityType: "business_announcement",
+        entityId: String(announcement.id),
+      })));
+
+      return announcement;
     }),
 
   respondToFeedback: protectedProcedure

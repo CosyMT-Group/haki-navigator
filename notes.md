@@ -174,6 +174,16 @@ the durable record is this summary plus the code/tests themselves).
   `participation_response_receipt`, `poll_response_receipt`, now plus
   `public_alert_published`) are ever actually produced.
 
+### Update — 2026-08-23 (later same day), live hands-on testing surfaced 3 more real bugs — all fixed
+
+The user tested the above pass live in the browser and reported the bell/notices badge never decrementing and never incrementing. Investigated directly against production (`lgrcqxsclmxgytifyrew`), not assumed:
+
+- **`notice_subscriptions` never existed in production** — confirmed via `information_schema` (its migration file, `0012_trusted_notice_board.sql`, existed in the repo but was never applied; a pre-existing gap predating this session entirely, same class of issue as governance.ts/udre.ts earlier this stream). `adminPublishNotice` unconditionally queries this table, so **every real notice-publish attempt has been throwing a hard error in production** — this is the literal cause of "when I add a notice it doesn't add." Applied the migration live (idempotent, verified: table + both `notice_reads`/`notice_saves` unique constraints now present).
+- **Badge never refreshed after reading something** — proved server-side logic was already correct by calling it directly against production (reading a notice dropped `getUnreadCount` from 20→19 correctly). The bug was 100% client-side: nothing invalidated the query after a read; it relied purely on an 8s poll with no active trigger. Fixed `NoticeDetail.tsx` (invalidates the instant a notice loads) and `AdminNotices.tsx`'s publish/retract mutations (invalidate citizen-facing queries too, not just the admin's own list).
+- **Business Directory badge was honestly empty, not broken** — confirmed zero business-category notifications could ever exist since no publish mutation for `business_announcements` existed at all (matches this session's earlier deferred-scope finding). User asked for it to be built given live testing. Added `businesses.publishAnnouncement` (real, org-owner-gated via the existing `claimedByUserId`/`organizationMemberships` dual-path check `getMyOicAuthorization` already uses), wired to notify real recipients (org members + the publisher's own receipt) via `publishCivicNotification`, extended with a `category` override — it previously hardcoded `"general"`, silently unable to ever produce a `"business"` row. Added a real "Publish Announcement" dialog on the owner's own `BusinessProfile.tsx` page (no existing admin UI existed to hang this off).
+- **Found and fixed while wiring the above**: `NoticeInbox.tsx`'s `handleNotificationClick` passed the *notification's own* id into the business-announcement details modal instead of `entityId` (the real `business_announcements.id`) — would have opened the wrong content or 404'd the moment a real business notification ever existed. Never triggered before since zero ever existed in production until this fix.
+- Tests: 2 new cases added to `server/notificationArchitectureRepair.test.ts` (owner/stranger authorization + entityId correctness; organization-member broadcast) — 7/7 passing. `pnpm check`/`pnpm build` clean.
+
 ---
 
 ## Section 3 — Cross-cutting

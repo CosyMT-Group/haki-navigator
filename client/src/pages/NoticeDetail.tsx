@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRoute, Link } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
@@ -117,6 +117,19 @@ export default function NoticeDetail() {
   const toggleSave = trpc.notices.toggleSave.useMutation({
     onSuccess: () => utils.notices.getNotice.invalidate()
   });
+
+  // getNotice marks the notice read as a server-side side effect of the
+  // query itself; nothing was telling the badge/list to refetch after that
+  // happened, so the unread count only caught up on the next 8s poll
+  // (visually "stuck" from the user's perspective). Invalidate immediately
+  // once per notice so the count and the list's isRead flag update instantly.
+  const invalidatedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!notice || invalidatedForRef.current === notice.slug) return;
+    invalidatedForRef.current = notice.slug;
+    utils.notices.getUnreadCount.invalidate();
+    utils.notices.listNotices.invalidate();
+  }, [notice, utils]);
 
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showFullLegalText, setShowFullLegalText] = useState(false);

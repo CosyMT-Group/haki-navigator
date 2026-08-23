@@ -4,6 +4,7 @@ import { dispatchRealtimeNotification } from "./realtimeNotifications";
 
 export type CivicNotificationInput = {
   userId: number;
+  category?: "general" | "business";
   notificationType: string;
   title: string;
   body: string;
@@ -16,6 +17,9 @@ export type CivicNotificationInput = {
 /**
  * Publish a user-scoped civic event through the existing platform notification
  * store. This helper intentionally does nothing for anonymous recipients.
+ * category defaults to "general" -- the original, only-ever-used value --
+ * so every existing caller (notices.ts, participation.ts, polls.ts) is
+ * unaffected by this becoming overridable.
  */
 export async function publishCivicNotification(input: CivicNotificationInput): Promise<void> {
   if (!Number.isInteger(input.userId) || input.userId <= 0) return;
@@ -24,7 +28,7 @@ export async function publishCivicNotification(input: CivicNotificationInput): P
 
   const [created] = await db.insert(platformNotifications).values({
     userId: input.userId,
-    category: "general",
+    category: input.category ?? "general",
     notificationType: input.notificationType,
     title: input.title,
     body: input.body,
