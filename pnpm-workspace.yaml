@@ -16,3 +16,13 @@ patchedDependencies:
 overrides:
   tailwindcss>nanoid: 3.3.7
   fast-xml-parser: ^5.3.5
+  # Pinned past browserslist@4.26.3's own resolution (2.8.12) because that
+  # snapshot is stale enough for the package's own runtime check to warn on
+  # every dev/build run ("[baseline-browser-mapping] The data in this
+  # module is over two months old"). No functional dependency on this
+  # package elsewhere -- it only supplies Baseline browser-support data to
+  # browserslist/autoprefixer.
+  baseline-browser-mapping: 2.11.18
+
+minimumReleaseAgeExclude:
+  - baseline-browser-mapping@2.11.18
