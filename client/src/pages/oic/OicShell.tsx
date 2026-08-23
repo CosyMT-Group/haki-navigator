@@ -1,20 +1,26 @@
 /**
  * Organization Intelligence Center (OIC) — shared shell.
  *
- * Each of the 7 OIC areas is its own routed page (client/src/pages/oic/*Page.tsx),
- * not a tab within one page — every screen has a real URL
- * (/business/intelligence/<screen>?org=<slug>) that can be linked, bookmarked,
- * and reloaded directly. This file holds everything that's genuinely shared
- * across all 7: authorization (businesses.getMyOicAuthorization, re-derived
- * server-side from ctx.user.id on every load, never trusted from the client),
- * the organization-branded theme, and the persistent navigation.
+ * Command-center shell per the OIC master directive: minimal identity
+ * anchor ("[Org] | OIC"), the 7 intelligence areas as icon-only navigation
+ * with tooltips, and a compact time + user control on the right -- not a
+ * repeated organization name/logo on every screen, not separate permanent
+ * buttons cluttering the header.
  *
- * Theme: light, not dark, and organization-specific -- every color comes
- * from the real business_profiles.primaryColor/secondaryColor/accentColor
- * columns via resolveOicTheme, not a fixed palette. Two different
- * organizations render two genuinely different Intelligence Centers.
+ * Each of the 7 areas is its own routed page (client/src/pages/oic/*Page.tsx),
+ * not a tab -- every screen has a real URL
+ * (/business/intelligence/<screen>?org=<slug>) that can be linked,
+ * bookmarked, and reloaded directly. This file holds everything genuinely
+ * shared across all 7: authorization (businesses.getMyOicAuthorization,
+ * re-derived server-side from ctx.user.id on every load, never trusted
+ * from the client), the organization-branded theme, and navigation.
+ *
+ * Theme: light, organization-specific -- every color comes from the real
+ * business_profiles.primaryColor/secondaryColor/accentColor columns via
+ * resolveOicTheme, not a fixed palette. Two different organizations render
+ * two genuinely different Intelligence Centers.
  */
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
@@ -24,34 +30,56 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Lock,
   Loader2,
-  ArrowLeft,
   LayoutDashboard,
-  Users,
-  Activity,
   TrendingUp,
-  ShieldCheck,
+  Route as RouteIcon,
+  Activity,
+  Globe2,
   Compass,
-  Network,
+  Archive,
   Search,
   FlaskConical,
-  Building2,
+  ChevronDown,
+  User,
+  Shield,
+  Bell,
+  Settings,
+  HelpCircle,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
 
-export type OicScreen = "executive" | "market-people" | "services-operations" | "growth-competitive" | "trust-risk" | "decisions-future" | "explorer";
+// The exact seven, per the OIC master directive §5 -- no more, no less.
+export type OicScreen =
+  | "overview"
+  | "demand"
+  | "customers-journeys"
+  | "services-performance"
+  | "market-ecosystem"
+  | "intelligence-forecasts"
+  | "decisions-memory";
 
 export const OIC_SCREENS: Array<{ id: OicScreen; label: string; icon: React.ElementType; description: string }> = [
-  { id: "executive", label: "Executive Intelligence", icon: LayoutDashboard, description: "The organization's immediate operating picture" },
-  { id: "services-operations", label: "Services & Operations", icon: Activity, description: "What the organization delivers and how well it operates" },
-  { id: "trust-risk", label: "Trust, Risk & Health", icon: ShieldCheck, description: "Verification, evidence, and organizational health" },
-  { id: "market-people", label: "Market & People", icon: Users, description: "Demand, discovery, and audience intelligence" },
-  { id: "growth-competitive", label: "Growth & Competitive", icon: TrendingUp, description: "Opportunities and the surrounding environment" },
-  { id: "decisions-future", label: "Decisions & Future", icon: Compass, description: "Evidence-backed options for human decisions" },
-  { id: "explorer", label: "Intelligence Explorer", icon: Network, description: "Deep, connected investigation" },
+  { id: "overview", label: "Overview", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
+  { id: "demand", label: "Demand", icon: TrendingUp, description: "What people want, and where" },
+  { id: "customers-journeys", label: "Customers & Journeys", icon: RouteIcon, description: "How people move from discovery to outcome" },
+  { id: "services-performance", label: "Services & Performance", icon: Activity, description: "How well the organization is serving demand" },
+  { id: "market-ecosystem", label: "Market & Ecosystem", icon: Globe2, description: "The organization's position in its sector" },
+  { id: "intelligence-forecasts", label: "Intelligence & Forecasts", icon: Compass, description: "Observed evidence, derived insight, and what may come next" },
+  { id: "decisions-memory", label: "Decisions & Memory", icon: Archive, description: "What was decided, why, and what happened" },
 ];
 
 type OicContextValue = {
@@ -110,7 +138,7 @@ function AdminOrganizationPicker() {
             {results.data?.map((org: any) => (
               <button
                 key={org.id}
-                onClick={() => navigate(`/business/intelligence/executive?org=${encodeURIComponent(org.slug)}`)}
+                onClick={() => navigate(`/business/intelligence/overview?org=${encodeURIComponent(org.slug)}`)}
                 className="w-full text-left rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-between gap-2"
               >
                 <span className="truncate font-semibold">{org.name}</span>
@@ -134,8 +162,21 @@ function OicSkeleton() {
   );
 }
 
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="hidden sm:inline text-xs font-bold tabular-nums text-slate-500">
+      {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+    </span>
+  );
+}
+
 export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; children: ReactNode }) {
-  const { isAuthenticated, loading: authLoading, user } = useAuth();
+  const { isAuthenticated, loading: authLoading, user, logout } = useAuth();
   const [, navigate] = useLocation();
   const search = useSearch();
   const orgSlug = useMemo(() => new URLSearchParams(search).get("org")?.trim() || undefined, [search]);
@@ -202,7 +243,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                     : "This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet."}
                 </p>
               </div>
-              <Link href={isAdmin ? "/business/intelligence/executive" : "/directory"}>
+              <Link href={isAdmin ? "/business/intelligence/overview" : "/directory"}>
                 <Button variant="outline" className="w-full border-slate-300 text-slate-700 hover:bg-slate-50">
                   {isAdmin ? "Back to organization search" : "Browse the directory to claim your organization"}
                 </Button>
@@ -216,86 +257,102 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
 
   const { organizationId, organizationName, organizationSlug, viewMode, primaryColor, secondaryColor, accentColor } = authQuery.data;
   const theme = resolveOicTheme({ primaryColor, secondaryColor, accentColor });
-  const activeScreenDef = OIC_SCREENS.find((s) => s.id === activeScreen)!;
 
   const navTo = (screen: OicScreen) => {
     const qs = orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : "";
     navigate(`/business/intelligence/${screen}${qs}`);
   };
 
+  const orgInitials = organizationName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
   return (
     <AppLayout hideHeader>
       <div className="min-h-screen bg-slate-50 text-slate-900" style={oicThemeStyle(theme)}>
+        {/* Command bar — identity anchor, 7-icon navigation, time + user. No
+            repeated organization name/logo below this bar, no permanent
+            per-icon text labels, no separate notification/settings buttons. */}
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-          <div className="max-w-[1600px] mx-auto px-6 h-16 flex items-center gap-4">
-            <Link href="/business/dashboard" className="flex items-center gap-2 text-slate-400 hover:text-slate-700 transition-colors shrink-0">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">Workspace</span>
-            </Link>
-            <span className="text-slate-300">/</span>
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="max-w-[1600px] mx-auto px-6 h-14 flex items-center gap-6">
+            <div className="flex items-center gap-2 shrink-0">
               <span
-                className="flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
+                className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-black shrink-0"
                 style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
               >
-                <Building2 className="h-3.5 w-3.5" />
+                {orgInitials || "?"}
               </span>
-              <span className="text-sm font-black text-slate-900 truncate">{organizationName}</span>
-              <Badge
-                className="text-[10px] font-bold shrink-0 border-0"
-                style={{ backgroundColor: "var(--oic-accent)", color: "var(--oic-on-accent)" }}
-              >
-                Intelligence Center
-              </Badge>
+              <span className="text-sm font-black text-slate-900 truncate max-w-[140px]">{organizationName}</span>
+              <span className="text-slate-300 font-medium">|</span>
+              <span className="text-sm font-bold text-slate-400">OIC</span>
               {viewMode === "admin-dev-access" && (
-                <Badge className="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold shrink-0 gap-1">
-                  <FlaskConical className="h-3 w-3" />
-                  Admin dev access — not the real owner
-                </Badge>
-              )}
-              {viewMode === "member" && orgSlug && (
-                <Badge className="bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold shrink-0">
-                  Viewing via organization membership
-                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <FlaskConical className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
+                </Tooltip>
               )}
             </div>
-          </div>
-        </header>
 
-        <div className="max-w-[1600px] mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-8">
-          <nav aria-label="Organization Intelligence Center navigation" className="lg:sticky lg:top-24 lg:self-start">
-            <div className="flex gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible lg:gap-1 pb-2 lg:pb-0">
+            <nav aria-label="Organization Intelligence Center navigation" className="flex items-center gap-1 overflow-x-auto">
               {OIC_SCREENS.map((screen) => {
                 const Icon = screen.icon;
                 const isActive = activeScreen === screen.id;
                 return (
-                  <button
-                    key={screen.id}
-                    onClick={() => navTo(screen.id)}
-                    className={cn(
-                      "shrink-0 lg:shrink flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-colors whitespace-nowrap lg:whitespace-normal",
-                      !isActive && "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                    )}
-                    style={isActive ? { backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" } : undefined}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{screen.label}</span>
-                  </button>
+                  <Tooltip key={screen.id}>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => navTo(screen.id)}
+                        aria-label={screen.label}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                          !isActive && "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        )}
+                        style={isActive ? { backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" } : undefined}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">{screen.label}</TooltipContent>
+                  </Tooltip>
                 );
               })}
-            </div>
-          </nav>
+            </nav>
 
-          <main className="min-w-0 space-y-4">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900">{activeScreenDef.label}</h1>
-              <p className="text-sm text-slate-500 mt-1">{activeScreenDef.description}</p>
+            <div className="ml-auto flex items-center gap-3 shrink-0">
+              <LiveClock />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-slate-100 transition-colors">
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-800 text-[10px] font-black text-white">
+                      {(user?.name || "U").slice(0, 1).toUpperCase()}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate">{user?.name || "Account"}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild><Link href="/profile"><User className="mr-2 h-4 w-4" />Profile</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/business/dashboard"><Shield className="mr-2 h-4 w-4" />Organization workspace ({viewMode})</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/notices"><Bell className="mr-2 h-4 w-4" />Notifications</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/support"><HelpCircle className="mr-2 h-4 w-4" />Help</Link></DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive">
+                    <LogOut className="mr-2 h-4 w-4" />Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme }}>
-              {children}
-            </OicContext.Provider>
-          </main>
-        </div>
+          </div>
+        </header>
+
+        <main className="max-w-[1600px] mx-auto px-6 py-8 space-y-4">
+          <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme }}>
+            {children}
+          </OicContext.Provider>
+        </main>
       </div>
     </AppLayout>
   );

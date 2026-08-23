@@ -3552,3 +3552,30 @@ export type UdreJourneyPlanRow = typeof udreJourneyPlans.$inferSelect;
 export type UdreJourneyStepRow = typeof udreJourneySteps.$inferSelect;
 export type UdreInputRow = typeof udreInputs.$inferSelect;
 export type UdreConflictLogRow = typeof udreConflictLog.$inferSelect;
+
+// ─── Organization Intelligence Center — Decisions & Organizational Memory ──────
+// The one genuinely new OIC capability (master directive §15): a real
+// decision journal per organization, not fabricated intelligence. Every
+// row is something a real authorized OIC user actually typed -- HAKI never
+// infers or invents a decision. organizationId is business_profiles.id,
+// matching the convention every other OIC procedure already uses.
+export const oicDecisions = pgTable("oic_decisions", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull(),
+  createdByUserId: integer("createdByUserId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  reason: text("reason").notNull(),
+  supportingEvidence: text("supportingEvidence"),
+  actionTaken: text("actionTaken"),
+  expectedOutcome: text("expectedOutcome"),
+  actualOutcome: text("actualOutcome"),
+  lessons: text("lessons"),
+  status: varchar("status", { length: 32 }).notNull().default("open"), // "open" | "outcome_recorded"
+  decidedAt: timestamp("decidedAt").defaultNow().notNull(),
+  outcomeRecordedAt: timestamp("outcomeRecordedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type OicDecision = typeof oicDecisions.$inferSelect;
+export type InsertOicDecision = typeof oicDecisions.$inferInsert;

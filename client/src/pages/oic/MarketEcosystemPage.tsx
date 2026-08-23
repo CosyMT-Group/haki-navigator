@@ -6,9 +6,9 @@ function Content() {
   return <GrowthCompetitivePanel organizationSlug={organizationSlug} />;
 }
 
-export default function GrowthCompetitivePage() {
+export default function MarketEcosystemPage() {
   return (
-    <OicShell activeScreen="growth-competitive">
+    <OicShell activeScreen="market-ecosystem">
       <Content />
     </OicShell>
   );

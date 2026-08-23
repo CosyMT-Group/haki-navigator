@@ -64,13 +64,13 @@ const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import RegisterOrganization from "./pages/RegisterOrganization";
-import ExecutiveIntelligencePage from "./pages/oic/ExecutiveIntelligencePage";
-import ServicesOperationsPage from "./pages/oic/ServicesOperationsPage";
-import TrustRiskHealthPage from "./pages/oic/TrustRiskHealthPage";
-import MarketPeoplePage from "./pages/oic/MarketPeoplePage";
-import GrowthCompetitivePage from "./pages/oic/GrowthCompetitivePage";
-import DecisionsFuturePage from "./pages/oic/DecisionsFuturePage";
-import IntelligenceExplorerPage from "./pages/oic/IntelligenceExplorerPage";
+import OverviewPage from "./pages/oic/OverviewPage";
+import DemandPage from "./pages/oic/DemandPage";
+import CustomersJourneysPage from "./pages/oic/CustomersJourneysPage";
+import ServicesPerformancePage from "./pages/oic/ServicesPerformancePage";
+import MarketEcosystemPage from "./pages/oic/MarketEcosystemPage";
+import IntelligenceForecastsPage from "./pages/oic/IntelligenceForecastsPage";
+import DecisionsMemoryPage from "./pages/oic/DecisionsMemoryPage";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
 import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
@@ -214,17 +214,18 @@ function Router() {
           {() => {
             const [, navigate] = useLocation();
             const search = typeof window !== "undefined" ? window.location.search : "";
-            navigate(`/business/intelligence/executive${search}`, { replace: true });
+            navigate(`/business/intelligence/overview${search}`, { replace: true });
             return null;
           }}
         </Route>
-        <Route path="/business/intelligence/executive" component={ExecutiveIntelligencePage} />
-        <Route path="/business/intelligence/services-operations" component={ServicesOperationsPage} />
-        <Route path="/business/intelligence/trust-risk" component={TrustRiskHealthPage} />
-        <Route path="/business/intelligence/market-people" component={MarketPeoplePage} />
-        <Route path="/business/intelligence/growth-competitive" component={GrowthCompetitivePage} />
-        <Route path="/business/intelligence/decisions-future" component={DecisionsFuturePage} />
-        <Route path="/business/intelligence/explorer" component={IntelligenceExplorerPage} />
+        {/* The exact 7 OIC areas per the master directive §5 — no more, no less. */}
+        <Route path="/business/intelligence/overview" component={OverviewPage} />
+        <Route path="/business/intelligence/demand" component={DemandPage} />
+        <Route path="/business/intelligence/customers-journeys" component={CustomersJourneysPage} />
+        <Route path="/business/intelligence/services-performance" component={ServicesPerformancePage} />
+        <Route path="/business/intelligence/market-ecosystem" component={MarketEcosystemPage} />
+        <Route path="/business/intelligence/intelligence-forecasts" component={IntelligenceForecastsPage} />
+        <Route path="/business/intelligence/decisions-memory" component={DecisionsMemoryPage} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/explore" component={BusinessDirectoryExplore} />
         <Route path="/directory/search" component={BusinessDirectorySearch} />

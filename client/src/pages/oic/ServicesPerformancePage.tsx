@@ -6,9 +6,9 @@ function Content() {
   return <ServicesOperationsPanel organizationSlug={organizationSlug} />;
 }
 
-export default function ServicesOperationsPage() {
+export default function ServicesPerformancePage() {
   return (
-    <OicShell activeScreen="services-operations">
+    <OicShell activeScreen="services-performance">
       <Content />
     </OicShell>
   );

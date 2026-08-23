@@ -16,6 +16,7 @@ import { ckmRouter } from "./routers/ckm";
 import { offlineRouter } from "./routers/offline";
 import { governanceRouter } from "./routers/governance";
 import { opsRouter } from "./routers/ops";
+import { oicRouter } from "./routers/oic";
 import { udreRouter } from "./routers/udre";
 import { pcpRouter } from "./routers/pcp";
 import { founderRouter } from "./routers/founder";
@@ -84,6 +85,7 @@ export const appRouter = router({
   offline: offlineRouter,
   governance: governanceRouter,
   ops: opsRouter,
+  oic: oicRouter,
   udre: udreRouter,
   pcp: pcpRouter,
   founder: founderRouter,
