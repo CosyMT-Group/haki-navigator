@@ -30,8 +30,13 @@ import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigatio
 // reportIncident/reportMissingPerson procedures. Only categories with a
 // genuine, non-forced scenario match are wired -- misclassifying a report's
 // dimension type would be its own data-integrity problem, so categories
-// without a real match (electrical_hazard, drowning, theft, etc.) keep the
+// without a real match (electrical_hazard, drowning, etc.) keep the
 // existing hotline/guidance-only experience rather than a guessed mapping.
+// theft/robbery now have real scenarios (migration 0052, added for the
+// Institutional Reporting / police-OB feature) -- were missing here purely
+// because this map predates that migration, not by design; without this
+// entry a citizen selecting "Theft" could never reach that already-tested
+// backend flow at all.
 const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
   fire: "structure_fire",
   flood: "flood",
@@ -47,6 +52,8 @@ const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
   mental_health: "mental_health_crisis",
   suicide_intervention: "suicide_self_harm",
   child_protection: "child_abuse",
+  theft: "theft",
+  robbery: "robbery",
 };
 
 // All five map to the same "missing_person" scenario -- what differs is
