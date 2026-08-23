@@ -64,7 +64,13 @@ const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import RegisterOrganization from "./pages/RegisterOrganization";
-import OrganizationIntelligenceCenter from "./pages/OrganizationIntelligenceCenter";
+import ExecutiveIntelligencePage from "./pages/oic/ExecutiveIntelligencePage";
+import ServicesOperationsPage from "./pages/oic/ServicesOperationsPage";
+import TrustRiskHealthPage from "./pages/oic/TrustRiskHealthPage";
+import MarketPeoplePage from "./pages/oic/MarketPeoplePage";
+import GrowthCompetitivePage from "./pages/oic/GrowthCompetitivePage";
+import DecisionsFuturePage from "./pages/oic/DecisionsFuturePage";
+import IntelligenceExplorerPage from "./pages/oic/IntelligenceExplorerPage";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
 import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
@@ -204,7 +210,21 @@ function Router() {
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/organizations/register" component={RegisterOrganization} />
-        <Route path="/business/intelligence" component={OrganizationIntelligenceCenter} />
+        <Route path="/business/intelligence">
+          {() => {
+            const [, navigate] = useLocation();
+            const search = typeof window !== "undefined" ? window.location.search : "";
+            navigate(`/business/intelligence/executive${search}`, { replace: true });
+            return null;
+          }}
+        </Route>
+        <Route path="/business/intelligence/executive" component={ExecutiveIntelligencePage} />
+        <Route path="/business/intelligence/services-operations" component={ServicesOperationsPage} />
+        <Route path="/business/intelligence/trust-risk" component={TrustRiskHealthPage} />
+        <Route path="/business/intelligence/market-people" component={MarketPeoplePage} />
+        <Route path="/business/intelligence/growth-competitive" component={GrowthCompetitivePage} />
+        <Route path="/business/intelligence/decisions-future" component={DecisionsFuturePage} />
+        <Route path="/business/intelligence/explorer" component={IntelligenceExplorerPage} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/explore" component={BusinessDirectoryExplore} />
         <Route path="/directory/search" component={BusinessDirectorySearch} />

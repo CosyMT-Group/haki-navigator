@@ -734,7 +734,7 @@ export const businessesRouter = router({
       if (input?.organizationSlug) {
         const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
         if (!target) {
-          return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null };
+          return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null };
         }
         return {
           authorized: true as const,
@@ -742,24 +742,27 @@ export const businessesRouter = router({
           organizationSlug: target.organizationSlug,
           organizationName: target.organizationName,
           viewMode: target.viewMode,
+          primaryColor: target.primaryColor,
+          secondaryColor: target.secondaryColor,
+          accentColor: target.accentColor,
         };
       }
 
       const [viaMembership] = await db
-        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, primaryColor: businessProfiles.primaryColor, secondaryColor: businessProfiles.secondaryColor, accentColor: businessProfiles.accentColor })
         .from(organizationMemberships)
         .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
         .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
         .limit(1);
 
       const profile = viaMembership ?? (await db
-        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, primaryColor: businessProfiles.primaryColor, secondaryColor: businessProfiles.secondaryColor, accentColor: businessProfiles.accentColor })
         .from(businessProfiles)
         .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
         .limit(1))[0];
 
       if (!profile) {
-        return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null };
+        return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null };
       }
 
       return {
@@ -768,6 +771,9 @@ export const businessesRouter = router({
         organizationSlug: profile.slug,
         organizationName: profile.name,
         viewMode: "owner" as const,
+        primaryColor: profile.primaryColor,
+        secondaryColor: profile.secondaryColor,
+        accentColor: profile.accentColor,
       };
     }),
 

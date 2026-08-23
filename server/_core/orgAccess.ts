@@ -109,6 +109,9 @@ export type OicViewTarget = {
   organizationSlug: string;
   organizationName: string;
   viewMode: "owner" | "member" | "admin-dev-access";
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  accentColor: string | null;
 };
 
 /**
@@ -139,6 +142,9 @@ export async function resolveOicViewTarget(
       name: businessProfiles.name,
       organizationId: businessProfiles.organizationId,
       claimedByUserId: businessProfiles.claimedByUserId,
+      primaryColor: businessProfiles.primaryColor,
+      secondaryColor: businessProfiles.secondaryColor,
+      accentColor: businessProfiles.accentColor,
     })
     .from(businessProfiles)
     .where(eq(businessProfiles.slug, organizationSlug))
@@ -146,8 +152,10 @@ export async function resolveOicViewTarget(
 
   if (!target) return null;
 
+  const colors = { primaryColor: target.primaryColor, secondaryColor: target.secondaryColor, accentColor: target.accentColor };
+
   if (target.claimedByUserId === user.id) {
-    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "owner" };
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "owner", ...colors };
   }
 
   if (target.organizationId) {
@@ -163,12 +171,12 @@ export async function resolveOicViewTarget(
       )
       .limit(1);
     if (membership) {
-      return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "member" };
+      return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "member", ...colors };
     }
   }
 
   if (user.role === "admin" && ENV.orgAnalyticsDevAccessEnabled) {
-    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "admin-dev-access" };
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "admin-dev-access", ...colors };
   }
 
   return null;

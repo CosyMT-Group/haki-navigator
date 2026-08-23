@@ -302,7 +302,10 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 }
 
 // ─── Global Search Trigger ────────────────────────────────────────────────────
-function GlobalSearchTrigger() {
+// Exported so organization-page headers (BusinessProfile.tsx) can reuse the
+// exact same search entry point -- real backend, real ⌘K shortcut, real
+// voice nav -- rather than building a second search implementation.
+export function GlobalSearchTrigger() {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
   const [query, setQuery] = useState("");
