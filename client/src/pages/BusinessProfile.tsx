@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import AppLayout from "@/components/AppLayout";
+import AppLayout, { GlobalSearchTrigger } from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
@@ -32,13 +33,14 @@ import {
   FileText,
   Globe2,
   Landmark,
+  LineChart,
   Link2,
   MapPin,
+  Megaphone,
   MessageCircle,
   MessageSquare,
   Phone,
   Play,
-  Search,
   Send,
   Share2,
   ShieldCheck,
@@ -75,7 +77,7 @@ function ProfileSkeleton() {
   return (
     <AppLayout hideHeader>
       <div className="min-h-screen bg-[#f7f8fc] animate-pulse">
-        <div className="h-16 bg-[#091b35]" />
+        <div className="h-20 bg-[#091b35]" />
         <div className="max-w-[1880px] mx-auto px-7 py-8 grid grid-cols-[minmax(0,1fr)_370px] gap-7">
           <div className="space-y-6">
             <div className="h-60 rounded-2xl bg-white border border-slate-200" />
@@ -103,7 +105,6 @@ export default function BusinessProfile() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [claimDetails, setClaimDetails] = useState("");
-  const [query, setQuery] = useState("");
   const [question, setQuestion] = useState("");
 
   const profileQuery = trpc.businesses.getBusinessProfile.useQuery({ slug }, { enabled: Boolean(slug) });
@@ -232,6 +233,33 @@ export default function BusinessProfile() {
     { label: "Registration", value: profileData.registrationNo || profileData.registrationNumber || "Not published" },
     { label: "Head office", value: address || "Not published" },
   ];
+  // Top-strip business communication strip -- reuses the same real
+  // announcement/media data already fetched above (`communication`), never
+  // fabricated content. Falls back to the organization's own real
+  // service/offering list when it has no announcements yet, and only shows
+  // a plain empty note if the organization genuinely has neither.
+  const stripItems = useMemo(() => {
+    const fromCommunication = communication.slice(0, 4).map((item: any, i: number) => ({
+      key: item.id ? `comm-${item.id}` : `comm-${i}`,
+      title: item.title || (item.type === "event" ? "Organization update" : "Announcement"),
+      subtitle: item.type === "event" ? "Event & media" : "Announcement",
+      onClick: () => setActiveTab("notices"),
+    }));
+    if (fromCommunication.length >= 4) return fromCommunication;
+    const fromServices = services.slice(0, 4 - fromCommunication.length).map((service, i: number) => ({
+      key: `svc-${i}`,
+      title: service.name,
+      subtitle: industryModule.offeringsLabel,
+      onClick: () => setActiveTab("services"),
+    }));
+    return [...fromCommunication, ...fromServices];
+  }, [communication, services, industryModule.offeringsLabel]);
+  // View Analytics -- always visible, links to the org currently being
+  // viewed. Authorization (sign-in required / restricted / admin dev
+  // access) is handled entirely by OicShell itself when the link is
+  // followed, exactly as it already is for every other entry point into
+  // the 7-screen Intelligence Center -- this link never decides access.
+  const viewAnalyticsHref = `/business/intelligence/executive?org=${encodeURIComponent(profileData.slug ?? "")}`;
   const tabs: Array<{ id: ProfileTab; label: string }> = [
     { id: "overview", label: "Company overview" }, { id: "services", label: industryModule.offeringsLabel },
     { id: "locations", label: industryModule.locationsLabel }, { id: "notices", label: "Announcements" },
@@ -414,11 +442,76 @@ export default function BusinessProfile() {
   return (
     <AppLayout hideHeader>
       <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
-        <header className="sticky top-0 z-50 h-16 border-b border-[#142b4e] bg-[#091b35] text-white">
-          <div className="mx-auto flex h-full max-w-[1980px] items-center gap-6 px-6">
-            <Link href="/" className="flex shrink-0 items-center gap-2"><span className="grid h-8 w-8 place-items-center bg-white text-[#091b35]"><Building2 className="h-5 w-5" /></span><span className="text-lg font-black tracking-tight">HAKI <span className="font-medium text-slate-300">Navigator</span></span></Link>
-            <div className="mx-auto hidden max-w-[910px] flex-1 md:block"><div className="flex h-10 items-center gap-3 rounded-md bg-[#17365d] px-4 text-slate-200"><Search className="h-5 w-5" /><input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && query.trim() && navigate(`/search?q=${encodeURIComponent(query.trim())}`)} className="w-full bg-transparent text-sm outline-none placeholder:text-slate-300" placeholder="Search organizations, services, questions..." /></div></div>
-            <div className="ml-auto flex items-center gap-5 text-sm font-semibold"><button onClick={() => setActiveTab("ask-haki")} className="flex items-center gap-2 hover:text-blue-200"><MessageSquare className="h-5 w-5" />Ask HAKI</button><Link href="/notices" className="flex items-center gap-2 hover:text-blue-200"><Bell className="h-5 w-5" />Notifications</Link><button onClick={() => isAuthenticated ? navigate("/profile") : (window.location.href = getLoginUrl())} className="flex items-center gap-2 hover:text-blue-200"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button></div>
+        {/* Universal organization top strip -- one template rendered per
+            organization via profileData (name/logo/brand color), used for
+            every /directory/:slug page. Nothing below this header changes:
+            organization card, breadcrumbs, tabs, and every existing route/
+            API this page already called stay exactly as they were. */}
+        <header
+          className="sticky top-0 z-50 h-20 border-b border-[#142b4e] text-white"
+          style={{ background: `linear-gradient(90deg, #091b35 0%, #091b35 20%, ${companyColor} 38%, color-mix(in srgb, ${companyColor} 55%, #091b35) 64%, #091b35 84%, #091b35 100%)` }}
+        >
+          <div className="mx-auto flex h-full max-w-[1980px] items-center gap-5 px-6">
+            {/* Left — organization identity, real per-org data */}
+            <Link href="/" className="flex shrink-0 items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-white" style={{ boxShadow: `0 0 0 2px ${companyColor}` }}>
+                {profileData.logoUrl ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-1" /> : <Building2 className="h-5 w-5" style={{ color: companyColor }} />}
+              </span>
+              <span className="hidden sm:block leading-tight">
+                <span className="block text-[11px] font-medium text-slate-300">Welcome to</span>
+                <span className="block max-w-[220px] truncate text-base font-black tracking-tight">{displayName}</span>
+              </span>
+            </Link>
+
+            {/* Middle — real business communication ribbon, seamlessly part of
+                the header's own background (no card, no border, no divider
+                lines, no carousel controls) -- replaces the old large search bar. */}
+            <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center">
+              {stripItems.length > 0 ? (
+                <div className="flex h-full items-center gap-7 overflow-x-auto">
+                  {stripItems.map((item) => (
+                    <button key={item.key} onClick={item.onClick} className="flex shrink-0 items-center gap-2 text-left hover:opacity-80 transition-opacity">
+                      <Megaphone className="h-4 w-4 shrink-0 opacity-90" />
+                      <span className="min-w-0">
+                        <span className="block max-w-[170px] truncate text-xs font-black">{item.title}</span>
+                        <span className="block text-[10px] font-medium opacity-80">{item.subtitle}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs font-medium text-slate-300">No verified announcements, media, or services are published for {displayName} yet.</p>
+              )}
+            </div>
+
+            {/* Right — utility actions, exact order View Analytics → Ask HAKI → Notifications → Sign in → Search.
+                Only View Analytics and Sign in keep visible wording; Ask HAKI
+                and Notifications are icon-only with a hover tooltip; Search
+                is icon-only and never occupies permanent header width. */}
+            <div className="ml-auto flex items-center gap-5 text-sm font-semibold">
+              <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-blue-200">
+                <LineChart className="h-5 w-5" style={{ color: companyColor }} />
+                <span className="hidden lg:inline">View Analytics</span>
+              </Link>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button onClick={() => setActiveTab("ask-haki")} aria-label="Ask HAKI" className="flex items-center hover:text-blue-200">
+                    <MessageSquare className="h-5 w-5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Ask HAKI</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link href="/notices" aria-label="Notifications" className="flex items-center hover:text-blue-200">
+                    <Bell className="h-5 w-5" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Notifications</TooltipContent>
+              </Tooltip>
+              <button onClick={() => isAuthenticated ? navigate("/profile") : (window.location.href = getLoginUrl())} className="flex items-center gap-2 hover:text-blue-200"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button>
+              <GlobalSearchTrigger iconOnly className="!bg-white/10 !border-white/20 !text-slate-200 hover:!bg-white/20" />
+            </div>
           </div>
         </header>
         {/* NAV-A canonical navigation contract (pre-existing, tested by

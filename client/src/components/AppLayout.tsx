@@ -305,7 +305,7 @@ function MobileEmergencySection({ onCallMade }: { onCallMade?: () => void }) {
 // Exported so organization-page headers (BusinessProfile.tsx) can reuse the
 // exact same search entry point -- real backend, real ⌘K shortcut, real
 // voice nav -- rather than building a second search implementation.
-export function GlobalSearchTrigger() {
+export function GlobalSearchTrigger({ iconOnly = false, className }: { iconOnly?: boolean; className?: string } = {}) {
   const [, navigate] = useLocation();
   const voiceNavigation = useVoiceNavigation(navigate);
   const [query, setQuery] = useState("");
@@ -333,6 +333,22 @@ export function GlobalSearchTrigger() {
     window.addEventListener("keydown", openSearch);
     return () => window.removeEventListener("keydown", openSearch);
   }, [navigate]);
+
+  // iconOnly: the same real search entry point (navigates to /search, same
+  // route the expanding form below submits to), just never occupying
+  // permanent header width -- used where a header needs a compact icon
+  // rather than a persistent input field.
+  if (iconOnly) {
+    return (
+      <button
+        className={cn("flex h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-muted/50 hover:bg-muted text-muted-foreground transition-colors shrink-0", className)}
+        onClick={() => navigate("/search")}
+        aria-label="Open search"
+      >
+        <Search className="h-4 w-4" />
+      </button>
+    );
+  }
 
   return (
     <div className="relative flex items-center gap-1">
