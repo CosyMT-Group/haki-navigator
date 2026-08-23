@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -117,16 +117,36 @@ export default function BusinessDirectory() {
   const [showFilters, setShowFilters] = useState(false);
   const [activeCategoryKey, setActiveCategoryKey] = useState("government");
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
+  // Real database-side pagination (Directory forensic investigation): the
+  // backend already supported page/limit, but this page always sent a
+  // hardcoded limit: 50 with no way to see anything beyond that, and no
+  // total count to even know more existed. visibleLimit grows explicitly
+  // via "Load More" -- bounded, user-driven, never the whole table at once.
+  const [visibleLimit, setVisibleLimit] = useState(50);
 
-  const { data: businesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({ 
+  const directoryFilters = {
     query: search || undefined,
     category: selectedCategory !== "All" ? selectedCategory : undefined,
     county: selectedCounty !== "All" ? selectedCounty : undefined,
     verificationStatus: showOnlyVerified ? "verified" : undefined,
     accessibilityOnly: accessibilityOnly ? true : undefined,
     minRating: minRating > 0 ? minRating : undefined,
-    limit: 50
+  };
+
+  // Any real filter change invalidates how many results make sense to have
+  // "loaded" -- start back at the first page of the new filtered set rather
+  // than keeping a stale, larger limit from a previous, different filter.
+  useEffect(() => {
+    setVisibleLimit(50);
+  }, [search, selectedCategory, selectedCounty, showOnlyVerified, accessibilityOnly, minRating]);
+
+  const { data: businesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({
+    ...directoryFilters,
+    limit: visibleLimit,
   });
+  const { data: directoryCount } = trpc.businesses.countBusinesses.useQuery(directoryFilters);
+  const totalMatching = directoryCount?.total ?? null;
+  const canLoadMore = totalMatching != null && (businesses?.length ?? 0) < totalMatching;
 
   const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
 
@@ -803,12 +823,28 @@ export default function BusinessDirectory() {
                     Reset Filters
                   </Button>
                 </div>
-	              ) : (
+	              ) : (<>
 	                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 	                  {businesses.map((biz) => (
-	                    <BusinessCard key={biz.id} business={biz} />
+	                    <BusinessCard key={biz.id ?? `org-${biz.organizationId}`} business={biz} />
 	                  ))}
 	                </div>
+	                {totalMatching != null && (
+	                  <div className="flex flex-col items-center gap-3 pt-6">
+	                    <p className="text-xs font-semibold text-slate-500">
+	                      Showing {businesses.length} of {totalMatching} organization{totalMatching === 1 ? "" : "s"}
+	                    </p>
+	                    {canLoadMore && (
+	                      <Button
+	                        onClick={() => setVisibleLimit((prev) => prev + 50)}
+	                        variant="outline"
+	                        className="font-bold uppercase tracking-wider"
+	                      >
+	                        Load More
+	                      </Button>
+	                    )}
+	                  </div>
+	                )}</>
 	              )}
 	            </div>
 

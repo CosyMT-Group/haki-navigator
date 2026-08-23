@@ -28,6 +28,12 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
   const trustLabel = typeof business.intelligenceScore === "object" && business.intelligenceScore?.trustLabel
     ? business.intelligenceScore.trustLabel
     : null;
+  // hasProfile === false: a real canonical organization (drizzle/schema.ts
+  // `organizations`) with no business_profiles extension yet -- shown
+  // honestly, not hidden, but with no slug to route a profile page to.
+  // Never fabricate one; render as informational and non-clickable instead.
+  const hasProfile = business.hasProfile !== false;
+  const profileHref = hasProfile ? `/directory/${business.slug}` : undefined;
 
   if (viewMode === "list") {
     return (
@@ -44,10 +50,8 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
 
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black text-slate-900 hover:text-indigo-600 transition-colors cursor-pointer truncate">
-                  <Link href={`/directory/${business.slug}`}>
-                    {business.tradingName || business.name}
-                  </Link>
+                <h3 className={cn("text-base sm:text-lg font-black text-slate-900 truncate", hasProfile && "hover:text-indigo-600 transition-colors cursor-pointer")}>
+                  {hasProfile ? <Link href={profileHref!}>{business.tradingName || business.name}</Link> : business.name}
                 </h3>
                 {(business.verificationStatus === "verified" || business.claimStatus === "verified") && (
                   <CheckCircle2 className="w-4 h-4 text-blue-600 fill-blue-50 shrink-0" />
@@ -64,9 +68,11 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
               </div>
 
               <div className="flex flex-wrap gap-1.5 pt-1">
-                <Badge variant="secondary" className="bg-slate-100 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase">
-                  {business.category}
-                </Badge>
+                {business.category && (
+                  <Badge variant="secondary" className="bg-slate-100 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase">
+                    {business.category}
+                  </Badge>
+                )}
                 {(business.verificationStatus === "verified" || business.claimStatus === "verified") && (
                   <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-indigo-100">
                     Verified
@@ -75,6 +81,11 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
                 {business.dataStatus === "illustrative" && (
                   <Badge variant="outline" className="bg-amber-50 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200" title="This is a general reference entry, not yet a claimed or verified directory record.">
                     Illustrative — Not Yet Verified
+                  </Badge>
+                )}
+                {!hasProfile && (
+                  <Badge variant="outline" className="bg-slate-50 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-md border border-slate-200" title="This organization is in HAKI's directory but has not yet published a full profile.">
+                    Profile Not Yet Published
                   </Badge>
                 )}
               </div>
@@ -117,11 +128,17 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
                   Quick View
                 </Button>
               )}
-              <Button asChild size="sm" className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl cursor-pointer">
-                <Link href={`/directory/${business.slug}`}>
-                  View Profile
-                </Link>
-              </Button>
+              {hasProfile ? (
+                <Button asChild size="sm" className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl cursor-pointer">
+                  <Link href={profileHref!}>
+                    View Profile
+                  </Link>
+                </Button>
+              ) : (
+                <Button size="sm" disabled className="h-8 text-xs font-extrabold rounded-xl">
+                  No Profile Yet
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -147,7 +164,11 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
             </div>
             
             <div className="flex flex-col items-end gap-1">
-              {business.dataStatus === "illustrative" ? (
+              {!hasProfile ? (
+                <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-[10px] font-bold py-0.5" title="This organization is in HAKI's directory but has not yet published a full profile.">
+                  Profile Not Yet Published
+                </Badge>
+              ) : business.dataStatus === "illustrative" ? (
                 <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold py-0.5" title="This is a general reference entry, not yet a claimed or verified directory record.">
                   Illustrative — Not Yet Verified
                 </Badge>
@@ -175,11 +196,17 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           </div>
           
           <div className="space-y-1">
-            <Link href={`/directory/${business.slug}`}>
-              <h3 className="text-lg font-black uppercase tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1 cursor-pointer">
-                {business.tradingName || business.name}
+            {hasProfile ? (
+              <Link href={profileHref!}>
+                <h3 className="text-lg font-black uppercase tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1 cursor-pointer">
+                  {business.tradingName || business.name}
+                </h3>
+              </Link>
+            ) : (
+              <h3 className="text-lg font-black uppercase tracking-tight text-slate-900 line-clamp-1">
+                {business.name}
               </h3>
-            </Link>
+            )}
             {business.tradingName && business.name !== business.tradingName && (
               <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider line-clamp-1">
                 {business.name}
@@ -197,9 +224,11 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           </p>
 
           <div className="flex flex-wrap gap-1.5 pt-1">
-            <Badge variant="secondary" className="text-[9px] font-bold py-0.5 uppercase bg-slate-100 text-slate-700">
-              {business.category}
-            </Badge>
+            {business.category && (
+              <Badge variant="secondary" className="text-[9px] font-bold py-0.5 uppercase bg-slate-100 text-slate-700">
+                {business.category}
+              </Badge>
+            )}
             {business.subcategory && (
               <Badge variant="outline" className="text-[9px] font-bold py-0.5 uppercase border-slate-200 text-slate-500">
                 {business.subcategory}
@@ -209,13 +238,19 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-black uppercase tracking-wider">
-          <Link 
-            href={`/directory/${business.slug}`}
-            className="inline-flex items-center gap-2 text-indigo-600 group-hover:text-indigo-700 transition-colors"
-          >
-            View Full Profile & Services
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </Link>
+          {hasProfile ? (
+            <Link
+              href={profileHref!}
+              className="inline-flex items-center gap-2 text-indigo-600 group-hover:text-indigo-700 transition-colors"
+            >
+              View Full Profile & Services
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-2 text-slate-400">
+              Profile not yet published
+            </span>
+          )}
         </div>
       </div>
     </Card>

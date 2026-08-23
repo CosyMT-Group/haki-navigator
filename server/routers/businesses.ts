@@ -2,10 +2,11 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships } from "../../drizzle/schema";
-import { eq, and, desc, like, or, gte, lte, isNull } from "drizzle-orm";
+import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
+import { resolveOicViewTarget } from "../_core/orgAccess";
 
 // Gate 12 fix — an organization's genuine secondary industries, validated
 // against the same real ecosystem-key vocabulary the rest of the platform
@@ -79,12 +80,38 @@ export const businessesRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
       try {
+        // Forensic finding (production-fit investigation): this procedure
+        // used to query business_profiles exclusively, with zero reference
+        // to the canonical `organizations` table (Foundational Remediation
+        // Phase 5). business_profiles.organizationId is a documented
+        // OPTIONAL extension bridge, not a required 1:1 shadow -- migration
+        // 0029 only enforces "at most one profile per organization," never
+        // "every organization must have one." Confirmed live: 31
+        // orgType='business' organizations exist in `organizations` with no
+        // business_profiles row at all (a real, unexplained gap from the
+        // population batch, not an intentional design), and were therefore
+        // completely invisible to the Directory no matter what any WHERE
+        // clause did -- there was no JOIN dropping them, the base table
+        // itself never included them.
+        //
+        // Fix: LEFT JOIN from the canonical organizations table so a
+        // business-type organization is visible whether or not it has
+        // published a full profile yet. Every row currently returned by the
+        // old business_profiles-only query is still returned unchanged
+        // (matched via businessProfiles.id IS NOT NULL, regardless of the
+        // parent organization's orgType -- some profiles belong to
+        // 'institution'/'government'-typed organizations and must keep
+        // showing exactly as before). The only rows newly added are real
+        // orgType='business' organizations with no profile row.
         const conditions: any[] = [
+          or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
           // Self-registered organizations awaiting admin approval
           // (isActive=false) never appear in public search, unlike
           // verificationStatus above (which is opt-in and only affects
-          // already-legitimate, already-public listings).
-          eq(businessProfiles.isActive, true),
+          // already-legitimate, already-public listings). A profile-less
+          // organization has no isActive flag to fail this check against --
+          // it must not be excluded by a condition that doesn't apply to it.
+          or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
         ];
 
           if (input.query) {
@@ -96,7 +123,8 @@ export const businessesRouter = router({
                 like(businessProfiles.description, q),
                 like(businessProfiles.category, q),
                 like(businessProfiles.industry, q),
-                like(businessProfiles.subcategory, q)
+                like(businessProfiles.subcategory, q),
+                like(organizations.canonicalName, q)
               )
             );
           }
@@ -136,13 +164,51 @@ export const businessesRouter = router({
 
           let whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-        let results = await db
+        // FULL JOIN, not LEFT JOIN: production has business_profiles 100%
+        // linked to organizations (confirmed live), but organizationId is
+        // nullable by design and at least one write path (and this file's
+        // own test fixtures) can create a business_profiles row without
+        // one. A LEFT JOIN FROM organizations would make any such orphaned
+        // profile permanently unreachable -- trading one invisibility bug
+        // for its mirror image. FULL JOIN guarantees both directions stay
+        // visible: a business_profiles row with no organizations match,
+        // and an organizations row with no business_profiles match.
+        const joined = await db
           .select()
-          .from(businessProfiles)
+          .from(organizations)
+          .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
           .where(whereClause)
           .limit(input.limit)
           .offset((input.page - 1) * input.limit)
-          .orderBy(desc(businessProfiles.rating), businessProfiles.name);
+          // Postgres defaults DESC to NULLS FIRST -- a profile-less
+          // organization's entirely-null businessProfiles.rating would
+          // otherwise sort ahead of every real profile (even one with the
+          // default rating of 0), pushing legitimately fuller listings out
+          // of limited/paginated result windows. Profiled organizations
+          // always rank first; profile-less ones fill in after, still real
+          // and still discoverable, never crowding out complete listings.
+          .orderBy(asc(isNull(businessProfiles.id)), desc(businessProfiles.rating), businessProfiles.name, organizations.canonicalName);
+
+        // Flatten the join back to the flat business_profiles-shaped object
+        // every existing caller already expects -- additive fields only
+        // (organizationId, hasProfile), nothing removed, so this stays a
+        // backward-compatible response shape. A profile-less organization
+        // gets its real canonicalName as `name` and a null `slug` (there is
+        // no business_profiles.slug to route a profile page to yet) rather
+        // than being silently dropped or given a fabricated one. With a
+        // FULL JOIN, `org` itself can also be null (an orphaned profile
+        // with no organizations match) -- guarded with optional chaining,
+        // never a hard `org.id` access.
+        let results = joined.map(({ organizations: org, business_profiles: bp }) => ({
+          ...(bp ?? {}),
+          id: bp?.id ?? null,
+          organizationId: org?.id ?? bp?.organizationId ?? null,
+          hasProfile: bp !== null,
+          name: bp?.name ?? org?.canonicalName ?? "Unnamed organization",
+          slug: bp?.slug ?? null,
+          category: bp?.category ?? null,
+          verificationStatus: bp?.verificationStatus ?? org?.verificationStatus ?? "unverified",
+        }));
 
         if (input.accessibilityOnly) {
           results = results.filter(b => !!b.accessibilityInfo && b.accessibilityInfo.trim().length > 0);
@@ -158,11 +224,63 @@ export const businessesRouter = router({
           );
         }
 
-        return results.map(b => ({ ...b, intelligenceScore: calculateBusinessIntelligenceScore(b) }));
+        return results.map(b => ({ ...b, intelligenceScore: b.hasProfile ? calculateBusinessIntelligenceScore(b) : null }));
       } catch (err) {
         console.warn("[searchBusinesses] canonical DB query failed:", err);
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
       }
+    }),
+
+  // Companion to searchBusinesses, same filter semantics, no limit/offset --
+  // backs real database-side pagination (Directory "Load More") instead of
+  // the frontend silently capping at whatever the first page returned with
+  // no way to know how many organizations actually exist.
+  countBusinesses: publicProcedure
+    .input(z.object({
+      query: z.string().optional(),
+      category: z.string().optional(),
+      ecosystemKey: z.string().optional(),
+      subcategory: z.string().optional(),
+      county: z.string().optional(),
+      town: z.string().optional(),
+      industry: z.string().optional(),
+      verificationStatus: z.string().optional(),
+      minRating: z.number().optional(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { total: 0 };
+      const conditions: any[] = [
+        or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+        or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+      ];
+      if (input.query) {
+        const q = `%${input.query}%`;
+        conditions.push(or(
+          like(businessProfiles.name, q), like(businessProfiles.tradingName, q),
+          like(businessProfiles.description, q), like(businessProfiles.category, q),
+          like(businessProfiles.industry, q), like(businessProfiles.subcategory, q),
+          like(organizations.canonicalName, q),
+        ));
+      }
+      if (!input.ecosystemKey && input.category && input.category !== "All") conditions.push(eq(businessProfiles.category, input.category));
+      if (input.subcategory && input.subcategory !== "All") conditions.push(eq(businessProfiles.subcategory, input.subcategory));
+      if (input.county && input.county !== "All") conditions.push(eq(businessProfiles.county, input.county));
+      if (input.town && input.town !== "All") conditions.push(eq(businessProfiles.town, input.town));
+      if (input.industry && input.industry !== "All") conditions.push(eq(businessProfiles.industry, input.industry));
+      if (input.verificationStatus === "verified") conditions.push(eq(businessProfiles.verificationStatus, "verified"));
+      if (input.minRating && input.minRating > 0) conditions.push(gte(businessProfiles.rating, input.minRating));
+
+      // Note: accessibilityOnly and ecosystemKey are post-fetch filters in
+      // searchBusinesses (they need fields not cleanly expressible as a
+      // single SQL predicate), so this count is a slight overcount when
+      // those two specific filters are active -- documented, not hidden.
+      const [row] = await db
+        .select({ total: count() })
+        .from(organizations)
+        .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+        .where(and(...conditions));
+      return { total: row?.total ?? 0 };
     }),
 
   getBusinessProfile: publicProcedure
@@ -602,34 +720,56 @@ export const businessesRouter = router({
   // business_profiles rows in production at the time this was written,
   // so there was nothing to backfill), but kept so no ownership path this
   // procedure doesn't yet know about silently loses access.
-  getMyOicAuthorization: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  // organizationSlug is the investigative path -- see resolveOicViewTarget's
+  // own doc comment for the 3-way owner/member/admin-dev-access check. When
+  // omitted, behavior is byte-for-byte what it always was: the caller's own
+  // organization, membership first, claim as fallback. Never change that
+  // default path just to share code with the new one.
+  getMyOicAuthorization: protectedProcedure
+    .input(z.object({ organizationSlug: z.string().trim().min(1).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-    const [viaMembership] = await db
-      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
-      .from(organizationMemberships)
-      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
-      .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
-      .limit(1);
+      if (input?.organizationSlug) {
+        const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
+        if (!target) {
+          return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null };
+        }
+        return {
+          authorized: true as const,
+          organizationId: target.organizationId,
+          organizationSlug: target.organizationSlug,
+          organizationName: target.organizationName,
+          viewMode: target.viewMode,
+        };
+      }
 
-    const profile = viaMembership ?? (await db
-      .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
-      .from(businessProfiles)
-      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
-      .limit(1))[0];
+      const [viaMembership] = await db
+        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+        .from(organizationMemberships)
+        .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+        .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+        .limit(1);
 
-    if (!profile) {
-      return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null };
-    }
+      const profile = viaMembership ?? (await db
+        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+        .from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+        .limit(1))[0];
 
-    return {
-      authorized: true as const,
-      organizationId: profile.id,
-      organizationSlug: profile.slug,
-      organizationName: profile.name,
-    };
-  }),
+      if (!profile) {
+        return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null };
+      }
+
+      return {
+        authorized: true as const,
+        organizationId: profile.id,
+        organizationSlug: profile.slug,
+        organizationName: profile.name,
+        viewMode: "owner" as const,
+      };
+    }),
 
   respondToFeedback: protectedProcedure
     .input(z.object({
