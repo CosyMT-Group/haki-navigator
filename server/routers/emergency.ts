@@ -30,6 +30,16 @@ import {
   institutionalReports,
   externalReferences,
   users,
+  pathways,
+  pathwayStages,
+  pathwayInstances,
+  stageInstances,
+  questions,
+  questionAnswers,
+  protocols,
+  checklists,
+  checklistItems,
+  checklistExecutions,
 } from "../../drizzle/schema";
 import { eq, and, or, like, asc, desc, inArray, gt, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -39,6 +49,7 @@ import { getInstitutionalReportingAdapter } from "../institutionalReporting/adap
 import { routeToSimulatedStation } from "../institutionalReporting/simulatedPoliceAdapter";
 import { getPoliceReportGuidance } from "../institutionalReporting/eligibility";
 import type { StructuredReportPackage, InstitutionType } from "../institutionalReporting/types";
+import { activatePathwaysForDimension } from "../pathwayEngine/activation";
 
 // Response lifecycle states response_actions can never leave once reached
 // (migration 0037's own status vocabulary) -- a terminal state stays
@@ -503,6 +514,15 @@ export const emergencyRouter = router({
         dimensionTypeId: scenario.dimensionTypeId,
       } as any).returning();
 
+      // Additive: composes whatever pathways are bound to this dimension
+      // type. A misconfigured/missing binding must never block incident
+      // creation itself, hence the isolated try/catch.
+      try {
+        await activatePathwaysForDimension(db, dimension.id);
+      } catch (err) {
+        console.warn("[activatePathwaysForDimension] reportIncident:", (err as Error).message);
+      }
+
       return { incident, subject, dimension };
     }),
 
@@ -559,6 +579,12 @@ export const emergencyRouter = router({
         severity: input.severity,
         privacyClassification: input.privacyClassification,
       } as any).returning();
+
+      try {
+        await activatePathwaysForDimension(db, dimension.id);
+      } catch (err) {
+        console.warn("[activatePathwaysForDimension] addDimension:", (err as Error).message);
+      }
 
       return dimension;
     }),
@@ -2090,4 +2116,247 @@ export const emergencyRouter = router({
       references: references.filter((ref) => ref.institutionalReportId === r.id),
     }));
   }),
+
+  // ── Pathway / Protocol / Checklist / Question layer (migration 0055) ────
+  // See EMERGENCY_ARCHITECTURE_DESIGN_GATE.md for the design reasoning.
+  // Config-content reads are public (matches listScenarios/listDimensionTypes'
+  // own existing pattern) -- this content can be shown to citizens without
+  // needing new endpoints once the frontend is wired to it.
+
+  listPathways: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(pathways).where(eq(pathways.isActive, true));
+  }),
+
+  listPathwayStages: publicProcedure
+    .input(z.object({ pathwayId: z.number().int() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(pathwayStages).where(eq(pathwayStages.pathwayId, input.pathwayId)).orderBy(pathwayStages.sequenceOrder);
+    }),
+
+  listProtocols: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(protocols).where(eq(protocols.isActive, true));
+  }),
+
+  getProtocol: publicProcedure
+    .input(z.object({ key: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const [protocol] = await db.select().from(protocols).where(eq(protocols.key, input.key)).limit(1);
+      return protocol ?? null;
+    }),
+
+  listChecklists: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(checklists).where(eq(checklists.isActive, true));
+  }),
+
+  getChecklist: publicProcedure
+    .input(z.object({ key: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const [checklist] = await db.select().from(checklists).where(eq(checklists.key, input.key)).limit(1);
+      if (!checklist) return null;
+      const items = await db.select().from(checklistItems).where(eq(checklistItems.checklistId, checklist.id)).orderBy(checklistItems.sequenceOrder);
+      return { ...checklist, items };
+    }),
+
+  listQuestions: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(questions).where(eq(questions.isActive, true));
+  }),
+
+  // Dimension-scoped runtime read -- reuses the exact authorization boundary
+  // institutional reports already established (assertCanAccessDimension),
+  // not a new access-control mechanism.
+  listPathwaysForDimension: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+
+      const instances = await db.select().from(pathwayInstances).where(eq(pathwayInstances.dimensionId, input.dimensionId));
+      const instanceIds = instances.map((pi) => pi.id);
+      const stages = instanceIds.length
+        ? await db.select().from(stageInstances).where(inArray(stageInstances.pathwayInstanceId, instanceIds))
+        : [];
+      const pathwayIds: number[] = Array.from(new Set<number>(instances.map((pi: any) => pi.pathwayId as number)));
+      const pathwayRows = pathwayIds.length
+        ? await db.select().from(pathways).where(inArray(pathways.id, pathwayIds))
+        : [];
+      const pathwayByI = new Map(pathwayRows.map((p) => [p.id, p]));
+
+      return instances.map((instance) => ({
+        ...instance,
+        pathway: pathwayByI.get(instance.pathwayId) ?? null,
+        stages: stages.filter((s) => s.pathwayInstanceId === instance.id),
+      }));
+    }),
+
+  // Explicit human action for an "optional" binding -- optional pathways
+  // never auto-instantiate (matches the "recommended is never automatic"
+  // discipline already established for police-report eligibility).
+  activateOptionalPathway: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int(), pathwayId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Pathway activation is temporarily unavailable" });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+
+      const [existing] = await db.select().from(pathwayInstances)
+        .where(and(eq(pathwayInstances.dimensionId, input.dimensionId), eq(pathwayInstances.pathwayId, input.pathwayId)))
+        .limit(1);
+      if (existing) return existing;
+
+      const [pathway] = await db.select().from(pathways).where(eq(pathways.id, input.pathwayId)).limit(1);
+      if (!pathway) throw new TRPCError({ code: "NOT_FOUND", message: "Pathway not found." });
+
+      const firstStage = (await db.select().from(pathwayStages)
+        .where(eq(pathwayStages.pathwayId, input.pathwayId))
+        .orderBy(pathwayStages.sequenceOrder))[0];
+
+      const [instance] = await db.insert(pathwayInstances).values({
+        dimensionId: input.dimensionId,
+        pathwayId: input.pathwayId,
+        status: "active",
+        currentStageId: firstStage?.id ?? null,
+      } as any).returning();
+
+      if (firstStage) {
+        await db.insert(stageInstances).values({
+          pathwayInstanceId: instance.id,
+          stageId: firstStage.id,
+          status: "active",
+          startedAt: new Date(),
+        } as any);
+      }
+
+      return instance;
+    }),
+
+  // Records an answer, then re-runs pathway activation for the same
+  // dimension -- this is what lets a conditional binding (e.g.
+  // child_protection's isMinor=true) activate later, not just at intake.
+  answerQuestion: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int(), questionKey: z.string(), answerValue: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Pathway activation is temporarily unavailable" });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+
+      const [question] = await db.select().from(questions).where(eq(questions.key, input.questionKey)).limit(1);
+      if (!question) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown question." });
+
+      const [answer] = await db.insert(questionAnswers).values({
+        dimensionId: input.dimensionId,
+        questionId: question.id,
+        answeredByUserId: ctx.user.id,
+        answerValue: input.answerValue,
+      } as any).returning();
+
+      await activatePathwaysForDimension(db, input.dimensionId);
+
+      return answer;
+    }),
+
+  // Advances a stage_instance and, if the underlying stage graph names a
+  // next stage, starts it -- otherwise closes the pathway_instance. This is
+  // the per-pathway-instance cursor Section 22 requires: each pathway
+  // instance tracks its own stage, never one global step for the incident.
+  advanceStage: protectedProcedure
+    .input(z.object({
+      stageInstanceId: z.number().int(),
+      status: z.enum(["completed", "skipped", "blocked", "failed"]),
+      blockedReason: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Pathway activation is temporarily unavailable" });
+
+      const [stageInstance] = await db.select().from(stageInstances).where(eq(stageInstances.id, input.stageInstanceId)).limit(1);
+      if (!stageInstance) throw new TRPCError({ code: "NOT_FOUND", message: "Stage instance not found." });
+      const [pathwayInstance] = await db.select().from(pathwayInstances).where(eq(pathwayInstances.id, stageInstance.pathwayInstanceId)).limit(1);
+      if (!pathwayInstance) throw new TRPCError({ code: "NOT_FOUND", message: "Pathway instance not found." });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, pathwayInstance.dimensionId);
+
+      const [updatedStage] = await db.update(stageInstances)
+        .set({
+          status: input.status,
+          completedAt: input.status === "completed" || input.status === "skipped" ? new Date() : null,
+          blockedReason: input.blockedReason ?? null,
+          updatedAt: new Date(),
+        })
+        .where(eq(stageInstances.id, input.stageInstanceId))
+        .returning();
+
+      if (input.status === "blocked" || input.status === "failed") {
+        await db.update(pathwayInstances).set({ status: input.status === "failed" ? "failed" : "blocked", updatedAt: new Date() }).where(eq(pathwayInstances.id, pathwayInstance.id));
+        return updatedStage;
+      }
+
+      const [stage] = await db.select().from(pathwayStages).where(eq(pathwayStages.id, stageInstance.stageId)).limit(1);
+      const nextStageIds = (stage?.nextStageIds as number[] | null) ?? [];
+
+      if (nextStageIds.length === 0) {
+        await db.update(pathwayInstances).set({ status: "completed", completedAt: new Date(), updatedAt: new Date() }).where(eq(pathwayInstances.id, pathwayInstance.id));
+        return updatedStage;
+      }
+
+      const nextStageId = nextStageIds[0];
+      const [nextStage] = await db.insert(stageInstances).values({
+        pathwayInstanceId: pathwayInstance.id,
+        stageId: nextStageId,
+        status: "active",
+        startedAt: new Date(),
+      } as any).returning();
+      await db.update(pathwayInstances).set({ currentStageId: nextStageId, updatedAt: new Date() }).where(eq(pathwayInstances.id, pathwayInstance.id));
+
+      return nextStage;
+    }),
+
+  executeChecklist: protectedProcedure
+    .input(z.object({
+      stageInstanceId: z.number().int(),
+      checklistId: z.number().int(),
+      itemCompletions: z.record(z.string(), z.any()),
+      status: z.enum(["in_progress", "completed"]).default("in_progress"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Checklist execution is temporarily unavailable" });
+
+      const [stageInstance] = await db.select().from(stageInstances).where(eq(stageInstances.id, input.stageInstanceId)).limit(1);
+      if (!stageInstance) throw new TRPCError({ code: "NOT_FOUND", message: "Stage instance not found." });
+      const [pathwayInstance] = await db.select().from(pathwayInstances).where(eq(pathwayInstances.id, stageInstance.pathwayInstanceId)).limit(1);
+      if (!pathwayInstance) throw new TRPCError({ code: "NOT_FOUND", message: "Pathway instance not found." });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, pathwayInstance.dimensionId);
+
+      const [existing] = await db.select().from(checklistExecutions).where(eq(checklistExecutions.stageInstanceId, input.stageInstanceId)).limit(1);
+      if (existing) {
+        const [updated] = await db.update(checklistExecutions)
+          .set({ itemCompletions: input.itemCompletions, status: input.status, completedAt: input.status === "completed" ? new Date() : null, updatedAt: new Date() })
+          .where(eq(checklistExecutions.id, existing.id))
+          .returning();
+        return updated;
+      }
+
+      const [created] = await db.insert(checklistExecutions).values({
+        stageInstanceId: input.stageInstanceId,
+        checklistId: input.checklistId,
+        itemCompletions: input.itemCompletions,
+        status: input.status,
+        completedAt: input.status === "completed" ? new Date() : null,
+      } as any).returning();
+      return created;
+    }),
 });

@@ -2007,6 +2007,242 @@ export const externalReferences = pgTable("external_references", {
 export type ExternalReferenceRow = typeof externalReferences.$inferSelect;
 export type InsertExternalReference = typeof externalReferences.$inferInsert;
 
+// ─── Emergency Architecture — Pathway / Protocol / Checklist / Question
+// layer (migration 0055) ─────────────────────────────────────────────────
+// See EMERGENCY_ARCHITECTURE_DESIGN_GATE.md and the migration's own header
+// comment for the full reasoning. pathwayInstances is keyed to
+// incidentDimensions.id, never incidents.id -- the same "no single cursor
+// for the whole incident" rule institutionalReports already follows one
+// layer up, extended here so multiple pathways can run in parallel across
+// an incident's dimensions.
+export const responseRequirements = pgTable("response_requirements", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  dimensionTypeId: integer("dimensionTypeId").references(() => emergencyDimensionTypes.id, { onDelete: "set null" }),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type ResponseRequirementRow = typeof responseRequirements.$inferSelect;
+export type InsertResponseRequirement = typeof responseRequirements.$inferInsert;
+
+export const pathways = pgTable("pathways", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  domainGroup: varchar("domainGroup", { length: 64 }).notNull().default("general"),
+  isActive: boolean("isActive").notNull().default(true),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type PathwayRow = typeof pathways.$inferSelect;
+export type InsertPathway = typeof pathways.$inferInsert;
+
+export const protocols = pgTable("protocols", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  category: text("category").notNull().default("first_aid"), // "first_aid" | "safety" | "other"
+  // Ordered step array as JSON -- always read/rendered together as one
+  // unit, matching institutionalReports.reportPackage's own precedent.
+  stepsJson: json("stepsJson").notNull().default([]),
+  sourceName: text("sourceName"),
+  sourceUrl: text("sourceUrl"),
+  isActive: boolean("isActive").notNull().default(true),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type ProtocolRow = typeof protocols.$inferSelect;
+export type InsertProtocol = typeof protocols.$inferInsert;
+
+export const checklists = pgTable("checklists", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  description: text("description"),
+  isActive: boolean("isActive").notNull().default(true),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type ChecklistRow = typeof checklists.$inferSelect;
+export type InsertChecklist = typeof checklists.$inferInsert;
+
+export const checklistItems = pgTable("checklist_items", {
+  id: serial("id").primaryKey(),
+  checklistId: integer("checklistId").notNull().references(() => checklists.id, { onDelete: "cascade" }),
+  key: varchar("key", { length: 64 }).notNull(),
+  label: text("label").notNull(),
+  itemType: text("itemType").notNull().default("text"), // "text" | "boolean" | "photo" | "document" | "location"
+  isRequired: boolean("isRequired").notNull().default(true),
+  sequenceOrder: integer("sequenceOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type ChecklistItemRow = typeof checklistItems.$inferSelect;
+export type InsertChecklistItem = typeof checklistItems.$inferInsert;
+
+export const questions = pgTable("questions", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+  answerType: text("answerType").notNull().default("boolean"), // "boolean" | "text" | "choice" | "number"
+  choices: json("choices"),
+  isRequired: boolean("isRequired").notNull().default(true),
+  sensitivity: text("sensitivity").notNull().default("standard"), // "standard" | "sensitive"
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type QuestionRow = typeof questions.$inferSelect;
+export type InsertQuestion = typeof questions.$inferInsert;
+
+// Branching graph shape mirrors journeyNodes' own proven nextNodeIds
+// pattern (isBranchPoint/branchCondition/nextStageIds), not a new
+// invention -- see the migration header for why the literal table isn't
+// reused (single-cursor activeJourneys is the wrong runtime shape here).
+export const pathwayStages = pgTable("pathway_stages", {
+  id: serial("id").primaryKey(),
+  pathwayId: integer("pathwayId").notNull().references(() => pathways.id, { onDelete: "cascade" }),
+  key: varchar("key", { length: 64 }).notNull(),
+  label: text("label").notNull(),
+  description: text("description"),
+  sequenceOrder: integer("sequenceOrder").notNull().default(0),
+  isBranchPoint: boolean("isBranchPoint").notNull().default(false),
+  branchCondition: text("branchCondition"), // key=value, parsed by server/pathwayEngine/evaluateCondition.ts
+  nextStageIds: json("nextStageIds").notNull().default([]),
+  protocolId: integer("protocolId").references(() => protocols.id, { onDelete: "set null" }),
+  checklistId: integer("checklistId").references(() => checklists.id, { onDelete: "set null" }),
+  questionId: integer("questionId").references(() => questions.id, { onDelete: "set null" }),
+  requiresResponderAction: boolean("requiresResponderAction").notNull().default(false),
+  isOptional: boolean("isOptional").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type PathwayStageRow = typeof pathwayStages.$inferSelect;
+export type InsertPathwayStage = typeof pathwayStages.$inferInsert;
+
+// The many-to-many junction that replaces "one workflow per emergency
+// type." dimensionTypeId is the PRIMARY binding key (not scenarioId) --
+// a dimension can be seeded from an incident's scenario OR added later via
+// addDimension, and only dimensionTypeId is guaranteed present either way.
+export const pathwayBindings = pgTable("pathway_bindings", {
+  id: serial("id").primaryKey(),
+  dimensionTypeId: integer("dimensionTypeId").notNull().references(() => emergencyDimensionTypes.id, { onDelete: "cascade" }),
+  scenarioId: integer("scenarioId").references(() => emergencyScenarios.id, { onDelete: "cascade" }),
+  requirementId: integer("requirementId").references(() => responseRequirements.id, { onDelete: "set null" }),
+  pathwayId: integer("pathwayId").notNull().references(() => pathways.id, { onDelete: "cascade" }),
+  activationType: text("activationType").notNull().default("required"), // "required" | "optional" | "conditional"
+  activationCondition: text("activationCondition"),
+  sequenceOrder: integer("sequenceOrder"),
+  parallelGroup: text("parallelGroup"),
+  severityThreshold: text("severityThreshold"),
+  subjectScope: text("subjectScope").notNull().default("subject"), // "subject" | "incident"
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type PathwayBindingRow = typeof pathwayBindings.$inferSelect;
+export type InsertPathwayBinding = typeof pathwayBindings.$inferInsert;
+
+export const escalationPolicies = pgTable("escalation_policies", {
+  id: serial("id").primaryKey(),
+  trigger: text("trigger").notNull().unique(), // matches escalations.trigger's own documented enum
+  label: text("label").notNull(),
+  description: text("description"),
+  defaultRequiresAuthorization: boolean("defaultRequiresAuthorization").notNull().default(false),
+  autoEscalateAfterMinutes: integer("autoEscalateAfterMinutes"),
+  targetInstitutionType: text("targetInstitutionType"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type EscalationPolicyRow = typeof escalationPolicies.$inferSelect;
+export type InsertEscalationPolicy = typeof escalationPolicies.$inferInsert;
+
+// ── Runtime ────────────────────────────────────────────────────────────
+export const pathwayInstances = pgTable("pathway_instances", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
+  pathwayId: integer("pathwayId").notNull().references(() => pathways.id, { onDelete: "restrict" }),
+  bindingId: integer("bindingId").references(() => pathwayBindings.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("active"), // "active" | "blocked" | "completed" | "skipped" | "failed" | "closed"
+  currentStageId: integer("currentStageId").references(() => pathwayStages.id, { onDelete: "set null" }),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+  closedAt: timestamp("closedAt"),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type PathwayInstanceRow = typeof pathwayInstances.$inferSelect;
+export type InsertPathwayInstance = typeof pathwayInstances.$inferInsert;
+
+export const stageInstances = pgTable("stage_instances", {
+  id: serial("id").primaryKey(),
+  pathwayInstanceId: integer("pathwayInstanceId").notNull().references(() => pathwayInstances.id, { onDelete: "cascade" }),
+  stageId: integer("stageId").notNull().references(() => pathwayStages.id, { onDelete: "restrict" }),
+  status: text("status").notNull().default("pending"), // "pending" | "active" | "blocked" | "completed" | "skipped" | "failed" | "waiting_external"
+  startedAt: timestamp("startedAt"),
+  completedAt: timestamp("completedAt"),
+  blockedReason: text("blockedReason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type StageInstanceRow = typeof stageInstances.$inferSelect;
+export type InsertStageInstance = typeof stageInstances.$inferInsert;
+
+export const checklistExecutions = pgTable("checklist_executions", {
+  id: serial("id").primaryKey(),
+  stageInstanceId: integer("stageInstanceId").notNull().references(() => stageInstances.id, { onDelete: "cascade" }),
+  checklistId: integer("checklistId").notNull().references(() => checklists.id, { onDelete: "restrict" }),
+  itemCompletions: json("itemCompletions").notNull().default({}),
+  status: text("status").notNull().default("in_progress"), // "in_progress" | "completed"
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type ChecklistExecutionRow = typeof checklistExecutions.$inferSelect;
+export type InsertChecklistExecution = typeof checklistExecutions.$inferInsert;
+
+export const questionAnswers = pgTable("question_answers", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
+  questionId: integer("questionId").notNull().references(() => questions.id, { onDelete: "restrict" }),
+  answeredByUserId: integer("answeredByUserId").references(() => users.id, { onDelete: "set null" }),
+  answerValue: text("answerValue").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type QuestionAnswerRow = typeof questionAnswers.$inferSelect;
+export type InsertQuestionAnswer = typeof questionAnswers.$inferInsert;
+
+// Named emergency_audit_events, not audit_events: production already has
+// an unrelated, platform-owned "audit_events" table (uuid keys,
+// snake_case columns, confirmed via information_schema, not assumed) --
+// same collision-avoidance reasoning migration 0055 documents at the SQL
+// level. Also matches this file's own established convention of
+// domain-scoped audit tables (workspaceAuditEvents, consultationAuditEvents
+// above) rather than one universal table.
+export const emergencyAuditEvents = pgTable("emergency_audit_events", {
+  id: serial("id").primaryKey(),
+  entityType: text("entityType").notNull(),
+  entityId: integer("entityId").notNull(),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  eventType: text("eventType").notNull(),
+  description: text("description"),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type EmergencyAuditEventRow = typeof emergencyAuditEvents.$inferSelect;
+export type InsertEmergencyAuditEvent = typeof emergencyAuditEvents.$inferInsert;
+
 // ─── Emergency Architecture — Public Alerts (migration 0046) ────────────────
 // A deliberately curated, human-approved DERIVATIVE of an incident, never
 // a live read-through of it -- title/message/generalArea are written by
