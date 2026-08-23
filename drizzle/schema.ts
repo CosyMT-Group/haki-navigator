@@ -1018,9 +1018,18 @@ export const notices = pgTable("notices", {
   supersededById: integer("supersededById"), // FK notices.id (self-ref)
   isPublished: boolean("isPublished").notNull().default(false),
   publishedAt: timestamp("publishedAt"),
-  boardCategory: varchar("boardCategory", { length: 64 }),
-  boardStatus: varchar("boardStatus", { length: 32 }),
-  county: varchar("county", { length: 100 }),
+  // boardCategory/boardStatus/county were added here by an earlier session
+  // purely to make a local PGlite test pass ("Seeded missing PGlite test
+  // schema columns... allowing Phase 5 dispatch and audit tests to pass" --
+  // git history), with no corresponding production migration ever written.
+  // Production never had them, and the application never reads or writes
+  // them as stored columns anyway: server/routers/notices.ts computes both
+  // boardCategory and boardStatus fresh on every read via
+  // withNoticeBoardMeta/classifyNoticeBoardCategory/getNoticeBoardStatus,
+  // and county is not referenced anywhere. Removed rather than migrated
+  // into production, since keeping them would mean two real-looking but
+  // permanently-null, never-populated columns for data the app already
+  // computes correctly elsewhere.
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
@@ -1929,6 +1938,63 @@ export const escalations = pgTable("escalations", {
 });
 export type EscalationRow = typeof escalations.$inferSelect;
 export type InsertEscalation = typeof escalations.$inferInsert;
+
+// ─── Emergency Architecture — Institutional Reporting & Reference Layer
+// (migration 0052) ───────────────────────────────────────────────────────
+// Belongs to a specific incidentDimension, never to the whole incident --
+// see migration 0052's own header comment for the sourced Kenyan-OB
+// investigation and the reasoning for collapsing the originally-sketched
+// PoliceReport/OBRegistration/OBReference concepts into these two tables.
+// Police OB is the first real specialization (institutionType = 'police');
+// hospital/child-protection/gbv/fire-rescue/disaster-authority
+// specializations reuse this same shape without a schema change.
+export const institutionalReports = pgTable("institutional_reports", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
+  institutionType: text("institutionType").notNull(), // "police" | future: "hospital" | "child_protection" | "gbv_referral" | "fire_rescue" | "disaster_authority"
+  targetInstitutionName: text("targetInstitutionName"),
+  targetJurisdiction: text("targetJurisdiction"),
+  routingReason: text("routingReason"),
+  routingConfidence: text("routingConfidence").notNull().default("unknown"), // "confirmed" | "estimated" | "unknown"
+  eligibilityStatus: text("eligibilityStatus").notNull().default("not_required"), // "not_required" | "recommended" | "requested"
+  status: text("status").notNull().default("draft"), // "draft" | "offline_pending" | "submitted" | "acknowledged" | "registered" | "rejected" | "transferred" | "closed"
+  reportPackage: json("reportPackage").notNull().default({}),
+  adapterName: text("adapterName").notNull(), // "SIMULATED_POLICE" | future: "NPS"
+  submittedByUserId: integer("submittedByUserId").references(() => users.id, { onDelete: "set null" }),
+  submittedAt: timestamp("submittedAt"),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  closedAt: timestamp("closedAt"),
+  rejectionReason: text("rejectionReason"),
+  retryCount: integer("retryCount").notNull().default(0),
+  idempotencyKey: text("idempotencyKey"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type InstitutionalReportRow = typeof institutionalReports.$inferSelect;
+export type InsertInstitutionalReport = typeof institutionalReports.$inferInsert;
+
+// Generalizes "OBReference": any institution's returned reference (a police
+// OB number, a hospital admission reference, a later court case reference)
+// is this same shape. isOfficial/environment/authority are deliberately
+// redundant with each other -- no single dropped field could ever let a
+// simulated reference silently read as an official one.
+export const externalReferences = pgTable("external_references", {
+  id: serial("id").primaryKey(),
+  institutionalReportId: integer("institutionalReportId").notNull().references(() => institutionalReports.id, { onDelete: "cascade" }),
+  authority: text("authority").notNull(), // "HAKI_POLICE_SIMULATOR" | future: "NPS"
+  referenceType: text("referenceType").notNull(), // "OB_NUMBER" | "ADMISSION_REFERENCE" | "CASE_REFERENCE"
+  referenceValue: text("referenceValue").notNull(),
+  isOfficial: boolean("isOfficial").notNull().default(false),
+  environment: text("environment").notNull().default("simulation"), // "simulation" | "production"
+  issuedAt: timestamp("issuedAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt"),
+  provenance: text("provenance"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ExternalReferenceRow = typeof externalReferences.$inferSelect;
+export type InsertExternalReference = typeof externalReferences.$inferInsert;
 
 // ─── Emergency Architecture — Public Alerts (migration 0046) ────────────────
 // A deliberately curated, human-approved DERIVATIVE of an incident, never

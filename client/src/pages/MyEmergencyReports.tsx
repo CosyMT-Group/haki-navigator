@@ -8,8 +8,96 @@ import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import {
   ArrowRight, ClipboardList, ChevronDown, ChevronUp, MapPin, Clock3,
-  UserSearch, ShieldAlert, Loader2,
+  UserSearch, ShieldAlert, Loader2, FlaskConical, Send,
 } from "lucide-react";
+
+const INSTITUTIONAL_REPORT_STATUS_STYLE: Record<string, string> = {
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  offline_pending: "bg-amber-100 text-amber-700 border-amber-200",
+  submitted: "bg-blue-100 text-blue-700 border-blue-200",
+  acknowledged: "bg-blue-100 text-blue-700 border-blue-200",
+  registered: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  rejected: "bg-red-100 text-red-700 border-red-200",
+  transferred: "bg-purple-100 text-purple-700 border-purple-200",
+  closed: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+// Institutional Reporting & Reference Layer (migration 0052). Every
+// reference shown here is server-issued, persisted, and carries explicit
+// non-official metadata — this block must never be visually or textually
+// close enough to imply an official NPS Occurrence Book number.
+function DimensionInstitutionalReports({ dimensionId, scenarioKey }: { dimensionId: number; scenarioKey?: string }) {
+  const utils = trpc.useUtils();
+  const { data: reports, isLoading } = trpc.emergency.listInstitutionalReportsForDimension.useQuery({ dimensionId });
+  const { data: guidance } = trpc.emergency.getPoliceReportGuidance.useQuery({ scenarioKey: scenarioKey || "" }, { enabled: !!scenarioKey });
+  const createReport = trpc.emergency.createInstitutionalReport.useMutation();
+  const submitReport = trpc.emergency.submitInstitutionalReport.useMutation();
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  if (isLoading) return null;
+
+  const hasPoliceReport = (reports || []).some((r) => r.institutionType === "police");
+
+  async function handleRequestPoliceReport() {
+    setRequesting(true);
+    setRequestError(null);
+    try {
+      const report = await createReport.mutateAsync({ dimensionId, institutionType: "police", requestedExplicitly: true });
+      await submitReport.mutateAsync({ institutionalReportId: report.id, idempotencyKey: `citizen-${dimensionId}-${Date.now()}` });
+      await utils.emergency.listInstitutionalReportsForDimension.invalidate({ dimensionId });
+    } catch (err: any) {
+      setRequestError(err?.message || "Could not submit the police report. Please try again.");
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      {(reports || []).map((r) => (
+        <div key={r.id} className="rounded-md border border-dashed border-amber-300 bg-amber-50 p-2 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wide flex items-center gap-1">
+              <FlaskConical className="h-3 w-3" /> Simulated Police Reference
+            </span>
+            <StatusBadge status={r.status} styles={INSTITUTIONAL_REPORT_STATUS_STYLE} />
+          </div>
+          {r.references.length > 0 ? (
+            r.references.map((ref) => (
+              <p key={ref.id} className="text-[11px] font-mono text-amber-900">
+                {ref.referenceValue}
+                <span className="ml-1.5 font-sans text-[10px] text-amber-700">
+                  (not an official NPS number — issued by HAKI's police-reporting simulator)
+                </span>
+              </p>
+            ))
+          ) : (
+            <p className="text-[11px] text-amber-700">
+              {r.status === "rejected" ? `Rejected: ${r.rejectionReason || "unknown reason"}` : "Awaiting registration…"}
+            </p>
+          )}
+          {r.targetInstitutionName && (
+            <p className="text-[10px] text-amber-700">Routed to: {r.targetInstitutionName}</p>
+          )}
+        </div>
+      ))}
+
+      {!hasPoliceReport && guidance?.recommendation === "recommended" && (
+        <div className="rounded-md border border-border bg-muted/30 p-2 space-y-1.5">
+          <p className="text-[11px] text-muted-foreground">
+            This kind of report is normally worth a police reference. HAKI does not do this automatically — you decide.
+          </p>
+          <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1.5" disabled={requesting} onClick={handleRequestPoliceReport}>
+            {requesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+            Request a simulated police report
+          </Button>
+          {requestError && <p className="text-[10px] text-destructive">{requestError}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const INCIDENT_STATUS_STYLE: Record<string, string> = {
   reported: "bg-amber-100 text-amber-700 border-amber-200",
@@ -46,7 +134,9 @@ function StatusBadge({ status, styles }: { status: string; styles: Record<string
 function IncidentDetail({ incidentId }: { incidentId: number }) {
   const { data, isLoading, error } = trpc.emergency.getIncident.useQuery({ id: incidentId });
   const { data: dimensionTypes } = trpc.emergency.listDimensionTypes.useQuery();
+  const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
   const dimensionLabel = (id: number) => dimensionTypes?.find((d) => d.id === id)?.label || `Dimension #${id}`;
+  const scenarioKey = scenarios?.find((sc) => sc.id === (data as any)?.scenarioId)?.key;
 
   if (isLoading) return <div className="text-xs text-muted-foreground py-3 flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading details…</div>;
   if (error) return <div className="text-xs text-destructive py-3">Couldn't load details for this report.</div>;
@@ -66,14 +156,17 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
             {s.dimensions.length === 0 ? (
               <p className="text-[11px] text-muted-foreground">No response dimensions visible.</p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-2.5">
                 {s.dimensions.map((d: any) => (
-                  <div key={d.id} className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-foreground">{dimensionLabel(d.dimensionTypeId)}</span>
-                    <span className="flex items-center gap-1.5">
-                      {d.severity && <Badge variant="outline" className="text-[9px] uppercase">{d.severity}</Badge>}
-                      <StatusBadge status={d.status} styles={DIMENSION_STATUS_STYLE} />
-                    </span>
+                  <div key={d.id}>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-foreground">{dimensionLabel(d.dimensionTypeId)}</span>
+                      <span className="flex items-center gap-1.5">
+                        {d.severity && <Badge variant="outline" className="text-[9px] uppercase">{d.severity}</Badge>}
+                        <StatusBadge status={d.status} styles={DIMENSION_STATUS_STYLE} />
+                      </span>
+                    </div>
+                    <DimensionInstitutionalReports dimensionId={d.id} scenarioKey={scenarioKey} />
                   </div>
                 ))}
               </div>

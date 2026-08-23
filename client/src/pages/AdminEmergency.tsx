@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import {
   ShieldCheck, ArrowLeft, Loader2, AlertTriangle, Megaphone, UserSearch,
   ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3, MessageSquare, RotateCcw,
+  FlaskConical, Send, Repeat, ArrowRightLeft,
 } from "lucide-react";
 
 type Tab = "incidents" | "escalations" | "alerts" | "matches" | "cases";
@@ -41,6 +42,17 @@ const ALERT_STATUS_STYLE: Record<string, string> = {
   draft: "bg-amber-100 text-amber-700 border-amber-200",
   published: "bg-emerald-100 text-emerald-700 border-emerald-200",
   revoked: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+const INSTITUTIONAL_REPORT_STATUS_STYLE: Record<string, string> = {
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  offline_pending: "bg-amber-100 text-amber-700 border-amber-200",
+  submitted: "bg-blue-100 text-blue-700 border-blue-200",
+  acknowledged: "bg-blue-100 text-blue-700 border-blue-200",
+  registered: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  rejected: "bg-red-100 text-red-700 border-red-200",
+  transferred: "bg-purple-100 text-purple-700 border-purple-200",
+  closed: "bg-slate-100 text-slate-500 border-slate-200",
 };
 
 const MATCH_STATUS_STYLE: Record<string, string> = {
@@ -241,6 +253,7 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
   const [alertDrafted, setAlertDrafted] = useState(false);
   const [showEscalateForm, setShowEscalateForm] = useState(false);
   const [escalated, setEscalated] = useState(false);
+  const [showInstitutionalReports, setShowInstitutionalReports] = useState(false);
   const updateStatusMutation = trpc.emergency.updateDimensionStatus.useMutation({
     onSuccess: () => { toast.success("Dimension status updated."); utils.emergency.getIncident.invalidate({ id: incidentId }); },
     onError: (e) => toast.error(e.message),
@@ -282,6 +295,9 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
             </button>
           )}
           {escalated && <Badge variant="outline" className="text-[9px]">Escalated</Badge>}
+          <button onClick={() => setShowInstitutionalReports((v) => !v)} className="text-[10px] font-semibold text-primary hover:underline flex items-center gap-1">
+            <FlaskConical className="h-3 w-3" /> {showInstitutionalReports ? "Hide institutional reports" : "Institutional reports"}
+          </button>
         </span>
       </div>
       <ResponseActionsPanel dimensionId={dimension.id} />
@@ -295,6 +311,113 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
           onDone={() => { setAlertDrafted(true); setShowAlertForm(false); }}
         />
       )}
+      {showInstitutionalReports && <InstitutionalReportingPanel dimensionId={dimension.id} />}
+    </div>
+  );
+}
+
+// Institutional Reporting & Reference Layer (migration 0052), admin-console
+// surface. Every reference rendered here is real, persisted, and carries
+// explicit non-official metadata -- labeled "Simulated Police Reference"
+// throughout, never phrased in a way that could be mistaken for an
+// official NPS Occurrence Book number.
+function InstitutionalReportingPanel({ dimensionId }: { dimensionId: number }) {
+  const utils = trpc.useUtils();
+  const { data: reports, isLoading } = trpc.emergency.listInstitutionalReportsForDimension.useQuery({ dimensionId });
+  const [institutionType, setInstitutionType] = useState("police");
+  const [transferTargetFor, setTransferTargetFor] = useState<number | null>(null);
+  const [transferTarget, setTransferTarget] = useState("");
+  const [transferReason, setTransferReason] = useState("");
+  const refresh = () => utils.emergency.listInstitutionalReportsForDimension.invalidate({ dimensionId });
+
+  const createMutation = trpc.emergency.createInstitutionalReport.useMutation({
+    onSuccess: () => { toast.success("Institutional report drafted."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const submitMutation = trpc.emergency.submitInstitutionalReport.useMutation({
+    onSuccess: () => { toast.success("Submitted to the simulator."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const retryMutation = trpc.emergency.retryInstitutionalReport.useMutation({
+    onSuccess: () => { toast.success("Reset for retry."); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+  const transferMutation = trpc.emergency.transferInstitutionalReport.useMutation({
+    onSuccess: () => { toast.success("Transferred."); setTransferTargetFor(null); refresh(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground py-1">Loading institutional reports…</div>;
+
+  return (
+    <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2.5 mt-1 space-y-2">
+      <p className="text-[10px] font-bold text-amber-800 uppercase tracking-wide flex items-center gap-1">
+        <FlaskConical className="h-3 w-3" /> Institutional Reporting (Simulated)
+      </p>
+      {(reports || []).length === 0 && <p className="text-[11px] text-muted-foreground">No institutional reports on this dimension yet.</p>}
+      {(reports || []).map((r: any) => (
+        <div key={r.id} className="rounded-md border border-border bg-card p-2 space-y-1">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[11px] font-semibold text-foreground capitalize">{r.institutionType.replace(/_/g, " ")}</span>
+            <span className="flex items-center gap-1.5">
+              <Badge variant="outline" className="text-[9px] uppercase">{r.eligibilityStatus.replace(/_/g, " ")}</Badge>
+              <StatusBadge status={r.status} styles={INSTITUTIONAL_REPORT_STATUS_STYLE} />
+            </span>
+          </div>
+          {r.targetInstitutionName && <p className="text-[10px] text-muted-foreground">Target: {r.targetInstitutionName} ({r.routingConfidence})</p>}
+          {r.references?.map((ref: any) => (
+            <p key={ref.id} className="text-[11px] font-mono text-amber-900">
+              {ref.referenceValue}
+              <span className="ml-1.5 font-sans text-[10px] text-amber-700">(simulated — not an official NPS OB number)</span>
+            </p>
+          ))}
+          {r.status === "rejected" && r.rejectionReason && <p className="text-[10px] text-destructive">Rejected: {r.rejectionReason}</p>}
+          <div className="flex gap-2 flex-wrap pt-0.5">
+            {(r.status === "draft" || r.status === "offline_pending" || r.status === "transferred") && (
+              <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1" disabled={submitMutation.isPending}
+                onClick={() => submitMutation.mutate({ institutionalReportId: r.id, idempotencyKey: `admin-${r.id}-${Date.now()}` })}>
+                <Send className="h-3 w-3" /> Submit
+              </Button>
+            )}
+            {r.status === "rejected" && (
+              <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1" disabled={retryMutation.isPending}
+                onClick={() => retryMutation.mutate({ institutionalReportId: r.id })}>
+                <Repeat className="h-3 w-3" /> Retry
+              </Button>
+            )}
+            {transferTargetFor === r.id ? (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <input value={transferTarget} onChange={(e) => setTransferTarget(e.target.value)} placeholder="Correct station name"
+                  className="text-[10px] border rounded bg-background px-1.5 py-0.5 w-40" />
+                <input value={transferReason} onChange={(e) => setTransferReason(e.target.value)} placeholder="Reason"
+                  className="text-[10px] border rounded bg-background px-1.5 py-0.5 w-32" />
+                <Button size="sm" className="h-6 text-[10px]" disabled={!transferTarget.trim() || !transferReason.trim() || transferMutation.isPending}
+                  onClick={() => transferMutation.mutate({ institutionalReportId: r.id, newTargetInstitutionName: transferTarget, transferReason })}>
+                  Confirm
+                </Button>
+              </div>
+            ) : (
+              <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1" onClick={() => setTransferTargetFor(r.id)}>
+                <ArrowRightLeft className="h-3 w-3" /> Transfer
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 pt-1">
+        <select value={institutionType} onChange={(e) => setInstitutionType(e.target.value)} className="text-[10px] border rounded bg-background px-1.5 py-0.5">
+          <option value="police">Police (simulated)</option>
+          <option value="hospital">Hospital</option>
+          <option value="child_protection">Child protection</option>
+          <option value="gbv_referral">GBV referral</option>
+          <option value="fire_rescue">Fire / rescue</option>
+          <option value="disaster_authority">Disaster authority</option>
+        </select>
+        <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1" disabled={createMutation.isPending}
+          onClick={() => createMutation.mutate({ dimensionId, institutionType: institutionType as any, requestedExplicitly: true })}>
+          + Draft report
+        </Button>
+      </div>
     </div>
   );
 }

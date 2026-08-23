@@ -27,10 +27,17 @@ import {
   jurisdictions,
   capabilities,
   organizationCapabilities,
+  institutionalReports,
+  externalReferences,
+  users,
 } from "../../drizzle/schema";
 import { eq, and, or, like, asc, desc, inArray, gt, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { requireOrgAccess } from "../_core/orgAccess";
+import { getInstitutionalReportingAdapter } from "../institutionalReporting/adapterFactory";
+import { routeToSimulatedStation } from "../institutionalReporting/simulatedPoliceAdapter";
+import { getPoliceReportGuidance } from "../institutionalReporting/eligibility";
+import type { StructuredReportPackage, InstitutionType } from "../institutionalReporting/types";
 
 // Response lifecycle states response_actions can never leave once reached
 // (migration 0037's own status vocabulary) -- a terminal state stays
@@ -121,6 +128,47 @@ async function resolveIncidentIdForDimension(
   const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
   if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
   return subject.incidentId;
+}
+
+// Institutional Reporting authorization (Section 21 of the directive):
+// dimension-scoped, not incident-scoped -- assertCanManageIncident alone is
+// too broad here. A responder org actively assigned to this incident's
+// MEDICAL dimension must not automatically see a police report attached to
+// a different (crime) dimension of the same incident just because both
+// dimensions share an incident. Owner/admin/guardian retain full standing
+// (same as assertCanManageIncident); a responder org's standing is
+// re-checked against this SPECIFIC dimension's own response_actions rows,
+// not the incident's response_actions as a whole.
+async function assertCanAccessDimension(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId: number,
+  role: string,
+  dimensionId: number,
+) {
+  const incidentId = await resolveIncidentIdForDimension(db, dimensionId);
+  const [incident] = await db.select().from(incidents).where(eq(incidents.id, incidentId)).limit(1);
+  if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+  if (incident.reportedByUserId === userId || role === "admin") return incident;
+
+  const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, dimensionId)).limit(1);
+  if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+  const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
+  if (subject?.guardianUserId === userId) return incident;
+
+  const responderOrgs = await db
+    .selectDistinct({ organizationId: responseActions.organizationId })
+    .from(responseActions)
+    .where(eq(responseActions.dimensionId, dimensionId));
+
+  for (const { organizationId } of responderOrgs) {
+    try {
+      await requireOrgAccess(db, userId, organizationId, "viewer");
+      return incident;
+    } catch {
+      // not a member of this dimension's responding org -- try the next one
+    }
+  }
+  throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this dimension's institutional reports." });
 }
 
 // ── Display Helper Maps for Backward Compatibility ────────────────────────────
@@ -1740,4 +1788,288 @@ export const emergencyRouter = router({
         candidates: [...ranked, ...candidates.filter((c) => c.excluded)],
       };
     }),
+
+  // ── Institutional Reporting & Reference Layer (migration 0052) ──────────
+  // See drizzle/migrations/0052_institutional_reporting.sql's own header
+  // for the sourced Kenyan-OB investigation this is built against. Nothing
+  // below knows what an "OB" is beyond the eligibility matrix's own
+  // documented rationale strings -- the actual submission/reference logic
+  // lives entirely behind the InstitutionalReportingAdapter interface
+  // (server/institutionalReporting/), swappable for a real NPS adapter
+  // without touching any of this router's Incident/Subject/Dimension code.
+
+  // Public: pure lookup against a static, sourced matrix -- no incident
+  // context needed, safe to call before an incident even exists (e.g. to
+  // preview whether a category the citizen is about to pick would
+  // normally suggest police reporting).
+  getPoliceReportGuidance: publicProcedure
+    .input(z.object({ scenarioKey: z.string() }))
+    .query(({ input }) => getPoliceReportGuidance(input.scenarioKey)),
+
+  // Builds the structured report package from HAKI's own already-captured
+  // data (Section 13: never re-ask the citizen's story) and creates a
+  // 'draft' institutional_reports row. Does NOT submit to the adapter --
+  // that is a separate, explicit step (submitInstitutionalReport), so a
+  // human can review before anything leaves HAKI, and so Section 6's
+  // "OB may not exist at incident creation" requirement is structural, not
+  // just a UI choice: nothing calls this automatically from reportIncident.
+  createInstitutionalReport: protectedProcedure
+    .input(z.object({
+      dimensionId: z.number().int(),
+      institutionType: z.enum(["police", "hospital", "child_protection", "gbv_referral", "fire_rescue", "disaster_authority"]),
+      reporterRelationship: z.string().optional(),
+      reporterContact: z.string().optional(),
+      affectedPersonDescription: z.string().optional(),
+      propertyInvolved: z.string().optional(),
+      injurySustained: z.boolean().optional(),
+      immediateDangerReported: z.boolean().optional(),
+      requestedExplicitly: z.boolean().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Institutional reporting is temporarily unavailable" });
+
+      const incidentId = await resolveIncidentIdForDimension(db, input.dimensionId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const [incident] = await db.select().from(incidents).where(eq(incidents.id, incidentId)).limit(1);
+      if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.id, incident.scenarioId)).limit(1);
+      if (!scenario) throw new TRPCError({ code: "NOT_FOUND", message: "Scenario not found." });
+      const [dimension] = await db.select().from(incidentDimensions).where(eq(incidentDimensions.id, input.dimensionId)).limit(1);
+      if (!dimension) throw new TRPCError({ code: "NOT_FOUND", message: "Incident dimension not found." });
+      const [subject] = await db.select().from(incidentSubjects).where(eq(incidentSubjects.id, dimension.subjectId)).limit(1);
+      if (!subject) throw new TRPCError({ code: "NOT_FOUND", message: "Subject not found." });
+
+      // Only police routing is implemented (the only real adapter built so
+      // far) -- other institution types get an honest null routing rather
+      // than a guessed one.
+      const routing = input.institutionType === "police"
+        ? routeToSimulatedStation(incident.locationDescription)
+        : { targetInstitutionName: null, targetJurisdiction: null, routingReason: "No routing logic implemented yet for this institution type.", routingConfidence: "unknown" as const };
+
+      const eligibility = getPoliceReportGuidance(scenario.key);
+      const eligibilityStatus = input.requestedExplicitly
+        ? "requested"
+        : (eligibility.recommendation === "recommended" ? "recommended" : "not_required");
+
+      const reportPackage: StructuredReportPackage = {
+        incidentId: incident.id,
+        dimensionId: dimension.id,
+        scenarioKey: scenario.key,
+        reporterUserId: ctx.user.id,
+        reporterRelationship: input.reporterRelationship,
+        reporterContact: input.reporterContact,
+        incidentLocationDescription: incident.locationDescription,
+        incidentLatitude: incident.latitude,
+        incidentLongitude: incident.longitude,
+        occurredAt: incident.occurredAt.toISOString(),
+        reportedAt: new Date().toISOString(),
+        natureOfOccurrence: incident.description || scenario.label,
+        affectedPersonDescription: input.affectedPersonDescription ?? subject.displayLabel ?? null,
+        isMinor: subject.isMinor,
+        propertyInvolved: input.propertyInvolved,
+        injurySustained: input.injurySustained,
+        immediateDangerReported: input.immediateDangerReported,
+        targetJurisdiction: routing.targetJurisdiction,
+        targetInstitutionName: routing.targetInstitutionName,
+      };
+
+      const adapter = (() => {
+        try {
+          return getInstitutionalReportingAdapter(input.institutionType as InstitutionType);
+        } catch {
+          return null;
+        }
+      })();
+
+      const [report] = await db.insert(institutionalReports).values({
+        dimensionId: input.dimensionId,
+        institutionType: input.institutionType,
+        targetInstitutionName: routing.targetInstitutionName,
+        targetJurisdiction: routing.targetJurisdiction,
+        routingReason: routing.routingReason,
+        routingConfidence: routing.routingConfidence,
+        eligibilityStatus,
+        status: "draft",
+        reportPackage: reportPackage as any,
+        adapterName: adapter?.adapterName ?? "NONE_AVAILABLE",
+        submittedByUserId: ctx.user.id,
+      } as any).returning();
+
+      return report;
+    }),
+
+  // Explicit, separate submission step (Section 6/8). Idempotency-guarded:
+  // a retried call with the same idempotencyKey against a report that
+  // already has one recorded returns the existing row rather than
+  // resubmitting -- Section 15 Scenario 1 ("same person retries the same
+  // HAKI police submission" -> one institutional report / one registration).
+  submitInstitutionalReport: protectedProcedure
+    .input(z.object({ institutionalReportId: z.number().int(), idempotencyKey: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Institutional reporting is temporarily unavailable" });
+
+      const [report] = await db.select().from(institutionalReports).where(eq(institutionalReports.id, input.institutionalReportId)).limit(1);
+      if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Institutional report not found." });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, report.dimensionId);
+
+      // Idempotency: a real duplicate retry with the SAME key -- on THIS
+      // exact report, or on a sibling report in the same dimension created
+      // by a second, independent retry race -- returns the already-
+      // submitted report instead of resubmitting or erroring, checked
+      // BEFORE the status guard below so a same-key retry against an
+      // already-registered report succeeds rather than being rejected as
+      // "already submitted" (Section 15 Scenario 1). Backstopped by
+      // institutional_reports_idempotency_unique (migration 0052) at the
+      // database layer.
+      if (report.idempotencyKey === input.idempotencyKey) {
+        return report;
+      }
+      const [existingByKey] = await db.select().from(institutionalReports)
+        .where(and(eq(institutionalReports.dimensionId, report.dimensionId), eq(institutionalReports.idempotencyKey, input.idempotencyKey)))
+        .limit(1);
+      if (existingByKey && existingByKey.id !== report.id) {
+        return existingByKey;
+      }
+
+      if (!(["draft", "offline_pending", "transferred"] as string[]).includes(report.status)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `This report is already ${report.status} and cannot be submitted again this way.` });
+      }
+
+      const adapter = getInstitutionalReportingAdapter(report.institutionType as InstitutionType);
+      const submission = await adapter.submitReport(report.reportPackage as unknown as StructuredReportPackage, input.idempotencyKey);
+
+      if (!submission.accepted) {
+        const [rejected] = await db.update(institutionalReports)
+          .set({ status: "rejected", rejectionReason: submission.rejectionReason, idempotencyKey: input.idempotencyKey, updatedAt: new Date() })
+          .where(eq(institutionalReports.id, report.id))
+          .returning();
+        return rejected;
+      }
+
+      const registration = await adapter.getRegistrationStatus(submission.externalSubmissionId);
+
+      const [updated] = await db.update(institutionalReports)
+        .set({
+          status: registration.status,
+          idempotencyKey: input.idempotencyKey,
+          submittedAt: new Date(),
+          acknowledgedAt: registration.acknowledgedAt ? new Date(registration.acknowledgedAt) : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(institutionalReports.id, report.id))
+        .returning();
+
+      if (registration.reference) {
+        await db.insert(externalReferences).values({
+          institutionalReportId: report.id,
+          authority: registration.reference.authority,
+          referenceType: registration.reference.referenceType,
+          referenceValue: registration.reference.referenceValue,
+          isOfficial: registration.reference.isOfficial,
+          environment: registration.reference.environment,
+          issuedAt: new Date(registration.reference.issuedAt),
+          provenance: registration.reference.provenance,
+        } as any);
+      }
+
+      return updated;
+    }),
+
+  // Mirrors retryCommunication's own established pattern (migration 0047)
+  // exactly: only a genuinely 'rejected' report can be retried, capped at 3
+  // attempts, a fresh idempotency key so the retry is a real new attempt
+  // rather than silently replaying the same rejected one.
+  retryInstitutionalReport: protectedProcedure
+    .input(z.object({ institutionalReportId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Institutional reporting is temporarily unavailable" });
+
+      const [report] = await db.select().from(institutionalReports).where(eq(institutionalReports.id, input.institutionalReportId)).limit(1);
+      if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Institutional report not found." });
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, report.dimensionId);
+
+      if (report.status !== "rejected") throw new TRPCError({ code: "BAD_REQUEST", message: "Only a rejected report can be retried." });
+      if (report.retryCount >= 3) throw new TRPCError({ code: "BAD_REQUEST", message: "This report has already reached its retry limit." });
+
+      const [updated] = await db.update(institutionalReports)
+        .set({ status: "draft", retryCount: report.retryCount + 1, rejectionReason: null, updatedAt: new Date() })
+        .where(eq(institutionalReports.id, report.id))
+        .returning();
+
+      return updated;
+    }),
+
+  // Admin-only, deliberately (mirrors authorizeEscalation's "kept strict"
+  // reasoning): Section 15 Scenario 4 -- a report sent to the wrong station
+  // is corrected in place, never by creating a second unrelated report.
+  transferInstitutionalReport: adminProcedure
+    .input(z.object({
+      institutionalReportId: z.number().int(),
+      newTargetInstitutionName: z.string().min(1),
+      newTargetJurisdiction: z.string().optional(),
+      transferReason: z.string().min(1),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Institutional reporting is temporarily unavailable" });
+
+      const [report] = await db.select().from(institutionalReports).where(eq(institutionalReports.id, input.institutionalReportId)).limit(1);
+      if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Institutional report not found." });
+
+      const [updated] = await db.update(institutionalReports)
+        .set({
+          targetInstitutionName: input.newTargetInstitutionName,
+          targetJurisdiction: input.newTargetJurisdiction ?? report.targetJurisdiction,
+          routingReason: `Transferred: ${input.transferReason} (was: ${report.targetInstitutionName ?? "unknown"})`,
+          routingConfidence: "confirmed",
+          status: "transferred",
+          updatedAt: new Date(),
+        })
+        .where(eq(institutionalReports.id, report.id))
+        .returning();
+
+      return updated;
+    }),
+
+  // Dimension-scoped read (Section 21): a medical responder assigned only
+  // to a different dimension of the same incident gets FORBIDDEN here, the
+  // same differential-visibility principle getIncident already enforces
+  // per-dimension for privacyClassification, applied to institutional
+  // reports specifically.
+  listInstitutionalReportsForDimension: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+
+      const reports = await db.select().from(institutionalReports).where(eq(institutionalReports.dimensionId, input.dimensionId)).orderBy(desc(institutionalReports.createdAt));
+      const reportIds = reports.map((r) => r.id);
+      const references = reportIds.length
+        ? await db.select().from(externalReferences).where(inArray(externalReferences.institutionalReportId, reportIds))
+        : [];
+
+      return reports.map((r) => ({
+        ...r,
+        references: references.filter((ref) => ref.institutionalReportId === r.id),
+      }));
+    }),
+
+  adminListInstitutionalReports: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const reports = await db.select().from(institutionalReports).orderBy(desc(institutionalReports.createdAt));
+    const reportIds = reports.map((r) => r.id);
+    const references = reportIds.length
+      ? await db.select().from(externalReferences).where(inArray(externalReferences.institutionalReportId, reportIds))
+      : [];
+    return reports.map((r) => ({
+      ...r,
+      references: references.filter((ref) => ref.institutionalReportId === r.id),
+    }));
+  }),
 });
