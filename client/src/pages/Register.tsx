@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { User, Mail, Lock } from "lucide-react";
+
+export default function Register() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const next = new URLSearchParams(search).get("next");
+  const utils = trpc.useUtils();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const registerMutation = trpc.auth.register.useMutation({
+    onSuccess: async () => {
+      await utils.auth.me.invalidate();
+      navigate(next && next.startsWith("/") ? next : "/");
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  return (
+    <AppLayout hideHeader>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
+        <Card className="w-full max-w-md rounded-2xl border-slate-200 shadow-xl">
+          <CardContent className="p-8 space-y-6">
+            <div className="space-y-1">
+              <h1 className="text-2xl font-black text-slate-900">Create your account</h1>
+              <p className="text-sm text-slate-500">Sign up with your email and a password.</p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setError(null);
+                if (password !== confirmPassword) {
+                  setError("Passwords don't match.");
+                  return;
+                }
+                registerMutation.mutate({ name, email, password });
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Full name</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} className="pl-9" placeholder="Jane Wanjiru" />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9" placeholder="you@example.com" />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9" placeholder="At least 8 characters" />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword">Confirm password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input id="confirmPassword" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="pl-9" placeholder="Repeat your password" />
+                </div>
+              </div>
+
+              {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+
+              <Button type="submit" disabled={registerMutation.isPending} className="w-full bg-blue-600 hover:bg-blue-700">
+                {registerMutation.isPending ? "Creating account…" : "Create account"}
+              </Button>
+            </form>
+
+            <p className="text-sm text-center text-slate-500">
+              Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-blue-600 hover:underline">Sign in</Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  );
+}

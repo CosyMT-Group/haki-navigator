@@ -17,6 +17,8 @@ import { offlineRouter } from "./routers/offline";
 import { governanceRouter } from "./routers/governance";
 import { opsRouter } from "./routers/ops";
 import { oicRouter } from "./routers/oic";
+import { localAuthProcedures } from "./routers/localAuth";
+import { sanitizeUserOrNull } from "./_core/password";
 import { udreRouter } from "./routers/udre";
 import { pcpRouter } from "./routers/pcp";
 import { founderRouter } from "./routers/founder";
@@ -53,12 +55,13 @@ import { phase5IntelligenceRouter } from "./routers/phase5Intelligence";
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => sanitizeUserOrNull(opts.ctx.user)),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
+    ...localAuthProcedures,
   }),
   navigationEngine: navigationEngineRouter,
   userArchetypes: userArchetypesRouter,

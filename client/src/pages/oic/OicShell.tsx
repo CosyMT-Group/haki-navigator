@@ -25,7 +25,6 @@ import { Link, useLocation, useSearch } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -205,9 +204,11 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                 <h1 className="text-xl font-black text-slate-900">Organization Intelligence Center</h1>
                 <p className="text-xs text-slate-500 leading-relaxed">Sign in with the account that manages your organization to continue.</p>
               </div>
-              <Button onClick={() => (window.location.href = getLoginUrl())} className="w-full bg-blue-600 hover:bg-blue-700">
-                Sign in
-              </Button>
+              <Link href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
+                <Button className="w-full bg-blue-600 hover:bg-blue-700">
+                  Sign in
+                </Button>
+              </Link>
             </CardContent>
           </Card>
         </div>

@@ -28,6 +28,17 @@ export const users = pgTable("users", {
   lifeStage: varchar("lifeStage", { length: 64 }),
   preferredLanguage: varchar("preferredLanguage", { length: 16 }).default("en"),
   phoneNumber: varchar("phoneNumber", { length: 20 }),
+  // Local email/password authentication -- nullable, additive. An account
+  // created via the external OAuth portal (the platform's existing,
+  // primary sign-in method) never has these set; only accounts created
+  // through the new local register/login flow do. passwordHash uses
+  // scrypt (see server/_core/password.ts), never stored/logged in plain
+  // text. The reset token is stored as a SHA-256 hash of the raw token
+  // actually given to the user, so a database read alone can never be
+  // used to reset a password.
+  passwordHash: varchar("passwordHash", { length: 255 }),
+  passwordResetTokenHash: varchar("passwordResetTokenHash", { length: 128 }),
+  passwordResetExpiresAt: timestamp("passwordResetExpiresAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),

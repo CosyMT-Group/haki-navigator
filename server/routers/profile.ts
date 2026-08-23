@@ -3,13 +3,14 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { sanitizeUser } from "../_core/password";
 
 export const profileRouter = router({
   get: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
-    if (!db) return ctx.user;
+    if (!db) return sanitizeUser(ctx.user);
     const [user] = await db.select().from(users).where(eq(users.id, ctx.user.id)).limit(1);
-    return user ?? ctx.user;
+    return sanitizeUser(user ?? ctx.user);
   }),
 
   update: protectedProcedure

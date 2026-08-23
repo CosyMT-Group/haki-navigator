@@ -58,6 +58,10 @@ import PartnerDetail from "./pages/PartnerDetail";
 import ResourceHub from "./pages/ResourceHub";
 import ResourceDetail from "./pages/ResourceDetail";
 import SupportCenter from "./pages/SupportCenter";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import TicketDetail from "./pages/TicketDetail";
 import InstitutionDashboard from "./pages/InstitutionDashboard";
 const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
@@ -203,6 +207,10 @@ function Router() {
         <Route path="/partners/:slug" component={PartnerDetail} />
         <Route path="/resources" component={ResourceHub} />
         <Route path="/resources/:slug" component={ResourceDetail} />
+        <Route path="/login" component={Login} />
+        <Route path="/register" component={Register} />
+        <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/reset-password" component={ResetPassword} />
         <Route path="/support" component={SupportCenter} />
         <Route path="/support/tickets/:id" component={TicketDetail} />
         <Route path="/institution/dashboard" component={InstitutionDashboard} />
