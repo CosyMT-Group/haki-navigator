@@ -1,0 +1,161 @@
+import { describe, expect, it, afterAll } from "vitest";
+import { createServer } from "http";
+import express from "express";
+import { eq, inArray } from "drizzle-orm";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+import { getDb } from "./db";
+import { users, platformNotifications, notices, noticeSources, noticeSubscriptions, emergencyScenarios, incidents } from "../drizzle/schema";
+import { registerNotificationStream, formatSseFrame } from "./_core/realtimeNotifications";
+
+function makeUserContext(userId: number, role: string = "citizen"): TrpcContext {
+  return {
+    user: { id: userId, role, openId: `notif-repair-test-${userId}`, name: "Notif Repair Test User" } as any,
+    req: { protocol: "https", headers: {}, cookies: {} } as unknown as TrpcContext["req"],
+    res: { clearCookie: () => {}, cookie: () => {} } as unknown as TrpcContext["res"],
+  };
+}
+function makePublicContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => {}, cookie: () => {} } as unknown as TrpcContext["res"],
+  };
+}
+
+// System-wide notification architecture audit & repair. Covers the three
+// concrete bugs found (broken SSE wire format, unreliable >50-notification
+// unread count, silent notice deep-link no-op) plus the one genuinely
+// missing producer wired in this pass (Emergency public alerts).
+describe("Notification architecture repair", () => {
+  describe("SSE wire format", () => {
+    let server: ReturnType<typeof createServer>;
+
+    it("rejects an anonymous request to the real HTTP route with 401", async () => {
+      const app = express();
+      registerNotificationStream(app);
+      server = createServer(app);
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("Failed to bind test server");
+      const res = await fetch(`http://127.0.0.1:${address.port}/api/notifications/stream`);
+      expect(res.status).toBe(401);
+    }, 20000);
+
+    // Regression guard for the previous literal "\\n" bug: formatSseFrame is
+    // the exact function registerNotificationStream's writeEvent calls, so
+    // this proves the real production code path emits real newline bytes,
+    // not text a browser EventSource could never parse.
+    it("formatSseFrame (the exact function the route uses) emits real newline-terminated frames", () => {
+      const frame = formatSseFrame("notification", { id: 1, title: "Test" });
+      expect(frame).toBe('event: notification\ndata: {"id":1,"title":"Test"}\n\n');
+      expect(frame).not.toContain("\\n");
+      expect(frame.endsWith("\n\n")).toBe(true);
+    });
+
+    afterAll(async () => {
+      if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+    });
+  });
+
+  it("unread count stays correct past the 50-item listNotifications cap", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const userId = 993_500_001;
+    await db.delete(platformNotifications).where(eq(platformNotifications.userId, userId));
+
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      userId, category: "general" as const, notificationType: "test_bulk",
+      title: `Bulk notification ${i}`, body: "Test-only bulk fixture -- should never persist",
+      isRead: false, isArchived: false, priority: "normal" as const,
+    }));
+    await db.insert(platformNotifications).values(rows);
+
+    try {
+      const caller = appRouter.createCaller(makeUserContext(userId));
+      const counts = await caller.notifications.getUnreadCounts();
+      const listed = await caller.notifications.listNotifications({ category: "all" });
+
+      // The real, unlimited count must reflect all 60, even though the
+      // list view itself is capped at the default limit (50).
+      expect(counts.general).toBe(60);
+      expect(listed.length).toBeLessThanOrEqual(50);
+      expect(listed.length).toBeLessThan(counts.general);
+    } finally {
+      await db.delete(platformNotifications).where(eq(platformNotifications.userId, userId));
+    }
+  });
+
+  it("a published notice's subscriber notification carries a working actionUrl deep link", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [subscriber] = await db.insert(users).values({ openId: `test-only-notice-sub-${Date.now()}`, name: "Test-only Subscriber" } as any).returning();
+    const [source] = await db.insert(noticeSources).values({ name: `Test-only Source ${Date.now()}`, authorityType: "government" } as any).returning();
+    const [notice] = await db.insert(notices).values({
+      sourceId: source.id, title: "Test-only notice -- should never persist",
+      headline: "Test-only notice headline -- should never persist",
+      slug: `test-only-notice-${Date.now()}`, category: "other", isPublished: false,
+    } as any).returning();
+    await db.insert(noticeSubscriptions).values({ userId: subscriber.id, sourceId: null, category: null } as any);
+
+    const [admin] = await db.insert(users).values({ openId: `test-only-notice-admin-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+    const adminCaller = appRouter.createCaller(makeUserContext(admin.id, "admin"));
+
+    try {
+      await adminCaller.notices.adminPublishNotice({ id: notice.id });
+
+      const [notification] = await db.select().from(platformNotifications)
+        .where(eq(platformNotifications.userId, subscriber.id));
+      expect(notification).toBeTruthy();
+      expect(notification!.notificationType).toBe("notice_published");
+      expect(notification!.actionUrl).toBe(`/notices/${notice.slug}`);
+      expect(notification!.entityType).toBe("notice");
+      expect(notification!.entityId).toBe(String(notice.id));
+    } finally {
+      await db.delete(platformNotifications).where(eq(platformNotifications.userId, subscriber.id));
+      await db.delete(noticeSubscriptions).where(eq(noticeSubscriptions.userId, subscriber.id));
+      await db.delete(notices).where(eq(notices.id, notice.id));
+      await db.delete(noticeSources).where(eq(noticeSources.id, source.id));
+      await db.delete(users).where(inArray(users.id, [subscriber.id, admin.id]));
+    }
+  });
+
+  it("publishing an Emergency public alert reaches the central notification center as an urgent broadcast", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-alert-notif-reporter-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const reporterCaller = appRouter.createCaller(makeUserContext(reporter.id));
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "flood")).limit(1);
+    if (!scenario) throw new Error("flood scenario fixture unavailable");
+    const { incident } = await reporterCaller.emergency.reportIncident({ scenarioId: scenario.id, description: "Test-only alert-notification fixture -- should never persist" });
+    const alert = await reporterCaller.emergency.draftPublicAlert({
+      incidentId: incident.id, title: "Test-only flood alert", message: "Test-only: avoid the area",
+    });
+
+    const [admin] = await db.insert(users).values({ openId: `test-only-alert-notif-admin-${Date.now()}`, name: "Test-only Admin", role: "admin" } as any).returning();
+    const adminCaller = appRouter.createCaller(makeUserContext(admin.id, "admin"));
+
+    try {
+      const beforeCount = (await db.select().from(platformNotifications).where(eq(platformNotifications.entityId, String(alert.id)))).length;
+      expect(beforeCount).toBe(0);
+
+      await adminCaller.emergency.approvePublicAlert({ alertId: alert.id, expiresAt: new Date(Date.now() + 60_000) });
+
+      const [reporterNotification] = await db.select().from(platformNotifications)
+        .where(eq(platformNotifications.userId, reporter.id));
+      expect(reporterNotification).toBeTruthy();
+      expect(reporterNotification!.notificationType).toBe("public_alert_published");
+      expect(reporterNotification!.priority).toBe("urgent");
+      expect(reporterNotification!.entityType).toBe("public_alert");
+      expect(reporterNotification!.entityId).toBe(String(alert.id));
+      expect(reporterNotification!.actionUrl).toBe("/emergency");
+      expect(reporterNotification!.title).toBe("Test-only flood alert");
+    } finally {
+      await db.delete(platformNotifications).where(eq(platformNotifications.entityId, String(alert.id)));
+      const { publicAlerts } = await import("../drizzle/schema");
+      await db.delete(publicAlerts).where(eq(publicAlerts.id, alert.id));
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(inArray(users.id, [reporter.id, admin.id]));
+    }
+  }, 20000);
+});

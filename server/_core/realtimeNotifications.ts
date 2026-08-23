@@ -1,3 +1,6 @@
+import type { Express } from "express";
+import { createContext } from "./context";
+
 export type RealtimeNotificationEvent = {
   id: number;
   userId: number;
@@ -62,4 +65,59 @@ export function getRealtimeListenerCount(userId?: number): number {
   let total = 0;
   for (const listeners of listenersByUser.values()) total += listeners.size;
   return total;
+}
+
+/**
+ * The actual SSE wire format, as its own pure function so it can be
+ * regression-tested directly (no HTTP, no auth) rather than only via a live
+ * request. Previously this was inlined with literal "\\n" (backslash-n
+ * text) instead of a real newline, which produced a malformed frame no
+ * EventSource could parse -- see server/notificationArchitectureRepair.test.ts.
+ */
+export function formatSseFrame(eventName: string, payload: unknown): string {
+  return `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+}
+
+/**
+ * Additive realtime notification stream (matches the registerOAuthRoutes /
+ * registerStorageProxy pattern in server/_core/index.ts). Durable
+ * platform_notifications remains the source of truth; SSE only delivers
+ * newly dispatched user-scoped events.
+ */
+export function registerNotificationStream(app: Express): void {
+  app.get("/api/notifications/stream", async (req, res) => {
+    const context = await createContext({ req, res } as any);
+    if (!context.user) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+
+    res.status(200);
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    let closed = false;
+    const writeEvent = (eventName: string, payload: unknown) => {
+      if (closed || res.writableEnded) return;
+      res.write(formatSseFrame(eventName, payload));
+    };
+
+    const unsubscribe = subscribeRealtimeNotifications(context.user.id, (event) => {
+      writeEvent("notification", event);
+    });
+    const heartbeat = setInterval(() => writeEvent("heartbeat", { at: new Date().toISOString() }), 25000);
+    writeEvent("ready", { at: new Date().toISOString() });
+
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      unsubscribe();
+    };
+    req.on("close", close);
+    res.on("close", close);
+  });
 }

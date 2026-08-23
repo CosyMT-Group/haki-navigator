@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export interface PlatformNotification {
   id: number;
@@ -47,6 +48,7 @@ const NotificationContext = createContext<NotificationContextType | undefined>(u
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const utils = trpc.useContext();
+  const { isAuthenticated } = useAuth();
   const [localItems, setLocalItems] = useState<PlatformNotification[]>([]);
 
   // Query tRPC endpoints
@@ -71,6 +73,27 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setLocalItems(serverNotifications as PlatformNotification[]);
     }
   }, [serverNotifications]);
+
+  // Additive realtime push: platform_notifications remains the durable
+  // source of truth and the 8s polls above remain the reconciliation
+  // fallback, so a dropped/blocked SSE connection degrades gracefully --
+  // this only accelerates delivery when it's working.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const source = new EventSource("/api/notifications/stream");
+
+    source.addEventListener("notification", (event) => {
+      try {
+        const payload = JSON.parse((event as MessageEvent).data) as PlatformNotification;
+        setLocalItems((prev) => (prev.some((item) => item.id === payload.id) ? prev : [payload, ...prev]));
+        utils.notifications.getUnreadCounts.invalidate();
+      } catch (err) {
+        console.warn("[Notifications] Failed to parse realtime event:", err);
+      }
+    });
+
+    return () => source.close();
+  }, [isAuthenticated, utils]);
 
   // Mutations
   const markReadMutation = trpc.notifications.markRead.useMutation({
@@ -205,15 +228,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     [localItems]
   );
 
-  const unreadGeneralCount = useMemo(
-    () => generalNotifications.filter((n) => !n.isRead).length,
-    [generalNotifications]
-  );
-
-  const unreadBusinessCount = useMemo(
-    () => businessNotifications.filter((n) => !n.isRead).length,
-    [businessNotifications]
-  );
+  // Sourced from getUnreadCounts (an unlimited, DB-computed count), not
+  // derived from localItems -- listNotifications is capped at `limit`
+  // (default 50), so deriving the badge from it would silently undercount
+  // once a user has more than 50 platform notifications.
+  const unreadGeneralCount = serverCounts?.general ?? 0;
+  const unreadBusinessCount = serverCounts?.business ?? 0;
 
   const statutoryUnreadCount = statutoryUnreadCountData ?? 0;
 

@@ -919,6 +919,7 @@ export const noticesRouter = router({
         notificationType: "notice_published",
         title: "A subscribed notice was published",
         body: notice.title ?? notice.headline ?? "A new public notice is available.",
+        actionUrl: `/notices/${notice.slug}`,
         entityType: "notice",
         entityId: String(notice.id),
       })));

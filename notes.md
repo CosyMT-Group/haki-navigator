@@ -103,6 +103,77 @@ New capability, additive to everything above — not a revision of prior work.
 - **Known gaps, stated honestly** (full detail in `DIGITAL_OB_INSTITUTIONAL_REPORTING_ARCHITECTURE.md` §16): no client-side offline queue yet (server-side `offline_pending` state exists and is honored); no adapters built yet for hospital/child-protection/GBV-referral/fire-rescue/disaster-authority (schema-ready, `institutionType` accepts all six, factory honestly throws for the unbuilt five); no dedicated Gender Desk routing path.
 - **Full deliverable document**: `DIGITAL_OB_INSTITUTIONAL_REPORTING_ARCHITECTURE.md` (repo root) — sourced Kenyan-OB findings, data model, state machine, authorization model, duplicate/collision strategy, scenario matrix, and an explicit statement of what remains outside HAKI's authority.
 
+### Update — 2026-08-23, System-Wide Notification Architecture audit & repair
+
+*Cross-cutting (touches `notices.ts`, `emergency.ts`, `notifications.ts`, `civicNotifications.ts`, `NotificationContext.tsx` — not Emergency-only, logged here since this is where this stream's work lands chronologically).*
+
+Full audit performed first (CIPE, Notices, Business Directory, Organization
+Intelligence, Emergency, Opportunities) before any code changed, per explicit
+instruction. **Conclusion: the central notification architecture
+(`platform_notifications` table + `notifications.ts` router +
+`NotificationContext.tsx`/`useNotifications()`, consumed consistently
+everywhere a badge appears) already exists and is well-designed — it needed
+targeted repair, not a rebuild.** Full findings + reasoning:
+`C:\Users\USER\.claude\plans\piped-discovering-coral.md` (local plan file,
+not committed — the repo has no `docs/` convention for this kind of note, so
+the durable record is this summary plus the code/tests themselves).
+
+- **3 real bugs found and fixed**: (1) the SSE endpoint's wire format used a
+  literal `\\n` (backslash-n text) instead of a real newline — confirmed at
+  the byte level (`od -c`) — so no browser `EventSource` could ever parse a
+  dispatched event; the client also never opened an `EventSource` at all
+  (100% 8s-poll-only despite the backend SSE infra existing). Fixed both:
+  real newlines, and the client now opens a real `EventSource` (polling
+  stays as the reconciliation fallback). (2) The unread-count badge was
+  derived from the 50-item-capped `listNotifications` result instead of the
+  already-fetched, unlimited `getUnreadCounts` result (which was fetched
+  and silently discarded) — would silently undercount past 50 notifications.
+  (3) The one real "broadcast to interested others" notification in the app
+  (`notice_published`, sent to notice subscribers) set `entityType`/`entityId`
+  but no `actionUrl` — the client only ever navigates via `actionUrl`, so
+  clicking it was a silent no-op. Fixed by setting `actionUrl` at the
+  producer, matching `polls.ts`'s already-correct convention.
+- **One genuinely missing producer wired**: Emergency `approvePublicAlert`
+  never reached `platform_notifications` — a published public alert was only
+  visible via the on-page banner, invisible to the bell/Notification Center
+  everywhere else. Wired via a new `publishBroadcastCivicNotification()`
+  helper (broadcasts to all real users — `public_alerts.generalArea` is free
+  text, not a structured jurisdiction, so honest broadcast was used instead
+  of fabricating a geo-match against `users.county`), `priority: "urgent"`
+  (reusing the existing 4-tier enum — the UI already visually distinguishes
+  urgent/high, no expansion needed).
+- **Explicitly deferred, not silently skipped** (user confirmed via
+  AskUserQuestion): building real publish mutations for
+  Business/Organization Announcements and Opportunities. Neither has a
+  production create/publish mutation today (`businessAnnouncements` rows are
+  seed/test-only; `opportunity.ts` is read-only) — wiring notifications to
+  something that can't be created yet, and that would have 0 real recipients
+  today anyway (`organization_memberships` = 0 rows in production, per
+  Section 1's own prior finding), is a new content-publishing feature, not a
+  notification repair.
+- **New test file**: `server/notificationArchitectureRepair.test.ts` (5
+  tests) — regression guards for all 3 bugs plus the new public-alert
+  producer, using a directly-testable `formatSseFrame()` pure function
+  (extracted from the route) rather than trying to forge real session auth
+  over HTTP in tests (no precedent for that exists in this codebase — every
+  prior HTTP-level test, including `storageProxyAuthorization.test.ts`, only
+  exercises the anonymous-rejection path over real HTTP).
+- **Confirmed not a regression**: `server/realtimeNotifications.test.ts`'s
+  `dispatches the protected generic notification` test times out
+  intermittently at exactly the same 15s default limit whether or not any of
+  this pass's changes are present — isolated re-runs show it completing in
+  ~14.2s alone (right at the edge), consistent with the pre-existing
+  PGlite-reseed-under-load flakiness this file's own section already
+  documents above, not a correctness issue introduced here.
+- **Non-bugs documented so they aren't "fixed" into something worse**:
+  `noticeReads`/`noticeSubscriptions` (Notices' own per-user read-state via
+  a join table, correct as-is since notices are shared broadcast content);
+  `ckm_notifications` (SMS delivery log, never read/surfaced in-app, not a
+  bug); the 11-value `notificationType` taxonomy documented in the schema
+  comment is aspirational — only 3 values (`notice_published`,
+  `participation_response_receipt`, `poll_response_receipt`, now plus
+  `public_alert_published`) are ever actually produced.
+
 ---
 
 ## Section 3 — Cross-cutting

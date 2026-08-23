@@ -34,6 +34,7 @@ import {
 import { eq, and, or, like, asc, desc, inArray, gt, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { requireOrgAccess } from "../_core/orgAccess";
+import { publishBroadcastCivicNotification } from "../_core/civicNotifications";
 import { getInstitutionalReportingAdapter } from "../institutionalReporting/adapterFactory";
 import { routeToSimulatedStation } from "../institutionalReporting/simulatedPoliceAdapter";
 import { getPoliceReportGuidance } from "../institutionalReporting/eligibility";
@@ -1030,6 +1031,23 @@ export const emergencyRouter = router({
         })
         .where(eq(publicAlerts.id, input.alertId))
         .returning();
+
+      // Notification-architecture integration: a published public alert
+      // must reach the central notification center/bell, not only the
+      // on-page PublicAlertsBanner. No real per-user location data exists
+      // to target this precisely (generalArea is free text) -- broadcast
+      // to all registered users rather than fabricate a jurisdiction match.
+      if (updated) {
+        await publishBroadcastCivicNotification({
+          notificationType: "public_alert_published",
+          title: updated.title,
+          body: updated.message,
+          priority: "urgent",
+          entityType: "public_alert",
+          entityId: String(updated.id),
+          actionUrl: "/emergency",
+        });
+      }
 
       return updated;
     }),

@@ -1,5 +1,5 @@
 import { getDb } from "../db";
-import { platformNotifications } from "../../drizzle/schema";
+import { platformNotifications, users } from "../../drizzle/schema";
 import { dispatchRealtimeNotification } from "./realtimeNotifications";
 
 export type CivicNotificationInput = {
@@ -39,4 +39,21 @@ export async function publishCivicNotification(input: CivicNotificationInput): P
   if (created) {
     dispatchRealtimeNotification(created);
   }
+}
+
+export type CivicBroadcastInput = Omit<CivicNotificationInput, "userId">;
+
+/**
+ * Publish the same civic event to every registered user. No real
+ * per-user location/jurisdiction data exists to target this more
+ * precisely (see server/routers/emergency.ts's approvePublicAlert for
+ * why -- public_alerts.generalArea is free text, not a structured
+ * jurisdiction), so this is an honest broadcast, not a fabricated match.
+ */
+export async function publishBroadcastCivicNotification(input: CivicBroadcastInput): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+
+  const allUsers = await db.select({ id: users.id }).from(users);
+  await Promise.all(allUsers.map((user) => publishCivicNotification({ ...input, userId: user.id })));
 }
