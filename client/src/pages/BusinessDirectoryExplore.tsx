@@ -97,16 +97,16 @@ function getSubcategoryRowVisuals(sub: EcosystemSubcategory, index: number) {
   return palettes[index % palettes.length];
 }
 
-// Helper to extract clean numeric badge count
-function extractNumericCount(countLabel: string, index: number): string {
-  const match = countLabel.match(/\d+/);
-  if (match) return match[0];
-  const defaults = ["12", "27", "189", "246", "11", "34", "67", "47"];
-  return defaults[index % defaults.length];
-}
-
 export default function BusinessDirectoryExplore() {
   const [, setLocation] = useLocation();
+
+  // Forensic investigation fix: every count on this page used to be a
+  // fabricated static string (e.g. "42 Banks") or a hardcoded fallback
+  // array, regardless of what the database actually held. Real counts,
+  // grouped by the organization's actual free-text category/subcategory,
+  // respecting the same active/orgType filter as the Directory's own
+  // search and count queries.
+  const { data: categoryCounts } = trpc.businesses.getCategoryCounts.useQuery();
 
   // Search parameters & states
   const searchParams = new URLSearchParams(window.location.search);
@@ -140,6 +140,13 @@ export default function BusinessDirectoryExplore() {
     }
     return list;
   }, [activeEcosystem, categoryQuery]);
+
+  // Real, database-derived stats for the currently selected ecosystem
+  // (activeEcosystem.categoryName maps directly to business_profiles.category).
+  const ecoStats = activeEcosystem ? categoryCounts?.categories?.[activeEcosystem.categoryName] : undefined;
+  const verifiedPercentLabel = ecoStats && ecoStats.total > 0
+    ? `${Math.round((ecoStats.verified / ecoStats.total) * 1000) / 10}%`
+    : "—";
 
   return (
     <AppLayout>
@@ -225,7 +232,7 @@ export default function BusinessDirectoryExplore() {
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">1,248</div>
+                  <div className="text-lg font-black text-slate-900 leading-tight">{(ecoStats?.total ?? 0).toLocaleString()}</div>
                   <div className="text-[11px] text-slate-500 font-semibold">Organizations</div>
                 </div>
               </div>
@@ -235,7 +242,7 @@ export default function BusinessDirectoryExplore() {
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">47</div>
+                  <div className="text-lg font-black text-slate-900 leading-tight">{ecoStats?.counties.length ?? 0}</div>
                   <div className="text-[11px] text-slate-500 font-semibold">Counties</div>
                 </div>
               </div>
@@ -245,7 +252,7 @@ export default function BusinessDirectoryExplore() {
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">98.3%</div>
+                  <div className="text-lg font-black text-slate-900 leading-tight">{verifiedPercentLabel}</div>
                   <div className="text-[11px] text-slate-500 font-semibold">Verified</div>
                 </div>
               </div>
@@ -255,7 +262,7 @@ export default function BusinessDirectoryExplore() {
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">2,856</div>
+                  <div className="text-lg font-black text-slate-900 leading-tight">{(ecoStats?.services ?? 0).toLocaleString()}</div>
                   <div className="text-[11px] text-slate-500 font-semibold">Services</div>
                 </div>
               </div>
@@ -292,7 +299,8 @@ export default function BusinessDirectoryExplore() {
                 {subcategoriesToDisplay.map((sub, idx) => {
                   const visuals = getSubcategoryRowVisuals(sub, idx);
                   const IconComponent = visuals.icon;
-                  const numericCount = extractNumericCount(sub.countLabel, idx);
+                  const subcategoryKey = activeEcosystem ? `${activeEcosystem.categoryName}::${sub.name}` : "";
+                  const numericCount = (categoryCounts?.subcategories?.[subcategoryKey] ?? 0).toLocaleString();
 
                   return (
                     <div

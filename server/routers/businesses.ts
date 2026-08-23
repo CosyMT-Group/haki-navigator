@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships } from "../../drizzle/schema";
-import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, sql, count } from "drizzle-orm";
+import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
@@ -1644,6 +1644,83 @@ export const businessesRouter = router({
     return db.select().from(businessFeedback).orderBy(desc(businessFeedback.submittedAt));
   }),
 
+  // Directory forensic investigation, count-integrity fix: backs the
+  // Business Directory Explore page's ecosystem/subcategory count badges
+  // and hero summary row, all of which previously read fabricated static
+  // strings (e.g. "42 Banks") baked into client/src/lib/ecosystemIntelligence.ts
+  // regardless of what the database actually held. Every number here is
+  // computed with the SAME FULL JOIN + isActive/orgType filter as
+  // searchBusinesses/countBusinesses, and category/subcategory are grouped
+  // by their real free-text values (not the aspirational static taxonomy),
+  // so a displayed count always matches what the corresponding exact-match
+  // list query (category + subcategory filter) actually returns.
+  getCategoryCounts: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { categories: {}, subcategories: {}, totalOrganizations: 0, totalVerified: 0, totalCounties: 0, totalServices: 0 };
+
+    const joined = await db
+      .select({
+        id: businessProfiles.id,
+        category: businessProfiles.category,
+        subcategory: businessProfiles.subcategory,
+        county: businessProfiles.county,
+        verificationStatus: businessProfiles.verificationStatus,
+      })
+      .from(organizations)
+      .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+      .where(and(
+        or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+        or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+      ));
+
+    const categories: Record<string, { total: number; verified: number; counties: string[]; services: number }> = {};
+    const subcategories: Record<string, number> = {};
+    const allCounties = new Set<string>();
+    const profileIdToCategory = new Map<number, string>();
+    let totalVerified = 0;
+
+    for (const row of joined) {
+      if (row.verificationStatus === "verified") totalVerified++;
+      if (row.county) allCounties.add(row.county);
+      if (!row.category) continue;
+
+      const bucket = categories[row.category] ?? { total: 0, verified: 0, counties: [], services: 0 };
+      bucket.total++;
+      if (row.verificationStatus === "verified") bucket.verified++;
+      if (row.county && !bucket.counties.includes(row.county)) bucket.counties.push(row.county);
+      categories[row.category] = bucket;
+
+      if (row.subcategory) {
+        const key = `${row.category}::${row.subcategory}`;
+        subcategories[key] = (subcategories[key] ?? 0) + 1;
+      }
+      if (row.id !== null) profileIdToCategory.set(row.id, row.category);
+    }
+
+    const activeProfileIds = [...profileIdToCategory.keys()];
+    let totalServices = 0;
+    if (activeProfileIds.length > 0) {
+      const offeringRows = await db
+        .select({ businessProfileId: businessServiceOfferings.businessProfileId })
+        .from(businessServiceOfferings)
+        .where(inArray(businessServiceOfferings.businessProfileId, activeProfileIds));
+      totalServices = offeringRows.length;
+      for (const o of offeringRows) {
+        const cat = profileIdToCategory.get(o.businessProfileId);
+        if (cat && categories[cat]) categories[cat].services++;
+      }
+    }
+
+    return {
+      categories,
+      subcategories,
+      totalOrganizations: joined.length,
+      totalVerified,
+      totalCounties: allCounties.size,
+      totalServices,
+    };
+  }),
+
   getEcosystemAnalytics: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) {
@@ -1651,7 +1728,28 @@ export const businessesRouter = router({
     }
     let allProfiles: any[];
     try {
-      allProfiles = await db.select().from(businessProfiles);
+      // Forensic finding: this previously read business_profiles directly
+      // with no organizations join and no isActive filter, so its counts
+      // diverged from searchBusinesses/countBusinesses for the same
+      // category -- undercounting the 31 orgType='business' organizations
+      // with no profile row, and overcounting pending/unapproved
+      // self-registered profiles. Reuses the exact same FULL JOIN +
+      // isActive filter those procedures already established as correct.
+      const joined = await db
+        .select()
+        .from(organizations)
+        .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+        .where(and(
+          or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+          or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+        ));
+      allProfiles = joined.map(({ organizations: org, business_profiles: bp }) => ({
+        ...(bp ?? {}),
+        id: bp?.id ?? null,
+        organizationId: org?.id ?? bp?.organizationId ?? null,
+        name: bp?.name ?? org?.canonicalName ?? "Unnamed organization",
+        verificationStatus: bp?.verificationStatus ?? org?.verificationStatus ?? "unverified",
+      }));
     } catch (err) {
       console.warn("[getEcosystemAnalytics] canonical DB query failed:", err);
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization intelligence is temporarily unavailable" });

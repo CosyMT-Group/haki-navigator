@@ -27,7 +27,6 @@ export interface EcosystemSubcategory {
   id: string;
   name: string;
   description: string;
-  countLabel: string;
   badge?: string;
   examples: string[];
 }
@@ -80,7 +79,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "executive",
         name: "Executive",
         description: "Presidency, Cabinet Secretariat & Executive Offices",
-        countLabel: "12 Offices",
         badge: "Constitutional",
         examples: ["Executive Office of the President", "Office of the Deputy President", "Cabinet Secretariat"]
       },
@@ -88,7 +86,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "ministries",
         name: "Ministries",
         description: "National Government Cabinet Portfolios & Policy Ministries",
-        countLabel: "22 Ministries",
         badge: "National Policy",
         examples: ["Ministry of Health", "Ministry of Education", "Ministry of Interior & National Administration", "Ministry of Lands, Public Works & Housing", "Ministry of Roads & Transport", "Ministry of Finance & National Treasury"]
       },
@@ -96,7 +93,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "state_departments",
         name: "State Departments",
         description: "Principal Secretary Technical Execution Arms",
-        countLabel: "51 Departments",
         badge: "Technical Arms",
         examples: ["State Department for Medical Services", "State Department for Basic Education", "State Department for Immigration"]
       },
@@ -104,7 +100,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "parastatals",
         name: "State Corporations (Parastatals)",
         description: "Public Commercial Entities, Authorities & Agencies",
-        countLabel: "240+ Parastatals",
         badge: "State-Owned",
         examples: ["Kenya Revenue Authority (KRA)", "National Social Security Fund (NSSF)", "Kenya Airports Authority (KAA)", "Kenya Ports Authority (KPA)", "National Construction Authority (NCA)"]
       },
@@ -112,7 +107,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "commissions",
         name: "Constitutional Commissions",
         description: "Independent Chapter 15 Constitutional Bodies",
-        countLabel: "10 Commissions",
         badge: "Independent",
         examples: ["Independent Electoral and Boundaries Commission (IEBC)", "Judicial Service Commission (JSC)", "Salaries and Remuneration Commission (SRC)", "Ethics and Anti-Corruption Commission (EACC)"]
       },
@@ -120,7 +114,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "independent_offices",
         name: "Independent Offices",
         description: "National Accountability & Oversight Offices",
-        countLabel: "2 Offices",
         badge: "Oversight",
         examples: ["Office of the Auditor-General (OAG)", "Office of the Controller of Budget (COB)"]
       },
@@ -128,7 +121,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "regulators",
         name: "Regulatory Authorities",
         description: "Sector-Specific Licensing & Compliance Authorities",
-        countLabel: "65 Regulators",
         badge: "Statutory",
         examples: ["Communications Authority of Kenya (CA)", "Energy and Petroleum Regulatory Authority (EPRA)", "Central Bank of Kenya (CBK)", "Pharmacy and Poisons Board (PPB)"]
       },
@@ -136,7 +128,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "counties",
         name: "County Governments",
         description: "47 Devolved Regional Governments & Assembly Units",
-        countLabel: "47 Counties",
         badge: "Devolved",
         examples: ["Nairobi City County Government", "Kiambu County Government", "Mombasa County Government", "Nakuru County Government"]
       },
@@ -144,7 +135,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "parliament",
         name: "Parliament",
         description: "Bicameral Legislative Houses & Committees",
-        countLabel: "3 Houses/Commissions",
         badge: "Legislative",
         examples: ["National Assembly of Kenya", "Senate of Kenya", "Parliamentary Service Commission (PSC)"]
       },
@@ -152,7 +142,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "judiciary",
         name: "Judiciary",
         description: "Courts of Law, Tribunals & Judicial Officers",
-        countLabel: "120+ Registry Courts",
         badge: "Judicial",
         examples: ["Supreme Court of Kenya", "Court of Appeal", "High Court of Kenya", "Environment and Land Court", "Employment and Labour Relations Court"]
       },
@@ -160,7 +149,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "security",
         name: "Security Agencies",
         description: "National Defense, Policing & Intelligence Services",
-        countLabel: "18 Agencies",
         badge: "National Security",
         examples: ["National Police Service (NPS)", "Directorate of Criminal Investigations (DCI)", "National Intelligence Service (NIS)", "Kenya Defence Forces (KDF)"]
       },
@@ -168,7 +156,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "diplomatic",
         name: "Diplomatic Missions",
         description: "High Commissions, Embassies & Diplomatic Consulates",
-        countLabel: "130+ Missions",
         badge: "Foreign Affairs",
         examples: ["Ministry of Foreign Affairs Protocol", "Kenya High Commissions", "Kenya Embassies Abroad"]
       }
@@ -250,7 +237,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "hospitals",
         name: "Hospitals",
         description: "Level 4 to Level 6 Referral Hospitals & Medical Centres",
-        countLabel: "1,245 Facilities",
         badge: "KMPDC Licensed",
         examples: ["AAR Hospital", "Aga Khan University Hospital", "Kenyatta National Hospital", "Nairobi Hospital", "MP Shah Hospital", "Gertrude's Children's Hospital", "Mater Hospital"]
       },
@@ -258,7 +244,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "clinics",
         name: "Clinics",
         description: "Level 2-3 Primary Outpatient Clinics & Health Centres",
-        countLabel: "6,532 Clinics",
         badge: "Outpatient",
         examples: ["Bliss Healthcare", "Equity Afia Clinics", "Meridian Medical Centre", "AAR Healthcare Outpatient"]
       },
@@ -266,7 +251,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "pharmacies",
         name: "Pharmacies",
         description: "Licensed Community & Retail Chemist Pharmacies",
-        countLabel: "4,231 Outlets",
         badge: "PPB Registered",
         examples: ["Goodlife Pharmacy", "Haltons Pharmacy", "Mimosa Pharmacy", "Portal Pharmacy"]
       },
@@ -274,7 +258,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "labs",
         name: "Medical Laboratories",
         description: "Clinical Pathology & Diagnostic Testing Labs",
-        countLabel: "1,098 Labs",
         badge: "KMLTTB Certified",
         examples: ["PathCare Kenya", "Lancet Kenya (Cerba Lancet)", "Nairobi X-Ray & Diagnostic Labs"]
       },
@@ -282,7 +265,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "imaging",
         name: "Imaging Centres",
         description: "MRI, CT-Scan, Ultrasound & X-Ray Radiography",
-        countLabel: "634 Centres",
         badge: "Radiology",
         examples: ["Plaza Imaging & Diagnostic Centre", "Metropolitan Diagnostic Imaging", "ScanLab Kenya"]
       },
@@ -290,7 +272,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "specialists",
         name: "Specialist Centres",
         description: "Oncology, Dialysis, Dental, Eye & Cardiac Care",
-        countLabel: "412 Centres",
         badge: "Specialized",
         examples: ["Texas Cancer Centre", "Faraja Cancer Support", "Nairobi Eye Specialist Centre"]
       },
@@ -298,7 +279,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "ambulance",
         name: "Ambulance Services",
         description: "Emergency Medical Responders & Air Ambulance Evacuation",
-        countLabel: "185 Operators",
         badge: "24/7 Emergency",
         examples: ["E-Plus Emergency Medical Services", "St. John Ambulance Kenya", "AMREF Flying Doctors"]
       },
@@ -306,7 +286,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "health_insurers",
         name: "Health Insurance Providers",
         description: "Public SHA/NHIF & Private Health Insurance Underwriters",
-        countLabel: "38 Insurers",
         badge: "SHA / IRA",
         examples: ["Social Health Authority (SHA/NHIF)", "Jubilee Health Insurance", "APA Health", "CIC Health"]
       }
@@ -389,7 +368,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "commercial_banks",
         name: "Commercial Banks",
         description: "Tier 1-3 Commercial Banking Institutions",
-        countLabel: "42 Banks",
         badge: "CBK Licensed",
         examples: ["KCB Bank Kenya", "Equity Bank Kenya", "Co-operative Bank of Kenya", "NCBA Bank", "Absa Bank Kenya", "Standard Chartered Bank"]
       },
@@ -397,7 +375,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "saccos",
         name: "SACCOs",
         description: "Deposit-Taking Savings & Credit Cooperatives",
-        countLabel: "185 SACCOs",
         badge: "SASRA Regulated",
         examples: ["Stima SACCO", "Mwalimu National SACCO", "Harambee SACCO", "Kenya Police SACCO", "Unaitas SACCO"]
       },
@@ -405,7 +382,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "insurance",
         name: "Insurance Companies",
         description: "Life, General & Reinsurance Underwriters",
-        countLabel: "55 Insurers",
         badge: "IRA Licensed",
         examples: ["Jubilee Insurance", "Britam Kenya", "CIC Insurance Group", "APA Insurance", "UAP Old Mutual"]
       },
@@ -413,7 +389,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "investments",
         name: "Investment Firms",
         description: "Fund Managers, Stockbrokers & Private Equity",
-        countLabel: "92 Firms",
         badge: "CMA Regulated",
         examples: ["Cytonn Investments", "Genghis Capital", "Nabo Capital", "Standard Investment Bank"]
       },
@@ -421,7 +396,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "microfinance",
         name: "Microfinance Institutions",
         description: "Deposit-Taking & Credit Microfinance Banks",
-        countLabel: "14 MfIs",
         badge: "CBK Regulated",
         examples: ["Kenya Women Microfinance Bank (KWFT)", "Faulu Microfinance Bank", "Rafiki Microfinance Bank"]
       },
@@ -429,7 +403,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "fintech",
         name: "FinTech",
         description: "Mobile Money, Digital Lenders, Payment Gateways",
-        countLabel: "210 Platforms",
         badge: "ODPC & CBK",
         examples: ["M-PESA (Safaricom)", "Flutterwave Kenya", "Cellulant", "Tala Kenya", "Branch International", "Chipper Cash"]
       }
@@ -500,7 +473,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "universities",
         name: "Universities",
         description: "Public Chartered & Private Accredited Universities",
-        countLabel: "72 Universities",
         badge: "CUE Accredited",
         examples: ["University of Nairobi", "Kenyatta University", "Strathmore University", "JKUAT", "USIU Africa", "Moi University"]
       },
@@ -508,7 +480,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "tvets",
         name: "TVET Institutes",
         description: "Technical Polytechnics & Vocational Training Colleges",
-        countLabel: "2,400 TVETs",
         badge: "TVETA Licensed",
         examples: ["Kenya Technical Trainers College (KTTC)", "Nairobi Technical Training Institute", "Kabete National Polytechnic"]
       },
@@ -516,7 +487,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "secondary",
         name: "Secondary Schools",
         description: "National, Extra-County & Private Senior Schools",
-        countLabel: "10,500 Schools",
         badge: "Ministry Approved",
         examples: ["Alliance High School", "Kenya High School", "Starehe Boys' Centre", "Pangani Girls"]
       },
@@ -524,7 +494,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "research",
         name: "Research Institutes",
         description: "National Scientific, Medical & Agricultural Research",
-        countLabel: "85 Institutes",
         badge: "NACOSTI Registered",
         examples: ["KEMRI (Medical Research)", "KALRO (Agricultural Research)", "KEFRI (Forestry)"]
       }
@@ -566,7 +535,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "civil_contractors",
         name: "Civil & Roads Contractors",
         description: "Roads, Bridges, Dams & Heavy Infrastructure Builders",
-        countLabel: "1,200 Contractors",
         badge: "NCA 1-3",
         examples: ["China Road and Bridge Corporation (CRBC)", "Seyani Brothers", "Intech Construction"]
       },
@@ -574,7 +542,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "building_contractors",
         name: "Building Contractors",
         description: "Commercial & Residential Building Construction",
-        countLabel: "8,500 Contractors",
         badge: "NCA Registered",
         examples: ["Laxmanbhai Construction", "Epco Builders", "Hayer One"]
       },
@@ -582,7 +549,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "architects",
         name: "Architectural & Engineering Firms",
         description: "BORAQS Registered Architects & EBK Professional Engineers",
-        countLabel: "1,400 Firms",
         badge: "BORAQS / EBK",
         examples: ["Symbion Kenya", "Beglin Woods Architects", "Howard Humphreys Kenya"]
       },
@@ -590,7 +556,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "building_materials",
         name: "Building Material Suppliers",
         description: "Cement, Steel, Paints, Hardware & Equipment Fleet",
-        countLabel: "12,000 Suppliers",
         badge: "KEBS Quality",
         examples: ["Bamburi Cement", "Devki Steel Mills", "Crown Paints Kenya", "Tononoka Steel"]
       }
@@ -632,7 +597,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "agri_coops",
         name: "Agricultural Cooperatives",
         description: "Dairy, Coffee, Tea & Produce Farmers Cooperatives",
-        countLabel: "3,200 Coops",
         badge: "Cooperative Board",
         examples: ["Kenya Planters Co-operative Union (KPCU)", "New KCC", "Githunguri Dairy Farmers"]
       },
@@ -640,7 +604,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "agritech",
         name: "AgriTech & Inputs",
         description: "Digital Farm Management, Seeds, Fertilizers & Solar Irrigation",
-        countLabel: "850 Enterprises",
         badge: "Tech & Inputs",
         examples: ["Apollo Agriculture", "Twiga Foods", "Digifarm", "SunCulture Irrigation"]
       },
@@ -648,7 +611,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "exporters",
         name: "Produce Exporters",
         description: "Horticulture, Tea, Coffee & Avocado Licensed Exporters",
-        countLabel: "1,100 Exporters",
         badge: "AFA Licensed",
         examples: ["Kakuzi PLC", "Sasini PLC", "Vegpro Kenya", "AAA Growers"]
       }
@@ -687,7 +649,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "food_mfg",
         name: "Food & Beverage Manufacturers",
         description: "Dairy, Grain Milling, Beverages & Edible Oils Processing Plants",
-        countLabel: "1,450 Plants",
         badge: "KEBS Quality",
         examples: ["East African Breweries (EABL)", "Bidco Africa", "Brookside Dairy", "Unga Group"]
       },
@@ -695,7 +656,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "pharma_mfg",
         name: "Chemical & Pharmaceutical Plants",
         description: "Human Medicines, Agrochemicals & Industrial Chemicals",
-        countLabel: "380 Plants",
         badge: "PPB & KEBS",
         examples: ["Dawa Limited", "Cosmos Limited", "Twiga Chemical Industries"]
       },
@@ -703,7 +663,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "metal_mfg",
         name: "Metal & Industrial Fabricators",
         description: "Steel Roofing, Rebars, Structural Steel & Machinery",
-        countLabel: "920 Fabricators",
         badge: "ISO Certified",
         examples: ["Mabati Rolling Mills (MRM)", "Devki Steel", "Tononoka Steel"]
       }
@@ -742,7 +701,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "telecoms",
         name: "Telecommunications",
         description: "Mobile Network Operators, Fiber ISPs & Data Carriers",
-        countLabel: "45 Operators",
         badge: "CA Licensed",
         examples: ["Safaricom PLC", "Airtel Kenya", "Telkom Kenya", "Jamii Telecommunications (Faiba)"]
       },
@@ -750,7 +708,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "software",
         name: "Software & AI Firms",
         description: "Enterprise Software, Mobile Apps & AI Platforms",
-        countLabel: "12,000 Firms",
         badge: "ODPC Compliant",
         examples: ["Craft Silicon", "Angani Cloud", "Ona Kenya", "Moringa Tech"]
       },
@@ -758,7 +715,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "data_centers",
         name: "Cloud & Data Centers",
         description: "Tier III Data Centers, Managed Cloud & Cybersecurity",
-        countLabel: "28 Centers",
         badge: "ISO 27001",
         examples: ["Liquid Intelligent Technologies", "Africa Data Centres", "iColo Data Centers"]
       }
@@ -786,7 +742,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "law_firms",
         name: "Law Firms",
         description: "Corporate, Commercial, Civil & Criminal Law Practice",
-        countLabel: "14,000 Firms",
         badge: "LSK Registered",
         examples: ["Anjarwalla & Khanna (ALN)", "Kaplan & Stratton Advocates", "Hamilton Harrison & Mathews (Dentons)"]
       },
@@ -794,7 +749,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "arbitration",
         name: "Arbitration & ADR Centers",
         description: "Commercial Mediation & Dispute Resolution Hubs",
-        countLabel: "42 Centers",
         badge: "NCIA Certified",
         examples: ["Nairobi Centre for International Arbitration (NCIA)", "Chartered Institute of Arbitrators Kenya"]
       },
@@ -802,7 +756,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "legal_aid",
         name: "Legal Aid Organizations",
         description: "Pro Bono & Community Legal Defense",
-        countLabel: "110 Organizations",
         badge: "Pro Bono",
         examples: ["Kituo Cha Sheria", "FIDA Kenya", "Legal Resources Centre"]
       }
@@ -841,7 +794,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "mineral_extraction",
         name: "Mineral Extraction",
         description: "Metallic & Non-Metallic Mineral Mining Operations",
-        countLabel: "Extraction Operators",
         badge: "Mining License",
         examples: ["Base Titanium Limited", "Kenya Fluorspar Company Limited", "Cortec Mining Kenya"]
       },
@@ -849,7 +801,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "quarrying",
         name: "Quarrying & Aggregates",
         description: "Stone, Sand & Construction Aggregate Quarries",
-        countLabel: "Quarry Operators",
         badge: "NEMA Permitted",
         examples: []
       },
@@ -857,7 +808,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "salt_mining",
         name: "Salt & Industrial Minerals",
         description: "Salt Extraction & Industrial Mineral Processing",
-        countLabel: "Industrial Mineral Operators",
         badge: "Mining License",
         examples: ["Krystalline Salt Limited (Kensalt)"]
       },
@@ -865,7 +815,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "oil_gas_exploration",
         name: "Oil & Gas Exploration",
         description: "Petroleum Exploration & Production Operators",
-        countLabel: "Exploration Operators",
         badge: "Ministry of Petroleum",
         examples: ["Tullow Oil Kenya"]
       }
@@ -918,7 +867,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "waste_management",
         name: "Waste Management",
         description: "Waste Collection, Sorting & Disposal Services",
-        countLabel: "Waste Operators",
         badge: "NEMA Licensed",
         examples: ["Mr. Green Africa", "Taka Taka Solutions"]
       },
@@ -926,7 +874,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "recycling",
         name: "Recycling & Sanitation",
         description: "Recycling Plants & Sanitation Service Providers",
-        countLabel: "Recycling & Sanitation Operators",
         badge: "NEMA Licensed",
         examples: ["Sanergy (Fresh Life)"]
       },
@@ -934,7 +881,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "ewaste",
         name: "E-Waste Management",
         description: "Electronic & Electrical Waste Collection and Recycling",
-        countLabel: "E-Waste Operators",
         badge: "NEMA Licensed",
         examples: ["WEEE Centre"]
       },
@@ -942,7 +888,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "waste_to_value",
         name: "Waste-to-Value & Sanitation Innovation",
         description: "Waste-to-Energy, Waste-to-Fuel & Sanitation Innovation Services",
-        countLabel: "Innovation Operators",
         badge: "Environmental Innovation",
         examples: ["Sanivation"]
       }
@@ -996,7 +941,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "intl_ngos",
         name: "International NGOs",
         description: "Global Humanitarian, Relief & Development Organizations",
-        countLabel: "1,200 INGOs",
         badge: "Board Registered",
         examples: ["World Vision Kenya", "Red Cross Society Kenya", "AMREF Health Africa", "Oxfam Kenya"]
       },
@@ -1004,7 +948,6 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
         id: "foundations",
         name: "Foundations & Trusts",
         description: "Corporate & Philanthropic Grant-Making Foundations",
-        countLabel: "2,400 Trusts",
         badge: "Philanthropic",
         examples: ["Safaricom Foundation", "Chandaria Foundation", "MasterCard Foundation Kenya"]
       }
