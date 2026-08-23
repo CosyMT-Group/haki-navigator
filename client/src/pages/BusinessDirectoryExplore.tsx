@@ -100,13 +100,15 @@ function getSubcategoryRowVisuals(sub: EcosystemSubcategory, index: number) {
 export default function BusinessDirectoryExplore() {
   const [, setLocation] = useLocation();
 
-  // Forensic investigation fix: every count on this page used to be a
-  // fabricated static string (e.g. "42 Banks") or a hardcoded fallback
-  // array, regardless of what the database actually held. Real counts,
-  // grouped by the organization's actual free-text category/subcategory,
-  // respecting the same active/orgType filter as the Directory's own
-  // search and count queries.
-  const { data: categoryCounts } = trpc.businesses.getCategoryCounts.useQuery();
+  // Forensic investigation fix + category-normalization follow-up: every
+  // count on this page used to be a fabricated static string (e.g.
+  // "42 Banks") or a hardcoded fallback array, regardless of what the
+  // database actually held. Real counts, sourced from the canonical
+  // organization_sector_taxonomy every organization was backfilled
+  // against (not raw free text), respecting the same active/orgType
+  // filter as the Directory's own search and count queries.
+  const { data: sectorTaxonomyData } = trpc.businesses.getSectorTaxonomy.useQuery();
+  const taxonomy = sectorTaxonomyData?.taxonomy ?? [];
 
   // Search parameters & states
   const searchParams = new URLSearchParams(window.location.search);
@@ -141,9 +143,13 @@ export default function BusinessDirectoryExplore() {
     return list;
   }, [activeEcosystem, categoryQuery]);
 
-  // Real, database-derived stats for the currently selected ecosystem
-  // (activeEcosystem.categoryName maps directly to business_profiles.category).
-  const ecoStats = activeEcosystem ? categoryCounts?.categories?.[activeEcosystem.categoryName] : undefined;
+  // Real, database-derived stats for the currently selected ecosystem,
+  // resolved via the canonical taxonomy (activeEcosystem.categoryName
+  // matches the label of the top-level -- parentSlug null -- taxonomy node).
+  const ecoTaxonomyNode = activeEcosystem
+    ? taxonomy.find(t => t.parentSlug === null && t.label === activeEcosystem.categoryName)
+    : undefined;
+  const ecoStats = ecoTaxonomyNode;
   const verifiedPercentLabel = ecoStats && ecoStats.total > 0
     ? `${Math.round((ecoStats.verified / ecoStats.total) * 1000) / 10}%`
     : "—";
@@ -299,8 +305,10 @@ export default function BusinessDirectoryExplore() {
                 {subcategoriesToDisplay.map((sub, idx) => {
                   const visuals = getSubcategoryRowVisuals(sub, idx);
                   const IconComponent = visuals.icon;
-                  const subcategoryKey = activeEcosystem ? `${activeEcosystem.categoryName}::${sub.name}` : "";
-                  const numericCount = (categoryCounts?.subcategories?.[subcategoryKey] ?? 0).toLocaleString();
+                  const subTaxonomyNode = ecoTaxonomyNode
+                    ? taxonomy.find(t => t.parentSlug === ecoTaxonomyNode.slug && t.label === sub.name)
+                    : undefined;
+                  const numericCount = (subTaxonomyNode?.total ?? 0).toLocaleString();
 
                   return (
                     <div

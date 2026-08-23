@@ -1644,25 +1644,30 @@ export const businessesRouter = router({
     return db.select().from(businessFeedback).orderBy(desc(businessFeedback.submittedAt));
   }),
 
-  // Directory forensic investigation, count-integrity fix: backs the
-  // Business Directory Explore page's ecosystem/subcategory count badges
-  // and hero summary row, all of which previously read fabricated static
-  // strings (e.g. "42 Banks") baked into client/src/lib/ecosystemIntelligence.ts
-  // regardless of what the database actually held. Every number here is
-  // computed with the SAME FULL JOIN + isActive/orgType filter as
-  // searchBusinesses/countBusinesses, and category/subcategory are grouped
-  // by their real free-text values (not the aspirational static taxonomy),
-  // so a displayed count always matches what the corresponding exact-match
-  // list query (category + subcategory filter) actually returns.
-  getCategoryCounts: publicProcedure.query(async () => {
+  // Directory forensic investigation, count-integrity fix + category-
+  // normalization follow-up: backs the Business Directory Explore page's
+  // ecosystem/subcategory count badges and hero summary row, all of which
+  // previously read fabricated static strings (e.g. "42 Banks") baked into
+  // client/src/lib/ecosystemIntelligence.ts regardless of what the database
+  // actually held. Grouped by the canonical organization_sector_taxonomy
+  // row every business_profiles record was backfilled against
+  // (server/scripts/backfillOrganizationSectorTaxonomy.ts -- 100% of
+  // categories and subcategories matched live), not raw free text -- so a
+  // future taxonomy curation pass (merging real near-duplicate fragments)
+  // updates these counts without touching business_profiles again. Every
+  // number is a live COUNT(*) against the same FULL JOIN + isActive/orgType
+  // filter as searchBusinesses/countBusinesses, never a stored/cached value.
+  getSectorTaxonomy: publicProcedure.query(async () => {
     const db = await getDb();
-    if (!db) return { categories: {}, subcategories: {}, totalOrganizations: 0, totalVerified: 0, totalCounties: 0, totalServices: 0 };
+    if (!db) return { taxonomy: [] };
+
+    const taxonomyRows = await db.select().from(organizationSectorTaxonomy);
 
     const joined = await db
       .select({
         id: businessProfiles.id,
-        category: businessProfiles.category,
-        subcategory: businessProfiles.subcategory,
+        sectorCategoryId: businessProfiles.sectorCategoryId,
+        sectorSubcategoryId: businessProfiles.sectorSubcategoryId,
         county: businessProfiles.county,
         verificationStatus: businessProfiles.verificationStatus,
       })
@@ -1673,95 +1678,52 @@ export const businessesRouter = router({
         or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
       ));
 
-    const categories: Record<string, { total: number; verified: number; counties: string[]; services: number }> = {};
-    const subcategories: Record<string, number> = {};
-    const allCounties = new Set<string>();
-    const profileIdToCategory = new Map<number, string>();
-    let totalVerified = 0;
+    type Stats = { total: number; verified: number; counties: Set<string> };
+    const statsByTaxonomyId = new Map<number, Stats>();
+    const profileToTaxonomyIds = new Map<number, number[]>();
 
     for (const row of joined) {
-      if (row.verificationStatus === "verified") totalVerified++;
-      if (row.county) allCounties.add(row.county);
-      if (!row.category) continue;
-
-      const bucket = categories[row.category] ?? { total: 0, verified: 0, counties: [], services: 0 };
-      bucket.total++;
-      if (row.verificationStatus === "verified") bucket.verified++;
-      if (row.county && !bucket.counties.includes(row.county)) bucket.counties.push(row.county);
-      categories[row.category] = bucket;
-
-      if (row.subcategory) {
-        const key = `${row.category}::${row.subcategory}`;
-        subcategories[key] = (subcategories[key] ?? 0) + 1;
+      const ids = [row.sectorCategoryId, row.sectorSubcategoryId].filter((x): x is number => !!x);
+      for (const id of ids) {
+        const s = statsByTaxonomyId.get(id) ?? { total: 0, verified: 0, counties: new Set<string>() };
+        s.total++;
+        if (row.verificationStatus === "verified") s.verified++;
+        if (row.county) s.counties.add(row.county);
+        statsByTaxonomyId.set(id, s);
       }
-      if (row.id !== null) profileIdToCategory.set(row.id, row.category);
+      if (row.id !== null && ids.length > 0) profileToTaxonomyIds.set(row.id, ids);
     }
 
-    const activeProfileIds = [...profileIdToCategory.keys()];
-    let totalServices = 0;
-    if (activeProfileIds.length > 0) {
+    const servicesByTaxonomyId = new Map<number, number>();
+    const profileIds = [...profileToTaxonomyIds.keys()];
+    if (profileIds.length > 0) {
       const offeringRows = await db
         .select({ businessProfileId: businessServiceOfferings.businessProfileId })
         .from(businessServiceOfferings)
-        .where(inArray(businessServiceOfferings.businessProfileId, activeProfileIds));
-      totalServices = offeringRows.length;
+        .where(inArray(businessServiceOfferings.businessProfileId, profileIds));
       for (const o of offeringRows) {
-        const cat = profileIdToCategory.get(o.businessProfileId);
-        if (cat && categories[cat]) categories[cat].services++;
+        for (const id of profileToTaxonomyIds.get(o.businessProfileId) ?? []) {
+          servicesByTaxonomyId.set(id, (servicesByTaxonomyId.get(id) ?? 0) + 1);
+        }
       }
     }
 
-    return {
-      categories,
-      subcategories,
-      totalOrganizations: joined.length,
-      totalVerified,
-      totalCounties: allCounties.size,
-      totalServices,
-    };
-  }),
-
-  // Category-normalization follow-up: the ID-based counterpart to
-  // getCategoryCounts above. That procedure groups by the organization's
-  // raw free-text category/subcategory (still the display/back-compat
-  // source); this one groups by the canonical organization_sector_taxonomy
-  // row every business_profiles record was backfilled against
-  // (server/scripts/backfillOrganizationSectorTaxonomy.ts -- 100% of
-  // categories and subcategories matched live, nothing left unmapped).
-  // Real counts only: COUNT(*) against the same FULL JOIN + isActive
-  // filter as searchBusinesses/countBusinesses, never a stored/cached
-  // number that can drift from the underlying data.
-  getSectorTaxonomy: publicProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return { taxonomy: [] };
-
-    const taxonomyRows = await db.select().from(organizationSectorTaxonomy);
-
-    const joined = await db
-      .select({ sectorCategoryId: businessProfiles.sectorCategoryId, sectorSubcategoryId: businessProfiles.sectorSubcategoryId })
-      .from(organizations)
-      .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
-      .where(and(
-        or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
-        or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
-      ));
-
-    const counts = new Map<number, number>();
-    for (const row of joined) {
-      if (row.sectorCategoryId) counts.set(row.sectorCategoryId, (counts.get(row.sectorCategoryId) ?? 0) + 1);
-      if (row.sectorSubcategoryId) counts.set(row.sectorSubcategoryId, (counts.get(row.sectorSubcategoryId) ?? 0) + 1);
-    }
-
     const taxonomy = taxonomyRows
-      .map(t => ({
-        id: t.id,
-        slug: t.slug,
-        parentSlug: t.parentSlug,
-        label: t.label,
-        isCurated: t.isCurated,
-        count: counts.get(t.id) ?? 0,
-      }))
-      .sort((a, b) => b.count - a.count);
+      .map(t => {
+        const s = statsByTaxonomyId.get(t.id);
+        return {
+          id: t.id,
+          slug: t.slug,
+          parentSlug: t.parentSlug,
+          label: t.label,
+          isCurated: t.isCurated,
+          total: s?.total ?? 0,
+          verified: s?.verified ?? 0,
+          counties: s ? [...s.counties] : [],
+          services: servicesByTaxonomyId.get(t.id) ?? 0,
+        };
+      })
+      .sort((a, b) => b.total - a.total);
 
     return { taxonomy };
   }),
