@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses } from "../../drizzle/schema";
-import { eq, and, desc, sql, count } from "drizzle-orm";
+import { eq, and, desc, sql, count, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
 import crypto from "crypto";
@@ -565,9 +565,19 @@ const SEED_MEMORANDA: Record<number, any[]> = {
 // clearly generic, non-consultation-specific placeholder text rather than
 // inventing consultation-specific claims — this mirrors the existing,
 // already-accepted mapping in getConsultationBySlug (not new behavior).
+// Stage 3 civic-integrity fix: SEED_CIPE_CONSULTATIONS entries carry a
+// verifiedIssuerName (naming real-sounding government bodies) and an
+// officialMandateUrl, with nothing distinguishing them from a real,
+// database-backed consultation once returned from the API. Mirrors the
+// already-correct toDemoPoll pattern in polls.ts (isDemo/dataStatus).
+function toDemoConsultation(item: any) {
+  return { ...item, isDemo: true, dataStatus: "illustrative" as const };
+}
+
 function enrichConsultationFromDbRecord(dbRecord: any) {
   return {
     ...dbRecord,
+    dataStatus: dbRecord.isDemo ? "illustrative" as const : "recorded" as const,
     jurisdiction: dbRecord.jurisdiction || "national",
     category: dbRecord.category || "General Policy",
     issueSummary: dbRecord.description || "Public consultation on policy proposals.",
@@ -586,9 +596,13 @@ function enrichConsultationFromDbRecord(dbRecord: any) {
       { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
       { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
     ],
-    responseCount: 15,
-    memorandaCount: 2,
-    askHakiCount: 45,
+    // responseCount/askHakiCount have no live counting infrastructure wired
+    // to this synchronous mapper yet (would need an async participation_
+    // responses count per item) -- 0 is the honest value, not a plausible-
+    // looking invented number. memorandaCount uses the real column already
+    // spread in from dbRecord above, not hardcoded.
+    responseCount: 0,
+    askHakiCount: 0,
     createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString(),
   };
 }
@@ -604,27 +618,33 @@ export const cipeRouter = router({
     }).optional())
     .query(async ({ input }) => {
       const db = await getDb();
-      let list: any[] = [...SEED_CIPE_CONSULTATIONS];
+      let list: any[] = [];
 
       if (db) {
         try {
           const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
           if (dbRows && dbRows.length > 0) {
-            // merge with DB rows
-            const mappedDb = dbRows.map((r: any) => ({
+            list = dbRows.map((r: any) => ({
               ...r,
+              dataStatus: r.isDemo ? "illustrative" as const : "recorded" as const,
               jurisdiction: (r as any).jurisdiction || "national",
               category: (r as any).category || "Policy & Governance",
               responseCount: 0,
-              memorandaCount: 0,
               askHakiCount: 0,
               createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString()
             }));
-            list = [...mappedDb, ...list];
           }
         } catch {
-          // fallback to seed
+          // fall through to the illustrative seed set below
         }
+      }
+
+      // Real consultations exist (isDemo:false) -- never blend fabricated
+      // "verified issuer" content into that list indistinguishably. The
+      // curated seed set is illustrative-only and appears solely when no
+      // real consultation exists yet, always explicitly marked isDemo:true.
+      if (list.length === 0) {
+        list = SEED_CIPE_CONSULTATIONS.map(toDemoConsultation);
       }
 
       if (input?.category && input.category !== "all") {
@@ -662,17 +682,22 @@ export const cipeRouter = router({
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const db = await getDb();
-      let found = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+      let found: any = null;
 
-      if (!found && db) {
+      if (db) {
         try {
           const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
           if (dbRecord) {
-            found = enrichConsultationFromDbRecord(dbRecord) as any;
+            found = enrichConsultationFromDbRecord(dbRecord);
           }
         } catch {
           // ignore
         }
+      }
+
+      if (!found) {
+        const seed = SEED_CIPE_CONSULTATIONS.find(c => c.slug === input.slug);
+        if (seed) found = toDemoConsultation(seed);
       }
 
       if (!found) {
@@ -693,28 +718,33 @@ export const cipeRouter = router({
       })).optional()
     }))
     .mutation(async ({ input }) => {
-      // Database-first (MASTER/10 Track 4.3, matching the existing pattern in
-      // getDiscussions/getConsultationBySlug): a real query is attempted
-      // before falling back to the curated seed set, and an unmatched ID
-      // throws NOT_FOUND rather than silently answering questions about a
-      // completely different, wrong consultation (the previous
-      // `SEED_CIPE_CONSULTATIONS[0]` fallback did exactly that for any real
-      // database-sourced consultation ID, since it was never present in the
-      // seed array at all).
-      let consultation: any = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
-      let matchedFromCuratedSeed = Boolean(consultation);
-
-      if (!consultation) {
+      // Genuinely database-first (Stage 3 civic-integrity fix -- this was
+      // previously seed-first despite its own comment claiming otherwise,
+      // which meant a real DB consultation could theoretically collide with
+      // a fixed seed id like 101-108 as the consultations table's serial
+      // sequence grows over time). A real query is attempted before falling
+      // back to the curated seed set, and an unmatched id throws NOT_FOUND
+      // rather than silently answering questions about a completely
+      // different, wrong consultation (the earlier `SEED_CIPE_CONSULTATIONS[0]`
+      // fallback did exactly that for any real database-sourced id, since it
+      // was never present in the seed array at all).
+      let consultation: any = null;
+      {
         const db = await getDb();
         if (db) {
           try {
             const [dbRecord] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
             if (dbRecord) consultation = enrichConsultationFromDbRecord(dbRecord);
           } catch {
-            // fall through to NOT_FOUND below
+            // fall through to the seed lookup below
           }
         }
       }
+      if (!consultation) {
+        const seed = SEED_CIPE_CONSULTATIONS.find(c => c.id === input.consultationId);
+        if (seed) consultation = toDemoConsultation(seed);
+      }
+      const matchedFromCuratedSeed = Boolean(consultation) && consultation.dataStatus === "illustrative";
 
       if (!consultation) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found" });
@@ -1277,13 +1307,40 @@ FORMATTING REQUIREMENTS:
         };
       }
 
+      // Stage 3 civic-integrity fix: this branch (platform-wide stats, no
+      // consultationId) previously never queried the database at all and
+      // always returned hardcoded zeros -- CipeHub.tsx then bypassed even
+      // that by showing fabricated literals ("14,250+", "342") instead.
+      // Both are now real aggregates over the real consultations/
+      // participation_responses tables.
+      const db = await getDb();
+      if (!db) {
+        return {
+          dataStatus: "insufficient_sample" as const,
+          overallStats: {
+            totalConsultations: 0, activeConsultations: 0, totalParticipants: 0,
+            totalMemoranda: 0, totalAskHakiQueries: 0,
+            averageReadingCompletionPct: 0, overallSupportRatioPct: 0,
+          },
+        };
+      }
+      const officialConsultations = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
+      const totalConsultations = officialConsultations.length;
+      const activeConsultations = officialConsultations.filter((c: any) => c.status === "open").length;
+      const totalMemoranda = officialConsultations.reduce((sum: number, c: any) => sum + (c.memorandaCount ?? 0), 0);
+      const [participantTotal] = totalConsultations > 0
+        ? await db.select({ value: count() }).from(participationResponses)
+            .where(inArray(participationResponses.consultationId, officialConsultations.map((c: any) => c.id)))
+        : [{ value: 0 }];
+      const totalParticipants = Number(participantTotal?.value ?? 0);
+
       return {
-        dataStatus: "insufficient_sample",
+        dataStatus: totalConsultations > 0 ? "measured" as const : "insufficient_sample" as const,
         overallStats: {
-          totalConsultations: 0,
-          activeConsultations: 0,
-          totalParticipants: 0,
-          totalMemoranda: 0,
+          totalConsultations,
+          activeConsultations,
+          totalParticipants,
+          totalMemoranda,
           totalAskHakiQueries: 0,
           averageReadingCompletionPct: 0,
           overallSupportRatioPct: 0,
@@ -1293,21 +1350,23 @@ FORMATTING REQUIREMENTS:
 
   // ── 9. Get Category Counts for Participation Chips ────────────────────────
   getCategoryCounts: publicProcedure.query(async () => {
-    let list: any[] = [...SEED_CIPE_CONSULTATIONS];
+    let list: any[] = [];
     const db = await getDb();
     if (db) {
       try {
         const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
         if (dbRows && dbRows.length > 0) {
-          const mappedDb = dbRows.map((r: any) => ({
+          list = dbRows.map((r: any) => ({
             ...r,
             category: (r as any).category || "Policy & Governance",
           }));
-          list = [...mappedDb, ...list];
         }
       } catch {
-        // fallback to seed
+        // fall through to the illustrative seed set below
       }
+    }
+    if (list.length === 0) {
+      list = [...SEED_CIPE_CONSULTATIONS];
     }
 
     const billsCount = list.filter(c => {

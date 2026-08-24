@@ -180,36 +180,42 @@ export default function CipeHub() {
           </div>
         </header>
 
-        {/* Top Impact Stats Grid */}
+        {/* Top Impact Stats Grid -- Stage 3 civic-integrity fix: these were
+            fabricated literals ("14,250+", "342", "28,900", "84.5%")
+            unconditionally shown regardless of real platform activity.
+            Now sourced from cipe.getCivicAnalytics's real aggregates. Two
+            metrics (Ask HAKI queries, reading completion) have no counting
+            infrastructure wired yet -- shown as an honest "Not yet tracked"
+            state rather than a fabricated or misleadingly-zero number. */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <StatCard
             icon={<BookOpen className="w-5 h-5 text-blue-600" />}
             label="Active Consultations"
-            value={consultations?.length.toString() || "3"}
+            value={(analytics?.overallStats.activeConsultations ?? consultations?.length ?? 0).toString()}
             subtext="Open for participation"
           />
           <StatCard
             icon={<Users className="w-5 h-5 text-emerald-600" />}
             label="Citizen Participants"
-            value="14,250+"
-            subtext="Verified responses"
+            value={(analytics?.overallStats.totalParticipants ?? 0).toLocaleString()}
+            subtext="Recorded responses"
           />
           <StatCard
             icon={<FileText className="w-5 h-5 text-purple-600" />}
             label="Formal Memoranda"
-            value="342"
+            value={(analytics?.overallStats.totalMemoranda ?? 0).toLocaleString()}
             subtext="Institutional submissions"
           />
           <StatCard
             icon={<Sparkles className="w-5 h-5 text-amber-600" />}
             label="Ask HAKI Queries"
-            value="28,900"
+            value="Not yet tracked"
             subtext="Pre-participation AI guidance"
           />
           <StatCard
             icon={<ShieldCheck className="w-5 h-5 text-teal-600" />}
             label="Knowledge Completion"
-            value="84.5%"
+            value="Not yet tracked"
             subtext="Informed participation rate"
           />
         </div>
