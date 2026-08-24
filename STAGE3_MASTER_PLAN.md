@@ -1,0 +1,40 @@
+# HAKI Navigator — Stage 3 Master Implementation Plan
+
+**Status:** Phase 0 complete. Phase 1 underway. This is a live working document, updated as each phase closes — not a one-time deliverable.
+
+## Honest scope calibration
+
+The Stage 3 directive describes a genuine end-state (§1, §41) that is correct as a *direction* — one connected platform, real data, real provenance, real search, real scale. Several of its individual asks (§11 full ingestion pipeline against live external sources, §19 pgvector/HNSW semantic search, §21 billions-of-users infrastructure, §25 full offline sync engine, §28 a complete "every button" integrity suite) are each independently a multi-week engineering program on their own. Claiming to finish all of them inside one session would mean fabricating results — which is the one thing this very directive (§3, §38) treats as non-negotiable.
+
+So this plan does what §30/§31 actually asks: breaks the mandate into phases, and executes each phase for real — verified, tested, and honestly reported — rather than performing a fictional "done." Phases with genuinely large scope get a concrete, bounded slice implemented now and the rest recorded as a real, prioritized backlog, not silently dropped.
+
+## Phase 0 — System Baseline (COMPLETE, 2026-08-24)
+
+- **Database:** 180 tables in `public` schema (the canonical, live side), plus the 39-schema dormant constellation already fully mapped and disposed of in Stage 2 (`CANONICAL_DATA_MODEL.md`).
+- **Backend:** 49 tRPC router files (`server/routers/*.ts`).
+- **Frontend:** ~90 page components (`client/src/pages/*.tsx`).
+- **Critical finding, surfaced separately below (not auto-fixed):** Supabase's advisory tool reports **200 of ~200 public tables have RLS disabled**, exposing them to the `anon`/`authenticated` roles via Supabase's own Data API (PostgREST) — a pre-existing condition, already independently diagnosed in `HANDOVER.md` (2026-08-12/13, "Option A server-mediated containment," approved for planning only, never executed). The application itself is **not** at risk through its own code path — `server/db.ts` connects via a direct `DATABASE_URL`/`CANONICAL_DATABASE_URL` Postgres connection (table-owner privileges, which bypass RLS by Postgres design), not through the anon-key Data API. The exposure is a *separate*, still-real surface: anyone with the project's `anon` key can hit Supabase's REST API directly. This needs an explicit decision — see the question posed alongside this plan.
+- **Missing FK indexes:** 49 foreign-key columns across 20 tables had no index — all on currently-empty-or-near-empty tables (Emergency/pathway/UDRE domain, largely unpopulated by design). Fixed immediately (migration `stage3_phase1_fk_index_completion`) since this was purely additive, zero product-judgment risk, and directly requested in §22.
+- **Frontend smell sweep:** 26 files contain `TODO`/`coming soon`/`mock`/`hardcoded`/`placeholder` markers — real, bounded backlog for the Phase 5 frontend-connection audit (§4/§10/§27), not yet triaged file-by-file.
+
+## Phase-by-phase scope and status
+
+| Phase | Objective | This-session scope | Status |
+|---|---|---|---|
+| 0 | System baseline | Full table/router/page inventory, FK-index gap scan, frontend-smell sweep | ✅ Done |
+| 1 | Database canonicalization | Missing-index fix (done). Classify every major table per §6's categories — extends Stage 2's organization-only classification to the other 41 domains in §8. | 🔶 In progress |
+| 2 | Entity/relationship integrity | Extend `server/canonicalArchitecture.test.ts`-style regression tests to the domains found genuinely fragile in Phase 1 | Planned after Phase 1 |
+| 3 | Real data ingestion | §11's full SOURCE→FETCH→VALIDATE→...→SEARCH pipeline is a real, separate engineering project. This session scope: build the **provenance schema** (source/source_url/publisher/retrieved_at/verification_status columns — largely already exist as `gov_*` tables, underused) and do a **small, evidence-backed, manually-verified population pass** for one concrete domain (e.g. real Kenyan emergency hotlines, already partly done in `emergency_contacts`), not a general-purpose scraper. | Scoped down, not deferred |
+| 4 | Backend domain connection | Build the frontend-capability → API → query → canonical-source matrix (§10) for the highest-traffic pages first (Directory, Emergency, Notices, OIC), not all ~90 pages in one pass | Planned |
+| 5 | Frontend connection | Triage the 26-file smell backlog from Phase 0; fix what's genuinely a dead control, not what's an honest "not yet supported" state (§26 explicitly wants the latter to stay) | Planned |
+| 6 | Journeys/services | Real work exists here (journey_templates/nodes already live) — extend, don't rebuild | Planned |
+| 7 | Search/AI | Evaluate Postgres `pg_trgm`/full-text before recommending pgvector/HNSW, per the directive's own §19 instruction to use the strongest *appropriate* tool, not the most impressive one | Planned |
+| 8 | Emergency | Directive explicitly says respect the frozen ontology — this phase is verification only, per §18 | Planned |
+| 9 | Security/governance | **The RLS finding above.** Also: re-verify the mock-admin-bypass fix from `HANDOVER.md` is still in place. | Blocked on the RLS decision below |
+| 10 | Scale/performance | Index work done (Phase 1). Connection pooling / read replicas / partitioning are infrastructure decisions requiring hosting-plan context this session doesn't have — documented as a real recommendation, not implemented blind. | Scoped to what's verifiable |
+| 11 | Full system testing | Extend, don't replace, the existing test suite (hundreds of passing tests already exist across the domains touched in Stage 1/2) | Ongoing per-phase |
+| 12 | Final refinement | End-of-program pass | Last |
+
+## Why this isn't "just a report"
+
+Phase 0 already shipped a real fix (Phase 1's index migration). Every subsequent phase in this plan produces the same thing: a real, tested, committed change plus an honest status — not a projection of unverified future work.
