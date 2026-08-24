@@ -1,0 +1,12 @@
+-- Data-quality cleanup (Stage 3 finding, FRONTEND_BACKEND_CONNECTION_MATRIX.md
+-- "Sixth pass"): ckm_offline_packs had 5 rows, all exact duplicates of a
+-- single "Land & Housing" pack (same version 'kp02.0.0', same sizeKb, same
+-- includedWorkflowIds, same metadata), createdAt 15-25 minutes apart on
+-- 2026-07-27 -- clearly repeated re-runs of the same seed action, not 5
+-- distinct real packs. Verified zero foreign keys reference
+-- ckm_offline_packs.id from any other table before deleting. Keeps id=1
+-- (the earliest/original row), removes the 4 later duplicates.
+--
+-- Idempotent: if this has already run (or the duplicates never existed in
+-- a given environment), the DELETE simply matches zero rows.
+DELETE FROM ckm_offline_packs WHERE id IN (2, 3, 4, 5);
