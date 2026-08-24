@@ -638,7 +638,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "mfg",
     key: "manufacturing",
     name: "Manufacturing & Industry",
-    categoryName: "Manufacturing",
+    categoryName: "Manufacturing & Industry",
     icon: Factory,
     color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100",
     bgLight: "bg-sky-50/50 border-sky-100",
@@ -731,7 +731,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "legal",
     key: "legal",
     name: "Legal Services",
-    categoryName: "Legal",
+    categoryName: "Legal & Governance",
     icon: Scale,
     color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100",
     bgLight: "bg-blue-50/50 border-blue-100",
@@ -953,11 +953,73 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
       }
     ],
     domainFilters: [],
-    featuredCollections: [
-      { title: "Registered INGOs", subcategory: "International NGOs", count: "1,200 Entities", badge: "NGO Board" }
-    ],
+    // The "1,200 Entities" figure this used to carry was a fabricated,
+    // hardcoded claim -- the real NGOs category has 62 organizations,
+    // confirmed live. Removed rather than corrected to a number that will
+    // itself go stale; the real, live count is already shown on the
+    // Explore page via getSectorTaxonomy.
+    featuredCollections: [],
     purposeShortcuts: [
       { label: "Find an NGO", subcategory: "International NGOs", icon: Users }
+    ]
+  },
+  // These two ecosystems were missing entirely -- the home directory grid
+  // had "Hospitality" and "Retail" tiles whose keys ("hospitality",
+  // "retail") matched no entry here, so getEcosystem() silently fell back
+  // to Government's data for both (confirmed live: getEcosystem(undefined)
+  // returns null, and BusinessDirectoryExplore.tsx's `getEcosystem(ecoParam)
+  // || getEcosystem("government")` masked that with the wrong sector's
+  // content instead of an honest empty/not-found state). Real data exists
+  // for both under different category names than the tile labels assumed:
+  // hospitality-type businesses (hotels, restaurants, tour operators) are
+  // filed under "Tourism" (80 real organizations, confirmed live -- no
+  // "Hospitality" category exists at all), and retail businesses under
+  // "Consumer & Retail" (134 real organizations, confirmed live).
+  // Subcategory examples are deliberately left empty rather than invented --
+  // unlike some existing entries above, no specific real companies in
+  // these sectors were independently verified here.
+  {
+    id: "tourism",
+    key: "hospitality",
+    name: "Tourism & Hospitality",
+    categoryName: "Tourism",
+    icon: Bed,
+    color: "bg-cyan-50 text-cyan-600 border-cyan-100 hover:bg-cyan-100",
+    bgLight: "bg-cyan-50/50 border-cyan-100",
+    badgeText: "Tourism Regulatory Authority",
+    description: "Hotels, Accommodation, Tour Operators, Travel Agencies & Hospitality Services.",
+    subcategories: [
+      { id: "hotels_accommodation", name: "Hotels & Accommodation", description: "Hotels, Lodges, Resorts & Guest Houses", examples: [] },
+      { id: "tour_operators", name: "Tour Operators & Travel Agencies", description: "Safari Operators, Travel Agencies & Booking Services", examples: [] },
+      { id: "restaurants_catering", name: "Restaurants & Catering", description: "Restaurants, Catering Services & Food & Beverage Establishments", examples: [] },
+    ],
+    domainFilters: [],
+    featuredCollections: [],
+    purposeShortcuts: [
+      { label: "Find Accommodation", subcategory: "Hotels & Accommodation", icon: Bed },
+      { label: "Find a Tour Operator", subcategory: "Tour Operators & Travel Agencies", icon: Globe },
+    ]
+  },
+  {
+    id: "retail",
+    key: "retail",
+    name: "Consumer & Retail",
+    categoryName: "Consumer & Retail",
+    icon: ShoppingCart,
+    color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100",
+    bgLight: "bg-teal-50/50 border-teal-100",
+    badgeText: "Consumer & Retail",
+    description: "Supermarkets, Fashion, Electronics, Pharmacies & General Merchandise Retailers.",
+    subcategories: [
+      { id: "supermarkets_grocery", name: "Supermarkets & Grocery", description: "Supermarkets, Grocery Stores & Daily Essentials Retailers", examples: [] },
+      { id: "fashion_apparel", name: "Fashion & Apparel", description: "Clothing, Footwear & Fashion Accessory Retailers", examples: [] },
+      { id: "electronics_appliances", name: "Electronics & Appliances", description: "Consumer Electronics, Appliances & Technology Retailers", examples: [] },
+      { id: "general_merchandise", name: "General Merchandise", description: "General Stores, Pharmacies & Other Retail Outlets", examples: [] },
+    ],
+    domainFilters: [],
+    featuredCollections: [],
+    purposeShortcuts: [
+      { label: "Find a Retailer", subcategory: "General Merchandise", icon: ShoppingCart },
     ]
   }
 ];
