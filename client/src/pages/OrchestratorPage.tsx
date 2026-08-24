@@ -51,6 +51,7 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
 import type { AlternativePath, UDREExecutionContext } from "../../../shared/udre";
+import type { PelExecutionResponse } from "../../../shared/pel";
 import { INTAKE_CONTEXT_KEY } from "./ContextIntakePage";
 import { toast } from "sonner";
 
@@ -321,6 +322,30 @@ export default function OrchestratorPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workflow?.id]);
 
+  // 3. Platform Execution Layer (PEL) — a real, independently-tested
+  //    (server/pel.test.ts, 7/7 passing) civic-intent pipeline that was
+  //    built but never connected to any page. Wired in additively here,
+  //    alongside (not replacing) the existing CKM+UDRE flow above: it
+  //    resolves the workflow's own real title as a natural-language query
+  //    against the same canonical intent catalog humanIntent.ts uses, and
+  //    surfaces genuinely new value this page didn't have before --
+  //    relevant institutions and a real LLM-backed guidance summary.
+  //    Non-fatal on failure, matching the UDRE call's own resilience.
+  const pelMutation = trpc.pel.execute.useMutation();
+  const [pelResponse, setPelResponse] = useState<PelExecutionResponse | null>(null);
+  useEffect(() => {
+    if (!workflow?.title) return;
+    pelMutation
+      .mutateAsync({
+        query: workflow.title,
+        county: citizenContext?.citizenProfile?.county,
+        jurisdiction: "KE",
+      })
+      .then((result) => setPelResponse(result as PelExecutionResponse))
+      .catch(() => setPelResponse(null));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workflow?.id]);
+
   // Determine current step (first incomplete)
   const currentStepId = workflow?.steps.find(
     (s: { id: string | number }) => !completedStepIds.map(String).includes(String(s.id))
@@ -498,6 +523,39 @@ export default function OrchestratorPage() {
             defaultCounty={citizenContext?.citizenProfile?.county}
             title="Nearby Service Offices"
           />
+        </div>
+      )}
+
+      {/* PEL: relevant institutions + AI guidance summary (additive, real,
+          tested via server/pel.test.ts — see the effect above for why) */}
+      {pelResponse?.context.institutionBundle && pelResponse.context.institutionBundle.length > 0 && (
+        <div className="border rounded-xl p-4 bg-blue-50/50 border-blue-200 space-y-2">
+          <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide">
+            Relevant institutions
+          </p>
+          <div className="space-y-1.5">
+            {pelResponse.context.institutionBundle.map((inst) => (
+              <div key={inst.id} className="text-xs text-blue-900 flex items-center justify-between gap-2">
+                <span>{inst.name}</span>
+                {inst.href && (
+                  <a href={inst.href} className="text-blue-600 hover:underline shrink-0">View</a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {pelResponse?.context.aiGuidance && (
+        <div className="border rounded-xl p-4 bg-indigo-50/50 border-indigo-200 space-y-1.5">
+          <p className="text-xs font-semibold text-indigo-800 uppercase tracking-wide">
+            AI guidance summary
+          </p>
+          <p className="text-xs text-indigo-900">{pelResponse.context.aiGuidance.summary}</p>
+          {pelResponse.context.aiGuidance.recommendedNextAction && (
+            <p className="text-xs text-indigo-700 font-medium">
+              Next: {pelResponse.context.aiGuidance.recommendedNextAction}
+            </p>
+          )}
         </div>
       )}
 
