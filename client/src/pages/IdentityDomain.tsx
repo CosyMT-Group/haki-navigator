@@ -415,12 +415,17 @@ export default function IdentityDomain() {
               },
             ].map((article) => {
               const Icon = article.icon;
+              // Stage 3 civic-integrity fix: these cards previously
+              // navigated to /knowledge/articles/${slug} -- a route that
+              // was never registered, and none of these 4 slugs correspond
+              // to a real article in ckm_knowledge_articles or the
+              // application's fallback content either. The topics are real
+              // and useful (worth keeping visible as a roadmap of planned
+              // guides) but no article has actually been written for any of
+              // them yet -- shown as an honest "not yet published" state
+              // rather than a click that led nowhere.
               return (
-                <Card
-                  key={article.slug}
-                  className="cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => navigate(`/knowledge/articles/${article.slug}`)}
-                >
+                <Card key={article.slug} className="opacity-75">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
                       <div className={`rounded-lg p-2 ${article.bg}`}>
@@ -429,8 +434,8 @@ export default function IdentityDomain() {
                       <div className="flex-1">
                         <h3 className="font-medium text-sm text-gray-900">{article.title}</h3>
                         <p className="text-xs text-muted-foreground mt-0.5">{article.summary}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1 italic">Guide not yet published</p>
                       </div>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
                     </div>
                   </CardContent>
                 </Card>

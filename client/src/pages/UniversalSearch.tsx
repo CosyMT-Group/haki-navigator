@@ -58,7 +58,10 @@ function getEntityHref(entityType: string, slug: string | null): string {
   switch (entityType) {
     case "workflow":          return `/knowledge/workflows/${slug}`;
     case "life_event":        return `/knowledge?category=${slug}`;
-    case "knowledge_article": return `/knowledge/articles/${slug}`;
+    // Articles are viewed via a modal on the listing page, not a separate
+    // detail route (unlike workflows/organisations) -- ?article= is read
+    // by KnowledgeBase.tsx to auto-open the right one.
+    case "knowledge_article": return `/knowledge/articles?article=${slug}`;
     case "taxonomy":          return `/knowledge?category=${slug}`;
     default:                  return `/knowledge/${slug}`;
   }

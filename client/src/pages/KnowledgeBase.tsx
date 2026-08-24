@@ -3,7 +3,7 @@
  * Replaces any hardcoded institution/category lists.
  * All data comes from the CKM API.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/AppLayout";
 import { useLocation, Link } from "wouter";
 import {
@@ -502,6 +502,24 @@ export default function KnowledgeBase() {
       ],
     });
   }
+
+  // Stage 3 fix: real navigation targets (UniversalSearch's search-result
+  // links) previously pointed at /knowledge/articles/${slug}, a route that
+  // was never registered -- articles are viewed via this page's own modal,
+  // not a separate detail route (unlike workflows/organisations, which do
+  // have one). Rather than leaving that a dead link, this page now reads a
+  // ?article=<slug> query param and opens the real article's modal
+  // automatically when present, so the link actually delivers what it
+  // promised.
+  const deepLinkSlug = new URLSearchParams(window.location.search).get("article");
+  const { data: deepLinkArticle } = trpc.ckm.getArticle.useQuery(
+    { slug: deepLinkSlug ?? "" },
+    { enabled: !!deepLinkSlug }
+  );
+  useEffect(() => {
+    if (deepLinkArticle) openArticleModal(deepLinkArticle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepLinkArticle]);
 
   return (
     <AppLayout>
