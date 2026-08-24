@@ -50,43 +50,72 @@ export async function getDb(): Promise<any> {
     }
 
     if (dbUrl && isPostgresUrl) {
-      try {
-        const isCloudPg = dbUrl.includes("supabase") || dbUrl.includes("pooler") || dbUrl.includes("sslmode=");
-        const sslConfig = isCloudPg ? { rejectUnauthorized: false } : undefined;
+      // Resilience fix: this pool isn't just a startup probe -- once the
+      // initial "SELECT 1" succeeds, it becomes _pool, the actual
+      // long-lived pool every real query uses for the server's entire
+      // lifetime. Two real bugs this pass fixed:
+      //   1. connectionTimeoutMillis: 3000 is too tight for a real internet
+      //      round-trip (TLS handshake + auth) to a remote Supabase
+      //      pooler, especially under any transient network jitter --
+      //      confirmed live: a query-level "Connection terminated due to
+      //      connection timeout" on an otherwise-healthy connection
+      //      (pg_stat_activity showed low, normal connection counts, not
+      //      pool exhaustion), which retried successfully seconds later.
+      //   2. A single failed attempt here previously fell straight through
+      //      to the PGlite fallback with no retry -- meaning one transient
+      //      blip during startup permanently committed the whole server
+      //      process to the empty local database until manually
+      //      restarted, which is exactly what made the frontend show zero
+      //      organizations while the real database had 3,000+.
+      const isCloudPg = dbUrl.includes("supabase") || dbUrl.includes("pooler") || dbUrl.includes("sslmode=");
+      const sslConfig = isCloudPg ? { rejectUnauthorized: false } : undefined;
+      const CONNECT_ATTEMPTS = 3;
+      let lastError: unknown = null;
 
-        const testPool = new Pool({
-          connectionString: dbUrl,
-          connectionTimeoutMillis: 3000,
-          ssl: sslConfig,
-        });
-        await testPool.query("SELECT 1");
-        _pool = testPool;
-        const dbInstance = drizzlePg(_pool);
-        runtimeStatus = { mode: "managed", reason: "ready" };
-        console.log("[Database] Connected to PostgreSQL successfully");
+      for (let attempt = 1; attempt <= CONNECT_ATTEMPTS; attempt++) {
+        try {
+          const testPool = new Pool({
+            connectionString: dbUrl,
+            connectionTimeoutMillis: 10000,
+            idleTimeoutMillis: 30000,
+            max: 10,
+            ssl: sslConfig,
+          });
+          await testPool.query("SELECT 1");
+          _pool = testPool;
+          const dbInstance = drizzlePg(_pool);
+          runtimeStatus = { mode: "managed", reason: "ready" };
+          console.log(`[Database] Connected to PostgreSQL successfully${attempt > 1 ? ` (attempt ${attempt}/${CONNECT_ATTEMPTS})` : ""}`);
 
-        // Managed database connections are read-only by default at startup. Schema
-        // migrations and canonical seed writes must be explicitly executed in their
-        // own approved workflow, never as a side effect of serving application traffic.
-        if (process.env.DATABASE_AUTOPROVISION === "true") {
-          try {
-            const { autoMigrateDatabase } = await import("./db/autoMigrate");
-            await autoMigrateDatabase(testPool);
-            const { runMasterSeed } = await import("./seeds");
-            await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
-          } catch (e: any) {
-            console.warn("[Database] Auto-provision error:", e?.message || e);
+          // Managed database connections are read-only by default at startup. Schema
+          // migrations and canonical seed writes must be explicitly executed in their
+          // own approved workflow, never as a side effect of serving application traffic.
+          if (process.env.DATABASE_AUTOPROVISION === "true") {
+            try {
+              const { autoMigrateDatabase } = await import("./db/autoMigrate");
+              await autoMigrateDatabase(testPool);
+              const { runMasterSeed } = await import("./seeds");
+              await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
+            } catch (e: any) {
+              console.warn("[Database] Auto-provision error:", e?.message || e);
+            }
+          } else {
+            console.info("[Database] Connected to managed PostgreSQL without automatic migrations or seeding.");
           }
-        } else {
-          console.info("[Database] Connected to managed PostgreSQL without automatic migrations or seeding.");
-        }
 
-        _db = dbInstance;
-        return _db;
-      } catch (error) {
-        runtimeStatus = { mode: "initializing", reason: "connection_unavailable" };
-        console.warn("[Database] PostgreSQL connection unavailable:", (error as Error).message);
+          _db = dbInstance;
+          return _db;
+        } catch (error) {
+          lastError = error;
+          if (attempt < CONNECT_ATTEMPTS) {
+            console.warn(`[Database] PostgreSQL connection attempt ${attempt}/${CONNECT_ATTEMPTS} failed, retrying:`, (error as Error).message);
+            await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+          }
+        }
       }
+
+      runtimeStatus = { mode: "initializing", reason: "connection_unavailable" };
+      console.warn(`[Database] PostgreSQL connection unavailable after ${CONNECT_ATTEMPTS} attempts:`, (lastError as Error)?.message);
     } else if (dbUrl) {
       runtimeStatus = { mode: "initializing", reason: "incompatible_url" };
       console.warn("[Database] Skipping non-PostgreSQL DATABASE_URL for the PostgreSQL runtime; using embedded fallback.");
