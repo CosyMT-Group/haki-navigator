@@ -6,11 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
-  BarChart3, 
-  PieChart, 
-  TrendingUp, 
-  ShieldCheck, 
-  Building2, 
+  BarChart3,
+  PieChart,
+  Building2,
   MapPin, 
   Search, 
   ArrowLeft,
@@ -75,30 +73,33 @@ export default function SectorAnalyticsDashboard() {
 
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Stage 3 civic-integrity fix: this publicly-routed page
+                (/directory/analytics) previously fell back to wildly
+                fabricated numbers -- 2,480,000 total organizations and
+                650,000 verified, against a real database of 3,358 total --
+                shown under a "Live Data Feed" badge whenever the query
+                hadn't loaded a truthy value (including on a genuine query
+                error, not just the loading state the isLoading guard above
+                already handles). Now shows the real value or an honest
+                unavailable/not-yet-tracked state, never an invented number. */}
             <Card className="rounded-3xl border border-slate-200 p-6 bg-white space-y-1 shadow-xs">
               <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Total Indexed Entities</div>
               <div className="text-3xl font-black text-slate-900 font-display">
-                {(analytics?.totalOrganizations || 2480000).toLocaleString()}
+                {analytics ? analytics.totalOrganizations.toLocaleString() : "Unavailable"}
               </div>
-              <p className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 pt-1">
-                <TrendingUp className="w-3.5 h-3.5" /> +14.2% quarterly indexing growth
-              </p>
             </Card>
 
             <Card className="rounded-3xl border border-slate-200 p-6 bg-white space-y-1 shadow-xs">
               <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Verified Organizations</div>
               <div className="text-3xl font-black text-blue-600 font-display">
-                {(analytics?.totalVerified || 650000).toLocaleString()}
+                {analytics ? analytics.totalVerified.toLocaleString() : "Unavailable"}
               </div>
-              <p className="text-[11px] font-semibold text-blue-600 flex items-center gap-1 pt-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> 100% KRA & BRS Cross-Checked
-              </p>
             </Card>
 
             <Card className="rounded-3xl border border-slate-200 p-6 bg-white space-y-1 shadow-xs">
               <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Average Trust Rating</div>
               <div className="text-3xl font-black text-amber-500 font-display">
-                {analytics?.averageRating || 4.8} / 5.0
+                {analytics ? `${analytics.averageRating} / 5.0` : "Unavailable"}
               </div>
               <p className="text-[11px] font-semibold text-slate-600 flex items-center gap-1 pt-1">
                 Based on verified community feedback
@@ -108,10 +109,10 @@ export default function SectorAnalyticsDashboard() {
             <Card className="rounded-3xl border border-slate-200 p-6 bg-white space-y-1 shadow-xs">
               <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Digital Maturity Benchmark</div>
               <div className="text-lg font-black text-indigo-900 font-display pt-1 truncate">
-                {analytics?.digitalMaturityBenchmark || "Level 4.2 - High Digital Readiness"}
+                {analytics?.digitalMaturityBenchmark ?? "Not yet tracked"}
               </div>
               <p className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 pt-1">
-                Resolution Rate: {analytics?.avgResolutionRate || "94.8%"}
+                Resolution Rate: {analytics?.avgResolutionRate ?? "Not yet tracked"}
               </p>
             </Card>
           </div>

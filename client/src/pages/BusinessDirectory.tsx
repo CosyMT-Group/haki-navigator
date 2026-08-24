@@ -352,25 +352,30 @@ export default function BusinessDirectory() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Intelligence Profiles</span>
-                <div className="text-3xl font-black text-slate-900">{analytics?.totalOrganizations || 12}</div>
+                <div className="text-3xl font-black text-slate-900">{analytics ? analytics.totalOrganizations : "—"}</div>
                 <p className="text-xs text-slate-500 font-semibold">Verified commercial & public entities</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider">Verified State & Corporate Badges</span>
-                <div className="text-3xl font-black text-indigo-700">{analytics?.totalVerified || 12}</div>
+                <div className="text-3xl font-black text-indigo-700">{analytics ? analytics.totalVerified : "—"}</div>
                 <p className="text-xs text-indigo-900/70 font-semibold">100% verified regulatory status</p>
               </Card>
 
+              {/* Stage 3 civic-integrity fix: avgResolutionRate/digitalMaturityBenchmark
+                  are honestly returned as null by the backend (no live tracking
+                  infrastructure exists for either yet) -- this used to substitute a
+                  specific, plausible-looking fake value ("94.8%", "Level 4.2 High")
+                  whenever the real value was falsy, indistinguishable from real data. */}
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Avg Ecosystem Resolution Rate</span>
-                <div className="text-3xl font-black text-emerald-700">{analytics?.avgResolutionRate || "94.8%"}</div>
+                <div className="text-3xl font-black text-emerald-700">{analytics?.avgResolutionRate ?? "Not yet tracked"}</div>
                 <p className="text-xs text-emerald-900/70 font-semibold">First-contact customer resolution</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-amber-600 tracking-wider">Digital Maturity Index</span>
-                <div className="text-xl font-black text-amber-700 truncate">{analytics?.digitalMaturityBenchmark || "Level 4.2 High"}</div>
+                <div className="text-xl font-black text-amber-700 truncate">{analytics?.digitalMaturityBenchmark ?? "Not yet tracked"}</div>
                 <p className="text-xs text-amber-900/70 font-semibold">Self-service digital readiness</p>
               </Card>
             </div>
@@ -607,7 +612,19 @@ export default function BusinessDirectory() {
 
             {/* ==========================================
                 7. SPOTLIGHT ORGANIZATION
+                Stage 3 civic-integrity fix: this section previously fell
+                back to an entirely fabricated "AAR Hospital" identity
+                (fake location, fake description, a fake /directory/
+                aar-hospital profile link) whenever spotlightOrg was null,
+                and unconditionally showed a hardcoded "88%" Intelligence
+                Score and "Verified Hospital" badge for ANY real org
+                regardless of its actual type or verification status. Now:
+                hidden entirely when there's no real organization to
+                feature (never invents one), and the score/badge use the
+                real intelligenceScore/verificationStatus/category fields
+                searchBusinesses already computes and returns.
                ========================================== */}
+            {spotlightOrg && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -615,11 +632,11 @@ export default function BusinessDirectory() {
                     SPOTLIGHT
                   </h2>
                   <p className="text-sm font-extrabold text-slate-900">
-                    Featured Verified High-Intelligence Entity
+                    Featured {spotlightOrg.verificationStatus === "verified" ? "Verified " : ""}Entity
                   </p>
                 </div>
-                <button 
-                  onClick={() => setSelectedCategory(spotlightOrg?.category || "Healthcare")}
+                <button
+                  onClick={() => setSelectedCategory(spotlightOrg?.category || "All")}
                   className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 uppercase tracking-wider"
                 >
                   View All
@@ -629,7 +646,7 @@ export default function BusinessDirectory() {
 
               <Card className="border-slate-200 shadow-md rounded-3xl overflow-hidden bg-white hover:border-indigo-300 transition-all p-5 sm:p-6">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                  
+
                   {/* Left Info */}
                   <div className="flex items-center gap-4">
                     <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 shadow-inner">
@@ -643,49 +660,64 @@ export default function BusinessDirectory() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-lg font-black uppercase text-slate-900 tracking-tight">
-                          {spotlightOrg?.tradingName || spotlightOrg?.name || "AAR Hospital"}
+                          {spotlightOrg.tradingName || spotlightOrg.name}
                         </h3>
-                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1 text-[10px] font-bold">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                          Verified Hospital
-                        </Badge>
+                        {spotlightOrg.verificationStatus === "verified" && (
+                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1 text-[10px] font-bold">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            Verified
+                          </Badge>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                          {spotlightOrg?.county ? `${spotlightOrg.town || "Muthaiga North"}, ${spotlightOrg.county}` : "Nairobi, Kenya"}
-                        </span>
-                        <span>•</span>
-                        <span className="flex items-center gap-1">
-                          <Store className="w-3.5 h-3.5 text-slate-400" />
-                          {spotlightOrg?.category || "Healthcare"}
-                        </span>
+                        {spotlightOrg.county && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                            {spotlightOrg.town ? `${spotlightOrg.town}, ${spotlightOrg.county}` : spotlightOrg.county}
+                          </span>
+                        )}
+                        {spotlightOrg.category && (
+                          <>
+                            {spotlightOrg.county && <span>•</span>}
+                            <span className="flex items-center gap-1">
+                              <Store className="w-3.5 h-3.5 text-slate-400" />
+                              {spotlightOrg.category}
+                            </span>
+                          </>
+                        )}
                       </div>
 
-                      <p className="text-xs text-slate-600 line-clamp-1 max-w-xl pt-1">
-                        {spotlightOrg?.description || "Level 5 multi-specialty tertiary hospital providing premier clinical care, emergency services, and digital health resolution."}
-                      </p>
+                      {spotlightOrg.description && (
+                        <p className="text-xs text-slate-600 line-clamp-1 max-w-xl pt-1">
+                          {spotlightOrg.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   {/* Right Intelligence Score & Profile Link */}
                   <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-4 sm:pt-0 border-slate-100">
-                    <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center min-w-[110px]">
-                      <div className="text-2xl font-black text-emerald-700">88%</div>
-                      <div className="text-[9px] font-black uppercase tracking-wider text-emerald-800">Intelligence Score</div>
-                    </div>
+                    {typeof spotlightOrg.intelligenceScore === "number" && (
+                      <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center min-w-[110px]">
+                        <div className="text-2xl font-black text-emerald-700">{Math.round(spotlightOrg.intelligenceScore)}%</div>
+                        <div className="text-[9px] font-black uppercase tracking-wider text-emerald-800">Intelligence Score</div>
+                      </div>
+                    )}
 
-                    <Button asChild className="rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider px-6 h-12">
-                      <Link href={`/directory/${spotlightOrg?.slug || "aar-hospital"}`}>
-                        View Profile
-                      </Link>
-                    </Button>
+                    {spotlightOrg.slug && (
+                      <Button asChild className="rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider px-6 h-12">
+                        <Link href={`/directory/${spotlightOrg.slug}`}>
+                          View Profile
+                        </Link>
+                      </Button>
+                    )}
                   </div>
 
                 </div>
               </Card>
             </section>
+            )}
 
             {/* ==========================================
                 DIRECTORY RESULTS & FILTERS

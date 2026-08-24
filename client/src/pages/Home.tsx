@@ -382,24 +382,29 @@ export default function Home() {
                   <span>·</span>
                   <span className="flex items-center gap-1">
                     <BarChart3 className="h-3 w-3 text-primary" />
-                    <strong className="text-foreground">{founderSummary?.progress.completedTasks ?? 12}</strong> completed
+                    <strong className="text-foreground">{founderSummary ? founderSummary.progress.completedTasks : "—"}</strong> completed
                   </span>
                   <span>·</span>
                   <span className="flex items-center gap-1">
                     <Flag className="h-3 w-3 text-amber-500" />
-                    <strong className="text-foreground">{founderSummary?.progress.inProgressTasks ?? 3}</strong> in progress
+                    <strong className="text-foreground">{founderSummary ? founderSummary.progress.inProgressTasks : "—"}</strong> in progress
                   </span>
                 </div>
               </div>
             </div>
 
+            {/* Stage 3 civic-integrity fix: this public, all-visitor Home
+                widget previously fell back to a specific fabricated
+                "60% Complete" / "12 completed" / "3 in progress" whenever
+                founderSummary hadn't loaded yet (or a query error occurred),
+                indistinguishable from the real roadmap-derived numbers. */}
             <div className="flex items-center gap-4 shrink-0">
               <div className="hidden md:flex flex-col items-end text-xs">
-                <span className="font-bold text-primary">{founderSummary ? `${founderSummary.progress.percent}%` : "60%"} Complete</span>
+                <span className="font-bold text-primary">{founderSummary ? `${founderSummary.progress.percent}% Complete` : "Loading…"}</span>
                 <div className="w-28 h-2 rounded-full bg-muted overflow-hidden mt-1 border border-border/50">
                   <div
                     className="h-full rounded-full bg-primary transition-all duration-500"
-                    style={{ width: `${founderSummary?.progress.percent ?? 60}%` }}
+                    style={{ width: `${founderSummary?.progress.percent ?? 0}%` }}
                   />
                 </div>
               </div>
