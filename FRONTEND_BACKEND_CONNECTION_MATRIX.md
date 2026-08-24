@@ -20,8 +20,12 @@
 | OIC `OverviewPanel.tsx` | Organization operations | `ops.getMyOrganizationOperations` | Resolves via `resolveOicViewTarget` (the single identity resolver, Stage 1 §F) into `ops_*` tables | Real code path; `ops_*` tables mostly 0 rows (correct — operational data accumulates with usage, per `DATABASE_DOMAIN_MAP.md`) | ✅ Connected, honestly thin |
 | OIC `OverviewPanel.tsx` | Trust profile | `ops.getOrganisationTrustProfile` | Same resolver → OPS trust tables | Real code path, thin data (matches `notes.md` §1's own documented trust-scoring gap for business orgs) | ✅ Connected, known scope gap |
 
-## Finding
+## Finding (first pass)
 
 **Zero dead controls found across these 4 pages.** Every traced capability resolves to a real tRPC procedure backed by a real canonical table — no button silently returns `[]` from a stub, no hardcoded array stands in for a query. Where data is genuinely thin (OPS tables, public alerts), the code path is real and the emptiness is honest (correctly reflects "no incident has occurred yet" / "no operational event logged yet"), not concealed.
 
-This matches Stage 1/2's own conclusion that the live application code is coherent — Phase 4's job across the remaining ~86 pages is to keep proving that page by page, not to assume a problem exists where none has been found yet.
+## Second pass — CipeHub.tsx (found and fixed a real issue)
+
+Continuing the matrix into more pages surfaced a genuine, serious civic-integrity bug in `cipe.ts`/`CipeHub.tsx`: real consultation results were being unconditionally blended with 8 fabricated demo consultations (each carrying a real-sounding government-body name and a fake official `.go.ke` URL, shareable to social media, with zero disclosure), and the page's stat cards showed literal fabricated numbers ("14,250+", "342", "28,900") instead of the real query the page was already fetching but not using. Fixed and tested — see `STAGE3_FINAL_REPORT.md`'s update and commit `82f91dc`. Notably, this is the same anti-pattern already fixed once in Business Directory search (Stage 1) and once elsewhere in `cipe.ts` itself, confirming it's a real, recurring class of bug worth checking for specifically on every remaining page, not an isolated incident.
+
+This matches Stage 1/2's own conclusion that most of the live application code is coherent, while showing the matrix exercise itself has real teeth — Phase 4's job across the remaining ~85 pages is to keep proving that page by page, watching specifically for this "hardcoded stat/demo content blended with real data, undisclosed" pattern.

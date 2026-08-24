@@ -59,7 +59,13 @@ No router, frontend component, or Drizzle schema file was modified. Every phase 
 - Targeted regression batches across every domain touched this session (Stage 1/2/3) all pass.
 - A full-suite run hit this environment's known memory ceiling (an out-of-memory crash before producing results) — a pre-existing environment limitation, not a logic regression. Documented honestly rather than claimed as a clean full-suite pass that didn't actually happen.
 
-## K. Remaining, Real, Prioritized Backlog
+## K. Post-Report Follow-On: Real Bug Found and Fixed
+
+Continuing Phase 4's connection matrix past the initial 4 pages found a genuine civic-integrity bug in `cipe.ts`/`CipeHub.tsx` (commit `82f91dc`): real civic consultation results were unconditionally blended with 8 fabricated demo entries carrying real-sounding government-body names and fake official `.go.ke` URLs (shareable to social media, zero disclosure), and the page showed literal fabricated engagement stats ("14,250+", "342", "28,900") instead of the real query it already fetched but ignored. Fixed to mirror `polls.ts`'s already-correct, already-established pattern (DB-first, explicit `isDemo`/`dataStatus` labeling, honest "Not yet tracked" for genuinely un-instrumented metrics rather than an invented or misleading zero). 3 new tests prove it; `pnpm check` and the production build are both clean.
+
+This is worth noting explicitly: it demonstrates the Phase 4 matrix exercise has real teeth, and that the "hardcoded stat/demo content blended with real data, undisclosed" pattern is a recurring bug class in this codebase (already fixed twice elsewhere before this) — the remaining ~85 unaudited pages should be checked specifically for it.
+
+## L. Remaining, Real, Prioritized Backlog
 
 1. Content population for `gov_*` provenance tables — an admin task, not an engineering one; the UI is ready.
 2. Full ~90-page frontend capability matrix (this session covered the 4 highest-traffic pages).
