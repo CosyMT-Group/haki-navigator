@@ -32,6 +32,7 @@ import {
   users,
   pathways,
   pathwayStages,
+  pathwayBindings,
   pathwayInstances,
   stageInstances,
   questions,
@@ -2179,6 +2180,65 @@ export const emergencyRouter = router({
     if (!db) return [];
     return db.select().from(questions).where(eq(questions.isActive, true));
   }),
+
+  // Config-side preview -- what pathways WOULD compose for a scenario, with
+  // no incident/dimension required. Lets the pre-report Emergency.tsx page
+  // show real protocol/checklist content sourced from the same engine
+  // reportIncident actually activates, instead of a second, disconnected
+  // copy of that content. "optional" bindings are excluded (never shown as
+  // if automatic); "conditional" bindings are included but labeled, since
+  // there's no real subject yet to evaluate isMinor/severity against.
+  previewPathwaysForScenario: publicProcedure
+    .input(z.object({ scenarioKey: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, input.scenarioKey)).limit(1);
+      if (!scenario) return [];
+
+      const bindings = await db.select().from(pathwayBindings).where(
+        and(eq(pathwayBindings.dimensionTypeId, scenario.dimensionTypeId), eq(pathwayBindings.isActive, true)),
+      );
+      const relevant = bindings
+        .filter((b) => b.scenarioId === null || b.scenarioId === scenario.id)
+        .filter((b) => b.activationType !== "optional");
+      if (relevant.length === 0) return [];
+
+      const pathwayIds = relevant.map((b) => b.pathwayId);
+      const pathwayRows = await db.select().from(pathways).where(inArray(pathways.id, pathwayIds));
+      const pathwayById = new Map(pathwayRows.map((p) => [p.id, p]));
+
+      const stageRows = await db.select().from(pathwayStages).where(inArray(pathwayStages.pathwayId, pathwayIds)).orderBy(pathwayStages.sequenceOrder);
+      const protocolIds = stageRows.map((s) => s.protocolId).filter((id): id is number => id !== null);
+      const checklistIds = stageRows.map((s) => s.checklistId).filter((id): id is number => id !== null);
+      const questionIds = stageRows.map((s) => s.questionId).filter((id): id is number => id !== null);
+
+      const [protocolRows, checklistRows, checklistItemRows, questionRows] = await Promise.all([
+        protocolIds.length ? db.select().from(protocols).where(inArray(protocols.id, protocolIds)) : Promise.resolve([]),
+        checklistIds.length ? db.select().from(checklists).where(inArray(checklists.id, checklistIds)) : Promise.resolve([]),
+        checklistIds.length ? db.select().from(checklistItems).where(inArray(checklistItems.checklistId, checklistIds)).orderBy(checklistItems.sequenceOrder) : Promise.resolve([]),
+        questionIds.length ? db.select().from(questions).where(inArray(questions.id, questionIds)) : Promise.resolve([]),
+      ]);
+      const protocolById = new Map(protocolRows.map((p) => [p.id, p]));
+      const checklistById = new Map(checklistRows.map((c) => [c.id, { ...c, items: checklistItemRows.filter((i) => i.checklistId === c.id) }]));
+      const questionById = new Map(questionRows.map((q) => [q.id, q]));
+
+      return relevant.map((binding) => ({
+        activationType: binding.activationType,
+        pathway: pathwayById.get(binding.pathwayId) ?? null,
+        stages: stageRows
+          .filter((s) => s.pathwayId === binding.pathwayId)
+          .map((s) => ({
+            key: s.key,
+            label: s.label,
+            description: s.description,
+            requiresResponderAction: s.requiresResponderAction,
+            protocol: s.protocolId ? protocolById.get(s.protocolId) ?? null : null,
+            checklist: s.checklistId ? checklistById.get(s.checklistId) ?? null : null,
+            question: s.questionId ? questionById.get(s.questionId) ?? null : null,
+          })),
+      }));
+    }),
 
   // Dimension-scoped runtime read -- reuses the exact authorization boundary
   // institutional reports already established (assertCanAccessDimension),

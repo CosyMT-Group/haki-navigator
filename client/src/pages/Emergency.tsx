@@ -15,7 +15,7 @@ import {
   Waves, HelpCircle, Users, MapPin,
   Camera, Mic, ArrowLeft, Radio, AlertCircle,
   Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock,
-  CheckCircle2, Loader2, ClipboardList, LogIn
+  CheckCircle2, Loader2, ClipboardList, LogIn, Route, ListChecks
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
@@ -1174,6 +1174,17 @@ export default function Emergency() {
   const { isAuthenticated } = useAuth();
   const missingPersonMeta = MISSING_PERSON_CATEGORIES[guidanceKey];
   const genericScenarioKey = CATEGORY_TO_SCENARIO_KEY[guidanceKey];
+  // Real, backend-sourced pathway/protocol/checklist preview for this
+  // scenario (migration 0055's engine) -- shown alongside the static
+  // CATEGORY_GUIDANCE content below, never replacing it: only 6 dimension
+  // types have real seed content today (see EMERGENCY_ARCHITECTURE_DESIGN_GATE.md
+  // Part E), so most categories would show nothing if this were the only
+  // source. Real content is additive; the static fallback stays for
+  // everything the engine doesn't cover yet.
+  const { data: pathwayPreview } = trpc.emergency.previewPathwaysForScenario.useQuery(
+    { scenarioKey: genericScenarioKey || "" },
+    { enabled: !!genericScenarioKey }
+  );
   const tabs = genericScenarioKey
     ? [
         { n: 1, label: "Contacts" },
@@ -1390,6 +1401,31 @@ export default function Emergency() {
             {/* Step 3: Life-Saving Guidance */}
             {activeStep === 3 && (
               <div className="space-y-3">
+                {pathwayPreview && pathwayPreview.length > 0 && (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
+                    <p className="text-[10px] font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
+                      <Route className="h-3.5 w-3.5" /> Response plan (from HAKI's verified pathway engine)
+                    </p>
+                    <p className="text-[10px] text-indigo-700">
+                      Reporting this will activate: {pathwayPreview.map((p: any) => p.pathway?.label).filter(Boolean).join(", ")}.
+                      {pathwayPreview.some((p: any) => p.activationType === "conditional") && " Some pathways only activate when they apply (e.g. if a minor is involved)."}
+                    </p>
+                    {pathwayPreview.flatMap((p: any) => p.stages).filter((s: any) => s.protocol).map((s: any, idx: number) => (
+                      <div key={`${s.protocol.id}-${idx}`} className="rounded-lg bg-white border border-indigo-100 p-2.5 space-y-1">
+                        <p className="text-[10px] font-bold text-slate-800">{s.protocol.label}</p>
+                        <ol className="space-y-1">
+                          {(s.protocol.stepsJson as any[]).map((step: any) => (
+                            <li key={step.order} className={cn("text-[11px] flex gap-1.5", step.warning ? "text-red-700 font-semibold" : "text-slate-700")}>
+                              {step.warning && <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />}
+                              <span>{step.order}. {step.instruction}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        {s.protocol.sourceName && <p className="text-[9px] text-slate-500">Source: {s.protocol.sourceName}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {guidance ? (
                   <p className="text-xs text-muted-foreground">
                     Follow these verified action steps in order.
@@ -1440,6 +1476,22 @@ export default function Emergency() {
                     {guidance?.evidenceNote || "Collect photos, video logs, or witness details where safe."}
                   </p>
                 </div>
+                {pathwayPreview?.flatMap((p: any) => p.stages).filter((s: any) => s.checklist).map((s: any, idx: number) => (
+                  <div key={`${s.checklist.id}-${idx}`} className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-2">
+                    <h3 className="font-semibold text-sm text-indigo-900 flex items-center gap-2">
+                      <ListChecks className="h-4 w-4" /> {s.checklist.label}
+                    </h3>
+                    <p className="text-[10px] text-indigo-700">Have this information ready — it's what HAKI will ask for when you report.</p>
+                    <ul className="space-y-1">
+                      {s.checklist.items.map((item: any) => (
+                        <li key={item.id} className="text-xs text-slate-700 flex items-start gap-1.5">
+                          <span className="text-indigo-400">•</span>
+                          <span>{item.label}{item.isRequired && <span className="text-red-500">*</span>}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
                 <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                   <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
                     <Mic className="h-4 w-4 text-primary" />

@@ -172,4 +172,35 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
       await db.delete(users).where(eq(users.id, reporter.id));
     }
   });
+
+  it("previewPathwaysForScenario: shows real, backend-sourced content for a scenario with no incident/dimension required, and nothing for an unconfigured scenario", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [user] = await db.insert(users).values({ openId: `test-only-pw-preview-${Date.now()}`, name: "Test-only User" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(user.id));
+
+    try {
+      const preview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "medical_emergency" });
+      expect(preview.length).toBeGreaterThan(0);
+      const medicalEntry = preview.find((p: any) => p.pathway?.key === "medical_response");
+      expect(medicalEntry).toBeTruthy();
+      const triageStage = medicalEntry!.stages.find((s: any) => s.key === "triage");
+      expect(triageStage?.question?.key).toBe("is_anyone_unconscious");
+      const firstAidStage = medicalEntry!.stages.find((s: any) => s.key === "apply_first_aid");
+      expect(firstAidStage?.protocol?.key).toBe("severe_bleeding");
+      expect((firstAidStage!.protocol.stepsJson as any[]).length).toBeGreaterThan(0);
+
+      const searchEntry = preview.find((p: any) => p.pathway?.key === "missing_person_search");
+      // medical_emergency's dimension type is "medical", not "missing_person"
+      expect(searchEntry).toBeUndefined();
+
+      // An unconfigured scenario (its dimension type, "gbv", has no real
+      // pathway binding seeded) must return an empty preview, never a
+      // guessed/fabricated one.
+      const noPreview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "domestic_violence" });
+      expect(noPreview).toEqual([]);
+    } finally {
+      await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
 });
