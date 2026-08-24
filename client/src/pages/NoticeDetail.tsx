@@ -380,7 +380,18 @@ export default function NoticeDetail() {
               </CardContent>
             </Card>
 
-            {/* WHAT YOU NEED TO DO (ACTION STEPS) */}
+            {/* WHAT YOU NEED TO DO (ACTION STEPS)
+                Stage 3 civic-integrity fix: step 1 here was previously a
+                hardcoded, always-shown "Verify your eCitizen..." instruction
+                regardless of the notice's real category (a court order or
+                gazette notice has nothing to do with eCitizen accounts), and
+                step 2 fell back to a specific-sounding but entirely invented
+                "Submit your compliance application..." instruction whenever
+                the real whatToDoNext field was empty. Now shows the real
+                step only when it exists; the card still renders for the
+                real "Access Official Portal" link below even when
+                whatToDoNext itself is empty. */}
+            {(notice.whatToDoNext || notice.originalUrl) && (
             <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2">
@@ -391,21 +402,16 @@ export default function NoticeDetail() {
                 </div>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-3">
+                {notice.whatToDoNext && (
                 <div className="space-y-2">
                   <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
                     <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">1</span>
-                    <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Verify your eCitizen or official account credentials and ensure mandatory documents are updated.
-                    </p>
-                  </div>
-
-                  <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
-                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">2</span>
                     <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                      {notice.whatToDoNext || "Submit your compliance application online and retain your reference tracking code."}
+                      {notice.whatToDoNext}
                     </p>
                   </div>
                 </div>
+                )}
 
                 {notice.originalUrl && (
                   <Button asChild className={cn("w-full font-bold text-xs gap-1.5 h-9", theme.button)}>
@@ -417,6 +423,7 @@ export default function NoticeDetail() {
                 )}
               </CardContent>
             </Card>
+            )}
 
             {/* CITIZEN QUESTIONS (FAQ ACCORDION) */}
             <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
