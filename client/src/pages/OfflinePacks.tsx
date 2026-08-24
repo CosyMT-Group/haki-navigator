@@ -7,7 +7,7 @@ import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import {
   WifiOff, Download, CheckCircle, Clock, Database,
-  BookOpen, GitBranch, Scale, Building2, CalendarHeart,
+  GitBranch, Building2,
   ArrowLeft, RefreshCw, AlertTriangle,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
@@ -20,14 +20,6 @@ import { useLocation } from "wouter";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
-
-const ENTITY_ICONS: Record<string, React.ElementType> = {
-  organisation: Building2,
-  workflow: GitBranch,
-  law: Scale,
-  knowledge_article: BookOpen,
-  life_event: CalendarHeart,
-};
 
 export default function OfflinePacks() {
   const [, navigate] = useLocation();
@@ -43,19 +35,40 @@ export default function OfflinePacks() {
     enabled: humanNavigationContract.enabled && !isLoading,
   });
 
+  const utils = trpc.useUtils();
+
+  // Civic-integrity fix: this previously did nothing but wait 1.5 fake
+  // seconds and set a localStorage flag, then claimed "Pack downloaded for
+  // offline use" -- no content was ever actually fetched or stored. A
+  // citizen relying on this in a real low-connectivity situation would
+  // find nothing actually available once offline. Now calls the real,
+  // now-fixed offline.generatePack procedure and stores its real returned
+  // bundle (workflows/organisations/emergency contacts), so the pack's
+  // actual content is genuinely available locally afterward -- still not
+  // full service-worker page-level offline routing (no service worker
+  // exists anywhere in this codebase, confirmed; that's real, separate
+  // infrastructure work), but the underlying knowledge content is now
+  // truthfully cached rather than a bare success claim over nothing.
   async function handleDownload(packSlug: string) {
+    if (!packSlug) {
+      toast.error("This pack is missing its identifier and can't be downloaded.");
+      return;
+    }
     setDownloadingPack(packSlug);
     try {
-      // In a real app, this would trigger a service worker cache
-      // For now, we simulate the download and store in localStorage
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const result = await utils.offline.generatePack.fetch({ packSlug, jurisdictionCode: "KE" });
+      if (result.totalEntities === 0) {
+        toast.error("This pack has no downloadable content yet.");
+        return;
+      }
+      localStorage.setItem(`haki_offline_pack_content_${packSlug}`, JSON.stringify(result));
       const downloaded = JSON.parse(localStorage.getItem("haki_offline_packs") ?? "[]") as string[];
       if (!downloaded.includes(packSlug)) {
         downloaded.push(packSlug);
         localStorage.setItem("haki_offline_packs", JSON.stringify(downloaded));
       }
       setDownloadedPacks(prev => new Set([...prev, packSlug]));
-      toast.success("Pack downloaded for offline use");
+      toast.success(`Pack downloaded: ${result.totalEntities} item(s) now available offline`);
     } catch {
       toast.error("Download failed. Please try again.");
     } finally {
@@ -131,9 +144,18 @@ export default function OfflinePacks() {
       ) : (
         <div className="space-y-4">
           {packs.map((pack: any) => {
-            const entityTypes = (pack.entityTypes as string[]) ?? [];
-            const downloaded = isDownloaded(pack.slug ?? "");
-            const isDownloading = downloadingPack === pack.slug;
+            // Civic-integrity fix: pack.name/slug/description/entityTypes/
+            // estimatedSizeMb do not exist on the real ckm_offline_packs
+            // schema (confirmed live) -- this rendered essentially blank
+            // cards for every real pack. Real content lives in pack.metadata
+            // (label/description/packSlug/organisations) and the real
+            // includedWorkflowIds/sizeKb columns.
+            const metadata = (pack.metadata as { label?: string; description?: string; packSlug?: string; organisations?: string[] }) ?? {};
+            const packSlug: string = metadata.packSlug ?? "";
+            const workflowCount = Array.isArray(pack.includedWorkflowIds) ? pack.includedWorkflowIds.length : 0;
+            const orgCount = metadata.organisations?.length ?? 0;
+            const downloaded = isDownloaded(packSlug);
+            const isDownloading = downloadingPack === packSlug;
 
             return (
               <Card key={pack.id} className={`overflow-hidden ${downloaded ? "border-blue-300 bg-blue-50/30" : ""}`}>
@@ -148,28 +170,32 @@ export default function OfflinePacks() {
                           </Badge>
                         )}
                       </div>
-                      <CardTitle className="text-base">{pack.name}</CardTitle>
-                      <p className="text-sm text-gray-500 mt-0.5">{pack.description}</p>
+                      <CardTitle className="text-base">{metadata.label ?? "Offline pack"}</CardTitle>
+                      <p className="text-sm text-gray-500 mt-0.5">{metadata.description ?? "No description provided."}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      {pack.estimatedSizeMb && (
-                        <p className="text-xs text-gray-400 mb-2">{pack.estimatedSizeMb} MB</p>
+                      {pack.sizeKb > 0 && (
+                        <p className="text-xs text-gray-400 mb-2">{(pack.sizeKb / 1024).toFixed(1)} MB</p>
                       )}
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0 space-y-3">
-                  {/* Entity Types Included */}
+                  {/* Real content counts (workflows/organisations this pack
+                      actually bundles), not a generic entity-type list */}
                   <div className="flex flex-wrap gap-1.5">
-                    {entityTypes.map(type => {
-                      const Icon = ENTITY_ICONS[type] ?? Database;
-                      return (
-                        <span key={type} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                          <Icon className="w-3 h-3" />
-                          {type.replace("_", " ")}
-                        </span>
-                      );
-                    })}
+                    {workflowCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                        <GitBranch className="w-3 h-3" />
+                        {workflowCount} workflow{workflowCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {orgCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                        <Building2 className="w-3 h-3" />
+                        {orgCount} organisation{orgCount === 1 ? "" : "s"}
+                      </span>
+                    )}
                   </div>
 
                   {/* Last Updated */}
@@ -185,8 +211,8 @@ export default function OfflinePacks() {
                     size="sm"
                     variant={downloaded ? "outline" : "default"}
                     className="w-full"
-                    onClick={() => handleDownload(pack.slug ?? "")}
-                    disabled={isDownloading}
+                    onClick={() => handleDownload(packSlug)}
+                    disabled={isDownloading || !packSlug}
                   >
                     {isDownloading ? (
                       <>

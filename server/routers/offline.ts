@@ -8,14 +8,11 @@ import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   ckmOfflinePacks,
-  ckmJurisdictions,
   ckmOrganisations,
   ckmWorkflows,
-  ckmLaws,
-  ckmKnowledgeArticles,
-  ckmLifeEvents,
+  emergencyContacts,
 } from "../../drizzle/schema";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, inArray } from "drizzle-orm";
 
 export const offlineRouter = router({
 
@@ -57,58 +54,45 @@ export const offlineRouter = router({
 
       if (!pack) throw new Error(`Pack not found: ${input.packSlug}`);
 
-      const entityTypes = (pack.includedWorkflowIds as string[]) ?? [];
+      // Civic-integrity + correctness fix: this previously checked
+      // pack.includedWorkflowIds.includes("organisation" | "workflow" | ...)
+      // -- but includedWorkflowIds is a list of real numeric workflow IDs
+      // (confirmed live: [1,2,3,4,5,6,7,8], matching real ckm_workflows
+      // rows exactly), never the literal strings being checked for. That
+      // condition could never be true, so every real pack silently
+      // generated an empty bundle regardless of its real content. Fixed to
+      // resolve each real ID/slug list this table and its metadata
+      // actually carry, instead of a field-shape that was never present.
       const bundle: Record<string, unknown[]> = {};
 
-      if (entityTypes.includes("organisation")) {
-        bundle.organisations = await db
-          .select()
-          .from(ckmOrganisations)
-          .where(and(
-            eq(ckmOrganisations.jurisdictionCode, input.jurisdictionCode),
-            eq(ckmOrganisations.isActive, true)
-          ));
-      }
-
-      if (entityTypes.includes("workflow")) {
+      const workflowIds = (pack.includedWorkflowIds as number[] | null) ?? [];
+      if (workflowIds.length > 0) {
         bundle.workflows = await db
           .select()
           .from(ckmWorkflows)
-          .where(and(
-            eq(ckmWorkflows.jurisdictionCode, input.jurisdictionCode),
-            eq(ckmWorkflows.isActive, true),
-            eq(ckmWorkflows.offlineAvailable, true)
-          ));
+          .where(inArray(ckmWorkflows.id, workflowIds));
       }
 
-      if (entityTypes.includes("law")) {
-        bundle.laws = await db
+      const emergencyIds = (pack.includedEmergencyIds as number[] | null) ?? [];
+      if (emergencyIds.length > 0) {
+        bundle.emergencyContacts = await db
           .select()
-          .from(ckmLaws)
-          .where(and(
-            eq(ckmLaws.jurisdictionCode, input.jurisdictionCode),
-            eq(ckmLaws.isActive, true)
-          ));
+          .from(emergencyContacts)
+          .where(inArray(emergencyContacts.id, emergencyIds));
       }
 
-      if (entityTypes.includes("knowledge_article")) {
-        bundle.articles = await db
+      // metadata.organisations carries real organisation slugs (confirmed
+      // live: e.g. "ministry-of-lands-kenya", "nlc-kenya", both real rows)
+      // -- there is no dedicated includedOrganisationIds column on this
+      // table, so this is the pack's only real reference to which
+      // organisations it covers.
+      const metadata = (pack.metadata as { organisations?: string[] } | null) ?? {};
+      const orgSlugs = metadata.organisations ?? [];
+      if (orgSlugs.length > 0) {
+        bundle.organisations = await db
           .select()
-          .from(ckmKnowledgeArticles)
-          .where(and(
-            eq(ckmKnowledgeArticles.jurisdictionCode, input.jurisdictionCode),
-            eq(ckmKnowledgeArticles.isActive, true)
-          ));
-      }
-
-      if (entityTypes.includes("life_event")) {
-        bundle.lifeEvents = await db
-          .select()
-          .from(ckmLifeEvents)
-          .where(and(
-            eq(ckmLifeEvents.jurisdictionCode, input.jurisdictionCode),
-            eq(ckmLifeEvents.isActive, true)
-          ));
+          .from(ckmOrganisations)
+          .where(inArray(ckmOrganisations.slug, orgSlugs));
       }
 
       return {
