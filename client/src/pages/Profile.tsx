@@ -44,7 +44,12 @@ export default function Profile() {
     if (profileQuery.data) {
       setForm({
         name: profileQuery.data.name ?? "",
-        county: (profileQuery.data as any).county || "Nairobi",
+        // Stage 3 civic-integrity fix: an unset county silently pre-filled
+        // this editable form with "Nairobi" -- a user who saved without
+        // noticing would have their profile set to a county they never
+        // actually chose. The Select already has a real "Select your
+        // county" placeholder for the empty case; no need for a guessed default.
+        county: (profileQuery.data as any).county ?? "",
         phoneNumber: (profileQuery.data as any).phoneNumber ?? "",
         preferredLanguage: (profileQuery.data as any).preferredLanguage ?? "en",
       });
