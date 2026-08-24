@@ -30,10 +30,20 @@ So this plan does what §30/§31 actually asks: breaks the mandate into phases, 
 | 6 | Journeys/services | Real work exists here (journey_templates/nodes already live) — extend, don't rebuild | Planned |
 | 7 | Search/AI | Evaluate Postgres `pg_trgm`/full-text before recommending pgvector/HNSW, per the directive's own §19 instruction to use the strongest *appropriate* tool, not the most impressive one | Planned |
 | 8 | Emergency | Directive explicitly says respect the frozen ontology — this phase is verification only, per §18 | Planned |
-| 9 | Security/governance | **The RLS finding above.** Also: re-verify the mock-admin-bypass fix from `HANDOVER.md` is still in place. | Blocked on the RLS decision below |
+| 9 | Security/governance | **The RLS finding above.** Also: re-verify the mock-admin-bypass fix from `HANDOVER.md` is still in place. | ✅ RLS closed (see below); mock-admin re-check still open |
 | 10 | Scale/performance | Index work done (Phase 1). Connection pooling / read replicas / partitioning are infrastructure decisions requiring hosting-plan context this session doesn't have — documented as a real recommendation, not implemented blind. | Scoped to what's verifiable |
 | 11 | Full system testing | Extend, don't replace, the existing test suite (hundreds of passing tests already exist across the domains touched in Stage 1/2) | Ongoing per-phase |
 | 12 | Final refinement | End-of-program pass | Last |
+
+## Phase 9 (Security) — RLS deny-by-default, done and verified (2026-08-24)
+
+User approved "enable RLS, deny-by-default" over per-table policy design, given the app doesn't use Supabase's Data API at all (confirmed below) so there's no live feature this could break.
+
+- Migration `0057_stage3_phase9_enable_rls_deny_by_default.sql` enabled RLS with zero policies on 199 of 200 flagged tables (`spatial_ref_sys`, a PostGIS system table not owned by this project's role, was excluded — it's standard public reference data, not sensitive, and `ALTER TABLE` on it fails with a permissions error regardless).
+- **Verified safe before treating this as done**, not assumed: queried `pg_roles` directly — `postgres` (the role the app's `DATABASE_URL`/`CANONICAL_DATABASE_URL` connection maps to, confirmed by parsing the connection string's `postgres.<project-ref>` pooler username) has `rolbypassrls = true` and owns these tables, so the app's own queries are completely unaffected. `anon` and `authenticated` (the roles Supabase's own PostgREST Data API exposes to the public internet) both have `rolbypassrls = false`, so this closes that exposure immediately.
+- **Verified the fix actually took effect**: re-ran the Supabase security advisor after applying — the critical "RLS disabled" finding (previously covering all 200 tables) is gone entirely, replaced only by the expected, non-critical "RLS Enabled No Policy" notices (correct outcome for deny-by-default: nothing currently needs direct anon/authenticated access, so no policy is needed yet).
+- This closes a real, critical, previously-diagnosed-but-unexecuted gap from `HANDOVER.md` (2026-08-12/13's "Option A containment" plan) — not a new finding, but the first time it's actually been fixed rather than just re-documented.
+- **Still open in Phase 9**: re-verify the mock-admin-authorization-bypass fix `HANDOVER.md` describes as already applied (`server/_core/trpc.ts`) is still in place and hasn't regressed.
 
 ## Why this isn't "just a report"
 
