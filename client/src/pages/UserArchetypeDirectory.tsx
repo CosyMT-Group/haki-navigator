@@ -269,7 +269,7 @@ function ArchetypeList() {
             className="rounded-full font-bold uppercase tracking-wider text-xs"
             onClick={() => setSelectedGroup(null)}
           >
-            All ({data?.total ?? 30})
+            All ({data ? data.total : "—"})
           </Button>
           {(groups ?? []).map((g) => {
             const meta = GROUP_META[g.group];

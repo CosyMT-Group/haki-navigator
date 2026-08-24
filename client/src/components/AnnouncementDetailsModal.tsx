@@ -130,7 +130,7 @@ export function AnnouncementDetailsModal({ announcementId, isOpen, onClose }: An
               <div className="flex items-center justify-between gap-4 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge className="bg-white/20 text-white font-extrabold uppercase text-[10px] tracking-wider px-2.5 py-0.5 backdrop-blur-md border border-white/20">
-                    {announcement.industry || "Verified Enterprise"}
+                    {announcement.industry || "Business"}
                   </Badge>
                   <a
                     href={`/directory?search=${encodeURIComponent(announcement.businessName)}`}

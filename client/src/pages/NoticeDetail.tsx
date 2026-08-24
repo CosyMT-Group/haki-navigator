@@ -252,12 +252,28 @@ export default function NoticeDetail() {
                   <span className="font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight text-xs sm:text-sm truncate">
                     {sourceName}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900 shrink-0">
-                    <ShieldCheck className="w-3 h-3" /> Verified Official
-                  </span>
+                  {/* Stage 3 civic-integrity fix: this badge was previously
+                      shown unconditionally regardless of the notice's real
+                      verificationStatus -- while the page's own detail
+                      section further down already correctly shows
+                      "Unverified" for the same notice when that's true. Now
+                      consistent: the header only claims verified when the
+                      real column says so. */}
+                  {(notice as any).verificationStatus === "verified" && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900 shrink-0">
+                      <ShieldCheck className="w-3 h-3" /> Verified Official
+                    </span>
+                  )}
                 </div>
+                {/* The "Ref GAZ-2026-XXXX" reference number here was pure
+                    client-side arithmetic (notice.id * 104) with no
+                    connection to Kenya's real Gazette numbering -- the
+                    notices table has no such field, and nothing in the
+                    schema tracks a real gazette reference. Removed rather
+                    than invented; originalUrl (linked lower on this page)
+                    is the real, citable source. */}
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                  {(notice as any).county || "Nationwide Notice"} · Ref GAZ-2026-{(notice.id * 104).toString().padStart(4, "0")}
+                  {(notice as any).county || "Nationwide Notice"}
                 </p>
               </div>
             </div>

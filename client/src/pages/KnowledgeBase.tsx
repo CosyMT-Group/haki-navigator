@@ -449,7 +449,7 @@ export default function KnowledgeBase() {
       details: [
         { label: "Jurisdiction", value: law.jurisdictionCode },
         { label: "Status", value: law.status },
-        { label: "Verification", value: law.verificationStatus || "Verified" },
+        { label: "Verification", value: law.verificationStatus || "Unverified" },
       ],
     });
   }
@@ -465,7 +465,7 @@ export default function KnowledgeBase() {
       urlLabel: "Open Google Maps Directions",
       details: [
         { label: "City", value: loc.addressCity },
-        { label: "County", value: loc.addressCounty || "Nairobi" },
+        { label: "County", value: loc.addressCounty || "Not specified" },
         { label: "Emergency Access", value: loc.isEmergencyAccessible ? "Yes (24/7)" : "Standard Hours" },
       ],
     });
@@ -498,7 +498,7 @@ export default function KnowledgeBase() {
       contentHtml: art.body,
       details: [
         { label: "Jurisdiction", value: art.jurisdictionCode || "KE" },
-        { label: "Verification", value: art.verificationStatus || "Verified" },
+        { label: "Verification", value: art.verificationStatus || "Unverified" },
       ],
     });
   }

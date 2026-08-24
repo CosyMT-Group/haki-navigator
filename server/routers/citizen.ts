@@ -186,13 +186,25 @@ export const citizenRouter = router({
    * Pillar C: Decision Support Intelligence — Entity Comparisons & Rankings
    * Answers: Which hospital/university/bank/county office best fits my needs?
    */
+  // Stage 3 civic-integrity fix: this previously fabricated invented
+  // badgeTier/trustScore/matchPercentage fields (none of which exist in
+  // ckm_entity_performance_rankings' real schema, even in the "real data"
+  // branch), and -- since that table is currently empty -- always fell
+  // through to a hardcoded list of REAL, named Kenyan institutions
+  // (Kenyatta National Hospital, University of Nairobi, KCB Bank, etc.)
+  // attributed with entirely invented processing times, satisfaction
+  // rates, and "match percentages", rendered as real decision-support
+  // intelligence on CitizenChoiceMatrix (a real organization-profile page).
+  // Now returns only the fields the schema actually has, and an honest
+  // empty list (which CitizenChoiceMatrix.tsx already renders correctly:
+  // "No comparison data available for this category yet.") when no real
+  // ranking data exists, rather than inventing named institutions.
   getEntityRankings: publicProcedure
     .input(z.object({ category: z.string(), criteria: z.string().optional() }))
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [];
 
-      // Query performance rankings or fallback to ckmOrganisations matching orgType
       const rankings = await db
         .select({
           ranking: ckmEntityPerformanceRankings,
@@ -203,166 +215,46 @@ export const citizenRouter = router({
         .where(eq(ckmEntityPerformanceRankings.category, input.category.toUpperCase()))
         .limit(10);
 
-      if (rankings.length > 0) {
-        return rankings.map((r: any, index: number) => ({
-          id: r.org?.id || r.ranking.id,
-          name: r.org?.name || `Provider ${index + 1}`,
+      return rankings
+        .filter((r: any) => r.org?.name)
+        .map((r: any) => ({
+          id: r.org.id,
+          name: r.org.name,
           category: r.ranking.category,
-          avgProcessingTimeHours: Number(r.ranking.avgProcessingTimeHours || 24),
-          satisfactionRate: Number(r.ranking.satisfactionRate || 92),
-          specializations: (r.ranking.specializations as string[]) || ["General Services", "Fast Track"],
-          speedRank: r.ranking.speedRank || index + 1,
-          trustRank: r.ranking.trustRank || index + 1,
-          badgeTier: "Accredited Provider",
-          trustScore: Math.round(Number(r.ranking.satisfactionRate || 90)),
-          matchPercentage: 95 - index * 3,
+          avgProcessingTimeHours: r.ranking.avgProcessingTimeHours != null ? Number(r.ranking.avgProcessingTimeHours) : null,
+          satisfactionRate: r.ranking.satisfactionRate != null ? Number(r.ranking.satisfactionRate) : null,
+          specializations: (r.ranking.specializations as string[]) ?? [],
+          speedRank: r.ranking.speedRank ?? null,
+          trustRank: r.ranking.trustRank ?? null,
         }));
-      }
-
-      // Dynamic fallback based on category
-      const defaultData: Record<string, any[]> = {
-        HOSPITAL: [
-          {
-            id: 101,
-            name: "Kenyatta National Hospital (KNH - Level 6)",
-            category: "HOSPITAL",
-            avgProcessingTimeHours: 1.5,
-            satisfactionRate: 94,
-            specializations: ["Maternal Care", "SHA Primary Care", "Emergency Trauma", "Pediatrics"],
-            speedRank: 1,
-            trustRank: 1,
-            badgeTier: "Level 6 Referral - Govt Accredited",
-            trustScore: 98,
-            matchPercentage: 98,
-          },
-          {
-            id: 102,
-            name: "Mbagathi County Hospital (Level 5)",
-            category: "HOSPITAL",
-            avgProcessingTimeHours: 2.0,
-            satisfactionRate: 89,
-            specializations: ["Outpatient SHA", "Child Immunization", "General Medicine"],
-            speedRank: 2,
-            trustRank: 2,
-            badgeTier: "Level 5 County Hospital",
-            trustScore: 91,
-            matchPercentage: 92,
-          },
-          {
-            id: 103,
-            name: "Pumwani Maternity Hospital (Level 5)",
-            category: "HOSPITAL",
-            avgProcessingTimeHours: 1.0,
-            satisfactionRate: 92,
-            specializations: ["Maternal & Neonatal Care", "SHA Linda Mama"],
-            speedRank: 3,
-            trustRank: 3,
-            badgeTier: "Specialized Maternity",
-            trustScore: 94,
-            matchPercentage: 88,
-          },
-        ],
-        UNIVERSITY: [
-          {
-            id: 201,
-            name: "University of Nairobi (UoN)",
-            category: "UNIVERSITY",
-            avgProcessingTimeHours: 48,
-            satisfactionRate: 96,
-            specializations: ["STEM", "Law & Legal Studies", "Medicine", "KUCCPS Degree"],
-            speedRank: 1,
-            trustRank: 1,
-            badgeTier: "Chartered Public University",
-            trustScore: 99,
-            matchPercentage: 99,
-          },
-          {
-            id: 202,
-            name: "Kenyatta University (KU)",
-            category: "UNIVERSITY",
-            avgProcessingTimeHours: 72,
-            satisfactionRate: 93,
-            specializations: ["Education & Pedagogy", "Engineering", "Arts & Social Sciences"],
-            speedRank: 2,
-            trustRank: 2,
-            badgeTier: "Chartered Public University",
-            trustScore: 96,
-            matchPercentage: 94,
-          },
-        ],
-        BANK: [
-          {
-            id: 301,
-            name: "KCB Bank Kenya",
-            category: "BANK",
-            avgProcessingTimeHours: 0.5,
-            satisfactionRate: 95,
-            specializations: ["eCitizen Tax Clearance", "Business Loans", "Biometric Accounts"],
-            speedRank: 1,
-            trustRank: 1,
-            badgeTier: "CBK Licensed Tier-1 Bank",
-            trustScore: 97,
-            matchPercentage: 97,
-          },
-          {
-            id: 302,
-            name: "Equity Bank Kenya",
-            category: "BANK",
-            avgProcessingTimeHours: 0.5,
-            satisfactionRate: 93,
-            specializations: ["MSEA Small Business Accounts", "eTIMS Integration", "Agent Banking"],
-            speedRank: 2,
-            trustRank: 2,
-            badgeTier: "CBK Licensed Tier-1 Bank",
-            trustScore: 95,
-            matchPercentage: 93,
-          },
-        ],
-      };
-
-      return defaultData[input.category.toUpperCase()] || [
-        {
-          id: 401,
-          name: "Huduma Centre (Nairobi GPO)",
-          category: input.category,
-          avgProcessingTimeHours: 1.0,
-          satisfactionRate: 95,
-          specializations: ["National ID", "KRA PIN", "Driver License", "Police Clearance"],
-          speedRank: 1,
-          trustRank: 1,
-          badgeTier: "National Service Hub",
-          trustScore: 97,
-          matchPercentage: 98,
-        },
-        {
-          id: 402,
-          name: "Huduma Centre (City Hall)",
-          category: input.category,
-          avgProcessingTimeHours: 1.5,
-          satisfactionRate: 91,
-          specializations: ["County Single Business Permit", "Land Rates", "Parking Clearance"],
-          speedRank: 2,
-          trustRank: 2,
-          badgeTier: "County Service Hub",
-          trustScore: 93,
-          matchPercentage: 91,
-        },
-      ];
     }),
 
   /**
    * Pillar D: Predictive & Friction Intelligence — Service Friction
    * Answers: What delays this process? / Which docs are rejected? / Shortest queue times
+   *
+   * Stage 3 civic-integrity fix: this previously returned one hardcoded
+   * "friction" object -- a specific 18.5% rejection rate, a specific delay
+   * cause, a specific "insider tip" -- unconditionally, regardless of which
+   * real service/serviceId was actually queried, with zero database
+   * involvement. Rendered on JourneyView.tsx (the core citizen
+   * journey-following experience) and OrganisationProfile.tsx as if it were
+   * real, service-specific predictive intelligence. No real friction-
+   * tracking infrastructure exists yet (no table, no computation) --
+   * returns null (an honest "not yet available" signal the frontend
+   * already handles: JourneyFrictionAlert renders nothing when null)
+   * rather than inventing per-service guidance that was never actually
+   * derived from that service's real data.
    */
   getServiceFriction: publicProcedure
     .input(z.object({ serviceId: z.union([z.number(), z.string()]).optional(), serviceSlug: z.string().optional() }))
-    .query(async () => {
-      return {
-        topDelayReason: "Discrepancy in spelling between National ID card and secondary documents",
-        mostRejectedDoc: "Tax Clearance Certificate (Expired or pending return status)",
-        rejectionRate: 18.5,
-        peakHours: "10:30 AM - 1:30 PM (Recommended visit: 8:00 AM - 9:30 AM)",
-        insiderTip: "Carry pre-printed eCitizen receipts and original hard-copy documents to avoid digital portal queue re-evaluations.",
-      };
+    .query(async (): Promise<{
+      topDelayReason: string;
+      mostRejectedDoc: string;
+      rejectionRate: number;
+      peakHours: string;
+      insiderTip: string;
+    } | null> => {
+      return null;
     }),
 });
