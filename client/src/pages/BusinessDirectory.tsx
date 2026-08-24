@@ -38,11 +38,7 @@ import {
   Users,
   Mic,
   Award,
-  Compass,
-  Truck,
-  Home,
-  Briefcase,
-  Plane
+  Compass
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
@@ -51,6 +47,26 @@ import { Bell } from "lucide-react";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import { BusinessCard } from "@/components/BusinessCard";
+
+const CATEGORIES = [
+  "All",
+  "Construction",
+  "Finance",
+  "Healthcare",
+  "Education",
+  "Technology",
+  "Hospitality",
+  "Legal",
+  "Agriculture",
+  "Manufacturing",
+  "Transport",
+  "Retail",
+  "Real Estate",
+  "Professional Services",
+  "Tourism",
+  "NGOs",
+  "Government-owned businesses"
+];
 
 const SECTOR_CARDS = [
   { name: "Government", key: "government", category: "Government-owned businesses", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
@@ -65,13 +81,6 @@ const SECTOR_CARDS = [
   { name: "Hospitality", key: "hospitality", category: "Hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
   { name: "Retail", key: "retail", category: "Retail", icon: ShoppingCart, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
   { name: "NGOs", key: "ngos", category: "NGOs", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100" },
-  // These 4 were only reachable via the removed duplicate category chip
-  // bar -- added here so consolidating onto one real category filter
-  // doesn't drop real filtering capability.
-  { name: "Transport", key: "transport", category: "Transport", icon: Truck, color: "bg-cyan-50 text-cyan-600 border-cyan-100 hover:bg-cyan-100" },
-  { name: "Real Estate", key: "real-estate", category: "Real Estate", icon: Home, color: "bg-lime-50 text-lime-600 border-lime-100 hover:bg-lime-100" },
-  { name: "Professional Services", key: "professional-services", category: "Professional Services", icon: Briefcase, color: "bg-fuchsia-50 text-fuchsia-600 border-fuchsia-100 hover:bg-fuchsia-100" },
-  { name: "Tourism", key: "tourism", category: "Tourism", icon: Plane, color: "bg-yellow-50 text-yellow-600 border-yellow-100 hover:bg-yellow-100" },
 ];
 
 const TRENDING_CARDS = [
@@ -456,15 +465,7 @@ export default function BusinessDirectory() {
                     <button
                       key={sector.name}
                       onClick={() => {
-                        // Fix: this previously navigated away to /directory/explore
-                        // instead of filtering the real organization list on this
-                        // page -- the only thing that actually filtered here was a
-                        // second, redundant category chip bar further down the
-                        // page (after Spotlight), which duplicated this grid with
-                        // a slightly different category set. Consolidated: this
-                        // is now the one real category filter, toggling the same
-                        // organization list that already renders below.
-                        setSelectedCategory(isSelected ? "All" : sector.category);
+                        setLocation(`/directory/explore?ecosystem=${sector.key}`);
                       }}
                       className={cn(
                         "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
@@ -723,27 +724,24 @@ export default function BusinessDirectory() {
                ========================================== */}
             <div className="space-y-4 pt-4 border-t border-slate-200">
               
-              {/* Advanced Filters trigger. The category chip bar that used to
-                  sit here was removed -- it duplicated the "Explore by
-                  Sector" grid above with a slightly different category set,
-                  and was the only thing on the page that actually filtered
-                  the real organization list, leaving the sector grid above
-                  disconnected from real data. Category filtering now lives
-                  entirely in the sector grid; this row covers the distinct
-                  concerns (county, intelligence score, verification,
-                  accessibility) the sector grid was never meant to cover. */}
-              <div className="flex items-center justify-between gap-3">
-                {selectedCategory !== "All" ? (
-                  <button
-                    onClick={() => setSelectedCategory("All")}
-                    className="px-4 py-2 rounded-xl text-xs font-bold uppercase whitespace-nowrap cursor-pointer border shrink-0 bg-slate-900 text-white border-slate-900 shadow-sm flex items-center gap-1.5"
-                  >
-                    {selectedCategory}
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                ) : (
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">All sectors</span>
-                )}
+              {/* Category Chips Bar & Search Filter Controls */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none flex-1">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={cn(
+                        "px-4 py-2 rounded-xl text-xs font-bold uppercase whitespace-nowrap transition-all cursor-pointer border shrink-0",
+                        selectedCategory === cat
+                          ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                      )}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
 
                 <Button
                   variant={showFilters ? "default" : "outline"}
