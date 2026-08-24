@@ -65,3 +65,37 @@ describe("Database-wide referential integrity (Stage 3 Phase 2)", () => {
     expect(missing, missing.join("\n")).toEqual([]);
   });
 });
+
+describe("Journey graph integrity (Stage 3 Phase 6)", () => {
+  it("every journey template has at least one node (no dead-end journeys)", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const result = await db.execute(sql`
+      SELECT jt.id, jt.title
+      FROM journey_templates jt
+      LEFT JOIN journey_nodes jn ON jn."templateId" = jt.id
+      GROUP BY jt.id, jt.title
+      HAVING count(jn.id) = 0
+    `);
+    const rows = ((result as any).rows ?? result) as Array<{ id: number; title: string }>;
+    expect(rows, rows.map((r) => `template ${r.id}: ${r.title}`).join("\n")).toEqual([]);
+  });
+
+  it("every journey node's nextNodeIds branch reference resolves to a real node in the same template", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const result = await db.execute(sql`
+      SELECT jn.id, jn."templateId"
+      FROM journey_nodes jn
+      WHERE jn."nextNodeIds" IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM json_array_elements_text(jn."nextNodeIds") AS next_id
+        WHERE NOT EXISTS (
+          SELECT 1 FROM journey_nodes jn2 WHERE jn2.id = next_id::int AND jn2."templateId" = jn."templateId"
+        )
+      )
+    `);
+    const rows = ((result as any).rows ?? result) as Array<{ id: number; templateId: number }>;
+    expect(rows, rows.map((r) => `node ${r.id} (template ${r.templateId})`).join("\n")).toEqual([]);
+  });
+});
