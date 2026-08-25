@@ -420,6 +420,37 @@ export default function BusinessDirectory() {
           </div>
         </header>
 
+        {/* ==========================================
+            ADD ORGANIZATION — real, database-connected registration
+            (businesses.registerOrganization -> business_profiles +
+            organizations, taxonomy-driven category/sub-category). Placed
+            immediately after the header per instruction. Not a
+            disconnected form: the same procedure already used by
+            /organizations/register, submitted for admin review exactly
+            like every other organization on the platform.
+           ========================================== */}
+        <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-white p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-lg font-black text-slate-900">Is your organization on HAKI yet?</h2>
+                <p className="text-sm text-slate-500 max-w-xl">
+                  Register your organization for free, then unlock a 1-month trial of the Organization Intelligence Center
+                  {liveStats?.totalOrganizations ? ` — join ${liveStats.totalOrganizations.toLocaleString()} organizations already on HAKI.` : "."}
+                </p>
+              </div>
+            </div>
+            <Link href="/organizations/register">
+              <Button className="h-11 px-6 font-black uppercase tracking-wider bg-indigo-600 hover:bg-indigo-700 shrink-0 w-full sm:w-auto">
+                Register your organization
+              </Button>
+            </Link>
+          </div>
+        </section>
+
         {activeView === "analytics" ? (
           /* ECOSYSTEM ANALYTICS VIEW */
           <div className="space-y-8 animate-in fade-in duration-300">

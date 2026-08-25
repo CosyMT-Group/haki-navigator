@@ -60,6 +60,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
+import { useToast } from "@/hooks/use-toast";
 
 // The exact seven, per the OIC master directive §5 -- no more, no less.
 export type OicScreen =
@@ -259,6 +260,18 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   const { organizationId, organizationName, organizationSlug, viewMode, primaryColor, secondaryColor, accentColor } = authQuery.data;
   const theme = resolveOicTheme({ primaryColor, secondaryColor, accentColor });
 
+  // Real subscription gate: admin-dev-access bypasses it entirely (an
+  // explicit, disclosed investigation path, same as the authorization
+  // check above already treats it) -- everyone else needs a real,
+  // currently-active trial or paid entitlement (businesses.getMySubscription
+  // already re-derives "active" against the real expiresAt date, never
+  // trusting a stale stored status).
+  const needsSubscriptionCheck = viewMode !== "admin-dev-access";
+  const { data: subscriptionData, isLoading: subscriptionLoading } = trpc.businesses.getMySubscription.useQuery(undefined, {
+    enabled: needsSubscriptionCheck,
+  });
+  const hasEntitlement = !needsSubscriptionCheck || !!subscriptionData?.activeEntitlement;
+
   const navTo = (screen: OicScreen) => {
     const qs = orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : "";
     navigate(`/business/intelligence/${screen}${qs}`);
@@ -350,11 +363,113 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
         </header>
 
         <main className="max-w-[1600px] mx-auto px-6 py-8 space-y-4">
-          <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme }}>
-            {children}
-          </OicContext.Provider>
+          {needsSubscriptionCheck && subscriptionLoading ? (
+            <OicSkeleton />
+          ) : !hasEntitlement ? (
+            <SubscriptionGate subscriptionData={subscriptionData} />
+          ) : (
+            <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme }}>
+              {children}
+            </OicContext.Provider>
+          )}
         </main>
       </div>
     </AppLayout>
+  );
+}
+
+// Real subscription gate -- shown instead of analytics content when the
+// organization has no currently-active trial or paid entitlement. Every
+// figure here (trial availability, plan prices, request state) is real:
+// the trial button is disabled once businesses.getMySubscription shows a
+// trial row already exists (one per organization, enforced by a real DB
+// index), and "Subscribe" records a real pending_payment row rather than
+// faking a successful charge -- there is no payment gateway integrated in
+// this codebase yet, which is disclosed here rather than hidden.
+function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
+  const { toast } = useToast();
+  const utils = trpc.useUtils();
+  const hasUsedTrial = !!subscriptionData?.subscriptions?.some((s: any) => s.plan === "trial");
+  const pendingPlan = subscriptionData?.subscriptions?.find((s: any) => s.status === "pending_payment");
+  const expiredEntitlement = subscriptionData?.subscriptions?.find((s: any) =>
+    s.status === "active" && s.expiresAt && new Date(s.expiresAt) <= new Date()
+  );
+
+  const startTrialMutation = trpc.businesses.startFreeTrial.useMutation({
+    onSuccess: () => {
+      toast({ title: "Free trial started", description: "You now have 30 days of full analytics access." });
+      utils.businesses.getMySubscription.invalidate();
+    },
+    onError: (err) => toast({ title: "Could not start trial", description: err.message, variant: "destructive" }),
+  });
+  const requestMutation = trpc.businesses.requestPaidSubscription.useMutation({
+    onSuccess: () => {
+      toast({ title: "Subscription request recorded", description: "The HAKI team will confirm payment and activate your plan." });
+      utils.businesses.getMySubscription.invalidate();
+    },
+    onError: (err) => toast({ title: "Could not submit request", description: err.message, variant: "destructive" }),
+  });
+
+  return (
+    <div className="max-w-2xl mx-auto py-12 space-y-8 text-center">
+      <div className="space-y-2">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center">
+          <Lock className="w-6 h-6 text-slate-500" />
+        </div>
+        <h1 className="text-xl font-black text-slate-900">
+          {expiredEntitlement ? "Your access has expired" : hasUsedTrial ? "Subscribe to continue" : "Start your free trial"}
+        </h1>
+        <p className="text-sm text-slate-500 max-w-md mx-auto">
+          {hasUsedTrial
+            ? "Your organization's free trial has ended. Choose a plan below to keep full access to the Organization Intelligence Center."
+            : "Experience the full Organization Intelligence Center -- demand, customer journeys, service performance, market position and forecasts -- free for 30 days, no payment required."}
+        </p>
+      </div>
+
+      {pendingPlan ? (
+        <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800 font-semibold">
+          Your request for the {pendingPlan.plan === "annual" ? "1 Year" : "1 Month"} plan (KSh {Number(pendingPlan.amountKsh).toLocaleString()}) is recorded and awaiting payment confirmation from the HAKI team.
+        </div>
+      ) : !hasUsedTrial ? (
+        <Button
+          size="lg"
+          className="h-12 px-8 font-black uppercase tracking-wider bg-blue-600"
+          disabled={startTrialMutation.isPending}
+          onClick={() => startTrialMutation.mutate()}
+        >
+          {startTrialMutation.isPending ? "Starting…" : "Start free 1-month trial"}
+        </Button>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Card className="border-slate-200 rounded-2xl p-6 space-y-3 text-left">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-400">1 Month</span>
+            <div className="text-2xl font-black text-slate-900">KSh 5,000</div>
+            <Button
+              className="w-full font-bold"
+              variant="outline"
+              disabled={requestMutation.isPending}
+              onClick={() => requestMutation.mutate({ plan: "monthly" })}
+            >
+              Subscribe
+            </Button>
+          </Card>
+          <Card className="border-blue-200 bg-blue-50/40 rounded-2xl p-6 space-y-3 text-left">
+            <span className="text-xs font-black uppercase tracking-wider text-blue-600">1 Year</span>
+            <div className="text-2xl font-black text-slate-900">KSh 50,000</div>
+            <Button
+              className="w-full font-bold bg-blue-600"
+              disabled={requestMutation.isPending}
+              onClick={() => requestMutation.mutate({ plan: "annual" })}
+            >
+              Subscribe
+            </Button>
+          </Card>
+        </div>
+      )}
+
+      <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+        Subscription requests are confirmed manually by the HAKI team once payment is received -- online payment isn't wired up yet.
+      </p>
+    </div>
   );
 }

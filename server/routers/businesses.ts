@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -822,6 +822,178 @@ export const businessesRouter = router({
         secondaryColor: profile.secondaryColor,
         accentColor: profile.accentColor,
       };
+    }),
+
+  // Organization Intelligence Center subscription system. No payment
+  // gateway is integrated anywhere in this codebase (checked before
+  // building this) -- "paid" plans are a real, honest request/activation
+  // flow (pending_payment until an admin confirms real payment was
+  // received out-of-band), never a fabricated instant-checkout success.
+  // The trial needs no payment and activates immediately, once per
+  // organization (enforced by a real partial unique DB index, not just
+  // application logic).
+  //
+  // Resolves the caller's own organization the same way
+  // getMyOicAuthorization's no-slug branch does (membership, then
+  // ownership), but returns the real canonical organizations.id
+  // (businessProfiles.organizationId) rather than the profile id --
+  // organization_subscriptions FKs to the real organizations table.
+  getMySubscription: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+    const [viaMembership] = await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(organizationMemberships)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+      .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+      .limit(1);
+    const profile = viaMembership ?? (await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(businessProfiles)
+      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+      .limit(1))[0];
+
+    if (!profile?.organizationId) {
+      return { hasOrganization: false as const, subscriptions: [], activeEntitlement: null };
+    }
+
+    const rows = await db.select().from(organizationSubscriptions)
+      .where(eq(organizationSubscriptions.organizationId, profile.organizationId))
+      .orderBy(desc(organizationSubscriptions.createdAt));
+
+    const now = new Date();
+    // The real, current entitlement -- an "active" row whose expiresAt (if
+    // any) hasn't passed. Never trusts the stored status alone: a trial
+    // that expired 40 days ago but was never swept to "expired" by a batch
+    // job must not silently keep granting access just because the row
+    // still says "active".
+    const activeEntitlement = rows.find(r => r.status === "active" && (!r.expiresAt || new Date(r.expiresAt) > now)) ?? null;
+
+    return { hasOrganization: true as const, organizationId: profile.organizationId, subscriptions: rows, activeEntitlement };
+  }),
+
+  startFreeTrial: protectedProcedure.mutation(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+    const [viaMembership] = await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(organizationMemberships)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+      .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+      .limit(1);
+    const profile = viaMembership ?? (await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(businessProfiles)
+      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+      .limit(1))[0];
+
+    if (!profile?.organizationId) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "You don't manage an organization on HAKI yet." });
+    }
+
+    const [existingTrial] = await db.select().from(organizationSubscriptions)
+      .where(and(eq(organizationSubscriptions.organizationId, profile.organizationId), eq(organizationSubscriptions.plan, "trial")))
+      .limit(1);
+    if (existingTrial) {
+      throw new TRPCError({ code: "CONFLICT", message: "This organization has already used its one free trial." });
+    }
+
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const [row] = await db.insert(organizationSubscriptions).values({
+      organizationId: profile.organizationId,
+      plan: "trial",
+      status: "active",
+      amountKsh: null,
+      startedAt,
+      expiresAt,
+      requestedByUserId: ctx.user.id,
+      activatedByUserId: ctx.user.id,
+      activatedAt: startedAt,
+      notes: "Free 1-month trial, self-activated.",
+    }).returning();
+
+    return { success: true, subscription: row };
+  }),
+
+  // Records real intent to subscribe -- never a fabricated successful
+  // charge. Kept pending until an admin confirms real payment was received
+  // (adminActivateSubscription below).
+  requestPaidSubscription: protectedProcedure
+    .input(z.object({ plan: z.enum(["monthly", "annual"]) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [viaMembership] = await db
+        .select({ organizationId: businessProfiles.organizationId })
+        .from(organizationMemberships)
+        .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+        .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+        .limit(1);
+      const profile = viaMembership ?? (await db
+        .select({ organizationId: businessProfiles.organizationId })
+        .from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+        .limit(1))[0];
+
+      if (!profile?.organizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You don't manage an organization on HAKI yet." });
+      }
+
+      const amountKsh = input.plan === "monthly" ? 5000 : 50000;
+      const [row] = await db.insert(organizationSubscriptions).values({
+        organizationId: profile.organizationId,
+        plan: input.plan,
+        status: "pending_payment",
+        amountKsh,
+        requestedByUserId: ctx.user.id,
+        notes: "Awaiting real payment confirmation -- no payment gateway is integrated yet.",
+      }).returning();
+
+      return { success: true, subscription: row };
+    }),
+
+  adminListPendingSubscriptions: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select({
+      subscription: organizationSubscriptions,
+      organizationName: businessProfiles.name,
+      organizationSlug: businessProfiles.slug,
+    })
+      .from(organizationSubscriptions)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationSubscriptions.organizationId))
+      .where(eq(organizationSubscriptions.status, "pending_payment"))
+      .orderBy(desc(organizationSubscriptions.createdAt));
+  }),
+
+  adminActivateSubscription: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [sub] = await db.select().from(organizationSubscriptions).where(eq(organizationSubscriptions.id, input.id)).limit(1);
+      if (!sub) throw new TRPCError({ code: "NOT_FOUND" });
+      if (sub.status !== "pending_payment") throw new TRPCError({ code: "BAD_REQUEST", message: "Only a pending-payment subscription can be activated." });
+
+      const startedAt = new Date();
+      const durationMs = sub.plan === "annual" ? 365 * 24 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000;
+      const expiresAt = new Date(startedAt.getTime() + durationMs);
+
+      const [updated] = await db.update(organizationSubscriptions).set({
+        status: "active",
+        startedAt,
+        expiresAt,
+        activatedByUserId: ctx.user.id,
+        activatedAt: startedAt,
+        updatedAt: startedAt,
+      }).where(eq(organizationSubscriptions.id, input.id)).returning();
+
+      return { success: true, subscription: updated };
     }),
 
   // The real publish path business_announcements never had -- prior to

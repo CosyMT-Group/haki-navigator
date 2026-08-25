@@ -1,24 +1,233 @@
-import React from "react";
+import React, { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { format } from "date-fns";
 import { Plus, Edit, Send, XCircle, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+// Real categories the notices.notices table actually supports (schema
+// comment: "levy" | "regulation" | "gazette" | "tender" | "policy" |
+// "court_order" | "county" | "other") -- grouped here only for the admin's
+// benefit when choosing an audience; the underlying data model is the same
+// one table either way, not two separate systems. "regulation"/"levy"/
+// "tender" are what the citizen-facing Notices page's tab=business filter
+// already reads (server/routers/notices.ts listNotices).
+const CITIZEN_CATEGORIES = [
+  { value: "gazette", label: "Gazette Notice" },
+  { value: "policy", label: "Policy" },
+  { value: "court_order", label: "Court Order" },
+  { value: "county", label: "County Notice" },
+  { value: "other", label: "Other (Citizens)" },
+];
+const BUSINESS_CATEGORIES = [
+  { value: "regulation", label: "Regulation" },
+  { value: "levy", label: "Levy / Tax" },
+  { value: "tender", label: "Tender" },
+];
+
+function slugify(s: string): string {
+  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "");
+}
+
+const EMPTY_FORM = {
+  audience: "citizens" as "citizens" | "business",
+  sourceId: "",
+  title: "",
+  category: "gazette",
+  headline: "",
+  plainLanguageSummary: "",
+  originalUrl: "",
+  publicationDate: "",
+  effectiveDate: "",
+  deadlineDate: "",
+  affectedGroups: "",
+  whatChanged: "",
+  whatToDoNext: "",
+};
+
+function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { toast } = useToast();
+  const utils = trpc.useUtils();
+  const [form, setForm] = useState(EMPTY_FORM);
+  const { data: sources } = trpc.notices.getSourceList.useQuery();
+
+  const createMutation = trpc.notices.adminCreateNotice.useMutation({
+    onSuccess: () => {
+      toast({ title: "Notice created as a draft", description: "Review it, then publish when ready." });
+      utils.notices.adminListNotices.invalidate();
+      setForm(EMPTY_FORM);
+      onOpenChange(false);
+    },
+    onError: (err) => toast({ title: "Could not create notice", description: err.message, variant: "destructive" }),
+  });
+
+  const set = (key: keyof typeof EMPTY_FORM) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const categories = form.audience === "citizens" ? CITIZEN_CATEGORIES : BUSINESS_CATEGORIES;
+
+  const canSubmit = form.sourceId && form.title.trim().length > 2 && form.headline.trim().length > 2;
+
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+    createMutation.mutate({
+      sourceId: Number(form.sourceId),
+      title: form.title.trim(),
+      slug: `${slugify(form.title)}-${Date.now().toString(36)}`,
+      category: form.category,
+      headline: form.headline.trim(),
+      plainLanguageSummary: form.plainLanguageSummary.trim() || undefined,
+      originalUrl: form.originalUrl.trim() || undefined,
+      publicationDate: form.publicationDate || undefined,
+      effectiveDate: form.effectiveDate || undefined,
+      deadlineDate: form.deadlineDate || undefined,
+      affectedGroups: form.affectedGroups.trim() || undefined,
+      whatChanged: form.whatChanged.trim() || undefined,
+      whatToDoNext: form.whatToDoNext.trim() || undefined,
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl">
+        <DialogHeader>
+          <DialogTitle>Create official notice</DialogTitle>
+          <DialogDescription>
+            Publish a real government announcement, sourced from an official body (e.g. Kenya Gazette) or any other valid government source.
+            Saved as a draft first — review and publish separately.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, audience: "citizens", category: CITIZEN_CATEGORIES[0].value }))}
+              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "citizens" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600"}`}
+            >
+              For Citizens
+              <p className="font-medium text-slate-400 text-[10px] mt-0.5">Gazette, policy, court orders, county notices</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, audience: "business", category: BUSINESS_CATEGORIES[0].value }))}
+              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "business" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600"}`}
+            >
+              For Businesses
+              <p className="font-medium text-slate-400 text-[10px] mt-0.5">Regulations, levies, tenders</p>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700">Official source *</label>
+              <select
+                value={form.sourceId}
+                onChange={(e) => setForm((p) => ({ ...p, sourceId: e.target.value }))}
+                className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm"
+              >
+                <option value="">Select a source…</option>
+                {(sources ?? []).map((s: any) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700">Category *</label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
+                className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">Title *</label>
+            <Input value={form.title} onChange={set("title")} placeholder="e.g. Gazette Notice No. 1234 of 2026" />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">Headline *</label>
+            <Input value={form.headline} onChange={set("headline")} placeholder="One-line summary shown in the notice list" />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">Plain-language summary</label>
+            <Textarea value={form.plainLanguageSummary} onChange={set("plainLanguageSummary")} className="min-h-20" placeholder="What this notice means, in plain language" />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700">Publication date</label>
+              <Input type="date" value={form.publicationDate} onChange={set("publicationDate")} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700">Effective date</label>
+              <Input type="date" value={form.effectiveDate} onChange={set("effectiveDate")} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700">Deadline (if any)</label>
+              <Input type="date" value={form.deadlineDate} onChange={set("deadlineDate")} />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">Original source URL</label>
+            <Input value={form.originalUrl} onChange={set("originalUrl")} placeholder="https://kenyalaw.org/... or the source's own page" />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">Who is affected</label>
+            <Input value={form.affectedGroups} onChange={set("affectedGroups")} placeholder="e.g. Registered SACCOs, boda boda operators" />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-700">What to do next</label>
+            <Textarea value={form.whatToDoNext} onChange={set("whatToDoNext")} className="min-h-16" placeholder="Concrete next step for the reader" />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button disabled={!canSubmit || createMutation.isPending} onClick={handleSubmit} className="bg-indigo-600 hover:bg-indigo-700">
+            {createMutation.isPending ? "Saving…" : "Save as draft"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function AdminNotices() {
   const { data: notices, isLoading } = trpc.notices.adminListNotices.useQuery();
   const { toast } = useToast();
   const utils = trpc.useContext();
+  const [createOpen, setCreateOpen] = useState(false);
 
   const publishMutation = trpc.notices.adminPublishNotice.useMutation({
     onSuccess: () => {
@@ -51,9 +260,9 @@ export default function AdminNotices() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-black uppercase tracking-tight">Manage Notices</h1>
-            <p className="text-sm text-slate-500">Create, review, and publish official notices.</p>
+            <p className="text-sm text-slate-500">Create, review, and publish official notices for citizens and businesses.</p>
           </div>
-          <Button className="gap-2">
+          <Button className="gap-2" onClick={() => setCreateOpen(true)}>
             <Plus className="w-4 h-4" />
             Create Notice
           </Button>
@@ -95,22 +304,22 @@ export default function AdminNotices() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled title="Full edit form not yet built -- use publish/retract below">
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
                       {!notice.isPublished ? (
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
                           onClick={() => publishMutation.mutate({ id: notice.id })}
                         >
                           <Send className="w-3.5 h-3.5" />
                         </Button>
                       ) : (
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                           onClick={() => {
                             const reason = prompt("Enter reason for retraction:");
@@ -138,6 +347,8 @@ export default function AdminNotices() {
           </Table>
         </div>
       </div>
+
+      <CreateNoticeDialog open={createOpen} onOpenChange={setCreateOpen} />
     </AppLayout>
   );
 }

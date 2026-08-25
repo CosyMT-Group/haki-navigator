@@ -1731,6 +1731,31 @@ export const organizationMemberships = pgTable("organization_memberships", {
 export type OrganizationMembershipRow = typeof organizationMemberships.$inferSelect;
 export type InsertOrganizationMembership = typeof organizationMemberships.$inferInsert;
 
+// ─── Organization Intelligence Center subscriptions (migration 0062) ───────
+// Real subscription state gating OIC analytics access. No payment gateway
+// (M-Pesa/Stripe/Paystack/etc.) is integrated anywhere in this codebase --
+// paid plans are a real request/activation flow (status starts
+// "pending_payment", an admin activates it once payment is actually
+// received out-of-band), never a fabricated instant-checkout success. The
+// trial plan needs no payment and activates immediately.
+export const organizationSubscriptions = pgTable("organization_subscriptions", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  plan: varchar("plan", { length: 16 }).notNull(), // "trial" | "monthly" | "annual"
+  status: varchar("status", { length: 24 }).notNull().default("pending_payment"), // "active" | "pending_payment" | "expired" | "cancelled"
+  amountKsh: integer("amountKsh"), // null for trial
+  startedAt: timestamp("startedAt"),
+  expiresAt: timestamp("expiresAt"),
+  requestedByUserId: integer("requestedByUserId").references(() => users.id, { onDelete: "set null" }),
+  activatedByUserId: integer("activatedByUserId").references(() => users.id, { onDelete: "set null" }),
+  activatedAt: timestamp("activatedAt"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationSubscriptionRow = typeof organizationSubscriptions.$inferSelect;
+export type InsertOrganizationSubscription = typeof organizationSubscriptions.$inferInsert;
+
 // ─── Emergency Architecture Phase 2 — Capability Model (migration 0034) ─────
 // Structured, queryable capability model. Additive; connects to the
 // canonical organizations table above -- no second organization graph.
