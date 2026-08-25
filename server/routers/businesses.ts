@@ -67,6 +67,14 @@ export const businessesRouter = router({
       // trusts for its own primary-classification breadcrumb.
       ecosystemKey: z.string().optional(),
       subcategory: z.string().optional(),
+      // Organization Intelligence taxonomy fix: a real, distinct dimension
+      // from subcategory (domain/specialty) -- the organization's
+      // institutional type (e.g. "State Corporation", "Ministry",
+      // "Regulatory Authority", "SACCO"). Previously not filterable at all
+      // because it didn't exist as its own column; the two were
+      // concatenated into one subcategory string a plain equality filter
+      // could never cleanly select on.
+      institutionType: z.string().optional(),
       county: z.string().optional(),
       town: z.string().optional(),
       industry: z.string().optional(),
@@ -141,6 +149,10 @@ export const businessesRouter = router({
 
           if (input.subcategory && input.subcategory !== "All") {
             conditions.push(eq(businessProfiles.subcategory, input.subcategory));
+          }
+
+          if (input.institutionType && input.institutionType !== "All") {
+            conditions.push(eq(businessProfiles.institutionType, input.institutionType));
           }
 
           if (input.county && input.county !== "All") {
@@ -242,6 +254,7 @@ export const businessesRouter = router({
       category: z.string().optional(),
       ecosystemKey: z.string().optional(),
       subcategory: z.string().optional(),
+      institutionType: z.string().optional(),
       county: z.string().optional(),
       town: z.string().optional(),
       industry: z.string().optional(),
@@ -266,6 +279,7 @@ export const businessesRouter = router({
       }
       if (!input.ecosystemKey && input.category && input.category !== "All") conditions.push(eq(businessProfiles.category, input.category));
       if (input.subcategory && input.subcategory !== "All") conditions.push(eq(businessProfiles.subcategory, input.subcategory));
+      if (input.institutionType && input.institutionType !== "All") conditions.push(eq(businessProfiles.institutionType, input.institutionType));
       if (input.county && input.county !== "All") conditions.push(eq(businessProfiles.county, input.county));
       if (input.town && input.town !== "All") conditions.push(eq(businessProfiles.town, input.town));
       if (input.industry && input.industry !== "All") conditions.push(eq(businessProfiles.industry, input.industry));
@@ -585,6 +599,7 @@ export const businessesRouter = router({
       name: z.string().trim().min(2, "Organization name is required").max(255),
       category: z.string().trim().min(2, "Sector/category is required").max(128),
       subcategory: z.string().trim().max(128).optional(),
+      institutionType: z.string().trim().max(128).optional(),
       industry: z.string().trim().max(128).optional(),
       registrationNumber: z.string().trim().max(128).optional(),
       contactPersonName: z.string().trim().min(2, "A contact person's name is required").max(255),
@@ -672,6 +687,7 @@ export const businessesRouter = router({
         logoUrl: input.logoUrl || null,
         nseListed: input.nseListed ?? false,
         brsRegistered: input.brsRegistered ?? false,
+        institutionType: input.institutionType || null,
         sectorCategoryId: categoryNode?.id ?? null,
         sectorSubcategoryId: subcategoryNodeId,
         claimedByUserId: ctx.user.id,
@@ -1756,6 +1772,40 @@ export const businessesRouter = router({
       .sort((a, b) => b.total - a.total);
 
     return { taxonomy };
+  }),
+
+  // Organization Intelligence taxonomy fix, round 2: real distinct
+  // institutionType values grouped by category, sourced live off
+  // business_profiles -- not a taxonomy table (institutionType is a
+  // per-organization attribute, not a hierarchy node) and not a hardcoded
+  // per-sector list. Backs both the registration form's cascading
+  // institution-type field and the directory search sidebar's real filter,
+  // so a sector with no real institutionType data on record simply has no
+  // options here (an honest empty list) rather than a menu of choices that
+  // would silently return zero matches.
+  getInstitutionTypesByCategory: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { byCategory: {} as Record<string, { value: string; count: number }[]> };
+
+    const rows = await db
+      .select({ category: businessProfiles.category, institutionType: businessProfiles.institutionType })
+      .from(businessProfiles)
+      .where(and(isNotNull(businessProfiles.institutionType), eq(businessProfiles.isActive, true)));
+
+    const byCategory: Record<string, Record<string, number>> = {};
+    for (const row of rows) {
+      if (!row.category || !row.institutionType) continue;
+      byCategory[row.category] ??= {};
+      byCategory[row.category][row.institutionType] = (byCategory[row.category][row.institutionType] ?? 0) + 1;
+    }
+
+    const result: Record<string, { value: string; count: number }[]> = {};
+    for (const [category, counts] of Object.entries(byCategory)) {
+      result[category] = Object.entries(counts)
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count);
+    }
+    return { byCategory: result };
   }),
 
   getEcosystemAnalytics: publicProcedure.query(async () => {

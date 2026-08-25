@@ -2494,6 +2494,13 @@ export const businessProfiles = pgTable("business_profiles", {
   // real, filterable attribute.
   nseListed: boolean("nseListed").notNull().default(false),
   brsRegistered: boolean("brsRegistered").notNull().default(false),
+  // Organization Intelligence taxonomy fix, round 2: a real dimension
+  // distinct from subcategory (domain/specialty) -- the organization's
+  // institutional/organizational type (e.g. "State Corporation", "Ministry",
+  // "Regulatory Authority", "SACCO", "Public Hospital"). Previously
+  // concatenated into subcategory as a fake "Type — Domain" label across
+  // 28+ distinct type families and ~400 organizations.
+  institutionType: varchar("institutionType", { length: 128 }),
   // Gate 12 fix (Universal Organization Intelligence audit): category/
   // subcategory/industry above remain the organization's PRIMARY
   // classification (unchanged). This additive column represents which

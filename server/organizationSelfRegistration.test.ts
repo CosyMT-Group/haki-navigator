@@ -270,6 +270,75 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     expect(source).toContain("SECTOR_OPTIONS");
     expect(source).toContain("trpc.businesses.getSectorTaxonomy.useQuery");
   });
+
+  it("institutionType is captured as its own field, distinct from subcategory, and resolves independently of it", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const marker = Date.now();
+    const ownerId = 997_500_600;
+    await ensureTestUser(ownerId);
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization({
+      ...VALID_REGISTRATION,
+      name: `Test-only Ministry Org ${marker}`,
+      category: "Government",
+      subcategory: "Health",
+      institutionType: "Ministry",
+    });
+
+    try {
+      const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
+      expect(row).toBeDefined();
+      expect(row!.institutionType).toBe("Ministry");
+      expect(row!.subcategory).toBe("Health");
+      // The two dimensions must never be silently concatenated back into one
+      // string -- the exact bug this whole fix corrects.
+      expect(row!.subcategory).not.toContain("Ministry");
+      expect(row!.institutionType).not.toContain("Health");
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+
+  it("searchBusinesses filters correctly by institutionType, independently of subcategory, and returns only genuinely matching organizations", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const marker = Date.now();
+    const ownerA = 997_700_800;
+    const ownerB = 997_900_000;
+    await ensureTestUser(ownerA);
+    await ensureTestUser(ownerB);
+
+    const callerA = appRouter.createCaller(makeUserContext(ownerA));
+    const callerB = appRouter.createCaller(makeUserContext(ownerB));
+    const orgA = await callerA.businesses.registerOrganization({
+      ...VALID_REGISTRATION, name: `Test-only Ministry A ${marker}`, category: "Government",
+      subcategory: "Health", institutionType: "Ministry",
+    });
+    const orgB = await callerB.businesses.registerOrganization({
+      ...VALID_REGISTRATION, name: `Test-only Regulator B ${marker}`, category: "Government",
+      subcategory: "Health", institutionType: "Regulatory Authority",
+    });
+
+    try {
+      const adminCaller = appRouter.createCaller(makeUserContext(999_100_300, "admin"));
+      await adminCaller.businesses.adminVerifyBusiness({ id: orgA.id });
+      await adminCaller.businesses.adminVerifyBusiness({ id: orgB.id });
+
+      const publicCaller = appRouter.createCaller(makePublicContext());
+      const ministryResults = await publicCaller.businesses.searchBusinesses({
+        category: "Government", institutionType: "Ministry", query: `Test-only`,
+      });
+      const names = ministryResults.map((r: any) => r.name);
+      expect(names).toContain(`Test-only Ministry A ${marker}`);
+      expect(names).not.toContain(`Test-only Regulator B ${marker}`);
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, orgB.id));
+    }
+  });
 });
 
 describe("Organization self-registration — UI wiring, no local password system introduced", () => {

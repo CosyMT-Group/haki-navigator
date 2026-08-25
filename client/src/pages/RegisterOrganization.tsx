@@ -20,6 +20,8 @@ type FormState = {
   categoryOther: string;
   subcategory: string;
   subcategoryOther: string;
+  institutionType: string;
+  institutionTypeOther: string;
   industry: string;
   registrationNumber: string;
   contactPersonName: string;
@@ -37,7 +39,8 @@ type FormState = {
 };
 
 const EMPTY_FORM: FormState = {
-  name: "", category: "", categoryOther: "", subcategory: "", subcategoryOther: "", industry: "", registrationNumber: "",
+  name: "", category: "", categoryOther: "", subcategory: "", subcategoryOther: "",
+  institutionType: "", institutionTypeOther: "", industry: "", registrationNumber: "",
   contactPersonName: "", contactEmail: "", contactPhone: "", area: "", county: "",
   town: "", physicalAddress: "", description: "", websiteUrl: "", logoUrl: "",
   nseListed: false, brsRegistered: false,
@@ -111,6 +114,18 @@ export default function RegisterOrganization() {
       .sort();
   }, [taxonomy, form.category]);
 
+  // Real institution types already on record for the selected sector (e.g.
+  // Government -> Ministry/Regulatory Authority/Constitutional Commission;
+  // Finance -> SACCO/Insurance/Capital Markets) -- a dimension distinct from
+  // subcategory (domain/specialty). Empty for a sector with no real
+  // institutionType data yet, which is honest: nothing to pick from rather
+  // than a fabricated menu.
+  const { data: institutionTypeData } = trpc.businesses.getInstitutionTypesByCategory.useQuery();
+  const institutionTypeOptions = React.useMemo(() => {
+    if (!form.category || form.category === OTHER) return [];
+    return (institutionTypeData?.byCategory[form.category] ?? []).map((o) => o.value);
+  }, [institutionTypeData, form.category]);
+
   const registerMutation = trpc.businesses.registerOrganization.useMutation({
     onSuccess: () => {
       setSubmitted(true);
@@ -128,7 +143,7 @@ export default function RegisterOrganization() {
   const markTouched = (key: keyof FormState) => () => setTouched((prev) => ({ ...prev, [key]: true }));
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
-    setForm((prev) => ({ ...prev, category: e.target.value, subcategory: "", subcategoryOther: "" }));
+    setForm((prev) => ({ ...prev, category: e.target.value, subcategory: "", subcategoryOther: "", institutionType: "", institutionTypeOther: "" }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,10 +151,12 @@ export default function RegisterOrganization() {
     if (hasErrors) return;
     const resolvedCategory = form.category === OTHER ? form.categoryOther.trim() : form.category;
     const resolvedSubcategory = form.subcategory === OTHER ? form.subcategoryOther.trim() : form.subcategory;
+    const resolvedInstitutionType = form.institutionType === OTHER ? form.institutionTypeOther.trim() : form.institutionType;
     registerMutation.mutate({
       name: form.name.trim(),
       category: resolvedCategory,
       subcategory: resolvedSubcategory.trim() || undefined,
+      institutionType: resolvedInstitutionType.trim() || undefined,
       industry: form.industry.trim() || undefined,
       registrationNumber: form.registrationNumber.trim() || undefined,
       nseListed: form.nseListed,
@@ -261,6 +278,32 @@ export default function RegisterOrganization() {
               {form.category !== OTHER && form.subcategory === OTHER && (
                 <Field label="Describe your sub-category">
                   <Input value={form.subcategoryOther} onChange={set("subcategoryOther")} placeholder="e.g. Water & Sanitation" />
+                </Field>
+              )}
+
+              {/* Institution type is a real, distinct dimension from
+                  sub-category (e.g. Government -> Ministry/Regulatory
+                  Authority/State Corporation; Finance -> SACCO/Insurance) --
+                  only shown once real options exist for the chosen sector,
+                  never a dropdown offering nothing but "Other". */}
+              {form.category !== OTHER && institutionTypeOptions.length > 0 && (
+                <Field label="Institution / organization type (optional)">
+                  <select
+                    value={form.institutionType}
+                    onChange={set("institutionType") as unknown as React.ChangeEventHandler<HTMLSelectElement>}
+                    className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select an institution type (optional)…</option>
+                    {institutionTypeOptions.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                    <option value={OTHER}>Other (not listed)</option>
+                  </select>
+                </Field>
+              )}
+              {form.institutionType === OTHER && (
+                <Field label="Describe your institution type">
+                  <Input value={form.institutionTypeOther} onChange={set("institutionTypeOther")} placeholder="e.g. Statutory Board" />
                 </Field>
               )}
 

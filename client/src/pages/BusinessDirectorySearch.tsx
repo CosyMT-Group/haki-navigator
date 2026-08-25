@@ -98,9 +98,22 @@ export default function BusinessDirectorySearch() {
       .sort((a, b) => b.total - a.total);
   }, [taxonomy, activeEcosystem]);
 
+  // Real institution types on record for the active sector (e.g. Government
+  // -> Ministry/Regulatory Authority/State Corporation; Finance -> SACCO/
+  // Insurance/Capital Markets) -- a real dimension distinct from
+  // subcategory, not one generic filter set reused across every sector. A
+  // sector with no real institutionType data simply has no options and the
+  // filter doesn't render, rather than offering choices that return nothing.
+  const { data: institutionTypeData } = trpc.businesses.getInstitutionTypesByCategory.useQuery();
+  const institutionTypeOptions = useMemo(() => {
+    if (!activeEcosystem) return [];
+    return institutionTypeData?.byCategory[activeEcosystem.categoryName] ?? [];
+  }, [institutionTypeData, activeEcosystem]);
+
   // Local State
   const [search, setSearch] = useState(queryParam);
   const [selectedSubcategory, setSelectedSubcategory] = useState(subcategoryParam || "All");
+  const [selectedInstitutionType, setSelectedInstitutionType] = useState("All");
   const [selectedCounty, setSelectedCounty] = useState(countyParam || "All");
   const [showOnlyVerified, setShowOnlyVerified] = useState(true);
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
@@ -115,6 +128,7 @@ export default function BusinessDirectorySearch() {
     query: search || undefined,
     category: activeEcosystem ? activeEcosystem.categoryName : (categoryParam !== "All" ? categoryParam : undefined),
     subcategory: selectedSubcategory !== "All" ? selectedSubcategory : undefined,
+    institutionType: selectedInstitutionType !== "All" ? selectedInstitutionType : undefined,
     county: selectedCounty !== "All" ? selectedCounty : undefined,
     verificationStatus: showOnlyVerified ? "verified" : undefined,
     limit: 50
@@ -237,6 +251,7 @@ export default function BusinessDirectorySearch() {
 
   const resetAllFilters = () => {
     setSelectedSubcategory("All");
+    setSelectedInstitutionType("All");
     setSelectedCounty("All");
     setShowOnlyVerified(true);
     setDynamicFilters({});
@@ -389,6 +404,15 @@ export default function BusinessDirectorySearch() {
               </Badge>
             )}
 
+            {selectedInstitutionType && selectedInstitutionType !== "All" && (
+              <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200 hover:bg-cyan-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+                <span>{selectedInstitutionType}</span>
+                <button onClick={() => setSelectedInstitutionType("All")} className="hover:text-cyan-900">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+
             {selectedCounty && selectedCounty !== "All" && (
               <Badge className="bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{selectedCounty} County</span>
@@ -502,6 +526,30 @@ export default function BusinessDirectorySearch() {
                     <option value="All">All {activeEcosystem.name} Subcategories</option>
                     {realSubcategoryOptions.map((sub) => (
                       <option key={sub.id} value={sub.label}>{sub.label} ({sub.total})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Institution / Organization Type -- a real, distinct
+                  dimension from Subcategory (e.g. Government's Ministry vs.
+                  Regulatory Authority vs. State Corporation; Finance's SACCO
+                  vs. Insurance vs. Capital Markets). Only rendered when the
+                  active sector actually has real data for it -- Construction
+                  or Healthcare simply won't show this control if they have
+                  none on record, rather than reusing Government's or
+                  Finance's filter set. */}
+              {activeEcosystem && institutionTypeOptions.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 block">Institution / Organization Type</label>
+                  <select
+                    value={selectedInstitutionType}
+                    onChange={(e) => setSelectedInstitutionType(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
+                  >
+                    <option value="All">All {activeEcosystem.name} Institution Types</option>
+                    {institutionTypeOptions.map((o) => (
+                      <option key={o.value} value={o.value}>{o.value} ({o.count})</option>
                     ))}
                   </select>
                 </div>
