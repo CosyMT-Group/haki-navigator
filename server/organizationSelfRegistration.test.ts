@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { businessProfiles, users, organizationMemberships } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { businessProfiles, users, organizationMemberships, organizationSectorTaxonomy } from "../drizzle/schema";
+import { eq, and, isNull } from "drizzle-orm";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -187,6 +187,88 @@ describe("Organization self-registration — admin approval boundary", () => {
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
     }
+  });
+});
+
+// Organization Intelligence data-architecture fix: the registration form's
+// Sector/Sub-category fields used to be free text, which is exactly how the
+// existing 3,000+ organizations ended up fragmented (e.g. "Manufacturing"
+// vs. "Manufacturing & Industry" as two different taxonomy nodes for the
+// same real sector). A newly-registered organization must now resolve its
+// real taxonomy node at creation time, not wait for a future manual
+// backfill script run -- otherwise the fix made to the existing 3,000+
+// organizations would just start drifting out of date again immediately.
+describe("Organization self-registration — resolves the real taxonomy node at creation time", () => {
+  it("a category/subcategory matching a real, existing taxonomy label resolves sectorCategoryId/sectorSubcategoryId immediately", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    // organization_sector_taxonomy is populated in production by a manual,
+    // one-time backfill script (not wired into server/seeds), so a freshly
+    // seeded dev/test database has none yet -- seed a real test-only
+    // category/subcategory pair here rather than assuming production's
+    // taxonomy content is present in whatever database this test runs
+    // against.
+    const marker = Date.now();
+    const catSlug = `test-only-finance-${marker}`;
+    const subSlug = `${catSlug}__sacco`;
+    const [financeNode] = await db.insert(organizationSectorTaxonomy)
+      .values({ slug: catSlug, parentSlug: null, label: `Test-only Finance ${marker}`, isCurated: true } as any)
+      .returning({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug });
+    const [saccoNode] = await db.insert(organizationSectorTaxonomy)
+      .values({ slug: subSlug, parentSlug: catSlug, label: "SACCO", isCurated: false } as any)
+      .returning({ id: organizationSectorTaxonomy.id });
+
+    const ownerId = 997_100_200;
+    await ensureTestUser(ownerId);
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization({
+      ...VALID_REGISTRATION,
+      name: "Test-only New SACCO",
+      category: `Test-only Finance ${marker}`,
+      subcategory: "SACCO",
+    });
+
+    try {
+      const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
+      expect(row).toBeDefined();
+      expect(row!.sectorCategoryId).toBe(financeNode!.id);
+      expect(row!.sectorSubcategoryId).toBe(saccoNode!.id);
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await db.delete(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.id, saccoNode!.id));
+      await db.delete(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.id, financeNode!.id));
+    }
+  });
+
+  it("an 'Other' (not-yet-curated) category stays honestly unresolved rather than being force-matched", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+
+    const ownerId = 997_300_400;
+    await ensureTestUser(ownerId);
+    const caller = appRouter.createCaller(makeUserContext(ownerId));
+    const result = await caller.businesses.registerOrganization({
+      ...VALID_REGISTRATION,
+      name: "Test-only Uncurated Sector Org",
+      category: "Deep Sea Mining (Not Yet A Real Sector)",
+    });
+
+    try {
+      const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
+      expect(row).toBeDefined();
+      expect(row!.sectorCategoryId).toBeNull();
+      expect(row!.sectorSubcategoryId).toBeNull();
+    } finally {
+      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+    }
+  });
+
+  it("the registration form sources its Sector options from the same canonical ECOSYSTEMS list every other directory page uses, not a free-text input", () => {
+    const source = projectFile("client", "src", "pages", "RegisterOrganization.tsx");
+    expect(source).toContain('from "@/lib/ecosystemIntelligence"');
+    expect(source).toContain("SECTOR_OPTIONS");
+    expect(source).toContain("trpc.businesses.getSectorTaxonomy.useQuery");
   });
 });
 

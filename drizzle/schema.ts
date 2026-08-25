@@ -2487,6 +2487,13 @@ export const businessProfiles = pgTable("business_profiles", {
   // backfill matching the free text to its canonical taxonomy row.
   sectorCategoryId: integer("sectorCategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   sectorSubcategoryId: integer("sectorSubcategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
+  // Organization Intelligence taxonomy/attribute-separation fix: these were
+  // previously encoded as fake "NSE Listed — X" / "BRS Company — X" sibling
+  // subcategory labels across 8+ sectors, duplicating the real type
+  // classification (e.g. "Insurance") instead of sitting alongside it as a
+  // real, filterable attribute.
+  nseListed: boolean("nseListed").notNull().default(false),
+  brsRegistered: boolean("brsRegistered").notNull().default(false),
   // Gate 12 fix (Universal Organization Intelligence audit): category/
   // subcategory/industry above remain the organization's PRIMARY
   // classification (unchanged). This additive column represents which

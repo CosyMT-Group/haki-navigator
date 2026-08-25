@@ -10,11 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Building2, Lock, Loader2, CheckCircle2 } from "lucide-react";
+import { ECOSYSTEMS } from "@/lib/ecosystemIntelligence";
+
+const OTHER = "__other__";
 
 type FormState = {
   name: string;
   category: string;
+  categoryOther: string;
   subcategory: string;
+  subcategoryOther: string;
   industry: string;
   registrationNumber: string;
   contactPersonName: string;
@@ -27,13 +32,28 @@ type FormState = {
   description: string;
   websiteUrl: string;
   logoUrl: string;
+  nseListed: boolean;
+  brsRegistered: boolean;
 };
 
 const EMPTY_FORM: FormState = {
-  name: "", category: "", subcategory: "", industry: "", registrationNumber: "",
+  name: "", category: "", categoryOther: "", subcategory: "", subcategoryOther: "", industry: "", registrationNumber: "",
   contactPersonName: "", contactEmail: "", contactPhone: "", area: "", county: "",
   town: "", physicalAddress: "", description: "", websiteUrl: "", logoUrl: "",
+  nseListed: false, brsRegistered: false,
 };
+
+// Real sector options: the same canonical categories every other HAKI
+// directory/analytics page already treats as the platform's true taxonomy
+// (client/src/lib/ecosystemIntelligence.ts) -- not a separate list a
+// registering organization could drift from. A free-text sector was
+// exactly how the existing 3,000+ organizations ended up fragmented into
+// duplicate/near-duplicate categories (e.g. "Manufacturing" vs
+// "Manufacturing & Industry") in the first place; this closes that gap for
+// every organization registered from now on. "Other" stays available for a
+// genuinely new sector, but goes to HAKI review rather than silently
+// minting an uncurated top-level category.
+const SECTOR_OPTIONS = [...new Set(ECOSYSTEMS.map((e) => e.categoryName))].sort();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\/.+/i;
@@ -44,7 +64,8 @@ const URL_RE = /^https?:\/\/.+/i;
 function validate(form: FormState): Partial<Record<keyof FormState, string>> {
   const errors: Partial<Record<keyof FormState, string>> = {};
   if (form.name.trim().length < 2) errors.name = "Organization name is required.";
-  if (form.category.trim().length < 2) errors.category = "Sector/category is required.";
+  if (!form.category) errors.category = "Sector/category is required.";
+  else if (form.category === OTHER && form.categoryOther.trim().length < 2) errors.categoryOther = "Describe your sector.";
   if (form.contactPersonName.trim().length < 2) errors.contactPersonName = "A contact person's name is required.";
   if (!EMAIL_RE.test(form.contactEmail.trim())) errors.contactEmail = "Enter a valid contact email.";
   if (form.contactPhone.trim().length < 7) errors.contactPhone = "Enter a valid contact phone number.";
@@ -74,6 +95,22 @@ export default function RegisterOrganization() {
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
 
+  // Real subcategories for whichever real sector is selected -- the same
+  // canonical taxonomy the Directory/Explore pages already read, so a
+  // registering organization is guided into an existing real classification
+  // instead of typing a new one that happens to almost match.
+  const { data: taxonomyData } = trpc.businesses.getSectorTaxonomy.useQuery();
+  const taxonomy = taxonomyData?.taxonomy ?? [];
+  const subcategoryOptions = React.useMemo(() => {
+    if (!form.category || form.category === OTHER) return [];
+    const topNode = taxonomy.find((t) => t.parentSlug === null && t.label === form.category);
+    if (!topNode) return [];
+    return taxonomy
+      .filter((t) => t.parentSlug === topNode.slug)
+      .map((t) => t.label)
+      .sort();
+  }, [taxonomy, form.category]);
+
   const registerMutation = trpc.businesses.registerOrganization.useMutation({
     onSuccess: () => {
       setSubmitted(true);
@@ -90,16 +127,23 @@ export default function RegisterOrganization() {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   const markTouched = (key: keyof FormState) => () => setTouched((prev) => ({ ...prev, [key]: true }));
 
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setForm((prev) => ({ ...prev, category: e.target.value, subcategory: "", subcategoryOther: "" }));
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(Object.fromEntries(Object.keys(form).map((k) => [k, true])) as Record<keyof FormState, boolean>);
     if (hasErrors) return;
+    const resolvedCategory = form.category === OTHER ? form.categoryOther.trim() : form.category;
+    const resolvedSubcategory = form.subcategory === OTHER ? form.subcategoryOther.trim() : form.subcategory;
     registerMutation.mutate({
       name: form.name.trim(),
-      category: form.category.trim(),
-      subcategory: form.subcategory.trim() || undefined,
+      category: resolvedCategory,
+      subcategory: resolvedSubcategory.trim() || undefined,
       industry: form.industry.trim() || undefined,
       registrationNumber: form.registrationNumber.trim() || undefined,
+      nseListed: form.nseListed,
+      brsRegistered: form.brsRegistered,
       contactPersonName: form.contactPersonName.trim(),
       contactEmail: form.contactEmail.trim(),
       contactPhone: form.contactPhone.trim(),
@@ -177,11 +221,70 @@ export default function RegisterOrganization() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Sector / category" required error={touched.category ? errors.category : undefined}>
-                  <Input value={form.category} onChange={set("category")} onBlur={markTouched("category")} placeholder="e.g. Construction" />
+                  <select
+                    value={form.category}
+                    onChange={handleCategoryChange}
+                    onBlur={markTouched("category")}
+                    className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select a sector…</option>
+                    {SECTOR_OPTIONS.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                    <option value={OTHER}>Other (not listed)</option>
+                  </select>
                 </Field>
-                <Field label="Sub-category (optional)">
-                  <Input value={form.subcategory} onChange={set("subcategory")} placeholder="e.g. Water & Sanitation" />
+                {form.category === OTHER ? (
+                  <Field label="Describe your sector" required error={touched.categoryOther ? errors.categoryOther : undefined}>
+                    <Input value={form.categoryOther} onChange={set("categoryOther")} onBlur={markTouched("categoryOther")} placeholder="e.g. Renewable Energy" />
+                  </Field>
+                ) : (
+                  <Field label="Sub-category (optional)">
+                    <select
+                      value={form.subcategory}
+                      onChange={set("subcategory") as unknown as React.ChangeEventHandler<HTMLSelectElement>}
+                      disabled={!form.category}
+                      className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                    >
+                      <option value="">
+                        {form.category ? "Select a sub-category (optional)…" : "Select a sector first"}
+                      </option>
+                      {subcategoryOptions.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                      <option value={OTHER}>Other (not listed)</option>
+                    </select>
+                  </Field>
+                )}
+              </div>
+
+              {form.category !== OTHER && form.subcategory === OTHER && (
+                <Field label="Describe your sub-category">
+                  <Input value={form.subcategoryOther} onChange={set("subcategoryOther")} placeholder="e.g. Water & Sanitation" />
                 </Field>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex items-center gap-2 pt-6">
+                  <input
+                    id="nseListed"
+                    type="checkbox"
+                    checked={form.nseListed}
+                    onChange={(e) => setForm((prev) => ({ ...prev, nseListed: e.target.checked }))}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  <label htmlFor="nseListed" className="text-sm text-slate-700">Listed on the Nairobi Securities Exchange</label>
+                </div>
+                <div className="flex items-center gap-2 pt-6">
+                  <input
+                    id="brsRegistered"
+                    type="checkbox"
+                    checked={form.brsRegistered}
+                    onChange={(e) => setForm((prev) => ({ ...prev, brsRegistered: e.target.checked }))}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  <label htmlFor="brsRegistered" className="text-sm text-slate-700">Registered with the Business Registration Service</label>
+                </div>
               </div>
 
               <Field label="Registration / license number (optional)">

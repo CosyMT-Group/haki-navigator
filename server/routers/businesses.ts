@@ -597,6 +597,8 @@ export const businessesRouter = router({
       description: z.string().trim().max(2000).optional(),
       websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
       logoUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      nseListed: z.boolean().optional(),
+      brsRegistered: z.boolean().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -616,6 +618,30 @@ export const businessesRouter = router({
 
       const slugBase = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
       const slug = `${slugBase}-${Date.now().toString(36)}`;
+
+      // Organization Intelligence data-architecture fix: resolve the real
+      // taxonomy node at creation time rather than leaving sectorCategoryId/
+      // sectorSubcategoryId null until some future manual backfill script
+      // run. The registration form now only ever submits a category/
+      // subcategory that either IS a real, existing taxonomy label (the
+      // form's dropdowns are sourced from the same taxonomy) or is
+      // explicitly "Other" free text -- so an exact-label match here is
+      // real, not a fuzzy guess, and an "Other" submission legitimately
+      // stays unresolved (null) rather than being force-matched to the
+      // wrong node, surfacing it as needing classification instead of
+      // silently mis-filing it.
+      const [categoryNode] = await db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug })
+        .from(organizationSectorTaxonomy)
+        .where(and(isNull(organizationSectorTaxonomy.parentSlug), eq(organizationSectorTaxonomy.label, input.category)))
+        .limit(1);
+      let subcategoryNodeId: number | null = null;
+      if (categoryNode && input.subcategory) {
+        const [subcategoryNode] = await db.select({ id: organizationSectorTaxonomy.id })
+          .from(organizationSectorTaxonomy)
+          .where(and(eq(organizationSectorTaxonomy.parentSlug, categoryNode.slug), eq(organizationSectorTaxonomy.label, input.subcategory)))
+          .limit(1);
+        subcategoryNodeId = subcategoryNode?.id ?? null;
+      }
 
       // Deferred Work Audit remediation, Phase 3: a self-registered
       // organization now gets its canonical identity and an owner
@@ -644,6 +670,10 @@ export const businessesRouter = router({
         description: input.description || null,
         websiteUrl: input.websiteUrl || null,
         logoUrl: input.logoUrl || null,
+        nseListed: input.nseListed ?? false,
+        brsRegistered: input.brsRegistered ?? false,
+        sectorCategoryId: categoryNode?.id ?? null,
+        sectorSubcategoryId: subcategoryNodeId,
         claimedByUserId: ctx.user.id,
         claimStatus: "pending",
         verificationStatus: "unverified",
