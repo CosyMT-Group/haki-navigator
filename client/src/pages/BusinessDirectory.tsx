@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -46,27 +46,6 @@ import { useNotifications } from "@/contexts/NotificationContext";
 import { Bell } from "lucide-react";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
-import { BusinessCard } from "@/components/BusinessCard";
-
-const CATEGORIES = [
-  "All",
-  "Construction",
-  "Finance",
-  "Healthcare",
-  "Education",
-  "Technology",
-  "Hospitality",
-  "Legal",
-  "Agriculture",
-  "Manufacturing",
-  "Transport",
-  "Retail",
-  "Real Estate",
-  "Professional Services",
-  "Tourism",
-  "NGOs",
-  "Government-owned businesses"
-];
 
 const SECTOR_CARDS = [
   { name: "Government", key: "government", category: "Government-owned businesses", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
@@ -114,39 +93,8 @@ export default function BusinessDirectory() {
   const [showOnlyVerified, setShowOnlyVerified] = useState(false);
   const [accessibilityOnly, setAccessibilityOnly] = useState(false);
   const [minRating, setMinRating] = useState<number>(0);
-  const [showFilters, setShowFilters] = useState(false);
   const [activeCategoryKey, setActiveCategoryKey] = useState("government");
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
-  // Real database-side pagination (Directory forensic investigation): the
-  // backend already supported page/limit, but this page always sent a
-  // hardcoded limit: 50 with no way to see anything beyond that, and no
-  // total count to even know more existed. visibleLimit grows explicitly
-  // via "Load More" -- bounded, user-driven, never the whole table at once.
-  const [visibleLimit, setVisibleLimit] = useState(50);
-
-  const directoryFilters = {
-    query: search || undefined,
-    category: selectedCategory !== "All" ? selectedCategory : undefined,
-    county: selectedCounty !== "All" ? selectedCounty : undefined,
-    verificationStatus: showOnlyVerified ? "verified" : undefined,
-    accessibilityOnly: accessibilityOnly ? true : undefined,
-    minRating: minRating > 0 ? minRating : undefined,
-  };
-
-  // Any real filter change invalidates how many results make sense to have
-  // "loaded" -- start back at the first page of the new filtered set rather
-  // than keeping a stale, larger limit from a previous, different filter.
-  useEffect(() => {
-    setVisibleLimit(50);
-  }, [search, selectedCategory, selectedCounty, showOnlyVerified, accessibilityOnly, minRating]);
-
-  const { data: businesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({
-    ...directoryFilters,
-    limit: visibleLimit,
-  });
-  const { data: directoryCount } = trpc.businesses.countBusinesses.useQuery(directoryFilters);
-  const totalMatching = directoryCount?.total ?? null;
-  const canLoadMore = totalMatching != null && (businesses?.length ?? 0) < totalMatching;
 
   const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
 
@@ -165,22 +113,19 @@ export default function BusinessDirectory() {
     setSearch("");
   };
 
+  // These used to set local filter state for this page's own results grid.
+  // That grid duplicated the real, already-correct Directory Search
+  // experience (/directory/search) one click away via "Explore by Sector",
+  // so it was removed -- these now take the user straight to that same
+  // real destination instead of silently updating state nothing displays
+  // anymore.
   const handleTrendingClick = (filterId: string) => {
-    if (filterId === "trusted") {
-      setMinRating(4.5);
-      setShowOnlyVerified(true);
-    } else if (filterId === "verified") {
-      setShowOnlyVerified(true);
-      setMinRating(0);
-    } else if (filterId === "near") {
-      setSelectedCounty("Nairobi");
-    } else if (filterId === "new") {
-      resetFilters();
+    if (filterId === "near") {
+      setLocation("/directory/search?county=Nairobi");
+    } else {
+      setLocation("/directory/search");
     }
   };
-
-  // Find a spotlight candidate from businesses if loaded, or use default fallback
-  const spotlightOrg = (businesses && businesses.length > 0) ? businesses[0] : null;
 
   return (
     <AppLayout>
@@ -256,11 +201,16 @@ export default function BusinessDirectory() {
             <div className="space-y-2">
               <div className="relative group">
                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-300 group-focus-within:text-white transition-colors" />
-                <Input 
-                  placeholder="Search organizations, leaders, services, products, sectors..." 
+                <Input
+                  placeholder="Search organizations, leaders, services, products, sectors..."
                   className="h-16 pl-14 pr-14 bg-white/95 backdrop-blur-md text-slate-900 placeholder:text-slate-500 rounded-2xl text-base font-medium shadow-2xl border-2 border-white/20 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && search.trim()) {
+                      setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
+                    }
+                  }}
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
                   {search ? (
@@ -610,278 +560,8 @@ export default function BusinessDirectory() {
               </button>
             </section>
 
-            {/* ==========================================
-                7. SPOTLIGHT ORGANIZATION
-                Stage 3 civic-integrity fix: this section previously fell
-                back to an entirely fabricated "AAR Hospital" identity
-                (fake location, fake description, a fake /directory/
-                aar-hospital profile link) whenever spotlightOrg was null,
-                and unconditionally showed a hardcoded "88%" Intelligence
-                Score and "Verified Hospital" badge for ANY real org
-                regardless of its actual type or verification status. Now:
-                hidden entirely when there's no real organization to
-                feature (never invents one), and the score/badge use the
-                real intelligenceScore/verificationStatus/category fields
-                searchBusinesses already computes and returns.
-               ========================================== */}
-            {spotlightOrg && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-slate-500">
-                    SPOTLIGHT
-                  </h2>
-                  <p className="text-sm font-extrabold text-slate-900">
-                    Featured {spotlightOrg.verificationStatus === "verified" ? "Verified " : ""}Entity
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedCategory(spotlightOrg?.category || "All")}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 uppercase tracking-wider"
-                >
-                  View All
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <Card className="border-slate-200 shadow-md rounded-3xl overflow-hidden bg-white hover:border-indigo-300 transition-all p-5 sm:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-
-                  {/* Left Info */}
-                  <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 shadow-inner">
-                      {spotlightOrg?.logoUrl ? (
-                        <img src={spotlightOrg.logoUrl} alt={spotlightOrg.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <HeartPulse className="w-10 h-10 text-rose-500" />
-                      )}
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-lg font-black uppercase text-slate-900 tracking-tight">
-                          {spotlightOrg.tradingName || spotlightOrg.name}
-                        </h3>
-                        {spotlightOrg.verificationStatus === "verified" && (
-                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1 text-[10px] font-bold">
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            Verified
-                          </Badge>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">
-                        {spotlightOrg.county && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                            {spotlightOrg.town ? `${spotlightOrg.town}, ${spotlightOrg.county}` : spotlightOrg.county}
-                          </span>
-                        )}
-                        {spotlightOrg.category && (
-                          <>
-                            {spotlightOrg.county && <span>•</span>}
-                            <span className="flex items-center gap-1">
-                              <Store className="w-3.5 h-3.5 text-slate-400" />
-                              {spotlightOrg.category}
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      {spotlightOrg.description && (
-                        <p className="text-xs text-slate-600 line-clamp-1 max-w-xl pt-1">
-                          {spotlightOrg.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right Intelligence Score & Profile Link */}
-                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-4 sm:pt-0 border-slate-100">
-                    {typeof spotlightOrg.intelligenceScore === "number" && (
-                      <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center min-w-[110px]">
-                        <div className="text-2xl font-black text-emerald-700">{Math.round(spotlightOrg.intelligenceScore)}%</div>
-                        <div className="text-[9px] font-black uppercase tracking-wider text-emerald-800">Intelligence Score</div>
-                      </div>
-                    )}
-
-                    {spotlightOrg.slug && (
-                      <Button asChild className="rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider px-6 h-12">
-                        <Link href={`/directory/${spotlightOrg.slug}`}>
-                          View Profile
-                        </Link>
-                      </Button>
-                    )}
-                  </div>
-
-                </div>
-              </Card>
-            </section>
-            )}
-
-            {/* ==========================================
-                DIRECTORY RESULTS & FILTERS
-               ========================================== */}
-            <div className="space-y-4 pt-4 border-t border-slate-200">
-              
-              {/* Category Chips Bar & Search Filter Controls */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none flex-1">
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={cn(
-                        "px-4 py-2 rounded-xl text-xs font-bold uppercase whitespace-nowrap transition-all cursor-pointer border shrink-0",
-                        selectedCategory === cat
-                          ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
-                      )}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-
-                <Button
-                  variant={showFilters ? "default" : "outline"}
-                  onClick={() => setShowFilters((v) => !v)}
-                  className="h-10 px-4 rounded-xl text-xs font-bold uppercase tracking-wider gap-2 cursor-pointer border-slate-200 shrink-0"
-                >
-                  <Filter className="w-3.5 h-3.5" />
-                  Filters
-                  {activeFilterCount > 0 && (
-                    <span className="ml-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </Button>
-              </div>
-
-              {/* Expanded Filter Panel */}
-              {showFilters && (
-                <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-6 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black uppercase text-slate-500 tracking-wider">Refine Search Criteria</h3>
-                    {activeFilterCount > 0 && (
-                      <button
-                        onClick={resetFilters}
-                        className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        Reset All Filters
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* County Selector */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">County / Region</label>
-                      <select
-                        value={selectedCounty}
-                        onChange={(e) => setSelectedCounty(e.target.value)}
-                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                      >
-                        {COUNTIES.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Business 360 Intelligence Filter */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Business 360 Intelligence Score</label>
-                      <select
-                        value={minRating}
-                        onChange={(e) => setMinRating(Number(e.target.value))}
-                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                      >
-                        <option value={0}>All Intelligence Scores</option>
-                        <option value={4.5}>90%+ Overall Trust Score</option>
-                        <option value={4.0}>80%+ Overall Trust Score</option>
-                      </select>
-                    </div>
-
-                    {/* Checkboxes */}
-                    <div className="space-y-3 sm:col-span-2 flex flex-col justify-end">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={showOnlyVerified}
-                          onChange={(e) => setShowOnlyVerified(e.target.checked)}
-                          className="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4"
-                        />
-                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                        Verified Businesses Only
-                      </label>
-
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={accessibilityOnly}
-                          onChange={(e) => setAccessibilityOnly(e.target.checked)}
-                          className="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4"
-                        />
-                        <Accessibility className="w-4 h-4 text-indigo-600" />
-                        Wheelchair Accessible Facilities
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Results Counter */}
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-3">
-                <span>{businesses?.length || 0} Organization Profiles Found</span>
-                {selectedCategory !== "All" && <span>Category: {selectedCategory}</span>}
-              </div>
-
-              {/* Grid List of Businesses */}
-              {isLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[1, 2, 3, 4, 5, 6].map(i => (
-                    <div key={i} className="h-64 bg-slate-100 animate-pulse rounded-3xl"></div>
-                  ))}
-                </div>
-              ) : !businesses || businesses.length === 0 ? (
-                <div className="py-20 text-center space-y-4 bg-slate-50 rounded-3xl border border-slate-200">
-                  <Store className="w-16 h-16 text-slate-300 mx-auto" />
-                  <h3 className="text-xl font-bold text-slate-800">No organizations match your criteria</h3>
-                  <p className="text-slate-500 text-sm max-w-md mx-auto">
-                    Try adjusting your search query, clearing specific filters, or selecting a broader category.
-                  </p>
-                  <Button onClick={resetFilters} variant="outline" className="font-bold uppercase tracking-wider">
-                    Reset Filters
-                  </Button>
-                </div>
-	              ) : (<>
-	                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-	                  {businesses.map((biz) => (
-	                    <BusinessCard key={biz.id ?? `org-${biz.organizationId}`} business={biz} />
-	                  ))}
-	                </div>
-	                {totalMatching != null && (
-	                  <div className="flex flex-col items-center gap-3 pt-6">
-	                    <p className="text-xs font-semibold text-slate-500">
-	                      Showing {businesses.length} of {totalMatching} organization{totalMatching === 1 ? "" : "s"}
-	                    </p>
-	                    {canLoadMore && (
-	                      <Button
-	                        onClick={() => setVisibleLimit((prev) => prev + 50)}
-	                        variant="outline"
-	                        className="font-bold uppercase tracking-wider"
-	                      >
-	                        Load More
-	                      </Button>
-	                    )}
-	                  </div>
-	                )}</>
-	              )}
-	            </div>
-
-	          </div>
-	        )}
+          </div>
+        )}
 	      </div>
 	    </AppLayout>
 	  );
