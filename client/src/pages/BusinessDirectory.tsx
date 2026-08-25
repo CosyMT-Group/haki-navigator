@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,7 +36,6 @@ import {
   Bed,
   ShoppingCart,
   Users,
-  Mic,
   Award,
   Compass
 } from "lucide-react";
@@ -95,6 +94,32 @@ export default function BusinessDirectory() {
   const [minRating, setMinRating] = useState<number>(0);
   const [activeCategoryKey, setActiveCategoryKey] = useState("government");
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
+
+  // Live search-as-you-type for the hero search box -- debounced so every
+  // keystroke doesn't fire a request, and only queries the real database
+  // once there's enough to search on. Real results only: no fabricated
+  // "instant" suggestions.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handle = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(handle);
+  }, [search]);
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+  const showSearchDropdown = searchFocused && debouncedSearch.length >= 2;
+  const { data: quickSearchResults, isLoading: quickSearchLoading } = trpc.businesses.searchBusinesses.useQuery(
+    { query: debouncedSearch, limit: 6 },
+    { enabled: showSearchDropdown }
+  );
 
   const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
 
@@ -187,48 +212,105 @@ export default function BusinessDirectory() {
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 text-indigo-300 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-indigo-500/30">
                 <Store className="w-3.5 h-3.5" />
-                Hi, Welcome to HAKI
+                Organization Intelligence, Verified
               </div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-                Kenya's Organization Intelligence Network
+                Understand the organizations<br className="hidden sm:block" /> that shape Kenya
               </h1>
-              <p className="text-indigo-200 text-base sm:text-lg font-semibold tracking-wide">
+              <p className="text-indigo-200 text-base sm:text-lg font-semibold tracking-wide max-w-2xl">
                 Discover. Understand. Compare. Engage.
+              </p>
+              <p className="text-slate-400 text-sm max-w-2xl">
+                Search real, verified organizations across government, business and civil society — by sector, service or location.
               </p>
             </div>
 
-            {/* Premium Search Experience */}
-            <div className="space-y-2">
+            {/* Premium Search Experience -- live, database-backed
+                search-as-you-type. Real results only: shown below the box
+                as the user types, distinct from pressing Enter (which goes
+                to the full search page). No fake/instant suggestions. */}
+            <div className="space-y-2" ref={searchBoxRef}>
               <div className="relative group">
                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-300 group-focus-within:text-white transition-colors" />
                 <Input
-                  placeholder="Search organizations, leaders, services, products, sectors..."
+                  placeholder="Search organizations, sectors, services, counties..."
                   className="h-16 pl-14 pr-14 bg-white/95 backdrop-blur-md text-slate-900 placeholder:text-slate-500 rounded-2xl text-base font-medium shadow-2xl border-2 border-white/20 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
                   value={search}
+                  onFocus={() => setSearchFocused(true)}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && search.trim()) {
+                      setSearchFocused(false);
                       setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
                     }
+                    if (e.key === "Escape") setSearchFocused(false);
                   }}
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                  {search ? (
-                    <button 
+                {search && (
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                    <button
                       onClick={() => setSearch("")}
                       className="p-2 text-slate-400 hover:text-slate-600 rounded-full"
                     >
                       <X className="w-4 h-4" />
                     </button>
-                  ) : (
-                    <div className="p-2 rounded-xl bg-slate-100 text-slate-500 cursor-pointer hover:bg-slate-200 transition-colors" title="Voice Search">
-                      <Mic className="w-4 h-4" />
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {/* Live results dropdown */}
+                {showSearchDropdown && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-20 text-left">
+                    {quickSearchLoading ? (
+                      <div className="p-5 text-center text-xs font-semibold text-slate-400">Searching…</div>
+                    ) : quickSearchResults && quickSearchResults.length > 0 ? (
+                      <>
+                        <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
+                          {quickSearchResults.map((org: any) => (
+                            <Link
+                              key={org.id ?? `org-${org.organizationId}`}
+                              href={org.slug ? `/directory/${org.slug}` : "#"}
+                              onClick={() => setSearchFocused(false)}
+                              className="flex items-center gap-3 p-3.5 hover:bg-slate-50 transition-colors"
+                            >
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
+                                <Building2 className="w-4.5 h-4.5" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-bold text-slate-900 truncate">{org.tradingName || org.name}</span>
+                                  {org.verificationStatus === "verified" && (
+                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-slate-500 font-medium truncate">
+                                  {[org.category, org.county].filter(Boolean).join(" • ") || "Organization"}
+                                </div>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                            </Link>
+                          ))}
+                        </div>
+                        <button
+                          onClick={() => {
+                            setSearchFocused(false);
+                            setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
+                          }}
+                          className="w-full p-3 text-xs font-bold uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-slate-100"
+                        >
+                          See all results for "{debouncedSearch}"
+                        </button>
+                      </>
+                    ) : (
+                      <div className="p-6 text-center space-y-1">
+                        <p className="text-sm font-bold text-slate-700">No matching organizations found.</p>
+                        <p className="text-xs text-slate-400">Try a different name, sector or county.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               <p className="text-[11px] text-slate-400 font-medium px-2 flex items-center justify-between">
-                <span>Try searching: "Safaricom", "AAR Hospital", "KCB", "Legal Services", "Nairobi"</span>
+                <span>Search by organization name, sector, service or county</span>
                 {activeFilterCount > 0 && (
                   <button onClick={resetFilters} className="text-indigo-300 hover:underline font-bold">
                     Clear Filters ({activeFilterCount})
@@ -302,13 +384,13 @@ export default function BusinessDirectory() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Intelligence Profiles</span>
-                <div className="text-3xl font-black text-slate-900">{analytics ? analytics.totalOrganizations : "—"}</div>
+                <div className="text-3xl font-black text-slate-900">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
                 <p className="text-xs text-slate-500 font-semibold">Verified commercial & public entities</p>
               </Card>
 
               <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
                 <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider">Verified State & Corporate Badges</span>
-                <div className="text-3xl font-black text-indigo-700">{analytics ? analytics.totalVerified : "—"}</div>
+                <div className="text-3xl font-black text-indigo-700">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
                 <p className="text-xs text-indigo-900/70 font-semibold">100% verified regulatory status</p>
               </Card>
 
@@ -396,20 +478,25 @@ export default function BusinessDirectory() {
                     Navigate Kenya's Core Economic & Institutional Pillars
                   </p>
                 </div>
-                <button 
+                <button
                   onClick={() => setLocation("/directory/explore")}
                   className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
                 >
-                  Explore All Categories (Phase 2)
+                  Explore All Categories
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Touch-friendly Category Cards Grid */}
+              {/* Touch-friendly Category Cards Grid -- each tile's count is
+                  the real, live number of organizations under that sector
+                  (analytics.categoryCounts, already fetched above), not a
+                  decorative placeholder. Hidden while analytics is still
+                  loading rather than flashing a fake "0". */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                 {SECTOR_CARDS.map((sector) => {
                   const Icon = sector.icon;
                   const isSelected = selectedCategory === sector.category;
+                  const count = analytics?.categoryCounts[sector.category];
 
                   return (
                     <button
@@ -433,6 +520,14 @@ export default function BusinessDirectory() {
                       <span className="text-xs font-extrabold tracking-tight line-clamp-1">
                         {sector.name}
                       </span>
+                      {typeof count === "number" && (
+                        <span className={cn(
+                          "text-[10px] font-bold tracking-tight",
+                          isSelected ? "text-white/70" : "text-slate-400"
+                        )}>
+                          {count.toLocaleString()} {count === 1 ? "organization" : "organizations"}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
