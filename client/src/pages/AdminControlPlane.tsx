@@ -117,7 +117,7 @@ function FlagsTab() {
               <div><Label>Display Name</Label><Input value={form.displayName} onChange={e => setForm(p => ({ ...p, displayName: e.target.value }))} /></div>
             </div>
             <div><Label>Description</Label><Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label>Rollout Mode</Label>
                 <Select value={form.rolloutMode} onValueChange={v => setForm(p => ({ ...p, rolloutMode: v }))}>
@@ -241,7 +241,7 @@ function AnnouncementsTab() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader><CardTitle className="text-sm">New Announcement</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><Label>Key</Label><Input value={form.key} onChange={e => setForm(p => ({ ...p, key: e.target.value }))} placeholder="maintenance.2026-07" /></div>
               <div>
                 <Label>Type</Label>
@@ -254,7 +254,7 @@ function AnnouncementsTab() {
             </div>
             <div><Label>Title (English)</Label><Input value={form.titleEn} onChange={e => setForm(p => ({ ...p, titleEn: e.target.value }))} /></div>
             <div><Label>Body (English)</Label><Textarea value={form.bodyEn} onChange={e => setForm(p => ({ ...p, bodyEn: e.target.value }))} rows={2} /></div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><Label>Jurisdiction</Label><Input value={form.jurisdictionCode} onChange={e => setForm(p => ({ ...p, jurisdictionCode: e.target.value }))} placeholder="KE (blank = all)" /></div>
               <div><Label>Starts At</Label><Input type="datetime-local" value={form.startsAt} onChange={e => setForm(p => ({ ...p, startsAt: e.target.value }))} /></div>
               <div><Label>Ends At</Label><Input type="datetime-local" value={form.endsAt} onChange={e => setForm(p => ({ ...p, endsAt: e.target.value }))} /></div>
@@ -321,7 +321,7 @@ function ExperimentsTab() {
               <div><Label>Name</Label><Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} /></div>
             </div>
             <div><Label>Hypothesis</Label><Textarea value={form.hypothesis} onChange={e => setForm(p => ({ ...p, hypothesis: e.target.value }))} rows={2} /></div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label>Type</Label>
                 <Select value={form.type} onValueChange={v => setForm(p => ({ ...p, type: v }))}>
@@ -395,7 +395,7 @@ function ConfigTab() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label>Value Type</Label>
                 <Select value={form.valueType} onValueChange={v => setForm(p => ({ ...p, valueType: v }))}>

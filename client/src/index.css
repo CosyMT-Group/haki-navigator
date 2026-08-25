@@ -64,6 +64,16 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Playfair Display", Georgia, serif;
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* ── Breakpoints ── */
+  /* Cross-platform responsiveness audit: client/src/pages/Home.tsx already
+     used an "xs:" variant (below the default 640px "sm") for small-phone
+     tuning, but Tailwind v4 only generates CSS for breakpoints actually
+     declared here -- with no "--breakpoint-xs" defined, every "xs:" class
+     in that file was silently dropped by the compiler and had zero effect
+     at any screen size. Defining it here makes that existing intent
+     actually work, and makes "xs:" available platform-wide going forward. */
+  --breakpoint-xs: 30rem;
 }
 
 /* ── Dark theme ── */

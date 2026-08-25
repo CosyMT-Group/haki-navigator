@@ -223,7 +223,7 @@ export default function IdentityDomain() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
             <TabsTrigger value="workflows">Workflows</TabsTrigger>
             <TabsTrigger value="offices">Find Office</TabsTrigger>
             <TabsTrigger value="articles">Know Your Rights</TabsTrigger>

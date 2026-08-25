@@ -181,7 +181,7 @@ function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <Textarea value={form.plainLanguageSummary} onChange={set("plainLanguageSummary")} className="min-h-20" placeholder="What this notice means, in plain language" />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700">Publication date</label>
               <Input type="date" value={form.publicationDate} onChange={set("publicationDate")} />

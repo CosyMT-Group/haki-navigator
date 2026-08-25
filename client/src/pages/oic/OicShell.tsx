@@ -286,17 +286,17 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             repeated organization name/logo below this bar, no permanent
             per-icon text labels, no separate notification/settings buttons. */}
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-          <div className="max-w-[1600px] mx-auto px-6 h-14 flex items-center gap-6">
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-14 flex items-center gap-2 sm:gap-6">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span
                 className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-black shrink-0"
                 style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
               >
                 {orgInitials || "?"}
               </span>
-              <span className="text-sm font-black text-slate-900 truncate max-w-[140px]">{organizationName}</span>
-              <span className="text-slate-300 font-medium">|</span>
-              <span className="text-sm font-bold text-slate-400">OIC</span>
+              <span className="text-sm font-black text-slate-900 truncate max-w-[80px] sm:max-w-[140px]">{organizationName}</span>
+              <span className="hidden sm:inline text-slate-300 font-medium">|</span>
+              <span className="hidden sm:inline text-sm font-bold text-slate-400">OIC</span>
               {viewMode === "admin-dev-access" && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -307,7 +307,13 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               )}
             </div>
 
-            <nav aria-label="Organization Intelligence Center navigation" className="flex items-center gap-1 overflow-x-auto">
+            {/* overflow-x-auto makes this internally scrollable rather than
+                clipped when the 7 icons don't all fit -- but on a narrow
+                phone the identity/user groups above and below (both
+                shrink-0) can still squeeze it down to only 2-3 visible
+                icons at once. Smaller buttons/gap on mobile keep more of
+                the real navigation visible before a scroll is needed. */}
+            <nav aria-label="Organization Intelligence Center navigation" className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto min-w-0">
               {OIC_SCREENS.map((screen) => {
                 const Icon = screen.icon;
                 const isActive = activeScreen === screen.id;
@@ -319,7 +325,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                         aria-label={screen.label}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                          "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
                           !isActive && "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         )}
                         style={isActive ? { backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" } : undefined}
@@ -333,7 +339,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               })}
             </nav>
 
-            <div className="ml-auto flex items-center gap-3 shrink-0">
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-3 shrink-0">
               <LiveClock />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

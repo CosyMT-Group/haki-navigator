@@ -78,7 +78,7 @@ function ProfileSkeleton() {
     <AppLayout hideHeader>
       <div className="min-h-screen bg-[#f7f8fc] animate-pulse">
         <div className="h-20 bg-[#091b35]" />
-        <div className="max-w-[1880px] mx-auto px-7 py-8 grid grid-cols-[minmax(0,1fr)_370px] gap-7">
+        <div className="max-w-[1880px] mx-auto px-7 py-8 grid grid-cols-1 gap-7 xl:grid-cols-[minmax(0,1fr)_370px]">
           <div className="space-y-6">
             <div className="h-60 rounded-2xl bg-white border border-slate-200" />
             <div className="h-72 rounded-2xl bg-white border border-slate-200" />
