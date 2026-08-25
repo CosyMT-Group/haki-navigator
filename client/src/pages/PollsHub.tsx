@@ -56,8 +56,8 @@ export default function PollsHub() {
           </div>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
-                <Vote className="w-8 h-8 text-blue-600" />
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
+                <Vote className="w-6 h-6 text-blue-600" />
                 Intelligent Poll Experience
               </h1>
               <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">

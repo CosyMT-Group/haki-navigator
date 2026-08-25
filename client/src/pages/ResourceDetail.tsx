@@ -76,10 +76,10 @@ export default function ResourceDetail() {
                   </Badge>
                 )}
               </div>
-              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-tight">
                 {resource.title}
               </h1>
-              <p className="text-slate-500 text-lg leading-relaxed">
+              <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
                 {resource.description}
               </p>
             </header>

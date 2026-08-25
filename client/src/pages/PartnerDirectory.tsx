@@ -58,8 +58,8 @@ export default function PartnerDirectory() {
             Verified Support Network
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">Service Partner Directory</h1>
-            <p className="text-slate-500 text-lg max-w-2xl">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Service Partner Directory</h1>
+            <p className="text-slate-500 text-sm sm:text-base max-w-2xl">
               Connect with verified legal, medical, and administrative partners across Kenya.
             </p>
           </div>

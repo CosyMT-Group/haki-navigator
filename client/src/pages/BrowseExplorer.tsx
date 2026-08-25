@@ -71,7 +71,7 @@ export default function BrowseExplorer() {
           <Card className="mx-auto max-w-2xl border-dashed">
             <CardContent className="p-8 text-center">
               <SearchX className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
-              <h1 className="mt-4 font-display text-2xl font-semibold">This category is not published</h1>
+              <h1 className="mt-4 font-display text-xl sm:text-2xl font-semibold">This category is not published</h1>
               <p className="mt-2 text-muted-foreground">It may have been retired, renamed, or be unavailable in the current Browse hierarchy.</p>
               <Button className="mt-6" onClick={() => navigate("/browse")}>Browse available categories</Button>
             </CardContent>
@@ -109,10 +109,10 @@ export default function BrowseExplorer() {
 
         <section className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{category ? "Category" : "Universal Browse"}</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+          <h1 className="mt-2 font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
             {category?.label ?? "Explore life situations"}
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             {category?.description ?? "Choose a verified life-navigation area. You can move through its existing hierarchy before starting guidance."}
           </p>
           {destination?.kind === "guidance" && (
@@ -125,7 +125,7 @@ export default function BrowseExplorer() {
         <section className="mt-9" aria-labelledby="browse-children-heading">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 id="browse-children-heading" className="font-display text-2xl font-semibold">
+              <h2 id="browse-children-heading" className="font-display text-lg sm:text-xl font-semibold">
                 {category ? (children.length ? "Explore within this area" : "No further published subcategories") : "All published categories"}
               </h2>
               {category && children.length === 0 && <p className="mt-1 text-sm text-muted-foreground">Guidance appears above only when this category has an existing published query.</p>}

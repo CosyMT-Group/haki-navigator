@@ -65,7 +65,7 @@ export default function AdminOfficialConsultations() {
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">Official Consultations</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Official Consultations</h1>
             <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Manage high-stakes verified issuer consultations</p>
           </div>
           <Button onClick={() => setIsCreating(true)} className="bg-blue-600 font-black uppercase tracking-wider w-full sm:w-auto">

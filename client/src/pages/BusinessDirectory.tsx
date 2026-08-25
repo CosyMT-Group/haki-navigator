@@ -247,13 +247,13 @@ export default function BusinessDirectory() {
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Organization Intelligence, Verified
               </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 leading-tight">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 leading-tight">
                 Understand the organizations that shape Kenya
               </h1>
-              <p className="text-indigo-600 text-base sm:text-lg font-bold tracking-wide">
+              <p className="text-indigo-600 text-sm sm:text-base font-bold tracking-wide">
                 Discover. Understand. Compare. Engage.
               </p>
-              <p className="text-slate-500 text-sm max-w-lg">
+              <p className="text-slate-500 text-xs sm:text-sm max-w-lg">
                 Search real, verified organizations across government, business and civil society — by sector, service or location.
               </p>
 

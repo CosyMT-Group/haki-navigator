@@ -149,7 +149,7 @@ export default function BusinessDashboard() {
             <Store className="w-10 h-10 text-slate-400" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-3xl font-black uppercase tracking-tight">Claim Your Business</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Claim Your Business</h1>
             <p className="text-slate-500">You don't have a claimed business profile yet. Verified businesses can manage their profile and respond to feedback.</p>
           </div>
           <Link href="/directory">
@@ -215,7 +215,7 @@ export default function BusinessDashboard() {
                 </Badge>
               )}
             </div>
-            <h1 className="text-4xl font-black uppercase tracking-tight leading-none">{profile.name}</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">{profile.name}</h1>
             <p className="text-slate-500 font-bold uppercase text-xs tracking-widest flex items-center gap-2">
               <Store className="w-4 h-4" /> {profile.category} • {profile.area}
             </p>

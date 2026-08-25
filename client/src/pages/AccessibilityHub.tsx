@@ -77,7 +77,7 @@ export default function AccessibilityHub() {
             Universal Access
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
             <p className="text-slate-500 text-lg">Customizing Haki Navigator to meet your specific navigation needs.</p>
             {humanNavigationContract.enabled && (
               <GuidanceDisclosure verification="needs_confirmation" availability="online" personalized />

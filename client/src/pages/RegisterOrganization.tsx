@@ -222,7 +222,7 @@ export default function RegisterOrganization() {
         <header className="space-y-2">
           <div className="flex items-center gap-2">
             <Building2 className="w-5 h-5 text-blue-600" />
-            <h1 className="text-3xl font-black uppercase tracking-tight">Register your organization</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Register your organization</h1>
           </div>
           <p className="text-slate-500 text-sm">
             Submit your organization's details for review. It becomes publicly visible on HAKI once the HAKI team approves it — until then, only you can see it in your workspace.

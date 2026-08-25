@@ -96,8 +96,8 @@ export default function SavedSearches() {
         <main className="container max-w-xl py-20 text-center space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bookmark className="h-8 w-8" /></div>
           <div className="space-y-2">
-            <h1 className="font-display text-3xl font-semibold text-foreground">Saved Searches</h1>
-            <p className="text-muted-foreground">Sign in to review the searches and saved resources available on this device.</p>
+            <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Saved Searches</h1>
+            <p className="text-muted-foreground text-sm">Sign in to review the searches and saved resources available on this device.</p>
           </div>
           <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
             Sign in to continue <ArrowRight className="h-4 w-4" />
@@ -112,8 +112,8 @@ export default function SavedSearches() {
       <main className="container max-w-5xl py-10">
         <header className="mb-8 max-w-2xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Your workspace</p>
-          <h1 className="font-display text-3xl font-semibold text-foreground sm:text-4xl">Saved Searches</h1>
-          <p className="text-muted-foreground">Keep track of your recent searches and saved HAKI resources. These items are stored locally on this device.</p>
+          <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Saved Searches</h1>
+          <p className="text-muted-foreground text-sm">Keep track of your recent searches and saved HAKI resources. These items are stored locally on this device.</p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-2">

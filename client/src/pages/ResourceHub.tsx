@@ -48,8 +48,8 @@ export default function ResourceHub() {
             Document Library
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">Resource Hub</h1>
-            <p className="text-slate-500 text-lg max-w-2xl">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Resource Hub</h1>
+            <p className="text-slate-500 text-sm sm:text-base max-w-2xl">
               Access templates, legal guides, and administrative forms to navigate your journey.
             </p>
           </div>

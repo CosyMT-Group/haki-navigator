@@ -88,11 +88,11 @@ export default function PartnerDetail() {
                   </Badge>
                 )}
               </div>
-              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-tight">
                 {partner.name}
               </h1>
             </div>
-            <p className="text-slate-600 text-lg leading-relaxed max-w-3xl">
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-3xl">
               {partner.description}
             </p>
             <div className="flex flex-wrap gap-4 pt-2">

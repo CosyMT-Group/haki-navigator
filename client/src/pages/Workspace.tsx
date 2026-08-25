@@ -64,8 +64,8 @@ export default function Workspace() {
             <BriefcaseBusiness className="h-8 w-8 text-primary" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-display text-3xl font-semibold text-foreground">Your workspace</h1>
-            <p className="text-muted-foreground">Sign in to manage your journeys, household, profile, and opportunities in one place.</p>
+            <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Your workspace</h1>
+            <p className="text-muted-foreground text-sm">Sign in to manage your journeys, household, profile, and opportunities in one place.</p>
           </div>
           <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
             Sign in to continue <ArrowRight className="h-4 w-4" />
@@ -80,8 +80,8 @@ export default function Workspace() {
       <main className="container max-w-5xl py-10">
         <header className="mb-8 max-w-2xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Haki Navigator</p>
-          <h1 className="font-display text-3xl font-semibold text-foreground sm:text-4xl">Your workspace</h1>
-          <p className="text-muted-foreground">Continue the parts of Haki Navigator that matter to you today.</p>
+          <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Your workspace</h1>
+          <p className="text-muted-foreground text-sm">Continue the parts of Haki Navigator that matter to you today.</p>
         </header>
 
         <section aria-label="Workspace destinations" className="grid gap-4 sm:grid-cols-2">

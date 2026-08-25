@@ -88,10 +88,10 @@ export default function PreventiveGuidance() {
             <Badge className="bg-teal-500/20 text-teal-300 border-teal-400/30 px-3 py-1 text-xs uppercase tracking-wider">
               Phase 5 — Human Navigation Infrastructure
             </Badge>
-            <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
               Preventive Guidance & Risk Intelligence
             </h1>
-            <p className="text-teal-100/90 text-lg leading-relaxed">
+            <p className="text-teal-100/90 text-sm sm:text-base leading-relaxed">
               Before you sign a contract, pay a deposit, or begin a major life journey in Kenya, verify legal requirements, identify potential risks, and follow step-by-step statutory preparation checklists.
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function PreventiveGuidance() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
                 Major Life Journeys & Risk Libraries
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -209,7 +209,7 @@ export default function PreventiveGuidance() {
                   {ICON_MAP[selectedDomain.iconName] || <BookOpen className="w-6 h-6 text-teal-600" />}
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
                     {selectedDomain.title}
                   </h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">

@@ -177,12 +177,12 @@ export default function Home() {
 
             <div className="max-w-3xl">
               {/* Headline */}
-              <h1 className="font-display text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-3 text-left tracking-tight leading-tight">
+              <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3 text-left tracking-tight leading-tight">
                 Navigate life's <span className="gradient-text">situations with clarity.</span>
               </h1>
 
               {/* Concise Body Text */}
-              <p className="text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed mb-6 text-left">
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6 text-left">
                 Haki Navigator turns complex institutional journeys into clear, verified, step-by-step action plans.
               </p>
 
@@ -436,7 +436,7 @@ export default function Home() {
             <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">
               Institutional Taxonomy Directory
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">
               Navigate Any Area of Life
             </h2>
             <p className="text-muted-foreground text-xs sm:text-sm mt-1">
@@ -520,7 +520,7 @@ export default function Home() {
               <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">
                 Step-by-Step Verified Action Plans
               </span>
-              <h2 className="font-display text-2xl font-bold text-foreground">Featured Institutional Journeys</h2>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">Featured Institutional Journeys</h2>
               <p className="text-sm text-muted-foreground mt-0.5">High-value guides designed to resolve complex life situations in Kenya.</p>
             </div>
             <Button variant="outline" size="sm" className="gap-1.5 font-bold text-xs" onClick={() => navigate("/navigate")}>
@@ -612,7 +612,7 @@ export default function Home() {
               <Shield className="h-3 w-3" />
               Trust by design
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-4">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground mb-4">
               Every step shows its source.
               <br />
               <span className="gradient-text">Not just instructions — evidence.</span>
@@ -671,7 +671,7 @@ export default function Home() {
       {/* ── CTA ── */}
       <section className="bg-primary/5 border-t border-primary/10 py-16">
         <div className="container text-center max-w-xl mx-auto space-y-4">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">
             Your situation, your rights, your next step.
           </h2>
           <p className="text-muted-foreground">

@@ -77,7 +77,7 @@ export default function AdminAccessibility() {
             Admin Panel
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
             <p className="text-slate-500 text-lg">Review barrier reports and manage inclusion profiles.</p>
           </div>
         </header>

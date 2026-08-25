@@ -63,7 +63,7 @@ export default function OfficialConsultationDetail() {
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-3xl font-black uppercase tracking-tight">Response Received</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Response Received</h1>
             <p className="text-slate-500">Your contribution has been securely recorded in the official consultation.</p>
           </div>
           <Card className="border-2 border-emerald-100 bg-emerald-50/30">
@@ -102,7 +102,7 @@ export default function OfficialConsultationDetail() {
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight leading-none">{consultation.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">{consultation.title}</h1>
             <div className="flex items-center gap-2 text-slate-500 font-bold uppercase text-xs tracking-widest">
               Issued by <span className="text-slate-900">{consultation.verifiedIssuerName}</span>
             </div>

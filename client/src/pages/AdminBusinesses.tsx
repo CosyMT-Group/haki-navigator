@@ -86,7 +86,7 @@ export default function AdminBusinesses() {
     <AppLayout>
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-2">
-          <h1 className="text-4xl font-black uppercase tracking-tight">Business Directory Admin</h1>
+          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Business Directory Admin</h1>
           <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Manage claims, verification, and feedback moderation</p>
         </header>
 

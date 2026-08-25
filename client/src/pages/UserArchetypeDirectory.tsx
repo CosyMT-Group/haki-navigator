@@ -96,8 +96,8 @@ function ArchetypeDetail({ slug }: { slug: string }) {
             {groupMeta.icon}
             {groupMeta.label}
           </div>
-          <h1 className="text-4xl font-black uppercase tracking-tight">{data.label}</h1>
-          <p className="text-slate-500 text-lg leading-relaxed">{data.description}</p>
+          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">{data.label}</h1>
+          <p className="text-slate-500 text-sm sm:text-base leading-relaxed">{data.description}</p>
           <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-3">
             <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs font-medium text-amber-900 leading-relaxed">
@@ -237,8 +237,8 @@ function ArchetypeList() {
             Volume I — Chapter 4
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">User Archetype Directory</h1>
-            <p className="text-slate-500 text-lg max-w-2xl">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">User Archetype Directory</h1>
+            <p className="text-slate-500 text-sm sm:text-base max-w-2xl">
               The 30 canonical user archetypes that define Haki Navigator's service coverage. This is a capability and needs reference — not an identity classifier.
             </p>
           </div>

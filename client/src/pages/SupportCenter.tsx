@@ -67,8 +67,8 @@ export default function SupportCenter() {
           </div>
           <div className="flex justify-between items-end gap-4">
             <div className="space-y-2">
-              <h1 className="text-4xl font-black uppercase tracking-tight">How can we help?</h1>
-              <p className="text-slate-500 text-lg">
+              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">How can we help?</h1>
+              <p className="text-slate-500 text-sm sm:text-base">
                 Submit a ticket or browse your support history.
               </p>
             </div>

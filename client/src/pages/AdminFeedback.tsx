@@ -66,7 +66,7 @@ export default function AdminFeedback() {
             Admin Panel
           </div>
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tight">Feedback & Support</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Feedback & Support</h1>
             <p className="text-slate-500 text-lg">Manage support tickets and review platform feedback.</p>
           </div>
         </header>

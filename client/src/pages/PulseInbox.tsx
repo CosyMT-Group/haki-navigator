@@ -21,7 +21,7 @@ export default function PulseInbox() {
               <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
               Informal Feedback — Not Official Consultation
             </div>
-            <h1 className="text-4xl font-black tracking-tighter uppercase leading-none">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tighter uppercase leading-none">
               Community Pulse
             </h1>
             <p className="text-slate-500 max-w-xl text-sm font-medium">
