@@ -17,6 +17,8 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
+  const oauthConfigured = !!oauthPortalUrl && !oauthPortalUrl.startsWith("%");
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: async () => {
@@ -73,14 +75,22 @@ export default function Login() {
               Don't have an account? <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="font-semibold text-blue-600 hover:underline">Create one</Link>
             </p>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
-              <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400">or</span></div>
-            </div>
+            {/* Only shown when external OAuth is genuinely configured --
+                otherwise this promised a specific capability ("Google /
+                Apple / Microsoft") the deployment doesn't actually have,
+                and clicking it just reloaded this same page. */}
+            {oauthConfigured && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                  <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400">or</span></div>
+                </div>
 
-            <Button variant="outline" className="w-full" onClick={() => (window.location.href = getLoginUrl())}>
-              Continue with Google / Apple / Microsoft
-            </Button>
+                <Button variant="outline" className="w-full" onClick={() => (window.location.href = getLoginUrl())}>
+                  Continue with Google / Apple / Microsoft
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
