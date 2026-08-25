@@ -1808,6 +1808,26 @@ export const businessesRouter = router({
     return { byCategory: result };
   }),
 
+  // Hero gateway live-stats bar: 4 real, directly-counted numbers, kept
+  // deliberately separate from getEcosystemAnalytics/getSectorTaxonomy's
+  // aggregates rather than reusing their category-scoped sums, which would
+  // double-count a service offering under both its category and
+  // subcategory taxonomy node. Each field here is a single, unambiguous
+  // COUNT(*) -- never a fabricated or rounded-up marketing figure.
+  getDirectoryLiveStats: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { totalOrganizations: null, totalVerified: null, totalSectors: null, totalServices: null };
+
+    const [[{ totalOrganizations }], [{ totalVerified }], [{ totalSectors }], [{ totalServices }]] = await Promise.all([
+      db.select({ totalOrganizations: count() }).from(businessProfiles).where(eq(businessProfiles.isActive, true)),
+      db.select({ totalVerified: count() }).from(businessProfiles).where(and(eq(businessProfiles.isActive, true), eq(businessProfiles.verificationStatus, "verified"))),
+      db.select({ totalSectors: count() }).from(organizationSectorTaxonomy).where(isNull(organizationSectorTaxonomy.parentSlug)),
+      db.select({ totalServices: count() }).from(businessServiceOfferings),
+    ]);
+
+    return { totalOrganizations, totalVerified, totalSectors, totalServices };
+  }),
+
   getEcosystemAnalytics: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) {

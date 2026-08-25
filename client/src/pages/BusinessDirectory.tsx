@@ -6,10 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
-  Search, 
-  MapPin, 
-  Store, 
-  ShieldCheck, 
+  Search,
+  MapPin,
+  ShieldCheck,
   ChevronRight, 
   Filter,
   ArrowRight,
@@ -45,6 +44,7 @@ import { useNotifications } from "@/contexts/NotificationContext";
 import { Bell } from "lucide-react";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
+import directoryHeroImage from "@/assets/directory-hero.jpg";
 
 const SECTOR_CARDS = [
   { name: "Government", key: "government", category: "Government-owned businesses", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
@@ -122,6 +122,7 @@ export default function BusinessDirectory() {
   );
 
   const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
+  const { data: liveStats } = trpc.businesses.getDirectoryLiveStats.useQuery();
 
   const activeFilterCount = (selectedCategory !== "All" ? 1 : 0) + 
                             (selectedCounty !== "All" ? 1 : 0) + 
@@ -160,220 +161,262 @@ export default function BusinessDirectory() {
             PHASE 1: ORGANIZATION INTELLIGENCE GATEWAY
             HERO / LANDING SECTION
            ========================================== */}
-        <header className="relative rounded-3xl overflow-hidden shadow-2xl bg-slate-950 text-white border border-slate-800">
-          {/* High-quality Nairobi skyline background image with node overlay */}
-          <div 
-            className="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-luminosity scale-105 transition-transform duration-1000 hover:scale-100"
-            style={{ 
-              backgroundImage: `url('https://images.unsplash.com/photo-1611348586804-61bf6c080437?auto=format&fit=crop&w=1600&q=80')` 
-            }}
-          />
-          {/* Subtle network lines & glowing connection nodes gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-slate-950/80 to-slate-950/95" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/40 via-transparent to-transparent pointer-events-none" />
+        <header className="space-y-6">
 
-          {/* Glowing particle accents */}
-          <div className="absolute top-10 right-10 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-10 left-10 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 p-6 sm:p-10 md:p-12 space-y-8 max-w-4xl">
-            
-            {/* Top Bar Greeting & Announcements Badge */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                {/* Platform Header / Branding - Strict Rule: Uses existing platform identity */}
-                <div className="w-10 h-10 rounded-2xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-black text-xl shadow-inner">
-                  H
-                </div>
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">HAKI Navigator</span>
-                  <span className="text-sm font-black text-white tracking-wide">Kenya's Organization Intelligence Network</span>
-                </div>
+          {/* Top Bar: Wordmark + Navigation Pills */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                <Compass className="w-5 h-5" />
               </div>
-
-              {/* Announcement Badge Integration */}
-              <Link href="/notices?tab=business">
-                <button 
-                  className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-all cursor-pointer border border-white/20 flex items-center gap-2 group"
-                  title="View Business Announcements"
-                >
-                  <Bell className="w-5 h-5 text-amber-400 group-hover:rotate-12 transition-transform" />
-                  <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-slate-200">Announcements</span>
-                  {unreadBusinessCount > 0 && (
-                    <span className="ml-0.5 inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-[10px] font-black rounded-full bg-amber-500 text-slate-950 ring-2 ring-slate-900">
-                      {unreadBusinessCount}
-                    </span>
-                  )}
-                </button>
-              </Link>
+              <span className="text-sm sm:text-base font-black text-slate-900 tracking-tight">Kenya's Organization Intelligence Network</span>
             </div>
 
-            {/* Platform Title Hierarchy */}
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/20 text-indigo-300 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-indigo-500/30">
-                <Store className="w-3.5 h-3.5" />
-                Organization Intelligence, Verified
-              </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-                Understand the organizations<br className="hidden sm:block" /> that shape Kenya
-              </h1>
-              <p className="text-indigo-200 text-base sm:text-lg font-semibold tracking-wide max-w-2xl">
-                Discover. Understand. Compare. Engage.
-              </p>
-              <p className="text-slate-400 text-sm max-w-2xl">
-                Search real, verified organizations across government, business and civil society — by sector, service or location.
-              </p>
-            </div>
-
-            {/* Premium Search Experience -- live, database-backed
-                search-as-you-type. Real results only: shown below the box
-                as the user types, distinct from pressing Enter (which goes
-                to the full search page). No fake/instant suggestions. */}
-            <div className="space-y-2" ref={searchBoxRef}>
-              <div className="relative group">
-                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-300 group-focus-within:text-white transition-colors" />
-                <Input
-                  placeholder="Search organizations, sectors, services, counties..."
-                  className="h-16 pl-14 pr-14 bg-white/95 backdrop-blur-md text-slate-900 placeholder:text-slate-500 rounded-2xl text-base font-medium shadow-2xl border-2 border-white/20 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
-                  value={search}
-                  onFocus={() => setSearchFocused(true)}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && search.trim()) {
-                      setSearchFocused(false);
-                      setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
-                    }
-                    if (e.key === "Escape") setSearchFocused(false);
-                  }}
-                />
-                {search && (
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                    <button
-                      onClick={() => setSearch("")}
-                      className="p-2 text-slate-400 hover:text-slate-600 rounded-full"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Live results dropdown */}
-                {showSearchDropdown && (
-                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-20 text-left">
-                    {quickSearchLoading ? (
-                      <div className="p-5 text-center text-xs font-semibold text-slate-400">Searching…</div>
-                    ) : quickSearchResults && quickSearchResults.length > 0 ? (
-                      <>
-                        <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
-                          {quickSearchResults.map((org: any) => (
-                            <Link
-                              key={org.id ?? `org-${org.organizationId}`}
-                              href={org.slug ? `/directory/${org.slug}` : "#"}
-                              onClick={() => setSearchFocused(false)}
-                              className="flex items-center gap-3 p-3.5 hover:bg-slate-50 transition-colors"
-                            >
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
-                                <Building2 className="w-4.5 h-4.5" />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-sm font-bold text-slate-900 truncate">{org.tradingName || org.name}</span>
-                                  {org.verificationStatus === "verified" && (
-                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                  )}
-                                </div>
-                                <div className="text-[11px] text-slate-500 font-medium truncate">
-                                  {[org.category, org.county].filter(Boolean).join(" • ") || "Organization"}
-                                </div>
-                              </div>
-                              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-                            </Link>
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => {
-                            setSearchFocused(false);
-                            setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
-                          }}
-                          className="w-full p-3 text-xs font-bold uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-slate-100"
-                        >
-                          See all results for "{debouncedSearch}"
-                        </button>
-                      </>
-                    ) : (
-                      <div className="p-6 text-center space-y-1">
-                        <p className="text-sm font-bold text-slate-700">No matching organizations found.</p>
-                        <p className="text-xs text-slate-400">Try a different name, sector or county.</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium px-2 flex items-center justify-between">
-                <span>Search by organization name, sector, service or county</span>
-                {activeFilterCount > 0 && (
-                  <button onClick={resetFilters} className="text-indigo-300 hover:underline font-bold">
-                    Clear Filters ({activeFilterCount})
-                  </button>
-                )}
-              </p>
-            </div>
-
-            {/* View Switcher Controls */}
-            <div className="pt-2 flex flex-wrap items-center gap-3 border-t border-slate-800/80">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setActiveView("directory")}
                 className={cn(
-                  "px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
+                  "px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
                   activeView === "directory"
-                    ? "bg-white text-slate-900 border-white shadow-lg"
-                    : "bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800"
+                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                 )}
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-3.5 h-3.5" />
                 Organization Gateway
               </button>
 
               <button
                 onClick={() => setActiveView("analytics")}
                 className={cn(
-                  "px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
+                  "px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border",
                   activeView === "analytics"
-                    ? "bg-indigo-600 text-white border-indigo-500 shadow-lg"
-                    : "bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800"
+                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                 )}
               >
-                <BarChart3 className="w-4 h-4" />
-                Ecosystem Intelligence & Analytics
+                <BarChart3 className="w-3.5 h-3.5" />
+                Ecosystem Intelligence &amp; Analytics
               </button>
 
               <Link href="/directory/analytics">
-                <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-slate-900/80 text-slate-300 border-slate-700 hover:bg-slate-800">
-                  <BarChart3 className="w-4 h-4" />
-                  Full Sector Analytics Dashboard
+                <button className="px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-white text-slate-600 border-slate-200 hover:border-slate-300">
+                  <PieChart className="w-3.5 h-3.5" />
+                  Full Sector Analytics
                 </button>
               </Link>
 
               <Link href="/phase5/intelligence">
-                <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700 shadow-md">
-                  <BarChart3 className="w-4 h-4" />
-                  View All Analytics & Reports
+                <button className="px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-white text-slate-600 border-slate-200 hover:border-slate-300">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  View All Analytics &amp; Reports
                 </button>
               </Link>
 
               <Link href="/notices?tab=business">
-                <button className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20">
-                  <Bell className="w-4 h-4 text-amber-400" />
+                <button className="px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer border bg-white text-amber-600 border-amber-300 hover:border-amber-400">
+                  <Bell className="w-3.5 h-3.5" />
                   Announcements
                   {unreadBusinessCount > 0 && (
-                    <span className="ml-1 inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-black rounded-full bg-amber-500 text-slate-950">
+                    <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-black rounded-full bg-amber-500 text-white">
                       {unreadBusinessCount}
                     </span>
                   )}
                 </button>
               </Link>
             </div>
+          </div>
 
+          {/* Two-column hero: copy + live search (left), real organization
+              photography (right, cropped from the approved reference design). */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
+            <div className="space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 text-indigo-700 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-indigo-100">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Organization Intelligence, Verified
+              </div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 leading-tight">
+                Understand the organizations that shape Kenya
+              </h1>
+              <p className="text-indigo-600 text-base sm:text-lg font-bold tracking-wide">
+                Discover. Understand. Compare. Engage.
+              </p>
+              <p className="text-slate-500 text-sm max-w-lg">
+                Search real, verified organizations across government, business and civil society — by sector, service or location.
+              </p>
+
+              {/* Premium Search Experience -- live, database-backed
+                  search-as-you-type. Real results only: shown below the box
+                  as the user types, distinct from pressing Enter (which goes
+                  to the full search page). No fake/instant suggestions. */}
+              <div className="space-y-2 pt-1" ref={searchBoxRef}>
+                <div className="relative group">
+                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                  <Input
+                    placeholder="Search organizations, sectors, services, counties..."
+                    className="h-16 pl-14 pr-14 bg-white text-slate-900 placeholder:text-slate-400 rounded-2xl text-base font-medium shadow-lg border border-slate-200 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
+                    value={search}
+                    onFocus={() => setSearchFocused(true)}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && search.trim()) {
+                        setSearchFocused(false);
+                        setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
+                      }
+                      if (e.key === "Escape") setSearchFocused(false);
+                    }}
+                  />
+                  {search && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                      <button
+                        onClick={() => setSearch("")}
+                        className="p-2 text-slate-400 hover:text-slate-600 rounded-full"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Live results dropdown */}
+                  {showSearchDropdown && (
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-20 text-left">
+                      {quickSearchLoading ? (
+                        <div className="p-5 text-center text-xs font-semibold text-slate-400">Searching…</div>
+                      ) : quickSearchResults && quickSearchResults.length > 0 ? (
+                        <>
+                          <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
+                            {quickSearchResults.map((org: any) => (
+                              <Link
+                                key={org.id ?? `org-${org.organizationId}`}
+                                href={org.slug ? `/directory/${org.slug}` : "#"}
+                                onClick={() => setSearchFocused(false)}
+                                className="flex items-center gap-3 p-3.5 hover:bg-slate-50 transition-colors"
+                              >
+                                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
+                                  <Building2 className="w-4.5 h-4.5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-bold text-slate-900 truncate">{org.tradingName || org.name}</span>
+                                    {org.verificationStatus === "verified" && (
+                                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 font-medium truncate">
+                                    {[org.category, org.county].filter(Boolean).join(" • ") || "Organization"}
+                                  </div>
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                              </Link>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => {
+                              setSearchFocused(false);
+                              setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
+                            }}
+                            className="w-full p-3 text-xs font-bold uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-slate-100"
+                          >
+                            See all results for "{debouncedSearch}"
+                          </button>
+                        </>
+                      ) : (
+                        <div className="p-6 text-center space-y-1">
+                          <p className="text-sm font-bold text-slate-700">No matching organizations found.</p>
+                          <p className="text-xs text-slate-400">Try a different name, sector or county.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 font-medium px-2 flex items-center justify-between">
+                  <span>Search by organization name, sector, service or county</span>
+                  {activeFilterCount > 0 && (
+                    <button onClick={resetFilters} className="text-indigo-600 hover:underline font-bold">
+                      Clear Filters ({activeFilterCount})
+                    </button>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Real organization photography, cropped from the approved
+                reference design -- not a stock/generic image search. */}
+            <div className="hidden lg:block rounded-3xl overflow-hidden shadow-xl">
+              <img
+                src={directoryHeroImage}
+                alt="People engaging with organizations across sectors in Kenya"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+
+          {/* Live stats bar -- every number is a direct database count
+              (businesses.getDirectoryLiveStats), never a placeholder.
+              Hidden individually while still loading rather than flashing
+              a fake "0". County coverage was dropped from this bar (a
+              static geographic constant badged "Live" implied more than it
+              meant); Verified Organizations replaces it with a real,
+              current, meaningful count instead. */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <Building2 className="w-5 h-5 text-indigo-600 shrink-0" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-tight">
+                  {liveStats ? liveStats.totalOrganizations?.toLocaleString() ?? "—" : "—"}
+                </div>
+                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                  Organizations
+                  {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <PieChart className="w-5 h-5 text-purple-600 shrink-0" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-tight">
+                  {liveStats ? liveStats.totalSectors?.toLocaleString() ?? "—" : "—"}
+                </div>
+                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                  Sectors
+                  {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Award className="w-5 h-5 text-amber-600 shrink-0" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-tight">
+                  {liveStats ? liveStats.totalServices?.toLocaleString() ?? "—" : "—"}
+                </div>
+                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                  Services
+                  {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Activity className="w-5 h-5 text-blue-600 shrink-0" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-tight">Live</div>
+                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                  Intelligence
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+              <div>
+                <div className="text-lg font-black text-slate-900 leading-tight">
+                  {liveStats ? liveStats.totalVerified?.toLocaleString() ?? "—" : "—"}
+                </div>
+                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                  Verified
+                  {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                </div>
+              </div>
+            </div>
           </div>
         </header>
 
