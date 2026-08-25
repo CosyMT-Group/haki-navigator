@@ -81,6 +81,23 @@ export default function BusinessDirectorySearch() {
     return getEcosystem(ecoParam || categoryParam);
   }, [ecoParam, categoryParam]);
 
+  // Real taxonomy children for the Subcategory dropdown below -- the dropdown
+  // used to list client/src/lib/ecosystemIntelligence.ts's static, hand-authored
+  // subcategory names, which don't match the real business_profiles.subcategory
+  // values these organizations are actually filtered by, so choosing one from
+  // the dropdown silently returned zero results. Sourced the same way as the
+  // Explore (Gateway/Phase 1) page, so the two stay in sync.
+  const { data: sectorTaxonomyData } = trpc.businesses.getSectorTaxonomy.useQuery();
+  const taxonomy = sectorTaxonomyData?.taxonomy ?? [];
+  const realSubcategoryOptions = useMemo(() => {
+    if (!activeEcosystem) return [];
+    const topNode = taxonomy.find(t => t.parentSlug === null && t.label === activeEcosystem.categoryName);
+    if (!topNode) return [];
+    return taxonomy
+      .filter(t => t.parentSlug === topNode.slug)
+      .sort((a, b) => b.total - a.total);
+  }, [taxonomy, activeEcosystem]);
+
   // Local State
   const [search, setSearch] = useState(queryParam);
   const [selectedSubcategory, setSelectedSubcategory] = useState(subcategoryParam || "All");
@@ -147,8 +164,8 @@ export default function BusinessDirectorySearch() {
         const orgSub = (org.subcategory || "").toLowerCase();
 
         const matchesCat = orgCat === ecoCategory || orgCat.includes(ecoKey);
-        const matchesSub = activeEcosystem.subcategories.some(sub => 
-          sub.name.toLowerCase() === orgSub || orgSub.includes(sub.name.toLowerCase()) || sub.name.toLowerCase().includes(orgSub)
+        const matchesSub = realSubcategoryOptions.some(sub =>
+          sub.label.toLowerCase() === orgSub || orgSub.includes(sub.label.toLowerCase()) || sub.label.toLowerCase().includes(orgSub)
         );
 
         if (!matchesCat && !matchesSub) {
@@ -196,7 +213,7 @@ export default function BusinessDirectorySearch() {
 
       return true;
     });
-  }, [serverBusinesses, activeEcosystem, search, selectedSubcategory, selectedCounty, dynamicFilters]);
+  }, [serverBusinesses, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters]);
 
   // Real counts derived from what's actually displayed — never a fabricated
   // multiplier/offset formula (MASTER/10 production integrity: no
@@ -483,8 +500,8 @@ export default function BusinessDirectorySearch() {
                     className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
                   >
                     <option value="All">All {activeEcosystem.name} Subcategories</option>
-                    {activeEcosystem.subcategories.map((sub) => (
-                      <option key={sub.id} value={sub.name}>{sub.name}</option>
+                    {realSubcategoryOptions.map((sub) => (
+                      <option key={sub.id} value={sub.label}>{sub.label} ({sub.total})</option>
                     ))}
                   </select>
                 </div>

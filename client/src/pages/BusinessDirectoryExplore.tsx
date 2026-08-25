@@ -39,12 +39,11 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { 
-  ECOSYSTEMS, 
-  getEcosystem, 
-  buildEcosystemBreadcrumbs, 
-  EcosystemDefinition,
-  EcosystemSubcategory 
+import {
+  ECOSYSTEMS,
+  getEcosystem,
+  buildEcosystemBreadcrumbs,
+  EcosystemDefinition
 } from "@/lib/ecosystemIntelligence";
 
 // Module 4 Trending Intelligence Streams
@@ -57,7 +56,7 @@ const TRENDING_STREAMS = [
 ];
 
 // Helper to assign distinct circular icons and color palettes to subcategory rows
-function getSubcategoryRowVisuals(sub: EcosystemSubcategory, index: number) {
+function getSubcategoryRowVisuals(sub: { name: string }, index: number) {
   const nameLower = sub.name.toLowerCase();
   
   if (nameLower.includes("executive") || nameLower.includes("presidency")) {
@@ -128,21 +127,6 @@ export default function BusinessDirectoryExplore() {
     });
   }, [activeEcosystem]);
 
-  // Subcategories to display
-  const subcategoriesToDisplay = useMemo(() => {
-    if (!activeEcosystem) return [];
-    let list = activeEcosystem.subcategories;
-    if (categoryQuery.trim()) {
-      const q = categoryQuery.toLowerCase();
-      list = list.filter(sub => 
-        sub.name.toLowerCase().includes(q) ||
-        sub.description.toLowerCase().includes(q) ||
-        sub.examples.some(ex => ex.toLowerCase().includes(q))
-      );
-    }
-    return list;
-  }, [activeEcosystem, categoryQuery]);
-
   // Real, database-derived stats for the currently selected ecosystem,
   // resolved via the canonical taxonomy (activeEcosystem.categoryName
   // matches the label of the top-level -- parentSlug null -- taxonomy node).
@@ -150,6 +134,41 @@ export default function BusinessDirectoryExplore() {
     ? taxonomy.find(t => t.parentSlug === null && t.label === activeEcosystem.categoryName)
     : undefined;
   const ecoStats = ecoTaxonomyNode;
+
+  // Structure rows: this used to render client/src/lib/ecosystemIntelligence.ts's
+  // static, hand-authored subcategory list (e.g. "Commercial Banks", "SACCOs")
+  // and look up a count for each by matching its name against the real taxonomy
+  // -- but the real taxonomy's actual child labels (backfilled straight from
+  // business_profiles.subcategory, e.g. "Banking & Financial Services",
+  // "SACCO — Deposit Taking") never matched those hand-authored names, so
+  // every row showed 0 regardless of how many real organizations existed.
+  // Now the rows themselves come directly from the real taxonomy children of
+  // the active ecosystem's top-level node, so a row only exists if real
+  // organizations back it, its count is never wrong, and a newly-classified
+  // organization's category automatically produces (or grows) its own row
+  // without any static list needing to be hand-updated.
+  const realSubcategories = useMemo(() => {
+    if (!ecoTaxonomyNode) return [];
+    return taxonomy
+      .filter(t => t.parentSlug === ecoTaxonomyNode.slug)
+      .sort((a, b) => b.total - a.total);
+  }, [taxonomy, ecoTaxonomyNode]);
+
+  const subcategoriesToDisplay = useMemo(() => {
+    let list = realSubcategories;
+    if (categoryQuery.trim()) {
+      const q = categoryQuery.toLowerCase();
+      list = list.filter(sub => sub.label.toLowerCase().includes(q));
+    }
+    return list;
+  }, [realSubcategories, categoryQuery]);
+
+  // Organizations classified only at the top level (no finer subcategory on
+  // record) -- real, and not represented by any structure row below, so they
+  // must stay reachable via the "View all" fallback rather than disappearing.
+  const uncategorizedCount = ecoStats
+    ? Math.max(0, ecoStats.total - realSubcategories.reduce((sum, s) => sum + s.total, 0))
+    : 0;
   const verifiedPercentLabel = ecoStats && ecoStats.total > 0
     ? `${Math.round((ecoStats.verified / ecoStats.total) * 1000) / 10}%`
     : "—";
@@ -300,54 +319,99 @@ export default function BusinessDirectoryExplore() {
                 </div>
               </div>
 
-              {/* REFERENCE-LOCKED STRUCTURE ROW LIST CONTAINER */}
-              <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden divide-y divide-slate-100">
-                {subcategoriesToDisplay.map((sub, idx) => {
-                  const visuals = getSubcategoryRowVisuals(sub, idx);
-                  const IconComponent = visuals.icon;
-                  const subTaxonomyNode = ecoTaxonomyNode
-                    ? taxonomy.find(t => t.parentSlug === ecoTaxonomyNode.slug && t.label === sub.name)
-                    : undefined;
-                  const numericCount = (subTaxonomyNode?.total ?? 0).toLocaleString();
+              {/* STRUCTURE ROW LIST -- driven by real taxonomy children, not a
+                  hand-authored static list, so it self-updates as real
+                  organizations are classified. */}
+              {subcategoriesToDisplay.length > 0 || uncategorizedCount > 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden divide-y divide-slate-100">
+                  {subcategoriesToDisplay.map((sub, idx) => {
+                    const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
+                    const IconComponent = visuals.icon;
+                    const numericCount = sub.total.toLocaleString();
 
-                  return (
+                    return (
+                      <div
+                        key={sub.id}
+                        onClick={() => {
+                          setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(sub.label)}`);
+                        }}
+                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                      >
+                        {/* Left Group: Icon + Title & Subtitle */}
+                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                          <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
+                            <IconComponent className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                              {sub.label}
+                            </h3>
+                            <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
+                              {sub.counties.length} {sub.counties.length === 1 ? "county" : "counties"} · {sub.verified} verified
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Right Group: Count Badge + View All Link */}
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                          <Badge className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                            {numericCount}
+                          </Badge>
+
+                          <button className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 cursor-pointer whitespace-nowrap">
+                            <span>View All</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Organizations classified under this sector but not under any
+                      of the structure rows above -- real, and must stay reachable
+                      rather than silently vanishing from the count. */}
+                  {uncategorizedCount > 0 && !categoryQuery.trim() && (
                     <div
-                      key={sub.id}
-                      onClick={() => {
-                        setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(sub.name)}`);
-                      }}
+                      onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
                       className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
                     >
-                      {/* Left Group: Icon + Title & Subtitle */}
                       <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                        <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
-                          <IconComponent className="w-5 h-5" />
+                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-slate-50 text-slate-500 border-slate-100">
+                          <Building2 className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate">
-                            {sub.name}
+                            Other {activeEcosystem.name.split("&")[0].trim()} Organizations
                           </h3>
                           <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {sub.description}
+                            Classified at sector level, no finer structure on record yet
                           </p>
                         </div>
                       </div>
-
-                      {/* Right Group: Count Badge + View All Link */}
                       <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                        <Badge className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
-                          {numericCount}
+                        <Badge className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                          {uncategorizedCount.toLocaleString()}
                         </Badge>
-
                         <button className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 cursor-pointer whitespace-nowrap">
                           <span>View All</span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs p-8 text-center space-y-2">
+                  <p className="text-sm font-bold text-slate-700">No structure breakdown recorded for this sector yet.</p>
+                  <button
+                    onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
+                    className="text-blue-600 hover:text-blue-700 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>View all {activeEcosystem.name.split("&")[0].trim()} organizations</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

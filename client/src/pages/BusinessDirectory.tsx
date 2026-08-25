@@ -560,43 +560,43 @@ export default function BusinessDirectory() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-emerald-600">2.48M+</div>
+                  <div className="text-xl sm:text-2xl font-black text-emerald-600">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Organizations Indexed</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-indigo-600">650K+</div>
+                  <div className="text-xl sm:text-2xl font-black text-indigo-600">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Verified Organizations</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-blue-600">18K+</div>
+                  <div className="text-xl sm:text-2xl font-black text-blue-600">{analytics ? (analytics.categoryCounts["Government-owned businesses"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Public Institutions</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-cyan-600">1.9M+</div>
+                  <div className="text-xl sm:text-2xl font-black text-cyan-600">{analytics ? (analytics.orgTypeCounts["Private"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Businesses</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-amber-600">42K+</div>
+                  <div className="text-xl sm:text-2xl font-black text-amber-600">{analytics ? (analytics.categoryCounts["NGOs"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">NGOs</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-rose-600">15K+</div>
+                  <div className="text-xl sm:text-2xl font-black text-rose-600">{analytics ? (analytics.categoryCounts["Healthcare"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Healthcare Facilities</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-purple-600">40K+</div>
+                  <div className="text-xl sm:text-2xl font-black text-purple-600">{analytics ? (analytics.categoryCounts["Education"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-slate-700 leading-tight">Educational Institutions</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-sm sm:text-base font-black text-indigo-900 leading-tight">Hundreds of Millions</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Intelligence Records</div>
+                  <div className="text-xl sm:text-2xl font-black text-indigo-900 leading-tight">{analytics ? Object.keys(analytics.countyCounts).length : "—"}</div>
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Counties Covered</div>
                 </div>
               </div>
 
