@@ -114,13 +114,22 @@ const trpcClient = trpc.createClient({
           const isBatch = urlStr.includes(",");
           const pathSegments = urlStr.split("?")[0].split("/").pop()?.split(",") || [];
 
+          // The tRPC client's transformer (superjson) runs on every response's
+          // `error` field, including these synthesized ones. superjson.deserialize()
+          // expects a `{ json, meta }` envelope -- a plain object silently
+          // deserializes to `undefined`, which fails tRPC's internal shape check
+          // and throws "Unable to transform response from server" instead of
+          // surfacing the real message. Serialize with superjson so the shape
+          // matches what a genuine tRPC error response would send.
+          const errorShape = superjson.serialize({
+            message: cleanMsg,
+            code: -32000,
+            data: { httpStatus: res.status }
+          });
+
           if (isBatch && pathSegments.length > 1) {
             const batchErrResponse = pathSegments.map(() => ({
-              error: {
-                message: cleanMsg,
-                code: -32000,
-                data: { httpStatus: res.status }
-              }
+              error: errorShape
             }));
             return new Response(JSON.stringify(batchErrResponse), {
               status: 200,
@@ -129,11 +138,7 @@ const trpcClient = trpc.createClient({
           }
 
           return new Response(JSON.stringify({
-            error: {
-              message: cleanMsg,
-              code: -32000,
-              data: { httpStatus: res.status }
-            }
+            error: errorShape
           }), {
             status: res.status >= 200 && res.status < 300 ? 500 : res.status,
             headers: { "Content-Type": "application/json" }
