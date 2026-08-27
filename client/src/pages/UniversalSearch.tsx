@@ -20,6 +20,7 @@ import {
   Search, X, Loader2, ChevronRight, Sparkles,
   AlertTriangle, Phone, GitBranch, CalendarHeart,
   BookOpen, Tag, Filter, Compass, CheckCircle2, HelpCircle, ArrowRight,
+  Building2,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Input } from "../components/ui/input";
@@ -42,15 +43,29 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 // ─── Entity type filter config ────────────────────────────────────────────────
-type EntityTypeFilter = "all" | "workflow" | "life_event" | "knowledge_article" | "taxonomy";
+// "organisation" added 2026-08-27: previously this page could never return an
+// organization result at all (business, government, or institution) --
+// searching a real organization's name here always came back empty, even
+// though every one of those is fully searchable from its own directory page.
+// See organizations.search (server/routers/organizations.ts) for the query
+// this merges in -- same underlying tables the existing directories already
+// query, not a second search system.
+type EntityTypeFilter = "all" | "workflow" | "life_event" | "knowledge_article" | "taxonomy" | "organisation";
 
 const ENTITY_FILTERS: { value: EntityTypeFilter; label: string; icon: React.ElementType }[] = [
-  { value: "all",               label: "All",       icon: Search },
-  { value: "workflow",          label: "Processes",  icon: GitBranch },
-  { value: "life_event",        label: "Life Events",icon: CalendarHeart },
-  { value: "knowledge_article", label: "Articles",   icon: BookOpen },
-  { value: "taxonomy",          label: "Categories", icon: Tag },
+  { value: "all",               label: "All",          icon: Search },
+  { value: "organisation",      label: "Organizations", icon: Building2 },
+  { value: "workflow",          label: "Processes",     icon: GitBranch },
+  { value: "life_event",        label: "Life Events",   icon: CalendarHeart },
+  { value: "knowledge_article", label: "Articles",      icon: BookOpen },
+  { value: "taxonomy",          label: "Categories",    icon: Tag },
 ];
+
+const ORGANIZATION_KIND_LABEL: Record<string, string> = {
+  business: "Business",
+  government: "Government",
+  institution: "Institution",
+};
 
 // ─── Entity type → route mapper ───────────────────────────────────────────────
 function getEntityHref(entityType: string, slug: string | null): string {
@@ -73,6 +88,7 @@ function getEntityLabel(entityType: string): string {
     case "life_event":        return "Life Event";
     case "knowledge_article": return "Article";
     case "taxonomy":          return "Category";
+    case "organisation":      return "Organization";
     default:                  return entityType;
   }
 }
@@ -83,6 +99,7 @@ function getEntityColor(entityType: string): string {
     case "life_event":        return "bg-green-100 text-green-700";
     case "knowledge_article": return "bg-amber-100 text-amber-700";
     case "taxonomy":          return "bg-purple-100 text-purple-700";
+    case "organisation":      return "bg-indigo-100 text-indigo-700";
     default:                  return "bg-muted text-muted-foreground";
   }
 }
@@ -132,19 +149,24 @@ function EmergencyBanner({ message, keyword, onNavigate }: EmergencyBannerProps)
 interface ResultCardProps {
   result: {
     entityType: string;
-    id: number;
+    id: number | string;
     slug: string | null;
     title: string;
     summary: string | null;
     urgency?: string | null;
     domainTag?: string | null;
+    /** Organization results already know their exact route (which of
+     * /directory, /knowledge/organisations, or /institutions applies) --
+     * this bypasses getEntityHref's slug-only routing instead of teaching
+     * it a third, ambiguous "organisation" case. */
+    href?: string;
   };
   query: string;
   onNavigate: (href: string) => void;
 }
 function ResultCard({ result, query, onNavigate }: ResultCardProps) {
   const r = result as any;
-  const href = getEntityHref(r.entityType, r.slug);
+  const href = r.href ?? getEntityHref(r.entityType, r.slug);
   const label = getEntityLabel(r.entityType);
   const colorClass = getEntityColor(r.entityType);
 
@@ -241,18 +263,26 @@ export default function UniversalSearch() {
     return () => document.removeEventListener("keydown", handler);
   }, []);
 
-  const entityTypes = entityFilter === "all"
+  // "organisation" isn't a UDRE entity type -- it's served by the separate
+  // organizations.search query below and merged into the same results list.
+  const udreEntityTypes = entityFilter === "all"
     ? (["workflow", "life_event", "knowledge_article", "taxonomy"] as const)
-    : [entityFilter] as const;
+    : entityFilter === "organisation" ? [] : [entityFilter] as const;
 
   const { data, isLoading } = trpc.udre.query.useQuery(
     {
       query: debouncedQuery,
       jurisdictionCode: "KE",
-      entityTypes: entityTypes as any,
+      entityTypes: udreEntityTypes as any,
       limit: 30,
     },
-    { enabled: debouncedQuery.length >= 1 }
+    { enabled: debouncedQuery.length >= 1 && udreEntityTypes.length > 0 }
+  );
+
+  const wantsOrganizations = entityFilter === "all" || entityFilter === "organisation";
+  const { data: orgResults, isLoading: orgLoading } = trpc.organizations.search.useQuery(
+    { query: debouncedQuery },
+    { enabled: debouncedQuery.length >= 1 && wantsOrganizations }
   );
 
   const { data: intentResolution } = trpc.humanIntent.resolveIntent.useQuery(
@@ -263,9 +293,23 @@ export default function UniversalSearch() {
     { enabled: debouncedQuery.length >= 2 }
   );
 
-  const results  = data?.results ?? [];
-  const total    = data?.total   ?? 0;
+  const udreResults = data?.results ?? [];
+  const mappedOrgResults = (orgResults ?? []).map((r) => ({
+    entityType: "organisation" as const,
+    id: `org-${r.organizationId}`,
+    slug: null,
+    href: r.href,
+    title: r.name,
+    summary: r.description,
+    domainTag: ORGANIZATION_KIND_LABEL[r.kind] ?? r.kind,
+  }));
+  // Organizations first when a real, specific query is typed -- matching a
+  // named organization is usually a more precise, higher-intent match than
+  // a generic process/article keyword hit.
+  const results  = [...mappedOrgResults, ...udreResults];
+  const total    = (data?.total ?? 0) + mappedOrgResults.length;
   const hasQuery = debouncedQuery.length >= 1;
+  const isSearching = isLoading || (wantsOrganizations && orgLoading);
 
   // FI-07: Emergency Fast-Path
   const emergencyRedirect = (data as any)?.emergencyRedirect as
@@ -336,7 +380,7 @@ export default function UniversalSearch() {
       </div>
 
       {/* Loading state */}
-      {isLoading && hasQuery && (
+      {isSearching && hasQuery && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
           Searching…
@@ -344,7 +388,7 @@ export default function UniversalSearch() {
       )}
 
       {/* FI-07: Emergency Fast-Path banner */}
-      {!isLoading && isEmergency && emergencyRedirect && (
+      {!isSearching && isEmergency && emergencyRedirect && (
         <EmergencyBanner
           message={emergencyRedirect.message}
           keyword={emergencyRedirect.keyword}
@@ -353,7 +397,7 @@ export default function UniversalSearch() {
       )}
 
       {/* Canonical Intent Engine Resolution Card */}
-      {!isLoading && hasQuery && !isEmergency && intentResolution && (
+      {!isSearching && hasQuery && !isEmergency && intentResolution && (
         <>
           {intentResolution.status === "resolved" && intentResolution.primaryMatch && (
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
@@ -430,7 +474,7 @@ export default function UniversalSearch() {
       )}
 
       {/* Standard results */}
-      {!isLoading && hasQuery && !isEmergency && (
+      {!isSearching && hasQuery && !isEmergency && (
         <div className="space-y-3">
           {results.length > 0 ? (
             <>

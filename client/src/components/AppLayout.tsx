@@ -58,23 +58,27 @@ import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Bell, Sparkles, Building2, Layers, Store } from "lucide-react";
+import { Bell, Sparkles, Layers, Store } from "lucide-react";
 import { AccountIdentityMenu } from "@/components/AccountIdentityMenu";
 
-// ─── Navigation Configuration (single source of truth for all clients) ───────
+// ─── Navigation Configuration ─────────────────────────────────────────────────
+// This is the exhaustive nav list, rendered in full in the mobile drawer
+// (the 3-bar menu). The compact desktop header band shows a smaller, deliberately
+// curated subset (see `strictHeaderNavLinks` below) rather than this whole list —
+// the two are intentionally different views onto the same destinations, not
+// duplicated sources of truth.
 export const NAV_CONFIG = [
-  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true, showInHeader: true },
-  { href: "/navigate", label: "Services", icon: Compass, mobilePriority: 1, showInHeader: false },
-  { href: "/directory", label: "Business Directory", icon: Store, mobilePriority: 2, showInHeader: true },
-  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 3, showInHeader: true },
-  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4, showInHeader: true },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4, showInHeader: true },
-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5, showInHeader: true },
-  { href: "/knowledge/organisations", label: "Organizations", icon: Building2, mobilePriority: 6, showInHeader: true },
-  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7, showInHeader: true },
-  { href: "/intents", label: "AI Guidance", icon: Sparkles, mobilePriority: 8, showInHeader: false },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9, showInHeader: true },
-  { href: "/household", label: "Household", icon: Users, mobilePriority: 10, showInHeader: false },
+  { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true },
+  { href: "/navigate", label: "Navigate", icon: Compass, mobilePriority: 1 },
+  { href: "/organizations", label: "Organizations", icon: Store, mobilePriority: 2 },
+  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 3 },
+  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4 },
+  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4 },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5 },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7 },
+  { href: "/intents", label: "Common Situations", icon: Sparkles, mobilePriority: 8 },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9 },
+  { href: "/household", label: "Household", icon: Users, mobilePriority: 10 },
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
@@ -98,6 +102,7 @@ export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; labe
   "/directory": [
     { href: "/directory/explore", label: "Explore organisations", description: "Browse the complete organisation directory" },
     { href: "/directory/search", label: "Search organisations", description: "Filter providers and institutions" },
+    { href: "/institutions", label: "Institutions", description: "Organizations that self-report service delivery metrics" },
   ],
   "/cipe": [
     { href: "/cipe?type=consultation", label: "Consultations", description: "Share input on current consultations" },
@@ -409,6 +414,22 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
     staleTime: 60_000,
     retry: 1,
   });
+  const { data: participationCounts } = trpc.cipe.getCategoryCounts.useQuery(undefined, {
+    staleTime: 60_000,
+  });
+  // Community Pulse is a real sibling of CIPE's official consultations --
+  // same `consultations` table, mode="community_pulse" instead of
+  // "official_consultation" -- but /pulse previously had zero navigation
+  // entry point anywhere in the app (not even the mobile drawer), only
+  // reachable by typing the URL directly. The nav *link* below fixes that.
+  // A live count badge is deliberately NOT fetched here:
+  // participation.listOpenPulses currently throws in production (real,
+  // pre-existing schema drift -- drizzle/schema.ts declares
+  // consultations.isDemo, but that column does not exist in the live
+  // database; unrelated to this phase's frontend work and out of scope to
+  // fix here, since it needs a migration). Running that query from this
+  // global shell would turn a page-scoped failure into one firing on every
+  // single page load. Flagged for the backend/migration owner instead.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -457,7 +478,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
     { href: "/", label: t("nav.home") },
     { href: "/public-participation", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
-    { href: "/directory", label: t("nav.directory") },
+    { href: "/organizations", label: t("nav.directory") },
     { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },
   ];
   const isHomeRoute = location === "/";
@@ -676,11 +697,13 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               <nav className="w-full border-t border-border/40 bg-muted/30 px-1 sm:px-4 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
                 <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
-                    const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                    const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/organizations" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
 
                     if (hasParticipationDropdown) {
-                      const participationCount = 19; // Aggregate active bills, petitions, memoranda, county hearings & polls
+                      const participationCount = participationCounts
+                        ? participationCounts.bills + participationCounts.budget + participationCounts.environment + participationCounts.regulatory + participationCounts.polls
+                        : undefined;
                       return (
                         <div key={href} className={cn(
                           "rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center bg-background border border-border/60 shadow-2xs shrink-0 overflow-hidden",
@@ -691,9 +714,11 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                             isActive(href) ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:text-primary"
                           )} title={label}>
                             <span className="truncate max-w-[100px] sm:max-w-none">{shortLabel}</span>
-                            <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
-                              {participationCount}
-                            </span>
+                            {participationCount !== undefined && participationCount > 0 && (
+                              <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
+                                {participationCount}
+                              </span>
+                            )}
                           </Link>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -708,7 +733,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600">Written Memoranda & Bills</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">3</span>
+                                  {participationCounts && (
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">{participationCounts.bills}</span>
+                                  )}
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
@@ -717,7 +744,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">4</span>
+                                  {participationCounts && (
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">{participationCounts.budget}</span>
+                                  )}
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
@@ -726,7 +755,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-600">Environmental & NEMA Notices</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">3</span>
+                                  {participationCounts && (
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">{participationCounts.environment}</span>
+                                  )}
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
@@ -735,7 +766,9 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">5</span>
+                                  {participationCounts && (
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">{participationCounts.regulatory}</span>
+                                  )}
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
@@ -744,7 +777,17 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-purple-600">Civic Polls & Surveys</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">4</span>
+                                  {participationCounts && (
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">{participationCounts.polls}</span>
+                                  )}
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/pulse" className="w-full px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer flex items-center justify-between group">
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-rose-600">Community Pulse</span>
+                                    <span className="text-[11px] text-muted-foreground leading-normal">Community-raised topics open for civic input, alongside official consultations</span>
+                                  </div>
                                 </Link>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -810,7 +853,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                           {count > 0 && (
                             <span className={cn(
                               "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
-                              href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                              href === "/organizations" ? "bg-amber-600" : "bg-red-600"
                             )}>
                               {count > 99 ? "99+" : count}
                             </span>
@@ -845,7 +888,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             {/* Primary navigation links */}
             <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
               {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/organizations" ? unreadBusinessCount : 0;
                 return (
                   <Link key={href} href={href}>
                     <div
@@ -862,7 +905,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                       {count > 0 && (
                         <span className={cn(
                           "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
-                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
+                          href === "/organizations" ? "bg-amber-600" : "bg-red-600"
                         )}>
                           {count > 99 ? "99+" : count}
                         </span>
@@ -937,16 +980,15 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
             </div>
             <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
           </div>
-          <div className="mt-6 pt-6 border-t border-border/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-            <span className="font-medium">Platform architecture:</span>
-            <Link href="/archetypes" className="hover:text-foreground transition-colors">User Archetypes</Link>
-            <Link href="/interaction-capabilities" className="hover:text-foreground transition-colors">Interaction Model</Link>
-            <Link href="/journey-architecture" className="hover:text-foreground transition-colors">Journey Architecture</Link>
-            <Link href="/navigation-engine" className="hover:text-foreground transition-colors">Navigation Engine</Link>
-            <Link href="/search-experience" className="hover:text-foreground transition-colors">Search Experience</Link>
-            <Link href="/personal-workspace" className="hover:text-foreground transition-colors">Personal Workspace</Link>
-            <Link href="/guidance-model" className="hover:text-foreground transition-colors">Guidance Model</Link>
-          </div>
+          {/* The "Platform architecture" links that used to live here (User
+              Archetypes, Interaction Model, Journey Architecture, Navigation
+              Engine, Search Experience, Personal Workspace, Guidance Model)
+              are internal architecture-specification pages -- literally
+              "Volume I" chapters of the engineering constitution -- not
+              citizen-facing features. They were being linked from every
+              page's public footer. Removed per the frontend blueprint's P0
+              finding; the routes themselves are untouched (still directly
+              reachable), only the blanket public-nav exposure is gone. */}
         </div>
       </footer>
 

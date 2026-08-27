@@ -68,6 +68,9 @@ const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import RegisterOrganization from "./pages/RegisterOrganization";
+import InstitutionDirectory from "./pages/InstitutionDirectory";
+import InstitutionProfile from "./pages/InstitutionProfile";
+import OrganizationsHub from "./pages/OrganizationsHub";
 import OverviewPage from "./pages/oic/OverviewPage";
 import DemandPage from "./pages/oic/DemandPage";
 import CustomersJourneysPage from "./pages/oic/CustomersJourneysPage";
@@ -234,9 +237,12 @@ function Router() {
         <Route path="/business/intelligence/market-ecosystem" component={MarketEcosystemPage} />
         <Route path="/business/intelligence/intelligence-forecasts" component={IntelligenceForecastsPage} />
         <Route path="/business/intelligence/decisions-memory" component={DecisionsMemoryPage} />
+        <Route path="/organizations" component={OrganizationsHub} />
         <Route path="/directory" component={BusinessDirectory} />
         <Route path="/directory/explore" component={BusinessDirectoryExplore} />
         <Route path="/directory/search" component={BusinessDirectorySearch} />
+        <Route path="/institutions" component={InstitutionDirectory} />
+        <Route path="/institutions/:slug" component={InstitutionProfile} />
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />

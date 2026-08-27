@@ -3,6 +3,7 @@
  * Renders any CKM organisation with its locations, contacts, and services.
  * No hardcoded institution logic.
  */
+import { useState } from "react";
 import {
   Building2, MapPin, Phone, Globe, Mail, MessageSquare,
   Clock, CheckCircle, AlertCircle, ExternalLink, ChevronRight,
@@ -16,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import type { CKMOrganisationRow, CKMLocationRow, CKMContactRow } from "../../../drizzle/schema";
 import { JourneyFrictionAlert } from "./citizen/JourneyFrictionAlert";
 import { CitizenChoiceMatrix } from "./citizen/CitizenChoiceMatrix";
+import { OrganisationTrustProfile } from "./OrganisationTrustProfile";
 
 // ─── Contact Icon Map ─────────────────────────────────────────────────────────
 const CONTACT_ICONS: Record<string, React.ElementType> = {
@@ -198,10 +200,14 @@ export interface OrganisationProfileProps {
     contacts: CKMContactRow[];
   };
   onStartWorkflow?: (orgSlug: string) => void;
+  /** Lets a caller (e.g. a redirect from the old standalone /trust/organisations/:slug
+   * route) open the profile with the Trust tab already selected. */
+  initialTab?: "contacts" | "locations" | "trust";
 }
 
-export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfileProps) {
+export function OrganisationProfile({ org, onStartWorkflow, initialTab = "contacts" }: OrganisationProfileProps) {
   const [, navigate] = useLocation();
+  const [activeTab, setActiveTab] = useState<"contacts" | "locations" | "trust">(initialTab);
   const ORG_TYPE_LABELS: Record<string, string> = {
     government: "Government",
     private: "Private",
@@ -264,7 +270,7 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
         <Button
           size="sm"
           variant="outline"
-          onClick={() => navigate(`/trust/organisations/${org.slug}`)}
+          onClick={() => setActiveTab("trust")}
           className="flex-shrink-0"
         >
           <ShieldCheck className="w-3 h-3 mr-1 text-blue-600" />
@@ -313,8 +319,8 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
         </CardContent>
       </Card>
 
-      {/* Tabs: Contacts / Locations */}
-      <Tabs defaultValue="contacts">
+      {/* Tabs: Contacts / Locations / Trust */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="w-full">
           <TabsTrigger value="contacts" className="flex-1">
             <Phone className="w-3.5 h-3.5 mr-1" />
@@ -323,6 +329,10 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
           <TabsTrigger value="locations" className="flex-1">
             <MapPin className="w-3.5 h-3.5 mr-1" />
             Offices ({org.locations.length})
+          </TabsTrigger>
+          <TabsTrigger value="trust" className="flex-1">
+            <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+            Trust
           </TabsTrigger>
         </TabsList>
 
@@ -339,6 +349,16 @@ export function OrganisationProfile({ org, onStartWorkflow }: OrganisationProfil
             <p className="text-sm text-gray-400 text-center py-6">No office locations listed yet.</p>
           ) : (
             org.locations.map((l: CKMLocationRow) => <LocationCard key={l.id} loc={l} />)
+          )}
+        </TabsContent>
+
+        <TabsContent value="trust" className="mt-4">
+          {org.organizationId ? (
+            <OrganisationTrustProfile organizationId={org.organizationId} entityName={org.name} slug={org.slug} />
+          ) : (
+            <p className="text-sm text-gray-400 text-center py-6">
+              This organisation isn't yet linked to a canonical identity, so a trust assessment can't be resolved.
+            </p>
           )}
         </TabsContent>
       </Tabs>

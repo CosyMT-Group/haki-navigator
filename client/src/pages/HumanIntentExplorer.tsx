@@ -30,6 +30,16 @@ export default function HumanIntentExplorer() {
               <p className="mt-3 text-muted-foreground">Browse a clear, reusable intent vocabulary. Each intent connects to journeys, organisations, knowledge, documents, locations, services, and regulations when verified canonical records are available.</p>
             </header>
             <div className="relative mt-7 max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search intents, such as housing or rights" aria-label="Search human intents" /></div>
+            {/* Reciprocal cross-link: Navigate already links here ("View all"
+                on its own intent preview); this closes the loop so a user
+                who'd rather describe their own situation in plain words,
+                instead of browsing this fixed list, isn't stuck here. */}
+            <div className="mt-4 max-w-xl flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Not sure which one fits?</span>
+              <Link href="/navigate" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                Describe your situation instead <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
             <section className="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Human intents">
               {list.isLoading ? Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-32" />) : list.data?.map((intent: any) => (
                 <Link key={intent.slug} href={`/intents/${intent.slug}`} className="group rounded-xl border border-border bg-card p-5 transition-smooth hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

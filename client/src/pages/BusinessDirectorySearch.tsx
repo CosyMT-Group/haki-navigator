@@ -60,6 +60,7 @@ import {
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import { BusinessCard } from "@/components/BusinessCard";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 
 const COUNTIES_LIST = [
   "All", "Nairobi", "Kiambu", "Mombasa", "Nakuru", "Kisumu", "Uasin Gishu (Eldoret)", "Machakos", "Kajiado", "Kilifi", "Nyeri"
@@ -636,16 +637,12 @@ export default function BusinessDirectorySearch() {
                 ))}
               </div>
             ) : (
-              <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3">
-                <Store className="w-10 h-10 text-slate-300 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">No organizations found</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  No verified entities match your current context or active filter parameters. Try adjusting your search or clearing active filters.
-                </p>
-                <Button onClick={resetAllFilters} variant="outline" size="sm" className="font-bold text-xs rounded-xl">
-                  Reset All Filters
-                </Button>
-              </div>
+              <EmptyStateCard
+                icon={Store}
+                title="No organizations found"
+                description="No verified entities match your current context or active filter parameters. Try adjusting your search or clearing active filters."
+                action={{ label: "Reset All Filters", onClick: resetAllFilters }}
+              />
             )}
 
             {/* Pagination Controls */}

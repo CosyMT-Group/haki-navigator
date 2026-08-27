@@ -15,6 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
 import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
+import { OrganisationTrustProfile } from "@/components/OrganisationTrustProfile";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
+import EmergencyModal from "@/components/EmergencyModal";
 import StructuredFeedbackModal from "@/components/StructuredFeedbackModal";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { normalizeEcosystemKey, getEcosystem, buildEcosystemBreadcrumbs } from "@/lib/ecosystemIntelligence";
@@ -22,6 +25,7 @@ import { resolveIndustryModule } from "@/lib/organizationIndustryModules";
 import {
   Bell,
   Bookmark,
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -50,7 +54,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews";
+type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "trust";
 
 const safeUrl = (value?: string | null) => {
   if (!value) return undefined;
@@ -104,6 +108,13 @@ export default function BusinessProfile() {
   const [saved, setSaved] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // This page opts out of AppLayout's standard header (hideHeader) to show
+  // per-organization branding -- a deliberate feature, not an oversight.
+  // But that means it also opts out of AppLayout's persistent emergency
+  // control, which every other desktop page has. Reusing the same
+  // EmergencyModal component here (not a new emergency architecture, just
+  // making the existing one reachable) closes that gap.
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [claimDetails, setClaimDetails] = useState("");
   const [question, setQuestion] = useState("");
   const [announceOpen, setAnnounceOpen] = useState(false);
@@ -152,7 +163,14 @@ export default function BusinessProfile() {
   const email = profileData.contactEmail || profileData.email;
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
-  const companyColor = profileData.primaryColor || "#075bca";
+  // An organization's own primaryColor is a real, deliberate branding
+  // feature (business_profiles.primaryColor) -- kept as-is when set. The
+  // fallback used to be an arbitrary hardcoded blue (#075bca), unrelated to
+  // HAKI's own forest-green identity, making every unbranded business
+  // profile look like a different app. Falling back to the real CSS custom
+  // property means an unbranded profile now renders in HAKI's actual
+  // primary color, including correctly switching with light/dark theme.
+  const companyColor = profileData.primaryColor || "var(--color-primary)";
 
   // Universal Organization Profile — industry classification is derived
   // from the organization's own canonical data (category/subcategory/
@@ -279,7 +297,8 @@ export default function BusinessProfile() {
   const tabs: Array<{ id: ProfileTab; label: string }> = [
     { id: "overview", label: "Company overview" }, { id: "services", label: industryModule.offeringsLabel },
     { id: "locations", label: industryModule.locationsLabel }, { id: "notices", label: "Announcements" },
-    { id: "documents", label: "Requirements & documents" }, { id: "reviews", label: "Support & trust" },
+    { id: "documents", label: "Requirements & documents" }, { id: "reviews", label: "Support & feedback" },
+    { id: "trust", label: "Trust" },
   ];
   const canonicalProfileEntryPoints = [
     { href: "/news", label: "News and insights" },
@@ -307,17 +326,15 @@ export default function BusinessProfile() {
   if (profileQuery.isError || !profile) {
     return (
       <AppLayout>
-        <main className="min-h-[70vh] grid place-items-center px-6 bg-[#f7f8fc]">
-          <Card className="max-w-lg rounded-2xl border-slate-200 shadow-sm">
-            <CardContent className="p-8 text-center space-y-4">
-              <Building2 className="w-9 h-9 mx-auto text-slate-400" />
-              <div>
-                <h1 className="text-xl font-bold text-slate-950">Organization profile unavailable</h1>
-                <p className="mt-2 text-sm leading-6 text-slate-600">This profile could not be loaded. No unrelated organization data has been substituted.</p>
-              </div>
-              <Button onClick={() => navigate("/directory")} className="bg-[#0b5ecf] hover:bg-[#084eae]">Return to directory</Button>
-            </CardContent>
-          </Card>
+        <main className="min-h-[70vh] grid place-items-center px-6">
+          <div className="w-full max-w-lg">
+            <EmptyStateCard
+              icon={Building2}
+              title="Organization profile unavailable"
+              description="This profile could not be loaded. No unrelated organization data has been substituted."
+              action={{ label: "Return to directory", onClick: () => navigate("/directory") }}
+            />
+          </div>
         </main>
       </AppLayout>
     );
@@ -365,11 +382,11 @@ export default function BusinessProfile() {
             )}
           </div>
           <div className="flex flex-wrap gap-3 pt-1">
-            {phone && <a href={`tel:${phone}`}><Button className="h-10 rounded-md bg-[#075bca] hover:bg-[#054ba8] px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
-            {website && <a href={website} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-blue-200 px-5 text-sm font-bold text-[#075bca]"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
-            {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-blue-200 px-5 text-sm font-bold text-[#075bca]"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
+            {phone && <a href={`tel:${phone}`}><Button className="h-10 rounded-md px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
+            {website && <a href={website} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
+            {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
             <Button variant="outline" onClick={() => setSaved((value) => !value)} className={cn("h-10 rounded-md px-5 text-sm font-bold", saved && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button>
-            <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-blue-200 px-5 text-sm font-bold text-[#075bca]"><Share2 className="mr-2 h-4 w-4" />Share</Button>
+            <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>
           </div>
         </div>
       </div>
@@ -380,8 +397,8 @@ export default function BusinessProfile() {
     <section className="min-h-[286px] rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="text-center"><h2 className="text-base font-black" style={{ color: companyColor }}>Communication</h2><span className="mt-1 block text-[11px] text-slate-500">Organization updates, events and client information</span></div>
       <div className="mt-4 grid grid-cols-2 rounded-md border border-slate-200 p-0.5">
-        <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-white text-[#075bca] shadow-sm" : "text-slate-500")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
-        <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-[#0b5ecf] text-white" : "text-slate-500")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
+        <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-white text-primary shadow-sm" : "text-slate-500")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
+        <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-primary text-primary-foreground" : "text-slate-500")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
       </div>
       {featuredCommunication || communicationMediaUrl ? (
         <div className="mt-4">
@@ -407,7 +424,7 @@ export default function BusinessProfile() {
 
   const lowerNavigation = (
     <>
-      <nav className="mt-5 flex gap-7 overflow-x-auto border-b border-slate-200 px-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={cn("shrink-0 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === tab.id ? "text-[#075bca]" : "border-transparent text-slate-600 hover:text-slate-900")} style={activeTab === tab.id ? { borderColor: companyColor, color: companyColor } : undefined}>{tab.label}</button>)}</nav>
+      <nav className="mt-5 flex gap-7 overflow-x-auto border-b border-slate-200 px-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={cn("shrink-0 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === tab.id ? "text-primary" : "border-transparent text-slate-600 hover:text-slate-900")} style={activeTab === tab.id ? { borderColor: companyColor, color: companyColor } : undefined}>{tab.label}</button>)}</nav>
       {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-3">
         <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-slate-900">Core products & services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-slate-900">{service.name}</span><span className="block text-[11px] leading-4 text-slate-500">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></button>) : <p className="text-xs text-slate-500">No verified services are available.</p>}</div></CardContent></Card>
         <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-slate-900">Service guidance</h3><div className="mt-4 space-y-3">{requirementItems.length ? requirementItems.map((item) => <div key={String(item)} className="flex w-full items-start gap-2 text-left text-xs text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{String(item)}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-400" /></div>) : <p className="text-xs leading-5 text-slate-500">Use the official channels in this profile to confirm eligibility, documents and service requirements.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements</button></CardContent></Card>
@@ -417,10 +434,10 @@ export default function BusinessProfile() {
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "notices" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Organization announcements</h2>{communication.length ? <div className="mt-5 space-y-3">{communication.map((item: any, index: number) => <div key={item.id || index} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{item.title}</p><p className="mt-1 text-xs leading-5 text-slate-600">{item.summary || "Official organization communication."}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-600">No source-verified announcements are published for this organization.</p>}</CardContent></Card></div>}
-      {activeTab === "questions" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">{item}</button>)}</div></CardContent></Card></div>}
-      {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#075bca]" /><h2 className="text-xl font-black text-slate-900">Ask HAKI</h2></div><p className="mt-2 text-sm text-slate-600">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })} className="bg-[#0b5ecf] hover:bg-[#084eae]">Ask HAKI</Button></div></CardContent></Card></div>}
+      {activeTab === "questions" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-slate-900">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki}>Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">{item}</button>)}</div></CardContent></Card></div>}
+      {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="text-xl font-black text-slate-900">Ask HAKI</h2></div><p className="mt-2 text-sm text-slate-600">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })}>Ask HAKI</Button></div></CardContent></Card></div>}
       {activeTab === "reviews" && <div className="py-6 space-y-4">
-        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-slate-900">Feedback & trust</h2><p className="mt-1 text-sm text-slate-600">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)} className="bg-[#0b5ecf] hover:bg-[#084eae]">Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-slate-600">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No verified feedback has been published for this organization.</div>}</CardContent></Card>
+        <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-slate-900">Feedback</h2><p className="mt-1 text-sm text-slate-600">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)}>Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-slate-200 p-4"><p className="text-sm font-bold text-slate-900">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-slate-600">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No verified feedback has been published for this organization.</div>}</CardContent></Card>
         <Card className="rounded-xl border-slate-200 shadow-none">
           <CardContent className="p-6">
             <h2 className="text-xl font-black text-slate-900">Evidence & sources</h2>
@@ -432,7 +449,7 @@ export default function BusinessProfile() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
                         <Badge variant="outline" className="shrink-0 text-[10px] uppercase text-slate-500">{item.contentType}</Badge>
-                        <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-[#0b5ecf] hover:underline flex items-center gap-1">
+                        <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-primary hover:underline flex items-center gap-1">
                           {item.sourceName}<ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       </div>
@@ -451,6 +468,15 @@ export default function BusinessProfile() {
             )}
           </CardContent>
         </Card>
+      </div>}
+      {activeTab === "trust" && <div className="py-6">
+        {profile?.organizationId ? (
+          <OrganisationTrustProfile organizationId={profile.organizationId} entityName={displayName} slug={slug} />
+        ) : (
+          <Card className="rounded-xl border-slate-200 shadow-none"><CardContent className="p-6 text-center text-sm text-slate-500">
+            This organization isn't yet linked to a canonical identity, so a trust assessment can't be resolved.
+          </CardContent></Card>
+        )}
       </div>}
     </>
   );
@@ -527,6 +553,14 @@ export default function BusinessProfile() {
               </Tooltip>
               <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-blue-200"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button>
               <GlobalSearchTrigger iconOnly className="!bg-white/10 !border-white/20 !text-slate-200 hover:!bg-white/20" />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button onClick={() => setEmergencyOpen(true)} aria-label="Emergency contacts" className="flex items-center text-red-300 hover:text-red-200">
+                    <AlertTriangle className="h-5 w-5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Emergency contacts</TooltipContent>
+              </Tooltip>
             </div>
           </div>
         </header>
@@ -566,7 +600,7 @@ export default function BusinessProfile() {
               />
               {ownsThisProfile && (
                 <Link href="/business/intelligence">
-                  <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-blue-200 text-xs font-bold text-[#075bca]">
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-primary/30 text-xs font-bold text-primary">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     View Organization Intelligence
                   </Button>
@@ -604,15 +638,16 @@ export default function BusinessProfile() {
               {lowerNavigation}
             </div>
             <aside className="space-y-6 xl:mt-[91px] xl:self-start">
-              <Card className="rounded-xl border-slate-200 shadow-sm"><CardContent className="p-4"><h2 className="text-base font-black text-[#0e1b36]">Source & context</h2><div className="mt-3 divide-y divide-slate-100">{identityRows.map((row) => <div key={row.label} className="py-3"><div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#075bca]" /><div className="min-w-0"><p className="text-xs font-bold text-slate-800">{row.label}</p><p className="mt-0.5 text-[10px] text-slate-500">{row.value}</p></div></div></div>)}<button onClick={() => { if (isAuthenticated) { setClaimOpen(true); } else { window.location.href = getLoginUrl(); } }} className="flex w-full items-start gap-2 py-3 text-left"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#075bca]" /><span><span className="block text-xs font-bold text-slate-800">Claim profile</span><span className="block text-[10px] leading-4 text-slate-500">View claims about this organization</span></span><ChevronRight className="ml-auto mt-1 h-4 w-4 text-slate-400" /></button></div></CardContent></Card>
+              <Card className="rounded-xl border-slate-200 shadow-sm"><CardContent className="p-4"><h2 className="text-base font-black text-[#0e1b36]">Source & context</h2><div className="mt-3 divide-y divide-slate-100">{identityRows.map((row) => <div key={row.label} className="py-3"><div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div className="min-w-0"><p className="text-xs font-bold text-slate-800">{row.label}</p><p className="mt-0.5 text-[10px] text-slate-500">{row.value}</p></div></div></div>)}<button onClick={() => { if (isAuthenticated) { setClaimOpen(true); } else { window.location.href = getLoginUrl(); } }} className="flex w-full items-start gap-2 py-3 text-left"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><span className="block text-xs font-bold text-slate-800">Claim profile</span><span className="block text-[10px] leading-4 text-slate-500">View claims about this organization</span></span><ChevronRight className="ml-auto mt-1 h-4 w-4 text-slate-400" /></button></div></CardContent></Card>
               <Card className="rounded-xl border-slate-200 shadow-sm"><CardContent className="p-4"><h2 className="text-sm font-black text-[#0e1b36]">Share this profile</h2><div className="mt-3 grid grid-cols-5 gap-1.5"><a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`} target="_blank" rel="noopener noreferrer" className="grid h-10 place-items-center rounded-md bg-blue-50 text-[10px] font-bold text-blue-700">FB</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`} target="_blank" rel="noopener noreferrer" className="grid h-10 place-items-center rounded-md bg-blue-50 text-[10px] font-bold text-blue-800">in</a><a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`} target="_blank" rel="noopener noreferrer" className="grid h-10 place-items-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-800">X</a><a href={`https://wa.me/?text=${encodeURIComponent(`${displayName}: ${typeof window !== "undefined" ? window.location.href : ""}`)}`} target="_blank" rel="noopener noreferrer" className="grid h-10 place-items-center rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-700">WA</a><button onClick={copyProfileLink} className="grid h-10 place-items-center rounded-md bg-slate-100 text-slate-700"><Copy className="h-3.5 w-3.5" /></button></div></CardContent></Card>
             </aside>
           </div>
         </main>
       </div>
-      <Dialog open={claimOpen} onOpenChange={setClaimOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Claim {displayName}</DialogTitle><DialogDescription>Provide official representation details to request management access for this organization profile.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) claimMutation.mutate({ businessProfileId: profileData.id, claimDescription: claimDetails }); }} className="space-y-4"><Textarea value={claimDetails} onChange={(event) => setClaimDetails(event.target.value)} required placeholder="Designation, work email, and organization document reference" /><Button type="submit" disabled={!profileData.id || claimMutation.isPending} className="w-full bg-[#0b5ecf] hover:bg-[#084eae]">{claimMutation.isPending ? "Submitting…" : "Submit verification request"}</Button></form></DialogContent></Dialog>
+      <Dialog open={claimOpen} onOpenChange={setClaimOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Claim {displayName}</DialogTitle><DialogDescription>Provide official representation details to request management access for this organization profile.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) claimMutation.mutate({ businessProfileId: profileData.id, claimDescription: claimDetails }); }} className="space-y-4"><Textarea value={claimDetails} onChange={(event) => setClaimDetails(event.target.value)} required placeholder="Designation, work email, and organization document reference" /><Button type="submit" disabled={!profileData.id || claimMutation.isPending} className="w-full">{claimMutation.isPending ? "Submitting…" : "Submit verification request"}</Button></form></DialogContent></Dialog>
       <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Publish an announcement for {displayName}</DialogTitle><DialogDescription>Organization members are notified through the platform's notification center when this is published.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) announceMutation.mutate({ businessProfileId: profileData.id, title: announceTitle, summary: announceSummary, content: announceContent }); }} className="space-y-3"><Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" /><Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" /><Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" /><Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">{announceMutation.isPending ? "Publishing…" : "Publish announcement"}</Button></form></DialogContent></Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
+      <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
     </AppLayout>
   );
 }

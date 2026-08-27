@@ -17,7 +17,7 @@
 import {
   ShieldCheck, ShieldAlert, ShieldX, TrendingUp, TrendingDown,
   Minus, AlertTriangle, CheckCircle, Info, Clock, Users,
-  BarChart2, Activity, Star, Zap, Eye, RefreshCw,
+  BarChart2, Activity, Star, Zap, Eye, RefreshCw, HelpCircle,
 } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -27,11 +27,63 @@ import { trpc } from "../lib/trpc";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface TrustProfileProps {
-  entityType: string;
-  entityId: number;
+  /** The canonical organizations.id — works for a business, institution, or
+   * government/regulatory body alike. The component resolves internally to
+   * whichever (entityType, entityId) OPS identity that organization has, if
+   * any — the caller never needs to know that convention. */
+  organizationId: number;
   entityName: string;
-  jurisdictionCode?: string;
   slug?: string;
+}
+
+// ─── Honest Assessment States ─────────────────────────────────────────────────
+// Absence of evidence is never treated as evidence of low trust. These four
+// states are mutually exclusive and must never be conflated: a real
+// technical failure ("unavailable") looks and reads differently from "this
+// organization genuinely has no assessment yet" (not_yet_assessed), which in
+// turn is distinct from "some evidence exists but not enough for a full
+// picture" (limited_evidence).
+function NotYetAssessedState({ entityName }: { entityName: string }) {
+  return (
+    <Card className="border-slate-200 bg-slate-50">
+      <CardContent className="pt-6 text-center">
+        <HelpCircle className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+        <p className="text-sm text-slate-700 font-medium">Trust assessment not yet available</p>
+        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+          HAKI Navigator hasn't yet collected enough operational or citizen-reported evidence to assess {entityName}.
+          This is not a low score — it means no assessment has been made yet.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function UnavailableState({ reason }: { reason?: string }) {
+  return (
+    <Card className="border-orange-200 bg-orange-50">
+      <CardContent className="pt-6 text-center">
+        <AlertTriangle className="w-8 h-8 text-orange-400 mx-auto mb-2" />
+        <p className="text-sm text-orange-700 font-medium">Trust Profile Unavailable</p>
+        <p className="text-xs text-orange-500 mt-1">
+          {reason === "no_organization_profile"
+            ? "This organization could not be identified for a trust assessment."
+            : "The trust assessment service is temporarily unavailable. Please try again shortly."}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LimitedEvidenceBanner() {
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+      <Info className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+      <p className="text-xs text-amber-800 leading-5">
+        <span className="font-semibold">Limited evidence.</span> What's shown below is genuinely on file, but there
+        isn't yet enough data for a full assessment — treat it as an early signal, not a final judgement.
+      </p>
+    </div>
+  );
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -206,9 +258,9 @@ const OUTCOME_LABELS: Record<string, { label: string; positive: boolean }> = {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function OrganisationTrustProfile({ entityType, entityId, entityName, jurisdictionCode = "KE", slug }: TrustProfileProps) {
-  const { data, isLoading, error } = trpc.ops.getOrganisationTrustProfile.useQuery(
-    { entityType, entityId, jurisdictionCode },
+export function OrganisationTrustProfile({ organizationId, entityName, slug }: TrustProfileProps) {
+  const { data, isLoading, error } = trpc.ops.getTrustProfileForOrganization.useQuery(
+    { organizationId },
     { staleTime: 5 * 60 * 1000 }
   );
 
@@ -227,23 +279,29 @@ export function OrganisationTrustProfile({ entityType, entityId, entityName, jur
   }
 
   if (error || !data) {
-    return (
-      <Card className="border-orange-200 bg-orange-50">
-        <CardContent className="pt-6 text-center">
-          <AlertTriangle className="w-8 h-8 text-orange-400 mx-auto mb-2" />
-          <p className="text-sm text-orange-700 font-medium">Trust Profile Unavailable</p>
-          <p className="text-xs text-orange-500 mt-1">No operational intelligence has been collected for this organisation yet.</p>
-        </CardContent>
-      </Card>
-    );
+    return <UnavailableState />;
+  }
+
+  if (data.assessmentStatus === "unavailable") {
+    return <UnavailableState reason={(data as any).unavailableReason} />;
+  }
+
+  if (data.assessmentStatus === "not_yet_assessed") {
+    return <NotYetAssessedState entityName={entityName} />;
   }
 
   const {
     status, qualityScore, sectorBenchmark, performanceHistory,
     trend, experienceAggregates, outcomeDistribution,
     recentSignals, changeIntelligence, statusHistory,
-    statisticalReliability, generatedAt,
-  } = data;
+    statisticalReliability, generatedAt, assessmentStatus, organizationKind,
+  } = data as NonNullable<typeof data> & {
+    status: any; qualityScore: any; sectorBenchmark: any; performanceHistory: any[];
+    trend: any; experienceAggregates: any; outcomeDistribution: any[];
+    recentSignals: any[]; changeIntelligence: any[]; statusHistory: any[];
+    statisticalReliability: string; generatedAt: string; assessmentStatus: string;
+    organizationKind?: string;
+  };
 
   const totalExp = parseInt(String(experienceAggregates?.totalExperiences ?? "0"), 10);
   const completions = parseInt(String(experienceAggregates?.completions ?? "0"), 10);
@@ -253,6 +311,8 @@ export function OrganisationTrustProfile({ entityType, entityId, entityName, jur
 
   return (
     <div className="space-y-5">
+
+      {assessmentStatus === "limited_evidence" && <LimitedEvidenceBanner />}
 
       {/* ── Header: Status + Reliability ─────────────────────────────────── */}
       <Card>
@@ -505,7 +565,10 @@ export function OrganisationTrustProfile({ entityType, entityId, entityName, jur
       )}
 
       {/* ── Dashboard Link ────────────────────────────────────────────── */}
-      {slug && (
+      {/* The deeper sector dashboard (TrustIntelligenceDashboardPage) only
+          resolves ckm_organisations identities today -- only offer it for
+          government/regulatory organizations until it's generalized too. */}
+      {slug && organizationKind === "government" && (
         <div className="flex justify-center">
           <a
             href={`/trust/organisations/${slug}/dashboard`}

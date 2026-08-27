@@ -54,7 +54,7 @@ const EXAMPLE_SITUATIONS = [
 
 const HOME_NAVIGATION_ACTIONS = [
   { href: "/navigate", label: "Start a journey", description: "Turn a situation into next steps", icon: Compass },
-  { href: "/directory", label: "Find a service", description: "Explore verified providers", icon: Store },
+  { href: "/organizations", label: "Find a service", description: "Explore verified providers", icon: Store },
   { href: "/notices", label: "Official notices", description: "Check public updates", icon: BookOpen },
   { href: "/cipe", label: "Have your say", description: "Join public participation", icon: Users },
   { href: "/preventive", label: "Avoid problems early", description: "Before-you-begin checklists by domain", icon: ShieldAlert },

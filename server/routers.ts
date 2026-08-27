@@ -29,6 +29,7 @@ import { resourcesRouter } from "./routers/resources";
 import { supportRouter } from "./routers/support";
 import { institutionsRouter } from "./routers/institutions";
 import { businessesRouter } from "./routers/businesses";
+import { organizationsRouter } from "./routers/organizations";
 import { accessibilityRouter } from "./routers/accessibility";
 import { humanIntentRouter } from "./routers/humanIntent";
 import { pelRouter } from "./routers/pel";
@@ -101,6 +102,7 @@ export const appRouter = router({
   support: supportRouter,
   institutions: institutionsRouter,
   businesses: businessesRouter,
+  organizations: organizationsRouter,
   accessibility: accessibilityRouter,
   humanIntent: humanIntentRouter,
   pel: pelRouter,

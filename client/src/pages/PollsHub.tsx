@@ -33,6 +33,7 @@ export default function PollsHub() {
     jurisdiction: selectedJurisdiction,
     search: searchQuery
   });
+  const { data: hubStats } = trpc.polls.getHubStats.useQuery();
 
   // Briefing mutation
   const briefingMutation = trpc.polls.generateDecisionBriefing.useMutation({
@@ -76,7 +77,11 @@ export default function PollsHub() {
           </div>
         </header>
 
-        {/* Top Impact Metric Cards */}
+        {/* Top Impact Metric Cards -- real numbers only, computed from real
+            (isDemo=false) civic_polls rows via polls.getHubStats. Previously
+            these were four hardcoded literals with no query behind any of
+            them; "Informed Rating" had no backing field anywhere in the
+            schema and isn't reproduced -- Active Polls replaces it. */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
@@ -84,8 +89,10 @@ export default function PollsHub() {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Avg Completion</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">&lt; 25 Seconds</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Est. Time to Vote</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                  {hubStats?.avgEstimatedSeconds != null ? `~${hubStats.avgEstimatedSeconds}s` : "—"}
+                </span>
               </div>
             </CardContent>
           </Card>
@@ -97,7 +104,9 @@ export default function PollsHub() {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-slate-500 uppercase block">Total Participants</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">48,770+</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                  {hubStats ? (hubStats.totalParticipants > 0 ? hubStats.totalParticipants.toLocaleString() : "No votes yet") : "—"}
+                </span>
               </div>
             </CardContent>
           </Card>
@@ -109,7 +118,9 @@ export default function PollsHub() {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-slate-500 uppercase block">Verified Issuers</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">100% Official</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                  {hubStats?.verifiedIssuerPct != null ? `${hubStats.verifiedIssuerPct}% Official` : "—"}
+                </span>
               </div>
             </CardContent>
           </Card>
@@ -117,11 +128,13 @@ export default function PollsHub() {
           <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center font-bold">
-                <Sparkles className="w-5 h-5" />
+                <Vote className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Informed Rating</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">96.4% Informed</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">Active Polls</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                  {hubStats ? hubStats.activeCount : "—"}
+                </span>
               </div>
             </CardContent>
           </Card>

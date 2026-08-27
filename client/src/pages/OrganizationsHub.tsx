@@ -1,0 +1,120 @@
+/**
+ * OrganizationsHub — the coherent "Organizations" entry point, route: /organizations
+ *
+ * Added 2026-08-27 per the frontend blueprint's P1 recommendation: users
+ * previously had to already know "Business Directory" and "Government
+ * Directory" were two unrelated top-level nav items to find an organization
+ * at all. This does NOT merge the underlying directories or their data --
+ * Business, Government, and Institutions remain distinct, type-appropriate
+ * browsing experiences (a citizen directory vs. a workflow-tied office
+ * finder are genuinely different jobs). What changes is the entry point:
+ * one destination that explains what each type is and fans out to the
+ * existing, unmodified directory pages with real counts.
+ */
+import { Link } from "wouter";
+import { useState } from "react";
+import { useLocation } from "wouter";
+import AppLayout from "@/components/AppLayout";
+import { trpc } from "@/lib/trpc";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Store, Landmark, Building2, Search, ChevronRight } from "lucide-react";
+
+export default function OrganizationsHub() {
+  const [query, setQuery] = useState("");
+  const [, navigate] = useLocation();
+
+  const { data: businessCount, isLoading: loadingBusiness } = trpc.businesses.countBusinesses.useQuery({});
+  const { data: govOrgs, isLoading: loadingGov } = trpc.ckm.listOrganisations.useQuery({ limit: 100 });
+  const { data: institutionRows, isLoading: loadingInstitutions } = trpc.institutions.listPublic.useQuery(undefined);
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
+  };
+
+  const entryPoints = [
+    {
+      href: "/directory",
+      icon: Store,
+      title: "Businesses",
+      description: "Companies and service providers — from banks to hospitals to local shops.",
+      count: businessCount?.total,
+      loading: loadingBusiness,
+      accent: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+    },
+    {
+      href: "/knowledge/organisations",
+      icon: Landmark,
+      title: "Government & Regulatory",
+      description: "Ministries, agencies, and regulators — tied to the official processes they run.",
+      count: govOrgs?.length,
+      loading: loadingGov,
+      accent: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+    },
+    {
+      href: "/institutions",
+      icon: Building2,
+      title: "Institutions",
+      description: "Organizations that publish their own service-delivery scorecard.",
+      count: institutionRows?.length,
+      loading: loadingInstitutions,
+      accent: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+    },
+  ];
+
+  return (
+    <AppLayout>
+      <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
+        <div className="space-y-2 text-center">
+          <h1 className="text-2xl font-bold text-foreground">Organizations</h1>
+          <p className="text-muted-foreground max-w-xl mx-auto">
+            Find any organization on HAKI Navigator — businesses, government offices, and institutions all live
+            here, in the view that fits how you'd actually look for them.
+          </p>
+        </div>
+
+        <form onSubmit={submitSearch} className="max-w-xl mx-auto flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search for an organization by name…"
+              className="pl-9"
+            />
+          </div>
+          <Button type="submit">Search</Button>
+        </form>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {entryPoints.map(entry => (
+            <Link key={entry.href} href={entry.href}>
+              <Card className="h-full hover:border-primary/40 hover:bg-accent/30 transition-smooth cursor-pointer">
+                <CardContent className="p-5 flex flex-col h-full">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl mb-3 ${entry.accent}`}>
+                    <entry.icon className="h-5 w-5" />
+                  </div>
+                  <h2 className="font-semibold text-foreground text-sm">{entry.title}</h2>
+                  <p className="text-xs text-muted-foreground mt-1 flex-1">{entry.description}</p>
+                  <div className="flex items-center justify-between mt-4">
+                    {entry.loading ? (
+                      <Skeleton className="h-4 w-16 rounded" />
+                    ) : (
+                      <span className="text-xs font-medium text-foreground">
+                        {entry.count != null ? `${entry.count.toLocaleString()} listed` : "—"}
+                      </span>
+                    )}
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

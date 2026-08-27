@@ -408,10 +408,32 @@ function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
 }
 
 // ─── Main Page Component ─────────────────────────────────────────────────────
+// Every /knowledge/* route (organisations, workflows, laws, articles, the
+// generic :section catch-all, and /knowledge?type=... query-param links used
+// elsewhere in the app) rendered this same page, but it always defaulted to
+// the "organisations" tab regardless of which one the URL promised -- so
+// /knowledge/workflows, /knowledge/laws etc. silently showed Organisations.
+// Only /knowledge/organisations "worked" by coincidence of matching the
+// hardcoded default. This derives the real initial tab from the URL instead.
+function resolveInitialKnowledgeTab(): string {
+  const validIds = new Set(TABS.map(t => t.id));
+  const path = window.location.pathname;
+  const lastSegment = path.replace(/\/$/, "").split("/").pop() ?? "";
+  if (validIds.has(lastSegment)) return lastSegment;
+
+  const typeParam = new URLSearchParams(window.location.search).get("type");
+  if (typeParam) {
+    const byEntityType = TABS.find(t => t.entityType === typeParam);
+    if (byEntityType) return byEntityType.id;
+  }
+  return "organisations";
+}
+
 export default function KnowledgeBase() {
   const [search, setSearch] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [jurisdiction] = useState("KE");
+  const [activeTab, setActiveTab] = useState(resolveInitialKnowledgeTab);
 
   // Detail Modal state
   const [detailModal, setDetailModal] = useState<{
@@ -586,7 +608,7 @@ export default function KnowledgeBase() {
         </Link>
 
         {/* Tabs */}
-        <Tabs defaultValue="organisations">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex-wrap h-auto gap-1 bg-gray-100 p-1">
             {TABS.map(tab => (
               <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 text-xs">

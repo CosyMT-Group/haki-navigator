@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { institutions, serviceCatalogue, serviceMetricDefinitions, metricObservations, businessProfiles, organizations } from "../../drizzle/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, ilike, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 // Deferred Work Audit remediation, Phase 5 -- groups exact-name-match rows
@@ -25,6 +25,84 @@ function groupInternalDuplicates<T extends { id: number; slug: string; name: str
 }
 
 export const institutionsRouter = router({
+  // Public reachability, added 2026-08-27: `institutions` previously had zero
+  // public-facing procedures -- every one below this point requires the
+  // org's own logged-in admin. A live audit found 39 of 46 rows were actually
+  // unreconciled duplicates of an existing business_profiles organization
+  // (now merged, see migration-equivalent one-off run logged in project
+  // memory), leaving a small residual of genuinely unique institutions
+  // (e.g. Davis & Shirtliff Kenya) with no public presence anywhere. Rather
+  // than force them into business_profiles' schema (which requires a
+  // non-null category/area this table has no honest data for), these expose
+  // the institution's own real fields directly -- self-reported service
+  // catalogue and metrics, honestly labeled with their real dataQualityState
+  // rather than presented as verified.
+  listPublic: publicProcedure
+    .input(z.object({ search: z.string().optional() }).optional())
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const conditions = [isNull(businessProfiles.id)];
+      if (input?.search) conditions.push(ilike(institutions.name, `%${input.search}%`));
+      const rows = await db.select({
+        id: institutions.id, slug: institutions.slug, name: institutions.name,
+        institutionType: institutions.institutionType, description: institutions.description,
+        logoUrl: institutions.logoUrl, isVerified: institutions.isVerified,
+      }).from(institutions)
+        .leftJoin(businessProfiles, eq(businessProfiles.organizationId, institutions.organizationId))
+        .where(and(...conditions))
+        .orderBy(institutions.name);
+      return rows;
+    }),
+
+  getPublicBySlug: publicProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const [row] = await db.select({
+        id: institutions.id, slug: institutions.slug, name: institutions.name,
+        institutionType: institutions.institutionType, description: institutions.description,
+        websiteUrl: institutions.websiteUrl, logoUrl: institutions.logoUrl,
+        isVerified: institutions.isVerified, verifiedAt: institutions.verifiedAt,
+        linkedBusinessSlug: businessProfiles.slug,
+      }).from(institutions)
+        .leftJoin(businessProfiles, eq(businessProfiles.organizationId, institutions.organizationId))
+        .where(eq(institutions.slug, input.slug)).limit(1);
+      if (!row) return null;
+      // Now that duplicates are merged (2026-08-27), a linked business profile
+      // means this is the SAME organization as an existing Business Directory
+      // listing -- send the caller there instead of rendering a second page
+      // for the same entity.
+      if (row.linkedBusinessSlug) {
+        return { redirectToBusinessSlug: row.linkedBusinessSlug } as const;
+      }
+      const { linkedBusinessSlug, ...institution } = row;
+
+      const catalogue = await db.select({
+        id: serviceCatalogue.id, serviceName: serviceCatalogue.serviceName,
+        serviceDescription: serviceCatalogue.serviceDescription, serviceCategory: serviceCatalogue.serviceCategory,
+        statedDeliveryTimeLabel: serviceCatalogue.statedDeliveryTimeLabel, operatingHours: serviceCatalogue.operatingHours,
+        serviceChannel: serviceCatalogue.serviceChannel, officialSourceUrl: serviceCatalogue.officialSourceUrl,
+        lastVerifiedAt: serviceCatalogue.lastVerifiedAt,
+      }).from(serviceCatalogue)
+        .where(and(eq(serviceCatalogue.institutionId, institution.id), eq(serviceCatalogue.isActive, true)))
+        .orderBy(serviceCatalogue.serviceName);
+
+      const observations = await db.select({
+        metricName: serviceMetricDefinitions.metricName, unit: serviceMetricDefinitions.unit,
+        collectionMethod: serviceMetricDefinitions.collectionMethod, methodology: serviceMetricDefinitions.methodology,
+        observedValue: metricObservations.observedValue, observationDate: metricObservations.observationDate,
+        sampleSize: metricObservations.sampleSize, dataQualityState: metricObservations.dataQualityState,
+      }).from(metricObservations)
+        .innerJoin(serviceMetricDefinitions, eq(metricObservations.metricDefinitionId, serviceMetricDefinitions.id))
+        .where(eq(serviceMetricDefinitions.institutionId, institution.id))
+        .orderBy(desc(metricObservations.observationDate))
+        .limit(20);
+
+      return { institution, catalogue, observations };
+    }),
+
   getMyInstitution: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return null;

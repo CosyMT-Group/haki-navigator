@@ -73,7 +73,7 @@ export function TrustIntelligenceDashboardPage() {
           <span>›</span>
           <a href={`/knowledge/organisations/${slug}`} className="hover:text-blue-700">{org.name}</a>
           <span>›</span>
-          <a href={`/trust/organisations/${slug}`} className="hover:text-blue-700">Trust Profile</a>
+          <a href={`/knowledge/organisations/${slug}?tab=trust`} className="hover:text-blue-700">Trust Profile</a>
           <span>›</span>
           <span className="text-gray-900 font-medium">Trust Intelligence</span>
         </nav>
@@ -97,7 +97,7 @@ export function TrustIntelligenceDashboardPage() {
                 Organisation Profile
               </a>
               <a
-                href={`/trust/organisations/${slug}`}
+                href={`/knowledge/organisations/${slug}?tab=trust`}
                 className="text-sm text-blue-700 hover:underline border border-blue-200 px-3 py-1.5 rounded-lg"
               >
                 Trust Profile

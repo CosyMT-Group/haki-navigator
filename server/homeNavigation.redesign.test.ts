@@ -10,7 +10,7 @@ describe("home navigation redesign", () => {
 
     expect(homeSource).toContain("const HOME_NAVIGATION_ACTIONS");
     expect(homeSource).toContain('href: "/navigate"');
-    expect(homeSource).toContain('href: "/directory"');
+    expect(homeSource).toContain('href: "/organizations"');
     expect(homeSource).toContain('href: "/notices"');
     expect(homeSource).toContain('href: "/cipe"');
     expect(homeSource).toContain('aria-label="Popular home destinations"');
@@ -21,7 +21,7 @@ describe("home navigation redesign", () => {
     const layoutSource = projectFile("client", "src", "components", "AppLayout.tsx");
 
     expect(layoutSource).toContain("const strictHeaderNavLinks");
-    expect(layoutSource).toContain('href: "/directory"');
+    expect(layoutSource).toContain('href: "/organizations"');
     expect(layoutSource).toContain('href: "/cipe"');
     expect(layoutSource).toContain('href: "/notices"');
     expect(layoutSource).toContain('href: "/opportunities"');
@@ -32,7 +32,7 @@ describe("home navigation redesign", () => {
 
     expect(layoutSource).toContain('aria-label="Primary navigation band"');
     expect(layoutSource).toContain("strictHeaderNavLinks");
-    expect(layoutSource).toContain('href: "/directory"');
+    expect(layoutSource).toContain('href: "/organizations"');
     expect(layoutSource).toContain('href: "/cipe"');
     expect(layoutSource).toContain('href: "/notices"');
     expect(layoutSource).toContain('href: "/opportunities"');

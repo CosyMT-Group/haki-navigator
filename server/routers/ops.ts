@@ -40,6 +40,7 @@ import {
   businessLocations,
   businessFeedback,
   govEditorialTasks,
+  institutions,
 } from "../../drizzle/schema";
 import { resolveOicViewTarget } from "../_core/orgAccess";
 
@@ -97,6 +98,186 @@ function getStatisticalReliability(sampleSize: number): string {
   if (sampleSize < 200)  return "moderate";
   if (sampleSize < 1000) return "high";
   return "very_high";
+}
+
+// ─── Organization-wide Trust identity resolution ─────────────────────────────
+// OPS's entityType/entityId columns are a generic (polymorphic) identity pair
+// -- nothing in the OPS schema itself restricts them to government bodies.
+// In practice, two conventions already coexist: the public Trust Profile
+// (below) has always used entityType="organisation" with entityId =
+// ckm_organisations.id (see the historical comment further down this file),
+// while the OIC business dashboard's getMyOrganizationOperations uses
+// entityType="business_profile" with entityId = business_profiles.id. Both
+// are real, both are live code paths -- this resolver generalizes "which
+// (entityType, entityId) does OPS use for this canonical organization" into
+// one place, covering all three domain profiles, rather than adding a third
+// bespoke convention or forcing everything through one of the existing two.
+// A live audit (2026-08-27) found every ops_* table entirely empty for
+// organisation data (ops_citizen_experiences' only 17 rows are unrelated
+// "human_navigation_contract" telemetry) -- so this is a forward-looking,
+// zero-data-migration-risk generalization, not a remap of real history.
+export type OpsOrganizationKind = "government" | "business" | "institution";
+
+export async function resolveOpsEntityForOrganization(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  organizationId: number,
+): Promise<{ entityType: string; entityId: number; organizationKind: OpsOrganizationKind } | null> {
+  const [ckmOrg] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations)
+    .where(eq(ckmOrganisations.organizationId, organizationId)).limit(1);
+  if (ckmOrg) return { entityType: "organisation", entityId: ckmOrg.id, organizationKind: "government" };
+
+  const [biz] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+    .where(eq(businessProfiles.organizationId, organizationId)).limit(1);
+  if (biz) return { entityType: "business_profile", entityId: biz.id, organizationKind: "business" };
+
+  const [inst] = await db.select({ id: institutions.id }).from(institutions)
+    .where(eq(institutions.organizationId, organizationId)).limit(1);
+  if (inst) return { entityType: "institution", entityId: inst.id, organizationKind: "institution" };
+
+  return null;
+}
+
+// ─── Honest assessment states (see AGENTS/trust-profile directive §4) ───────
+// Absence of evidence is never treated as evidence of low trust. A numeric
+// score is only ever shown when the underlying data can legitimately produce
+// one -- these four states exist so the UI can say exactly which situation
+// it's in, instead of collapsing "nothing has been assessed yet" and "we
+// have a real low score" into the same visual treatment.
+export type TrustAssessmentStatus = "assessed" | "limited_evidence" | "not_yet_assessed" | "unavailable";
+
+function computeAssessmentStatus(evidence: {
+  hasStatus: boolean;
+  hasQualityScore: boolean;
+  totalExperiences: number;
+  hasPerformanceHistory: boolean;
+  hasSignals: boolean;
+  hasStatusHistory: boolean;
+}): TrustAssessmentStatus {
+  const signalCount = [
+    evidence.hasStatus, evidence.hasQualityScore, evidence.hasPerformanceHistory,
+    evidence.hasSignals, evidence.hasStatusHistory,
+  ].filter(Boolean).length;
+
+  if (signalCount === 0 && evidence.totalExperiences === 0) return "not_yet_assessed";
+  if (signalCount <= 1 && evidence.totalExperiences < 10) return "limited_evidence";
+  return "assessed";
+}
+
+// Shared by getOrganisationTrustProfile and getTrustProfileForOrganization --
+// the actual OPS aggregation logic, unchanged from before this refactor
+// except for the added assessmentStatus field. Do not duplicate this body;
+// both procedures below call this one function.
+async function computeTrustProfile(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  entityType: string,
+  entityId: number,
+  jurisdictionCode: string,
+) {
+  const statusRows = await db.select().from(opsEntityStatus)
+    .where(and(eq(opsEntityStatus.entityType, entityType), eq(opsEntityStatus.entityId, entityId))).limit(1);
+  const status = statusRows[0] ?? null;
+
+  const performanceHistory = await db.select().from(opsServicePerformance)
+    .where(and(eq(opsServicePerformance.entityType, entityType), eq(opsServicePerformance.entityId, entityId)))
+    .limit(12);
+
+  const qualityRows = await db.select().from(opsQualityScores)
+    .where(and(eq(opsQualityScores.entityType, entityType), eq(opsQualityScores.entityId, entityId))).limit(1);
+  const qualityScore = qualityRows[0] ?? null;
+
+  const expAggRows = await db.select({
+    totalExperiences: sql<number>`COUNT(*)`,
+    avgSatisfaction: sql<number>`AVG(${opsCitizenExperiences.satisfactionScore})`,
+    avgEffort: sql<number>`AVG(${opsCitizenExperiences.effortScore})`,
+    avgCompletionMins: sql<number>`AVG(${opsCitizenExperiences.completionTimeMinutes})`,
+    completions: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} = 'journey_completed' THEN 1 ELSE 0 END)`,
+    abandonments: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} = 'journey_abandoned' THEN 1 ELSE 0 END)`,
+    integrityAlerts: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} IN ('broker_pressure','unofficial_payment_request') THEN 1 ELSE 0 END)`,
+  }).from(opsCitizenExperiences).where(and(
+    eq(opsCitizenExperiences.entityType, entityType), eq(opsCitizenExperiences.entityId, entityId), eq(opsCitizenExperiences.jurisdictionCode, jurisdictionCode)
+  ));
+  const experienceAggregates = expAggRows[0] ?? null;
+
+  const outcomeDistribution = await db.select({
+    outcomeType: opsCitizenExperiences.outcomeType,
+    count: sql<number>`COUNT(*)`,
+  }).from(opsCitizenExperiences)
+    .where(and(
+      eq(opsCitizenExperiences.entityType, entityType), eq(opsCitizenExperiences.entityId, entityId),
+      gte(opsCitizenExperiences.createdAt, sql`NOW() - INTERVAL '90 days'`),
+    ))
+    .groupBy(opsCitizenExperiences.outcomeType).orderBy(sql`COUNT(*) DESC`);
+
+  const recentSignals = await db.select({
+    id: opsSignals.id, signalType: opsSignals.signalType, title: opsSignals.title,
+    severity: opsSignals.severity, confidenceScore: opsSignals.confidenceScore,
+    reviewStatus: opsSignals.reviewStatus, resolutionStatus: opsSignals.resolutionStatus, createdAt: opsSignals.createdAt,
+  }).from(opsSignals)
+    .where(and(
+      eq(opsSignals.entityType, entityType), eq(opsSignals.entityId, entityId), eq(opsSignals.jurisdictionCode, jurisdictionCode),
+      gte(opsSignals.createdAt, sql`NOW() - INTERVAL '30 days'`),
+    ))
+    .orderBy(desc(opsSignals.createdAt)).limit(10);
+
+  // ops_change_intelligence has no entity linkage in production — this is
+  // a jurisdiction-wide recent-changes feed, not entity-scoped (see
+  // MASTER/10: no confirmed consumer needed entity scoping here).
+  const changeIntelligence = await db.select({
+    changeType: opsChangeIntelligence.changeType, impact: opsChangeIntelligence.impact,
+    description: opsChangeIntelligence.description, createdAt: opsChangeIntelligence.createdAt,
+  }).from(opsChangeIntelligence)
+    .where(and(eq(opsChangeIntelligence.jurisdictionCode, jurisdictionCode), gte(opsChangeIntelligence.createdAt, sql`NOW() - INTERVAL '180 days'`)))
+    .orderBy(desc(opsChangeIntelligence.createdAt)).limit(10);
+
+  const statusHistory = await db.select({
+    previousStatus: opsStatusHistory.previousStatus, newStatus: opsStatusHistory.newStatus,
+    changedBy: opsStatusHistory.changedBy, reason: opsStatusHistory.reason, createdAt: opsStatusHistory.createdAt,
+  }).from(opsStatusHistory)
+    .where(and(eq(opsStatusHistory.entityType, entityType), eq(opsStatusHistory.entityId, entityId)))
+    .orderBy(desc(opsStatusHistory.createdAt)).limit(10);
+
+  const benchmarkRows = await db.select({
+    sectorAvgScore: sql<number>`AVG(${opsQualityScores.score})`,
+    sectorEntityCount: sql<number>`COUNT(DISTINCT ${opsQualityScores.entityId})`,
+  }).from(opsQualityScores).where(and(eq(opsQualityScores.entityType, entityType), eq(opsQualityScores.jurisdictionCode, jurisdictionCode)));
+  const sectorBenchmark = benchmarkRows[0] ?? null;
+
+  const trendRows = await db.select({
+    recentCompletionRate: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '3 months' THEN ${opsServicePerformance.completionRatePct} END)`,
+    previousCompletionRate: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} < NOW() - INTERVAL '3 months' AND ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '6 months' THEN ${opsServicePerformance.completionRatePct} END)`,
+    recentMedianDays: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '3 months' THEN ${opsServicePerformance.actualMedianDays} END)`,
+    previousMedianDays: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} < NOW() - INTERVAL '3 months' AND ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '6 months' THEN ${opsServicePerformance.actualMedianDays} END)`,
+  }).from(opsServicePerformance)
+    .where(and(eq(opsServicePerformance.entityType, entityType), eq(opsServicePerformance.entityId, entityId), eq(opsServicePerformance.periodType, "monthly")));
+  const trend = trendRows[0] ?? null;
+
+  const totalExp = Number(experienceAggregates?.totalExperiences ?? 0);
+  const reliability = getStatisticalReliability(totalExp);
+
+  const recentRate = Number(trend?.recentCompletionRate ?? 0);
+  const prevRate = Number(trend?.previousCompletionRate ?? 0);
+  const trendDirection =
+    !trend || (!recentRate && !prevRate) ? "insufficient_data"
+    : recentRate > prevRate + 2 ? "improving"
+    : recentRate < prevRate - 2 ? "declining"
+    : "stable";
+
+  const assessmentStatus = computeAssessmentStatus({
+    hasStatus: !!status,
+    hasQualityScore: !!qualityScore,
+    totalExperiences: totalExp,
+    hasPerformanceHistory: performanceHistory.length > 0,
+    hasSignals: recentSignals.length > 0,
+    hasStatusHistory: statusHistory.length > 0,
+  });
+
+  return {
+    entityType, entityId, jurisdictionCode, status, qualityScore, sectorBenchmark,
+    performanceHistory, trend: { ...trend, direction: trendDirection },
+    experienceAggregates, outcomeDistribution, recentSignals, changeIntelligence, statusHistory,
+    statisticalReliability: reliability, generatedAt: new Date().toISOString(),
+    assessmentStatus,
+  };
 }
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -787,104 +968,32 @@ export const opsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return null;
-      const { entityType, entityId, jurisdictionCode } = input;
-      const entityFilter = and(eq(opsEntityStatus.entityType, entityType), eq(opsEntityStatus.entityId, entityId));
+      return computeTrustProfile(db, input.entityType, input.entityId, input.jurisdictionCode);
+    }),
 
-      const statusRows = await db.select().from(opsEntityStatus)
-        .where(and(eq(opsEntityStatus.entityType, entityType), eq(opsEntityStatus.entityId, entityId))).limit(1);
-      const status = statusRows[0] ?? null;
+  // Organization-wide counterpart, added 2026-08-27: takes the canonical
+  // organizations.id (works for a business, institution, or government body
+  // alike) instead of requiring the caller to already know OPS's internal
+  // entityType/entityId convention. Reuses computeTrustProfile exactly as
+  // getOrganisationTrustProfile above does -- no second scoring engine, no
+  // duplicate trust tables. See resolveOpsEntityForOrganization for how the
+  // canonical id maps to an OPS identity.
+  getTrustProfileForOrganization: publicProcedure
+    .input(z.object({
+      organizationId:   z.number().int().min(0),
+      jurisdictionCode: z.string().default("KE"),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { assessmentStatus: "unavailable" as const, unavailableReason: "database_unavailable" as const };
 
-      const performanceHistory = await db.select().from(opsServicePerformance)
-        .where(and(eq(opsServicePerformance.entityType, entityType), eq(opsServicePerformance.entityId, entityId)))
-        .limit(12);
+      const resolved = await resolveOpsEntityForOrganization(db, input.organizationId);
+      if (!resolved) {
+        return { assessmentStatus: "unavailable" as const, unavailableReason: "no_organization_profile" as const };
+      }
 
-      const qualityRows = await db.select().from(opsQualityScores)
-        .where(and(eq(opsQualityScores.entityType, entityType), eq(opsQualityScores.entityId, entityId))).limit(1);
-      const qualityScore = qualityRows[0] ?? null;
-
-      const expAggRows = await db.select({
-        totalExperiences: sql<number>`COUNT(*)`,
-        avgSatisfaction: sql<number>`AVG(${opsCitizenExperiences.satisfactionScore})`,
-        avgEffort: sql<number>`AVG(${opsCitizenExperiences.effortScore})`,
-        avgCompletionMins: sql<number>`AVG(${opsCitizenExperiences.completionTimeMinutes})`,
-        completions: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} = 'journey_completed' THEN 1 ELSE 0 END)`,
-        abandonments: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} = 'journey_abandoned' THEN 1 ELSE 0 END)`,
-        integrityAlerts: sql<number>`SUM(CASE WHEN ${opsCitizenExperiences.outcomeType} IN ('broker_pressure','unofficial_payment_request') THEN 1 ELSE 0 END)`,
-      }).from(opsCitizenExperiences).where(and(
-        eq(opsCitizenExperiences.entityType, entityType), eq(opsCitizenExperiences.entityId, entityId), eq(opsCitizenExperiences.jurisdictionCode, jurisdictionCode)
-      ));
-      const experienceAggregates = expAggRows[0] ?? null;
-
-      const outcomeDistribution = await db.select({
-        outcomeType: opsCitizenExperiences.outcomeType,
-        count: sql<number>`COUNT(*)`,
-      }).from(opsCitizenExperiences)
-        .where(and(
-          eq(opsCitizenExperiences.entityType, entityType), eq(opsCitizenExperiences.entityId, entityId),
-          gte(opsCitizenExperiences.createdAt, sql`NOW() - INTERVAL '90 days'`),
-        ))
-        .groupBy(opsCitizenExperiences.outcomeType).orderBy(sql`COUNT(*) DESC`);
-
-      const recentSignals = await db.select({
-        id: opsSignals.id, signalType: opsSignals.signalType, title: opsSignals.title,
-        severity: opsSignals.severity, confidenceScore: opsSignals.confidenceScore,
-        reviewStatus: opsSignals.reviewStatus, resolutionStatus: opsSignals.resolutionStatus, createdAt: opsSignals.createdAt,
-      }).from(opsSignals)
-        .where(and(
-          eq(opsSignals.entityType, entityType), eq(opsSignals.entityId, entityId), eq(opsSignals.jurisdictionCode, jurisdictionCode),
-          gte(opsSignals.createdAt, sql`NOW() - INTERVAL '30 days'`),
-        ))
-        .orderBy(desc(opsSignals.createdAt)).limit(10);
-
-      // ops_change_intelligence has no entity linkage in production — this is
-      // a jurisdiction-wide recent-changes feed, not entity-scoped (see
-      // MASTER/10: no confirmed consumer needed entity scoping here).
-      const changeIntelligence = await db.select({
-        changeType: opsChangeIntelligence.changeType, impact: opsChangeIntelligence.impact,
-        description: opsChangeIntelligence.description, createdAt: opsChangeIntelligence.createdAt,
-      }).from(opsChangeIntelligence)
-        .where(and(eq(opsChangeIntelligence.jurisdictionCode, jurisdictionCode), gte(opsChangeIntelligence.createdAt, sql`NOW() - INTERVAL '180 days'`)))
-        .orderBy(desc(opsChangeIntelligence.createdAt)).limit(10);
-
-      const statusHistory = await db.select({
-        previousStatus: opsStatusHistory.previousStatus, newStatus: opsStatusHistory.newStatus,
-        changedBy: opsStatusHistory.changedBy, reason: opsStatusHistory.reason, createdAt: opsStatusHistory.createdAt,
-      }).from(opsStatusHistory)
-        .where(and(eq(opsStatusHistory.entityType, entityType), eq(opsStatusHistory.entityId, entityId)))
-        .orderBy(desc(opsStatusHistory.createdAt)).limit(10);
-
-      const benchmarkRows = await db.select({
-        sectorAvgScore: sql<number>`AVG(${opsQualityScores.score})`,
-        sectorEntityCount: sql<number>`COUNT(DISTINCT ${opsQualityScores.entityId})`,
-      }).from(opsQualityScores).where(and(eq(opsQualityScores.entityType, entityType), eq(opsQualityScores.jurisdictionCode, jurisdictionCode)));
-      const sectorBenchmark = benchmarkRows[0] ?? null;
-
-      const trendRows = await db.select({
-        recentCompletionRate: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '3 months' THEN ${opsServicePerformance.completionRatePct} END)`,
-        previousCompletionRate: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} < NOW() - INTERVAL '3 months' AND ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '6 months' THEN ${opsServicePerformance.completionRatePct} END)`,
-        recentMedianDays: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '3 months' THEN ${opsServicePerformance.actualMedianDays} END)`,
-        previousMedianDays: sql<number>`AVG(CASE WHEN ${opsServicePerformance.periodStart} < NOW() - INTERVAL '3 months' AND ${opsServicePerformance.periodStart} >= NOW() - INTERVAL '6 months' THEN ${opsServicePerformance.actualMedianDays} END)`,
-      }).from(opsServicePerformance)
-        .where(and(eq(opsServicePerformance.entityType, entityType), eq(opsServicePerformance.entityId, entityId), eq(opsServicePerformance.periodType, "monthly")));
-      const trend = trendRows[0] ?? null;
-
-      const totalExp = Number(experienceAggregates?.totalExperiences ?? 0);
-      const reliability = getStatisticalReliability(totalExp);
-
-      const recentRate = Number(trend?.recentCompletionRate ?? 0);
-      const prevRate = Number(trend?.previousCompletionRate ?? 0);
-      const trendDirection =
-        !trend || (!recentRate && !prevRate) ? "insufficient_data"
-        : recentRate > prevRate + 2 ? "improving"
-        : recentRate < prevRate - 2 ? "declining"
-        : "stable";
-
-      return {
-        entityType, entityId, jurisdictionCode, status, qualityScore, sectorBenchmark,
-        performanceHistory, trend: { ...trend, direction: trendDirection },
-        experienceAggregates, outcomeDistribution, recentSignals, changeIntelligence, statusHistory,
-        statisticalReliability: reliability, generatedAt: new Date().toISOString(),
-      };
+      const profile = await computeTrustProfile(db, resolved.entityType, resolved.entityId, input.jurisdictionCode);
+      return { ...profile, organizationKind: resolved.organizationKind };
     }),
 
   // ── Trust Governance Dashboard ────────────────────────────────────────────────

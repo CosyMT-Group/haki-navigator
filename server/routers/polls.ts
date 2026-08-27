@@ -512,6 +512,46 @@ export const pollsRouter = router({
       return (await listCanonicalPolls(input)) ?? filterDemoPolls(input);
     }),
 
+  // Added 2026-08-27: the Polls Hub header previously showed four hardcoded
+  // literals (<25 Seconds / 48,770+ / 100% Official / 96.4% Informed) with no
+  // query behind any of them -- the "48,770+" figure wasn't even a live
+  // number, it just happened to numerically match the sum of this file's own
+  // SEED_POLLS fallback constants. This computes the same shape of metrics
+  // for real, over real (isDemo=false) civic_polls rows only, so demo/seed
+  // content can never inflate a number presented as live. "Informed Rating"
+  // had no backing field anywhere in the schema and isn't reproduced here --
+  // see PollsHub.tsx for what replaced it.
+  getHubStats: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return null;
+    try {
+      const [row] = await db.select({
+        pollCount: sql<number>`COUNT(*)`,
+        activeCount: sql<number>`SUM(CASE WHEN ${civicPolls.status} = 'active' THEN 1 ELSE 0 END)`,
+        totalParticipants: sql<number>`COALESCE(SUM(${civicPolls.totalResponses}), 0)`,
+        verifiedCount: sql<number>`SUM(CASE WHEN ${civicPolls.isIssuerVerified} THEN 1 ELSE 0 END)`,
+        avgEstimatedSeconds: sql<number>`AVG(${civicPolls.estimatedTimeSeconds})`,
+      }).from(civicPolls).where(eq(civicPolls.isDemo, false));
+
+      const pollCount = Number(row?.pollCount ?? 0);
+      if (pollCount === 0) {
+        // Real state today: no live polls exist yet, or the schema hasn't
+        // been backfilled. Honest empty state, not a fabricated placeholder.
+        return { pollCount: 0, activeCount: 0, totalParticipants: 0, verifiedIssuerPct: null, avgEstimatedSeconds: null };
+      }
+      return {
+        pollCount,
+        activeCount: Number(row.activeCount ?? 0),
+        totalParticipants: Number(row.totalParticipants ?? 0),
+        verifiedIssuerPct: Math.round((Number(row.verifiedCount ?? 0) / pollCount) * 100),
+        avgEstimatedSeconds: row.avgEstimatedSeconds != null ? Math.round(Number(row.avgEstimatedSeconds)) : null,
+      };
+    } catch (error) {
+      console.warn("[Polls] getHubStats unavailable:", (error as Error).message);
+      return null;
+    }
+  }),
+
   getPollBySlug: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {

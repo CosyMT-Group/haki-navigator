@@ -6,12 +6,12 @@
 import { useParams, useLocation } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { trpc } from "../lib/trpc";
-import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { OrganisationProfile } from "../components/OrganisationProfile";
 import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
+import { EmptyStateCard } from "../components/EmptyStateCard";
 
 export default function OrganisationDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -21,6 +21,9 @@ export default function OrganisationDetail() {
     { slug: slug! },
     { enabled: !!slug }
   );
+
+  const requestedTab = new URLSearchParams(window.location.search).get("tab");
+  const initialTab = requestedTab === "trust" || requestedTab === "locations" ? requestedTab : "contacts";
 
   if (isLoading) {
     return (
@@ -49,18 +52,15 @@ export default function OrganisationDetail() {
   if (error || !org) {
     return (
       <AppLayout>
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
-        <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
-        <p className="text-sm text-gray-500 mb-6">
-          This organisation may not exist yet or may not have been loaded into the knowledge base.
-        </p>
-        <Button onClick={() => navigate("/knowledge")}>
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Knowledge Base
-        </Button>
-      </div>
-    </AppLayout>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <EmptyStateCard
+            icon={AlertTriangle}
+            title="Organisation Not Found"
+            description="This organisation may not exist yet or may not have been loaded into the knowledge base."
+            action={{ label: "Back to Knowledge Base", onClick: () => navigate("/knowledge") }}
+          />
+        </div>
+      </AppLayout>
     );
   }
 
@@ -76,6 +76,7 @@ export default function OrganisationDetail() {
 
       <OrganisationProfile
         org={org as any}
+        initialTab={initialTab}
         onStartWorkflow={() =>
           navigate(`/navigate?situation=${encodeURIComponent(`I need help with ${org.name}`)}`)
         }
