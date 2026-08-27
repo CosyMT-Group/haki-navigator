@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,11 +104,12 @@ export default function ResourceHub() {
                 ))}
               </div>
             ) : !resources || resources.length === 0 ? (
-              <div className="py-20 text-center space-y-4 border-2 border-dashed border-slate-100 rounded-3xl">
-                <Library className="w-16 h-16 text-slate-200 mx-auto" />
-                <h3 className="text-xl font-bold text-slate-700">No resources found</h3>
-                <p className="text-slate-500">Try adjusting your search or category.</p>
-              </div>
+              <EmptyStateCard
+                icon={Library}
+                title="No resources found"
+                description="Try adjusting your search or category."
+                className="border-2 border-dashed rounded-3xl py-20"
+              />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {resources.map((resource) => (

@@ -6,6 +6,7 @@ import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
@@ -141,17 +142,11 @@ export default function Opportunities() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="text-center py-16 space-y-3">
-            <div className="flex justify-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <Gift className="h-7 w-7 text-muted-foreground" />
-              </div>
-            </div>
-            <p className="font-semibold text-foreground">No opportunities found</p>
-            <p className="text-sm text-muted-foreground">
-              {search ? "Try a different search term." : "Check back soon — we're adding new opportunities regularly."}
-            </p>
-          </div>
+          <EmptyStateCard
+            icon={Gift}
+            title="No opportunities found"
+            description={search ? "Try a different search term." : "Check back soon — we're adding new opportunities regularly."}
+          />
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
             {items.map((item: any) => {

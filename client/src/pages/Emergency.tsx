@@ -790,7 +790,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
             type="checkbox"
             checked={consentChecked}
             onChange={(e) => setConsentChecked(e.target.checked)}
-            className="mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+            className="mt-0.5 rounded border-input text-teal-600 focus:ring-teal-500"
           />
           <span>{isMinor ? "I confirm I am parent/guardian and consent to sharing this safeguard alert under Kenyan Child Protection laws." : "I confirm the information above is accurate and consent to sharing this alert."}</span>
         </label>
@@ -1087,7 +1087,7 @@ function FoundPersonGuidedWorkflow() {
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-emerald-500"
           />
           <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <input type="checkbox" checked={isMinor} onChange={(e) => setIsMinor(e.target.checked)} className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
+            <input type="checkbox" checked={isMinor} onChange={(e) => setIsMinor(e.target.checked)} className="rounded border-input text-emerald-600 focus:ring-emerald-500" />
             This person appears to be a minor
           </label>
           <Button
@@ -1411,17 +1411,17 @@ export default function Emergency() {
                       {pathwayPreview.some((p: any) => p.activationType === "conditional") && " Some pathways only activate when they apply (e.g. if a minor is involved)."}
                     </p>
                     {pathwayPreview.flatMap((p: any) => p.stages).filter((s: any) => s.protocol).map((s: any, idx: number) => (
-                      <div key={`${s.protocol.id}-${idx}`} className="rounded-lg bg-white border border-indigo-100 p-2.5 space-y-1">
-                        <p className="text-[10px] font-bold text-slate-800">{s.protocol.label}</p>
+                      <div key={`${s.protocol.id}-${idx}`} className="rounded-lg bg-card border border-indigo-100 p-2.5 space-y-1">
+                        <p className="text-[10px] font-bold text-foreground">{s.protocol.label}</p>
                         <ol className="space-y-1">
                           {(s.protocol.stepsJson as any[]).map((step: any) => (
-                            <li key={step.order} className={cn("text-[11px] flex gap-1.5", step.warning ? "text-red-700 font-semibold" : "text-slate-700")}>
+                            <li key={step.order} className={cn("text-[11px] flex gap-1.5", step.warning ? "text-red-700 font-semibold" : "text-foreground")}>
                               {step.warning && <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />}
                               <span>{step.order}. {step.instruction}</span>
                             </li>
                           ))}
                         </ol>
-                        {s.protocol.sourceName && <p className="text-[9px] text-slate-500">Source: {s.protocol.sourceName}</p>}
+                        {s.protocol.sourceName && <p className="text-[9px] text-muted-foreground">Source: {s.protocol.sourceName}</p>}
                       </div>
                     ))}
                   </div>
@@ -1484,7 +1484,7 @@ export default function Emergency() {
                     <p className="text-[10px] text-indigo-700">Have this information ready — it's what HAKI will ask for when you report.</p>
                     <ul className="space-y-1">
                       {s.checklist.items.map((item: any) => (
-                        <li key={item.id} className="text-xs text-slate-700 flex items-start gap-1.5">
+                        <li key={item.id} className="text-xs text-foreground flex items-start gap-1.5">
                           <span className="text-indigo-400">•</span>
                           <span>{item.label}{item.isRequired && <span className="text-red-500">*</span>}</span>
                         </li>

@@ -261,7 +261,7 @@ export default function Navigate() {
 
   return (
     <AppLayout>
-      <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-slate-50/50 dark:bg-slate-950/40">
+      <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-muted/50">
         
         {/* Top Dedicated Ask Haki Header Bar */}
         <header className="border-b border-border bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#0284C7] text-white shadow-xs py-3 px-4 sm:px-6">
@@ -438,7 +438,7 @@ export default function Navigate() {
                             {/* Read Out Loud Button */}
                             <button
                               onClick={() => speakText(turn.content, i)}
-                              className="text-[11px] font-semibold text-slate-500 hover:text-primary flex items-center gap-1 transition-colors px-2 py-0.5 rounded bg-muted/60 hover:bg-muted cursor-pointer"
+                              className="text-[11px] font-semibold text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors px-2 py-0.5 rounded bg-muted/60 hover:bg-muted cursor-pointer"
                               title="Listen to reply"
                             >
                               {speakingIndex === i ? (
@@ -507,7 +507,7 @@ export default function Navigate() {
                   </div>
 
                   {turn.role === "user" && (
-                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 font-bold text-xs mt-1">
+                    <div className="w-8 h-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0 font-bold text-xs mt-1">
                       YOU
                     </div>
                   )}
@@ -533,7 +533,7 @@ export default function Navigate() {
           )}
 
           {/* Fixed Docked Input Bar */}
-          <div className="sticky bottom-0 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md max-w-3xl mx-auto w-full pt-2 pb-3 border-t border-border/40 z-10 mt-auto">
+          <div className="sticky bottom-0 bg-background/95 backdrop-blur-md max-w-3xl mx-auto w-full pt-2 pb-3 border-t border-border/40 z-10 mt-auto">
             <div className="overflow-hidden rounded-xl border border-primary/25 bg-card shadow-sm p-2">
               <div className="flex items-center gap-2">
                 

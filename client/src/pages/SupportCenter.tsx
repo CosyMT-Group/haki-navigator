@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,11 +154,12 @@ export default function SupportCenter() {
                 ))}
               </div>
             ) : !tickets || tickets.length === 0 ? (
-              <div className="py-20 text-center space-y-4 border-2 border-dashed border-slate-100 rounded-3xl">
-                <MessageCircle className="w-16 h-16 text-slate-200 mx-auto" />
-                <h3 className="text-xl font-bold text-slate-700">No tickets found</h3>
-                <p className="text-slate-500">Need help? Create a new support ticket above.</p>
-              </div>
+              <EmptyStateCard
+                icon={MessageCircle}
+                title="No tickets found"
+                description="Need help? Create a new support ticket above."
+                className="border-2 border-dashed rounded-3xl py-20"
+              />
             ) : (
               <div className="grid grid-cols-1 gap-4">
                 {tickets.map((ticket) => (

@@ -20,7 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Store, Landmark, Building2, Search, ChevronRight } from "lucide-react";
+import { Store, Landmark, Building2, Search, ArrowRight, Compass } from "lucide-react";
 
 export default function OrganizationsHub() {
   const [query, setQuery] = useState("");
@@ -67,47 +67,59 @@ export default function OrganizationsHub() {
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
-        <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold text-foreground">Organizations</h1>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Find any organization on HAKI Navigator — businesses, government offices, and institutions all live
-            here, in the view that fits how you'd actually look for them.
+      <div className="max-w-4xl mx-auto px-4 py-12 sm:py-16 space-y-10">
+        <div className="space-y-3 text-center">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            Organization Intelligence
+          </div>
+          <h1 className="font-display font-semibold text-3xl sm:text-4xl text-foreground text-balance">
+            Find any organization on HAKI
+          </h1>
+          <p className="text-muted-foreground max-w-xl mx-auto text-base leading-relaxed">
+            Businesses, government offices, and institutions all live here — in the view that fits how
+            you'd actually look for them.
           </p>
         </div>
 
         <form onSubmit={submitSearch} className="max-w-xl mx-auto flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search for an organization by name…"
-              className="pl-9"
+              className="h-11 pl-10 text-sm"
             />
           </div>
-          <Button type="submit">Search</Button>
+          <Button type="submit" className="h-11 px-6">Search</Button>
         </form>
 
         <div className="grid gap-4 sm:grid-cols-3">
           {entryPoints.map(entry => (
-            <Link key={entry.href} href={entry.href}>
-              <Card className="h-full hover:border-primary/40 hover:bg-accent/30 transition-smooth cursor-pointer">
-                <CardContent className="p-5 flex flex-col h-full">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl mb-3 ${entry.accent}`}>
+            <Link key={entry.href} href={entry.href} className="group">
+              <Card className="h-full border-border/80 hover:border-primary/40 hover:shadow-sm transition-smooth cursor-pointer">
+                <CardContent className="p-6 flex flex-col h-full">
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl mb-4 ${entry.accent}`}>
                     <entry.icon className="h-5 w-5" />
                   </div>
-                  <h2 className="font-semibold text-foreground text-sm">{entry.title}</h2>
-                  <p className="text-xs text-muted-foreground mt-1 flex-1">{entry.description}</p>
-                  <div className="flex items-center justify-between mt-4">
-                    {entry.loading ? (
-                      <Skeleton className="h-4 w-16 rounded" />
-                    ) : (
-                      <span className="text-xs font-medium text-foreground">
-                        {entry.count != null ? `${entry.count.toLocaleString()} listed` : "—"}
-                      </span>
-                    )}
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <h2 className="font-display font-semibold text-foreground text-lg leading-snug">{entry.title}</h2>
+                  <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed flex-1">{entry.description}</p>
+
+                  <div className="flex items-end justify-between mt-5 pt-4 border-t border-border/60">
+                    <div>
+                      {entry.loading ? (
+                        <Skeleton className="h-7 w-14 rounded" />
+                      ) : (
+                        <p className="text-2xl font-display font-semibold text-foreground tabular-nums leading-none">
+                          {entry.count != null ? entry.count.toLocaleString() : "—"}
+                        </p>
+                      )}
+                      <p className="text-[11px] text-muted-foreground mt-1 uppercase tracking-wide">Listed</p>
+                    </div>
+                    <span className="flex items-center gap-1 text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-smooth">
+                      Explore <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </div>
                 </CardContent>
               </Card>

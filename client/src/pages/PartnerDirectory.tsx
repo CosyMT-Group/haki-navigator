@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,11 +145,12 @@ export default function PartnerDirectory() {
             ))}
           </div>
         ) : !partners || partners.length === 0 ? (
-          <div className="py-20 text-center space-y-4">
-            <Building2 className="w-16 h-16 text-slate-200 mx-auto" />
-            <h3 className="text-xl font-bold text-slate-700">No partners found</h3>
-            <p className="text-slate-500">Try adjusting your search or filters.</p>
-          </div>
+          <EmptyStateCard
+            icon={Building2}
+            title="No partners found"
+            description="Try adjusting your search or filters."
+            className="py-20"
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {partners.map((item) => (

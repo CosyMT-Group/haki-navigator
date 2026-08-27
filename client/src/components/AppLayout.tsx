@@ -536,7 +536,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  className="h-9 w-9 rounded-xl hover:bg-muted text-foreground cursor-pointer"
                   onClick={() => setBrowseOpen(true)}
                   aria-label="Open Application Menu"
                   title="Application Navigation Menu"
@@ -549,7 +549,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                    className="h-9 w-9 rounded-xl hover:bg-muted text-foreground cursor-pointer"
                     aria-label="Gateway Home"
                     title="Home — Organization Intelligence Gateway"
                   >
@@ -557,16 +557,16 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   </Button>
                 </Link>
 
-                <div className="h-5 w-[1px] bg-slate-200 hidden sm:block" />
+                <div className="h-5 w-[1px] bg-border hidden sm:block" />
 
                 {/* HAKI Logo */}
                 <Link href="/directory" className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 p-1 shadow-2xs">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/5 border border-primary/15 p-1 shadow-2xs">
                     <img src="/haki-logo.svg" alt="Haki Logo" className="h-full w-full object-contain" />
                   </div>
                   <div className="hidden sm:block">
-                    <span className="font-extrabold text-xs text-slate-900 block leading-tight">HAKI</span>
-                    <span className="text-[10px] text-slate-500 font-semibold block leading-tight">Organizations</span>
+                    <span className="font-extrabold text-xs text-foreground block leading-tight">HAKI</span>
+                    <span className="text-[10px] text-muted-foreground font-semibold block leading-tight">Organizations</span>
                   </div>
                 </Link>
               </div>
@@ -582,7 +582,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 hidden sm:inline-flex cursor-pointer"
+                    className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-muted hidden sm:inline-flex cursor-pointer"
                     aria-label="Saved Searches"
                   >
                     <Heart className="h-4 w-4" />
@@ -594,7 +594,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 rounded-xl text-slate-600 hover:bg-slate-100 relative cursor-pointer"
+                    className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-muted relative cursor-pointer"
                     aria-label="Notifications"
                   >
                     <Bell className="h-4 w-4" />
@@ -730,7 +730,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600">Written Memoranda & Bills</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-blue-600">Written Memoranda & Bills</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
                                   </div>
                                   {participationCounts && (
@@ -741,7 +741,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation/budget-cidp" className="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
                                   </div>
                                   {participationCounts && (
@@ -752,7 +752,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation/nema-environmental" className="w-full px-3 py-2.5 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-600">Environmental & NEMA Notices</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-teal-600">Environmental & NEMA Notices</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
                                   </div>
                                   {participationCounts && (
@@ -763,7 +763,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation/regulatory-reviews" className="w-full px-3 py-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
                                   </div>
                                   {participationCounts && (
@@ -774,7 +774,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation/polls" className="w-full px-3 py-2.5 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-purple-600">Civic Polls & Surveys</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-purple-600">Civic Polls & Surveys</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
                                   </div>
                                   {participationCounts && (
@@ -785,7 +785,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                               <DropdownMenuItem asChild>
                                 <Link href="/pulse" className="w-full px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-rose-600">Community Pulse</span>
+                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-rose-600">Community Pulse</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Community-raised topics open for civic input, alongside official consultations</span>
                                   </div>
                                 </Link>
@@ -954,32 +954,40 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-border/60 bg-muted/30 py-8 mt-auto hidden md:block">
-        <div className="container">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Compass className="h-3.5 w-3.5" />
+      <footer className="border-t border-border/60 bg-muted/30 pt-8 pb-6 mt-auto hidden md:block">
+        <div className="container space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-2xs">
+                <Compass className="h-4 w-4" />
               </div>
               <div>
                 <p className="text-sm font-semibold font-display">Haki Navigator</p>
                 <p className="text-xs text-muted-foreground">Kenya's life-navigation platform</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
               <Link href="/navigate" className="hover:text-foreground transition-colors">Navigate</Link>
               <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
               <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
               <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
-              <span
-                className="text-destructive font-medium cursor-pointer hover:text-destructive/80 transition-colors"
-                onClick={() => setEmergencyOpen(true)}
-              >
-                Emergency: 999 / 112
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">Guidance is informational only. Always verify with official sources.</p>
+            </nav>
+
+            {/* Emergency kept visually distinct from ordinary footer nav links
+                — a small divider and destructive-token color, not just
+                another item in the same list, since it's a different kind
+                of action than "browse a page". */}
+            <button
+              type="button"
+              onClick={() => setEmergencyOpen(true)}
+              className="flex items-center gap-2 pl-4 md:border-l md:border-border text-xs font-semibold text-destructive hover:text-destructive/80 transition-colors"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              Emergency: 999 / 112
+            </button>
           </div>
+
           {/* The "Platform architecture" links that used to live here (User
               Archetypes, Interaction Model, Journey Architecture, Navigation
               Engine, Search Experience, Personal Workspace, Guidance Model)
@@ -989,6 +997,10 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
               page's public footer. Removed per the frontend blueprint's P0
               finding; the routes themselves are untouched (still directly
               reachable), only the blanket public-nav exposure is gone. */}
+
+          <p className="text-[11px] text-muted-foreground border-t border-border/60 pt-4">
+            Guidance is informational only. Always verify with official sources.
+          </p>
         </div>
       </footer>
 

@@ -188,8 +188,21 @@ export default function Home() {
 
               {/* Situation intake / Ask Haki Gateway Card */}
               <div className="overflow-hidden rounded-xl border border-primary/25 bg-card shadow-xs max-w-2xl mb-2">
-                {/* Slim Header Banner with Input, Voice, & Action */}
-                <div className="bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#0284C7] p-2.5 sm:p-3 text-white">
+                {/* Slim Header Banner with Input, Voice, & Action.
+                    Was a hardcoded blue gradient (#002B49/#003B63/#0284C7) --
+                    disconnected from HAKI's actual forest-green identity, on
+                    the single most-seen element in the app. Now built along
+                    the same hue family (155→172) the existing .gradient-text
+                    utility already uses. All three stops are fixed literals,
+                    not var(--color-primary) -- this banner always shows white
+                    text regardless of site theme, and the CSS variable would
+                    jump to a *brighter* green in dark mode (tuned for dark
+                    backgrounds elsewhere), breaking the gradient's smoothness
+                    and this banner's own white-text contrast. */}
+                <div
+                  className="p-2.5 sm:p-3 text-white"
+                  style={{ background: "linear-gradient(90deg, oklch(0.20 0.05 155) 0%, oklch(0.38 0.12 155) 55%, oklch(0.55 0.16 172) 100%)" }}
+                >
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                     
                     {/* Left: Icon + Title + Direct White Input Space */}
@@ -207,7 +220,12 @@ export default function Home() {
                           </h2>
                         </div>
                         
-                        {/* White Writing Space */}
+                        {/* White Writing Space -- deliberately fixed
+                            dark-on-white, not theme tokens: this input has a
+                            fixed bg-white "paper" surface regardless of site
+                            theme, so its text must stay fixed-dark too --
+                            text-foreground would turn near-white in dark
+                            mode and vanish against this bg-white. */}
                         <div className="relative flex items-center">
                           <input
                             type="text"
@@ -243,9 +261,17 @@ export default function Home() {
                         <Mic className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
 
-                      {/* Ask Haki Button */}
+                      {/* Ask Haki Button -- fixed bg-white surface (same
+                          reasoning as the input above), so the text needs a
+                          fixed color too. Using var(--color-primary) would
+                          still be wrong here: in dark mode that variable
+                          flips to a *brighter* green (for dark backgrounds),
+                          which would lose contrast against this always-white
+                          button. Pinned to the light-mode primary shade
+                          literally, replacing the old unrelated navy hex. */}
                       <Button
-                        className="shrink-0 gap-1 bg-white hover:bg-slate-100 text-[#002B49] font-bold px-3 py-1 rounded-md shadow-2xs h-8 flex items-center justify-center transition-all text-xs cursor-pointer border border-white/40"
+                        style={{ color: "oklch(0.38 0.12 155)" }}
+                        className="shrink-0 gap-1 bg-white hover:bg-primary/10 font-bold px-3 py-1 rounded-md shadow-2xs h-8 flex items-center justify-center transition-all text-xs cursor-pointer border border-white/40"
                         onClick={() => handleAskHaki()}
                       >
                         <span>Ask Haki</span>
