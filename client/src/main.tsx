@@ -102,7 +102,34 @@ const trpcClient = trpc.createClient({
         const contentType = res.headers.get("content-type");
         const isJson = contentType && contentType.includes("application/json");
 
-        if (!res.ok || !isJson) {
+        if (res.ok && isJson) {
+          return res;
+        }
+
+        if (isJson) {
+          // A non-2xx response can still be a well-formed tRPC error (e.g.
+          // UNAUTHORIZED from a procedure) -- those already carry the real
+          // message inside `error.json.message` and the tRPC client parses
+          // them natively. Only fall through to the synthesized fallback
+          // below when the body does NOT look like a genuine tRPC response
+          // (a proxy/CDN error page, an infra-level 429, etc.) -- otherwise
+          // the real per-error message would get overwritten by this whole
+          // raw body being stuffed into a single flattened "message" field.
+          try {
+            const parsed = JSON.parse(await res.clone().text());
+            const items = Array.isArray(parsed) ? parsed : [parsed];
+            const looksLikeTRPCResponse = items.length > 0 && items.every(
+              item => item && typeof item === "object" && ("error" in item || "result" in item)
+            );
+            if (looksLikeTRPCResponse) {
+              return res;
+            }
+          } catch {
+            // not valid JSON despite the content-type header -- fall through
+          }
+        }
+
+        {
           const rawText = (await res.clone().text()).trim();
           const cleanMsg = res.status === 429
             ? "Rate limit exceeded. Please wait a moment."
