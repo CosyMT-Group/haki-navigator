@@ -33,7 +33,7 @@ export default function PartnerDetail() {
     { enabled: !!slug }
   );
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
   if (!data) return <AppLayout><div className="p-8 text-center">Partner not found</div></AppLayout>;
 
   const { partner, locations, services, reviews, linkedBusinessProfile, linkedCkmOrganisation } = data;
@@ -56,11 +56,11 @@ export default function PartnerDetail() {
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row gap-8 items-start">
-          <div className="w-24 h-24 md:w-32 md:h-32 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-24 h-24 md:w-32 md:h-32 rounded-3xl bg-card border border-border shadow-sm flex items-center justify-center overflow-hidden shrink-0">
             {partner.logoUrl ? (
               <img src={partner.logoUrl} alt={partner.name} className="w-full h-full object-cover" />
             ) : (
-              <Building2 className="w-12 h-12 text-slate-200" />
+              <Building2 className="w-12 h-12 text-muted-foreground" />
             )}
           </div>
           <div className="space-y-4 flex-1">
@@ -92,25 +92,25 @@ export default function PartnerDetail() {
                 {partner.name}
               </h1>
             </div>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-3xl">
+            <p className="text-muted-foreground text-sm sm:text-base leading-relaxed max-w-3xl">
               {partner.description}
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               {partner.websiteUrl && (
-                <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
+                <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
                   <Globe className="w-4 h-4" />
                   Official Website
                   <ExternalLink className="w-3 h-3" />
                 </a>
               )}
               {primaryLocation?.phone && (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                   <Phone className="w-4 h-4" />
                   {primaryLocation.phone}
                 </div>
               )}
               {primaryLocation?.email && (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                   <Mail className="w-4 h-4" />
                   {primaryLocation.email}
                 </div>
@@ -128,13 +128,13 @@ export default function PartnerDetail() {
               </h2>
               <div className="grid grid-cols-1 gap-4">
                 {services.map(service => (
-                  <Card key={service.id} className="shadow-none border-slate-200">
+                  <Card key={service.id} className="shadow-none border-border">
                     <CardContent className="p-5 flex flex-col sm:flex-row justify-between gap-4">
                       <div className="space-y-1">
-                        <h3 className="font-bold text-slate-900">{service.serviceName}</h3>
-                        <p className="text-sm text-slate-500">{service.serviceDescription}</p>
+                        <h3 className="font-bold text-foreground">{service.serviceName}</h3>
+                        <p className="text-sm text-muted-foreground">{service.serviceDescription}</p>
                         {service.timelineEstimate && (
-                          <p className="text-xs font-bold text-blue-600 pt-1">
+                          <p className="text-xs font-bold text-primary pt-1">
                             {service.timelineEstimate}
                           </p>
                         )}
@@ -142,7 +142,7 @@ export default function PartnerDetail() {
                       <div className="text-left sm:text-right shrink-0">
                         <Badge variant="outline" className={cn(
                           "uppercase text-[10px] font-bold",
-                          service.costType === "free" ? "bg-emerald-50 text-emerald-700 border-emerald-100" : "text-slate-500"
+                          service.costType === "free" ? "bg-emerald-50 text-emerald-700 border-emerald-100" : "text-muted-foreground"
                         )}>
                           {service.costType.replace("_", " ")}
                         </Badge>
@@ -163,24 +163,24 @@ export default function PartnerDetail() {
                 <div className="flex items-center gap-1 text-sm font-bold">
                   <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                   {reviews.length > 0 ? (reviews.reduce((a, b) => a + b.rating, 0) / reviews.length).toFixed(1) : "0.0"}
-                  <span className="text-slate-400 font-medium">({reviews.length})</span>
+                  <span className="text-muted-foreground font-medium">({reviews.length})</span>
                 </div>
               </div>
               <div className="space-y-4">
                 {reviews.map(review => (
-                  <Card key={review.id} className="shadow-none border-slate-200 bg-slate-50/50">
+                  <Card key={review.id} className="shadow-none border-border bg-muted/50">
                     <CardContent className="p-5 space-y-3">
                       <div className="flex justify-between items-start">
                         <div className="flex gap-1">
                           {[1, 2, 3, 4, 5].map(i => (
-                            <Star key={i} className={cn("w-3 h-3", i <= review.rating ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
+                            <Star key={i} className={cn("w-3 h-3", i <= review.rating ? "text-amber-400 fill-amber-400" : "text-muted-foreground")} />
                           ))}
                         </div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase">
                           {format(new Date(review.createdAt!), "MMM yyyy")}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-700 leading-relaxed italic">
+                      <p className="text-sm text-foreground leading-relaxed italic">
                         "{review.comment}"
                       </p>
                       {review.isVerifiedStay && (
@@ -193,9 +193,9 @@ export default function PartnerDetail() {
                   </Card>
                 ))}
                 {reviews.length === 0 && (
-                  <div className="p-8 text-center border-2 border-dashed border-slate-100 rounded-2xl">
-                    <MessageSquare className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                    <p className="text-sm text-slate-400 font-medium">No reviews yet. Be the first to share your experience.</p>
+                  <div className="p-8 text-center border-2 border-dashed border-border rounded-2xl">
+                    <MessageSquare className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground font-medium">No reviews yet. Be the first to share your experience.</p>
                   </div>
                 )}
               </div>
@@ -205,28 +205,28 @@ export default function PartnerDetail() {
           <div className="space-y-6">
             {/* Locations */}
             <section className="space-y-4">
-              <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Locations</h2>
+              <h2 className="text-sm font-black uppercase tracking-widest text-muted-foreground">Locations</h2>
               <div className="space-y-3">
                 {locations.map(loc => (
-                  <Card key={loc.id} className="shadow-none border-slate-200 overflow-hidden">
-                    <div className="h-24 bg-slate-100 flex items-center justify-center">
-                      <MapPin className="w-6 h-6 text-slate-300" />
+                  <Card key={loc.id} className="shadow-none border-border overflow-hidden">
+                    <div className="h-24 bg-muted flex items-center justify-center">
+                      <MapPin className="w-6 h-6 text-muted-foreground" />
                     </div>
                     <CardContent className="p-4 space-y-3">
                       <div>
                         <p className="text-xs font-black uppercase tracking-tight">{loc.name || "Branch"}</p>
-                        <p className="text-xs text-slate-600 mt-1">{loc.address}</p>
-                        <p className="text-[10px] font-bold text-blue-600 mt-1 uppercase">{loc.county}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{loc.address}</p>
+                        <p className="text-[10px] font-bold text-primary mt-1 uppercase">{loc.county}</p>
                       </div>
-                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <div className="pt-3 border-t border-border space-y-2">
                         {loc.phone && (
-                          <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+                          <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground">
                             <Phone className="w-3 h-3" />
                             {loc.phone}
                           </div>
                         )}
                         {(loc.operatingHours && (
-                          <div className="flex items-start gap-2 text-[10px] font-bold text-slate-500">
+                          <div className="flex items-start gap-2 text-[10px] font-bold text-muted-foreground">
                             <Clock className="w-3 h-3 mt-0.5" />
                             <div className="flex-1">
                               {Object.entries(loc.operatingHours as Record<string, any>).slice(0, 1).map(([day, hours]) => (

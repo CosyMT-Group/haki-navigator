@@ -72,13 +72,13 @@ export default function AccessibilityHub() {
     <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-10">
         <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-600 uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
             <Accessibility className="w-3 h-3" />
             Universal Access
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Accessibility & Inclusion</h1>
-            <p className="text-slate-500 text-lg">Customizing Haki Navigator to meet your specific navigation needs.</p>
+            <p className="text-muted-foreground text-lg">Customizing Haki Navigator to meet your specific navigation needs.</p>
             {humanNavigationContract.enabled && (
               <GuidanceDisclosure verification="needs_confirmation" availability="online" personalized />
             )}
@@ -88,16 +88,16 @@ export default function AccessibilityHub() {
         {/* Profile Settings */}
         <section className="space-y-6">
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-            <Settings className="w-5 h-5 text-indigo-600" />
+            <Settings className="w-5 h-5 text-primary" />
             Inclusion Profile & WCAG Controls
           </h2>
-          <Card className="border-slate-200 shadow-none overflow-hidden">
+          <Card className="border-border shadow-none overflow-hidden">
             <CardContent className="p-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <Languages className="w-4 h-4 text-slate-400" />
-                    <label className="text-xs font-black uppercase tracking-widest text-slate-400">Preferred Language</label>
+                    <Languages className="w-4 h-4 text-muted-foreground" />
+                    <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Preferred Language</label>
                   </div>
                   <div className="flex gap-2">
                     {['en', 'sw'].map((lang) => (
@@ -115,8 +115,8 @@ export default function AccessibilityHub() {
 
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-slate-400" />
-                    <label className="text-xs font-black uppercase tracking-widest text-slate-400">Content Complexity</label>
+                    <FileText className="w-4 h-4 text-muted-foreground" />
+                    <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Content Complexity</label>
                   </div>
                   <div className="flex gap-2">
                     {['basic', 'intermediate'].map((level) => (
@@ -134,13 +134,13 @@ export default function AccessibilityHub() {
               </div>
 
               {/* Display & Accessibility Switches */}
-              <div className="pt-6 border-t border-slate-100 space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">WCAG 2.2 AA Client Adjustments</h3>
+              <div className="pt-6 border-t border-border space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">WCAG 2.2 AA Client Adjustments</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted">
                     <div>
                       <p className="font-bold text-xs">High Contrast Mode</p>
-                      <p className="text-[11px] text-slate-500">Increases contrast ratios for low vision</p>
+                      <p className="text-[11px] text-muted-foreground">Increases contrast ratios for low vision</p>
                     </div>
                     <Switch
                       checked={accessibilitySettings.highContrast}
@@ -148,10 +148,10 @@ export default function AccessibilityHub() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted">
                     <div>
                       <p className="font-bold text-xs">Large Text Mode</p>
-                      <p className="text-[11px] text-slate-500">Scales font sizes across all screens</p>
+                      <p className="text-[11px] text-muted-foreground">Scales font sizes across all screens</p>
                     </div>
                     <Switch
                       checked={accessibilitySettings.largeText}
@@ -159,10 +159,10 @@ export default function AccessibilityHub() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted">
                     <div>
                       <p className="font-bold text-xs">Reduce Motion</p>
-                      <p className="text-[11px] text-slate-500">Disables animations and transitions</p>
+                      <p className="text-[11px] text-muted-foreground">Disables animations and transitions</p>
                     </div>
                     <Switch
                       checked={accessibilitySettings.reducedMotion}
@@ -170,10 +170,10 @@ export default function AccessibilityHub() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted">
                     <div>
                       <p className="font-bold text-xs">Screen Reader Optimizations</p>
-                      <p className="text-[11px] text-slate-500">Enhanced ARIA landmarks and live regions</p>
+                      <p className="text-[11px] text-muted-foreground">Enhanced ARIA landmarks and live regions</p>
                     </div>
                     <Switch
                       checked={accessibilitySettings.screenReaderOptimized}
@@ -183,9 +183,9 @@ export default function AccessibilityHub() {
                 </div>
               </div>
 
-              <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-start gap-3">
-                <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                <p className="text-xs font-medium text-indigo-900 leading-relaxed">
+              <div className="p-4 bg-primary/10 border border-primary/20 rounded-2xl flex items-start gap-3">
+                <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <p className="text-xs font-medium text-foreground leading-relaxed">
                   <span className="font-black uppercase tracking-wider mr-2">Personalization:</span>
                   Your profile settings help us prioritize simplified text, audio variants, and specific language content across all journeys and resources.
                 </p>
@@ -201,26 +201,26 @@ export default function AccessibilityHub() {
             Available Assistive Formats
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="border-slate-200 shadow-none hover:border-indigo-200 transition-colors">
+            <Card className="border-border shadow-none hover:border-primary/30 transition-colors">
               <CardContent className="p-6 flex items-start gap-4">
-                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
                   <Eye className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-black uppercase tracking-tight text-sm">Visual Support</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">High contrast modes, screen-reader optimized journeys, and braille-ready document exports.</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">High contrast modes, screen-reader optimized journeys, and braille-ready document exports.</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 shadow-none hover:border-indigo-200 transition-colors">
+            <Card className="border-border shadow-none hover:border-primary/30 transition-colors">
               <CardContent className="p-6 flex items-start gap-4">
-                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
                   <Ear className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-black uppercase tracking-tight text-sm">Hearing Support</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">Sign language video variants for key institutional procedures and detailed audio transcripts.</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">Sign language video variants for key institutional procedures and detailed audio transcripts.</p>
                 </div>
               </CardContent>
             </Card>
@@ -230,18 +230,18 @@ export default function AccessibilityHub() {
         {/* Existing canonical capability register — linked from the accessibility surface. */}
         <section className="space-y-4">
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-            <Accessibility className="w-5 h-5 text-indigo-600" />
+            <Accessibility className="w-5 h-5 text-primary" />
             Navigation Needs Directory
           </h2>
-          <Card className="border-indigo-100 bg-indigo-50/40 shadow-none">
+          <Card className="border-primary/20 bg-primary/5 shadow-none">
             <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="font-black uppercase tracking-tight text-sm">User Archetype Directory</h3>
-                <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
                   Explore the existing public reference for the navigation needs, capabilities, and accessibility considerations Haki Navigator is designed to support. This directory does not classify or label you.
                 </p>
               </div>
-              <Button asChild variant="outline" className="shrink-0 border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100 font-bold">
+              <Button asChild variant="outline" className="shrink-0 border-primary/30 bg-background text-primary hover:bg-primary/10 font-bold">
                 <Link href="/archetypes">Explore directory</Link>
               </Button>
             </CardContent>
@@ -256,18 +256,18 @@ export default function AccessibilityHub() {
               Report Accessibility Barriers
             </h2>
           </div>
-          <Card className="bg-slate-900 border-none overflow-hidden rounded-3xl">
+          <Card className="bg-foreground border-none overflow-hidden rounded-3xl">
             <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center md:text-left">
-                <h3 className="text-xl font-black uppercase tracking-tight text-white">Encountered a barrier?</h3>
-                <p className="text-slate-400 text-sm max-w-md">Let us know if you face difficulties accessing physical offices or digital services. We advocate for improvements.</p>
+                <h3 className="text-xl font-black uppercase tracking-tight text-background">Encountered a barrier?</h3>
+                <p className="text-background/70 text-sm max-w-md">Let us know if you face difficulties accessing physical offices or digital services. We advocate for improvements.</p>
               </div>
               {!authLoading && !isAuthenticated ? (
-                <Button className="h-14 px-8 bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-wider" onClick={() => window.location.assign(getLoginUrl())}>
+                <Button className="h-14 px-8 bg-background text-foreground hover:bg-background/90 font-black uppercase tracking-wider" onClick={() => window.location.assign(getLoginUrl())}>
                   Sign in to report
                 </Button>
               ) : (
-                <Button className="h-14 px-8 bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-wider" onClick={() => setIsReportFormOpen((open) => !open)} aria-expanded={isReportFormOpen} aria-controls="accessibility-barrier-report-form">
+                <Button className="h-14 px-8 bg-background text-foreground hover:bg-background/90 font-black uppercase tracking-wider" onClick={() => setIsReportFormOpen((open) => !open)} aria-expanded={isReportFormOpen} aria-controls="accessibility-barrier-report-form">
                   {isReportFormOpen ? "Close report form" : "File Barrier Report"}
                 </Button>
               )}
@@ -288,19 +288,19 @@ export default function AccessibilityHub() {
                 }}>
                   <div className="space-y-1">
                     <h3 className="font-black uppercase tracking-tight text-sm">Tell us what made access difficult</h3>
-                    <p className="text-xs text-slate-500">Describe a page, journey step, office, or service. Do not include passwords, ID numbers, or other sensitive personal information.</p>
+                    <p className="text-xs text-muted-foreground">Describe a page, journey step, office, or service. Do not include passwords, ID numbers, or other sensitive personal information.</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <label className="space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-target-type">Where was the barrier?
-                      <select id="barrier-target-type" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.targetType} onChange={(event) => setReport((current) => ({ ...current, targetType: event.target.value as typeof current.targetType }))}>
+                    <label className="space-y-2 text-sm font-bold text-foreground" htmlFor="barrier-target-type">Where was the barrier?
+                      <select id="barrier-target-type" className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.targetType} onChange={(event) => setReport((current) => ({ ...current, targetType: event.target.value as typeof current.targetType }))}>
                         <option value="digital_service">Digital service or page</option>
                         <option value="physical_location">Physical location or office</option>
                         <option value="journey_step">Journey step</option>
                         <option value="other">Other</option>
                       </select>
                     </label>
-                    <label className="space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-type">Type of accessibility barrier
-                      <select id="barrier-type" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.accessibilityType} onChange={(event) => setReport((current) => ({ ...current, accessibilityType: event.target.value as typeof current.accessibilityType }))}>
+                    <label className="space-y-2 text-sm font-bold text-foreground" htmlFor="barrier-type">Type of accessibility barrier
+                      <select id="barrier-type" className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" value={report.accessibilityType} onChange={(event) => setReport((current) => ({ ...current, accessibilityType: event.target.value as typeof current.accessibilityType }))}>
                         <option value="mobility">Mobility or physical access</option>
                         <option value="visual">Visual access</option>
                         <option value="hearing">Hearing access</option>
@@ -309,17 +309,17 @@ export default function AccessibilityHub() {
                       </select>
                     </label>
                   </div>
-                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-reference">Page, service, office, or location
-                    <input id="barrier-reference" required minLength={2} maxLength={500} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="For example: service page URL or office name and county" value={report.targetReference} onChange={(event) => setReport((current) => ({ ...current, targetReference: event.target.value }))} />
+                  <label className="block space-y-2 text-sm font-bold text-foreground" htmlFor="barrier-reference">Page, service, office, or location
+                    <input id="barrier-reference" required minLength={2} maxLength={500} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="For example: service page URL or office name and county" value={report.targetReference} onChange={(event) => setReport((current) => ({ ...current, targetReference: event.target.value }))} />
                   </label>
-                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-description">What happened?
-                    <textarea id="barrier-description" required minLength={10} maxLength={4000} rows={5} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="Describe the barrier and its impact on your ability to access the service." value={report.issueDescription} onChange={(event) => setReport((current) => ({ ...current, issueDescription: event.target.value }))} />
+                  <label className="block space-y-2 text-sm font-bold text-foreground" htmlFor="barrier-description">What happened?
+                    <textarea id="barrier-description" required minLength={10} maxLength={4000} rows={5} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="Describe the barrier and its impact on your ability to access the service." value={report.issueDescription} onChange={(event) => setReport((current) => ({ ...current, issueDescription: event.target.value }))} />
                   </label>
-                  <label className="block space-y-2 text-sm font-bold text-slate-700" htmlFor="barrier-improvement">Suggested improvement <span className="font-normal text-slate-500">(optional)</span>
-                    <textarea id="barrier-improvement" maxLength={2000} rows={3} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="What would make this easier to use?" value={report.suggestedImprovement} onChange={(event) => setReport((current) => ({ ...current, suggestedImprovement: event.target.value }))} />
+                  <label className="block space-y-2 text-sm font-bold text-foreground" htmlFor="barrier-improvement">Suggested improvement <span className="font-normal text-muted-foreground">(optional)</span>
+                    <textarea id="barrier-improvement" maxLength={2000} rows={3} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" placeholder="What would make this easier to use?" value={report.suggestedImprovement} onChange={(event) => setReport((current) => ({ ...current, suggestedImprovement: event.target.value }))} />
                   </label>
                   <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p className="text-xs text-slate-500" role="status" aria-live="polite">{submitReport.isPending ? "Submitting your report…" : "Your report is linked to your signed-in account for follow-up."}</p>
+                    <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{submitReport.isPending ? "Submitting your report…" : "Your report is linked to your signed-in account for follow-up."}</p>
                     <Button type="submit" disabled={submitReport.isPending} className="bg-rose-600 hover:bg-rose-700 font-bold">{submitReport.isPending ? "Submitting…" : "Submit barrier report"}</Button>
                   </div>
                 </form>

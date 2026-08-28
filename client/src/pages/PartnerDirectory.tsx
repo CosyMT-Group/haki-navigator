@@ -60,7 +60,7 @@ export default function PartnerDirectory() {
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Service Partner Directory</h1>
-            <p className="text-slate-500 text-sm sm:text-base max-w-2xl">
+            <p className="text-muted-foreground text-sm sm:text-base max-w-2xl">
               Connect with verified legal, medical, and administrative partners across Kenya.
             </p>
           </div>
@@ -68,7 +68,7 @@ export default function PartnerDirectory() {
 
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search by partner name or service..." 
               className="pl-10 h-12"
@@ -78,7 +78,7 @@ export default function PartnerDirectory() {
           </div>
           <div className="flex gap-2">
             <select 
-              className="h-12 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="h-12 px-4 rounded-lg border border-border bg-background text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500/20"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -96,9 +96,9 @@ export default function PartnerDirectory() {
         </div>
 
         {showFilters && (
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 animate-in fade-in duration-200">
+          <div className="p-4 rounded-2xl bg-muted border border-border space-y-4 animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase text-slate-500 tracking-wider">Geographic & Verification Filter</span>
+              <span className="text-xs font-black uppercase text-muted-foreground tracking-wider">Geographic & Verification Filter</span>
               {(county !== "all" || type !== "all" || onlyVerified) && (
                 <button
                   onClick={() => {
@@ -114,17 +114,17 @@ export default function PartnerDirectory() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1.5 block uppercase">County Location</label>
+                <label className="text-xs font-bold text-muted-foreground mb-1.5 block uppercase">County Location</label>
                 <select
                   value={county}
                   onChange={(e) => setCounty(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                  className="w-full h-10 px-3 rounded-lg border border-border bg-background text-xs font-medium"
                 >
                   {kenyaCounties.map(c => <option key={c} value={c}>{c === "all" ? "All Counties" : c}</option>)}
                 </select>
               </div>
               <div className="flex items-center pt-5">
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={onlyVerified}
@@ -141,7 +141,7 @@ export default function PartnerDirectory() {
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="h-64 bg-slate-100 animate-pulse rounded-2xl"></div>
+              <div key={i} className="h-64 bg-muted animate-pulse rounded-2xl"></div>
             ))}
           </div>
         ) : !partners || partners.length === 0 ? (
@@ -167,14 +167,14 @@ function PartnerCard({ item }: { item: any }) {
   const { partner, primaryLocation, avgRating } = item;
   
   return (
-    <Card className="group hover:border-emerald-200 transition-all shadow-none overflow-hidden border-slate-200 flex flex-col">
+    <Card className="group hover:border-emerald-200 transition-all shadow-none overflow-hidden border-border flex flex-col">
       <CardHeader className="p-5 space-y-4 flex-1">
         <div className="flex justify-between items-start">
-          <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden">
+          <div className="w-12 h-12 rounded-xl bg-muted border border-border flex items-center justify-center overflow-hidden">
             {partner.logoUrl ? (
               <img src={partner.logoUrl} alt={partner.name} className="w-full h-full object-cover" />
             ) : (
-              <Building2 className="w-6 h-6 text-slate-300" />
+              <Building2 className="w-6 h-6 text-muted-foreground" />
             )}
           </div>
           {partner.isVerified && (
@@ -186,7 +186,7 @@ function PartnerCard({ item }: { item: any }) {
         </div>
         
         <div className="space-y-1">
-          <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-slate-400">
+          <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-muted-foreground">
             {partner.partnerType.replace("_", " ")}
           </Badge>
           <h3 className="text-lg font-black uppercase tracking-tight line-clamp-2 group-hover:text-emerald-700 transition-colors">
@@ -196,25 +196,25 @@ function PartnerCard({ item }: { item: any }) {
 
         <div className="space-y-2">
           {primaryLocation && (
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+              <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
               {primaryLocation.county}, {primaryLocation.address}
             </div>
           )}
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
             <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
             {avgRating ? parseFloat(avgRating).toFixed(1) : "No reviews"}
           </div>
         </div>
       </CardHeader>
       <CardContent className="p-5 pt-0">
-        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+        <div className="pt-4 border-t border-border flex items-center justify-between">
           <div className="flex gap-2">
             {primaryLocation?.phone && (
               <a
                 href={`tel:${primaryLocation.phone}`}
                 title={`Call ${primaryLocation.phone}`}
-                className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
               >
                 <Phone className="w-4 h-4" />
               </a>
