@@ -247,6 +247,12 @@ export function UserPlatformProvider({ children }: { children: React.ReactNode }
       root.classList.remove("high-contrast");
     }
 
+    if (accessibilitySettings.reducedMotion) {
+      root.classList.add("reduce-motion");
+    } else {
+      root.classList.remove("reduce-motion");
+    }
+
     if (accessibilitySettings.fontScale === "large") {
       root.style.fontSize = "18px";
     } else if (accessibilitySettings.fontScale === "xlarge") {

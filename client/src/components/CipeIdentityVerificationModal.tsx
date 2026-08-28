@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { trpc } from "../lib/trpc";
-import { ShieldCheck, Lock, Smartphone, CheckCircle2, AlertCircle, RefreshCw, KeyRound, Fingerprint } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
+import { ShieldCheck, Lock, Smartphone, CheckCircle2, AlertCircle, RefreshCw, KeyRound, Fingerprint, X } from "lucide-react";
 
 interface CipeIdentityVerificationModalProps {
   isOpen: boolean;
@@ -86,8 +87,6 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
     }
   }, [step, verifiedToken, verificationId]);
 
-  if (!isOpen) return null;
-
   const handleRequestOtp = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -143,8 +142,12 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-lg w-full p-0 gap-0 rounded-2xl border-0"
+      >
+        <DialogTitle className="sr-only">Participation Verification</DialogTitle>
         {/* Modal Header */}
         <div className="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-800 p-6 text-white relative">
           <div className="flex items-center justify-between">
@@ -159,12 +162,14 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
                 <h3 className="text-lg font-bold">Participation Verification</h3>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="text-white/70 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-            >
-              ✕
-            </button>
+            <DialogClose asChild>
+              <button
+                aria-label="Close verification dialog"
+                className="text-white/70 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </DialogClose>
           </div>
           {consultationTitle && (
             <p className="mt-3 text-xs text-emerald-100 line-clamp-1 bg-black/20 px-3 py-1.5 rounded-lg border border-white/10">
@@ -396,7 +401,7 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

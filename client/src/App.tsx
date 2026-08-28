@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -276,6 +276,14 @@ function RouteLoadingFallback() {
 
 function ApplicationRoutes() {
   const [location] = useLocation();
+
+  // Reset scroll on every genuine route change so a page never renders
+  // mid-scroll from wherever the previous page was left. wouter's `location`
+  // is the pathname only -- same-page anchor jumps (e.g. FounderRoadmap's
+  // scrollIntoView) never change it, so they're unaffected by this.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
 
   return (
     <WorkspaceNewsNavigationFeedback key={location} path={location}>
