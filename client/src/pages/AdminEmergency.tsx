@@ -205,7 +205,7 @@ function EscalateForm({ dimensionId, onDone }: { dimensionId: number; onDone: ()
       </select>
       <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" rows={2} className="w-full text-[11px] p-2 rounded-md border bg-background resize-none" />
       <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
-        <input type="checkbox" checked={requiresAuthorization} onChange={(e) => setRequiresAuthorization(e.target.checked)} className="rounded border-gray-300" />
+        <input type="checkbox" checked={requiresAuthorization} onChange={(e) => setRequiresAuthorization(e.target.checked)} className="rounded border-border" />
         Requires human authorization before it can be resolved
       </label>
       <Button
