@@ -66,15 +66,15 @@ export default function AdminOfficialConsultations() {
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Official Consultations</h1>
-            <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Manage high-stakes verified issuer consultations</p>
+            <p className="text-muted-foreground font-bold uppercase text-xs tracking-widest">Manage high-stakes verified issuer consultations</p>
           </div>
-          <Button onClick={() => setIsCreating(true)} className="bg-blue-600 font-black uppercase tracking-wider w-full sm:w-auto">
+          <Button onClick={() => setIsCreating(true)} className="font-black uppercase tracking-wider w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-2" /> New Consultation
           </Button>
         </header>
 
         {isCreating && (
-          <Card className="border-blue-200 bg-blue-50/30">
+          <Card className="border-primary/30 bg-primary/5">
             <CardHeader>
               <CardTitle className="text-sm font-black uppercase">Create Official Consultation</CardTitle>
             </CardHeader>
@@ -126,7 +126,7 @@ export default function AdminOfficialConsultations() {
                 </div>
                 <div className="md:col-span-2 flex justify-end gap-2">
                   <Button type="button" variant="ghost" onClick={() => setIsCreating(false)}>Cancel</Button>
-                  <Button type="submit" className="bg-blue-600" disabled={createMutation.isPending}>
+                  <Button type="submit" disabled={createMutation.isPending}>
                     Create Draft
                   </Button>
                 </div>
@@ -138,24 +138,24 @@ export default function AdminOfficialConsultations() {
         <div className="grid grid-cols-1 gap-6">
           {isLoading ? <div className="p-12 text-center">Loading consultations...</div> : (
             consultations?.map((c) => (
-              <Card key={c.id} className="border-slate-200 shadow-none overflow-hidden">
+              <Card key={c.id} className="border-border shadow-none overflow-hidden">
                 <CardContent className="p-0">
                   <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Badge className={
                           c.status === 'open' ? 'bg-emerald-600' :
-                          c.status === 'closed' ? 'bg-slate-600' :
+                          c.status === 'closed' ? 'bg-foreground text-background' :
                           'bg-amber-600'
                         }>
                           {c.status}
                         </Badge>
-                        <Badge variant="outline" className="border-blue-200 text-blue-700 font-black uppercase text-[10px]">
+                        <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-800 dark:text-blue-400 font-black uppercase text-[10px]">
                           <ShieldCheck className="w-3 h-3 mr-1" /> Official
                         </Badge>
                       </div>
                       <h3 className="text-xl font-black uppercase tracking-tight">{c.title}</h3>
-                      <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         Issuer: {c.verifiedIssuerName} • Mandate: {c.mandateSource}
                       </p>
                     </div>
@@ -192,13 +192,13 @@ export default function AdminOfficialConsultations() {
                       </Button>
                     </div>
                   </div>
-                  <div className="bg-slate-50 px-6 py-3 border-t border-slate-100 flex items-center justify-between">
+                  <div className="bg-muted px-6 py-3 border-t border-border flex items-center justify-between">
                     <div className="flex gap-6">
-                      <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        <Clock className="w-3 h-3" /> 
+                      <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                        <Clock className="w-3 h-3" />
                         Started: {c.collectionWindowStart ? new Date(c.collectionWindowStart).toLocaleDateString() : 'N/A'}
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                         <FileText className="w-3 h-3" />
                         Ref: {c.governanceApprovalRef}
                       </div>

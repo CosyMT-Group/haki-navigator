@@ -87,7 +87,7 @@ function StalenessBadge({ tier }: { tier: StalenessLabel }) {
 
 function PriorityBadge({ priority }: { priority: string }) {
   const cfg: Record<string, { color: string; bg: string; border: string }> = {
-    low: { color: "text-slate-600", bg: "bg-slate-50", border: "border-slate-200" },
+    low: { color: "text-muted-foreground", bg: "bg-muted", border: "border-border" },
     medium: { color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
     high: { color: "text-orange-700", bg: "bg-orange-50", border: "border-orange-200" },
     critical: { color: "text-red-700", bg: "bg-red-50", border: "border-red-200" },
@@ -949,7 +949,7 @@ export default function AdminDashboard() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 px-2.5 text-xs gap-1 text-slate-600"
+                          className="h-7 px-2.5 text-xs gap-1 text-muted-foreground"
                           onClick={() => setResolveModal({ requestId: req.id, action: "resolved" })}
                         >
                           <CheckCheck className="h-3 w-3" />

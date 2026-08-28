@@ -238,8 +238,8 @@ function ArticlesPanel() {
         <div className="space-y-2">
           {(data ?? []).map((art: any) => (
             <div key={art.id} className="flex items-center gap-3 p-3 border rounded-lg bg-card">
-              <div className="p-1.5 bg-slate-100 rounded-md flex-shrink-0">
-                <BookOpen className="w-3.5 h-3.5 text-slate-700" />
+              <div className="p-1.5 bg-muted rounded-md flex-shrink-0">
+                <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{art.title}</p>
