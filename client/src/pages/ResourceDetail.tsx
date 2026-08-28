@@ -34,7 +34,7 @@ export default function ResourceDetail() {
 
   const downloadMutation = trpc.resources.trackDownload.useMutation();
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
   if (!resource) return <AppLayout><div className="p-8 text-center">Resource not found</div></AppLayout>;
 
   const handleDownload = () => {
@@ -79,19 +79,19 @@ export default function ResourceDetail() {
               <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-tight">
                 {resource.title}
               </h1>
-              <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
+              <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
                 {resource.description}
               </p>
             </header>
 
-            <Card className="border-slate-200 shadow-none overflow-hidden">
-              <CardContent className="p-8 prose prose-slate max-w-none prose-headings:uppercase prose-headings:tracking-tight prose-headings:font-black">
+            <Card className="border-border shadow-none overflow-hidden">
+              <CardContent className="p-8 prose dark:prose-invert max-w-none prose-headings:uppercase prose-headings:tracking-tight prose-headings:font-black">
                 {resource.content ? (
                   <ReactMarkdown>{resource.content}</ReactMarkdown>
                 ) : (
                   <div className="py-20 text-center space-y-4">
-                    <Info className="w-12 h-12 text-slate-200 mx-auto" />
-                    <p className="text-slate-400 font-medium italic">
+                    <Info className="w-12 h-12 text-muted-foreground/40 mx-auto" />
+                    <p className="text-muted-foreground font-medium italic">
                       This resource is a downloadable file. Use the download button in the sidebar to access it.
                     </p>
                   </div>
@@ -102,27 +102,27 @@ export default function ResourceDetail() {
 
           {/* Sidebar */}
           <aside className="space-y-6">
-            {/* Action Card */}
-            <Card className="bg-slate-900 text-white border-none shadow-xl shadow-slate-200">
+            {/* Action Card -- intentionally a fixed dark surface (not theme-toggled) to read as a distinct "action" panel against the page body, same pattern as BusinessProfile's org header */}
+            <Card className="bg-foreground text-background border-none shadow-xl shadow-foreground/10">
               <CardContent className="p-6 space-y-6">
                 <div className="space-y-2">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Resource Access</h3>
+                  <h3 className="text-xs font-black uppercase tracking-widest text-background/60">Resource Access</h3>
                   <div className="flex items-center justify-between text-sm font-bold">
                     <span>Format</span>
-                    <span className="uppercase text-indigo-400">{resource.fileFormat || "Web"}</span>
+                    <span className="uppercase text-primary">{resource.fileFormat || "Web"}</span>
                   </div>
                   {fileSizeMB && (
                     <div className="flex items-center justify-between text-sm font-bold">
                       <span>Size</span>
-                      <span className="text-slate-400">{fileSizeMB} MB</span>
+                      <span className="text-background/60">{fileSizeMB} MB</span>
                     </div>
                   )}
                 </div>
 
-                <Button 
+                <Button
                   onClick={handleDownload}
                   disabled={!resource.fileUrl}
-                  className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-wider gap-3"
+                  className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-wider gap-3"
                 >
                   {resource.fileUrl ? (
                     <>
@@ -135,12 +135,12 @@ export default function ResourceDetail() {
                 </Button>
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
-                  <div className="bg-white/5 rounded-xl p-3 text-center">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Views</p>
+                  <div className="bg-background/5 rounded-xl p-3 text-center">
+                    <p className="text-[10px] font-bold text-background/60 uppercase tracking-widest mb-1">Views</p>
                     <p className="text-xl font-black">{resource.viewCount}</p>
                   </div>
-                  <div className="bg-white/5 rounded-xl p-3 text-center">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Downloads</p>
+                  <div className="bg-background/5 rounded-xl p-3 text-center">
+                    <p className="text-[10px] font-bold text-background/60 uppercase tracking-widest mb-1">Downloads</p>
                     <p className="text-xl font-black">{resource.downloadCount}</p>
                   </div>
                 </div>
@@ -148,19 +148,19 @@ export default function ResourceDetail() {
             </Card>
 
             {/* Info Card */}
-            <Card className="border-slate-200 shadow-none">
+            <Card className="border-border shadow-none">
               <CardContent className="p-5 space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Metadata</h3>
+                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Metadata</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
-                    <Calendar className="w-4 h-4 text-slate-400" />
+                  <div className="flex items-center gap-3 text-xs font-bold text-foreground">
+                    <Calendar className="w-4 h-4 text-muted-foreground" />
                     Published: {format(new Date(resource.createdAt!), "MMM d, yyyy")}
                   </div>
-                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
-                    <Clock className="w-4 h-4 text-slate-400" />
+                  <div className="flex items-center gap-3 text-xs font-bold text-foreground">
+                    <Clock className="w-4 h-4 text-muted-foreground" />
                     Updated: {format(new Date(resource.updatedAt!), "MMM d, yyyy")}
                   </div>
-                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
+                  <div className="flex items-center gap-3 text-xs font-bold text-foreground">
                     <ShieldCheck className="w-4 h-4 text-emerald-500" />
                     Verified by Haki Team
                   </div>
@@ -169,12 +169,12 @@ export default function ResourceDetail() {
             </Card>
 
             {/* Disclaimer */}
-            <div className="p-5 bg-amber-50 border border-amber-100 rounded-2xl space-y-2">
+            <div className="p-5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-2xl space-y-2">
               <div className="flex items-center gap-2">
-                <Info className="w-4 h-4 text-amber-600" />
-                <h4 className="text-[10px] font-black uppercase text-amber-900 tracking-wider">Legal Disclaimer</h4>
+                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <h4 className="text-[10px] font-black uppercase text-amber-900 dark:text-amber-200 tracking-wider">Legal Disclaimer</h4>
               </div>
-              <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
+              <p className="text-[10px] text-amber-800 dark:text-amber-300 leading-relaxed font-medium">
                 Resources are provided for informational purposes only and do not constitute legal advice. Always consult with a qualified professional for specific legal or administrative matters.
               </p>
             </div>

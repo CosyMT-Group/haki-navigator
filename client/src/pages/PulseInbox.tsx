@@ -24,13 +24,13 @@ export default function PulseInbox() {
             <h1 className="text-xl sm:text-2xl font-black tracking-tighter uppercase leading-none">
               Community Pulse
             </h1>
-            <p className="text-slate-500 max-w-xl text-sm font-medium">
-              Share your thoughts on community-led initiatives and view collective sentiment. 
+            <p className="text-muted-foreground max-w-xl text-sm font-medium">
+              Share your thoughts on community-led initiatives and view collective sentiment.
               These are informal surveys used to gauge public opinion.
             </p>
           </div>
-          
-          <Button 
+
+          <Button
             className="gap-2 font-black uppercase text-xs h-11 px-6 shadow-lg shadow-primary/20"
             onClick={() => navigate("/pulse/create")}
           >
@@ -40,15 +40,15 @@ export default function PulseInbox() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="flex flex-col sm:flex-row gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+        <div className="flex flex-col sm:flex-row gap-4 p-4 bg-muted rounded-2xl border border-border">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input 
-              placeholder="Search active community pulses..." 
-              className="pl-10 h-11 bg-white border-slate-200"
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search active community pulses..."
+              className="pl-10 h-11 bg-background border-border"
             />
           </div>
-          <Button variant="outline" className="gap-2 h-11 px-4 font-bold text-xs uppercase border-slate-200">
+          <Button variant="outline" className="gap-2 h-11 px-4 font-bold text-xs uppercase">
             <Filter className="w-4 h-4" />
             Filter
           </Button>
@@ -58,7 +58,7 @@ export default function PulseInbox() {
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-64 rounded-2xl bg-slate-100 animate-pulse border border-slate-200" />
+              <div key={i} className="h-64 rounded-2xl bg-muted animate-pulse border border-border" />
             ))}
           </div>
         ) : pulses && pulses.length > 0 ? (
@@ -68,18 +68,18 @@ export default function PulseInbox() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 px-4 text-center space-y-4 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
-            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+          <div className="flex flex-col items-center justify-center py-20 px-4 text-center space-y-4 bg-muted rounded-3xl border-2 border-dashed border-border">
+            <div className="w-16 h-16 rounded-full bg-background flex items-center justify-center text-muted-foreground">
               <MessageSquare className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="font-black uppercase tracking-tight text-lg">No Active Pulses</h3>
-              <p className="text-slate-500 text-sm max-w-xs mx-auto">
+              <p className="text-muted-foreground text-sm max-w-xs mx-auto">
                 There are currently no active community pulses to participate in. Why not create one?
               </p>
             </div>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="mt-4 font-black uppercase text-xs"
               onClick={() => navigate("/pulse/create")}
             >
@@ -89,11 +89,11 @@ export default function PulseInbox() {
         )}
 
         {/* Disclaimer Footer */}
-        <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 flex gap-4">
-          <Info className="w-6 h-6 text-amber-600 shrink-0" />
+        <div className="p-6 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-900/50 flex gap-4">
+          <Info className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0" />
           <div className="space-y-1">
-            <h4 className="font-black text-xs uppercase text-amber-900 tracking-wider">Legal Disclaimer</h4>
-            <p className="text-xs text-amber-800 leading-relaxed font-medium">
+            <h4 className="font-black text-xs uppercase text-amber-900 dark:text-amber-200 tracking-wider">Legal Disclaimer</h4>
+            <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed font-medium">
               Community Pulse is an informal feedback tool. Responses collected here are NOT part of any official government 
               public participation process under the Constitution of Kenya. For official consultations, please visit the 
               <strong> Official Consultations</strong> section.

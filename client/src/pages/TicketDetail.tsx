@@ -56,7 +56,7 @@ export default function TicketDetail() {
     }
   }, [data?.messages]);
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
   if (!data) return <AppLayout><div className="p-8 text-center">Ticket not found</div></AppLayout>;
 
   const { ticket, messages } = data;
@@ -69,34 +69,34 @@ export default function TicketDetail() {
           <ContextualBackButton fallbackHref="/support" />
           <Badge className={cn(
             "uppercase text-[10px] font-bold px-3 py-1",
-            ticket.status === "open" ? "bg-blue-100 text-blue-700" :
-            ticket.status === "in_progress" ? "bg-amber-100 text-amber-700" :
-            "bg-emerald-100 text-emerald-700"
+            ticket.status === "open" ? "bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300" :
+            ticket.status === "in_progress" ? "bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300" :
+            "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
           )}>
             {ticket.status.replace("_", " ")}
           </Badge>
         </div>
 
-        <Card className="border-slate-200 shadow-none shrink-0">
+        <Card className="border-border shadow-none shrink-0">
           <CardHeader className="p-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Ticket #{ticket.id}</span>
-                <span className="text-slate-300">•</span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">{ticket.category}</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase">Ticket #{ticket.id}</span>
+                <span className="text-muted-foreground/50">•</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase">{ticket.category}</span>
               </div>
               <h1 className="text-2xl font-black uppercase tracking-tight">{ticket.subject}</h1>
             </div>
           </CardHeader>
         </Card>
 
-        <div 
+        <div
           ref={scrollRef}
-          className="flex-1 overflow-y-auto space-y-6 pr-2 scrollbar-thin scrollbar-thumb-slate-200"
+          className="flex-1 overflow-y-auto space-y-6 pr-2 scrollbar-thin scrollbar-thumb-border"
         >
           {messages.map((msg) => (
-            <div 
-              key={msg.id} 
+            <div
+              key={msg.id}
               className={cn(
                 "flex gap-4 max-w-[85%]",
                 msg.isAdminMessage ? "mr-auto" : "ml-auto flex-row-reverse"
@@ -104,32 +104,32 @@ export default function TicketDetail() {
             >
               <div className={cn(
                 "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-                msg.isAdminMessage ? "bg-rose-100 text-rose-600" : "bg-slate-100 text-slate-600"
+                msg.isAdminMessage ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
               )}>
                 {msg.isAdminMessage ? <LifeBuoy className="w-4 h-4" /> : <User className="w-4 h-4" />}
               </div>
               <div className="space-y-1">
                 <div className={cn(
                   "p-4 rounded-2xl text-sm leading-relaxed shadow-sm",
-                  msg.isAdminMessage ? "bg-white border border-slate-200 text-slate-900 rounded-tl-none" : "bg-slate-900 text-white rounded-tr-none"
+                  msg.isAdminMessage ? "bg-card border border-border text-foreground rounded-tl-none" : "bg-foreground text-background rounded-tr-none"
                 )}>
                   {msg.message}
                 </div>
                 <p className={cn(
-                  "text-[10px] font-bold text-slate-400 uppercase",
+                  "text-[10px] font-bold text-muted-foreground uppercase",
                   msg.isAdminMessage ? "text-left" : "text-right"
                 )}>
                   {format(new Date(msg.createdAt!), "MMM d, h:mm a")}
-                  {msg.isAdminMessage && <span className="ml-2 text-rose-500">• Haki Support</span>}
+                  {msg.isAdminMessage && <span className="ml-2 text-primary">• Haki Support</span>}
                 </p>
               </div>
             </div>
           ))}
         </div>
 
-        <Card className="border-slate-200 shadow-xl shadow-slate-100 shrink-0">
+        <Card className="border-border shadow-xl shadow-foreground/5 shrink-0">
           <CardContent className="p-3 flex gap-2">
-            <Textarea 
+            <Textarea
               placeholder={canReply ? "Type your message here..." : "This ticket is no longer open for replies."}
               className="min-h-[60px] resize-none border-none focus-visible:ring-0 p-3 text-sm"
               value={message}
@@ -142,8 +142,8 @@ export default function TicketDetail() {
                 }
               }}
             />
-            <Button 
-              className="h-auto px-6 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider"
+            <Button
+              className="h-auto px-6 font-bold uppercase tracking-wider"
               onClick={handleSend}
               disabled={!canReply || !message.trim() || replyMutation.isPending}
               aria-label="Send reply"
@@ -152,7 +152,7 @@ export default function TicketDetail() {
             </Button>
           </CardContent>
           {!canReply && (
-            <CardFooter className="px-4 pb-3 pt-0 text-xs font-medium text-slate-500">
+            <CardFooter className="px-4 pb-3 pt-0 text-xs font-medium text-muted-foreground">
               This ticket is {ticket.status.replace("_", " ")} and no longer accepts replies.
             </CardFooter>
           )}

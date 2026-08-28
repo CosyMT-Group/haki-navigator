@@ -62,19 +62,19 @@ export default function SupportCenter() {
     <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
             <LifeBuoy className="w-3 h-3" />
             Support Center
           </div>
           <div className="flex justify-between items-end gap-4">
             <div className="space-y-2">
               <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">How can we help?</h1>
-              <p className="text-slate-500 text-sm sm:text-base">
+              <p className="text-muted-foreground text-sm sm:text-base">
                 Submit a ticket or browse your support history.
               </p>
             </div>
             {view === "overview" && (
-              <Button onClick={() => setView("create")} className="h-12 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider gap-2">
+              <Button onClick={() => setView("create")} className="h-12 font-bold uppercase tracking-wider gap-2">
                 <Plus className="w-5 h-5" />
                 New Ticket
               </Button>
@@ -83,23 +83,23 @@ export default function SupportCenter() {
         </header>
 
         {view === "create" ? (
-          <Card className="border-slate-200 shadow-xl shadow-slate-100">
+          <Card className="border-border shadow-xl shadow-foreground/5">
             <form onSubmit={handleSubmit}>
               <CardHeader>
                 <h2 className="text-xl font-black uppercase tracking-tight">Create Support Ticket</h2>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase tracking-widest text-slate-400">Subject</label>
-                  <Input 
-                    required 
+                  <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Subject</label>
+                  <Input
+                    required
                     placeholder="Briefly describe the issue"
                     value={formData.subject}
                     onChange={(e) => setFormData({...formData, subject: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase tracking-widest text-slate-400">Category</label>
+                  <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Category</label>
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                     {categories.map((cat) => (
                       <button
@@ -108,9 +108,9 @@ export default function SupportCenter() {
                         onClick={() => setFormData({...formData, category: cat.value})}
                         className={cn(
                           "p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all",
-                          formData.category === cat.value 
-                            ? "border-rose-600 bg-rose-50 text-rose-600" 
-                            : "border-slate-100 text-slate-400 hover:border-slate-200"
+                          formData.category === cat.value
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border text-muted-foreground hover:border-primary/30"
                         )}
                       >
                         <cat.icon className="w-5 h-5" />
@@ -120,10 +120,10 @@ export default function SupportCenter() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase tracking-widest text-slate-400">Message</label>
-                  <Textarea 
-                    required 
-                    placeholder="Tell us more about your request..." 
+                  <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Message</label>
+                  <Textarea
+                    required
+                    placeholder="Tell us more about your request..."
                     className="min-h-[150px]"
                     value={formData.message}
                     onChange={(e) => setFormData({...formData, message: e.target.value})}
@@ -134,7 +134,7 @@ export default function SupportCenter() {
                 <Button type="button" variant="outline" onClick={() => setView("overview")} className="h-12 uppercase font-bold tracking-wider">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isPending} className="flex-1 h-12 bg-rose-600 hover:bg-rose-700 font-bold uppercase tracking-wider">
+                <Button type="submit" disabled={isPending} className="flex-1 h-12 font-bold uppercase tracking-wider">
                   {isPending ? "Submitting..." : "Submit Ticket"}
                 </Button>
               </CardFooter>
@@ -142,7 +142,7 @@ export default function SupportCenter() {
           </Card>
         ) : (
           <div className="space-y-6">
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
               <History className="w-4 h-4" />
               Your Support History
             </h3>
@@ -150,7 +150,7 @@ export default function SupportCenter() {
             {isLoading ? (
               <div className="space-y-4">
                 {[1, 2].map(i => (
-                  <div key={i} className="h-24 bg-slate-100 animate-pulse rounded-2xl"></div>
+                  <div key={i} className="h-24 bg-muted animate-pulse rounded-2xl"></div>
                 ))}
               </div>
             ) : !tickets || tickets.length === 0 ? (
@@ -176,17 +176,17 @@ export default function SupportCenter() {
 
 function TicketCard({ ticket }: { ticket: any }) {
   const statusConfig: Record<string, any> = {
-    open: { color: "bg-blue-100 text-blue-700", icon: Clock },
-    in_progress: { color: "bg-amber-100 text-amber-700", icon: AlertCircle },
-    resolved: { color: "bg-emerald-100 text-emerald-700", icon: CheckCircle2 },
-    closed: { color: "bg-slate-100 text-slate-700", icon: Clock },
+    open: { color: "bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300", icon: Clock },
+    in_progress: { color: "bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300", icon: AlertCircle },
+    resolved: { color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300", icon: CheckCircle2 },
+    closed: { color: "bg-muted text-muted-foreground", icon: Clock },
   };
-  
+
   const config = statusConfig[ticket.status] || statusConfig.open;
   const StatusIcon = config.icon;
 
   return (
-    <Card className="hover:border-rose-200 transition-colors shadow-none border-slate-200 overflow-hidden">
+    <Card className="hover:border-primary/30 transition-colors shadow-none border-border overflow-hidden">
       <Link href={`/support/tickets/${ticket.id}`}>
         <div className="p-5 flex items-center justify-between cursor-pointer group">
           <div className="flex items-center gap-4">
@@ -198,16 +198,16 @@ function TicketCard({ ticket }: { ticket: any }) {
                 <Badge variant="outline" className="text-[9px] uppercase font-bold py-0">
                   {ticket.category}
                 </Badge>
-                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase">
                   #{ticket.id}
                 </span>
               </div>
-              <h3 className="font-bold text-slate-900 group-hover:text-rose-600 transition-colors">
+              <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">
                 {ticket.subject}
               </h3>
             </div>
           </div>
-          <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-rose-600 transition-all group-hover:translate-x-1" />
+          <ArrowRight className="w-5 h-5 text-muted-foreground/50 group-hover:text-primary transition-all group-hover:translate-x-1" />
         </div>
       </Link>
     </Card>

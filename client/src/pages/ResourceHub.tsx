@@ -44,13 +44,13 @@ export default function ResourceHub() {
     <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-600 uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
             <Library className="w-3 h-3" />
             Document Library
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Resource Hub</h1>
-            <p className="text-slate-500 text-sm sm:text-base max-w-2xl">
+            <p className="text-muted-foreground text-sm sm:text-base max-w-2xl">
               Access templates, legal guides, and administrative forms to navigate your journey.
             </p>
           </div>
@@ -59,13 +59,13 @@ export default function ResourceHub() {
         <div className="flex flex-col md:flex-row gap-6">
           {/* Sidebar Categories */}
           <aside className="w-full md:w-64 space-y-4 shrink-0">
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 px-2">Categories</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground px-2">Categories</h3>
             <div className="space-y-1">
               <button
                 onClick={() => setSelectedCategory(null)}
                 className={cn(
                   "w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-all",
-                  selectedCategory === null ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-slate-600 hover:bg-slate-100"
+                  selectedCategory === null ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "text-muted-foreground hover:bg-muted"
                 )}
               >
                 All Resources
@@ -76,7 +76,7 @@ export default function ResourceHub() {
                   onClick={() => setSelectedCategory(cat.id)}
                   className={cn(
                     "w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-all",
-                    selectedCategory === cat.id ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-slate-600 hover:bg-slate-100"
+                    selectedCategory === cat.id ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "text-muted-foreground hover:bg-muted"
                   )}
                 >
                   {cat.name}
@@ -88,9 +88,9 @@ export default function ResourceHub() {
           {/* Main Content */}
           <div className="flex-1 space-y-6">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input 
-                placeholder="Search documents, guides, or forms..." 
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search documents, guides, or forms..."
                 className="pl-10 h-12"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -100,7 +100,7 @@ export default function ResourceHub() {
             {isLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="h-40 bg-slate-100 animate-pulse rounded-2xl"></div>
+                  <div key={i} className="h-40 bg-muted animate-pulse rounded-2xl"></div>
                 ))}
               </div>
             ) : !resources || resources.length === 0 ? (
@@ -128,11 +128,11 @@ function ResourceCard({ resource }: { resource: any }) {
   const Icon = typeIcons[resource.resourceType] || FileText;
   
   return (
-    <Card className="group hover:border-indigo-200 transition-all shadow-none border-slate-200 overflow-hidden flex flex-col">
+    <Card className="group hover:border-primary/30 transition-all shadow-none border-border overflow-hidden flex flex-col">
       <CardHeader className="p-5 space-y-3 flex-1">
         <div className="flex justify-between items-start">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-            <Icon className="w-5 h-5 text-indigo-600" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Icon className="w-5 h-5 text-primary" />
           </div>
           {resource.isFeatured && (
             <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none gap-1 py-0.5 text-[10px] font-bold">
@@ -142,33 +142,33 @@ function ResourceCard({ resource }: { resource: any }) {
           )}
         </div>
         <div className="space-y-1">
-          <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-slate-400">
+          <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-muted-foreground">
             {resource.resourceType.replace("_", " ")}
           </Badge>
-          <h3 className="text-lg font-black uppercase tracking-tight line-clamp-2 group-hover:text-indigo-700 transition-colors">
+          <h3 className="text-lg font-black uppercase tracking-tight line-clamp-2 group-hover:text-primary transition-colors">
             {resource.title}
           </h3>
-          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             {resource.description}
           </p>
         </div>
       </CardHeader>
       <CardFooter className="p-5 pt-0">
-        <div className="w-full pt-4 border-t border-slate-100 flex items-center justify-between">
+        <div className="w-full pt-4 border-t border-border flex items-center justify-between">
           <div className="flex gap-4">
-            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
+            <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
               <Eye className="w-3 h-3" />
               {resource.viewCount}
             </div>
             {resource.fileUrl && (
-              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
+              <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
                 <Download className="w-3 h-3" />
                 {resource.downloadCount}
               </div>
             )}
           </div>
           <Link href={`/resources/${resource.slug}`}>
-            <Button size="sm" variant="ghost" className="text-xs font-bold uppercase tracking-wider gap-1 hover:bg-indigo-50 hover:text-indigo-700">
+            <Button size="sm" variant="ghost" className="text-xs font-bold uppercase tracking-wider gap-1 hover:bg-primary/10 hover:text-primary">
               Open Resource
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
