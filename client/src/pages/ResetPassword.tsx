@@ -23,12 +23,12 @@ export default function ResetPassword() {
 
   return (
     <AppLayout hideHeader>
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
-        <Card className="w-full max-w-md rounded-2xl border-slate-200 shadow-xl">
+      <div className="min-h-screen bg-muted flex items-center justify-center px-6">
+        <Card className="w-full max-w-md rounded-2xl border-border shadow-xl">
           <CardContent className="p-8 space-y-6">
             <div className="space-y-1">
-              <h1 className="text-2xl font-black text-slate-900">Choose a new password</h1>
-              <p className="text-sm text-slate-500">This link is single-use and expires an hour after it was requested.</p>
+              <h1 className="text-2xl font-black text-foreground">Choose a new password</h1>
+              <p className="text-sm text-muted-foreground">This link is single-use and expires an hour after it was requested.</p>
             </div>
 
             {!token ? (
@@ -49,28 +49,28 @@ export default function ResetPassword() {
                 <div className="space-y-1.5">
                   <Label htmlFor="password">New password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9" placeholder="At least 8 characters" />
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="confirmPassword">Confirm new password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input id="confirmPassword" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="pl-9" placeholder="Repeat your new password" />
                   </div>
                 </div>
 
                 {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
 
-                <Button type="submit" disabled={resetMutation.isPending} className="w-full bg-blue-600 hover:bg-blue-700">
+                <Button type="submit" disabled={resetMutation.isPending} className="w-full">
                   {resetMutation.isPending ? "Saving…" : "Save new password"}
                 </Button>
               </form>
             )}
 
-            <p className="text-sm text-center text-slate-500">
-              <Link href="/login" className="font-semibold text-blue-600 hover:underline">Back to sign in</Link>
+            <p className="text-sm text-center text-muted-foreground">
+              <Link href="/login" className="font-semibold text-primary hover:underline">Back to sign in</Link>
             </p>
           </CardContent>
         </Card>

@@ -190,31 +190,31 @@ export default function IdentityDomain() {
         />
 
         {/* Hero */}
-        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-6 text-white">
+        <div className="rounded-2xl bg-gradient-to-br from-primary to-primary/80 p-6 text-primary-foreground">
           <div className="flex items-start gap-4">
-            <div className="rounded-xl bg-white/20 p-3">
-              <IdCard className="h-8 w-8 text-white" />
+            <div className="rounded-xl bg-primary-foreground/20 p-3">
+              <IdCard className="h-8 w-8 text-primary-foreground" />
             </div>
             <div className="flex-1">
               <h1 className="text-2xl font-bold">Identity & Civil Registration</h1>
-              <p className="mt-1 text-blue-100 text-sm leading-relaxed">
+              <p className="mt-1 text-primary-foreground/80 text-sm leading-relaxed">
                 National ID cards, birth certificates, and KRA PIN registration for Kenyan citizens.
                 All services are free or have fixed, low official fees.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Badge className="bg-white/20 text-white border-0 text-xs">4 Workflows</Badge>
-                <Badge className="bg-white/20 text-white border-0 text-xs">19 Steps</Badge>
-                <Badge className="bg-white/20 text-white border-0 text-xs">Verified Information</Badge>
-                <Badge className="bg-white/20 text-white border-0 text-xs">Offline Available</Badge>
+                <Badge className="bg-primary-foreground/20 text-primary-foreground border-0 text-xs">4 Workflows</Badge>
+                <Badge className="bg-primary-foreground/20 text-primary-foreground border-0 text-xs">19 Steps</Badge>
+                <Badge className="bg-primary-foreground/20 text-primary-foreground border-0 text-xs">Verified Information</Badge>
+                <Badge className="bg-primary-foreground/20 text-primary-foreground border-0 text-xs">Offline Available</Badge>
               </div>
             </div>
           </div>
         </div>
 
         {/* Anti-corruption alert */}
-        <Alert className="border-amber-200 bg-amber-50">
-          <ShieldCheck className="h-4 w-4 text-amber-600" />
-          <AlertDescription className="text-amber-800 text-sm">
+        <Alert className="border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30">
+          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
             <strong>Zero Corruption Zone:</strong> All identity services are free or have fixed official fees.
             If anyone asks for unofficial payments, call the EACC toll-free on{" "}
             <strong>0800-720-682</strong>.
@@ -252,9 +252,9 @@ export default function IdentityDomain() {
             />
 
             {filteredWorkflows.length === 0 ? (
-              <div className="text-center py-8 bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-2">
-                <p className="text-sm font-semibold text-slate-700">No workflows match your active filter criteria</p>
-                <p className="text-xs text-slate-500">Try selecting "All Ecosystems" or clearing search query filters.</p>
+              <div className="text-center py-8 bg-muted border border-dashed border-border rounded-xl space-y-2">
+                <p className="text-sm font-semibold text-foreground">No workflows match your active filter criteria</p>
+                <p className="text-xs text-muted-foreground">Try selecting "All Ecosystems" or clearing search query filters.</p>
                 <Button
                   variant="outline"
                   size="sm"
@@ -288,14 +288,14 @@ export default function IdentityDomain() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <h3 className="font-semibold text-gray-900">{wf.title}</h3>
+                              <h3 className="font-semibold text-foreground">{wf.title}</h3>
                               <p className="text-sm text-muted-foreground">{wf.subtitle}</p>
                             </div>
                             <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                           </div>
 
                           {wf.urgency && (
-                            <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1 w-fit">
+                            <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded-md px-2 py-1 w-fit">
                               <AlertTriangle className="h-3 w-3" />
                               {wf.urgency}
                             </div>
@@ -313,8 +313,8 @@ export default function IdentityDomain() {
                             <span className="flex items-center gap-1">
                               {wf.canDoOnline ? (
                                 <>
-                                  <Wifi className="h-3 w-3 text-green-600" />
-                                  <span className="text-green-700">Online available</span>
+                                  <Wifi className="h-3 w-3 text-green-600 dark:text-green-400" />
+                                  <span className="text-green-700 dark:text-green-400">Online available</span>
                                 </>
                               ) : (
                                 <>
@@ -338,15 +338,15 @@ export default function IdentityDomain() {
 
             {/* Offline pack download */}
             {identityPack && (
-              <Card className="border-dashed border-gray-300 bg-gray-50">
+              <Card className="border-dashed border-border bg-muted">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="rounded-lg bg-gray-200 p-2">
-                        <Download className="h-4 w-4 text-gray-600" />
+                      <div className="rounded-lg bg-background p-2">
+                        <Download className="h-4 w-4 text-muted-foreground" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-gray-900">Download Offline Pack</p>
+                        <p className="text-sm font-medium text-foreground">Download Offline Pack</p>
                         <p className="text-xs text-muted-foreground">
                           All 4 workflows available offline · ~{Math.round((identityPack as any).sizeKb / 1024 * 10) / 10} MB
                         </p>
@@ -432,7 +432,7 @@ export default function IdentityDomain() {
                         <Icon className={`h-4 w-4 ${article.color}`} />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium text-sm text-gray-900">{article.title}</h3>
+                        <h3 className="font-medium text-sm text-foreground">{article.title}</h3>
                         <p className="text-xs text-muted-foreground mt-0.5">{article.summary}</p>
                         <p className="text-[11px] text-muted-foreground mt-1 italic">Guide not yet published</p>
                       </div>
@@ -455,18 +455,18 @@ export default function IdentityDomain() {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-gray-100 p-2">
+                        <div className="rounded-lg bg-muted p-2">
                           {contact.type === "phone" ? (
-                            <Phone className="h-4 w-4 text-gray-600" />
+                            <Phone className="h-4 w-4 text-muted-foreground" />
                           ) : (
-                            <Globe className="h-4 w-4 text-gray-600" />
+                            <Globe className="h-4 w-4 text-muted-foreground" />
                           )}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{contact.label}</p>
+                          <p className="text-sm font-medium text-foreground">{contact.label}</p>
                           <p className="text-xs text-muted-foreground">{contact.value}</p>
                           {contact.note && (
-                            <p className="text-xs text-green-700 mt-0.5">{contact.note}</p>
+                            <p className="text-xs text-green-700 dark:text-green-400 mt-0.5">{contact.note}</p>
                           )}
                         </div>
                       </div>
@@ -497,12 +497,12 @@ export default function IdentityDomain() {
 
             <Separator />
 
-            <div className="rounded-lg bg-red-50 border border-red-200 p-4">
+            <div className="rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-4">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-red-800">Report Corruption</p>
-                  <p className="text-xs text-red-700 mt-1">
+                  <p className="text-sm font-semibold text-red-800 dark:text-red-200">Report Corruption</p>
+                  <p className="text-xs text-red-700 dark:text-red-300 mt-1">
                     If any official or broker asks for unofficial payments, report immediately to the
                     Ethics and Anti-Corruption Commission (EACC).
                   </p>

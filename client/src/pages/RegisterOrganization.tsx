@@ -81,7 +81,7 @@ function validate(form: FormState): Partial<Record<keyof FormState, string>> {
 function Field({ label, error, required, children }: { label: string; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-black uppercase tracking-widest text-slate-500">
+      <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">
         {label}{required && <span className="text-rose-500"> *</span>}
       </label>
       {children}
@@ -175,21 +175,21 @@ export default function RegisterOrganization() {
   };
 
   if (authLoading) {
-    return <AppLayout><div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-slate-400" /></div></AppLayout>;
+    return <AppLayout><div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" /></div></AppLayout>;
   }
 
   if (!isAuthenticated) {
     return (
       <AppLayout>
         <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
-          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto">
-            <Lock className="w-8 h-8 text-slate-400" />
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8 text-muted-foreground" />
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-black uppercase tracking-tight">Sign in to register your organization</h1>
-            <p className="text-slate-500 text-sm">HAKI uses one real identity system for every account — sign in first, then register your organization under it.</p>
+            <p className="text-muted-foreground text-sm">HAKI uses one real identity system for every account — sign in first, then register your organization under it.</p>
           </div>
-          <Button onClick={() => (window.location.href = getLoginUrl())} className="h-12 px-8 font-black uppercase tracking-wider bg-blue-600">
+          <Button onClick={() => (window.location.href = getLoginUrl())} className="h-12 px-8 font-black uppercase tracking-wider">
             Sign in
           </Button>
         </div>
@@ -206,9 +206,9 @@ export default function RegisterOrganization() {
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-black uppercase tracking-tight">Registration submitted</h1>
-            <p className="text-slate-500 text-sm">Your organization is on file and awaiting review by the HAKI team. It will not appear publicly until approved. You can track its status from your organization workspace.</p>
+            <p className="text-muted-foreground text-sm">Your organization is on file and awaiting review by the HAKI team. It will not appear publicly until approved. You can track its status from your organization workspace.</p>
           </div>
-          <Button onClick={() => navigate("/business/dashboard")} className="h-12 px-8 font-black uppercase tracking-wider bg-blue-600">
+          <Button onClick={() => navigate("/business/dashboard")} className="h-12 px-8 font-black uppercase tracking-wider">
             Go to your workspace
           </Button>
         </div>
@@ -221,16 +221,16 @@ export default function RegisterOrganization() {
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         <header className="space-y-2">
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-blue-600" />
+            <Building2 className="w-5 h-5 text-primary" />
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Register your organization</h1>
           </div>
-          <p className="text-slate-500 text-sm">
+          <p className="text-muted-foreground text-sm">
             Submit your organization's details for review. It becomes publicly visible on HAKI once the HAKI team approves it — until then, only you can see it in your workspace.
           </p>
         </header>
 
         <form onSubmit={handleSubmit} noValidate>
-          <Card className="border-slate-200 shadow-none">
+          <Card className="border-border shadow-none">
             <CardContent className="p-6 space-y-5">
               <Field label="Organization name" required error={touched.name ? errors.name : undefined}>
                 <Input value={form.name} onChange={set("name")} onBlur={markTouched("name")} placeholder="e.g. Acme Water Solutions Ltd" />
@@ -242,7 +242,7 @@ export default function RegisterOrganization() {
                     value={form.category}
                     onChange={handleCategoryChange}
                     onBlur={markTouched("category")}
-                    className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">Select a sector…</option>
                     {SECTOR_OPTIONS.map((c) => (
@@ -261,7 +261,7 @@ export default function RegisterOrganization() {
                       value={form.subcategory}
                       onChange={set("subcategory") as unknown as React.ChangeEventHandler<HTMLSelectElement>}
                       disabled={!form.category}
-                      className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                     >
                       <option value="">
                         {form.category ? "Select a sub-category (optional)…" : "Select a sector first"}
@@ -291,7 +291,7 @@ export default function RegisterOrganization() {
                   <select
                     value={form.institutionType}
                     onChange={set("institutionType") as unknown as React.ChangeEventHandler<HTMLSelectElement>}
-                    className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">Select an institution type (optional)…</option>
                     {institutionTypeOptions.map((s) => (
@@ -314,9 +314,9 @@ export default function RegisterOrganization() {
                     type="checkbox"
                     checked={form.nseListed}
                     onChange={(e) => setForm((prev) => ({ ...prev, nseListed: e.target.checked }))}
-                    className="h-4 w-4 rounded border-slate-300"
+                    className="h-4 w-4 rounded border-border"
                   />
-                  <label htmlFor="nseListed" className="text-sm text-slate-700">Listed on the Nairobi Securities Exchange</label>
+                  <label htmlFor="nseListed" className="text-sm text-foreground">Listed on the Nairobi Securities Exchange</label>
                 </div>
                 <div className="flex items-center gap-2 pt-6">
                   <input
@@ -324,9 +324,9 @@ export default function RegisterOrganization() {
                     type="checkbox"
                     checked={form.brsRegistered}
                     onChange={(e) => setForm((prev) => ({ ...prev, brsRegistered: e.target.checked }))}
-                    className="h-4 w-4 rounded border-slate-300"
+                    className="h-4 w-4 rounded border-border"
                   />
-                  <label htmlFor="brsRegistered" className="text-sm text-slate-700">Registered with the Business Registration Service</label>
+                  <label htmlFor="brsRegistered" className="text-sm text-foreground">Registered with the Business Registration Service</label>
                 </div>
               </div>
 
@@ -376,7 +376,7 @@ export default function RegisterOrganization() {
                 </Field>
               </div>
 
-              <Button type="submit" disabled={registerMutation.isPending} className="w-full h-12 font-black uppercase tracking-wider bg-blue-600">
+              <Button type="submit" disabled={registerMutation.isPending} className="w-full h-12 font-black uppercase tracking-wider">
                 {registerMutation.isPending ? "Submitting…" : "Submit for review"}
               </Button>
             </CardContent>
