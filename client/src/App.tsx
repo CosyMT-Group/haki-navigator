@@ -14,6 +14,9 @@ import Navigate from "./pages/Navigate";
 import BrowseExplorer from "./pages/BrowseExplorer";
 import JourneyView from "./pages/JourneyView";
 import JourneyTemplatePreview from "./pages/JourneyTemplatePreview";
+import StartABusiness from "./pages/StartABusiness";
+import ChooseBusinessEntity from "./pages/ChooseBusinessEntity";
+import BusinessEntityRoute from "./pages/BusinessEntityRoute";
 import Opportunities from "./pages/Opportunities";
 import Profile from "./pages/Profile";
 import Household from "./pages/Household";
@@ -123,6 +126,10 @@ function Router() {
       <Route path="/search-experience" component={SearchExperienceMatrix} />
       <Route path="/personal-workspace" component={PersonalWorkspaceContract} />
       <Route path="/guidance-model" component={GuidanceModelMatrix} />
+      {/* Business Formation Reference Journey */}
+      <Route path="/start-a-business" component={StartABusiness} />
+      <Route path="/start-a-business/choose" component={ChooseBusinessEntity} />
+      <Route path="/start-a-business/route/:key" component={BusinessEntityRoute} />
       {/* Active journey (by DB id) */}
       <Route path="/journey/:id" component={JourneyView} />
       {/* Template preview (public, no auth required) - supports numeric ID or slug */}

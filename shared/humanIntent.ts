@@ -314,6 +314,24 @@ export const CANONICAL_INTENT_CATALOG: Array<Omit<CanonicalHumanIntent, "id" | "
     aliases: ["biashara", "leseni"],
     naturalLanguagePhrases: ["How to register a business name on BRS?"],
     confidenceThreshold: 0.85,
+    disambiguationQuestions: [
+      {
+        question: "How many people will own this business?",
+        options: [
+          { label: "Just me", value: "solo", targetSlug: "business-registration-sole-trader" },
+          { label: "Me and one or more co-owners", value: "multiple" },
+          { label: "Not sure yet", value: "unsure" },
+        ],
+      },
+      {
+        question: "Would you want your personal assets protected if the business ran into debt it couldn't pay?",
+        options: [
+          { label: "Yes, I want that protection", value: "protect", targetSlug: "business-registration-ke" },
+          { label: "It doesn't matter to me", value: "no_preference", targetSlug: "business-registration-sole-trader" },
+          { label: "Not sure", value: "unsure" },
+        ],
+      },
+    ],
     searchPriority: 90,
     boostScore: 1.3,
     popularityScore: 100,

@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { journeyRouter } from "./routers/journey";
+import { businessFormationRouter } from "./routers/businessFormation";
 import { situationRouter } from "./routers/situation";
 import { profileRouter } from "./routers/profile";
 import { householdRouter } from "./routers/household";
@@ -76,6 +77,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   runtime: runtimeRouter,
   journey: journeyRouter,
+  businessFormation: businessFormationRouter,
   situation: situationRouter,
   profile: profileRouter,
   household: householdRouter,

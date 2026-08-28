@@ -378,6 +378,18 @@ export default function Navigate() {
                 ))}
               </div>
 
+              <button
+                onClick={() => navigate("/start-a-business")}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl bg-primary/5 border border-primary/20 text-left hover:border-primary/40 transition-all text-xs sm:text-sm font-medium text-foreground group cursor-pointer"
+              >
+                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-primary">
+                  <ChevronRight className="h-4 w-4" />
+                </div>
+                <span className="flex-1 min-w-0 leading-snug">
+                  Starting a business? Try our step-by-step business formation guide
+                </span>
+              </button>
+
               <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
                 <Separator className="flex-1" />
                 <span className="font-semibold uppercase text-[10px] tracking-widest text-muted-foreground/80">Or write your situation below</span>

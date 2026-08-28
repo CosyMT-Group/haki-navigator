@@ -606,14 +606,14 @@ export default function Home() {
           {[
             { q: "I lost my national ID and need a replacement", domain: "government" as Domain, time: "3–5 days" },
             { q: "My employer hasn't paid my salary for 2 months", domain: "employment" as Domain, time: "7–14 days" },
-            { q: "I need to register my business in Kenya", domain: "business" as Domain, time: "5–10 days" },
+            { q: "I need to register my business in Kenya", domain: "business" as Domain, time: "5–10 days", href: "/start-a-business" },
             { q: "I want to apply for a HELB student loan", domain: "education" as Domain, time: "14–21 days" },
             { q: "My landlord is refusing to return my deposit", domain: "legal" as Domain, time: "14–30 days" },
             { q: "I need to register for SHA health insurance", domain: "healthcare" as Domain, time: "1–3 days" },
-          ].map(({ q, domain, time }) => (
+          ].map(({ q, domain, time, href }) => (
             <button
               key={q}
-              onClick={() => navigate(`/navigate?q=${encodeURIComponent(q)}`)}
+              onClick={() => navigate(href ?? `/navigate?q=${encodeURIComponent(q)}`)}
               className="group flex items-center gap-3 p-3.5 rounded-xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-smooth text-left"
             >
               <DomainBadge domain={domain} size="sm" />

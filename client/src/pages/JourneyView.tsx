@@ -46,6 +46,8 @@ import {
 } from "lucide-react";
 import { InstitutionCard } from "@/components/InstitutionCard";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
+import { OfficialFormCard } from "@/components/OfficialFormCard";
+import { OfficialServiceHandoffCard } from "@/components/OfficialServiceHandoffCard";
 import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
@@ -452,6 +454,7 @@ export default function JourneyView() {
               <ActionNodeCard
                 key={node.id}
                 node={node}
+                journeySlug={(template as any)?.slug}
                 index={index}
                 isCompleted={isCompleted}
                 isCurrent={isCurrent}
@@ -515,6 +518,22 @@ export default function JourneyView() {
                   Start a New Journey
                 </Button>
               </div>
+              {(template as any)?.domain === "business" && (
+                <div className="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-900/40">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 mb-2">
+                    Registered your business? Here's what many businesses handle next:
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-100 justify-start"
+                    onClick={() => navigate("/start-a-business")}
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" />
+                    Explore other business structures
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -677,6 +696,7 @@ export default function JourneyView() {
 
 function ActionNodeCard({
   node,
+  journeySlug,
   index,
   isCompleted,
   isCurrent,
@@ -692,6 +712,7 @@ function ActionNodeCard({
   onReportBlocked,
 }: {
   node: any;
+  journeySlug?: string;
   index: number;
   isCompleted: boolean;
   isCurrent: boolean;
@@ -706,6 +727,21 @@ function ActionNodeCard({
   onCountyChange?: (county: string) => void;
   onReportBlocked: () => void;
 }) {
+  // Official forms (e.g. BN2, CR1/CR2/CR8) referenced by this node, if any --
+  // only fetched when the node actually names related forms.
+  const relatedFormCodes: string[] = Array.isArray(node.relatedFormCodes) ? node.relatedFormCodes : [];
+  const formsQuery = trpc.businessFormation.getFormsForJourney.useQuery(
+    { journeySlug: journeySlug ?? "" },
+    { enabled: Boolean(journeySlug) && relatedFormCodes.length > 0 }
+  );
+  const nodeForms = (formsQuery.data ?? []).filter((f) => relatedFormCodes.includes(f.formCode));
+
+  // A node hands off to a real official service when it's a government action with
+  // somewhere to actually go -- either its own website, or a resolved official form URL.
+  const handoffUrl: string | undefined =
+    node.website || nodeForms.find((f) => f.officialUrl)?.officialUrl || undefined;
+  const showHandoff = node.institutionType === "government" && Boolean(handoffUrl);
+
   return (
     <div
       className={cn(
@@ -911,6 +947,30 @@ function ActionNodeCard({
                 ))}
               </ul>
             </div>
+          )}
+
+          {/* Official forms referenced by this step */}
+          {nodeForms.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5 text-primary" />
+                Forms you'll encounter
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {nodeForms.map((form) => (
+                  <OfficialFormCard key={form.formCode} form={form} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Official service handoff -- the unambiguous "leaving HAKI" moment */}
+          {showHandoff && (
+            <OfficialServiceHandoffCard
+              serviceName={node.institution ?? "the official service"}
+              serviceUrl={handoffUrl!}
+              whatYouWillDoThere={`Complete "${node.title}" directly on ${node.institution ?? "the official government portal"}. HAKI does not submit this for you.`}
+            />
           )}
 
           {/* Provenance */}

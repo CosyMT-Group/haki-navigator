@@ -19,6 +19,7 @@ interface SeedNode {
   sourceUrl?: string;
   bestTimeToVisit?: string;
   peakHours?: string;
+  relatedFormCodes?: string[];
 }
 
 export async function seedJourneys(overrideDb?: any) {
@@ -240,6 +241,7 @@ export async function seedJourneys(overrideDb?: any) {
           tips: ["Ensure your KRA PIN matches your eCitizen profile."],
           sourceName: "Registration of Business Names Act",
           sourceUrl: "https://brs.go.ke",
+          relatedFormCodes: ["BN2"],
         },
         {
           stepNumber: 3,
@@ -301,6 +303,7 @@ export async function seedJourneys(overrideDb?: any) {
           tips: ["All directors must sign incorporation documents digitally or via uploaded scans."],
           sourceName: "Registrar of Companies Charter",
           sourceUrl: "https://brs.go.ke",
+          relatedFormCodes: ["CR1", "CR2", "CR8"],
         },
         {
           stepNumber: 3,
@@ -631,7 +634,16 @@ export async function seedJourneys(overrideDb?: any) {
             tips: node.tips ?? [],
             sourceName: node.sourceName ?? null,
             sourceUrl: node.sourceUrl ?? null,
+            relatedFormCodes: node.relatedFormCodes ?? null,
           });
+        } else if (node.relatedFormCodes) {
+          // Existing rows are otherwise left untouched (seed is upsert-only, not sync), but
+          // relatedFormCodes is new — backfill it onto already-seeded nodes so previously
+          // deployed environments pick it up without a full re-seed.
+          await db
+            .update(journeyNodes)
+            .set({ relatedFormCodes: node.relatedFormCodes })
+            .where(eq(journeyNodes.id, existingNode.id));
         }
       }
     }

@@ -2,6 +2,7 @@ import { seedHumanIntents } from "./intents";
 import { seedNotices } from "./notices";
 import { seedEmergencies } from "./emergencies";
 import { seedJourneys } from "./journeys";
+import { seedOfficialForms } from "./officialForms";
 import { seedCipe } from "./cipe";
 import { seedPartners } from "./partners";
 import { seedCkm } from "./ckm";
@@ -18,6 +19,7 @@ export async function runMasterSeed(overrideDb?: any) {
     await seedNotices(overrideDb);
     await seedEmergencies(overrideDb);
     await seedJourneys(overrideDb);
+    await seedOfficialForms(overrideDb);
     await seedCipe(overrideDb);
     await seedPartners(overrideDb);
     await seedCkm(overrideDb);

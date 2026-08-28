@@ -122,6 +122,8 @@ export const journeyNodes = pgTable("journey_nodes", {
   branchCondition: text("branchCondition"), // e.g. "born_in_hospital"
   nextNodeIds: json("nextNodeIds").$type<number[]>(), // for graph traversal
   isOptional: boolean("isOptional").default(false),
+  // Official forms referenced by this step (e.g. ["BN2"], ["CR1","CR2","CR8"]) — resolved against officialForms.formCode
+  relatedFormCodes: json("relatedFormCodes").$type<string[]>(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -160,6 +162,30 @@ export const actionCompletions = pgTable("action_completions", {
   wasBlocked: boolean("wasBlocked").default(false),
   blockReason: text("blockReason"),
 });
+
+// ─── Official Forms (first-class knowledge object for government forms, e.g. BN2/CR1/CR2/CR8) ──
+// Generic/universal naming deliberately — not scoped to any one journey domain (business, land, etc.)
+export const officialForms = pgTable("official_forms", {
+  id: serial("id").primaryKey(),
+  formCode: varchar("formCode", { length: 32 }).notNull().unique(), // "BN2", "CR1", "CR2", "CR8"
+  title: text("title").notNull(),
+  purpose: text("purpose").notNull(), // plain-language explanation of what the form is for
+  // Nullable, no hard FK — mirrors the codebase's existing nullable-bridge pattern to avoid
+  // coupling to organization rows whose canonical identity may still be ambiguous (e.g. KRA).
+  issuingOrganisationSlug: varchar("issuingOrganisationSlug", { length: 128 }),
+  applicableEntityTypes: json("applicableEntityTypes").$type<string[]>(),
+  applicableJourneySlugs: json("applicableJourneySlugs").$type<string[]>(),
+  officialUrl: text("officialUrl"), // where to actually obtain/file the form
+  sourceUrl: text("sourceUrl"),
+  sourceName: text("sourceName"),
+  verificationTier: text("verificationTier").default("verified"), // matches journeyNodes vocabulary
+  lastVerifiedAt: timestamp("lastVerifiedAt").defaultNow().notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type OfficialForm = typeof officialForms.$inferSelect;
 
 // ─── Opportunities (Grants, Scholarships, Tenders, Funding) ────────────────────
 export const opportunities = pgTable("opportunities", {
