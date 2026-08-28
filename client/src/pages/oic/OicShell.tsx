@@ -107,42 +107,45 @@ function AdminOrganizationPicker() {
   );
 
   return (
-    <Card className="max-w-lg rounded-2xl border-slate-200 bg-white shadow-xl">
+    <Card className="max-w-lg rounded-2xl border-border bg-card shadow-xl">
       <CardContent className="p-8 space-y-5">
+        {/* Fixed blue, not a token: distinguishes "admin investigating" from
+            the amber gating badges below (sign-in/restricted) -- a small,
+            deliberate two-tone status system, not off-brand drift. */}
         <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
           <FlaskConical className="w-8 h-8" />
         </div>
         <div className="space-y-2 text-center">
           <Badge className="bg-blue-50 text-blue-700 border border-blue-200">Admin investigation</Badge>
-          <h1 className="text-xl font-black text-slate-900">Open an organization's Intelligence Center</h1>
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <h1 className="text-xl font-black text-foreground">Open an organization's Intelligence Center</h1>
+          <p className="text-xs text-muted-foreground leading-relaxed">
             Search the real directory. Access still requires either real membership/ownership or development access to be explicitly enabled server-side — this does not grant access by itself.
           </p>
         </div>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search organizations (e.g. KCB)"
-            className="pl-9 bg-white border-slate-300 text-slate-900"
+            className="pl-9"
           />
         </div>
         {query.trim().length >= 2 && (
           <div className="space-y-1 max-h-72 overflow-y-auto">
-            {results.isLoading && <p className="text-xs text-slate-400 px-1">Searching…</p>}
+            {results.isLoading && <p className="text-xs text-muted-foreground px-1">Searching…</p>}
             {!results.isLoading && (results.data?.length ?? 0) === 0 && (
-              <p className="text-xs text-slate-400 px-1">No organizations match "{query}".</p>
+              <p className="text-xs text-muted-foreground px-1">No organizations match "{query}".</p>
             )}
             {results.data?.map((org: any) => (
               <button
                 key={org.id}
                 onClick={() => navigate(`/business/intelligence/overview?org=${encodeURIComponent(org.slug)}`)}
-                className="w-full text-left rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-between gap-2"
+                className="w-full text-left rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors flex items-center justify-between gap-2"
               >
                 <span className="truncate font-semibold">{org.name}</span>
-                <span className="text-[10px] text-slate-400 shrink-0">{org.category}</span>
+                <span className="text-[10px] text-muted-foreground shrink-0">{org.category}</span>
               </button>
             ))}
           </div>
@@ -155,8 +158,8 @@ function AdminOrganizationPicker() {
 function OicSkeleton() {
   return (
     <AppLayout hideHeader>
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
     </AppLayout>
   );
@@ -169,7 +172,7 @@ function LiveClock() {
     return () => clearInterval(id);
   }, []);
   return (
-    <span className="hidden sm:inline text-xs font-bold tabular-nums text-slate-500">
+    <span className="hidden sm:inline text-xs font-bold tabular-nums text-muted-foreground">
       {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
     </span>
   );
@@ -194,19 +197,19 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   if (!isAuthenticated) {
     return (
       <AppLayout hideHeader>
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
-          <Card className="max-w-md rounded-2xl border-slate-200 bg-white shadow-xl">
+        <div className="min-h-screen bg-muted flex items-center justify-center px-6">
+          <Card className="max-w-md rounded-2xl border-border bg-card shadow-xl">
             <CardContent className="p-8 text-center space-y-5">
-              <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto">
                 <Lock className="w-8 h-8" />
               </div>
               <div className="space-y-2">
                 <Badge className="bg-amber-50 text-amber-700 border border-amber-200">Sign-in required</Badge>
-                <h1 className="text-xl font-black text-slate-900">Organization Intelligence Center</h1>
-                <p className="text-xs text-slate-500 leading-relaxed">Sign in with the account that manages your organization to continue.</p>
+                <h1 className="text-xl font-black text-foreground">Organization Intelligence Center</h1>
+                <p className="text-xs text-muted-foreground leading-relaxed">Sign in with the account that manages your organization to continue.</p>
               </div>
               <Link href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700">
+                <Button className="w-full">
                   Sign in
                 </Button>
               </Link>
@@ -221,7 +224,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
     if (isAdmin && !orgSlug) {
       return (
         <AppLayout hideHeader>
-          <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
+          <div className="min-h-screen bg-muted flex items-center justify-center px-6">
             <AdminOrganizationPicker />
           </div>
         </AppLayout>
@@ -230,23 +233,23 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
 
     return (
       <AppLayout hideHeader>
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
-          <Card className="max-w-md rounded-2xl border-slate-200 bg-white shadow-xl">
+        <div className="min-h-screen bg-muted flex items-center justify-center px-6">
+          <Card className="max-w-md rounded-2xl border-border bg-card shadow-xl">
             <CardContent className="p-8 text-center space-y-5">
-              <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto">
                 <Lock className="w-8 h-8" />
               </div>
               <div className="space-y-2">
                 <Badge className="bg-amber-50 text-amber-700 border border-amber-200">Restricted</Badge>
-                <h1 className="text-xl font-black text-slate-900">Organization Intelligence Center</h1>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <h1 className="text-xl font-black text-foreground">Organization Intelligence Center</h1>
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {isAdmin && orgSlug
                     ? `Not authorized for "${orgSlug}". This requires either a real organization membership/claim, or admin development access (ORGANIZATION_ANALYTICS_DEV_ACCESS) to be explicitly enabled on the server — it is not enabled here.`
                     : "This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet."}
                 </p>
               </div>
               <Link href={isAdmin ? "/business/intelligence/overview" : "/directory"}>
-                <Button variant="outline" className="w-full border-slate-300 text-slate-700 hover:bg-slate-50">
+                <Button variant="outline" className="w-full">
                   {isAdmin ? "Back to organization search" : "Browse the directory to claim your organization"}
                 </Button>
               </Link>
@@ -281,11 +284,11 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
 
   return (
     <AppLayout hideHeader>
-      <div className="min-h-screen bg-slate-50 text-slate-900" style={oicThemeStyle(theme)}>
+      <div className="min-h-screen bg-muted text-foreground" style={oicThemeStyle(theme)}>
         {/* Command bar — identity anchor, 7-icon navigation, time + user. No
             repeated organization name/logo below this bar, no permanent
             per-icon text labels, no separate notification/settings buttons. */}
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm">
           <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-14 flex items-center gap-2 sm:gap-6">
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span
@@ -294,9 +297,9 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               >
                 {orgInitials || "?"}
               </span>
-              <span className="text-sm font-black text-slate-900 truncate max-w-[80px] sm:max-w-[140px]">{organizationName}</span>
-              <span className="hidden sm:inline text-slate-300 font-medium">|</span>
-              <span className="hidden sm:inline text-sm font-bold text-slate-400">OIC</span>
+              <span className="text-sm font-black text-foreground truncate max-w-[80px] sm:max-w-[140px]">{organizationName}</span>
+              <span className="hidden sm:inline text-muted-foreground font-medium">|</span>
+              <span className="hidden sm:inline text-sm font-bold text-muted-foreground">OIC</span>
               {viewMode === "admin-dev-access" && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -326,7 +329,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
                           "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                          !isActive && "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          !isActive && "text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                         style={isActive ? { backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" } : undefined}
                       >
@@ -343,11 +346,11 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               <LiveClock />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-slate-100 transition-colors">
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-800 text-[10px] font-black text-white">
+                  <button className="flex items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-muted transition-colors">
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-[10px] font-black text-background">
                       {(user?.name || "U").slice(0, 1).toUpperCase()}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
@@ -419,13 +422,13 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
   return (
     <div className="max-w-2xl mx-auto py-12 space-y-8 text-center">
       <div className="space-y-2">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center">
-          <Lock className="w-6 h-6 text-slate-500" />
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+          <Lock className="w-6 h-6 text-muted-foreground" />
         </div>
-        <h1 className="text-xl font-black text-slate-900">
+        <h1 className="text-xl font-black text-foreground">
           {expiredEntitlement ? "Your access has expired" : hasUsedTrial ? "Subscribe to continue" : "Start your free trial"}
         </h1>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
+        <p className="text-sm text-muted-foreground max-w-md mx-auto">
           {hasUsedTrial
             ? "Your organization's free trial has ended. Choose a plan below to keep full access to the Organization Intelligence Center."
             : "Experience the full Organization Intelligence Center -- demand, customer journeys, service performance, market position and forecasts -- free for 30 days, no payment required."}
@@ -439,7 +442,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
       ) : !hasUsedTrial ? (
         <Button
           size="lg"
-          className="h-12 px-8 font-black uppercase tracking-wider bg-blue-600"
+          className="h-12 px-8 font-black uppercase tracking-wider"
           disabled={startTrialMutation.isPending}
           onClick={() => startTrialMutation.mutate()}
         >
@@ -447,9 +450,9 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
         </Button>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Card className="border-slate-200 rounded-2xl p-6 space-y-3 text-left">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-400">1 Month</span>
-            <div className="text-2xl font-black text-slate-900">KSh 5,000</div>
+          <Card className="border-border rounded-2xl p-6 space-y-3 text-left">
+            <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">1 Month</span>
+            <div className="text-2xl font-black text-foreground">KSh 5,000</div>
             <Button
               className="w-full font-bold"
               variant="outline"
@@ -459,11 +462,11 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
               Subscribe
             </Button>
           </Card>
-          <Card className="border-blue-200 bg-blue-50/40 rounded-2xl p-6 space-y-3 text-left">
-            <span className="text-xs font-black uppercase tracking-wider text-blue-600">1 Year</span>
-            <div className="text-2xl font-black text-slate-900">KSh 50,000</div>
+          <Card className="border-primary/30 bg-primary/5 rounded-2xl p-6 space-y-3 text-left">
+            <span className="text-xs font-black uppercase tracking-wider text-primary">1 Year</span>
+            <div className="text-2xl font-black text-foreground">KSh 50,000</div>
             <Button
-              className="w-full font-bold bg-blue-600"
+              className="w-full font-bold"
               disabled={requestMutation.isPending}
               onClick={() => requestMutation.mutate({ plan: "annual" })}
             >
@@ -473,7 +476,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
         </div>
       )}
 
-      <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+      <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
         Subscription requests are confirmed manually by the HAKI team once payment is received -- online payment isn't wired up yet.
       </p>
     </div>

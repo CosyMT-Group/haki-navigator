@@ -145,15 +145,15 @@ export default function BusinessDashboard() {
     return (
       <AppLayout>
         <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-6">
-          <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto">
-            <Store className="w-10 h-10 text-slate-400" />
+          <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto">
+            <Store className="w-10 h-10 text-muted-foreground" />
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Claim Your Business</h1>
-            <p className="text-slate-500">You don't have a claimed business profile yet. Verified businesses can manage their profile and respond to feedback.</p>
+            <p className="text-muted-foreground">You don't have a claimed business profile yet. Verified businesses can manage their profile and respond to feedback.</p>
           </div>
           <Link href="/directory">
-            <Button className="h-12 px-8 font-black uppercase tracking-wider bg-blue-600">
+            <Button className="h-12 px-8 font-black uppercase tracking-wider">
               Browse Directory to Claim
             </Button>
           </Link>
@@ -210,19 +210,23 @@ export default function BusinessDashboard() {
                 {profile.claimStatus}
               </Badge>
               {profile.claimStatus === 'verified' && (
-                <Badge className="bg-blue-600 text-white font-black uppercase tracking-wider">
+                <Badge className="bg-emerald-600 text-white font-black uppercase tracking-wider">
                   <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
                 </Badge>
               )}
             </div>
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">{profile.name}</h1>
-            <p className="text-slate-500 font-bold uppercase text-xs tracking-widest flex items-center gap-2">
+            <p className="text-muted-foreground font-bold uppercase text-xs tracking-widest flex items-center gap-2">
               <Store className="w-4 h-4" /> {profile.category} • {profile.area}
             </p>
           </div>
           <div className="flex gap-2">
             <Link href="/business/intelligence">
-              <Button className="font-black uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white">
+              {/* Deliberately high-contrast/dark rather than the brand-green
+                  primary -- distinguishes the Intelligence Console CTA from
+                  ordinary in-page actions. foreground/background instead of
+                  fixed slate so it still inverts correctly in dark mode. */}
+              <Button className="font-black uppercase tracking-wider bg-foreground hover:bg-foreground/90 text-background">
                 <ShieldCheck className="w-4 h-4 mr-2" /> View Organization Intelligence
               </Button>
             </Link>
@@ -233,33 +237,33 @@ export default function BusinessDashboard() {
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card className="border-slate-200 shadow-none">
+          <Card className="border-border shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Total Feedback</CardTitle>
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">Total Feedback</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black">{feedback.length}</div>
             </CardContent>
           </Card>
-          <Card className="border-slate-200 shadow-none">
+          <Card className="border-border shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Inquiries</CardTitle>
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">Inquiries</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black">{inquiries.length}</div>
             </CardContent>
           </Card>
-          <Card className="border-slate-200 shadow-none">
+          <Card className="border-border shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Services</CardTitle>
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">Services</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black">{offerings.length}</div>
             </CardContent>
           </Card>
-          <Card className="border-slate-200 shadow-none">
+          <Card className="border-border shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Verification</CardTitle>
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">Verification</CardTitle>
             </CardHeader>
             <CardContent>
               <div className={cn("text-xl font-black uppercase", isVerified ? "text-emerald-600" : "text-amber-600")}>
@@ -278,30 +282,30 @@ export default function BusinessDashboard() {
               </div>
               <div className="space-y-4">
                 {feedback.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  <div className="p-8 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                     No feedback received yet
                   </div>
                 ) : (
                   feedback.map((f) => (
-                    <Card key={f.id} className="border-slate-200 shadow-none overflow-hidden">
+                    <Card key={f.id} className="border-border shadow-none overflow-hidden">
                       <CardContent className="p-6 space-y-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <Badge className={
                               f.experienceType === 'positive' ? 'bg-emerald-100 text-emerald-700' :
                               f.experienceType === 'negative' ? 'bg-rose-100 text-rose-700' :
-                              'bg-slate-100 text-slate-700'
+                              'bg-muted text-muted-foreground'
                             }>
                               {f.experienceType}
                             </Badge>
-                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                               {f.submittedAt ? new Date(f.submittedAt).toLocaleDateString() : 'N/A'}
                             </span>
                           </div>
                           {f.isAnonymous && <Badge variant="secondary" className="text-[10px] uppercase">Anonymous</Badge>}
                         </div>
-                        <p className="text-slate-700 font-medium">{f.feedbackText}</p>
-                        <div className="pt-4 border-t border-slate-100 space-y-2">
+                        <p className="text-foreground font-medium">{f.feedbackText}</p>
+                        <div className="pt-4 border-t border-border space-y-2">
                           <Textarea
                             placeholder="Write a public response…"
                             value={replyDrafts[f.id] ?? ""}
@@ -334,20 +338,20 @@ export default function BusinessDashboard() {
               </div>
               <div className="space-y-4">
                 {inquiries.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  <div className="p-8 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                     No inquiries received yet
                   </div>
                 ) : (
                   inquiries.map((inq: any) => (
-                    <Card key={inq.id} className="border-slate-200 shadow-none overflow-hidden">
+                    <Card key={inq.id} className="border-border shadow-none overflow-hidden">
                       <CardContent className="p-6 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-black text-slate-900">{inq.senderName}</span>
-                          <Badge variant="outline" className="text-[9px] font-bold uppercase capitalize border-slate-200 text-slate-500">{inq.status}</Badge>
+                          <span className="text-sm font-black text-foreground">{inq.senderName}</span>
+                          <Badge variant="outline" className="text-[9px] font-bold uppercase capitalize border-border text-muted-foreground">{inq.status}</Badge>
                         </div>
-                        {inq.subject && <p className="text-xs font-bold text-slate-600">{inq.subject}</p>}
-                        <p className="text-sm text-slate-700">{inq.message}</p>
-                        <div className="flex items-center gap-3 pt-1 text-[10px] text-slate-400">
+                        {inq.subject && <p className="text-xs font-bold text-muted-foreground">{inq.subject}</p>}
+                        <p className="text-sm text-foreground">{inq.message}</p>
+                        <div className="flex items-center gap-3 pt-1 text-[10px] text-muted-foreground">
                           <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{inq.senderEmail}</span>
                           {inq.senderPhone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{inq.senderPhone}</span>}
                         </div>
@@ -363,26 +367,26 @@ export default function BusinessDashboard() {
                 <h2 className="text-xl font-black uppercase tracking-tight">Evidence & Sources</h2>
                 <Badge variant="outline" className="font-black uppercase">Public</Badge>
               </div>
-              <p className="text-xs text-slate-500">Citations you add here appear on your public profile's "Evidence & sources" tab, and can be verified by the HAKI team.</p>
+              <p className="text-xs text-muted-foreground">Citations you add here appear on your public profile's "Evidence & sources" tab, and can be verified by the HAKI team.</p>
               <div className="space-y-3">
                 {provenance.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  <div className="p-8 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                     No sources added yet
                   </div>
                 ) : (
                   provenance.map((p) => (
-                    <Card key={p.id} className="border-slate-200 shadow-none">
+                    <Card key={p.id} className="border-border shadow-none">
                       <CardContent className="p-4 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-[9px] uppercase text-slate-500">{p.contentType}</Badge>
-                            <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-blue-700 hover:underline flex items-center gap-1">
+                            <Badge variant="outline" className="text-[9px] uppercase text-muted-foreground">{p.contentType}</Badge>
+                            <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-primary hover:underline flex items-center gap-1">
                               {p.sourceName}<ExternalLink className="w-3 h-3 shrink-0" />
                             </a>
                           </div>
-                          {p.notes && <p className="text-xs text-slate-500 mt-1">{p.notes}</p>}
+                          {p.notes && <p className="text-xs text-muted-foreground mt-1">{p.notes}</p>}
                         </div>
-                        <Badge className={p.verificationStatus === "verified" ? "bg-emerald-100 text-emerald-700 shrink-0" : p.verificationStatus === "disputed" ? "bg-rose-100 text-rose-700 shrink-0" : "bg-slate-100 text-slate-600 shrink-0"}>
+                        <Badge className={p.verificationStatus === "verified" ? "bg-emerald-100 text-emerald-700 shrink-0" : p.verificationStatus === "disputed" ? "bg-rose-100 text-rose-700 shrink-0" : "bg-muted text-muted-foreground shrink-0"}>
                           {p.verificationStatus}
                         </Badge>
                       </CardContent>
@@ -390,9 +394,9 @@ export default function BusinessDashboard() {
                   ))
                 )}
               </div>
-              <Card className="border-slate-200 shadow-none">
+              <Card className="border-border shadow-none">
                 <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500">
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground">
                     <BookMarked className="w-3.5 h-3.5" /> Add a source
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -456,7 +460,7 @@ export default function BusinessDashboard() {
                 <h2 className="text-xl font-black uppercase tracking-tight">Requirements</h2>
                 <Badge variant="outline" className="font-black uppercase">Public</Badge>
               </div>
-              <p className="text-xs text-slate-500">Set what's required for a service — and specify a different jurisdiction or channel when the requirements genuinely differ.</p>
+              <p className="text-xs text-muted-foreground">Set what's required for a service — and specify a different jurisdiction or channel when the requirements genuinely differ.</p>
               <Select value={requirementOfferingId} onValueChange={setRequirementOfferingId}>
                 <SelectTrigger className="text-xs"><SelectValue placeholder="Choose a service to set requirements for" /></SelectTrigger>
                 <SelectContent>
@@ -468,25 +472,25 @@ export default function BusinessDashboard() {
                 <>
                   <div className="space-y-2">
                     {(myRequirementsQuery.data ?? []).length === 0 ? (
-                      <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                      <div className="p-6 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                         No requirements set for this service yet
                       </div>
                     ) : (
                       (myRequirementsQuery.data ?? []).map((r) => (
-                        <Card key={r.id} className={cn("border-slate-200 shadow-none", !r.isActive && "opacity-40")}>
+                        <Card key={r.id} className={cn("border-border shadow-none", !r.isActive && "opacity-40")}>
                           <CardContent className="p-4 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <Badge variant="outline" className="text-[9px] uppercase text-slate-500">{r.requirementType}</Badge>
-                                <Badge variant="outline" className="text-[9px] uppercase text-slate-500">{r.jurisdictionCode}</Badge>
-                                <Badge variant="outline" className="text-[9px] uppercase text-slate-500">{r.channel}</Badge>
+                                <Badge variant="outline" className="text-[9px] uppercase text-muted-foreground">{r.requirementType}</Badge>
+                                <Badge variant="outline" className="text-[9px] uppercase text-muted-foreground">{r.jurisdictionCode}</Badge>
+                                <Badge variant="outline" className="text-[9px] uppercase text-muted-foreground">{r.channel}</Badge>
                                 {r.isOptional && <Badge variant="outline" className="text-[9px] uppercase text-amber-600">Optional</Badge>}
                               </div>
-                              <p className="text-sm font-bold text-slate-900 mt-1">{r.title}</p>
+                              <p className="text-sm font-bold text-foreground mt-1">{r.title}</p>
                             </div>
                             {r.isActive && (
                               <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => removeRequirementMutation.mutate({ requirementId: r.id, isActive: false })}>
-                                <Trash2 className="w-3.5 h-3.5 text-slate-400" />
+                                <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
                               </Button>
                             )}
                           </CardContent>
@@ -495,9 +499,9 @@ export default function BusinessDashboard() {
                     )}
                   </div>
 
-                  <Card className="border-slate-200 shadow-none">
+                  <Card className="border-border shadow-none">
                     <CardContent className="p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500">
+                      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground">
                         <ScrollText className="w-3.5 h-3.5" /> Add a requirement
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -534,7 +538,7 @@ export default function BusinessDashboard() {
                         onChange={(e) => setRequirementForm((prev) => ({ ...prev, description: e.target.value }))}
                         className="text-xs min-h-14"
                       />
-                      <label className="flex items-center gap-2 text-xs text-slate-600">
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
                         <input type="checkbox" checked={requirementForm.isOptional} onChange={(e) => setRequirementForm((prev) => ({ ...prev, isOptional: e.target.checked }))} />
                         This requirement is optional
                       </label>
@@ -559,13 +563,13 @@ export default function BusinessDashboard() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-black uppercase tracking-tight">Your Services</h2>
-                <Button size="icon" variant="ghost" disabled title="Adding services isn't available yet." className="h-8 w-8 rounded-full bg-slate-100 opacity-60">
+                <Button size="icon" variant="ghost" disabled title="Adding services isn't available yet." className="h-8 w-8 rounded-full bg-muted opacity-60">
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
               <div className="space-y-2">
                 {offerings.map((o) => (
-                  <div key={o.id} className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
+                  <div key={o.id} className="p-3 bg-card border border-border rounded-xl flex items-center justify-between">
                     <span className="text-xs font-bold">{o.offeringName}</span>
                     <Badge variant="outline" className="text-[10px] uppercase">{o.priceRangeLabel ? `${(profile as any).currency ?? "KES"} ${o.priceRangeLabel}` : 'Quote'}</Badge>
                   </div>
@@ -575,7 +579,7 @@ export default function BusinessDashboard() {
 
             <section className="space-y-3">
               <h2 className="text-sm font-black uppercase tracking-tight">Industries</h2>
-              <p className="text-[10px] text-slate-500 leading-relaxed">
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
                 Beyond your primary industry, select any others your organization genuinely operates in. This makes you discoverable when people browse those ecosystems too — up to {SECONDARY_INDUSTRIES_LIMIT_CLIENT}.
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -590,7 +594,7 @@ export default function BusinessDashboard() {
                       onClick={() => toggleSecondaryIndustry(eco.key)}
                       className={cn(
                         "rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors",
-                        isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                        isSelected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-foreground/30",
                         disableAdd && "opacity-40"
                       )}
                     >
@@ -616,7 +620,7 @@ export default function BusinessDashboard() {
 
             <section className="space-y-3">
               <h2 className="text-sm font-black uppercase tracking-tight">Location & Currency</h2>
-              <p className="text-[10px] text-slate-500 leading-relaxed">
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
                 Kenya and KES are HAKI's defaults, not a requirement — set your organization's real country and currency here.
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -655,18 +659,24 @@ export default function BusinessDashboard() {
               )}
             </section>
 
-            <section className="p-6 bg-blue-50 border border-blue-100 rounded-3xl space-y-4">
+            {/* Recolored to match this page's own verified=emerald/pending=amber
+                convention (see the Verification stat card above) instead of
+                an unrelated blue -- same concept, one color language. */}
+            <section className={cn(
+              "p-6 border rounded-3xl space-y-4",
+              isVerified ? "bg-emerald-50 border-emerald-100" : "bg-amber-50 border-amber-100"
+            )}>
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
+                <AlertCircle className={cn("w-5 h-5 shrink-0", isVerified ? "text-emerald-600" : "text-amber-600")} />
                 <div className="space-y-1">
-                  <h3 className="text-xs font-black uppercase tracking-tight text-blue-900">Verification Status</h3>
-                  <p className="text-[10px] text-blue-800 leading-relaxed font-medium">
+                  <h3 className={cn("text-xs font-black uppercase tracking-tight", isVerified ? "text-emerald-900" : "text-amber-900")}>Verification Status</h3>
+                  <p className={cn("text-[10px] leading-relaxed font-medium", isVerified ? "text-emerald-800" : "text-amber-800")}>
                     Your profile is currently {isVerified ? 'verified' : 'pending verification'}. Verified profiles appear higher in search results.
                   </p>
                 </div>
               </div>
               {!isVerified && (
-                <p className="text-[10px] text-blue-900 bg-blue-100/60 rounded-xl p-3 leading-relaxed font-medium">
+                <p className="text-[10px] text-amber-900 bg-amber-100/60 rounded-xl p-3 leading-relaxed font-medium">
                   Verification is reviewed by the HAKI team — there's no self-service action to complete it yourself yet. Your claim is on file and will be reviewed.
                 </p>
               )}
