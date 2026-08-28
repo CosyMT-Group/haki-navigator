@@ -133,11 +133,11 @@ function StepIndicator({
   return (
     <div className="space-y-2">
       <Progress value={(step / total) * 100} className="h-1.5" />
-      <div className="flex justify-between text-xs text-gray-400">
+      <div className="flex justify-between text-xs text-muted-foreground">
         {labels.map((label, i) => (
           <span
             key={i}
-            className={i + 1 === step ? "text-blue-600 font-medium" : i + 1 < step ? "text-green-600" : ""}
+            className={i + 1 === step ? "text-primary font-medium" : i + 1 < step ? "text-green-600" : ""}
           >
             {i + 1 < step ? "✓ " : ""}{label}
           </span>
@@ -159,8 +159,8 @@ function StepPersona({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-gray-900">Who are you?</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-bold text-foreground">Who are you?</h2>
+        <p className="text-sm text-muted-foreground mt-1">
           This helps us tailor the guidance to your situation.
         </p>
       </div>
@@ -174,24 +174,24 @@ function StepPersona({
               onClick={() => onChange(opt.value)}
               className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
                 selected
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-background hover:border-primary/40 hover:bg-muted"
               }`}
             >
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  selected ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-500"
+                  selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                 }`}
               >
                 <Icon className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-sm font-semibold ${selected ? "text-blue-900" : "text-gray-800"}`}>
+                <p className={`text-sm font-semibold ${selected ? "text-primary" : "text-foreground"}`}>
                   {opt.label}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">{opt.description}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{opt.description}</p>
               </div>
-              {selected && <CheckCircle className="w-5 h-5 text-blue-500 flex-shrink-0" />}
+              {selected && <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />}
             </button>
           );
         })}
@@ -217,21 +217,21 @@ function StepCounty({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-gray-900">Where are you?</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-bold text-foreground">Where are you?</h2>
+        <p className="text-sm text-muted-foreground mt-1">
           Select your county so we can show you the right offices and contacts.
         </p>
       </div>
 
       {/* Search filter */}
       <div className="relative">
-        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input
           type="text"
           placeholder="Search county…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
+          className="w-full pl-9 pr-3 py-2.5 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
         />
       </div>
 
@@ -245,8 +245,8 @@ function StepCounty({
               onClick={() => onChange(county)}
               className={`px-3 py-2 rounded-lg text-sm text-left transition-all border ${
                 selected
-                  ? "bg-blue-500 text-white border-blue-500 font-medium"
-                  : "bg-white text-gray-700 border-gray-200 hover:border-blue-300 hover:bg-blue-50"
+                  ? "bg-primary text-primary-foreground border-primary font-medium"
+                  : "bg-background text-foreground border-border hover:border-primary/40 hover:bg-muted"
               }`}
             >
               {county}
@@ -254,7 +254,7 @@ function StepCounty({
           );
         })}
         {filtered.length === 0 && (
-          <p className="col-span-2 text-sm text-gray-400 text-center py-4">
+          <p className="col-span-2 text-sm text-muted-foreground text-center py-4">
             No county found for "{search}"
           </p>
         )}
@@ -266,7 +266,7 @@ function StepCounty({
           Selected: <strong>{value}</strong>
           <button
             onClick={() => onChange("")}
-            className="ml-auto text-xs text-gray-400 hover:text-gray-600 underline"
+            className="ml-auto text-xs text-muted-foreground hover:text-foreground underline"
           >
             Clear
           </button>
@@ -294,8 +294,8 @@ function StepDocuments({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-gray-900">What do you have?</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-bold text-foreground">What do you have?</h2>
+        <p className="text-sm text-muted-foreground mt-1">
           Select the documents you currently hold. This helps us identify which
           steps you can complete immediately.
         </p>
@@ -309,8 +309,8 @@ function StepDocuments({
               key={doc.slug}
               className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                 checked
-                  ? "border-blue-400 bg-blue-50"
-                  : "border-gray-200 bg-white hover:border-gray-300"
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-background hover:border-primary/40"
               }`}
             >
               <Checkbox
@@ -320,12 +320,12 @@ function StepDocuments({
                 className="flex-shrink-0"
               />
               <div className="flex items-center gap-2 flex-1 min-w-0">
-                <FileText className={`w-4 h-4 flex-shrink-0 ${checked ? "text-blue-500" : "text-gray-400"}`} />
-                <span className={`text-sm ${checked ? "text-blue-900 font-medium" : "text-gray-700"}`}>
+                <FileText className={`w-4 h-4 flex-shrink-0 ${checked ? "text-primary" : "text-muted-foreground"}`} />
+                <span className={`text-sm ${checked ? "text-primary font-medium" : "text-foreground"}`}>
                   {doc.label}
                 </span>
               </div>
-              {checked && <CheckCircle className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+              {checked && <CheckCircle className="w-4 h-4 text-primary flex-shrink-0" />}
             </label>
           );
         })}
@@ -336,7 +336,7 @@ function StepDocuments({
           {value.map((slug) => {
             const doc = COMMON_DOCUMENTS.find((d) => d.slug === slug);
             return (
-              <Badge key={slug} variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+              <Badge key={slug} variant="secondary" className="text-xs bg-primary/10 text-primary">
                 {doc?.label ?? slug}
               </Badge>
             );
@@ -344,7 +344,7 @@ function StepDocuments({
         </div>
       )}
 
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-muted-foreground">
         You can skip this step if you are unsure. You can always update your
         documents later.
       </p>
@@ -432,14 +432,14 @@ export default function ContextIntakePage() {
       <div className="flex items-center justify-between">
         <button
           onClick={step > 1 ? handleBack : () => navigate("/search")}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
           {step > 1 ? "Back" : "Search"}
         </button>
         <button
           onClick={handleSkip}
-          className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
+          className="text-xs text-muted-foreground hover:text-foreground underline transition-colors"
         >
           Skip intake
         </button>
@@ -476,7 +476,7 @@ export default function ContextIntakePage() {
         <Button
           onClick={handleNext}
           disabled={!canProceed || submitting}
-          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+          className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           {submitting ? (
             <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Starting…</>
@@ -490,9 +490,9 @@ export default function ContextIntakePage() {
 
       {/* Step 2/3 optional hint */}
       {(step === 2 || step === 3) && (
-        <p className="text-center text-xs text-gray-400">
+        <p className="text-center text-xs text-muted-foreground">
           This step is optional.{" "}
-          <button onClick={handleNext} className="underline hover:text-gray-600">
+          <button onClick={handleNext} className="underline hover:text-foreground">
             Skip this step
           </button>
         </p>

@@ -120,11 +120,11 @@ function ConfidenceBar({ score }: { score: number }) {
     pct >= 80 ? "High confidence" : pct >= 50 ? "Medium confidence" : "Low confidence";
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs text-gray-500">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{label}</span>
         <span className="font-medium">{pct}%</span>
       </div>
-      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+      <div className="h-2 bg-muted rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-500 ${color}`}
           style={{ width: `${pct}%` }}
@@ -171,7 +171,7 @@ function WhyPanel({ explanation, confidenceScore, alternativePaths }: WhyPanelPr
         <CardContent className="px-4 pb-4 space-y-4">
           {/* Confidence score */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
               Decision confidence
             </p>
             <ConfidenceBar score={confidenceScore} />
@@ -179,23 +179,23 @@ function WhyPanel({ explanation, confidenceScore, alternativePaths }: WhyPanelPr
 
           {/* Explanation */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
               Explanation
             </p>
-            <p className="text-sm text-gray-700 leading-relaxed">{explanation}</p>
+            <p className="text-sm text-foreground leading-relaxed">{explanation}</p>
           </div>
 
           {/* Alternative paths */}
           {alternativePaths.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                 Alternative paths
               </p>
               <div className="space-y-2">
                 {alternativePaths.map((path, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-2 text-sm text-gray-600 bg-white rounded-lg p-3 border border-blue-100"
+                    className="flex items-start gap-2 text-sm text-muted-foreground bg-card rounded-lg p-3 border border-blue-100"
                   >
                     <ArrowRight className="w-3.5 h-3.5 text-blue-400 flex-shrink-0 mt-0.5" />
                     <span>{path.description}</span>
@@ -372,8 +372,8 @@ export default function OrchestratorPage() {
       <AppLayout>
       <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
         <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-        <p className="text-gray-700 font-medium">Workflow not found</p>
-        <p className="text-sm text-gray-500">
+        <p className="text-foreground font-medium">Workflow not found</p>
+        <p className="text-sm text-muted-foreground">
           The workflow <strong>"{workflowSlug}"</strong> could not be loaded. It
           may not exist or may not be active in this jurisdiction.
         </p>
@@ -420,7 +420,7 @@ export default function OrchestratorPage() {
           )}
           <button
             onClick={() => navigate(`/intake/${workflowSlug}`)}
-            className="text-xs text-gray-400 hover:text-gray-600 underline ml-auto"
+            className="text-xs text-muted-foreground hover:text-foreground underline ml-auto"
           >
             Update profile
           </button>
@@ -437,7 +437,7 @@ export default function OrchestratorPage() {
 
       {/* Progress summary + FI-05 Download Offline Pack */}
       {workflow.steps.length > 0 && (
-        <div className="flex items-center justify-between text-sm text-gray-500">
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
             {completedCount} of {workflow.steps.length} steps complete
           </span>
@@ -445,7 +445,7 @@ export default function OrchestratorPage() {
             {completedCount > 0 && (
               <button
                 onClick={handleReset}
-                className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset
@@ -571,7 +571,7 @@ export default function OrchestratorPage() {
       {/* Applicable laws from UDRE */}
       {decisionOutput?.applicableLaws && decisionOutput.applicableLaws.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Applicable laws
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -593,7 +593,7 @@ export default function OrchestratorPage() {
       {decisionOutput?.applicableWorkflows &&
         decisionOutput.applicableWorkflows.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Related workflows
             </p>
             <div className="space-y-1.5">
@@ -601,11 +601,11 @@ export default function OrchestratorPage() {
                 <button
                   key={slug}
                   onClick={() => navigate(`/orchestrate/${slug}`)}
-                  className="w-full flex items-center gap-2 p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors text-left text-sm text-gray-700 group"
+                  className="w-full flex items-center gap-2 p-3 rounded-lg border bg-card hover:bg-muted transition-colors text-left text-sm text-foreground group"
                 >
                   <GitBranch className="w-4 h-4 text-orange-500 flex-shrink-0" />
                   <span className="flex-1 truncate">{slug}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </button>
               ))}
             </div>

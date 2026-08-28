@@ -114,7 +114,7 @@ export default function PreventiveGuidance() {
                 placeholder="e.g. What should I check before paying a deposit for land in Naivasha?"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
-                className="bg-white dark:bg-gray-900 border-teal-200 focus:ring-teal-500"
+                className="bg-card border-teal-200 focus:ring-teal-500"
               />
               <Button type="submit" disabled={proactiveAiMutation.isPending} className="bg-teal-700 hover:bg-teal-800 text-white gap-2">
                 {proactiveAiMutation.isPending ? "Analyzing..." : "Analyze Risks"}
@@ -123,20 +123,20 @@ export default function PreventiveGuidance() {
             </form>
 
             {proactiveAiMutation.data && (
-              <div className="mt-4 p-4 bg-white dark:bg-gray-900 rounded-lg border border-teal-200 space-y-3">
+              <div className="mt-4 p-4 bg-card rounded-lg border border-teal-200 space-y-3">
                 <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-semibold text-sm">
                   <CheckCircle2 className="w-4 h-4 text-teal-600" />
                   Grounded Proactive Advice ({proactiveAiMutation.data.domain?.title}):
                 </div>
-                <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line leading-relaxed">
+                <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">
                   {proactiveAiMutation.data.aiAdvice}
                 </p>
                 {proactiveAiMutation.data.matchingRisks.length > 0 && (
-                  <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+                  <div className="pt-2 border-t border-border">
                     <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
                       Key Statutory Risks Identified:
                     </span>
-                    <ul className="mt-1 space-y-1 text-xs text-gray-600 dark:text-gray-400">
+                    <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
                       {proactiveAiMutation.data.matchingRisks.slice(0, 3).map((r, i) => (
                         <li key={i} className="flex items-start gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 mt-0.5 shrink-0" />
@@ -157,15 +157,15 @@ export default function PreventiveGuidance() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+              <h2 className="text-lg sm:text-xl font-bold text-foreground">
                 Major Life Journeys & Risk Libraries
               </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground">
                 Explore structured preventive intelligence across 12 canonical life domains in Kenya.
               </p>
             </div>
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+              <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
               <Input
                 placeholder="Filter domains..."
                 value={searchQuery}
@@ -185,7 +185,7 @@ export default function PreventiveGuidance() {
                   className={`p-3.5 rounded-xl border text-left transition-all flex flex-col items-start justify-between gap-2 h-28 ${
                     isSelected
                       ? "bg-teal-700 text-white border-teal-700 shadow-md ring-2 ring-teal-500/30"
-                      : "bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-800 hover:border-teal-400 dark:hover:border-teal-600"
+                      : "bg-card text-foreground border-border hover:border-teal-400 dark:hover:border-teal-600"
                   }`}
                 >
                   <div className={`p-2 rounded-lg ${isSelected ? "bg-white/20 text-white" : "bg-teal-50 dark:bg-teal-950/50"}`}>
@@ -202,17 +202,17 @@ export default function PreventiveGuidance() {
 
         {/* Selected Domain Detailed Workspace */}
         {selectedDomain && (
-          <div className="space-y-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="space-y-6 bg-card border border-border rounded-2xl p-6 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-teal-100 dark:bg-teal-950 rounded-xl">
                   {ICON_MAP[selectedDomain.iconName] || <BookOpen className="w-6 h-6 text-teal-600" />}
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+                  <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {selectedDomain.title}
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground">
                     {selectedDomain.description}
                   </p>
                 </div>
@@ -223,7 +223,7 @@ export default function PreventiveGuidance() {
             </div>
 
             <Tabs defaultValue="before" className="w-full space-y-6">
-              <TabsList className="bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+              <TabsList className="bg-muted p-1 rounded-xl">
                 <TabsTrigger value="before" className="gap-2">
                   <Info className="w-4 h-4" />
                   Before You Begin
@@ -254,7 +254,7 @@ export default function PreventiveGuidance() {
                     <CardContent>
                       <ul className="space-y-2.5">
                         {selectedDomain.beforeYouBegin.essentialRules.map((rule, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300">
+                          <li key={idx} className="flex items-start gap-2.5 text-sm text-foreground">
                             <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
                             <span>{rule}</span>
                           </li>
@@ -274,12 +274,12 @@ export default function PreventiveGuidance() {
                         {selectedDomain.beforeYouBegin.constitutionalBasis}
                       </div>
                       <div>
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
                           Key Acts & Statutes:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {selectedDomain.beforeYouBegin.governingLaws.map((law, idx) => (
-                            <Badge key={idx} variant="secondary" className="text-xs bg-gray-100 dark:bg-gray-800">
+                            <Badge key={idx} variant="secondary" className="text-xs bg-muted">
                               {law}
                             </Badge>
                           ))}
@@ -339,7 +339,7 @@ export default function PreventiveGuidance() {
                     ...selectedDomain.riskIntelligence.fraudRisks,
                     ...selectedDomain.riskIntelligence.complianceRisks,
                   ].map((risk) => (
-                    <Card key={risk.riskId} className="border-gray-200 dark:border-gray-800 hover:border-amber-300 transition-colors">
+                    <Card key={risk.riskId} className="border-border hover:border-amber-300 transition-colors">
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between gap-2">
                           <Badge
@@ -353,17 +353,17 @@ export default function PreventiveGuidance() {
                           >
                             {risk.category.toUpperCase()} • {risk.severity.toUpperCase()}
                           </Badge>
-                          <span className="text-xs text-gray-400">{risk.riskId}</span>
+                          <span className="text-xs text-muted-foreground">{risk.riskId}</span>
                         </div>
-                        <CardTitle className="text-base text-gray-900 dark:text-gray-100 mt-2">
+                        <CardTitle className="text-base text-foreground mt-2">
                           {risk.title}
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3 text-xs">
-                        <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{risk.description}</p>
-                        <div className="p-2.5 bg-gray-50 dark:bg-gray-800/60 rounded-lg space-y-1">
-                          <div className="text-gray-500 font-medium">Statutory Grounding:</div>
-                          <div className="text-gray-800 dark:text-gray-200 font-semibold">{risk.statutoryGrounding}</div>
+                        <p className="text-muted-foreground leading-relaxed">{risk.description}</p>
+                        <div className="p-2.5 bg-muted/60 rounded-lg space-y-1">
+                          <div className="text-muted-foreground font-medium">Statutory Grounding:</div>
+                          <div className="text-foreground font-semibold">{risk.statutoryGrounding}</div>
                         </div>
                         <div className="p-2.5 bg-teal-50 dark:bg-teal-950/40 rounded-lg border border-teal-100 dark:border-teal-900/40 space-y-1">
                           <div className="text-teal-700 dark:text-teal-400 font-medium">Preventive Mitigation:</div>
@@ -391,11 +391,11 @@ export default function PreventiveGuidance() {
                       <div className="grid md:grid-cols-2 gap-6">
                         {/* Documents */}
                         <div>
-                          <h4 className="font-semibold text-sm text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                          <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
                             <FileCheck className="w-4 h-4 text-teal-600" />
                             Required Documents:
                           </h4>
-                          <ul className="space-y-1.5 text-xs text-gray-700 dark:text-gray-300">
+                          <ul className="space-y-1.5 text-xs text-foreground">
                             {chk.requiredDocuments.map((doc, i) => (
                               <li key={i} className="flex items-center gap-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
@@ -407,13 +407,13 @@ export default function PreventiveGuidance() {
 
                         {/* Statutory Fees & Timelines */}
                         <div>
-                          <h4 className="font-semibold text-sm text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                          <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
                             <CreditCard className="w-4 h-4 text-emerald-600" />
                             Statutory Fees & Timelines:
                           </h4>
                           <div className="space-y-2 text-xs">
                             {chk.feesAndCharges.map((fee, i) => (
-                              <div key={i} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                              <div key={i} className="flex items-center justify-between p-2 bg-muted rounded">
                                 <span>{fee.item}</span>
                                 <Badge variant="secondary" className="font-mono">{fee.amount}</Badge>
                               </div>
@@ -427,18 +427,18 @@ export default function PreventiveGuidance() {
 
                       {/* Step by Step Preparation */}
                       <div>
-                        <h4 className="font-semibold text-sm text-gray-900 dark:text-gray-100 mb-3">
+                        <h4 className="font-semibold text-sm text-foreground mb-3">
                           Step-by-Step Preparation Protocol:
                         </h4>
                         <div className="space-y-3">
                           {chk.preparationSteps.map((st) => (
-                            <div key={st.stepNumber} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-800">
+                            <div key={st.stepNumber} className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg border border-border">
                               <span className="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-xs font-bold shrink-0">
                                 {st.stepNumber}
                               </span>
                               <div className="space-y-1 text-xs">
-                                <p className="font-semibold text-gray-900 dark:text-gray-100">{st.action}</p>
-                                <p className="text-gray-500 dark:text-gray-400">Pro Tip: {st.tip}</p>
+                                <p className="font-semibold text-foreground">{st.action}</p>
+                                <p className="text-muted-foreground">Pro Tip: {st.tip}</p>
                               </div>
                             </div>
                           ))}
@@ -462,13 +462,13 @@ export default function PreventiveGuidance() {
                           Window: {warn.timeframeWindow}
                         </span>
                       </div>
-                      <CardTitle className="text-base text-gray-900 dark:text-gray-100 mt-2 flex items-center gap-2">
+                      <CardTitle className="text-base text-foreground mt-2 flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-amber-600" />
                         Trigger: {warn.triggerCondition}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs">
-                      <div className="p-3 bg-white dark:bg-gray-900 rounded-lg border border-amber-200 dark:border-amber-900/50 text-gray-800 dark:text-gray-200">
+                      <div className="p-3 bg-card rounded-lg border border-amber-200 dark:border-amber-900/50 text-foreground">
                         <strong>Warning Alert:</strong> {warn.warningMessage}
                       </div>
                       <div className="grid md:grid-cols-2 gap-3">

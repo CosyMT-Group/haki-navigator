@@ -81,7 +81,7 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => setOrgType(undefined)}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!orgType ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!orgType ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
         >
           All
         </button>
@@ -89,7 +89,7 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
           <button
             key={t.value}
             onClick={() => setOrgType(t.value === orgType ? undefined : t.value)}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${orgType === t.value ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${orgType === t.value ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
           >
             {t.label}
           </button>
@@ -145,7 +145,7 @@ function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: 
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => setDomain(undefined)}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!domain ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!domain ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
         >
           All
         </button>
@@ -153,7 +153,7 @@ function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: 
           <button
             key={d}
             onClick={() => setDomain(d === domain ? undefined : d)}
-            className={`text-xs px-3 py-1.5 rounded-full border capitalize transition-colors ${domain === d ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+            className={`text-xs px-3 py-1.5 rounded-full border capitalize transition-colors ${domain === d ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
           >
             {d.replace("_", " ")}
           </button>
@@ -242,7 +242,7 @@ function LocationsTab({ search, jurisdiction, onSelectLocation }: { search: stri
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => setType(undefined)}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!type ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!type ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
         >
           All Locations
         </button>
@@ -250,7 +250,7 @@ function LocationsTab({ search, jurisdiction, onSelectLocation }: { search: stri
           <button
             key={t.value}
             onClick={() => setType(t.value === type ? undefined : t.value)}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${type === t.value ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${type === t.value ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
           >
             {t.label}
           </button>
@@ -336,7 +336,7 @@ function ServicesTab({ search, jurisdiction, onSelectService }: { search: string
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => setType(undefined)}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!type ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${!type ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
         >
           All Services
         </button>
@@ -344,7 +344,7 @@ function ServicesTab({ search, jurisdiction, onSelectService }: { search: string
           <button
             key={t.value}
             onClick={() => setType(t.value === type ? undefined : t.value)}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${type === t.value ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${type === t.value ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary/40"}`}
           >
             {t.label}
           </button>
@@ -548,8 +548,8 @@ export default function KnowledgeBase() {
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Page Header */}
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Knowledge Base</h1>
-          <p className="text-gray-500 mt-1 text-sm">
+          <h1 className="text-2xl font-bold text-foreground">Knowledge Base</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
             Browse verified Kenyan public sector organisations, canonical workflows, statutes, offices, and administrative services.
           </p>
         </div>
@@ -557,7 +557,7 @@ export default function KnowledgeBase() {
         {/* Search */}
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -568,7 +568,7 @@ export default function KnowledgeBase() {
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -579,7 +579,7 @@ export default function KnowledgeBase() {
 
         {activeSearch && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Active filter query:</span>
+            <span className="text-sm text-muted-foreground">Active filter query:</span>
             <Badge variant="secondary" className="gap-1">
               {activeSearch}
               <button onClick={clearSearch}><X className="w-3 h-3" /></button>
@@ -609,7 +609,7 @@ export default function KnowledgeBase() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex-wrap h-auto gap-1 bg-gray-100 p-1">
+          <TabsList className="flex-wrap h-auto gap-1 bg-muted p-1">
             {TABS.map(tab => (
               <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 text-xs">
                 <tab.icon className="w-3.5 h-3.5" />
@@ -656,11 +656,11 @@ export default function KnowledgeBase() {
                 <ShieldCheck className="w-3 h-3" /> Verified Data
               </Badge>
             </div>
-            <DialogTitle className="text-xl font-bold text-gray-900 leading-snug">
+            <DialogTitle className="text-xl font-bold text-foreground leading-snug">
               {detailModal.title}
             </DialogTitle>
             {detailModal.subtitle && (
-              <DialogDescription className="text-sm font-medium text-emerald-800">
+              <DialogDescription className="text-sm font-medium text-primary">
                 {detailModal.subtitle}
               </DialogDescription>
             )}
@@ -668,26 +668,26 @@ export default function KnowledgeBase() {
 
           <div className="space-y-4 py-2">
             {detailModal.description && (
-              <div className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed">
+              <div className="text-sm text-foreground bg-muted p-3 rounded-lg border border-border leading-relaxed">
                 {detailModal.description}
               </div>
             )}
 
             {detailModal.plainLanguage && (
-              <div className="bg-amber-50/60 border border-amber-200 p-3 rounded-lg text-xs text-amber-900 space-y-1">
-                <p className="font-semibold flex items-center gap-1 text-amber-950">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" /> Key Takeaway (Plain Language)
+              <div className="bg-accent/10 border border-accent/30 p-3 rounded-lg text-xs text-accent-foreground space-y-1">
+                <p className="font-semibold flex items-center gap-1 text-accent-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-accent-foreground" /> Key Takeaway (Plain Language)
                 </p>
                 <p>{detailModal.plainLanguage}</p>
               </div>
             )}
 
             {detailModal.details && detailModal.details.length > 0 && (
-              <div className="grid grid-cols-2 gap-2 text-xs bg-white border p-3 rounded-lg">
+              <div className="grid grid-cols-2 gap-2 text-xs bg-card border border-border p-3 rounded-lg">
                 {detailModal.details.map((d, idx) => (
                   <div key={idx}>
-                    <span className="text-gray-400 block">{d.label}</span>
-                    <span className="font-medium text-gray-800">{d.value}</span>
+                    <span className="text-muted-foreground block">{d.label}</span>
+                    <span className="font-medium text-foreground">{d.value}</span>
                   </div>
                 ))}
               </div>
@@ -699,7 +699,7 @@ export default function KnowledgeBase() {
                   href={detailModal.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   {detailModal.urlLabel || "Open External Official Portal"}
