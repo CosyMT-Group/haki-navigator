@@ -72,8 +72,8 @@ export default function WorkflowDetail() {
       <AppLayout>
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
-        <h2 className="text-lg font-semibold text-gray-900 mb-2">Workflow Not Found</h2>
-        <p className="text-sm text-gray-500 mb-6">
+        <h2 className="text-lg font-semibold text-foreground mb-2">Workflow Not Found</h2>
+        <p className="text-sm text-muted-foreground mb-6">
           This workflow may not exist yet or may not have been loaded into the knowledge base.
         </p>
         <Button onClick={() => navigate("/knowledge")}>

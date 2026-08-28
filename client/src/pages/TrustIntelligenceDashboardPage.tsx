@@ -46,13 +46,13 @@ export function TrustIntelligenceDashboardPage() {
         <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center max-w-sm mx-auto px-4">
           <div className="text-5xl mb-4">⚠</div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Organisation Not Found</h2>
-          <p className="text-gray-500 text-sm mb-4">
+          <h2 className="text-lg font-semibold text-foreground mb-2">Organisation Not Found</h2>
+          <p className="text-muted-foreground text-sm mb-4">
             The organisation you are looking for could not be found.
           </p>
           <a
             href="/knowledge/organisations"
-            className="inline-block bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
+            className="inline-block bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90"
           >
             Browse Organisations
           </a>
@@ -65,17 +65,17 @@ export function TrustIntelligenceDashboardPage() {
   return (
     <AppLayout>
       {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3">
-        <nav className="max-w-4xl mx-auto flex items-center gap-2 text-sm text-gray-500" aria-label="Breadcrumb">
-          <a href="/" className="hover:text-blue-700">Home</a>
+      <div className="bg-card border-b border-border px-4 py-3">
+        <nav className="max-w-4xl mx-auto flex items-center gap-2 text-sm text-muted-foreground" aria-label="Breadcrumb">
+          <a href="/" className="hover:text-primary">Home</a>
           <span>›</span>
-          <a href="/knowledge/organisations" className="hover:text-blue-700">Organisations</a>
+          <a href="/knowledge/organisations" className="hover:text-primary">Organisations</a>
           <span>›</span>
-          <a href={`/knowledge/organisations/${slug}`} className="hover:text-blue-700">{org.name}</a>
+          <a href={`/knowledge/organisations/${slug}`} className="hover:text-primary">{org.name}</a>
           <span>›</span>
-          <a href={`/knowledge/organisations/${slug}?tab=trust`} className="hover:text-blue-700">Trust Profile</a>
+          <a href={`/knowledge/organisations/${slug}?tab=trust`} className="hover:text-primary">Trust Profile</a>
           <span>›</span>
-          <span className="text-gray-900 font-medium">Trust Intelligence</span>
+          <span className="text-foreground font-medium">Trust Intelligence</span>
         </nav>
       </div>
 
@@ -86,19 +86,19 @@ export function TrustIntelligenceDashboardPage() {
         <div className="mb-5">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
-              <h1 className="text-xl font-bold text-gray-900">{org.name}</h1>
-              <p className="text-gray-500 text-sm mt-0.5">Trust Intelligence Dashboard</p>
+              <h1 className="text-xl font-bold text-foreground">{org.name}</h1>
+              <p className="text-muted-foreground text-sm mt-0.5">Trust Intelligence Dashboard</p>
             </div>
             <div className="flex gap-2 flex-shrink-0">
               <a
                 href={`/knowledge/organisations/${slug}`}
-                className="text-sm text-blue-700 hover:underline border border-blue-200 px-3 py-1.5 rounded-lg"
+                className="text-sm text-primary hover:underline border border-primary/30 px-3 py-1.5 rounded-lg"
               >
                 Organisation Profile
               </a>
               <a
                 href={`/knowledge/organisations/${slug}?tab=trust`}
-                className="text-sm text-blue-700 hover:underline border border-blue-200 px-3 py-1.5 rounded-lg"
+                className="text-sm text-primary hover:underline border border-primary/30 px-3 py-1.5 rounded-lg"
               >
                 Trust Profile
               </a>
@@ -116,7 +116,7 @@ export function TrustIntelligenceDashboardPage() {
         />
 
         {/* Footer note */}
-        <div className="mt-6 text-center text-xs text-gray-400">
+        <div className="mt-6 text-center text-xs text-muted-foreground">
           <p>
             Trust intelligence is derived from verified operational signals, citizen experiences, and service performance data.
             All scores are evidence-based and explainable.
