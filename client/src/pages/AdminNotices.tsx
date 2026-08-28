@@ -123,28 +123,28 @@ function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <button
               type="button"
               onClick={() => setForm((p) => ({ ...p, audience: "citizens", category: CITIZEN_CATEGORIES[0].value }))}
-              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "citizens" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600"}`}
+              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "citizens" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
             >
               For Citizens
-              <p className="font-medium text-slate-400 text-[10px] mt-0.5">Gazette, policy, court orders, county notices</p>
+              <p className="font-medium text-muted-foreground text-[10px] mt-0.5">Gazette, policy, court orders, county notices</p>
             </button>
             <button
               type="button"
               onClick={() => setForm((p) => ({ ...p, audience: "business", category: BUSINESS_CATEGORIES[0].value }))}
-              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "business" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600"}`}
+              className={`p-3 rounded-xl border text-left text-xs font-bold ${form.audience === "business" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
             >
               For Businesses
-              <p className="font-medium text-slate-400 text-[10px] mt-0.5">Regulations, levies, tenders</p>
+              <p className="font-medium text-muted-foreground text-[10px] mt-0.5">Regulations, levies, tenders</p>
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Official source *</label>
+              <label className="text-xs font-bold text-foreground">Official source *</label>
               <select
                 value={form.sourceId}
                 onChange={(e) => setForm((p) => ({ ...p, sourceId: e.target.value }))}
-                className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm"
+                className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm"
               >
                 <option value="">Select a source…</option>
                 {(sources ?? []).map((s: any) => (
@@ -153,11 +153,11 @@ function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Category *</label>
+              <label className="text-xs font-bold text-foreground">Category *</label>
               <select
                 value={form.category}
                 onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm"
+                className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm"
               >
                 {categories.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
@@ -167,54 +167,54 @@ function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Title *</label>
+            <label className="text-xs font-bold text-foreground">Title *</label>
             <Input value={form.title} onChange={set("title")} placeholder="e.g. Gazette Notice No. 1234 of 2026" />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Headline *</label>
+            <label className="text-xs font-bold text-foreground">Headline *</label>
             <Input value={form.headline} onChange={set("headline")} placeholder="One-line summary shown in the notice list" />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Plain-language summary</label>
+            <label className="text-xs font-bold text-foreground">Plain-language summary</label>
             <Textarea value={form.plainLanguageSummary} onChange={set("plainLanguageSummary")} className="min-h-20" placeholder="What this notice means, in plain language" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Publication date</label>
+              <label className="text-xs font-bold text-foreground">Publication date</label>
               <Input type="date" value={form.publicationDate} onChange={set("publicationDate")} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Effective date</label>
+              <label className="text-xs font-bold text-foreground">Effective date</label>
               <Input type="date" value={form.effectiveDate} onChange={set("effectiveDate")} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Deadline (if any)</label>
+              <label className="text-xs font-bold text-foreground">Deadline (if any)</label>
               <Input type="date" value={form.deadlineDate} onChange={set("deadlineDate")} />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Original source URL</label>
+            <label className="text-xs font-bold text-foreground">Original source URL</label>
             <Input value={form.originalUrl} onChange={set("originalUrl")} placeholder="https://kenyalaw.org/... or the source's own page" />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Who is affected</label>
+            <label className="text-xs font-bold text-foreground">Who is affected</label>
             <Input value={form.affectedGroups} onChange={set("affectedGroups")} placeholder="e.g. Registered SACCOs, boda boda operators" />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">What to do next</label>
+            <label className="text-xs font-bold text-foreground">What to do next</label>
             <Textarea value={form.whatToDoNext} onChange={set("whatToDoNext")} className="min-h-16" placeholder="Concrete next step for the reader" />
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!canSubmit || createMutation.isPending} onClick={handleSubmit} className="bg-indigo-600 hover:bg-indigo-700">
+          <Button disabled={!canSubmit || createMutation.isPending} onClick={handleSubmit}>
             {createMutation.isPending ? "Saving…" : "Save as draft"}
           </Button>
         </DialogFooter>
@@ -252,7 +252,7 @@ export default function AdminNotices() {
     }
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-10 w-full bg-slate-100 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-10 w-full bg-muted rounded"></div></div></AppLayout>;
 
   return (
     <AppLayout>
@@ -260,7 +260,7 @@ export default function AdminNotices() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-black uppercase tracking-tight">Manage Notices</h1>
-            <p className="text-sm text-slate-500">Create, review, and publish official notices for citizens and businesses.</p>
+            <p className="text-sm text-muted-foreground">Create, review, and publish official notices for citizens and businesses.</p>
           </div>
           <Button className="gap-2" onClick={() => setCreateOpen(true)}>
             <Plus className="w-4 h-4" />
@@ -268,10 +268,10 @@ export default function AdminNotices() {
           </Button>
         </div>
 
-        <div className="border rounded-xl overflow-hidden bg-white">
+        <div className="border rounded-xl overflow-hidden bg-card">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50">
+              <TableRow className="bg-muted">
                 <TableHead className="text-[10px] font-bold uppercase">Status</TableHead>
                 <TableHead className="text-[10px] font-bold uppercase">Notice Title</TableHead>
                 <TableHead className="text-[10px] font-bold uppercase">Category</TableHead>
@@ -287,14 +287,14 @@ export default function AdminNotices() {
                       <Badge variant={notice.isPublished ? "default" : "secondary"} className="text-[9px] px-1.5 py-0 w-fit">
                         {notice.isPublished ? "Published" : "Draft"}
                       </Badge>
-                      <span className="text-[9px] text-slate-400 uppercase font-bold">
+                      <span className="text-[9px] text-muted-foreground uppercase font-bold">
                         {notice.verificationStatus.replace("_", " ")}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell className="max-w-md">
                     <p className="text-xs font-bold line-clamp-1">{notice.title}</p>
-                    <p className="text-[10px] text-slate-400">slug: {notice.slug}</p>
+                    <p className="text-[10px] text-muted-foreground">slug: {notice.slug}</p>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="text-[9px] uppercase">{notice.category}</Badge>
@@ -336,7 +336,7 @@ export default function AdminNotices() {
               {(!notices || notices.length === 0) && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center">
-                    <div className="flex flex-col items-center justify-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center text-muted-foreground">
                       <AlertCircle className="w-8 h-8 mb-2" />
                       <p className="text-sm font-medium">No notices found</p>
                     </div>

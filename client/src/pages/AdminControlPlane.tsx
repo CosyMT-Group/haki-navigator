@@ -48,7 +48,7 @@ function OverviewTab() {
           { label: "Config Entries",   value: stats?.totalConfig ?? 0,          icon: Settings,   color: "text-purple-600" },
           { label: "Announcements",    value: stats?.activeAnnouncements ?? 0,  icon: Megaphone,  color: "text-orange-600" },
           { label: "Running Expts",    value: stats?.runningExperiments ?? 0,   icon: FlaskConical,color: "text-teal-600" },
-          { label: "Kill Switches",    value: stats?.killedSwitches ?? 0,       icon: ShieldAlert,color: stats?.killedSwitches ? "text-red-600" : "text-gray-400" },
+          { label: "Kill Switches",    value: stats?.killedSwitches ?? 0,       icon: ShieldAlert,color: stats?.killedSwitches ? "text-red-600" : "text-muted-foreground" },
         ].map(({ label, value, icon: Icon, color }) => (
           <Card key={label}>
             <CardContent className="pt-4 text-center">
@@ -179,7 +179,7 @@ function KillSwitchesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-800">
+      <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg p-4 text-sm text-red-800 dark:text-red-300">
         <strong>Kill switches take effect immediately.</strong> No deployment required. Use only in emergencies or planned maintenance.
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -187,7 +187,7 @@ function KillSwitchesTab() {
           const sw = switchMap.get(key) as any;
           const isKilled = sw?.isKilled ?? false;
           return (
-            <div key={key} className={`border rounded-lg p-4 flex items-center justify-between ${isKilled ? "border-red-300 bg-red-50" : "border-gray-200"}`}>
+            <div key={key} className={`border rounded-lg p-4 flex items-center justify-between ${isKilled ? "border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30" : "border-border"}`}>
               <div className="flex items-center gap-3">
                 <span className="text-xl">{icon}</span>
                 <div>
@@ -228,7 +228,7 @@ function AnnouncementsTab() {
 
   const save = () => { upsert.mutate({ ...form, startsAt: new Date(form.startsAt).toISOString(), endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : undefined } as any); setEditing(null); };
 
-  const typeColor: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", critical: "bg-red-100 text-red-800", maintenance: "bg-gray-100 text-gray-800", emergency: "bg-red-200 text-red-900", outage: "bg-orange-100 text-orange-800" };
+  const typeColor: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", critical: "bg-red-100 text-red-800", maintenance: "bg-muted text-muted-foreground", emergency: "bg-red-200 text-red-900", outage: "bg-orange-100 text-orange-800" };
 
   return (
     <div className="space-y-4">
@@ -274,7 +274,7 @@ function AnnouncementsTab() {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[a.type] ?? "bg-gray-100"}`}>{a.type.toUpperCase()}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[a.type] ?? "bg-muted text-muted-foreground"}`}>{a.type.toUpperCase()}</span>
                   <span className="font-medium text-sm">{a.titleEn}</span>
                   {!a.isActive && <Badge variant="secondary" className="text-xs">Inactive</Badge>}
                 </div>
@@ -303,7 +303,7 @@ function ExperimentsTab() {
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ key: "", name: "", description: "", hypothesis: "", status: "draft", type: "ab", rolloutPct: 50, jurisdictionCode: "", variants: [{ variantKey: "control", name: "Control", weight: 50 }, { variantKey: "treatment", name: "Treatment", weight: 50 }] });
 
-  const statusColor: Record<string, string> = { draft: "bg-gray-100 text-gray-700", running: "bg-green-100 text-green-700", paused: "bg-yellow-100 text-yellow-700", completed: "bg-blue-100 text-blue-700", cancelled: "bg-red-100 text-red-700" };
+  const statusColor: Record<string, string> = { draft: "bg-muted text-muted-foreground", running: "bg-green-100 text-green-700", paused: "bg-yellow-100 text-yellow-700", completed: "bg-blue-100 text-blue-700", cancelled: "bg-red-100 text-red-700" };
 
   return (
     <div className="space-y-4">
@@ -343,7 +343,7 @@ function ExperimentsTab() {
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor[e.status] ?? "bg-gray-100"}`}>{e.status.toUpperCase()}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor[e.status] ?? "bg-muted text-muted-foreground"}`}>{e.status.toUpperCase()}</span>
                   <span className="font-medium text-sm">{e.name}</span>
                   <Badge variant="outline" className="text-xs">{e.type}</Badge>
                   <Badge variant="outline" className="text-xs">{e.rolloutPct}%</Badge>
@@ -352,7 +352,7 @@ function ExperimentsTab() {
                 {e.variants?.length > 0 && (
                   <div className="flex gap-2 mt-2">
                     {e.variants.map((v: any) => (
-                      <span key={v.variantKey} className="text-xs bg-gray-100 rounded px-2 py-0.5">{v.name} ({v.weight}%)</span>
+                      <span key={v.variantKey} className="text-xs bg-muted text-muted-foreground rounded px-2 py-0.5">{v.name} ({v.weight}%)</span>
                     ))}
                   </div>
                 )}

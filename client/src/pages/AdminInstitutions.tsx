@@ -53,8 +53,8 @@ export default function AdminInstitutions() {
     return (
       <AppLayout>
         <div className="p-8 animate-pulse space-y-4">
-          <div className="h-12 w-3/4 bg-slate-200 rounded" />
-          <div className="h-64 bg-slate-100 rounded" />
+          <div className="h-12 w-3/4 bg-muted rounded" />
+          <div className="h-64 bg-muted rounded" />
         </div>
       </AppLayout>
     );
@@ -66,31 +66,31 @@ export default function AdminInstitutions() {
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Institutional Governance</h1>
-            <p className="text-slate-500 text-lg">
+            <p className="text-muted-foreground text-lg">
               Manage verified institution profiles and administrative access.
             </p>
           </div>
-          <Button className="h-12 bg-slate-900 hover:bg-slate-800 font-bold uppercase tracking-wider gap-2">
+          <Button className="h-12 bg-foreground text-background hover:bg-foreground/90 font-bold uppercase tracking-wider gap-2">
             <Building2 className="w-5 h-5" />
             Register Institution
           </Button>
         </header>
 
-        <Card className="border-slate-200 shadow-xl shadow-slate-100 overflow-hidden">
-          <CardHeader className="p-0 border-b border-slate-200">
-            <div className="p-4 flex flex-col md:flex-row gap-3 items-start md:items-center justify-between bg-slate-50">
+        <Card className="border-border shadow-xl shadow-muted overflow-hidden">
+          <CardHeader className="p-0 border-b border-border">
+            <div className="p-4 flex flex-col md:flex-row gap-3 items-start md:items-center justify-between bg-muted">
               {/* Search */}
               <div className="relative w-full md:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   placeholder="Search by name or type..."
-                  className="pl-10 bg-white"
+                  className="pl-10 bg-background"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 {search && (
                   <button
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setSearch("")}
                     aria-label="Clear search"
                   >
@@ -102,7 +102,7 @@ export default function AdminInstitutions() {
               {/* Filters */}
               <div className="flex gap-2 flex-wrap">
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="h-9 w-44 bg-white text-xs font-semibold">
+                  <SelectTrigger className="h-9 w-44 bg-background text-xs font-semibold">
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
@@ -116,7 +116,7 @@ export default function AdminInstitutions() {
                 </Select>
 
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-9 w-44 bg-white text-xs font-semibold">
+                  <SelectTrigger className="h-9 w-44 bg-background text-xs font-semibold">
                     <SelectValue placeholder="All Statuses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -128,7 +128,7 @@ export default function AdminInstitutions() {
               </div>
 
               {/* Result count */}
-              <p className="text-xs text-slate-400 whitespace-nowrap">
+              <p className="text-xs text-muted-foreground whitespace-nowrap">
                 {filtered.length} of {institutions?.length ?? 0} institutions
               </p>
             </div>
@@ -138,30 +138,30 @@ export default function AdminInstitutions() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-slate-100">
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Institution</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Type</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Admin User</th>
+                  <tr className="border-b border-border">
+                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Institution</th>
+                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Type</th>
+                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
+                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Admin User</th>
                     <th className="px-6 py-4 text-right" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400">
+                      <td colSpan={5} className="px-6 py-12 text-center text-sm text-muted-foreground">
                         No institutions match your filters.
                       </td>
                     </tr>
                   ) : (
                     filtered.map((inst: any) => (
-                      <tr key={inst.id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={inst.id} className="hover:bg-muted/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400">
+                            <div className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center text-muted-foreground">
                               <Building2 className="w-5 h-5" />
                             </div>
-                            <div className="font-bold text-slate-900">{inst.name}</div>
+                            <div className="font-bold text-foreground">{inst.name}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
@@ -184,7 +184,7 @@ export default function AdminInstitutions() {
                         </td>
                         <td className="px-6 py-4">
                           {inst.adminUserId ? (
-                            <div className="text-xs font-bold text-slate-600">User ID: {inst.adminUserId}</div>
+                            <div className="text-xs font-bold text-muted-foreground">User ID: {inst.adminUserId}</div>
                           ) : (
                             <Button
                               variant="ghost"
@@ -209,7 +209,7 @@ export default function AdminInstitutions() {
                               </Button>
                             )}
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="w-4 h-4 text-slate-400" />
+                              <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                             </Button>
                           </div>
                         </td>

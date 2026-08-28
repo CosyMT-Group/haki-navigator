@@ -174,11 +174,11 @@ export default function AdminArchitectureAudit() {
             </CardHeader>
             <CardContent className="space-y-4 pt-0 text-sm">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                <div className="p-3 bg-white border rounded-md">
+                <div className="p-3 bg-card border rounded-md">
                   <div className="text-xs font-semibold text-muted-foreground uppercase">Mandate Title</div>
                   <div className="font-medium text-foreground mt-0.5">{airDefinition.mandate}</div>
                 </div>
-                <div className="p-3 bg-white border rounded-md">
+                <div className="p-3 bg-card border rounded-md">
                   <div className="text-xs font-semibold text-muted-foreground uppercase">Enforcement Mechanism</div>
                   <div className="font-medium text-foreground mt-0.5">{airDefinition.enforcementMechanism}</div>
                 </div>
@@ -200,11 +200,11 @@ export default function AdminArchitectureAudit() {
               </CardHeader>
               <CardContent className="space-y-4 pt-0 text-sm">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                  <div className="p-3 bg-white border rounded-md">
+                  <div className="p-3 bg-card border rounded-md">
                     <div className="text-xs font-semibold text-muted-foreground uppercase">Mandate Statement</div>
                     <div className="font-medium text-foreground mt-0.5">{databaseEvolutionRule.mandate}</div>
                   </div>
-                  <div className="p-3 bg-white border rounded-md">
+                  <div className="p-3 bg-card border rounded-md">
                     <div className="text-xs font-semibold text-muted-foreground uppercase">Enforcement Engine</div>
                     <div className="font-medium text-foreground mt-0.5">{databaseEvolutionRule.enforcementMechanism}</div>
                   </div>
@@ -229,7 +229,7 @@ export default function AdminArchitectureAudit() {
                 <div className="text-xs font-semibold text-muted-foreground uppercase mt-2">Mandatory Pre-Sprint Sequence</div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                   {agfDefinition.mandatorySequence.map((step, idx) => (
-                    <div key={idx} className="p-2 bg-white border rounded text-xs font-mono font-medium flex items-center gap-2">
+                    <div key={idx} className="p-2 bg-card border rounded text-xs font-mono font-medium flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-purple-500 shrink-0" />
                       {step}
                     </div>
@@ -254,7 +254,7 @@ export default function AdminArchitectureAudit() {
               <CardContent className="pt-0 text-sm">
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {cdirDefinition.auditedConstitutions.map((c) => (
-                    <Badge key={c} variant="outline" className="bg-white border-indigo-200 text-indigo-800 font-mono text-[10px]">
+                    <Badge key={c} variant="outline" className="bg-card border-indigo-200 text-indigo-800 font-mono text-[10px]">
                       {c} Verified
                     </Badge>
                   ))}
@@ -339,7 +339,7 @@ export default function AdminArchitectureAudit() {
                 <h3 className="font-semibold text-sm mb-2">Registered Canonical Tables ({databaseAudit.newTablesCount})</h3>
                 <div className="flex flex-wrap gap-2">
                   {databaseAudit.newTablesList.map((tbl) => (
-                    <Badge key={tbl} variant="outline" className="font-mono text-xs bg-slate-50">
+                    <Badge key={tbl} variant="outline" className="font-mono text-xs bg-muted">
                       {tbl}
                     </Badge>
                   ))}
@@ -375,7 +375,7 @@ export default function AdminArchitectureAudit() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                <div className="p-3 border rounded-lg bg-slate-50">
+                <div className="p-3 border rounded-lg bg-muted">
                   <div className="text-xs font-semibold text-muted-foreground">Total Entities</div>
                   <div className="text-2xl font-bold">{registryAudit.attributeAudit.totalEntities}</div>
                 </div>
@@ -453,7 +453,7 @@ export default function AdminArchitectureAudit() {
                   <AccordionItem key={item.entitySlug} value={item.entitySlug} className="border rounded-lg px-4">
                     <AccordionTrigger className="hover:no-underline py-3">
                       <div className="flex items-center gap-3 text-left">
-                        <Badge variant="outline" className="font-mono text-xs bg-slate-50">
+                        <Badge variant="outline" className="font-mono text-xs bg-muted">
                           {item.entitySlug}
                         </Badge>
                         <span className="font-medium text-sm text-foreground">{item.displayName}</span>
@@ -461,11 +461,11 @@ export default function AdminArchitectureAudit() {
                     </AccordionTrigger>
                     <AccordionContent className="pb-4 text-xs space-y-3 pt-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="p-2 border rounded bg-slate-50">
+                        <div className="p-2 border rounded bg-muted">
                           <span className="font-semibold text-muted-foreground block text-[10px] uppercase">Subsystem Owner</span>
                           <span className="font-mono text-foreground text-xs">{item.subsystemOwner}</span>
                         </div>
-                        <div className="p-2 border rounded bg-slate-50">
+                        <div className="p-2 border rounded bg-muted">
                           <span className="font-semibold text-muted-foreground block text-[10px] uppercase">Consuming Subsystems</span>
                           <span className="font-mono text-foreground text-xs">{item.consumingSubsystems.join(", ")}</span>
                         </div>
@@ -654,7 +654,7 @@ export default function AdminArchitectureAudit() {
               {impactReportSuite && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* PIR */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-indigo-600">PIR — Platform Impact Report</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.platformImpactReport.status}</Badge>
@@ -662,13 +662,13 @@ export default function AdminArchitectureAudit() {
                     <p className="text-xs text-muted-foreground">{impactReportSuite.platformImpactReport.summary}</p>
                     <div className="flex flex-wrap gap-1">
                       {impactReportSuite.platformImpactReport.affectedSubsystems.map(s => (
-                        <Badge key={s} variant="outline" className="text-[10px] bg-white">{s}</Badge>
+                        <Badge key={s} variant="outline" className="text-[10px] bg-card">{s}</Badge>
                       ))}
                     </div>
                   </div>
 
                   {/* DIR */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-blue-600">DIR — Database Impact Report (DER)</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.databaseImpactReport.status}</Badge>
@@ -681,7 +681,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* RIR */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-amber-600">RIR — Registry Impact Report (UPR)</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.registryImpactReport.status}</Badge>
@@ -693,7 +693,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* CIR */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-purple-600">CIR — Constitution Impact Report (CDIR)</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.constitutionImpactReport.status}</Badge>
@@ -706,7 +706,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* Consumer */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-teal-600">Consumer Impact Report</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.consumerImpactReport.status}</Badge>
@@ -718,7 +718,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* Knowledge */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-emerald-600">Knowledge Impact Report (CKP)</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.knowledgeImpactReport.status}</Badge>
@@ -730,7 +730,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* AI */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-rose-600">AI Impact Report (PEL & Intent)</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.aiImpactReport.status}</Badge>
@@ -742,7 +742,7 @@ export default function AdminArchitectureAudit() {
                   </div>
 
                   {/* Test */}
-                  <div className="border rounded-lg p-4 space-y-2 bg-slate-50/50">
+                  <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs font-mono text-sky-600">Test Impact Report</span>
                       <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">{impactReportSuite.testImpactReport.status}</Badge>
@@ -863,7 +863,7 @@ export default function AdminArchitectureAudit() {
                 {referenceIntegrityAudit.referenceChain.map((step) => (
                   <div key={step.layerOrder} className="flex items-center justify-between p-3 border rounded-lg bg-background text-xs">
                     <div className="flex items-center gap-3">
-                      <span className="h-6 w-6 rounded-full bg-slate-100 flex items-center justify-center font-bold text-xs">{step.layerOrder}</span>
+                      <span className="h-6 w-6 rounded-full bg-muted flex items-center justify-center font-bold text-xs">{step.layerOrder}</span>
                       <div>
                         <div className="font-semibold text-foreground">{step.layerName}</div>
                         <div className="text-muted-foreground flex items-center gap-1 mt-0.5 font-mono text-[11px]">
@@ -904,21 +904,21 @@ export default function AdminArchitectureAudit() {
             </CardHeader>
             <CardContent className="space-y-6 text-sm">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="p-3 bg-white border rounded-lg">
+                <div className="p-3 bg-card border rounded-lg">
                   <span className="text-xs text-muted-foreground block">Freeze Status</span>
                   <span className="font-bold text-emerald-700">{freezePackage?.status}</span>
                 </div>
-                <div className="p-3 bg-white border rounded-lg">
+                <div className="p-3 bg-card border rounded-lg">
                   <span className="text-xs text-muted-foreground block">Audit Timestamp</span>
                   <span className="font-mono text-xs">{freezePackage?.auditTimestamp}</span>
                 </div>
-                <div className="p-3 bg-white border rounded-lg">
+                <div className="p-3 bg-card border rounded-lg">
                   <span className="text-xs text-muted-foreground block">AIR Rule Verification</span>
                   <span className="font-bold text-emerald-700">COMPLIANT (v1.0)</span>
                 </div>
               </div>
 
-              <div className="border rounded-lg bg-white p-4 space-y-3">
+              <div className="border rounded-lg bg-card p-4 space-y-3">
                 <h3 className="font-semibold text-sm border-b pb-2">Pre-Sprint Freeze Metrics</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
                   <div>New Tables Created: <span className="font-bold text-foreground">{freezeSummary.newTablesCreated}</span></div>

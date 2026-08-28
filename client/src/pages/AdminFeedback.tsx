@@ -21,7 +21,7 @@ import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 
 const priorityColors: Record<string, string> = {
-  low: "bg-slate-100 text-slate-600",
+  low: "bg-muted text-muted-foreground",
   medium: "bg-blue-100 text-blue-700",
   high: "bg-amber-100 text-amber-700",
   urgent: "bg-rose-100 text-rose-700",
@@ -31,7 +31,7 @@ const statusColors: Record<string, string> = {
   open: "bg-blue-100 text-blue-700",
   in_progress: "bg-amber-100 text-amber-700",
   resolved: "bg-emerald-100 text-emerald-700",
-  closed: "bg-slate-100 text-slate-600",
+  closed: "bg-muted text-muted-foreground",
 };
 
 const statusIcons: Record<string, React.ReactNode> = {
@@ -67,7 +67,7 @@ export default function AdminFeedback() {
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Feedback & Support</h1>
-            <p className="text-slate-500 text-lg">Manage support tickets and review platform feedback.</p>
+            <p className="text-muted-foreground text-lg">Manage support tickets and review platform feedback.</p>
           </div>
         </header>
 
@@ -79,9 +79,9 @@ export default function AdminFeedback() {
             { label: "Resolved", value: resolvedCount, color: "text-emerald-600" },
             { label: "Avg Rating", value: avgRating, color: "text-violet-600" },
           ].map(({ label, value, color }) => (
-            <Card key={label} className="border-slate-200 shadow-none">
+            <Card key={label} className="border-border shadow-none">
               <CardContent className="p-5 text-center space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p>
                 <p className={cn("text-3xl font-black", color)}>{value}</p>
               </CardContent>
             </Card>
@@ -89,7 +89,7 @@ export default function AdminFeedback() {
         </div>
 
         <Tabs defaultValue="tickets">
-          <TabsList className="bg-slate-100 p-1 rounded-xl">
+          <TabsList className="bg-muted p-1 rounded-xl">
             <TabsTrigger value="tickets" className="rounded-lg font-bold uppercase text-xs tracking-wider">
               Support Tickets
             </TabsTrigger>
@@ -102,31 +102,31 @@ export default function AdminFeedback() {
           <TabsContent value="tickets" className="mt-6 space-y-3">
             {ticketsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-20 bg-slate-100 animate-pulse rounded-2xl" />
+                <div key={i} className="h-20 bg-muted animate-pulse rounded-2xl" />
               ))
             ) : !tickets || tickets.length === 0 ? (
-              <div className="py-20 text-center space-y-3 border-2 border-dashed border-slate-100 rounded-3xl">
-                <LifeBuoy className="w-12 h-12 text-slate-200 mx-auto" />
-                <p className="text-slate-500 font-bold">No support tickets yet</p>
+              <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
+                <LifeBuoy className="w-12 h-12 text-muted-foreground/40 mx-auto" />
+                <p className="text-muted-foreground font-bold">No support tickets yet</p>
               </div>
             ) : (
               tickets.map((ticket: any) => (
-                <Card key={ticket.id} className="border-slate-200 shadow-none hover:border-rose-200 transition-all">
+                <Card key={ticket.id} className="border-border shadow-none hover:border-rose-200 transition-all">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0 space-y-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Badge className={cn("text-[10px] font-bold uppercase gap-1", statusColors[ticket.status] || "bg-slate-100 text-slate-600")}>
+                          <Badge className={cn("text-[10px] font-bold uppercase gap-1", statusColors[ticket.status] || "bg-muted text-muted-foreground")}>
                             {statusIcons[ticket.status]}
                             {ticket.status.replace("_", " ")}
                           </Badge>
-                          <Badge className={cn("text-[10px] font-bold uppercase", priorityColors[ticket.priority] || "bg-slate-100 text-slate-600")}>
+                          <Badge className={cn("text-[10px] font-bold uppercase", priorityColors[ticket.priority] || "bg-muted text-muted-foreground")}>
                             {ticket.priority}
                           </Badge>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase">{ticket.category}</span>
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase">{ticket.category}</span>
                         </div>
                         <h3 className="font-black uppercase tracking-tight text-sm truncate">{ticket.subject}</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase">
                           Ticket #{ticket.id} • {format(new Date(ticket.createdAt!), "MMM d, yyyy")}
                         </p>
                       </div>
@@ -172,16 +172,16 @@ export default function AdminFeedback() {
           <TabsContent value="feedback" className="mt-6 space-y-3">
             {feedbackLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-20 bg-slate-100 animate-pulse rounded-2xl" />
+                <div key={i} className="h-20 bg-muted animate-pulse rounded-2xl" />
               ))
             ) : !feedbackItems || feedbackItems.length === 0 ? (
-              <div className="py-20 text-center space-y-3 border-2 border-dashed border-slate-100 rounded-3xl">
-                <Star className="w-12 h-12 text-slate-200 mx-auto" />
-                <p className="text-slate-500 font-bold">No feedback submitted yet</p>
+              <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
+                <Star className="w-12 h-12 text-muted-foreground/40 mx-auto" />
+                <p className="text-muted-foreground font-bold">No feedback submitted yet</p>
               </div>
             ) : (
               feedbackItems.map((item: any) => (
-                <Card key={item.id} className="border-slate-200 shadow-none">
+                <Card key={item.id} className="border-border shadow-none">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 space-y-2">
@@ -192,13 +192,13 @@ export default function AdminFeedback() {
                                 key={i}
                                 className={cn(
                                   "w-4 h-4",
-                                  i < item.rating ? "fill-amber-400 text-amber-400" : "text-slate-200"
+                                  i < item.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
                                 )}
                               />
                             ))}
                           </div>
                           {item.category && (
-                            <Badge variant="outline" className="text-[10px] font-bold uppercase text-slate-500">
+                            <Badge variant="outline" className="text-[10px] font-bold uppercase text-muted-foreground">
                               {item.category}
                             </Badge>
                           )}
@@ -209,9 +209,9 @@ export default function AdminFeedback() {
                           )}
                         </div>
                         {item.comment && (
-                          <p className="text-sm text-slate-600 leading-relaxed">{item.comment}</p>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{item.comment}</p>
                         )}
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase">
                           {format(new Date(item.createdAt!), "MMM d, yyyy")}
                         </p>
                       </div>
