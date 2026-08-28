@@ -132,7 +132,7 @@ export default function CipeHub() {
         {/* Header Section */}
         <header className="space-y-4">
           {/* Horizontal Non-Wrapping Category Switcher Bar (Placed Above Heading) */}
-          <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
+          <div className="p-2.5 rounded-2xl bg-muted border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
                 { label: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
@@ -163,10 +163,10 @@ export default function CipeHub() {
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/60 pt-1">
             <div className="space-y-1">
-              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 font-serif uppercase">
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-foreground font-serif uppercase">
                 Public Participation Portal
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 text-sm max-w-3xl leading-relaxed">
+              <p className="text-muted-foreground text-sm max-w-3xl leading-relaxed">
                 Empowering Kenyan citizens to review Parliament and County bills, submit memoranda, and shape national policy with verified guidance.
               </p>
             </div>
@@ -222,7 +222,7 @@ export default function CipeHub() {
 
         {/* Main Navigation Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap">
+          <TabsList className="bg-muted p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap">
             <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
               <BookOpen className="w-4 h-4 shrink-0 text-blue-600" />
               <span className="truncate">Consultations ({consultations?.length || 0})</span>
@@ -244,21 +244,21 @@ export default function CipeHub() {
           {/* TAB 1: CONSULTATIONS GRID */}
           <TabsContent value="consultations" className="space-y-6">
             {/* Search & Filters */}
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-muted p-4 rounded-2xl border border-border">
               <div className="relative flex-1 w-full">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search by title, issuing ministry, or keyword..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-11 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  className="pl-10 h-11 bg-card border-border"
                 />
               </div>
               <div className="flex flex-wrap gap-2 w-full md:w-auto">
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground"
                 >
                   <option value="all">All Categories</option>
                   <option value="Finance & Taxation">Finance & Taxation</option>
@@ -270,7 +270,7 @@ export default function CipeHub() {
                 <select
                   value={selectedJurisdiction}
                   onChange={(e) => setSelectedJurisdiction(e.target.value)}
-                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground"
                 >
                   <option value="all">All Jurisdictions</option>
                   <option value="national">National Government</option>
@@ -282,7 +282,7 @@ export default function CipeHub() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground"
                 >
                   <option value="deadline">Approaching Deadlines</option>
                   <option value="newest">Date Added (Newest)</option>
@@ -295,20 +295,20 @@ export default function CipeHub() {
             {isLoading ? (
               <div className="space-y-6">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 animate-pulse space-y-4">
+                  <div key={i} className="p-6 rounded-2xl border border-border bg-card animate-pulse space-y-4">
                     <div className="flex items-center gap-2">
-                      <div className="w-24 h-5 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                      <div className="w-20 h-5 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                      <div className="w-32 h-4 bg-slate-200 dark:bg-slate-800 rounded-md ml-auto"></div>
+                      <div className="w-24 h-5 bg-muted rounded-md"></div>
+                      <div className="w-20 h-5 bg-muted rounded-md"></div>
+                      <div className="w-32 h-4 bg-muted rounded-md ml-auto"></div>
                     </div>
                     <div className="space-y-2">
-                      <div className="w-3/4 h-6 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                      <div className="w-1/2 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                      <div className="w-full h-12 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                      <div className="w-3/4 h-6 bg-muted rounded-md"></div>
+                      <div className="w-1/2 h-4 bg-muted rounded-md"></div>
+                      <div className="w-full h-12 bg-muted rounded-md"></div>
                     </div>
-                    <div className="flex items-center gap-6 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <div className="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                      <div className="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                    <div className="flex items-center gap-6 pt-2 border-t border-border">
+                      <div className="w-24 h-4 bg-muted rounded-md"></div>
+                      <div className="w-24 h-4 bg-muted rounded-md"></div>
                     </div>
                   </div>
                 ))}
@@ -316,9 +316,9 @@ export default function CipeHub() {
             ) : !consultations || consultations.length === 0 ? (
               <Card className="border-dashed border-2 py-16 text-center">
                 <CardContent className="space-y-3">
-                  <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
-                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No matching consultations found</h3>
-                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                  <BookOpen className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <h3 className="text-lg font-bold text-foreground">No matching consultations found</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
                     Try resetting your filters or search terms to explore available public participation windows.
                   </p>
                   <Button
@@ -367,7 +367,7 @@ export default function CipeHub() {
                 </div>
               </div>
               <Link href="/polls">
-                <Button size="sm" variant="outline" className="text-xs font-bold gap-1 bg-white dark:bg-slate-900">
+                <Button size="sm" variant="outline" className="text-xs font-bold gap-1 bg-card">
                   <span>Explore All Polls Hub</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
@@ -384,7 +384,7 @@ export default function CipeHub() {
 
           {/* TAB 3: INSTITUTION WORKSPACE */}
           <TabsContent value="publish">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-border">
               <CardHeader>
                 <CardTitle className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
                   <Building2 className="w-6 h-6 text-blue-600" />
@@ -398,7 +398,7 @@ export default function CipeHub() {
                 <form onSubmit={handleCreateSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Consultation Title <span className="text-red-500">*</span>
                       </label>
                       <Input
@@ -411,7 +411,7 @@ export default function CipeHub() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Verified Issuing Institution <span className="text-red-500">*</span>
                       </label>
                       <Input
@@ -424,13 +424,13 @@ export default function CipeHub() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Category
                       </label>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
-                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-border bg-card"
                       >
                         <option value="Finance & Taxation">Finance & Taxation</option>
                         <option value="Urban Planning & Transport">Urban Planning & Transport</option>
@@ -442,13 +442,13 @@ export default function CipeHub() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Jurisdiction
                       </label>
                       <select
                         value={newJurisdiction}
                         onChange={(e) => setNewJurisdiction(e.target.value)}
-                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-border bg-card"
                       >
                         <option value="national">National Government</option>
                         <option value="county">County Government</option>
@@ -458,7 +458,7 @@ export default function CipeHub() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Statutory Mandate Source <span className="text-red-500">*</span>
                       </label>
                       <Input
@@ -471,7 +471,7 @@ export default function CipeHub() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Public Submissions Deadline
                       </label>
                       <Input
@@ -484,7 +484,7 @@ export default function CipeHub() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-bold uppercase tracking-wider text-foreground">
                       Issue Summary (Knowledge Before Participation) <span className="text-red-500">*</span>
                     </label>
                     <Textarea
@@ -513,7 +513,7 @@ export default function CipeHub() {
 
           {/* TAB 4: HISTORICAL OUTCOMES */}
           <TabsContent value="repository" className="space-y-6">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-border">
               <CardHeader>
                 <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
                   <Scale className="w-5 h-5 text-purple-600" />
@@ -529,12 +529,12 @@ export default function CipeHub() {
                     <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border-none text-[10px] uppercase font-bold">
                       Outcome Published
                     </Badge>
-                    <span className="text-xs text-slate-500">Completed June 2026</span>
+                    <span className="text-xs text-muted-foreground">Completed June 2026</span>
                   </div>
-                  <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h4 className="text-base font-bold text-foreground">
                     Social Health Insurance Regulations 2025/2026 Revision
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Following 12,400 citizen submissions and 54 stakeholder memoranda through CIPE, the Ministry of Health adopted 6 key amendments including expanding primary healthcare clinic coverage and streamlining chronic illness authorization turnaround times.
                   </p>
                   <div className="flex gap-4 pt-1">
@@ -555,17 +555,17 @@ export default function CipeHub() {
 
 function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, label: string, value: string, subtext: string }) {
   return (
-    <Card className="border-slate-200 dark:border-slate-800 shadow-none">
+    <Card className="border-border shadow-none">
       <CardContent className="p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
-          <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{label}</span>
+          <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
             {icon}
           </div>
         </div>
         <div>
-          <p className="text-xl font-black text-slate-900 dark:text-slate-100">{value}</p>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">{subtext}</p>
+          <p className="text-xl font-black text-foreground">{value}</p>
+          <p className="text-[10px] text-muted-foreground">{subtext}</p>
         </div>
       </CardContent>
     </Card>
@@ -630,18 +630,18 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
   };
 
   return (
-    <Card className="hover:border-blue-300 dark:hover:border-blue-700 transition-all shadow-none overflow-hidden border-slate-200 dark:border-slate-800">
+    <Card className="hover:border-blue-300 dark:hover:border-blue-700 transition-all shadow-none overflow-hidden border-border">
       <div className="flex flex-col md:flex-row">
         <div className="p-6 flex-1 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 bg-blue-50/50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">
               {item.category || "General Policy"}
             </Badge>
-            <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 text-slate-600 dark:text-slate-400">
+            <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 text-muted-foreground">
               {item.jurisdiction || "National"}
             </Badge>
             {item.collectionWindowEnd && (
-              <span className={`text-[11px] font-semibold flex items-center gap-1 ml-auto ${isClosingSoon ? "text-amber-600 dark:text-amber-400" : "text-slate-500"}`}>
+              <span className={`text-[11px] font-semibold flex items-center gap-1 ml-auto ${isClosingSoon ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
                 <Clock className="w-3.5 h-3.5" />
                 Closes {new Date(item.collectionWindowEnd).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
               </span>
@@ -649,14 +649,14 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100 leading-snug">
+            <h3 className="text-xl font-black tracking-tight text-foreground leading-snug">
               {renderHighlighted(item.title)}
             </h3>
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <p className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
               {renderHighlighted(item.verifiedIssuerName || "")}
             </p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed pt-1">
+            <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed pt-1">
               {renderHighlighted(item.issueSummary || item.description || "")}
             </p>
           </div>
@@ -674,23 +674,23 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
           )}
 
           {/* Key tags & counters */}
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500">
-            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-border text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 font-bold text-foreground">
               <Users className="w-4 h-4 text-emerald-600" />
               {item.responseCount || 0} Responses
             </div>
-            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-bold text-foreground">
               <FileText className="w-4 h-4 text-purple-600" />
               {item.memorandaCount || 0} Memoranda
             </div>
-            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-bold text-foreground">
               <Sparkles className="w-4 h-4 text-amber-500" />
               {item.askHakiCount || 0} Ask HAKI Queries
             </div>
           </div>
         </div>
 
-        <div className="bg-slate-50/80 dark:bg-slate-900/40 p-6 flex flex-col justify-center border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 min-w-[220px] space-y-3">
+        <div className="bg-muted p-6 flex flex-col justify-center border-t md:border-t-0 md:border-l border-border min-w-[220px] space-y-3">
           <Link href={`/cipe/${item.slug}`}>
             <Button className="w-full gap-2 font-bold uppercase tracking-wider text-xs h-10 shadow-sm">
               Explore & Participate

@@ -57,11 +57,11 @@ export default function PollsHub() {
           </div>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-3">
                 <Vote className="w-6 h-6 text-blue-600" />
                 Intelligent Poll Experience
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 text-base max-w-3xl leading-relaxed">
+              <p className="text-muted-foreground text-base max-w-3xl leading-relaxed">
                 Informed public opinion in under 30 seconds. Receive verified background information before taking a stance on critical legislative and policy issues.
               </p>
             </div>
@@ -83,56 +83,56 @@ export default function PollsHub() {
             them; "Informed Rating" had no backing field anywhere in the
             schema and isn't reproduced -- Active Polls replaces it. */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+          <Card className="border-border shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center font-bold">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Est. Time to Vote</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Est. Time to Vote</span>
+                <span className="text-lg font-black text-foreground">
                   {hubStats?.avgEstimatedSeconds != null ? `~${hubStats.avgEstimatedSeconds}s` : "—"}
                 </span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+          <Card className="border-border shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center font-bold">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Total Participants</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Total Participants</span>
+                <span className="text-lg font-black text-foreground">
                   {hubStats ? (hubStats.totalParticipants > 0 ? hubStats.totalParticipants.toLocaleString() : "No votes yet") : "—"}
                 </span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+          <Card className="border-border shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950 text-purple-600 flex items-center justify-center font-bold">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Verified Issuers</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Verified Issuers</span>
+                <span className="text-lg font-black text-foreground">
                   {hubStats?.verifiedIssuerPct != null ? `${hubStats.verifiedIssuerPct}% Official` : "—"}
                 </span>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+          <Card className="border-border shadow-sm">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center font-bold">
                 <Vote className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase block">Active Polls</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Active Polls</span>
+                <span className="text-lg font-black text-foreground">
                   {hubStats ? hubStats.activeCount : "—"}
                 </span>
               </div>
@@ -142,11 +142,11 @@ export default function PollsHub() {
 
         {/* Modal / Active Poll View when selected */}
         {activePollSlug && (
-          <div className="p-6 rounded-3xl bg-slate-900/5 dark:bg-slate-800/40 border-2 border-blue-500/30 space-y-4">
+          <div className="p-6 rounded-3xl bg-muted border-2 border-blue-500/30 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Vote className="w-5 h-5 text-blue-600" />
-                <h3 className="text-base font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-black uppercase tracking-wider text-foreground">
                   Active Intelligent Poll Session
                 </h3>
               </div>
@@ -154,7 +154,7 @@ export default function PollsHub() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActivePollSlug(null)}
-                className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                className="text-xs font-bold text-muted-foreground hover:text-foreground"
               >
                 Close Poll Session ✕
               </Button>
@@ -171,7 +171,7 @@ export default function PollsHub() {
 
         {/* Navigation Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1">
+          <TabsList className="bg-muted p-1 rounded-2xl gap-1">
             <TabsTrigger value="active_polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
               <Vote className="w-4 h-4" />
               Active Intelligent Polls ({polls?.length || 0})
@@ -185,21 +185,21 @@ export default function PollsHub() {
           {/* TAB 1: ACTIVE POLLS */}
           <TabsContent value="active_polls" className="space-y-6">
             {/* Search & Filters */}
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-muted p-4 rounded-2xl border border-border">
               <div className="relative flex-1 w-full">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search polls by title, ministry, or topic..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-11 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  className="pl-10 h-11 bg-card border-border"
                 />
               </div>
               <div className="flex flex-wrap gap-2 w-full md:w-auto">
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground"
                 >
                   <option value="all">All Categories</option>
                   <option value="Finance & Taxation">Finance & Taxation</option>
@@ -211,7 +211,7 @@ export default function PollsHub() {
                 <select
                   value={selectedJurisdiction}
                   onChange={(e) => setSelectedJurisdiction(e.target.value)}
-                  className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground"
                 >
                   <option value="all">All Jurisdictions</option>
                   <option value="national">National Government</option>
@@ -224,14 +224,14 @@ export default function PollsHub() {
             {isLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="h-44 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-2xl"></div>
+                  <div key={i} className="h-44 bg-muted animate-pulse rounded-2xl"></div>
                 ))}
               </div>
             ) : !polls || polls.length === 0 ? (
               <Card className="border-dashed border-2 py-12 text-center">
                 <CardContent className="space-y-3">
-                  <Vote className="w-12 h-12 text-slate-300 mx-auto" />
-                  <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">No matching Intelligent Polls found</h3>
+                  <Vote className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <h3 className="text-base font-bold text-foreground">No matching Intelligent Polls found</h3>
                   <Button
                     variant="outline"
                     onClick={() => { setSelectedCategory("all"); setSelectedJurisdiction("all"); setSearchQuery(""); }}
@@ -244,41 +244,41 @@ export default function PollsHub() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {polls.map((p) => (
-                  <Card key={p.id} className="border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                  <Card key={p.id} className="border-border shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
                     <CardHeader className="space-y-3 pb-3">
                       <div className="flex items-center justify-between gap-2">
                         <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-bold text-[11px]">
                           {p.category}
                         </Badge>
-                        <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5 text-amber-500" />
                           ~{p.estimatedTimeSeconds}s completion
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 leading-snug">
+                        <h3 className="text-lg font-black text-foreground leading-snug">
                           {p.title}
                         </h3>
-                        <p className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                        <p className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
                           <Building2 className="w-3.5 h-3.5 text-blue-600" />
                           {p.organization.name}
                         </p>
                       </div>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                         {p.whyItMatters}
                       </p>
                     </CardHeader>
 
                     <CardContent className="space-y-3 pt-0">
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border">
                         <span className="flex items-center gap-1">
                           <Users className="w-3.5 h-3.5 text-blue-600" />
                           {p.totalResponses.toLocaleString()} responses
                         </span>
                         <span>
-                          Type: <strong className="text-slate-700 dark:text-slate-300 capitalize">{p.pollType.replace("_", " ")}</strong>
+                          Type: <strong className="text-foreground capitalize">{p.pollType.replace("_", " ")}</strong>
                         </span>
                       </div>
                     </CardContent>
@@ -303,11 +303,11 @@ export default function PollsHub() {
 
           {/* TAB 2: CIVIC DECISION INTELLIGENCE BRIEFINGS */}
           <TabsContent value="decision_intelligence" className="space-y-6">
-            <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+            <Card className="border-border shadow-sm">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-blue-600" />
-                  <CardTitle className="text-lg font-black tracking-tight text-slate-900 dark:text-slate-100">
+                  <CardTitle className="text-lg font-black tracking-tight text-foreground">
                     AI Decision-Maker Executive Briefings
                   </CardTitle>
                 </div>
@@ -321,7 +321,7 @@ export default function PollsHub() {
                   <select
                     value={briefingPollId}
                     onChange={(e) => setBriefingPollId(e.target.value)}
-                    className="h-11 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-1"
+                    className="h-11 px-3 text-xs font-bold rounded-xl bg-card border border-border text-foreground flex-1"
                   >
                     {polls?.map(p => (
                       <option key={p.id} value={p.id}>{p.title} ({p.organization.name})</option>
@@ -339,6 +339,9 @@ export default function PollsHub() {
                 </div>
 
                 {generatedBriefing && (
+                  // Fixed dark "terminal" readout for AI-generated output,
+                  // intentionally not theme-adaptive (same pattern as
+                  // CipeConsultationDetail's hero card)
                   <div className="p-5 rounded-2xl bg-slate-900 text-slate-100 space-y-3 font-sans text-xs leading-relaxed">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                       <span className="font-bold uppercase tracking-wider text-blue-400">

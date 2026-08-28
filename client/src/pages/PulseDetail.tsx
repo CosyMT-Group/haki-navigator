@@ -42,7 +42,7 @@ export default function PulseDetail() {
     }
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-slate-200 rounded"></div><div className="h-64 bg-slate-100 rounded"></div></div></AppLayout>;
+  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div><div className="h-64 bg-muted rounded"></div></div></AppLayout>;
   if (!data) return <AppLayout><div className="p-8 text-center">Pulse not found</div></AppLayout>;
 
   const { consultation: pulse, questions } = data;
@@ -73,7 +73,7 @@ export default function PulseDetail() {
               <CheckCircle2 className="w-10 h-10" />
             </div>
             <h1 className="text-3xl font-black uppercase tracking-tight">Response Submitted</h1>
-            <p className="text-slate-500 font-medium">
+            <p className="text-muted-foreground font-medium">
               Thank you for participating in this community pulse. Your feedback has been recorded.
             </p>
           </div>
@@ -129,20 +129,20 @@ export default function PulseDetail() {
           <h1 className="text-3xl font-black leading-none uppercase tracking-tighter">
             {pulse.title}
           </h1>
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 text-sm leading-relaxed text-slate-700">
+          <div className="p-4 bg-muted rounded-2xl border border-border text-sm leading-relaxed text-muted-foreground">
             {pulse.description}
           </div>
         </div>
 
         <div className="space-y-8">
           {questions.map((q: any, idx: number) => (
-            <Card key={q.id} className="border-slate-200 shadow-none overflow-hidden">
-              <CardHeader className="p-4 bg-slate-50 border-b border-slate-100">
+            <Card key={q.id} className="border-border shadow-none overflow-hidden">
+              <CardHeader className="p-4 bg-muted border-b border-border">
                 <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
-                  <h3 className="font-bold text-slate-900 leading-snug">
+                  <h3 className="font-bold text-foreground leading-snug">
                     {q.questionText}
                     {q.isRequired && <span className="text-red-500 ml-1">*</span>}
                   </h3>
@@ -150,9 +150,9 @@ export default function PulseDetail() {
               </CardHeader>
               <CardContent className="p-6">
                 {q.questionType === "text" && (
-                  <Textarea 
+                  <Textarea
                     placeholder="Type your response here..."
-                    className="min-h-[100px] bg-slate-50/50"
+                    className="min-h-[100px] bg-muted/50"
                     value={answers[q.id] || ""}
                     onChange={(e) => setAnswers({...answers, [q.id]: e.target.value})}
                   />
@@ -164,7 +164,7 @@ export default function PulseDetail() {
                     className="space-y-3"
                   >
                     {(q.optionsJson as string[] || (q.questionType === "yes_no" ? ["Yes", "No"] : [])).map((opt) => (
-                      <div key={opt} className="flex items-center space-x-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">
+                      <div key={opt} className="flex items-center space-x-3 p-3 rounded-xl border border-border hover:bg-muted transition-colors">
                         <RadioGroupItem value={opt} id={`q-${q.id}-${opt}`} />
                         <Label htmlFor={`q-${q.id}-${opt}`} className="flex-1 cursor-pointer font-medium">{opt}</Label>
                       </div>
@@ -177,7 +177,7 @@ export default function PulseDetail() {
                       const current = answers[q.id] || [];
                       const isChecked = current.includes(opt);
                       return (
-                        <div key={opt} className="flex items-center space-x-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">
+                        <div key={opt} className="flex items-center space-x-3 p-3 rounded-xl border border-border hover:bg-muted transition-colors">
                           <Checkbox 
                             id={`q-${q.id}-${opt}`} 
                             checked={isChecked}
@@ -200,11 +200,11 @@ export default function PulseDetail() {
         </div>
 
         {/* Participation Options */}
-        <div className="space-y-6 pt-6 border-t border-slate-100">
+        <div className="space-y-6 pt-6 border-t border-border">
           <div className="space-y-4">
-            <h3 className="font-black uppercase text-xs tracking-widest text-slate-400">Privacy & Consent</h3>
-            
-            <div className="flex items-start space-x-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+            <h3 className="font-black uppercase text-xs tracking-widest text-muted-foreground">Privacy & Consent</h3>
+
+            <div className="flex items-start space-x-3 p-4 bg-muted rounded-2xl border border-border">
               <Checkbox 
                 id="anonymous" 
                 checked={isAnonymous}
@@ -216,8 +216,8 @@ export default function PulseDetail() {
                 <Label htmlFor="anonymous" className="font-black text-sm uppercase tracking-tight cursor-pointer">
                   Submit Anonymously
                 </Label>
-                <p className="text-xs text-slate-500 font-medium">
-                  {pulse.isAnonymousAllowed 
+                <p className="text-xs text-muted-foreground font-medium">
+                  {pulse.isAnonymousAllowed
                     ? "Your name and profile will not be linked to this response." 
                     : "Anonymous responses are not permitted for this pulse."}
                 </p>
@@ -252,8 +252,8 @@ export default function PulseDetail() {
           </Button>
 
           <div className="flex items-center gap-2 justify-center py-4">
-            <AlertCircle className="w-4 h-4 text-slate-400" />
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+            <AlertCircle className="w-4 h-4 text-muted-foreground" />
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               This is an informal community feedback tool
             </p>
           </div>

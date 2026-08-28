@@ -64,12 +64,12 @@ export default function OfficialConsultationDetail() {
           </div>
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Response Received</h1>
-            <p className="text-slate-500">Your contribution has been securely recorded in the official consultation.</p>
+            <p className="text-muted-foreground">Your contribution has been securely recorded in the official consultation.</p>
           </div>
           <Card className="border-2 border-emerald-100 bg-emerald-50/30">
             <CardContent className="p-8 space-y-4">
               <div className="text-xs font-black uppercase tracking-widest text-emerald-600">Official Receipt Code</div>
-              <div className="text-2xl font-mono font-bold tracking-tighter text-slate-900">{submitted}</div>
+              <div className="text-2xl font-mono font-bold tracking-tighter text-foreground">{submitted}</div>
               <p className="text-[10px] text-emerald-700 font-bold uppercase">Issued at {new Date().toLocaleString()}</p>
             </CardContent>
           </Card>
@@ -103,26 +103,26 @@ export default function OfficialConsultationDetail() {
 
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">{consultation.title}</h1>
-            <div className="flex items-center gap-2 text-slate-500 font-bold uppercase text-xs tracking-widest">
-              Issued by <span className="text-slate-900">{consultation.verifiedIssuerName}</span>
+            <div className="flex items-center gap-2 text-muted-foreground font-bold uppercase text-xs tracking-widest">
+              Issued by <span className="text-foreground">{consultation.verifiedIssuerName}</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
+            <div className="p-4 bg-muted rounded-2xl border border-border flex items-center gap-3">
               <FileCheck className="w-5 h-5 text-blue-600" />
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Mandate Source</div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Mandate Source</div>
                 <div className="text-sm font-bold flex items-center gap-1">
                   {consultation.mandateSource}
                   <ExternalLink className="w-3 h-3" />
                 </div>
               </div>
             </div>
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
+            <div className="p-4 bg-muted rounded-2xl border border-border flex items-center gap-3">
               <Clock className="w-5 h-5 text-blue-600" />
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Collection Window</div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Collection Window</div>
                 <div className="text-sm font-bold">
                   Closes {consultation.collectionWindowEnd ? new Date(consultation.collectionWindowEnd).toLocaleDateString() : "TBD"}
                 </div>
@@ -135,7 +135,7 @@ export default function OfficialConsultationDetail() {
           <div className="lg:col-span-2 space-y-8">
             <section className="space-y-4">
               <h2 className="text-xl font-black uppercase tracking-tight">Overview</h2>
-              <div className="prose prose-slate max-w-none text-slate-600">
+              <div className="prose dark:prose-invert max-w-none text-muted-foreground">
                 {consultation.description}
               </div>
             </section>
@@ -144,12 +144,12 @@ export default function OfficialConsultationDetail() {
               <h2 className="text-xl font-black uppercase tracking-tight">Consultation Questions</h2>
               {questions.map((q: any) => (
                 <div key={q.id} className="space-y-3">
-                  <label className="text-sm font-black uppercase tracking-tight text-slate-900 flex gap-2">
+                  <label className="text-sm font-black uppercase tracking-tight text-foreground flex gap-2">
                     <span className="text-blue-600">Q{q.questionNumber}.</span>
                     {q.questionText}
                   </label>
-                  <Textarea 
-                    className="min-h-[120px] rounded-2xl border-slate-200 focus:ring-blue-600"
+                  <Textarea
+                    className="min-h-[120px] rounded-2xl border-border focus:ring-blue-600"
                     placeholder="Enter your response..."
                     value={answers[q.id] || ""}
                     onChange={(e) => setAnswers({...answers, [q.id]: e.target.value})}
@@ -192,22 +192,23 @@ export default function OfficialConsultationDetail() {
           </div>
 
           <aside className="space-y-6">
-            <Card className="border-slate-200 shadow-none">
+            <Card className="border-border shadow-none">
               <CardHeader className="p-6 pb-0">
                 <h3 className="font-black uppercase tracking-tight text-sm">Governance Details</h3>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
                 <div className="space-y-1">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Approval Ref</div>
-                  <div className="text-xs font-bold text-slate-900">{consultation.governanceApprovalRef}</div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Approval Ref</div>
+                  <div className="text-xs font-bold text-foreground">{consultation.governanceApprovalRef}</div>
                 </div>
                 <div className="space-y-1">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Timezone</div>
-                  <div className="text-xs font-bold text-slate-900">{consultation.officialDeadlineTimezone || "East Africa Time (UTC+3)"}</div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Timezone</div>
+                  <div className="text-xs font-bold text-foreground">{consultation.officialDeadlineTimezone || "East Africa Time (UTC+3)"}</div>
                 </div>
-                <div className="p-3 bg-indigo-50 rounded-xl flex items-start gap-2">
-                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-indigo-900 font-medium leading-relaxed">
+                {/* blue, not indigo: matches this page's own "official/verified" accent used everywhere else (header badge, buttons, focus rings) rather than an arbitrary second blue */}
+                <div className="p-3 bg-blue-50 rounded-xl flex items-start gap-2">
+                  <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-blue-900 font-medium leading-relaxed">
                     This consultation follows the Haki Navigator Official Consultation Protocol.
                   </p>
                 </div>

@@ -161,8 +161,8 @@ export default function CipeConsultationDetail() {
     return (
       <AppLayout>
         <div className="max-w-5xl mx-auto px-4 py-12 space-y-6">
-          <div className="h-10 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-xl w-1/3"></div>
-          <div className="h-64 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-2xl"></div>
+          <div className="h-10 bg-muted animate-pulse rounded-xl w-1/3"></div>
+          <div className="h-64 bg-muted animate-pulse rounded-2xl"></div>
         </div>
       </AppLayout>
     );
@@ -172,7 +172,7 @@ export default function CipeConsultationDetail() {
     return (
       <AppLayout>
         <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-4">
-          <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
+          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto" />
           <h2 className="text-2xl font-bold">Consultation Not Found</h2>
           <Link href="/cipe">
             <Button variant="outline">Return to CIPE Hub</Button>
@@ -187,14 +187,16 @@ export default function CipeConsultationDetail() {
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
         {/* Navigation Breadcrumb */}
         <Link href="/cipe">
-          <Button variant="ghost" className="gap-2 font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <Button variant="ghost" className="gap-2 font-bold text-xs uppercase tracking-wider text-muted-foreground">
             <ArrowLeft className="w-4 h-4" />
             Back to CIPE Hub
           </Button>
         </Link>
 
-        {/* Consultation Hero Card */}
-        <Card className="border-slate-200 dark:border-slate-800 shadow-sm bg-slate-900 text-white overflow-hidden relative">
+        {/* Consultation Hero Card — intentionally a fixed dark navy surface
+            regardless of site theme (same pattern as BusinessProfile's org
+            header), not a themed card */}
+        <Card className="border-slate-800 shadow-sm bg-slate-900 text-white overflow-hidden relative">
           <div className="p-6 md:p-8 space-y-6 relative z-10">
             <div className="flex flex-wrap items-center gap-3">
               <Badge className="bg-blue-600 text-white border-none font-bold text-[10px] uppercase">
@@ -240,7 +242,7 @@ export default function CipeConsultationDetail() {
 
         {/* 13-STAGE KNOWLEDGE BEFORE PARTICIPATION WORKSPACE */}
         <Tabs defaultValue="knowledge" className="space-y-6">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl gap-1 flex-wrap">
+          <TabsList className="bg-muted p-1.5 rounded-2xl gap-1 flex-wrap">
             <TabsTrigger value="knowledge" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
               <BookOpen className="w-4 h-4 text-blue-600" />
               1. Issue & Knowledge
@@ -271,27 +273,27 @@ export default function CipeConsultationDetail() {
           <TabsContent value="knowledge" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Issue & Background */}
-              <Card className="border-slate-200 dark:border-slate-800">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
                     <BookOpen className="w-5 h-5 text-blue-600" />
                     Issue & Background
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <CardContent className="space-y-4 text-sm text-foreground leading-relaxed">
                   <div className="space-y-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">Why this matter is under consultation</h4>
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">Why this matter is under consultation</h4>
                     <p>{consultation.issueSummary}</p>
                   </div>
-                  <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">Background & Statutory Context</h4>
+                  <div className="space-y-1 pt-2 border-t border-border">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">Background & Statutory Context</h4>
                     <p>{consultation.backgroundText}</p>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Current Position vs Proposed Changes */}
-              <Card className="border-slate-200 dark:border-slate-800">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
                     <Scale className="w-5 h-5 text-purple-600" />
@@ -299,13 +301,13 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm leading-relaxed">
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">Current Position</h4>
-                    <p className="text-slate-700 dark:text-slate-300">{consultation.currentPosition}</p>
+                  <div className="p-3.5 rounded-xl bg-muted border border-border space-y-1">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">Current Position</h4>
+                    <p className="text-foreground">{consultation.currentPosition}</p>
                   </div>
                   <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 space-y-1">
                     <h4 className="font-bold text-xs uppercase tracking-wider text-blue-700 dark:text-blue-300">Proposed Statutory Changes</h4>
-                    <p className="text-slate-800 dark:text-slate-200 whitespace-pre-line">{consultation.proposedChanges}</p>
+                    <p className="text-foreground whitespace-pre-line">{consultation.proposedChanges}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -313,14 +315,14 @@ export default function CipeConsultationDetail() {
 
             {/* Who is Affected, Benefits & Potential Concerns */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="border-slate-200 dark:border-slate-800">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
                     <Users className="w-4 h-4 text-blue-600" />
                     Who Is Affected
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <CardContent className="text-xs text-foreground leading-relaxed">
                   <p>{consultation.whoIsAffected}</p>
                 </CardContent>
               </Card>
@@ -333,7 +335,7 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 text-xs text-foreground">
                     {consultation.benefits?.map((b: string, i: number) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-emerald-600 font-bold">•</span>
@@ -352,7 +354,7 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 text-xs text-foreground">
                     {consultation.potentialConcerns?.map((c: string, i: number) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-amber-600 font-bold">•</span>
@@ -369,7 +371,7 @@ export default function CipeConsultationDetail() {
           <TabsContent value="laws" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Relevant Laws */}
-              <Card className="border-slate-200 dark:border-slate-800">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
                     <Scale className="w-5 h-5 text-purple-600" />
@@ -378,12 +380,12 @@ export default function CipeConsultationDetail() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {consultation.relevantLaws?.map((law: any, i: number) => (
-                    <div key={i} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div key={i} className="p-3.5 rounded-xl border border-border space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{law.lawName}</span>
+                        <span className="text-xs font-bold text-foreground">{law.lawName}</span>
                         {law.capNumber && <Badge variant="outline" className="text-[10px]">{law.capNumber}</Badge>}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">{law.summary}</p>
+                      <p className="text-xs text-muted-foreground">{law.summary}</p>
                       {law.link && (
                         <a href={law.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:underline pt-1">
                           Read Full Statute <ExternalLink className="w-3 h-3" />
@@ -395,7 +397,7 @@ export default function CipeConsultationDetail() {
               </Card>
 
               {/* Supporting Documents & Downloads */}
-              <Card className="border-slate-200 dark:border-slate-800">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
                     <FileText className="w-5 h-5 text-blue-600" />
@@ -404,10 +406,10 @@ export default function CipeConsultationDetail() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {consultation.supportingDocuments?.map((doc: any, i: number) => (
-                    <div key={i} className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div key={i} className="flex items-center justify-between p-3.5 rounded-xl border border-border">
                       <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{doc.title}</p>
-                        <span className="text-[10px] text-slate-400">{doc.fileType} • {doc.fileSize}</span>
+                        <p className="text-xs font-bold text-foreground">{doc.title}</p>
+                        <span className="text-[10px] text-muted-foreground">{doc.fileType} • {doc.fileSize}</span>
                       </div>
                       <a href={doc.url} target="_blank" rel="noopener noreferrer">
                         <Button size="sm" variant="outline" className="gap-1.5 text-xs font-bold">
@@ -430,17 +432,17 @@ export default function CipeConsultationDetail() {
                   <Sparkles className="w-6 h-6 text-amber-500" />
                   Ask HAKI — Civic Intelligence AI Assistant
                 </CardTitle>
-                <CardDescription className="text-slate-600 dark:text-slate-400">
+                <CardDescription className="text-muted-foreground">
                   Have questions about this consultation? Ask HAKI searches the HAKI Knowledge Graph, relevant statutes, and Kenya Law Reports to explain the issue objectively.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Chat Message Stream */}
-                <div className="space-y-4 max-h-[400px] overflow-y-auto p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div className="space-y-4 max-h-[400px] overflow-y-auto p-4 rounded-2xl bg-card border border-border">
                   {chatHistory.length === 0 ? (
                     <div className="text-center py-8 space-y-3">
                       <Lightbulb className="w-10 h-10 text-amber-500 mx-auto" />
-                      <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
+                      <p className="text-xs font-bold text-muted-foreground">
                         Ask any question about how this proposal affects you, the underlying laws, or how to submit feedback.
                       </p>
                       <div className="flex flex-wrap justify-center gap-2 pt-2">
@@ -470,16 +472,16 @@ export default function CipeConsultationDetail() {
                         <div className={`p-4 rounded-2xl max-w-2xl text-xs leading-relaxed space-y-2 ${
                           msg.role === "user"
                             ? "bg-blue-600 text-white font-medium"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+                            : "bg-muted text-foreground border border-border"
                         }`}>
                           {msg.role === "assistant" && (
-                            <div className="flex items-center gap-1.5 font-bold text-[10px] text-amber-600 dark:text-amber-400 uppercase tracking-widest pb-1 border-b border-slate-200 dark:border-slate-700">
+                            <div className="flex items-center gap-1.5 font-bold text-[10px] text-amber-600 dark:text-amber-400 uppercase tracking-widest pb-1 border-b border-border">
                               <Sparkles className="w-3 h-3" /> Ask HAKI Retrieval Engine
                             </div>
                           )}
                           <p className="whitespace-pre-line">{msg.content}</p>
                           {msg.provenance && (
-                            <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 text-[10px] text-slate-500 space-y-0.5">
+                            <div className="pt-2 border-t border-border/60 text-[10px] text-muted-foreground space-y-0.5">
                               <span className="font-bold">Sources Matched:</span>
                               {msg.provenance.sourcesUsed?.map((s: any, idx: number) => (
                                 <span key={idx} className="block">• {s.name} ({s.type})</span>
@@ -504,7 +506,7 @@ export default function CipeConsultationDetail() {
                     placeholder="Ask HAKI a question about this consultation..."
                     value={askQuestion}
                     onChange={(e) => setAskQuestion(e.target.value)}
-                    className="h-11 bg-white dark:bg-slate-900"
+                    className="h-11 bg-card"
                   />
                   <Button type="submit" disabled={askHakiMutation.isPending || !askQuestion.trim()} className="h-11 px-6 gap-2 font-bold uppercase tracking-wider text-xs">
                     Ask HAKI
@@ -517,7 +519,7 @@ export default function CipeConsultationDetail() {
 
           {/* STAGE 4: DISCUSSIONS & CLARIFICATIONS */}
           <TabsContent value="discussions" className="space-y-6">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-border">
               <CardHeader>
                 <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
                   <MessageSquare className="w-5 h-5 text-teal-600" />
@@ -527,21 +529,21 @@ export default function CipeConsultationDetail() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Post a Question */}
-                <form onSubmit={handlePostDiscussion} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Ask for Clarification</h4>
+                <form onSubmit={handlePostDiscussion} className="p-4 rounded-2xl bg-muted border border-border space-y-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Ask for Clarification</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
                       placeholder="Your Name / Organization (Optional)"
                       value={authorName}
                       onChange={(e) => setAuthorName(e.target.value)}
-                      className="h-10 bg-white dark:bg-slate-800"
+                      className="h-10 bg-card"
                     />
                   </div>
                   <Textarea
                     placeholder="What specific clause or proposal do you need official clarification on?"
                     value={newQuestion}
                     onChange={(e) => setNewQuestion(e.target.value)}
-                    className="min-h-[90px] bg-white dark:bg-slate-800"
+                    className="min-h-[90px] bg-card"
                   />
                   <Button type="submit" disabled={postDiscussionMutation.isPending || !newQuestion.trim()} className="gap-2 font-bold uppercase tracking-wider text-xs h-10">
                     Post Question
@@ -552,18 +554,18 @@ export default function CipeConsultationDetail() {
                 {/* Discussions List */}
                 <div className="space-y-4">
                   {!discussions || discussions.length === 0 ? (
-                    <p className="text-center text-xs text-slate-500 py-6">No public discussion items posted yet. Be the first to ask for clarification.</p>
+                    <p className="text-center text-xs text-muted-foreground py-6">No public discussion items posted yet. Be the first to ask for clarification.</p>
                   ) : (
                     discussions.map((d: any) => (
-                      <div key={d.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+                      <div key={d.id} className="p-4 rounded-2xl border border-border space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{d.authorName}</span>
+                            <span className="text-xs font-bold text-foreground">{d.authorName}</span>
                             <Badge variant="outline" className="text-[10px]">{d.authorRole}</Badge>
                           </div>
-                          <span className="text-[10px] text-slate-400">{new Date(d.createdAt).toLocaleDateString()}</span>
+                          <span className="text-[10px] text-muted-foreground">{new Date(d.createdAt).toLocaleDateString()}</span>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">{d.questionOrComment}</p>
+                        <p className="text-xs text-foreground font-medium">{d.questionOrComment}</p>
 
                         {d.officialResponse && (
                           <div className="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 space-y-1 mt-2">
@@ -571,7 +573,7 @@ export default function CipeConsultationDetail() {
                               <CornerDownRight className="w-3.5 h-3.5" />
                               Official Reply from {d.respondedBy || "Issuing Authority"}
                             </div>
-                            <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">{d.officialResponse}</p>
+                            <p className="text-xs text-foreground leading-relaxed">{d.officialResponse}</p>
                           </div>
                         )}
                       </div>
@@ -584,7 +586,7 @@ export default function CipeConsultationDetail() {
 
           {/* STAGE 5: SUBMIT FORMAL MEMORANDUM */}
           <TabsContent value="memoranda" className="space-y-6">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-border">
               <CardHeader>
                 <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
                   <FileText className="w-5 h-5 text-indigo-600" />
@@ -598,19 +600,19 @@ export default function CipeConsultationDetail() {
                 <form onSubmit={handleSubmitMemo} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Submitter Name *</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Submitter Name *</label>
                       <Input placeholder="Full Name" value={memoName} onChange={e => setMemoName(e.target.value)} required />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Organization / Body Name</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Organization / Body Name</label>
                       <Input placeholder="e.g. Kenya Law Society / Tech Startups Association" value={memoOrg} onChange={e => setMemoOrg(e.target.value)} />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Submitter Category</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Submitter Category</label>
                       <select
                         value={memoType}
                         onChange={e => setMemoType(e.target.value as any)}
-                        className="w-full h-10 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                        className="w-full h-10 px-3 text-xs font-bold rounded-xl border border-border bg-card"
                       >
                         <option value="individual">Individual Citizen / Expert</option>
                         <option value="ngo">Civil Society / NGO</option>
@@ -621,23 +623,23 @@ export default function CipeConsultationDetail() {
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Memorandum Title *</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Memorandum Title *</label>
                       <Input placeholder="e.g. Stakeholder Submission on Clause 14 Tax Relief Provisions" value={memoTitle} onChange={e => setMemoTitle(e.target.value)} required />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Executive Summary *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-foreground">Executive Summary *</label>
                     <Textarea placeholder="Provide a concise 2-3 paragraph summary of your position..." value={memoSummary} onChange={e => setMemoSummary(e.target.value)} className="min-h-[100px]" required />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Key Recommendation 1</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Key Recommendation 1</label>
                       <Input placeholder="Specific amendment or recommendation" value={memoRec1} onChange={e => setMemoRec1(e.target.value)} />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Key Recommendation 2</label>
+                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">Key Recommendation 2</label>
                       <Input placeholder="Specific amendment or recommendation" value={memoRec2} onChange={e => setMemoRec2(e.target.value)} />
                     </div>
                   </div>

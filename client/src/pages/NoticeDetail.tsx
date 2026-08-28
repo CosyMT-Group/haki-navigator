@@ -138,11 +138,11 @@ export default function NoticeDetail() {
     return (
       <AppLayout>
         <div className="max-w-6xl mx-auto px-4 py-8 animate-pulse space-y-6">
-          <div className="h-8 w-44 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-          <div className="h-40 bg-slate-100 dark:bg-slate-800/60 rounded-2xl"></div>
+          <div className="h-8 w-44 bg-muted rounded-lg"></div>
+          <div className="h-40 bg-muted rounded-2xl"></div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 h-64 bg-slate-100 dark:bg-slate-800/60 rounded-2xl"></div>
-            <div className="lg:col-span-1 h-64 bg-slate-100 dark:bg-slate-800/60 rounded-2xl"></div>
+            <div className="lg:col-span-2 h-64 bg-muted rounded-2xl"></div>
+            <div className="lg:col-span-1 h-64 bg-muted rounded-2xl"></div>
           </div>
         </div>
       </AppLayout>
@@ -153,7 +153,7 @@ export default function NoticeDetail() {
     return (
       <AppLayout>
         <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-          <Building2 className="w-12 h-12 text-slate-400 mx-auto" />
+          <Building2 className="w-12 h-12 text-muted-foreground mx-auto" />
           <h2 className="text-xl font-bold">Public Communication Notice Not Found</h2>
           <p className="text-sm text-muted-foreground">The official notice you are searching for might have been archived or updated.</p>
           <Button asChild variant="outline">
@@ -240,16 +240,16 @@ export default function NoticeDetail() {
         </div>
 
         {/* PANEL 1: COMMUNICATION IDENTITY COMPACT HEADER */}
-        <div className={cn("bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border shadow-xs space-y-3", theme.borderLeft)}>
+        <div className={cn("bg-card rounded-2xl p-4 sm:p-5 border shadow-xs space-y-3", theme.borderLeft)}>
           {/* Institution & Verification Badge */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-border text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs", theme.iconBg)}>
                 <Building2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight text-xs sm:text-sm truncate">
+                  <span className="font-black text-foreground uppercase tracking-tight text-xs sm:text-sm truncate">
                     {sourceName}
                   </span>
                   {/* Stage 3 civic-integrity fix: this badge was previously
@@ -272,7 +272,7 @@ export default function NoticeDetail() {
                     schema tracks a real gazette reference. Removed rather
                     than invented; originalUrl (linked lower on this page)
                     is the real, citable source. */}
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                <p className="text-[11px] text-muted-foreground font-medium truncate">
                   {(notice as any).county || "Nationwide Notice"}
                 </p>
               </div>
@@ -285,7 +285,7 @@ export default function NoticeDetail() {
               <Badge className="bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-900 font-bold text-[10px] uppercase py-0.5 px-2">
                 High Priority
               </Badge>
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 hidden sm:inline-block">
+              <span className="text-[11px] font-medium text-muted-foreground hidden sm:inline-block">
                 Published: {notice.publicationDate ? format(new Date(notice.publicationDate), "d MMM yyyy") : "Recent"}
               </span>
             </div>
@@ -293,11 +293,11 @@ export default function NoticeDetail() {
 
           {/* Title & Subheadline */}
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-50 leading-snug uppercase tracking-tight">
+            <h1 className="text-lg sm:text-xl font-black text-foreground leading-snug uppercase tracking-tight">
               {notice.title}
             </h1>
             {notice.headline && (
-              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
                 {notice.headline}
               </p>
             )}
@@ -314,35 +314,35 @@ export default function NoticeDetail() {
             <Card className={cn("border shadow-xs overflow-hidden", theme.bgSubtle)}>
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100">
+                  <div className="flex items-center gap-2 text-foreground">
                     <Sparkles className={cn("w-4 h-4 shrink-0", theme.accent)} />
                     <CardTitle className="text-sm font-black uppercase tracking-wider">
                       Intelligence Summary: What Happened?
                     </CardTitle>
                   </div>
-                  <Badge variant="outline" className="text-[10px] uppercase font-bold text-slate-500 border-slate-300 dark:border-slate-700">
+                  <Badge variant="outline" className="text-[10px] uppercase font-bold text-muted-foreground border-border">
                     Plain Language
                   </Badge>
                 </div>
               </CardHeader>
 
               <CardContent className="p-4 pt-0 space-y-3">
-                <div className="bg-white/90 dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                  <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+                <div className="bg-card/90 p-3.5 rounded-xl border border-border shadow-2xs">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground leading-relaxed">
                     {notice.plainLanguageSummary || notice.headline || "This public announcement details official operational changes issued by the governing body."}
                   </p>
                 </div>
 
                 {/* Who is Affected Tags */}
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400">Who Is Affected?</p>
+                  <p className="text-[11px] font-extrabold uppercase text-muted-foreground">Who Is Affected?</p>
                   <div className="flex flex-wrap gap-1.5">
                     {affectedGroupsList.map((group, idx) => (
-                      <span 
+                      <span
                         key={idx}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1 shadow-2xs"
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-card text-foreground border border-border flex items-center gap-1 shadow-2xs"
                       >
-                        <User className="w-3 h-3 text-purple-600" />
+                        <User className="w-3 h-3 text-muted-foreground" />
                         {group}
                       </span>
                     ))}
@@ -352,11 +352,11 @@ export default function NoticeDetail() {
             </Card>
 
             {/* WHAT CHANGED? (BEFORE vs NOW COMPARISON) */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                  <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                     What Changed? (Process Comparison)
                   </CardTitle>
                 </div>
@@ -365,14 +365,14 @@ export default function NoticeDetail() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 space-y-1">
                     <span className="text-[10px] font-extrabold uppercase text-red-700 dark:text-red-400 block">Previous Process</span>
-                    <p className="text-xs font-medium text-slate-800 dark:text-slate-200 leading-normal">
+                    <p className="text-xs font-medium text-foreground leading-normal">
                       {notice.previousPosition || "Manual paper filing and physical queueing at government service desks."}
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/40 space-y-1">
                     <span className="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-400 block">New Process (Now)</span>
-                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-normal">
+                    <p className="text-xs font-semibold text-foreground leading-normal">
                       {notice.whatChanged || "Streamlined digital intake via eCitizen portal and regional centres."}
                     </p>
                   </div>
@@ -392,11 +392,11 @@ export default function NoticeDetail() {
                 real "Access Official Portal" link below even when
                 whatToDoNext itself is empty. */}
             {(notice.whatToDoNext || notice.originalUrl) && (
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                  <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                     What You Need To Do
                   </CardTitle>
                 </div>
@@ -404,9 +404,9 @@ export default function NoticeDetail() {
               <CardContent className="p-4 pt-0 space-y-3">
                 {notice.whatToDoNext && (
                 <div className="space-y-2">
-                  <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
+                  <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-muted border border-border">
                     <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">1</span>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <p className="text-xs font-semibold text-foreground">
                       {notice.whatToDoNext}
                     </p>
                   </div>
@@ -426,11 +426,11 @@ export default function NoticeDetail() {
             )}
 
             {/* CITIZEN QUESTIONS (FAQ ACCORDION) */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2">
                   <HelpCircle className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                  <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                  <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                     Questions Citizens May Ask (FAQ)
                   </CardTitle>
                 </div>
@@ -439,19 +439,19 @@ export default function NoticeDetail() {
                 {faqs.map((faq, idx) => {
                   const isOpen = openFaqIndex === idx;
                   return (
-                    <div 
+                    <div
                       key={idx}
-                      className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden"
+                      className="rounded-lg border border-border overflow-hidden"
                     >
                       <button
                         onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                        className="w-full text-left p-3 bg-slate-50/80 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-bold text-xs text-slate-900 dark:text-slate-100 transition-colors cursor-pointer"
+                        className="w-full text-left p-3 bg-muted/80 hover:bg-muted flex items-center justify-between gap-2 font-bold text-xs text-foreground transition-colors cursor-pointer"
                       >
                         <span>{faq.q}</span>
-                        {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                        {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
                       </button>
                       {isOpen && (
-                        <div className="p-3 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800">
+                        <div className="p-3 bg-card text-xs text-foreground leading-relaxed border-t border-border">
                           {faq.a}
                         </div>
                       )}
@@ -463,17 +463,17 @@ export default function NoticeDetail() {
 
             {/* PROGRESSIVE DISCLOSURE: RAW LEGAL GAZETTE TEXT */}
             {notice.bodyHtml && (
-              <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+              <Card className="border-border shadow-xs">
                 <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-slate-500 shrink-0" />
-                    <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <CardTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                       Official Gazette Record Text
                     </CardTitle>
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="h-7 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 gap-1 p-0"
                     onClick={() => setShowFullLegalText(!showFullLegalText)}
                   >
@@ -482,9 +482,9 @@ export default function NoticeDetail() {
                   </Button>
                 </CardHeader>
                 {showFullLegalText && (
-                  <CardContent className="p-4 pt-0 border-t border-slate-100 dark:border-slate-800 mt-2">
-                    <div 
-                      className="prose dark:prose-invert max-w-none text-xs text-slate-700 dark:text-slate-300 leading-relaxed pt-3"
+                  <CardContent className="p-4 pt-0 border-t border-border mt-2">
+                    <div
+                      className="prose dark:prose-invert max-w-none text-xs text-foreground leading-relaxed pt-3"
                       dangerouslySetInnerHTML={{ __html: notice.bodyHtml }}
                     />
                   </CardContent>
@@ -498,17 +498,17 @@ export default function NoticeDetail() {
           <div className="lg:col-span-1 space-y-4">
             
             {/* PANEL 3 — KEY INFORMATION GRID */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <CardTitle className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-blue-600" />
                   Key Information & Dates
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="text-slate-500 font-medium">Published</span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted border border-border">
+                  <span className="text-muted-foreground font-medium">Published</span>
+                  <span className="font-bold text-foreground">
                     {notice.publicationDate ? format(new Date(notice.publicationDate), "MMM d, yyyy") : "Recent"}
                   </span>
                 </div>
@@ -530,9 +530,9 @@ export default function NoticeDetail() {
             </Card>
 
             {/* PANEL 4 — QUICK ACTIONS PANEL */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                <CardTitle className="text-xs font-black uppercase tracking-wider text-foreground">
                   Citizen Actions
                 </CardTitle>
               </CardHeader>
@@ -576,10 +576,10 @@ export default function NoticeDetail() {
                 that applied identically to every notice regardless of its
                 actual review state (MASTER/10: no fabricated metrics on
                 official government content). */}
-            <Card className="border-slate-200 dark:border-slate-800 shadow-xs bg-slate-50/50 dark:bg-slate-900/50">
+            <Card className="border-border shadow-xs bg-muted/50">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <CardTitle className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     Trust & Verification
                   </CardTitle>
@@ -588,26 +588,26 @@ export default function NoticeDetail() {
                       Verified
                     </span>
                   ) : (
-                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-black text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                       Not Yet Verified
                     </span>
                   )}
                 </div>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2 text-[11px]">
-                <div className="flex items-center justify-between py-1 border-b border-slate-200/60 dark:border-slate-800">
-                  <span className="text-slate-500 font-medium">Issuing Body</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{sourceName}</span>
+                <div className="flex items-center justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground font-medium">Issuing Body</span>
+                  <span className="font-bold text-foreground">{sourceName}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-200/60 dark:border-slate-800">
-                  <span className="text-slate-500 font-medium">Verification Status</span>
-                  <span className={cn("font-bold", (notice as any).verificationStatus === "verified" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400")}>
+                <div className="flex items-center justify-between py-1 border-b border-border">
+                  <span className="text-muted-foreground font-medium">Verification Status</span>
+                  <span className={cn("font-bold", (notice as any).verificationStatus === "verified" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
                     {(notice as any).verificationStatus === "verified" ? "Verified" : "Unverified"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-500 font-medium">Last Reviewed</span>
-                  <span className="font-bold text-slate-700 dark:text-slate-300">
+                  <span className="text-muted-foreground font-medium">Last Reviewed</span>
+                  <span className="font-bold text-foreground">
                     {(notice as any).reviewedAt ? format(new Date((notice as any).reviewedAt), "MMM d, yyyy") : "Not yet reviewed"}
                   </span>
                 </div>
@@ -618,11 +618,11 @@ export default function NoticeDetail() {
         </div>
 
         {/* SYSTEM FOOTER */}
-        <div className="text-center py-3 border-t border-slate-200/60 dark:border-slate-800/60 space-y-0.5">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        <div className="text-center py-3 border-t border-border space-y-0.5">
+          <p className="text-[11px] font-bold text-muted-foreground">
             Haki Communication Intelligence System · Public Communication Platform
           </p>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">
+          <p className="text-[10px] text-muted-foreground">
             Operates independently from commercial business directory announcements and company listings.
           </p>
         </div>
