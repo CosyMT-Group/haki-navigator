@@ -167,10 +167,10 @@ export default function BusinessDirectory() {
           {/* Top Bar: Wordmark + Navigation Pills */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
                 <Compass className="w-5 h-5" />
               </div>
-              <span className="text-sm sm:text-base font-black text-slate-900 tracking-tight">Kenya's Organization Intelligence Network</span>
+              <span className="text-sm sm:text-base font-black text-foreground tracking-tight">Kenya's Organization Intelligence Network</span>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -179,8 +179,8 @@ export default function BusinessDirectory() {
                 className={cn(
                   "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap",
                   activeView === "directory"
-                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-card text-muted-foreground border-border hover:border-primary/30"
                 )}
               >
                 <Building2 className="w-3 h-3" />
@@ -192,8 +192,8 @@ export default function BusinessDirectory() {
                 className={cn(
                   "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap",
                   activeView === "analytics"
-                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-card text-muted-foreground border-border hover:border-primary/30"
                 )}
               >
                 <BarChart3 className="w-3 h-3" />
@@ -201,21 +201,21 @@ export default function BusinessDirectory() {
               </button>
 
               <Link href="/directory/analytics">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-white text-slate-600 border-slate-200 hover:border-slate-300">
+                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-muted-foreground border-border hover:border-primary/30">
                   <PieChart className="w-3 h-3" />
                   Sector Analytics
                 </button>
               </Link>
 
               <Link href="/phase5/intelligence">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-white text-slate-600 border-slate-200 hover:border-slate-300">
+                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-muted-foreground border-border hover:border-primary/30">
                   <TrendingUp className="w-3 h-3" />
                   All Reports
                 </button>
               </Link>
 
               <Link href="/notices?tab=business">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-white text-amber-600 border-amber-300 hover:border-amber-400">
+                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-amber-600 border-amber-300 hover:border-amber-400">
                   <Bell className="w-3 h-3" />
                   Announcements
                   {unreadBusinessCount > 0 && (
@@ -231,7 +231,7 @@ export default function BusinessDirectory() {
                   row, on the right, directly above the hero image, per
                   instruction. */}
               <Link href="/organizations/register">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 shadow-sm">
+                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-sm">
                   <Plus className="w-3 h-3" />
                   Register Organization
                 </button>
@@ -243,17 +243,17 @@ export default function BusinessDirectory() {
               photography (right, cropped from the approved reference design). */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
             <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 text-indigo-700 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-indigo-100">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-primary/20">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Organization Intelligence, Verified
               </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 leading-tight">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
                 Understand the organizations that shape Kenya
               </h1>
-              <p className="text-indigo-600 text-sm sm:text-base font-bold tracking-wide">
+              <p className="text-primary text-sm sm:text-base font-bold tracking-wide">
                 Discover. Understand. Compare. Engage.
               </p>
-              <p className="text-slate-500 text-xs sm:text-sm max-w-lg">
+              <p className="text-muted-foreground text-xs sm:text-sm max-w-lg">
                 Search real, verified organizations across government, business and civil society — by sector, service or location.
               </p>
 
@@ -263,10 +263,10 @@ export default function BusinessDirectory() {
                   to the full search page). No fake/instant suggestions. */}
               <div className="space-y-2 pt-1" ref={searchBoxRef}>
                 <div className="relative group">
-                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                   <Input
                     placeholder="Search organizations, sectors, services, counties..."
-                    className="h-16 pl-14 pr-14 bg-white text-slate-900 placeholder:text-slate-400 rounded-2xl text-base font-medium shadow-lg border border-slate-200 focus-visible:ring-indigo-500 focus-visible:border-indigo-400 transition-all"
+                    className="h-16 pl-14 pr-14 bg-card text-foreground placeholder:text-muted-foreground rounded-2xl text-base font-medium shadow-lg border border-border focus-visible:ring-primary focus-visible:border-primary transition-all"
                     value={search}
                     onFocus={() => setSearchFocused(true)}
                     onChange={(e) => setSearch(e.target.value)}
@@ -282,7 +282,7 @@ export default function BusinessDirectory() {
                     <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
                       <button
                         onClick={() => setSearch("")}
-                        className="p-2 text-slate-400 hover:text-slate-600 rounded-full"
+                        className="p-2 text-muted-foreground hover:text-foreground rounded-full"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -291,34 +291,34 @@ export default function BusinessDirectory() {
 
                   {/* Live results dropdown */}
                   {showSearchDropdown && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-20 text-left">
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-card rounded-2xl shadow-2xl border border-border overflow-hidden z-20 text-left">
                       {quickSearchLoading ? (
-                        <div className="p-5 text-center text-xs font-semibold text-slate-400">Searching…</div>
+                        <div className="p-5 text-center text-xs font-semibold text-muted-foreground">Searching…</div>
                       ) : quickSearchResults && quickSearchResults.length > 0 ? (
                         <>
-                          <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
+                          <div className="max-h-96 overflow-y-auto divide-y divide-border">
                             {quickSearchResults.map((org: any) => (
                               <Link
                                 key={org.id ?? `org-${org.organizationId}`}
                                 href={org.slug ? `/directory/${org.slug}` : "#"}
                                 onClick={() => setSearchFocused(false)}
-                                className="flex items-center gap-3 p-3.5 hover:bg-slate-50 transition-colors"
+                                className="flex items-center gap-3 p-3.5 hover:bg-muted transition-colors"
                               >
-                                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
+                                <div className="w-10 h-10 rounded-xl bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
                                   <Building2 className="w-4.5 h-4.5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-sm font-bold text-slate-900 truncate">{org.tradingName || org.name}</span>
+                                    <span className="text-sm font-bold text-foreground truncate">{org.tradingName || org.name}</span>
                                     {org.verificationStatus === "verified" && (
                                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                     )}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 font-medium truncate">
+                                  <div className="text-[11px] text-muted-foreground font-medium truncate">
                                     {[org.category, org.county].filter(Boolean).join(" • ") || "Organization"}
                                   </div>
                                 </div>
-                                <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                               </Link>
                             ))}
                           </div>
@@ -327,24 +327,24 @@ export default function BusinessDirectory() {
                               setSearchFocused(false);
                               setLocation(`/directory/search?q=${encodeURIComponent(search.trim())}`);
                             }}
-                            className="w-full p-3 text-xs font-bold uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-slate-100"
+                            className="w-full p-3 text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors border-t border-border"
                           >
                             See all results for "{debouncedSearch}"
                           </button>
                         </>
                       ) : (
                         <div className="p-6 text-center space-y-1">
-                          <p className="text-sm font-bold text-slate-700">No matching organizations found.</p>
-                          <p className="text-xs text-slate-400">Try a different name, sector or county.</p>
+                          <p className="text-sm font-bold text-foreground">No matching organizations found.</p>
+                          <p className="text-xs text-muted-foreground">Try a different name, sector or county.</p>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 font-medium px-2 flex items-center justify-between">
+                <p className="text-[11px] text-muted-foreground font-medium px-2 flex items-center justify-between">
                   <span>Search by organization name, sector, service or county</span>
                   {activeFilterCount > 0 && (
-                    <button onClick={resetFilters} className="text-indigo-600 hover:underline font-bold">
+                    <button onClick={resetFilters} className="text-primary hover:underline font-bold">
                       Clear Filters ({activeFilterCount})
                     </button>
                   )}
@@ -370,14 +370,14 @@ export default function BusinessDirectory() {
               static geographic constant badged "Live" implied more than it
               meant); Verified Organizations replaces it with a real,
               current, meaningful count instead. */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 p-4 sm:p-5 bg-card rounded-2xl border border-border shadow-sm">
             <div className="flex items-center gap-2.5">
-              <Building2 className="w-5 h-5 text-indigo-600 shrink-0" />
+              <Building2 className="w-5 h-5 text-primary shrink-0" />
               <div>
-                <div className="text-lg font-black text-slate-900 leading-tight">
+                <div className="text-lg font-black text-foreground leading-tight">
                   {liveStats ? liveStats.totalOrganizations?.toLocaleString() ?? "—" : "—"}
                 </div>
-                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Organizations
                   {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 </div>
@@ -386,10 +386,10 @@ export default function BusinessDirectory() {
             <div className="flex items-center gap-2.5">
               <PieChart className="w-5 h-5 text-purple-600 shrink-0" />
               <div>
-                <div className="text-lg font-black text-slate-900 leading-tight">
+                <div className="text-lg font-black text-foreground leading-tight">
                   {liveStats ? liveStats.totalSectors?.toLocaleString() ?? "—" : "—"}
                 </div>
-                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Sectors
                   {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 </div>
@@ -398,10 +398,10 @@ export default function BusinessDirectory() {
             <div className="flex items-center gap-2.5">
               <Award className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
-                <div className="text-lg font-black text-slate-900 leading-tight">
+                <div className="text-lg font-black text-foreground leading-tight">
                   {liveStats ? liveStats.totalServices?.toLocaleString() ?? "—" : "—"}
                 </div>
-                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Services
                   {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 </div>
@@ -410,8 +410,8 @@ export default function BusinessDirectory() {
             <div className="flex items-center gap-2.5">
               <Activity className="w-5 h-5 text-blue-600 shrink-0" />
               <div>
-                <div className="text-lg font-black text-slate-900 leading-tight">Live</div>
-                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                <div className="text-lg font-black text-foreground leading-tight">Live</div>
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Intelligence
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 </div>
@@ -420,10 +420,10 @@ export default function BusinessDirectory() {
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
-                <div className="text-lg font-black text-slate-900 leading-tight">
+                <div className="text-lg font-black text-foreground leading-tight">
                   {liveStats ? liveStats.totalVerified?.toLocaleString() ?? "—" : "—"}
                 </div>
-                <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Verified
                   {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 </div>
@@ -437,16 +437,16 @@ export default function BusinessDirectory() {
           <div className="space-y-8 animate-in fade-in duration-300">
             {/* Top Stat Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Intelligence Profiles</span>
-                <div className="text-3xl font-black text-slate-900">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
-                <p className="text-xs text-slate-500 font-semibold">Verified commercial & public entities</p>
+              <Card className="border-border shadow-sm rounded-3xl p-6 bg-card space-y-2">
+                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-wider">Total Intelligence Profiles</span>
+                <div className="text-3xl font-black text-foreground">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
+                <p className="text-xs text-muted-foreground font-semibold">Verified commercial & public entities</p>
               </Card>
 
-              <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
-                <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider">Verified State & Corporate Badges</span>
-                <div className="text-3xl font-black text-indigo-700">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
-                <p className="text-xs text-indigo-900/70 font-semibold">100% verified regulatory status</p>
+              <Card className="border-border shadow-sm rounded-3xl p-6 bg-card space-y-2">
+                <span className="text-[10px] font-black uppercase text-primary tracking-wider">Verified State & Corporate Badges</span>
+                <div className="text-3xl font-black text-primary">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
+                <p className="text-xs text-primary/70 font-semibold">100% verified regulatory status</p>
               </Card>
 
               {/* Stage 3 civic-integrity fix: avgResolutionRate/digitalMaturityBenchmark
@@ -454,13 +454,13 @@ export default function BusinessDirectory() {
                   infrastructure exists for either yet) -- this used to substitute a
                   specific, plausible-looking fake value ("94.8%", "Level 4.2 High")
                   whenever the real value was falsy, indistinguishable from real data. */}
-              <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
+              <Card className="border-border shadow-sm rounded-3xl p-6 bg-card space-y-2">
                 <span className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Avg Ecosystem Resolution Rate</span>
                 <div className="text-3xl font-black text-emerald-700">{analytics?.avgResolutionRate ?? "Not yet tracked"}</div>
                 <p className="text-xs text-emerald-900/70 font-semibold">First-contact customer resolution</p>
               </Card>
 
-              <Card className="border-slate-200 shadow-sm rounded-3xl p-6 bg-white space-y-2">
+              <Card className="border-border shadow-sm rounded-3xl p-6 bg-card space-y-2">
                 <span className="text-[10px] font-black uppercase text-amber-600 tracking-wider">Digital Maturity Index</span>
                 <div className="text-xl font-black text-amber-700 truncate">{analytics?.digitalMaturityBenchmark ?? "Not yet tracked"}</div>
                 <p className="text-xs text-amber-900/70 font-semibold">Self-service digital readiness</p>
@@ -468,31 +468,31 @@ export default function BusinessDirectory() {
             </div>
 
             {/* Top Trusted Leaderboard */}
-            <Card className="border-slate-200 shadow-sm rounded-3xl bg-white overflow-hidden">
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+            <Card className="border-border shadow-sm rounded-3xl bg-card overflow-hidden">
+              <div className="p-6 border-b border-border flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-black uppercase text-slate-900 tracking-tight flex items-center gap-2">
+                  <h3 className="text-base font-black uppercase text-foreground tracking-tight flex items-center gap-2">
                     <ShieldCheck className="w-5 h-5 text-emerald-600" />
                     Top Trusted Organizations Leaderboard
                   </h3>
-                  <p className="text-xs text-slate-500">Ranked by CSAT ratings, verified regulatory licenses, and customer experience</p>
+                  <p className="text-xs text-muted-foreground">Ranked by CSAT ratings, verified regulatory licenses, and customer experience</p>
                 </div>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-border">
                 {(analytics?.topTrusted || []).map((org, index) => (
-                  <div key={org.id} className="p-4 sm:p-6 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors">
+                  <div key={org.id} className="p-4 sm:p-6 flex items-center justify-between gap-4 hover:bg-muted transition-colors">
                     <div className="flex items-center gap-4">
-                      <span className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-black text-sm flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-muted text-foreground font-black text-sm flex items-center justify-center shrink-0">
                         #{index + 1}
                       </span>
                       <div className="space-y-0.5">
-                        <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
                           {org.name}
                           {org.verificationStatus === "verified" && (
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           )}
                         </h4>
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <Badge variant="secondary" className="text-[9px] font-bold uppercase">{org.category}</Badge>
                           <span>{org.county}</span>
                         </div>
@@ -505,7 +505,7 @@ export default function BusinessDirectory() {
                           <Star className="w-3.5 h-3.5 fill-amber-400" />
                           {(org.rating || 4.8).toFixed(1)}
                         </span>
-                        <span className="text-[10px] text-slate-400 block">{org.reviewCount || 30} reviews</span>
+                        <span className="text-[10px] text-muted-foreground block">{org.reviewCount || 30} reviews</span>
                       </div>
                       <Button asChild size="sm" variant="outline" className="font-bold uppercase tracking-wider text-xs rounded-xl">
                         <Link href={`/directory/${org.slug}`}>View Profile</Link>
@@ -526,16 +526,16 @@ export default function BusinessDirectory() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-slate-500">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                     EXPLORE BY SECTOR
                   </h2>
-                  <p className="text-sm font-extrabold text-slate-900">
+                  <p className="text-sm font-extrabold text-foreground">
                     Navigate Kenya's Core Economic & Institutional Pillars
                   </p>
                 </div>
                 <button
                   onClick={() => setLocation("/directory/explore")}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
+                  className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
                 >
                   Explore All Categories
                   <ChevronRight className="w-4 h-4" />
@@ -562,13 +562,13 @@ export default function BusinessDirectory() {
                       className={cn(
                         "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
                         isSelected
-                          ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-slate-900/20"
-                          : "bg-white border-slate-200/80 text-slate-800 hover:border-slate-300 shadow-sm"
+                          ? "bg-primary text-primary-foreground border-primary shadow-md ring-2 ring-primary/20"
+                          : "bg-card border-border text-foreground hover:border-primary/30 shadow-sm"
                       )}
                     >
                       <div className={cn(
                         "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110",
-                        isSelected ? "bg-white/10 text-white" : sector.color
+                        isSelected ? "bg-primary-foreground/10 text-primary-foreground" : sector.color
                       )}>
                         <Icon className="w-6 h-6" />
                       </div>
@@ -578,7 +578,7 @@ export default function BusinessDirectory() {
                       {typeof count === "number" && (
                         <span className={cn(
                           "text-[10px] font-bold tracking-tight",
-                          isSelected ? "text-white/70" : "text-slate-400"
+                          isSelected ? "text-white/70" : "text-muted-foreground"
                         )}>
                           {count.toLocaleString()} {count === 1 ? "organization" : "organizations"}
                         </span>
@@ -595,16 +595,16 @@ export default function BusinessDirectory() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-slate-500">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                     TRENDING NOW
                   </h2>
-                  <p className="text-sm font-extrabold text-slate-900">
+                  <p className="text-sm font-extrabold text-foreground">
                     Popular Organization Filters & Curated Lists
                   </p>
                 </div>
                 <button 
                   onClick={resetFilters}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 uppercase tracking-wider"
+                  className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 uppercase tracking-wider"
                 >
                   View All
                   <ChevronRight className="w-4 h-4" />
@@ -624,6 +624,9 @@ export default function BusinessDirectory() {
                         card.color
                       )}
                     >
+                      {/* Fixed white overlay, not bg-card -- sits on the permanently-light
+                          categorical card background (card.color), which doesn't invert
+                          for dark mode, same as the sector palette below. */}
                       <div className="w-10 h-10 rounded-xl bg-white/80 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-xs">
                         <Icon className="w-5 h-5" />
                       </div>
@@ -645,10 +648,10 @@ export default function BusinessDirectory() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-slate-500">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                     ORGANIZATION UNIVERSE
                   </h2>
-                  <p className="text-sm font-extrabold text-slate-900">
+                  <p className="text-sm font-extrabold text-foreground">
                     National Institutional & Business Coverage
                   </p>
                 </div>
@@ -659,51 +662,51 @@ export default function BusinessDirectory() {
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-emerald-600">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Organizations Indexed</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Organizations Indexed</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-indigo-600">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Verified Organizations</div>
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Verified Organizations</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-blue-600">{analytics ? (analytics.categoryCounts["Government-owned businesses"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Public Institutions</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Public Institutions</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-cyan-600">{analytics ? (analytics.orgTypeCounts["Private"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Businesses</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Businesses</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-amber-600">{analytics ? (analytics.categoryCounts["NGOs"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">NGOs</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">NGOs</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-rose-600">{analytics ? (analytics.categoryCounts["Healthcare"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Healthcare Facilities</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Healthcare Facilities</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
                   <div className="text-xl sm:text-2xl font-black text-purple-600">{analytics ? (analytics.categoryCounts["Education"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Educational Institutions</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Educational Institutions</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-indigo-900 leading-tight">{analytics ? Object.keys(analytics.countyCounts).length : "—"}</div>
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Counties Covered</div>
+                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
+                  <div className="text-xl sm:text-2xl font-black text-primary leading-tight">{analytics ? Object.keys(analytics.countyCounts).length : "—"}</div>
+                  <div className="text-xs font-bold text-foreground leading-tight">Counties Covered</div>
                 </div>
               </div>
 
               {/* Action Button to switch to full ecosystem analytics */}
               <button
                 onClick={() => setActiveView("analytics")}
-                className="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
                 <span>Explore All Statistics</span>
                 <ChevronRight className="w-4 h-4" />

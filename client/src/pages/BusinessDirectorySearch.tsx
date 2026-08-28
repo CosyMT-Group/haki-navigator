@@ -261,30 +261,30 @@ export default function BusinessDirectorySearch() {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 bg-slate-50/40 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 bg-muted/40 min-h-screen">
 
         {/* ==========================================
             TOP NAVIGATION & BREADCRUMBS
            ========================================== */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-slate-500">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-muted-foreground">
           <div className="flex items-center gap-2 overflow-x-auto">
             {breadcrumbs.map((b, idx) => (
               <React.Fragment key={idx}>
-                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
                 {b.href ? (
-                  <Link href={b.href} className="hover:text-slate-900 transition-colors shrink-0">
+                  <Link href={b.href} className="hover:text-foreground transition-colors shrink-0">
                     {b.label}
                   </Link>
                 ) : (
-                  <span className="text-slate-900 font-extrabold shrink-0">{b.label}</span>
+                  <span className="text-foreground font-extrabold shrink-0">{b.label}</span>
                 )}
               </React.Fragment>
             ))}
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-bold rounded-xl bg-white border-slate-200">
-              <Bookmark className="w-3.5 h-3.5 text-slate-500" />
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-bold rounded-xl bg-card border-border">
+              <Bookmark className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Save Search</span>
             </Button>
           </div>
@@ -323,27 +323,27 @@ export default function BusinessDirectorySearch() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                   {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.name} Organizations` : "Organization Directory Explorer"}
                 </h1>
                 <CheckCircle2 className="w-6 h-6 text-blue-600 fill-blue-50 shrink-0" />
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 max-w-3xl">
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-1 max-w-3xl">
                 {activeEcosystem ? activeEcosystem.description : "Discover and connect with verified public and private organizations, ministries, hospitals, institutions and registered businesses across Kenya."}
               </p>
             </div>
 
             {/* Global Query Search Input */}
             <div className="relative w-full md:w-80 shrink-0">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search organizations, services, specialties..."
-                className="h-10 pl-10 pr-4 bg-white border-slate-200 rounded-xl text-xs font-medium focus-visible:ring-indigo-500 shadow-2xs"
+                className="h-10 pl-10 pr-4 bg-card border-border rounded-xl text-xs font-medium focus-visible:ring-primary shadow-2xs"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               {search && (
-                <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -354,27 +354,27 @@ export default function BusinessDirectorySearch() {
               displayed list, never a fabricated multiplier/offset formula
               (MASTER/10 production integrity: no fabricated metrics). */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="text-slate-500 text-[11px] font-semibold">Organizations Shown</div>
-              <div className="text-xl font-black text-slate-900 mt-1">{directoryMetrics.totalCount}</div>
+            <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
+              <div className="text-muted-foreground text-[11px] font-semibold">Organizations Shown</div>
+              <div className="text-xl font-black text-foreground mt-1">{directoryMetrics.totalCount}</div>
               <div className="text-[10px] text-emerald-600 font-bold mt-0.5">Active Directory Registry</div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="text-slate-500 text-[11px] font-semibold">Verified Entities</div>
-              <div className="text-xl font-black text-slate-900 mt-1">{directoryMetrics.verifiedCount}</div>
+            <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
+              <div className="text-muted-foreground text-[11px] font-semibold">Verified Entities</div>
+              <div className="text-xl font-black text-foreground mt-1">{directoryMetrics.verifiedCount}</div>
               <div className="text-[10px] text-blue-600 font-bold mt-0.5">{directoryMetrics.verifiedPct}% of shown entries</div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="text-slate-500 text-[11px] font-semibold">Counties Covered</div>
-              <div className="text-xl font-black text-slate-900 mt-1">47</div>
+            <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
+              <div className="text-muted-foreground text-[11px] font-semibold">Counties Covered</div>
+              <div className="text-xl font-black text-foreground mt-1">47</div>
               <div className="text-[10px] text-purple-600 font-bold mt-0.5">Nationwide Presence</div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="text-slate-500 text-[11px] font-semibold">Sector Breakdown</div>
-              <div className="text-xl font-black text-slate-900 mt-1">Public & Private</div>
+            <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
+              <div className="text-muted-foreground text-[11px] font-semibold">Sector Breakdown</div>
+              <div className="text-xl font-black text-foreground mt-1">Public & Private</div>
               <div className="text-[10px] text-amber-600 font-bold mt-0.5">Cross-Ecosystem Access</div>
             </div>
           </div>
@@ -383,14 +383,14 @@ export default function BusinessDirectorySearch() {
         {/* ==========================================
             ACTIVE FILTERS CHIPS BAR
            ========================================== */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3 rounded-2xl border border-border shadow-2xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 mr-1">Active Filters:</span>
+            <span className="text-xs font-bold text-muted-foreground mr-1">Active Filters:</span>
             
             {activeEcosystem && (
-              <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+              <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{activeEcosystem.name}</span>
-                <button onClick={() => setLocation("/directory/explore")} className="hover:text-indigo-900">
+                <button onClick={() => setLocation("/directory/explore")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
@@ -433,9 +433,9 @@ export default function BusinessDirectorySearch() {
             )}
 
             {search && (
-              <Badge className="bg-slate-100 text-slate-800 border border-slate-200 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+              <Badge className="bg-muted text-foreground border border-border font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>"{search}"</span>
-                <button onClick={() => setSearch("")} className="hover:text-slate-900">
+                <button onClick={() => setSearch("")} className="hover:text-foreground">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
@@ -444,7 +444,7 @@ export default function BusinessDirectorySearch() {
 
           <button
             onClick={resetAllFilters}
-            className="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+            className="text-xs font-extrabold text-primary hover:text-primary/80 hover:underline cursor-pointer"
           >
             Clear All
           </button>
@@ -453,18 +453,18 @@ export default function BusinessDirectorySearch() {
         {/* ==========================================
             RESULTS CONTROLS: COUNT, SORT & VIEW MODES
            ========================================== */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-slate-600">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-muted-foreground">
           <div>
-            Showing <span className="font-extrabold text-slate-900">1 – {displayedOrganizations.length}</span> of <span className="font-extrabold text-slate-900">{displayedOrganizations.length}</span> organizations
+            Showing <span className="font-extrabold text-foreground">1 – {displayedOrganizations.length}</span> of <span className="font-extrabold text-foreground">{displayedOrganizations.length}</span> organizations
           </div>
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-slate-500">Sort by:</span>
+              <span className="text-muted-foreground">Sort by:</span>
               <select 
                 value={sortBy} 
                 onChange={(e) => setSortBy(e.target.value)}
-                className="h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+                className="h-8 px-2.5 rounded-xl border border-border bg-card text-xs font-bold text-foreground focus:ring-primary cursor-pointer shadow-2xs"
               >
                 <option value="score">Highest Intelligence Score</option>
                 <option value="rating">Highest Rated</option>
@@ -473,7 +473,7 @@ export default function BusinessDirectorySearch() {
               </select>
             </div>
 
-            <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-1 bg-card p-0.5 rounded-xl border border-border">
               <Button
                 variant={viewMode === "list" ? "default" : "ghost"}
                 size="sm"
@@ -501,13 +501,13 @@ export default function BusinessDirectorySearch() {
 
           {/* SIDEBAR: DYNAMIC DOMAIN FILTERS */}
           <aside className="lg:col-span-1 space-y-4">
-            <Card className="p-5 rounded-3xl border-slate-200 bg-white space-y-5 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <Filter className="w-4 h-4 text-indigo-600" />
+            <Card className="p-5 rounded-3xl border-border bg-card space-y-5 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <span className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-primary" />
                   Filters
                 </span>
-                <button onClick={resetAllFilters} className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">
+                <button onClick={resetAllFilters} className="text-xs font-bold text-primary hover:underline cursor-pointer">
                   Clear All
                 </button>
               </div>
@@ -515,14 +515,14 @@ export default function BusinessDirectorySearch() {
               {/* Subcategory Dropdown */}
               {activeEcosystem && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Subcategory / Structure</label>
+                  <label className="text-xs font-bold text-foreground block">Subcategory / Structure</label>
                   <select
                     value={selectedSubcategory}
                     onChange={(e) => {
                       setSelectedSubcategory(e.target.value);
                       setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(e.target.value)}`);
                     }}
-                    className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
+                    className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                   >
                     <option value="All">All {activeEcosystem.name} Subcategories</option>
                     {realSubcategoryOptions.map((sub) => (
@@ -542,11 +542,11 @@ export default function BusinessDirectorySearch() {
                   Finance's filter set. */}
               {activeEcosystem && institutionTypeOptions.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Institution / Organization Type</label>
+                  <label className="text-xs font-bold text-foreground block">Institution / Organization Type</label>
                   <select
                     value={selectedInstitutionType}
                     onChange={(e) => setSelectedInstitutionType(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
+                    className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                   >
                     <option value="All">All {activeEcosystem.name} Institution Types</option>
                     {institutionTypeOptions.map((o) => (
@@ -558,11 +558,11 @@ export default function BusinessDirectorySearch() {
 
               {/* County Location Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">County Regional Hub</label>
+                <label className="text-xs font-bold text-foreground block">County Regional Hub</label>
                 <select
                   value={selectedCounty}
                   onChange={(e) => setSelectedCounty(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
+                  className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                 >
                   {COUNTIES_LIST.map((c) => (
                     <option key={c} value={c}>{c === "All" ? "All 47 Counties" : c}</option>
@@ -573,11 +573,11 @@ export default function BusinessDirectorySearch() {
               {/* Ecosystem Domain Specific Filters */}
               {activeEcosystem && activeEcosystem.domainFilters.map((field) => (
                 <div key={field.id} className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">{field.label}</label>
+                  <label className="text-xs font-bold text-foreground block">{field.label}</label>
                   <select
                     value={dynamicFilters[field.id] || "All"}
                     onChange={(e) => setDynamicFilters(prev => ({ ...prev, [field.id]: e.target.value }))}
-                    className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-indigo-500 cursor-pointer"
+                    className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                   >
                     {field.options.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -587,24 +587,24 @@ export default function BusinessDirectorySearch() {
               ))}
 
               {/* Verification Status Toggle */}
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700">Verified Entities Only</span>
+              <div className="pt-2 border-t border-border flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground">Verified Entities Only</span>
                 <button
                   onClick={() => setShowOnlyVerified(!showOnlyVerified)}
                   className={cn(
                     "w-10 h-6 rounded-full transition-colors relative cursor-pointer",
-                    showOnlyVerified ? "bg-emerald-600" : "bg-slate-200"
+                    showOnlyVerified ? "bg-emerald-600" : "bg-muted"
                   )}
                 >
                   <div className={cn(
-                    "w-4 h-4 rounded-full bg-white absolute top-1 transition-transform",
+                    "w-4 h-4 rounded-full bg-card absolute top-1 transition-transform",
                     showOnlyVerified ? "left-5" : "left-1"
                   )} />
                 </button>
               </div>
 
               <Button
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs h-10 rounded-xl cursor-pointer"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs h-10 rounded-xl cursor-pointer"
                 onClick={() => {
                   // Triggers re-computation of displayed organizations via state reflow
                   setSearch(search.trim());
@@ -620,7 +620,7 @@ export default function BusinessDirectorySearch() {
             {isLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-36 bg-slate-200/80 animate-pulse rounded-2xl" />
+                  <div key={i} className="h-36 bg-muted/80 animate-pulse rounded-2xl" />
                 ))}
               </div>
             ) : displayedOrganizations.length > 0 ? (
@@ -647,8 +647,8 @@ export default function BusinessDirectorySearch() {
 
             {/* Pagination Controls */}
             {displayedOrganizations.length > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
-                <div className="text-xs text-slate-500 font-medium">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-border">
+                <div className="text-xs text-muted-foreground font-medium">
                   Showing 1–{displayedOrganizations.length} of {displayedOrganizations.length} items
                 </div>
 
@@ -656,7 +656,7 @@ export default function BusinessDirectorySearch() {
                   <Button variant="outline" size="sm" disabled className="h-8 w-8 p-0 rounded-lg text-xs">
                     &lt;
                   </Button>
-                  <Button variant="default" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold bg-indigo-600">
+                  <Button variant="default" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold bg-primary">
                     1
                   </Button>
                   <Button variant="outline" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold">
@@ -677,44 +677,44 @@ export default function BusinessDirectorySearch() {
 
         {/* QUICK PREVIEW DIALOG */}
         <Dialog open={!!previewOrg} onOpenChange={() => setPreviewOrg(null)}>
-          <DialogContent className="max-w-lg rounded-3xl p-6 bg-white space-y-4">
+          <DialogContent className="max-w-lg rounded-3xl p-6 bg-card space-y-4">
             {previewOrg && (
               <>
                 <DialogHeader>
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center font-black text-sm">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-black text-sm">
                       {previewOrg.initials || "ORG"}
                     </div>
                     <div>
-                      <DialogTitle className="text-lg font-black text-slate-900">
+                      <DialogTitle className="text-lg font-black text-foreground">
                         {previewOrg.tradingName || previewOrg.name}
                       </DialogTitle>
-                      <DialogDescription className="text-xs font-semibold text-slate-500">
+                      <DialogDescription className="text-xs font-semibold text-muted-foreground">
                         {previewOrg.category}{previewOrg.county ? ` • ${previewOrg.county}` : ""}
                       </DialogDescription>
                     </div>
                   </div>
                 </DialogHeader>
 
-                <div className="space-y-3 text-xs text-slate-600">
+                <div className="space-y-3 text-xs text-muted-foreground">
                   <p className="leading-relaxed">{previewOrg.description || "No description provided."}</p>
 
                   {(previewOrg.phone || previewOrg.email || previewOrg.website) ? (
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+                    <div className="p-3 rounded-2xl bg-muted border border-border space-y-1.5">
                       {previewOrg.phone && (
-                        <div className="flex justify-between font-bold text-slate-700">
+                        <div className="flex justify-between font-bold text-foreground">
                           <span>Official Contact:</span>
                           <span>{previewOrg.phone}</span>
                         </div>
                       )}
                       {previewOrg.email && (
-                        <div className="flex justify-between font-bold text-slate-700">
+                        <div className="flex justify-between font-bold text-foreground">
                           <span>Official Email:</span>
                           <span>{previewOrg.email}</span>
                         </div>
                       )}
                       {previewOrg.website && (
-                        <div className="flex justify-between font-bold text-indigo-600">
+                        <div className="flex justify-between font-bold text-primary">
                           <span>Website:</span>
                           <a href={previewOrg.website} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
                             {previewOrg.website}
@@ -723,7 +723,7 @@ export default function BusinessDirectorySearch() {
                       )}
                     </div>
                   ) : (
-                    <p className="text-slate-400 italic">No contact information on file.</p>
+                    <p className="text-muted-foreground italic">No contact information on file.</p>
                   )}
                 </div>
 
@@ -731,7 +731,7 @@ export default function BusinessDirectorySearch() {
                   <Button variant="outline" size="sm" onClick={() => setPreviewOrg(null)} className="rounded-xl font-bold text-xs">
                     Close
                   </Button>
-                  <Button asChild size="sm" className="rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-700 text-white">
+                  <Button asChild size="sm" className="rounded-xl font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground">
                     <Link href={`/directory/${previewOrg.slug}`}>
                       Open Full Profile
                     </Link>

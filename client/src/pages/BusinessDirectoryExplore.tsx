@@ -175,27 +175,27 @@ export default function BusinessDirectoryExplore() {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 bg-slate-50/40 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 bg-muted/40 min-h-screen">
         
         {/* Breadcrumb Navigation Trail */}
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
           <div className="flex items-center gap-2 overflow-x-auto">
             {breadcrumbs.map((b, idx) => (
               <React.Fragment key={idx}>
-                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
                 {b.href ? (
-                  <Link href={b.href} className="hover:text-slate-900 transition-colors shrink-0">
+                  <Link href={b.href} className="hover:text-foreground transition-colors shrink-0">
                     {b.label}
                   </Link>
                 ) : (
-                  <span className="text-slate-900 font-extrabold shrink-0">{b.label}</span>
+                  <span className="text-foreground font-extrabold shrink-0">{b.label}</span>
                 )}
               </React.Fragment>
             ))}
           </div>
 
           <Link href="/directory">
-            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-xl">
+            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs font-bold text-foreground hover:bg-muted rounded-xl">
               <ArrowLeft className="w-4 h-4" />
               <span>Gateway (Phase 1)</span>
             </Button>
@@ -213,12 +213,12 @@ export default function BusinessDirectoryExplore() {
                 onClick={() => setLocation(`/directory/explore?ecosystem=${eco.key}`)}
                 className={cn(
                   "flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer shrink-0",
-                  isSelected 
-                    ? "bg-slate-900 text-white border-slate-900 shadow-xs" 
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                  isSelected
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-card text-foreground border-border hover:bg-muted hover:border-primary/30"
                 )}
               >
-                <Icon className={cn("w-3.5 h-3.5", isSelected ? "text-indigo-300" : "text-slate-500")} />
+                <Icon className={cn("w-3.5 h-3.5", isSelected ? "text-primary-foreground" : "text-muted-foreground")} />
                 <span>{eco.name.split("&")[0].trim()}</span>
               </button>
             );
@@ -233,17 +233,17 @@ export default function BusinessDirectoryExplore() {
             {/* Header Block */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center justify-center text-indigo-700 shrink-0 shadow-2xs">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
                   <activeEcosystem.icon className="w-7 h-7" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                       {activeEcosystem.name}
                     </h1>
                     <CheckCircle2 className="w-5 h-5 text-blue-600 fill-blue-50 shrink-0" />
                   </div>
-                  <p className="text-slate-600 text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
+                  <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
                     {activeEcosystem.description}
                   </p>
                 </div>
@@ -252,43 +252,43 @@ export default function BusinessDirectoryExplore() {
 
             {/* Metric Summary Cards Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
+              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">{(ecoStats?.total ?? 0).toLocaleString()}</div>
-                  <div className="text-[11px] text-slate-500 font-semibold">Organizations</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{(ecoStats?.total ?? 0).toLocaleString()}</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Organizations</div>
                 </div>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
+              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">{ecoStats?.counties.length ?? 0}</div>
-                  <div className="text-[11px] text-slate-500 font-semibold">Counties</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{ecoStats?.counties.length ?? 0}</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Counties</div>
                 </div>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
+              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">{verifiedPercentLabel}</div>
-                  <div className="text-[11px] text-slate-500 font-semibold">Verified</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{verifiedPercentLabel}</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Verified</div>
                 </div>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
+              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center shrink-0">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-slate-900 leading-tight">{(ecoStats?.services ?? 0).toLocaleString()}</div>
-                  <div className="text-[11px] text-slate-500 font-semibold">Services</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{(ecoStats?.services ?? 0).toLocaleString()}</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Services</div>
                 </div>
               </div>
             </div>
@@ -299,22 +299,22 @@ export default function BusinessDirectoryExplore() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-black text-slate-900">
+                  <h2 className="text-lg font-black text-foreground">
                     {activeEcosystem.name.split("&")[0].trim()} Structure
                   </h2>
-                  <button title="Organizational taxonomy hierarchy" className="text-slate-400 hover:text-slate-600">
+                  <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground">
                     <HelpCircle className="w-4 h-4" />
                   </button>
                 </div>
 
                 {/* Search in Structure */}
                 <div className="relative w-48 sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                   <Input
                     placeholder="Filter structures..."
                     value={categoryQuery}
                     onChange={(e) => setCategoryQuery(e.target.value)}
-                    className="h-8 pl-8 pr-3 text-xs bg-white border-slate-200 rounded-xl"
+                    className="h-8 pl-8 pr-3 text-xs bg-card border-border rounded-xl"
                   />
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function BusinessDirectoryExplore() {
                   hand-authored static list, so it self-updates as real
                   organizations are classified. */}
               {subcategoriesToDisplay.length > 0 || uncategorizedCount > 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden divide-y divide-slate-100">
+                <div className="bg-card rounded-3xl border border-border shadow-2xs overflow-hidden divide-y divide-border">
                   {subcategoriesToDisplay.map((sub, idx) => {
                     const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
                     const IconComponent = visuals.icon;
@@ -335,7 +335,7 @@ export default function BusinessDirectoryExplore() {
                         onClick={() => {
                           setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(sub.label)}`);
                         }}
-                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                       >
                         {/* Left Group: Icon + Title & Subtitle */}
                         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
@@ -343,10 +343,10 @@ export default function BusinessDirectoryExplore() {
                             <IconComponent className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-blue-600 transition-colors truncate">
                               {sub.label}
                             </h3>
-                            <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
+                            <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
                               {sub.counties.length} {sub.counties.length === 1 ? "county" : "counties"} · {sub.verified} verified
                             </p>
                           </div>
@@ -354,7 +354,7 @@ export default function BusinessDirectoryExplore() {
 
                         {/* Right Group: Count Badge + View All Link */}
                         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                          <Badge className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                          <Badge className="bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
                             {numericCount}
                           </Badge>
 
@@ -373,23 +373,23 @@ export default function BusinessDirectoryExplore() {
                   {uncategorizedCount > 0 && !categoryQuery.trim() && (
                     <div
                       onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
-                      className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                      className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-slate-50 text-slate-500 border-slate-100">
+                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-muted text-muted-foreground border-border">
                           <Building2 className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                          <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-blue-600 transition-colors truncate">
                             Other {activeEcosystem.name.split("&")[0].trim()} Organizations
                           </h3>
-                          <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
+                          <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
                             Classified at sector level, no finer structure on record yet
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                        <Badge className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                        <Badge className="bg-muted hover:bg-border text-foreground border border-border font-extrabold text-xs px-2.5 py-0.5 rounded-full">
                           {uncategorizedCount.toLocaleString()}
                         </Badge>
                         <button className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 cursor-pointer whitespace-nowrap">
@@ -401,8 +401,8 @@ export default function BusinessDirectoryExplore() {
                   )}
                 </div>
               ) : (
-                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs p-8 text-center space-y-2">
-                  <p className="text-sm font-bold text-slate-700">No structure breakdown recorded for this sector yet.</p>
+                <div className="bg-card rounded-3xl border border-border shadow-2xs p-8 text-center space-y-2">
+                  <p className="text-sm font-bold text-foreground">No structure breakdown recorded for this sector yet.</p>
                   <button
                     onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
                     className="text-blue-600 hover:text-blue-700 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
@@ -419,12 +419,12 @@ export default function BusinessDirectoryExplore() {
         {/* ==========================================
             MODULE 4: TRENDING INTELLIGENCE STREAMS
            ========================================== */}
-        <section className="space-y-4 pt-4 border-t border-slate-200/60">
+        <section className="space-y-4 pt-4 border-t border-border/60">
           <div>
-            <h2 className="text-xs font-black uppercase tracking-widest text-slate-500">
+            <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
               DYNAMIC INTELLIGENCE STREAMS
             </h2>
-            <p className="text-sm font-extrabold text-slate-900">
+            <p className="text-sm font-extrabold text-foreground">
               Real-time Organization Verification & Trust Streams
             </p>
           </div>
@@ -436,14 +436,14 @@ export default function BusinessDirectoryExplore() {
                 <button
                   key={stream.id}
                   onClick={() => setLocation(`/directory/search?${activeEcosystem ? `ecosystem=${activeEcosystem.key}&` : ''}filter=${stream.id}`)}
-                  className="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-indigo-400 shadow-2xs text-left space-y-2 cursor-pointer transition-all hover:scale-[1.02]"
+                  className="p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-2xs text-left space-y-2 cursor-pointer transition-all hover:scale-[1.02]"
                 >
                   <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", stream.color)}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-black text-slate-900 block">{stream.name}</span>
-                    <span className="text-[10px] text-slate-400 uppercase font-semibold">Live Stream</span>
+                    <span className="text-xs font-black text-foreground block">{stream.name}</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold">Live Stream</span>
                   </div>
                 </button>
               );
