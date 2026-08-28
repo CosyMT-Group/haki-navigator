@@ -36,12 +36,12 @@ function StatCard({ label, value, icon: Icon, color = "gray", sub }: {
   label: string; value: string | number; icon: any; color?: string; sub?: string;
 }) {
   const colors: Record<string, string> = {
-    green:  "bg-green-50 text-green-700 border-green-200",
-    red:    "bg-red-50 text-red-700 border-red-200",
-    amber:  "bg-amber-50 text-amber-700 border-amber-200",
-    blue:   "bg-blue-50 text-blue-700 border-blue-200",
-    purple: "bg-purple-50 text-purple-700 border-purple-200",
-    gray:   "bg-gray-50 text-gray-700 border-gray-200",
+    green:  "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-900/50",
+    red:    "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/50",
+    amber:  "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/50",
+    blue:   "bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/50",
+    purple: "bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50",
+    gray:   "bg-muted text-muted-foreground border-border",
   };
   return (
     <div className={cn("rounded-xl border p-4", colors[color] ?? colors.gray)}>
@@ -105,7 +105,7 @@ export default function AdminOps() {
   const closedEntities    = statusDist.filter((r: any) => r.operationalStatus !== "open").reduce((a: number, r: any) => a + Number(r.count), 0);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         <CKMBreadcrumb
           items={[
@@ -117,16 +117,16 @@ export default function AdminOps() {
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
               <Activity className="w-6 h-6 text-amber-500" />
               Operational Intelligence
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Real-world observations — separate from and never modifying official knowledge
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-gray-400 bg-white border border-gray-200 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-card border border-border rounded-lg px-3 py-2">
               <Shield className="w-3.5 h-3.5 text-blue-500" />
               Knowledge integrity preserved
             </div>
@@ -138,12 +138,12 @@ export default function AdminOps() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex flex-wrap gap-1 h-auto bg-white border border-gray-200 p-1 rounded-xl">
+          <TabsList className="flex flex-wrap gap-1 h-auto bg-card border border-border p-1 rounded-xl">
             {TABS.map(tab => (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-gray-900 data-[state=active]:text-white"
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg data-[state=active]:bg-foreground data-[state=active]:text-background"
               >
                 <tab.icon className="w-3.5 h-3.5" />
                 {tab.label}
@@ -178,26 +178,26 @@ export default function AdminOps() {
 
             {/* Status distribution */}
             {statusDist.length > 0 && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4">
-                <div className="text-sm font-semibold text-gray-800 mb-3">Entity Status Distribution</div>
+              <div className="bg-card rounded-xl border border-border p-4">
+                <div className="text-sm font-semibold text-foreground mb-3">Entity Status Distribution</div>
                 <div className="space-y-2">
                   {statusDist.map((row: any) => (
                     <div key={row.operationalStatus} className="flex items-center gap-3">
-                      <div className="w-28 text-xs text-gray-600 capitalize">
+                      <div className="w-28 text-xs text-muted-foreground capitalize">
                         {row.operationalStatus.replace(/_/g, " ")}
                       </div>
-                      <div className="flex-1 bg-gray-100 rounded-full h-2">
+                      <div className="flex-1 bg-muted rounded-full h-2">
                         <div
                           className={cn(
                             "h-2 rounded-full",
                             row.operationalStatus === "open" ? "bg-green-500" :
                             row.operationalStatus === "closed" ? "bg-red-400" :
-                            row.operationalStatus === "busy" ? "bg-amber-400" : "bg-gray-400"
+                            row.operationalStatus === "busy" ? "bg-amber-400" : "bg-muted-foreground"
                           )}
                           style={{ width: `${Math.min(100, (Number(row.count) / Math.max(...statusDist.map((r: any) => Number(r.count)))) * 100)}%` }}
                         />
                       </div>
-                      <div className="w-8 text-xs text-right text-gray-500">{row.count}</div>
+                      <div className="w-8 text-xs text-right text-muted-foreground">{row.count}</div>
                     </div>
                   ))}
                 </div>
@@ -205,11 +205,11 @@ export default function AdminOps() {
             )}
 
             {/* Separation guarantee */}
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
-              <Shield className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-xl p-4 flex items-start gap-3">
+              <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
               <div>
-                <div className="text-sm font-semibold text-blue-800">Architectural Separation Guarantee</div>
-                <p className="text-xs text-blue-600 mt-1">
+                <div className="text-sm font-semibold text-blue-800 dark:text-blue-200">Architectural Separation Guarantee</div>
+                <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
                   All data in this dashboard is operational intelligence — real-world observations from citizens,
                   partners, and systems. This layer is permanently separate from the official CKM knowledge base.
                   Signals and experiences never automatically modify verified facts. Every change detected here
@@ -223,7 +223,7 @@ export default function AdminOps() {
           {/* ── Signals ── */}
           <TabsContent value="signals" className="space-y-4 mt-4">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-gray-800">Signal Queue</div>
+              <div className="text-sm font-semibold text-foreground">Signal Queue</div>
               <div className="flex gap-2">
                 {["pending","under_review","accepted","rejected"].map(s => (
                   <Button
@@ -239,48 +239,48 @@ export default function AdminOps() {
               </div>
             </div>
             {(signals as any[])?.length === 0 && (
-              <div className="text-center py-12 text-gray-400 text-sm">No signals in this queue</div>
+              <div className="text-center py-12 text-muted-foreground text-sm">No signals in this queue</div>
             )}
             <div className="space-y-2">
               {(signals as any[])?.map((sig: any) => (
                 <div key={sig.id} className={cn(
-                  "bg-white rounded-xl border p-4 space-y-2",
-                  sig.severity === "emergency" ? "border-red-300" :
-                  sig.severity === "critical"  ? "border-orange-300" :
-                  sig.severity === "warning"   ? "border-amber-200" : "border-gray-200"
+                  "bg-card rounded-xl border p-4 space-y-2",
+                  sig.severity === "emergency" ? "border-red-300 dark:border-red-800" :
+                  sig.severity === "critical"  ? "border-orange-300 dark:border-orange-800" :
+                  sig.severity === "warning"   ? "border-amber-200 dark:border-amber-800" : "border-border"
                 )}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Badge variant="outline" className={cn(
                         "text-xs",
-                        sig.severity === "emergency" ? "border-red-400 text-red-700" :
-                        sig.severity === "critical"  ? "border-orange-400 text-orange-700" :
-                        sig.severity === "warning"   ? "border-amber-400 text-amber-700" :
-                                                       "border-gray-300 text-gray-600"
+                        sig.severity === "emergency" ? "border-red-400 text-red-700 dark:text-red-300" :
+                        sig.severity === "critical"  ? "border-orange-400 text-orange-700 dark:text-orange-300" :
+                        sig.severity === "warning"   ? "border-amber-400 text-amber-700 dark:text-amber-300" :
+                                                       "border-border text-muted-foreground"
                       )}>
                         {sig.severity}
                       </Badge>
-                      <span className="text-xs text-gray-500">{sig.signalSource?.replace(/_/g, " ")}</span>
-                      <span className="text-xs text-gray-400">{sig.signalCategory}</span>
+                      <span className="text-xs text-muted-foreground">{sig.signalSource?.replace(/_/g, " ")}</span>
+                      <span className="text-xs text-muted-foreground">{sig.signalCategory}</span>
                     </div>
-                    <span className="text-xs text-gray-400 flex-shrink-0">
+                    <span className="text-xs text-muted-foreground flex-shrink-0">
                       {new Date(sig.observedAt).toLocaleDateString()}
                     </span>
                   </div>
                   {sig.signalTitle && (
-                    <div className="text-sm font-medium text-gray-800">{sig.signalTitle}</div>
+                    <div className="text-sm font-medium text-foreground">{sig.signalTitle}</div>
                   )}
                   {sig.signalBody && (
-                    <div className="text-xs text-gray-600">{sig.signalBody}</div>
+                    <div className="text-xs text-muted-foreground">{sig.signalBody}</div>
                   )}
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>Confidence: {sig.confidenceScore}%</span>
                     {sig.reviewStatus === "pending" && (
                       <div className="flex gap-2 ml-auto">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-xs h-6 px-2 text-green-700 border-green-300"
+                          className="text-xs h-6 px-2 text-green-700 dark:text-green-300 border-green-300 dark:border-green-800"
                           onClick={() => reviewSignal.mutate({ signalId: sig.id, reviewStatus: "accepted" })}
                         >
                           Accept
@@ -288,7 +288,7 @@ export default function AdminOps() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-xs h-6 px-2 text-red-700 border-red-300"
+                          className="text-xs h-6 px-2 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800"
                           onClick={() => reviewSignal.mutate({ signalId: sig.id, reviewStatus: "rejected" })}
                         >
                           Reject
@@ -303,21 +303,21 @@ export default function AdminOps() {
 
           {/* ── Status ── */}
           <TabsContent value="status" className="space-y-4 mt-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-3">
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-3">
                 Monitored Entity Status Distribution
               </div>
               {statusDist.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-8">
+                <p className="text-sm text-muted-foreground text-center py-8">
                   No operational status records yet. Status is populated when citizens or systems
                   report real-world conditions via the signal engine.
                 </p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {statusDist.map((row: any) => (
-                    <div key={row.operationalStatus} className="bg-gray-50 rounded-lg p-3 text-center">
-                      <div className="text-2xl font-bold text-gray-800">{row.count}</div>
-                      <div className="text-xs text-gray-500 capitalize mt-1">
+                    <div key={row.operationalStatus} className="bg-muted rounded-lg p-3 text-center">
+                      <div className="text-2xl font-bold text-foreground">{row.count}</div>
+                      <div className="text-xs text-muted-foreground capitalize mt-1">
                         {row.operationalStatus.replace(/_/g, " ")}
                       </div>
                     </div>
@@ -335,9 +335,9 @@ export default function AdminOps() {
               <StatCard label="Concern Flags"    value={expStats?.alerts ?? 0}           icon={AlertTriangle} color={expStats?.alerts > 0 ? "red" : "gray"} />
               <StatCard label="Avg Satisfaction" value={expStats?.overallSatisfaction ? Number(expStats.overallSatisfaction).toFixed(1) + "/5" : "—"} icon={Star} color="purple" />
             </div>
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-2">Privacy Architecture</div>
-              <div className="space-y-2 text-xs text-gray-600">
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-2">Privacy Architecture</div>
+              <div className="space-y-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-3.5 h-3.5 text-green-500" />
                   All experiences are stored with anonymised session hashes only
@@ -364,17 +364,17 @@ export default function AdminOps() {
 
           {/* ── Performance ── */}
           <TabsContent value="performance" className="space-y-4 mt-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-2">Service Performance Engine</div>
-              <p className="text-xs text-gray-500">
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-2">Service Performance Engine</div>
+              <p className="text-xs text-muted-foreground">
                 Performance records are written by the system as journeys complete.
                 Each record captures official vs actual timelines, completion rates,
                 effort scores, and comparative analytics across counties and organisations.
               </p>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-gray-600">
-                <div className="bg-gray-50 rounded-lg p-3">
+              <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
+                <div className="bg-muted rounded-lg p-3">
                   <div className="font-medium mb-1">Comparative Dimensions</div>
-                  <ul className="space-y-1 text-gray-500">
+                  <ul className="space-y-1 text-muted-foreground">
                     <li>• Organisation vs organisation</li>
                     <li>• County vs county</li>
                     <li>• Country vs country</li>
@@ -382,9 +382,9 @@ export default function AdminOps() {
                     <li>• Individual office vs office</li>
                   </ul>
                 </div>
-                <div className="bg-gray-50 rounded-lg p-3">
+                <div className="bg-muted rounded-lg p-3">
                   <div className="font-medium mb-1">Metrics Tracked</div>
-                  <ul className="space-y-1 text-gray-500">
+                  <ul className="space-y-1 text-muted-foreground">
                     <li>• Official vs actual timeline</li>
                     <li>• Completion & failure rates</li>
                     <li>• Citizen effort score</li>
@@ -399,7 +399,7 @@ export default function AdminOps() {
           {/* ── Changes ── */}
           <TabsContent value="changes" className="space-y-4 mt-4">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-gray-800">Change Intelligence Queue</div>
+              <div className="text-sm font-semibold text-foreground">Change Intelligence Queue</div>
               <div className="flex gap-2">
                 {["pending_review","under_review","approved","dismissed"].map(s => (
                   <Button
@@ -414,7 +414,7 @@ export default function AdminOps() {
                 ))}
               </div>
             </div>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2 text-xs text-amber-800">
+            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl p-3 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
               <Shield className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
               <span>
                 Every change detected here creates a governance review task.
@@ -423,14 +423,14 @@ export default function AdminOps() {
               </span>
             </div>
             {(changes as any[])?.length === 0 && (
-              <div className="text-center py-12 text-gray-400 text-sm">No change flags in this queue</div>
+              <div className="text-center py-12 text-muted-foreground text-sm">No change flags in this queue</div>
             )}
             <div className="space-y-2">
               {(changes as any[])?.map((ch: any) => (
                 <div key={ch.id} className={cn(
-                  "bg-white rounded-xl border p-4",
-                  ch.severity === "critical" ? "border-red-300" :
-                  ch.severity === "warning"  ? "border-amber-200" : "border-gray-200"
+                  "bg-card rounded-xl border p-4",
+                  ch.severity === "critical" ? "border-red-300 dark:border-red-800" :
+                  ch.severity === "warning"  ? "border-amber-200 dark:border-amber-800" : "border-border"
                 )}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -439,26 +439,26 @@ export default function AdminOps() {
                       </Badge>
                       <Badge variant="outline" className={cn(
                         "text-xs",
-                        ch.severity === "critical" ? "border-red-400 text-red-700" :
-                        ch.severity === "warning"  ? "border-amber-400 text-amber-700" :
-                                                     "border-gray-300 text-gray-600"
+                        ch.severity === "critical" ? "border-red-400 text-red-700 dark:text-red-300" :
+                        ch.severity === "warning"  ? "border-amber-400 text-amber-700 dark:text-amber-300" :
+                                                     "border-border text-muted-foreground"
                       )}>
                         {ch.severity}
                       </Badge>
                     </div>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-muted-foreground">
                       {new Date(ch.detectedAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-700 mt-2">{ch.description}</p>
-                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-400">
+                  <p className="text-sm text-foreground mt-2">{ch.description}</p>
+                  <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                     <span>Confidence: {ch.confidenceScore}%</span>
                     <span>·</span>
                     <span>{ch.entityType?.replace(/_/g, " ")} #{ch.entityId}</span>
                     {ch.governanceTaskId && (
                       <>
                         <span>·</span>
-                        <span className="text-blue-600">Governance task #{ch.governanceTaskId} created</span>
+                        <span className="text-blue-600 dark:text-blue-400">Governance task #{ch.governanceTaskId} created</span>
                       </>
                     )}
                   </div>
@@ -469,20 +469,20 @@ export default function AdminOps() {
 
           {/* ── Quality ── */}
           <TabsContent value="quality" className="space-y-4 mt-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-3">10-Dimension Quality Framework</div>
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-3">10-Dimension Quality Framework</div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {[
                   "Information Quality", "Operational Quality", "Service Quality",
                   "Experience Quality", "Infrastructure Quality", "Accessibility Quality",
                   "Timeliness", "Consistency", "Availability", "Responsiveness",
                 ].map(dim => (
-                  <div key={dim} className="bg-gray-50 rounded-lg p-2 text-center">
-                    <div className="text-xs text-gray-500">{dim}</div>
+                  <div key={dim} className="bg-muted rounded-lg p-2 text-center">
+                    <div className="text-xs text-muted-foreground">{dim}</div>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-gray-400 mt-3">
+              <p className="text-xs text-muted-foreground mt-3">
                 Quality scores are computed from signals, experiences, and performance data.
                 Entities with confidence &lt; 40% or sample size &lt; 10 are automatically flagged
                 as requiring additional evidence before any score is published.
@@ -492,12 +492,12 @@ export default function AdminOps() {
 
           {/* ── Analytics ── */}
           <TabsContent value="analytics" className="space-y-4 mt-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-3">Analytics Platform</div>
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-3">Analytics Platform</div>
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="bg-gray-50 rounded-lg p-3">
+                <div className="bg-muted rounded-lg p-3">
                   <div className="font-medium mb-2">Audience Types</div>
-                  <ul className="space-y-1 text-gray-500">
+                  <ul className="space-y-1 text-muted-foreground">
                     <li>• Citizens — personalised guidance</li>
                     <li>• Government — service improvement</li>
                     <li>• Organisations — benchmarking</li>
@@ -506,9 +506,9 @@ export default function AdminOps() {
                     <li>• Public — open transparency</li>
                   </ul>
                 </div>
-                <div className="bg-gray-50 rounded-lg p-3">
+                <div className="bg-muted rounded-lg p-3">
                   <div className="font-medium mb-2">Dashboard Types</div>
-                  <ul className="space-y-1 text-gray-500">
+                  <ul className="space-y-1 text-muted-foreground">
                     <li>• County comparisons</li>
                     <li>• Organisation rankings</li>
                     <li>• Workflow completion trends</li>
@@ -518,7 +518,7 @@ export default function AdminOps() {
                   </ul>
                 </div>
               </div>
-              <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
+              <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                 <Shield className="w-3.5 h-3.5" />
                 Snapshots are only published when confidence ≥ 60% and sample size ≥ 50.
                 No personally identifiable information is ever included.
@@ -532,9 +532,9 @@ export default function AdminOps() {
               <StatCard label="Learning Events" value={totalAIEvents} icon={Brain} color="purple" />
               <StatCard label="Learning Types"  value={new Set(aiEvents.map((r: any) => r.learningType)).size} icon={TrendingUp} color="blue" />
             </div>
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <div className="text-sm font-semibold text-gray-800 mb-3">AI Learning Architecture</div>
-              <div className="space-y-2 text-xs text-gray-600">
+            <div className="bg-card rounded-xl border border-border p-4">
+              <div className="text-sm font-semibold text-foreground mb-3">AI Learning Architecture</div>
+              <div className="space-y-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-3.5 h-3.5 text-green-500" />
                   AI learns from operational behaviour only — never from official knowledge
@@ -557,7 +557,7 @@ export default function AdminOps() {
                 </div>
               </div>
               <div className="mt-4">
-                <div className="text-xs font-medium text-gray-700 mb-2">Learning Types</div>
+                <div className="text-xs font-medium text-foreground mb-2">Learning Types</div>
                 <div className="flex flex-wrap gap-2">
                   {[
                     "recommendation_feedback", "workflow_sequencing", "emergency_routing",
@@ -572,20 +572,20 @@ export default function AdminOps() {
               </div>
             </div>
             {(aiPerf as any[])?.length > 0 && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4">
-                <div className="text-sm font-semibold text-gray-800 mb-3">Model Performance History</div>
+              <div className="bg-card rounded-xl border border-border p-4">
+                <div className="text-sm font-semibold text-foreground mb-3">Model Performance History</div>
                 <div className="space-y-2">
                   {(aiPerf as any[]).map((row: any) => (
-                    <div key={row.id} className="flex items-center justify-between text-xs py-2 border-b border-gray-100 last:border-0">
+                    <div key={row.id} className="flex items-center justify-between text-xs py-2 border-b border-border last:border-0">
                       <div>
                         <span className="font-medium">{row.modelName}</span>
-                        <span className="text-gray-400 ml-2">v{row.modelVersion}</span>
-                        <span className="text-gray-400 ml-2 capitalize">{row.learningType?.replace(/_/g, " ")}</span>
+                        <span className="text-muted-foreground ml-2">v{row.modelVersion}</span>
+                        <span className="text-muted-foreground ml-2 capitalize">{row.learningType?.replace(/_/g, " ")}</span>
                       </div>
-                      <div className="flex gap-3 text-gray-500">
+                      <div className="flex gap-3 text-muted-foreground">
                         {row.f1Score && <span>F1: {Number(row.f1Score).toFixed(3)}</span>}
                         {row.accuracyScore && <span>Acc: {(Number(row.accuracyScore) * 100).toFixed(1)}%</span>}
-                        <span className="text-gray-400">{row.evaluationDate}</span>
+                        <span className="text-muted-foreground">{row.evaluationDate}</span>
                       </div>
                     </div>
                   ))}

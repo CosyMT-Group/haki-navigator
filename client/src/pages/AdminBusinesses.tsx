@@ -87,21 +87,21 @@ export default function AdminBusinesses() {
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-2">
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Business Directory Admin</h1>
-          <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Manage claims, verification, and feedback moderation</p>
+          <p className="text-muted-foreground font-bold uppercase text-xs tracking-widest">Manage claims, verification, and feedback moderation</p>
         </header>
 
         <Tabs defaultValue="businesses" className="space-y-6">
-          <TabsList className="bg-slate-100 p-1 rounded-xl">
-            <TabsTrigger value="businesses" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+          <TabsList className="bg-muted p-1 rounded-xl">
+            <TabsTrigger value="businesses" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm">
               All Businesses
             </TabsTrigger>
-            <TabsTrigger value="claims" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <TabsTrigger value="claims" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm">
               Claim Requests
             </TabsTrigger>
-            <TabsTrigger value="feedback" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <TabsTrigger value="feedback" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm">
               Feedback Moderation
             </TabsTrigger>
-            <TabsTrigger value="duplicates" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <TabsTrigger value="duplicates" className="font-black uppercase tracking-widest text-[10px] px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm">
               Duplicate Identities {(() => { const n = (ckmOverlaps?.length ?? 0) + (partnerOverlaps?.length ?? 0) + (institutionOverlaps?.length ?? 0) + (ckmInternalDuplicates?.length ?? 0) + (businessInternalDuplicates?.length ?? 0) + (institutionInternalDuplicates?.length ?? 0); return n > 0 ? `(${n})` : ""; })()}
             </TabsTrigger>
           </TabsList>
@@ -110,21 +110,21 @@ export default function AdminBusinesses() {
             {loadingBusinesses ? <div className="p-8 text-center">Loading businesses...</div> : (
               <div className="grid grid-cols-1 gap-4">
                 {businesses?.map((b) => (
-                  <Card key={b.id} className="border-slate-200 shadow-none">
+                  <Card key={b.id} className="border-border shadow-none">
                     <CardContent className="p-6 flex items-center justify-between">
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center">
-                          <Store className="w-6 h-6 text-slate-400" />
+                        <div className="w-12 h-12 bg-muted rounded-2xl flex items-center justify-center">
+                          <Store className="w-6 h-6 text-muted-foreground" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <h3 className="font-black uppercase tracking-tight">{b.name}</h3>
-                            {b.claimStatus === 'verified' && <ShieldCheck className="w-4 h-4 text-blue-600" />}
+                            {b.claimStatus === 'verified' && <ShieldCheck className="w-4 h-4 text-emerald-600" />}
                             {!b.isActive && b.claimStatus === 'pending' && (
                               <Badge className="bg-amber-100 text-amber-700 font-black uppercase text-[9px]">New submission</Badge>
                             )}
                           </div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{b.category} • {b.area}</p>
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{b.category} • {b.area}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
@@ -133,7 +133,7 @@ export default function AdminBusinesses() {
                           <>
                             <Button
                               size="sm"
-                              className="bg-blue-600 font-black uppercase tracking-widest text-[10px] h-8 px-4"
+                              className="font-black uppercase tracking-widest text-[10px] h-8 px-4"
                               onClick={() => verifyMutation.mutate({ id: b.id })}
                               disabled={verifyMutation.isPending}
                             >
@@ -165,23 +165,23 @@ export default function AdminBusinesses() {
             {loadingClaims ? <div className="p-8 text-center">Loading claims...</div> : (
               <div className="grid grid-cols-1 gap-4">
                 {claims?.length === 0 ? (
-                  <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                     No pending claim requests
                   </div>
                 ) : (
                   claims?.map((c) => (
-                    <Card key={c.id} className="border-slate-200 shadow-none">
+                    <Card key={c.id} className="border-border shadow-none">
                       <CardContent className="p-6 space-y-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <UserCheck className="w-5 h-5 text-slate-400" />
+                            <UserCheck className="w-5 h-5 text-muted-foreground" />
                             <div className="text-xs font-black uppercase tracking-tight">Claim for ID: {c.businessProfileId}</div>
                           </div>
                           <Badge className={c.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}>
                             {c.status}
                           </Badge>
                         </div>
-                        <p className="text-sm text-slate-600 font-medium bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p className="text-sm text-foreground font-medium bg-muted p-4 rounded-xl border border-border">
                           {c.claimDescription}
                         </p>
                         {c.status === 'pending' && (
@@ -211,12 +211,12 @@ export default function AdminBusinesses() {
             {loadingFeedback ? <div className="p-8 text-center">Loading feedback...</div> : (
               <div className="grid grid-cols-1 gap-4">
                 {feedback?.map((f) => (
-                  <Card key={f.id} className="border-slate-200 shadow-none">
+                  <Card key={f.id} className="border-border shadow-none">
                     <CardContent className="p-6 space-y-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <MessageSquare className="w-4 h-4 text-slate-400" />
-                          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          <MessageSquare className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                             Feedback for Business #{f.businessProfileId} • {f.submittedAt ? new Date(f.submittedAt).toLocaleDateString() : 'N/A'}
                           </span>
                         </div>
@@ -253,12 +253,12 @@ export default function AdminBusinesses() {
           </TabsContent>
 
           <TabsContent value="duplicates" className="space-y-4">
-            <p className="text-xs text-slate-500 max-w-2xl">
+            <p className="text-xs text-muted-foreground max-w-2xl">
               These organizations exist as separate, independently-authored records in both the commercial business directory and HAKI's government/regulatory registry — the same real-world organization represented twice. Linking them resolves the duplicate into one canonical identity without merging or altering either record.
             </p>
             {loadingOverlaps ? <div className="p-8 text-center">Checking for duplicate identities...</div> : (
               (ckmOverlaps?.length ?? 0) === 0 ? (
-                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                   No unresolved duplicate identities found
                 </div>
               ) : (
@@ -272,11 +272,11 @@ export default function AdminBusinesses() {
                   </Button>
                   <div className="grid grid-cols-1 gap-4">
                     {ckmOverlaps?.map((pair) => (
-                      <Card key={`${pair.businessProfileId}-${pair.ckmOrganisationId}`} className="border-slate-200 shadow-none">
+                      <Card key={`${pair.businessProfileId}-${pair.ckmOrganisationId}`} className="border-border shadow-none">
                         <CardContent className="p-6 flex items-center justify-between">
                           <div>
                             <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">business_profiles:{pair.businessSlug} &harr; ckm_organisations:{pair.ckmSlug}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">business_profiles:{pair.businessSlug} &harr; ckm_organisations:{pair.ckmSlug}</p>
                           </div>
                           <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
                         </CardContent>
@@ -287,12 +287,12 @@ export default function AdminBusinesses() {
               )
             )}
 
-            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+            <p className="text-xs text-muted-foreground max-w-2xl pt-4">
               These partner directory records exist as separate, independently-authored organizations in the business directory or the government/regulatory registry too.
             </p>
             {loadingPartnerOverlaps ? <div className="p-8 text-center">Checking partner directory for duplicate identities...</div> : (
               (partnerOverlaps?.length ?? 0) === 0 ? (
-                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                   No unresolved partner duplicate identities found
                 </div>
               ) : (
@@ -306,11 +306,11 @@ export default function AdminBusinesses() {
                   </Button>
                   <div className="grid grid-cols-1 gap-4">
                     {partnerOverlaps?.map((pair) => (
-                      <Card key={`${pair.partnerId}-${pair.linkType}-${pair.targetId}`} className="border-slate-200 shadow-none">
+                      <Card key={`${pair.partnerId}-${pair.linkType}-${pair.targetId}`} className="border-border shadow-none">
                         <CardContent className="p-6 flex items-center justify-between">
                           <div>
                             <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                               service_partners:{pair.partnerSlug} &harr; {pair.linkType === "business_profile" ? "business_profiles" : "ckm_organisations"}:{pair.targetSlug}
                             </p>
                           </div>
@@ -323,12 +323,12 @@ export default function AdminBusinesses() {
               )
             )}
 
-            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+            <p className="text-xs text-muted-foreground max-w-2xl pt-4">
               These institutions were seeded independently of the commercial business directory, with no cross-reference between them — the same real-world organization represented twice.
             </p>
             {loadingInstitutionOverlaps ? <div className="p-8 text-center">Checking institutions for duplicate identities...</div> : (
               (institutionOverlaps?.length ?? 0) === 0 ? (
-                <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                   No unresolved institution duplicate identities found
                 </div>
               ) : (
@@ -342,11 +342,11 @@ export default function AdminBusinesses() {
                   </Button>
                   <div className="grid grid-cols-1 gap-4">
                     {institutionOverlaps?.map((pair) => (
-                      <Card key={`${pair.institutionId}-${pair.businessProfileId}`} className="border-slate-200 shadow-none">
+                      <Card key={`${pair.institutionId}-${pair.businessProfileId}`} className="border-border shadow-none">
                         <CardContent className="p-6 flex items-center justify-between">
                           <div>
                             <h3 className="font-black uppercase tracking-tight">{pair.name}</h3>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">institutions:{pair.institutionSlug} &harr; business_profiles:{pair.businessSlug}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">institutions:{pair.institutionSlug} &harr; business_profiles:{pair.businessSlug}</p>
                           </div>
                           <Badge variant="outline" className="font-black uppercase text-[10px] border-purple-200 text-purple-700">Unambiguous match</Badge>
                         </CardContent>
@@ -357,7 +357,7 @@ export default function AdminBusinesses() {
               )
             )}
 
-            <p className="text-xs text-slate-500 max-w-2xl pt-4">
+            <p className="text-xs text-muted-foreground max-w-2xl pt-4">
               These rows appear twice within the SAME table — not two different sources describing one organization, but one source containing the same real-world organization as two separate records. Merging them means moving every child record from one row onto the other, which is a bigger, more destructive operation than linking across tables — review and merge these by hand rather than with a bulk action.
             </p>
             {(loadingCkmInternalDuplicates || loadingBusinessInternalDuplicates || loadingInstitutionInternalDuplicates) ? (
@@ -370,19 +370,19 @@ export default function AdminBusinesses() {
                   ...(institutionInternalDuplicates ?? []).map((g) => ({ ...g, table: "institutions" })),
                 ];
                 return groups.length === 0 ? (
-                  <div className="p-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase text-xs">
+                  <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
                     No duplicate rows found within any single table
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
                     {groups.map((group) => (
-                      <Card key={`${group.table}-${group.name}`} className="border-slate-200 shadow-none">
+                      <Card key={`${group.table}-${group.name}`} className="border-border shadow-none">
                         <CardContent className="p-6">
                           <div className="flex items-center justify-between">
                             <h3 className="font-black uppercase tracking-tight">{group.name}</h3>
                             <Badge variant="outline" className="font-black uppercase text-[10px] border-amber-200 text-amber-700">{group.table}: {group.rows.length} rows</Badge>
                           </div>
-                          <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                          <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                             {group.rows.map((r) => r.slug).join("  ↔  ")}
                           </p>
                         </CardContent>

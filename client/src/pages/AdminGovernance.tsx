@@ -61,7 +61,7 @@ const STATUS_COLORS: Record<string, string> = {
 function OverviewTab() {
   const { data: stats, isLoading } = trpc.governance.getDashboardStats.useQuery();
 
-  if (isLoading) return <div className="p-8 text-center text-gray-500">Loading governance stats...</div>;
+  if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading governance stats...</div>;
 
   const quality = stats?.quality as any;
   const flags = (stats?.flags as any[]) ?? [];
@@ -80,11 +80,11 @@ function OverviewTab() {
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-1">
               <Star className="h-4 w-4 text-yellow-500" />
-              <span className="text-xs text-gray-500 uppercase tracking-wide">Avg Quality Score</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">Avg Quality Score</span>
             </div>
-            <div className="text-3xl font-bold text-gray-900">
+            <div className="text-3xl font-bold text-foreground">
               {quality ? Math.round(quality.avgScore ?? 0) : "—"}
-              <span className="text-sm font-normal text-gray-400">/100</span>
+              <span className="text-sm font-normal text-muted-foreground">/100</span>
             </div>
           </CardContent>
         </Card>
@@ -92,7 +92,7 @@ function OverviewTab() {
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-1">
               <AlertCircle className="h-4 w-4 text-red-500" />
-              <span className="text-xs text-gray-500 uppercase tracking-wide">Critical Flags</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">Critical Flags</span>
             </div>
             <div className={`text-3xl font-bold ${criticalFlags > 0 ? "text-red-600" : "text-green-600"}`}>
               {criticalFlags}
@@ -103,18 +103,18 @@ function OverviewTab() {
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-1">
               <Clock className="h-4 w-4 text-blue-500" />
-              <span className="text-xs text-gray-500 uppercase tracking-wide">Open Tasks</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">Open Tasks</span>
             </div>
-            <div className="text-3xl font-bold text-gray-900">{openTasks}</div>
+            <div className="text-3xl font-bold text-foreground">{openTasks}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-1">
               <BookOpen className="h-4 w-4 text-indigo-500" />
-              <span className="text-xs text-gray-500 uppercase tracking-wide">Auth. Sources</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">Auth. Sources</span>
             </div>
-            <div className="text-3xl font-bold text-gray-900">{authoritativeSources}</div>
+            <div className="text-3xl font-bold text-foreground">{authoritativeSources}</div>
           </CardContent>
         </Card>
       </div>
@@ -125,12 +125,12 @@ function OverviewTab() {
           <CardHeader><CardTitle className="text-sm">Quality Gate Status</CardTitle></CardHeader>
           <CardContent>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">Entities passing minimum threshold (60/100)</span>
+              <span className="text-sm text-muted-foreground">Entities passing minimum threshold (60/100)</span>
               <span className="font-semibold text-green-700">
                 {quality.passing ?? 0} / {quality.total ?? 0}
               </span>
             </div>
-            <div className="w-full bg-gray-100 rounded-full h-3">
+            <div className="w-full bg-muted rounded-full h-3">
               <div
                 className="bg-green-500 h-3 rounded-full transition-all"
                 style={{ width: `${quality.total > 0 ? (quality.passing / quality.total) * 100 : 0}%` }}
@@ -146,7 +146,7 @@ function OverviewTab() {
         <CardContent>
           <div className="flex flex-wrap gap-2">
             {((stats?.verification as any[]) ?? []).map((v: any) => (
-              <div key={v.verificationStatus} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
+              <div key={v.verificationStatus} className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2">
                 <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[v.verificationStatus] ?? "bg-gray-100 text-gray-700"}`}>
                   {v.verificationStatus}
                 </span>
@@ -223,15 +223,15 @@ function SourcesTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading sources...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading sources...</div>
       ) : (
         <div className="space-y-2">
           {((data?.sources as any[]) ?? []).map((s: any) => (
-            <div key={s.id} className="flex items-center justify-between p-3 bg-white border rounded-lg">
+            <div key={s.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
               <div>
                 <div className="font-medium text-sm">{s.title}</div>
-                <div className="text-xs text-gray-500">{s.issuingAuthority} · {s.sourceType?.replace(/_/g, " ")}</div>
-                {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">{s.url.slice(0, 60)}...</a>}
+                <div className="text-xs text-muted-foreground">{s.issuingAuthority} · {s.sourceType?.replace(/_/g, " ")}</div>
+                {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">{s.url.slice(0, 60)}...</a>}
               </div>
               <div className="flex items-center gap-2">
                 <Badge className={STATUS_COLORS[s.reliability] ?? ""}>{s.reliability}</Badge>
@@ -240,7 +240,7 @@ function SourcesTab() {
             </div>
           ))}
           {((data?.sources as any[]) ?? []).length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-muted-foreground">
               <BookOpen className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p>No sources registered yet. Add the first authoritative source.</p>
             </div>
@@ -261,20 +261,20 @@ function VerificationTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
+      <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg text-sm text-amber-800 dark:text-amber-200">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>Entities below show their verification status. Any entity with status <strong>stale</strong>, <strong>critical</strong>, or <strong>unverified</strong> must be reviewed before citizens can see it as verified.</span>
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading verification queue...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading verification queue...</div>
       ) : (
         <div className="space-y-2">
           {((stale as any[]) ?? []).map((v: any) => (
-            <div key={v.id} className="flex items-center justify-between p-3 bg-white border rounded-lg">
+            <div key={v.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
               <div>
                 <div className="font-medium text-sm">{v.entityType} #{v.entityId} {v.entitySlug ? `(${v.entitySlug})` : ""}</div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-muted-foreground">
                   Method: {v.verificationMethod?.replace(/_/g," ")} ·
                   Next review: {v.nextReviewDate ?? "Not set"} ·
                   Confidence: {v.confidenceLevel}
@@ -328,19 +328,19 @@ function EditorialTab() {
   return (
     <div className="space-y-4">
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading editorial tasks...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading editorial tasks...</div>
       ) : (
         <div className="space-y-2">
           {((tasks as any[]) ?? []).map((t: any) => (
-            <div key={t.id} className="flex items-center justify-between p-3 bg-white border rounded-lg">
+            <div key={t.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
               <div>
                 <div className="font-medium text-sm">{t.taskType?.replace(/_/g," ")} — {t.entityType} #{t.entityId}</div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-muted-foreground">
                   Assigned to: {t.assignedToName ?? "Unassigned"} ·
                   Due: {t.dueDate ?? "No deadline"} ·
                   Status: {t.status}
                 </div>
-                {t.notes && <div className="text-xs text-gray-400 mt-1 italic">{t.notes}</div>}
+                {t.notes && <div className="text-xs text-muted-foreground mt-1 italic">{t.notes}</div>}
               </div>
               <div className="flex items-center gap-2">
                 <Badge className={PRIORITY_COLORS[t.priority] ?? ""}>{t.priority}</Badge>
@@ -355,7 +355,7 @@ function EditorialTab() {
             </div>
           ))}
           {((tasks as any[]) ?? []).length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-muted-foreground">
               <Users className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p>No editorial tasks. The workflow queue is empty.</p>
             </div>
@@ -387,11 +387,11 @@ function QualityTab() {
 
   return (
     <div className="space-y-4">
-      <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+      <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-lg text-sm text-blue-800 dark:text-blue-200">
         <strong>Quality Gate:</strong> Entities scoring below 60/100 are shown here. They must be improved before publication.
       </div>
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading quality data...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading quality data...</div>
       ) : (
         <div className="space-y-3">
           {((lowQuality as any[]) ?? []).map((q: any) => (
@@ -400,13 +400,13 @@ function QualityTab() {
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <span className="font-medium text-sm">{q.entityType} #{q.entityId}</span>
-                    {q.entitySlug && <span className="text-xs text-gray-400 ml-2">({q.entitySlug})</span>}
+                    {q.entitySlug && <span className="text-xs text-muted-foreground ml-2">({q.entitySlug})</span>}
                   </div>
                   <div className="flex items-center gap-2">
                     <div className={`text-2xl font-bold ${q.overallScore >= 60 ? "text-green-600" : q.overallScore >= 40 ? "text-amber-600" : "text-red-600"}`}>
                       {q.overallScore}
                     </div>
-                    <span className="text-xs text-gray-400">/100</span>
+                    <span className="text-xs text-muted-foreground">/100</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
@@ -415,11 +415,11 @@ function QualityTab() {
                       <div className={`text-sm font-semibold ${(q[key] ?? 0) >= 60 ? "text-green-600" : "text-red-500"}`}>
                         {q[key] ?? 0}
                       </div>
-                      <div className="text-xs text-gray-400">{label}</div>
+                      <div className="text-xs text-muted-foreground">{label}</div>
                     </div>
                   ))}
                 </div>
-                {q.scoringNotes && <div className="text-xs text-gray-500 mt-2 italic">{q.scoringNotes}</div>}
+                {q.scoringNotes && <div className="text-xs text-muted-foreground mt-2 italic">{q.scoringNotes}</div>}
               </CardContent>
             </Card>
           ))}
@@ -446,7 +446,7 @@ function ChangeFlagsTab() {
   return (
     <div className="space-y-4">
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading change flags...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading change flags...</div>
       ) : (
         <div className="space-y-2">
           {((flags as any[]) ?? []).map((f: any) => (
@@ -535,24 +535,24 @@ function ImportJobsTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading import jobs...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading import jobs...</div>
       ) : (
         <div className="space-y-2">
           {((jobs as any[]) ?? []).map((j: any) => (
-            <div key={j.id} className="flex items-center justify-between p-3 bg-white border rounded-lg">
+            <div key={j.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
               <div>
                 <div className="font-medium text-sm">{j.jobName}</div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-muted-foreground">
                   {j.entityType} · {j.importFormat} ·
                   {j.totalRecords > 0 ? ` ${j.importedRecords}/${j.totalRecords} records` : " No records yet"}
                 </div>
-                {j.startedAt && <div className="text-xs text-gray-400">Started: {new Date(j.startedAt).toLocaleString()}</div>}
+                {j.startedAt && <div className="text-xs text-muted-foreground">Started: {new Date(j.startedAt).toLocaleString()}</div>}
               </div>
               <Badge className={JOB_STATUS_COLORS[j.status] ?? ""}>{j.status}</Badge>
             </div>
           ))}
           {((jobs as any[]) ?? []).length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-muted-foreground">
               <Database className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p>No import jobs yet. Create the first import job to begin data operations.</p>
             </div>
@@ -592,19 +592,19 @@ function KnowledgeGraphTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading knowledge graph edges...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading knowledge graph edges...</div>
       ) : (
         <div className="space-y-2">
           {((edges as any[]) ?? []).map((e: any) => (
-            <div key={e.id} className="flex items-center gap-3 p-3 bg-white border rounded-lg text-sm">
+            <div key={e.id} className="flex items-center gap-3 p-3 bg-card border rounded-lg text-sm">
               <span className="font-medium text-blue-700">{e.fromEntityType}#{e.fromEntityId}</span>
-              <span className="text-gray-400">—[{e.relationshipType?.replace(/_/g," ")}]→</span>
+              <span className="text-muted-foreground">—[{e.relationshipType?.replace(/_/g," ")}]→</span>
               <span className="font-medium text-green-700">{e.toEntityType}#{e.toEntityId}</span>
               <Badge variant="outline" className="ml-auto">weight: {e.weight}</Badge>
             </div>
           ))}
           {((edges as any[]) ?? []).length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-muted-foreground">
               <Link className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p>No relationships found for this entity. Add the first edge to the knowledge graph.</p>
             </div>
@@ -653,18 +653,18 @@ function AuditTrailTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-gray-400">Loading audit trail...</div>
+        <div className="text-center py-8 text-muted-foreground">Loading audit trail...</div>
       ) : (
         <div className="space-y-1">
           {((trail as any[]) ?? []).map((entry: any) => (
-            <div key={entry.id} className="flex items-start gap-3 p-2 border-b border-gray-100 text-sm">
-              <span className="text-xs text-gray-400 w-32 shrink-0">{new Date(entry.createdAt).toLocaleString()}</span>
+            <div key={entry.id} className="flex items-start gap-3 p-2 border-b border-border text-sm">
+              <span className="text-xs text-muted-foreground w-32 shrink-0">{new Date(entry.createdAt).toLocaleString()}</span>
               <span className={`font-medium w-28 shrink-0 ${ACTION_COLORS[entry.action] ?? "text-gray-700"}`}>{entry.action}</span>
-              <span className="text-gray-600">{entry.actorName ?? "System"} ({entry.actorRole ?? "—"})</span>
+              <span className="text-muted-foreground">{entry.actorName ?? "System"} ({entry.actorRole ?? "—"})</span>
             </div>
           ))}
           {((trail as any[]) ?? []).length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-muted-foreground">
               <Activity className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p>No audit entries yet for this entity.</p>
             </div>
@@ -679,15 +679,15 @@ function AuditTrailTab() {
 
 export default function AdminGovernance() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-1">
-            <Shield className="h-6 w-6 text-indigo-600" />
-            <h1 className="text-2xl font-bold text-gray-900">Knowledge Governance</h1>
+            <Shield className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold text-foreground">Knowledge Governance</h1>
           </div>
-          <p className="text-gray-500 text-sm">
+          <p className="text-muted-foreground text-sm">
             Phase 22 — Knowledge Governance & Data Operations Framework.
             Every record entering Haki Navigator is authoritative, traceable, versioned, and verified.
           </p>
