@@ -38,7 +38,10 @@ import {
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
 import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
+import { InteractiveRow } from "@/components/InteractiveRow";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { RefreshCw } from "lucide-react";
 
 // DOMAINS is now loaded from the taxonomy API — see taxonomyQuery below
 
@@ -126,10 +129,13 @@ export default function Home() {
         recognition.onend = () => setIsListening(false);
         recognition.start();
       } else {
-        setTimeout(() => {
-          setSituationInput("My landlord is trying to evict me");
-          setIsListening(false);
-        }, 1200);
+        // No Web Speech API in this browser -- there is no real transcript
+        // to offer. Previously this silently filled the input with a fixed
+        // canned sentence ("My landlord is trying to evict me") as if it had
+        // heard the user speak, which is misleading regardless of what they
+        // actually said. Say plainly that voice input isn't available here.
+        setIsListening(false);
+        toast.error("Voice input isn't supported in this browser. Try typing your situation instead.");
       }
     } else {
       setIsListening(false);
@@ -375,12 +381,9 @@ export default function Home() {
 
       {/* ── BUILDING HAKI NAVIGATOR — Enhanced Founder Roadmap Banner ── */}
       <section className="container py-4">
-        <div
+        <InteractiveRow
           className="relative overflow-hidden rounded-2xl border border-primary/25 bg-card p-4 sm:p-5 cursor-pointer group transition-all hover:border-primary/50 hover:shadow-md"
-          onClick={() => navigate("/roadmap/building-haki-navigator")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e: React.KeyboardEvent) => e.key === "Enter" && navigate("/roadmap/building-haki-navigator")}
+          onActivate={() => navigate("/roadmap/building-haki-navigator")}
           aria-label="Open Building Haki Navigator founder roadmap"
         >
           <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -442,7 +445,7 @@ export default function Home() {
               </Button>
             </div>
           </div>
-        </div>
+        </InteractiveRow>
       </section>
 
       {/* ── Public Participation (CIPE) & Notice Board Gateway Cards (2-Column Grid) ── */}
@@ -513,10 +516,20 @@ export default function Home() {
             ? Array.from({ length: 9 }).map((_, i) => (
                 <div key={i} className="h-24 rounded-2xl skeleton" />
               ))
+            : taxonomyQuery.isError
+            ? (
+                <div className="sm:col-span-2 lg:col-span-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
+                  <p className="text-sm text-muted-foreground">Couldn't load domain directories right now.</p>
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => taxonomyQuery.refetch()}>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Try again
+                  </Button>
+                </div>
+              )
             : taxonomyDomains.slice(0, 9).map((cat: any) => (
-                <button
+                <Link
                   key={cat.slug}
-                  onClick={() => navigate(`/navigate?domain=${cat.journeyDomain}`)}
+                  href={`/navigate?domain=${cat.journeyDomain}`}
                   className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-2">
@@ -531,7 +544,7 @@ export default function Home() {
                     <span>Explore Domain Router</span>
                     <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                </button>
+                </Link>
               ))}
         </div>
       </section>
@@ -556,10 +569,20 @@ export default function Home() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {templatesQuery.isLoading
               ? [1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-36 rounded-2xl skeleton" />)
+              : templatesQuery.isError
+              ? (
+                  <div className="sm:col-span-2 lg:col-span-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
+                    <p className="text-sm text-muted-foreground">Couldn't load featured journeys right now.</p>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => templatesQuery.refetch()}>
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Try again
+                    </Button>
+                  </div>
+                )
               : (templatesQuery.data ?? []).slice(0, 6).map((template: any) => (
-                  <button
+                  <Link
                     key={template.id}
-                    onClick={() => navigate(`/journey/template/${template.id}`)}
+                    href={`/journey/template/${template.id}`}
                     className="group text-left p-4.5 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
                   >
                     <div className="space-y-2">
@@ -588,7 +611,7 @@ export default function Home() {
                         Launch Router <ChevronRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
-                  </button>
+                  </Link>
                 ))}
           </div>
         </div>
@@ -609,9 +632,9 @@ export default function Home() {
             { q: "My landlord is refusing to return my deposit", domain: "legal" as Domain, time: "14–30 days" },
             { q: "I need to register for SHA health insurance", domain: "healthcare" as Domain, time: "1–3 days" },
           ].map(({ q, domain, time, href }) => (
-            <button
+            <Link
               key={q}
-              onClick={() => navigate(href ?? `/navigate?q=${encodeURIComponent(q)}`)}
+              href={href ?? `/navigate?q=${encodeURIComponent(q)}`}
               className="group flex items-center gap-3 p-3.5 rounded-xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-smooth text-left"
             >
               <DomainBadge domain={domain} size="sm" />
@@ -623,7 +646,7 @@ export default function Home() {
                 </p>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-smooth shrink-0" />
-            </button>
+            </Link>
           ))}
         </div>
       </section>
