@@ -9,6 +9,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { registerNotificationStream } from "./realtimeNotifications";
+import { registerRealtimeFeedStream } from "./realtimeFeed";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -39,6 +40,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerNotificationStream(app);
+  registerRealtimeFeedStream(app);
 
   // tRPC API
   app.use(

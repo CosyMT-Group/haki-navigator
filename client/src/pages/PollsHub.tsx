@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import { trpc } from "@/lib/trpc";
+import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,13 @@ export default function PollsHub() {
     search: searchQuery
   });
   const { data: hubStats } = trpc.polls.getHubStats.useQuery();
+
+  // A newly submitted response should be reflected without a manual refresh.
+  const utils = trpc.useContext();
+  useRealtimeFeed(["polls"], () => {
+    utils.polls.listPolls.invalidate();
+    utils.polls.getHubStats.invalidate();
+  });
 
   // Briefing mutation
   const briefingMutation = trpc.polls.generateDecisionBriefing.useMutation({

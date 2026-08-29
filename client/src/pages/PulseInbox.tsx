@@ -1,5 +1,6 @@
 import React from "react";
 import { trpc } from "@/lib/trpc";
+import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import PulseCard from "@/components/PulseCard";
 import { Button } from "@/components/ui/button";
 import { Plus, MessageSquare, Info, Filter, Search } from "lucide-react";
@@ -9,6 +10,12 @@ import { useLocation } from "wouter";
 export default function PulseInbox() {
   const [, navigate] = useLocation();
   const { data: pulses, isLoading } = trpc.participation.listOpenPulses.useQuery();
+
+  // A newly opened pulse should appear without a manual refresh.
+  const utils = trpc.useContext();
+  useRealtimeFeed(["pulses"], () => {
+    utils.participation.listOpenPulses.invalidate();
+  });
 
   return (
 

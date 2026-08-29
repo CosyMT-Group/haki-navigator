@@ -5,6 +5,7 @@ import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, notic
 import { eq, and, desc, count, sql, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { publishCivicNotification } from "../_core/civicNotifications";
+import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
 
 const FALLBACK_SOURCES = [
   { id: 1, name: "National Transport and Safety Authority", shortName: "NTSA", isVerified: true },
@@ -906,6 +907,12 @@ export const noticesRouter = router({
         reviewerId: ctx.user.id,
         action: "approved",
         notes: "Published by admin"
+      });
+
+      dispatchRealtimeFeedEvent("notices", {
+        id: notice.id,
+        title: notice.title ?? notice.headline,
+        createdAt: new Date(),
       });
 
       const subscriptions = await db.select().from(noticeSubscriptions);

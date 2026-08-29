@@ -13,6 +13,7 @@ import {
 import { invokeLLM } from "../_core/llm";
 import { nanoid } from "nanoid";
 import { publishCivicNotification } from "../_core/civicNotifications";
+import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
 
 export interface PollAnalytics {
   pollId: string;
@@ -627,6 +628,13 @@ export const pollsRouter = router({
         await db.update(civicPolls)
           .set({ totalResponses: sql`${civicPolls.totalResponses} + 1`, updatedAt: new Date() })
           .where(eq(civicPolls.id, canonical.row.id));
+
+        dispatchRealtimeFeedEvent("polls", {
+          id: canonical.row.id,
+          title: canonical.row.title,
+          createdAt: new Date(),
+        });
+
         return {
           success: true,
           receiptId: receiptCode,

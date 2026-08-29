@@ -7,6 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
 import crypto from "crypto";
 import { publishCivicNotification } from "../_core/civicNotifications";
+import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
 
 const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
 function generateSha256(val: string): string {
@@ -223,11 +224,20 @@ export const participationRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      await db.update(consultations).set({ 
+      const [opened] = await db.update(consultations).set({
         status: "open",
         collectionWindowStart: new Date()
-      }).where(and(eq(consultations.id, input.id), eq(consultations.creatorId, ctx.user.id)));
-      
+      }).where(and(eq(consultations.id, input.id), eq(consultations.creatorId, ctx.user.id)))
+        .returning();
+
+      if (opened) {
+        dispatchRealtimeFeedEvent("pulses", {
+          id: opened.id,
+          title: opened.title,
+          createdAt: new Date(),
+        });
+      }
+
       return { success: true };
     }),
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import { NoticeCard } from "@/components/NoticeCard";
 import { AnnouncementDetailsModal } from "@/components/AnnouncementDetailsModal";
 import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
@@ -98,6 +99,11 @@ export default function NoticeInbox() {
   const utils = trpc.useContext();
   const toggleSave = trpc.notices.toggleSave.useMutation({
     onSuccess: () => utils.notices.listNotices.invalidate()
+  });
+
+  // A newly published statutory notice should appear without a manual refresh.
+  useRealtimeFeed(["notices"], () => {
+    utils.notices.listNotices.invalidate();
   });
 
   // Filtered notifications for active tab
