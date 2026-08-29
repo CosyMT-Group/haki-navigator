@@ -139,20 +139,6 @@ export default function BusinessDirectory() {
     setSearch("");
   };
 
-  // These used to set local filter state for this page's own results grid.
-  // That grid duplicated the real, already-correct Directory Search
-  // experience (/directory/search) one click away via "Explore by Sector",
-  // so it was removed -- these now take the user straight to that same
-  // real destination instead of silently updating state nothing displays
-  // anymore.
-  const handleTrendingClick = (filterId: string) => {
-    if (filterId === "near") {
-      setLocation("/directory/search?county=Nairobi");
-    } else {
-      setLocation("/directory/search");
-    }
-  };
-
   return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
 
@@ -357,6 +343,7 @@ export default function BusinessDirectory() {
                 src={directoryHeroImage}
                 alt="People engaging with organizations across sectors in Kenya"
                 className="w-full h-full object-cover"
+                fetchPriority="high"
               />
             </div>
           </div>
@@ -531,13 +518,13 @@ export default function BusinessDirectory() {
                     Navigate Kenya's Core Economic & Institutional Pillars
                   </p>
                 </div>
-                <button
-                  onClick={() => setLocation("/directory/explore")}
+                <Link
+                  href="/directory/explore"
                   className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
                 >
                   Explore All Categories
                   <ChevronRight className="w-4 h-4" />
-                </button>
+                </Link>
               </div>
 
               {/* Touch-friendly Category Cards Grid -- each tile's count is
@@ -552,11 +539,9 @@ export default function BusinessDirectory() {
                   const count = analytics?.categoryCounts[sector.category];
 
                   return (
-                    <button
+                    <Link
                       key={sector.name}
-                      onClick={() => {
-                        setLocation(`/directory/explore?ecosystem=${sector.key}`);
-                      }}
+                      href={`/directory/explore?ecosystem=${sector.key}`}
                       className={cn(
                         "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
                         isSelected
@@ -581,7 +566,7 @@ export default function BusinessDirectory() {
                           {count.toLocaleString()} {count === 1 ? "organization" : "organizations"}
                         </span>
                       )}
-                    </button>
+                    </Link>
                   );
                 })}
               </div>
@@ -614,9 +599,9 @@ export default function BusinessDirectory() {
                 {TRENDING_CARDS.map((card) => {
                   const Icon = card.icon;
                   return (
-                    <button
+                    <Link
                       key={card.id}
-                      onClick={() => handleTrendingClick(card.id)}
+                      href={card.id === "near" ? "/directory/search?county=Nairobi" : "/directory/search"}
                       className={cn(
                         "p-4 rounded-2xl border flex items-center gap-3 transition-all cursor-pointer text-left hover:shadow-md hover:scale-[1.01]",
                         card.color
@@ -634,7 +619,7 @@ export default function BusinessDirectory() {
                         </span>
                         <span className="text-[10px] opacity-80 uppercase tracking-wider font-semibold">Instant Filter</span>
                       </div>
-                    </button>
+                    </Link>
                   );
                 })}
               </div>
