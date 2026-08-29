@@ -4,7 +4,9 @@ import { ArrowRight, Bookmark, BriefcaseBusiness, Compass, Home, MapPinned, User
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
 
 const WORKSPACE_DESTINATIONS = [
   {
@@ -41,6 +43,22 @@ const WORKSPACE_DESTINATIONS = [
 
 export default function Workspace() {
   const { isAuthenticated, loading } = useAuth();
+  const { savedItems } = useUserPlatform();
+  const journeysQuery = trpc.journey.myJourneys.useQuery(undefined, { enabled: isAuthenticated });
+
+  // Real counts on the two destinations where a number is meaningful and
+  // cheap to know honestly -- journeys via a real query (shown only once it
+  // resolves; hidden entirely rather than showing a fake 0 if the query
+  // fails), saved searches via the same on-device store SavedSearches.tsx
+  // itself reads, so it's already loaded with zero extra network cost.
+  const destinationCounts: Partial<Record<string, string | undefined>> = {
+    "/my-journeys": journeysQuery.isError
+      ? undefined
+      : journeysQuery.isLoading
+        ? "…"
+        : `${journeysQuery.data?.length ?? 0} active`,
+    "/saved": `${savedItems.length} saved`,
+  };
 
   if (loading) {
     return (
@@ -63,7 +81,7 @@ export default function Workspace() {
             <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Your workspace</h1>
             <p className="text-muted-foreground text-sm">Sign in to manage your journeys, household, profile, and opportunities in one place.</p>
           </div>
-          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
+          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl("/workspace"); }}>
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
@@ -79,21 +97,29 @@ export default function Workspace() {
         </header>
 
         <section aria-label="Workspace destinations" className="grid gap-4 sm:grid-cols-2">
-          {WORKSPACE_DESTINATIONS.map(({ title, description, href, icon: Icon }) => (
-            <Link key={href} href={href} className="group block focus:outline-none">
-              <Card className="h-full border-border transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-primary">
-                <CardContent className="flex gap-4 p-5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="font-semibold text-foreground">{title}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+          {WORKSPACE_DESTINATIONS.map(({ title, description, href, icon: Icon }) => {
+            const count = destinationCounts[href];
+            return (
+              <Link key={href} href={href} className="group block focus:outline-none">
+                <Card className="h-full border-border transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                  <CardContent className="flex gap-4 p-5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="font-semibold text-foreground">{title}</h2>
+                        {count !== undefined && (
+                          <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{count}</span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
         </section>
 
         <div className="mt-8 rounded-2xl border border-border bg-muted/40 p-5 text-sm text-muted-foreground">

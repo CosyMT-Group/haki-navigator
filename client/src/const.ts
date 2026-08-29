@@ -11,12 +11,16 @@ export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 // working sign-in entry point here is the "/login" route (Login.tsx),
 // which already supports both methods -- falling back to it here fixes
 // every call site centrally rather than special-casing each one.
-export const getLoginUrl = () => {
+export const getLoginUrl = (next?: string) => {
   const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
   const appId = import.meta.env.VITE_APP_ID;
 
   if (!oauthPortalUrl || oauthPortalUrl.startsWith('%')) {
-    return "/login";
+    // Login.tsx already reads and honors ?next= -- without this, every
+    // "sign in to continue" prompt (Workspace, Profile, Household, etc.)
+    // dropped the user back at Home after signing in instead of returning
+    // them to the page they were actually trying to reach.
+    return next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   }
 
   const redirectUri = `${window.location.origin}/api/oauth/callback`;

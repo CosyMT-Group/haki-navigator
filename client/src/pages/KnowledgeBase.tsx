@@ -5,10 +5,11 @@
  */
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
+import { keepPreviousData } from "@tanstack/react-query";
 import {
   Search, Building2, MapPin, Scale, GitBranch, BookOpen,
   Briefcase, CalendarHeart, Filter, X, ExternalLink, Clock,
-  CheckCircle2, AlertTriangle, ShieldCheck, IdCard, ChevronRight
+  CheckCircle2, AlertTriangle, ShieldCheck, IdCard, ChevronRight, Loader2, RefreshCw
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { Input } from "../components/ui/input";
@@ -54,18 +55,62 @@ function CardSkeleton() {
   );
 }
 
+// A real query failure (network/server error) was previously indistinguishable
+// from a genuine zero-results empty state -- both just fell through to
+// EntityList's "No X found" message once isLoading settled false, silently
+// misreporting "nothing exists" when the actual problem was "couldn't reach
+// the server". Every tab below now checks isError explicitly and shows this
+// instead, with a real retry action.
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+      <AlertTriangle className="w-6 h-6 text-destructive" />
+      <div>
+        <p className="text-sm font-medium text-foreground">Couldn't load this data right now.</p>
+        <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
+        <RefreshCw className="w-3.5 h-3.5" />
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+const PAGE_SIZE = 50;
+
+// A plain <button>, not a Link: "load more" grows this tab's own result set
+// in place rather than navigating anywhere, so a real link href would be
+// misleading here (unlike the entity cards themselves, which do navigate).
+function LoadMoreButton({ visibleCount, limit, onClick, loading }: { visibleCount: number; limit: number; onClick: () => void; loading?: boolean }) {
+  // The list APIs don't return a total count, so "might be more" is
+  // inferred from getting back exactly as many rows as we asked for --
+  // the same heuristic used app-wide wherever a total isn't available.
+  if (visibleCount < limit) return null;
+  return (
+    <div className="flex justify-center pt-2">
+      <Button variant="outline" size="sm" onClick={onClick} disabled={loading} className="gap-1.5">
+        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+        {loading ? "Loading more…" : "Load more"}
+      </Button>
+    </div>
+  );
+}
+
 // ─── Organisations Tab ────────────────────────────────────────────────────────
 function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
   const [, navigate] = useLocation();
   const [orgType, setOrgType] = useState<string | undefined>();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search, orgType]);
 
-  const { data, isLoading } = trpc.ckm.listOrganisations.useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listOrganisations.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
     orgType,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   const ORG_TYPES = [
     { value: "government", label: "Government" },
@@ -99,24 +144,29 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
       ) : (
-        <EntityList
-          items={(data ?? []).map((org: any) => ({
-            entityType: "organisation" as CKMEntityType,
-            id: org.id,
-            slug: org.slug,
-            title: org.name,
-            subtitle: org.acronym ?? undefined,
-            description: org.description ?? undefined,
-            badge: org.orgType,
-            verificationStatus: org.verificationStatus as any,
-            lastVerifiedAt: org.lastVerifiedAt?.toString() ?? undefined,
-            website: org.website ?? undefined,
-            actionLabel: "View Profile",
-            onAction: () => navigate(`/knowledge/organisations/${org.slug}`),
-          }))}
-          emptyMessage="No organisations found matching your criteria."
-        />
+        <>
+          <EntityList
+            items={(data ?? []).map((org: any) => ({
+              entityType: "organisation" as CKMEntityType,
+              id: org.id,
+              slug: org.slug,
+              title: org.name,
+              subtitle: org.acronym ?? undefined,
+              description: org.description ?? undefined,
+              badge: org.orgType,
+              verificationStatus: org.verificationStatus as any,
+              lastVerifiedAt: org.lastVerifiedAt?.toString() ?? undefined,
+              website: org.website ?? undefined,
+              actionLabel: "View Profile",
+              onAction: () => navigate(`/knowledge/organisations/${org.slug}`),
+            }))}
+            emptyMessage="No organisations found matching your criteria."
+          />
+          <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+        </>
       )}
     </div>
   );
@@ -126,14 +176,16 @@ function OrganisationsTab({ search, jurisdiction }: { search: string; jurisdicti
 function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: string }) {
   const [, navigate] = useLocation();
   const [domain, setDomain] = useState<string | undefined>();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search, domain]);
 
-  const { data, isLoading } = trpc.ckm.listWorkflows.useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listWorkflows.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
     domainTag: domain,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   const DOMAINS = [
     "identity", "legal", "healthcare", "land", "business", "finance"
@@ -163,23 +215,28 @@ function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
       ) : (
-        <EntityList
-          items={(data ?? []).map((wf: any) => ({
-            entityType: "workflow" as CKMEntityType,
-            id: wf.id,
-            slug: wf.slug,
-            title: wf.title,
-            subtitle: wf.situation,
-            description: wf.purpose ?? undefined,
-            badge: wf.domainTag ?? undefined,
-            verificationStatus: wf.verificationStatus as any,
-            isOfflineAvailable: wf.offlineAvailable,
-            actionLabel: "Start Workflow",
-            onAction: () => navigate(`/knowledge/workflows/${wf.slug}`),
-          }))}
-          emptyMessage="No workflows found matching your criteria."
-        />
+        <>
+          <EntityList
+            items={(data ?? []).map((wf: any) => ({
+              entityType: "workflow" as CKMEntityType,
+              id: wf.id,
+              slug: wf.slug,
+              title: wf.title,
+              subtitle: wf.situation,
+              description: wf.purpose ?? undefined,
+              badge: wf.domainTag ?? undefined,
+              verificationStatus: wf.verificationStatus as any,
+              isOfflineAvailable: wf.offlineAvailable,
+              actionLabel: "Start Workflow",
+              onAction: () => navigate(`/knowledge/workflows/${wf.slug}`),
+            }))}
+            emptyMessage="No workflows found matching your criteria."
+          />
+          <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+        </>
       )}
     </div>
   );
@@ -187,49 +244,59 @@ function WorkflowsTab({ search, jurisdiction }: { search: string; jurisdiction: 
 
 // ─── Laws Tab ─────────────────────────────────────────────────────────────────
 function LawsTab({ search, jurisdiction, onSelectLaw }: { search: string; jurisdiction: string; onSelectLaw: (law: any) => void }) {
-  const { data, isLoading } = trpc.ckm.listLaws.useQuery({
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search]);
+
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listLaws.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
     status: "active",
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
     </div>
+  ) : isError ? (
+    <ErrorState onRetry={() => refetch()} />
   ) : (
-    <EntityList
-      items={(data ?? []).map((law: any) => ({
-        entityType: "law" as CKMEntityType,
-        id: law.id,
-        slug: law.slug,
-        title: law.title,
-        subtitle: law.citation,
-        description: law.summary,
-        badge: law.lawType,
-        verificationStatus: law.verificationStatus as any,
-        website: law.fullTextUrl ?? undefined,
-        actionLabel: "Read Summary & Details",
-        onAction: () => onSelectLaw(law),
-      }))}
-      emptyMessage="No laws found."
-    />
+    <div className="space-y-4">
+      <EntityList
+        items={(data ?? []).map((law: any) => ({
+          entityType: "law" as CKMEntityType,
+          id: law.id,
+          slug: law.slug,
+          title: law.title,
+          subtitle: law.citation,
+          description: law.summary,
+          badge: law.lawType,
+          verificationStatus: law.verificationStatus as any,
+          website: law.fullTextUrl ?? undefined,
+          actionLabel: "Read Summary & Details",
+          onAction: () => onSelectLaw(law),
+        }))}
+        emptyMessage="No laws found."
+      />
+      <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+    </div>
   );
 }
 
 // ─── Locations / Offices Tab ──────────────────────────────────────────────────
 function LocationsTab({ search, jurisdiction, onSelectLocation }: { search: string; jurisdiction: string; onSelectLocation: (loc: any) => void }) {
   const [type, setType] = useState<string | undefined>();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search, type]);
 
-  const { data, isLoading } = trpc.ckm.listLocations.useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listLocations.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
     locationType: type,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   const TYPES = [
     { value: "office", label: "Public Offices" },
@@ -260,23 +327,28 @@ function LocationsTab({ search, jurisdiction, onSelectLocation }: { search: stri
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
       ) : (
-        <EntityList
-          items={(data ?? []).map((loc: any) => ({
-            entityType: "location" as CKMEntityType,
-            id: loc.id,
-            slug: loc.slug,
-            title: loc.name,
-            subtitle: loc.addressCity ? `${loc.addressStreet || ""}, ${loc.addressCity}` : undefined,
-            description: loc.addressCounty ? `County: ${loc.addressCounty}` : undefined,
-            badge: loc.locationType,
-            verificationStatus: loc.verificationStatus as any,
-            website: loc.googleMapsUrl ?? undefined,
-            actionLabel: "View Map & Directions",
-            onAction: () => onSelectLocation(loc),
-          }))}
-          emptyMessage="No office locations found matching your query."
-        />
+        <>
+          <EntityList
+            items={(data ?? []).map((loc: any) => ({
+              entityType: "location" as CKMEntityType,
+              id: loc.id,
+              slug: loc.slug,
+              title: loc.name,
+              subtitle: loc.addressCity ? `${loc.addressStreet || ""}, ${loc.addressCity}` : undefined,
+              description: loc.addressCounty ? `County: ${loc.addressCounty}` : undefined,
+              badge: loc.locationType,
+              verificationStatus: loc.verificationStatus as any,
+              website: loc.googleMapsUrl ?? undefined,
+              actionLabel: "View Map & Directions",
+              onAction: () => onSelectLocation(loc),
+            }))}
+            emptyMessage="No office locations found matching your query."
+          />
+          <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+        </>
       )}
     </div>
   );
@@ -284,45 +356,55 @@ function LocationsTab({ search, jurisdiction, onSelectLocation }: { search: stri
 
 // ─── Articles Tab ─────────────────────────────────────────────────────────────
 function ArticlesTab({ search, jurisdiction, onSelectArticle }: { search: string; jurisdiction: string; onSelectArticle: (art: any) => void }) {
-  const { data, isLoading } = trpc.ckm.listArticles.useQuery({
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search]);
+
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listArticles.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
     </div>
+  ) : isError ? (
+    <ErrorState onRetry={() => refetch()} />
   ) : (
-    <EntityList
-      items={(data ?? []).map((art: any) => ({
-        entityType: "knowledge_article" as CKMEntityType,
-        id: art.id,
-        slug: art.slug,
-        title: art.title,
-        description: art.summary,
-        verificationStatus: art.verificationStatus as any,
-        actionLabel: "Read Article",
-        onAction: () => onSelectArticle(art),
-      }))}
-      emptyMessage="No articles found."
-    />
+    <div className="space-y-4">
+      <EntityList
+        items={(data ?? []).map((art: any) => ({
+          entityType: "knowledge_article" as CKMEntityType,
+          id: art.id,
+          slug: art.slug,
+          title: art.title,
+          description: art.summary,
+          verificationStatus: art.verificationStatus as any,
+          actionLabel: "Read Article",
+          onAction: () => onSelectArticle(art),
+        }))}
+        emptyMessage="No articles found."
+      />
+      <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+    </div>
   );
 }
 
 // ─── Services Tab ─────────────────────────────────────────────────────────────
 function ServicesTab({ search, jurisdiction, onSelectService }: { search: string; jurisdiction: string; onSelectService: (svc: any) => void }) {
   const [type, setType] = useState<string | undefined>();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search, type]);
 
-  const { data, isLoading } = trpc.ckm.listServices.useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listServices.useQuery({
     jurisdictionCode: jurisdiction,
     search: search || undefined,
     serviceType: type,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   const TYPES = [
     { value: "administrative", label: "Administrative" },
@@ -354,23 +436,28 @@ function ServicesTab({ search, jurisdiction, onSelectService }: { search: string
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
       ) : (
-        <EntityList
-          items={(data ?? []).map((svc: any) => ({
-            entityType: "service" as CKMEntityType,
-            id: svc.id,
-            slug: svc.slug,
-            title: svc.name,
-            subtitle: svc.baseFeeAmount ? `Fee: ${svc.feeCurrency} ${svc.baseFeeAmount}` : "Free Service",
-            description: svc.description ?? undefined,
-            badge: svc.serviceType,
-            verificationStatus: svc.verificationStatus as any,
-            website: svc.digitalChannelUrl ?? undefined,
-            actionLabel: "View Portal & Service Details",
-            onAction: () => onSelectService(svc),
-          }))}
-          emptyMessage="No government services found."
-        />
+        <>
+          <EntityList
+            items={(data ?? []).map((svc: any) => ({
+              entityType: "service" as CKMEntityType,
+              id: svc.id,
+              slug: svc.slug,
+              title: svc.name,
+              subtitle: svc.baseFeeAmount ? `Fee: ${svc.feeCurrency} ${svc.baseFeeAmount}` : "Free Service",
+              description: svc.description ?? undefined,
+              badge: svc.serviceType,
+              verificationStatus: svc.verificationStatus as any,
+              website: svc.digitalChannelUrl ?? undefined,
+              actionLabel: "View Portal & Service Details",
+              onAction: () => onSelectService(svc),
+            }))}
+            emptyMessage="No government services found."
+          />
+          <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+        </>
       )}
     </div>
   );
@@ -379,30 +466,36 @@ function ServicesTab({ search, jurisdiction, onSelectService }: { search: string
 // ─── Life Events Tab ──────────────────────────────────────────────────────────
 function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
   const [, navigate] = useLocation();
-  const { data, isLoading } = trpc.ckm.listLifeEvents.useQuery({
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const { data, isLoading, isFetching, isError, refetch } = trpc.ckm.listLifeEvents.useQuery({
     jurisdictionCode: jurisdiction,
-    limit: 50,
+    limit,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
     </div>
+  ) : isError ? (
+    <ErrorState onRetry={() => refetch()} />
   ) : (
-    <EntityList
-      items={(data ?? []).map((le: any) => ({
-        entityType: "life_event" as CKMEntityType,
-        id: le.id,
-        slug: le.slug,
-        title: le.name,
-        description: le.description ?? undefined,
-        badge: le.urgency ? le.urgency.replace("_", " ") : undefined,
-        actionLabel: "See What To Do",
-        onAction: () => navigate(`/navigate?situation=${encodeURIComponent(le.name)}`),
-      }))}
-      emptyMessage="No life events found."
-    />
+    <div className="space-y-4">
+      <EntityList
+        items={(data ?? []).map((le: any) => ({
+          entityType: "life_event" as CKMEntityType,
+          id: le.id,
+          slug: le.slug,
+          title: le.name,
+          description: le.description ?? undefined,
+          badge: le.urgency ? le.urgency.replace("_", " ") : undefined,
+          actionLabel: "See What To Do",
+          onAction: () => navigate(`/navigate?situation=${encodeURIComponent(le.name)}`),
+        }))}
+        emptyMessage="No life events found."
+      />
+      <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />
+    </div>
   );
 }
 
@@ -428,11 +521,34 @@ function resolveInitialKnowledgeTab(): string {
   return "organisations";
 }
 
+function resolveInitialSearchQuery(): string {
+  return new URLSearchParams(window.location.search).get("q") ?? "";
+}
+
+function buildKnowledgeUrl(tab: string, query: string): string {
+  const qs = query ? `?q=${encodeURIComponent(query)}` : "";
+  return `/knowledge/${tab}${qs}`;
+}
+
 export default function KnowledgeBase() {
-  const [search, setSearch] = useState("");
-  const [activeSearch, setActiveSearch] = useState("");
+  const [, navigate] = useLocation();
+  const [search, setSearch] = useState(resolveInitialSearchQuery);
+  const [activeSearch, setActiveSearch] = useState(resolveInitialSearchQuery);
   const [jurisdiction] = useState("KE");
   const [activeTab, setActiveTab] = useState(resolveInitialKnowledgeTab);
+
+  // Switching tabs, searching, and clearing a search previously only updated
+  // component state -- the URL stayed wherever the page was first loaded, so
+  // refreshing, sharing a link, or using browser back/forward silently
+  // dropped whatever tab/search you were actually looking at. Every tab
+  // already has a real registered route (see App.tsx); this keeps the
+  // address bar honest about what's on screen, and (since the app's shell
+  // remounts route content per navigation) restores both tab and search from
+  // the URL on mount, so nothing is actually lost by that remount.
+  function handleTabChange(tab: string) {
+    setActiveTab(tab);
+    navigate(buildKnowledgeUrl(tab, activeSearch));
+  }
 
   // Detail Modal state
   const [detailModal, setDetailModal] = useState<{
@@ -451,11 +567,13 @@ export default function KnowledgeBase() {
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setActiveSearch(search);
+    navigate(buildKnowledgeUrl(activeTab, search), { replace: true });
   }
 
   function clearSearch() {
     setSearch("");
     setActiveSearch("");
+    navigate(buildKnowledgeUrl(activeTab, ""), { replace: true });
   }
 
   function openLawModal(law: any) {
@@ -581,7 +699,7 @@ export default function KnowledgeBase() {
             <span className="text-sm text-muted-foreground">Active filter query:</span>
             <Badge variant="secondary" className="gap-1">
               {activeSearch}
-              <button onClick={clearSearch}><X className="w-3 h-3" /></button>
+              <button onClick={clearSearch} aria-label="Clear search filter"><X className="w-3 h-3" /></button>
             </Badge>
           </div>
         )}
@@ -607,7 +725,7 @@ export default function KnowledgeBase() {
         </Link>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="flex-wrap h-auto gap-1 bg-muted p-1">
             {TABS.map(tab => (
               <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-1.5 text-xs">
