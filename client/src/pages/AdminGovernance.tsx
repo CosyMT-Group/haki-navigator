@@ -227,7 +227,7 @@ function SourcesTab() {
       ) : (
         <div className="space-y-2">
           {((data?.sources as any[]) ?? []).map((s: any) => (
-            <div key={s.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+            <Card key={s.id} className="flex-row items-center justify-between p-3 gap-0 rounded-lg shadow-none">
               <div>
                 <div className="font-medium text-sm">{s.title}</div>
                 <div className="text-xs text-muted-foreground">{s.issuingAuthority} · {s.sourceType?.replace(/_/g, " ")}</div>
@@ -237,7 +237,7 @@ function SourcesTab() {
                 <Badge className={STATUS_COLORS[s.reliability] ?? ""}>{s.reliability}</Badge>
                 <Badge variant="outline">{s.status}</Badge>
               </div>
-            </div>
+            </Card>
           ))}
           {((data?.sources as any[]) ?? []).length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
@@ -271,7 +271,7 @@ function VerificationTab() {
       ) : (
         <div className="space-y-2">
           {((stale as any[]) ?? []).map((v: any) => (
-            <div key={v.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+            <Card key={v.id} className="flex-row items-center justify-between p-3 gap-0 rounded-lg shadow-none">
               <div>
                 <div className="font-medium text-sm">{v.entityType} #{v.entityId} {v.entitySlug ? `(${v.entitySlug})` : ""}</div>
                 <div className="text-xs text-muted-foreground">
@@ -296,7 +296,7 @@ function VerificationTab() {
                   <RefreshCw className="h-3 w-3 mr-1" /> Mark In Review
                 </Button>
               </div>
-            </div>
+            </Card>
           ))}
           {((stale as any[]) ?? []).length === 0 && (
             <div className="text-center py-12 text-green-600">
@@ -332,7 +332,7 @@ function EditorialTab() {
       ) : (
         <div className="space-y-2">
           {((tasks as any[]) ?? []).map((t: any) => (
-            <div key={t.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+            <Card key={t.id} className="flex-row items-center justify-between p-3 gap-0 rounded-lg shadow-none">
               <div>
                 <div className="font-medium text-sm">{t.taskType?.replace(/_/g," ")} — {t.entityType} #{t.entityId}</div>
                 <div className="text-xs text-muted-foreground">
@@ -352,7 +352,7 @@ function EditorialTab() {
                   <Badge variant="outline" className="text-green-700">{t.status}</Badge>
                 )}
               </div>
-            </div>
+            </Card>
           ))}
           {((tasks as any[]) ?? []).length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
@@ -539,7 +539,7 @@ function ImportJobsTab() {
       ) : (
         <div className="space-y-2">
           {((jobs as any[]) ?? []).map((j: any) => (
-            <div key={j.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+            <Card key={j.id} className="flex-row items-center justify-between p-3 gap-0 rounded-lg shadow-none">
               <div>
                 <div className="font-medium text-sm">{j.jobName}</div>
                 <div className="text-xs text-muted-foreground">
@@ -549,7 +549,7 @@ function ImportJobsTab() {
                 {j.startedAt && <div className="text-xs text-muted-foreground">Started: {new Date(j.startedAt).toLocaleString()}</div>}
               </div>
               <Badge className={JOB_STATUS_COLORS[j.status] ?? ""}>{j.status}</Badge>
-            </div>
+            </Card>
           ))}
           {((jobs as any[]) ?? []).length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
@@ -596,12 +596,12 @@ function KnowledgeGraphTab() {
       ) : (
         <div className="space-y-2">
           {((edges as any[]) ?? []).map((e: any) => (
-            <div key={e.id} className="flex items-center gap-3 p-3 bg-card border rounded-lg text-sm">
+            <Card key={e.id} className="flex-row items-center gap-3 p-3 rounded-lg shadow-none text-sm">
               <span className="font-medium text-blue-700">{e.fromEntityType}#{e.fromEntityId}</span>
               <span className="text-muted-foreground">—[{e.relationshipType?.replace(/_/g," ")}]→</span>
               <span className="font-medium text-green-700">{e.toEntityType}#{e.toEntityId}</span>
               <Badge variant="outline" className="ml-auto">weight: {e.weight}</Badge>
-            </div>
+            </Card>
           ))}
           {((edges as any[]) ?? []).length === 0 && (
             <div className="text-center py-12 text-muted-foreground">

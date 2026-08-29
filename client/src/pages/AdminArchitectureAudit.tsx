@@ -174,14 +174,14 @@ export default function AdminArchitectureAudit() {
             </CardHeader>
             <CardContent className="space-y-4 pt-0 text-sm">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                <div className="p-3 bg-card border rounded-md">
+                <Card className="p-3 gap-0 rounded-md shadow-none">
                   <div className="text-xs font-semibold text-muted-foreground uppercase">Mandate Title</div>
                   <div className="font-medium text-foreground mt-0.5">{airDefinition.mandate}</div>
-                </div>
-                <div className="p-3 bg-card border rounded-md">
+                </Card>
+                <Card className="p-3 gap-0 rounded-md shadow-none">
                   <div className="text-xs font-semibold text-muted-foreground uppercase">Enforcement Mechanism</div>
                   <div className="font-medium text-foreground mt-0.5">{airDefinition.enforcementMechanism}</div>
-                </div>
+                </Card>
               </div>
             </CardContent>
           </Card>
@@ -200,14 +200,14 @@ export default function AdminArchitectureAudit() {
               </CardHeader>
               <CardContent className="space-y-4 pt-0 text-sm">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                  <div className="p-3 bg-card border rounded-md">
+                  <Card className="p-3 gap-0 rounded-md shadow-none">
                     <div className="text-xs font-semibold text-muted-foreground uppercase">Mandate Statement</div>
                     <div className="font-medium text-foreground mt-0.5">{databaseEvolutionRule.mandate}</div>
-                  </div>
-                  <div className="p-3 bg-card border rounded-md">
+                  </Card>
+                  <Card className="p-3 gap-0 rounded-md shadow-none">
                     <div className="text-xs font-semibold text-muted-foreground uppercase">Enforcement Engine</div>
                     <div className="font-medium text-foreground mt-0.5">{databaseEvolutionRule.enforcementMechanism}</div>
-                  </div>
+                  </Card>
                 </div>
               </CardContent>
             </Card>
@@ -904,18 +904,18 @@ export default function AdminArchitectureAudit() {
             </CardHeader>
             <CardContent className="space-y-6 text-sm">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="p-3 bg-card border rounded-lg">
+                <Card className="p-3 gap-0 rounded-lg shadow-none">
                   <span className="text-xs text-muted-foreground block">Freeze Status</span>
                   <span className="font-bold text-emerald-700">{freezePackage?.status}</span>
-                </div>
-                <div className="p-3 bg-card border rounded-lg">
+                </Card>
+                <Card className="p-3 gap-0 rounded-lg shadow-none">
                   <span className="text-xs text-muted-foreground block">Audit Timestamp</span>
                   <span className="font-mono text-xs">{freezePackage?.auditTimestamp}</span>
-                </div>
-                <div className="p-3 bg-card border rounded-lg">
+                </Card>
+                <Card className="p-3 gap-0 rounded-lg shadow-none">
                   <span className="text-xs text-muted-foreground block">AIR Rule Verification</span>
                   <span className="font-bold text-emerald-700">COMPLIANT (v1.0)</span>
-                </div>
+                </Card>
               </div>
 
               <div className="border rounded-lg bg-card p-4 space-y-3">

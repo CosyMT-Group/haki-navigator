@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Bookmark, ArrowRight, MapPin, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface NoticeCardProps {
   notice: {
@@ -154,10 +155,14 @@ export function NoticeCard({ notice, onToggleSave }: NoticeCardProps) {
         )}
 
         <Link href={`/notices/${notice.slug}`}>
-          <button className={cn("px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap", theme.button)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn("h-auto rounded-xl px-4 py-2 gap-1 text-xs font-bold whitespace-nowrap", theme.button)}
+          >
             <span>View</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </Link>
       </div>
     </div>

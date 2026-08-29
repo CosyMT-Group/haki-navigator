@@ -345,12 +345,15 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               <LiveClock />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-muted transition-colors">
+                  <Button
+                    variant="ghost"
+                    className="h-auto items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-muted"
+                  >
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-[10px] font-black text-background">
                       {(user?.name || "U").slice(0, 1).toUpperCase()}
                     </span>
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
+                  </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel className="truncate">{user?.name || "Account"}</DropdownMenuLabel>

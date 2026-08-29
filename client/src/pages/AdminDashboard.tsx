@@ -617,18 +617,33 @@ export default function AdminDashboard() {
                   onCheckedChange={toggleAll}
                   className="opacity-70"
                 />
-                <button className="flex items-center gap-1 hover:text-foreground transition-smooth text-left" onClick={() => handleSort("title")}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto justify-start p-0 gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  onClick={() => handleSort("title")}
+                >
                   Step
                   <SortIcon active={sortBy === "title"} dir={sortDir} />
-                </button>
-                <button className="flex items-center gap-1 hover:text-foreground transition-smooth" onClick={() => handleSort("domain")}>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto justify-start p-0 gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  onClick={() => handleSort("domain")}
+                >
                   Domain
                   <SortIcon active={sortBy === "domain"} dir={sortDir} />
-                </button>
-                <button className="flex items-center gap-1 hover:text-foreground transition-smooth" onClick={() => handleSort("lastVerifiedAt")}>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto justify-start p-0 gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  onClick={() => handleSort("lastVerifiedAt")}
+                >
                   Last Verified
                   <SortIcon active={sortBy === "lastVerifiedAt"} dir={sortDir} />
-                </button>
+                </Button>
                 <span>Freshness</span>
                 <span>Requests</span>
                 <span>Actions</span>

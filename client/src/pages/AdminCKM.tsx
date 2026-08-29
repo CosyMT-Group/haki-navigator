@@ -280,12 +280,12 @@ function SeedPanel() {
               Populate the CKM database with Kenya data by running these scripts from the project root:
             </p>
             <div className="space-y-2">
-              <div className="bg-card border rounded-md p-2 font-mono text-xs text-foreground">
+              <Card className="rounded-md p-2 gap-0 shadow-none font-mono text-xs text-foreground">
                 node scripts/seed-taxonomy.mjs
-              </div>
-              <div className="bg-card border rounded-md p-2 font-mono text-xs text-foreground">
+              </Card>
+              <Card className="rounded-md p-2 gap-0 shadow-none font-mono text-xs text-foreground">
                 node scripts/seed-ckm-kenya.mjs
-              </div>
+              </Card>
             </div>
           </div>
 
