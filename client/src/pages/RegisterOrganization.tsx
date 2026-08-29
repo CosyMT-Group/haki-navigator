@@ -188,7 +188,7 @@ export default function RegisterOrganization() {
             <h1 className="text-2xl font-black uppercase tracking-tight">Sign in to register your organization</h1>
             <p className="text-muted-foreground text-sm">HAKI uses one real identity system for every account — sign in first, then register your organization under it.</p>
           </div>
-          <Button onClick={() => (window.location.href = getLoginUrl())} className="h-12 px-8 font-black uppercase tracking-wider">
+          <Button onClick={() => (window.location.href = getLoginUrl("/organizations/register"))} className="h-12 px-8 font-black uppercase tracking-wider">
             Sign in
           </Button>
         </div>

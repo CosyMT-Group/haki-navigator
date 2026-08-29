@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "wouter";
-import { 
-  LifeBuoy, 
-  MessageCircle, 
-  Plus, 
-  History, 
-  ArrowRight, 
-  CheckCircle2, 
-  Clock, 
+import {
+  LifeBuoy,
+  MessageCircle,
+  Plus,
+  History,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
   AlertCircle,
+  AlertTriangle,
+  RefreshCw,
   FileQuestion,
   Headphones,
   Settings,
@@ -36,15 +38,18 @@ export default function SupportCenter() {
   const [view, setView] = useState<"overview" | "create">("overview");
   const { toast } = useToast();
 
-  const { data: tickets, isLoading } = trpc.support.listMyTickets.useQuery();
+  const { data: tickets, isLoading, isError, refetch } = trpc.support.listMyTickets.useQuery();
 
   const createMutation = trpc.support.createTicket.useMutation({
     onSuccess: () => {
       toast({ title: "Support ticket created" });
       setView("overview");
-    }
+    },
+    onError: (err) => {
+      toast({ title: "Couldn't submit your ticket", description: err.message || "Please try again.", variant: "destructive" });
+    },
   });
-  const isPending = (createMutation as any).isPending || (createMutation as any).isLoading;
+  const isPending = createMutation.isPending;
 
   const [formData, setFormData] = useState({
     subject: "",
@@ -151,6 +156,18 @@ export default function SupportCenter() {
                 {[1, 2].map(i => (
                   <div key={i} className="h-24 bg-muted animate-pulse rounded-2xl"></div>
                 ))}
+              </div>
+            ) : isError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Couldn't load your support history.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign you have no tickets.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
               </div>
             ) : !tickets || tickets.length === 0 ? (
               <EmptyStateCard

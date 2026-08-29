@@ -256,9 +256,10 @@ export default function OrchestratorPage() {
     data: workflow,
     isLoading: workflowLoading,
     error: workflowError,
+    refetch: refetchWorkflow,
   } = trpc.ckm.getWorkflow.useQuery(
     { slug: workflowSlug! },
-    { enabled: !!workflowSlug, retry: 1 }
+    { enabled: !!workflowSlug, retry: 1, staleTime: 5 * 60 * 1000 }
   );
 
   // 2. Execute UDRE decision (same slug as workflow by convention)
@@ -366,9 +367,27 @@ export default function OrchestratorPage() {
   if (workflowLoading) return <OrchestratorSkeleton />;
 
   // ── Error ────────────────────────────────────────────────────────────────────
-  if (workflowError || !workflow) {
+  // A genuine fetch failure (network blip, transient server error) previously
+  // showed the exact same "may not exist" message as a real not-found -- an
+  // honest distinction matters here, since "try again" and "go pick a
+  // different workflow" are different pieces of advice.
+  if (workflowError) {
     return (
+      <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
+        <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+        <p className="text-foreground font-medium">Couldn't load this workflow</p>
+        <p className="text-sm text-muted-foreground">
+          This is a connection problem, not a sign the workflow doesn't exist.
+        </p>
+        <Button variant="outline" onClick={() => refetchWorkflow()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
 
+  if (!workflow) {
+    return (
       <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
         <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
         <p className="text-foreground font-medium">Workflow not found</p>
@@ -380,7 +399,6 @@ export default function OrchestratorPage() {
           Back to search
         </Button>
       </div>
-
     );
   }
 

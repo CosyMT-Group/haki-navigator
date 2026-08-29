@@ -7,14 +7,15 @@
  * itself, not from HAKI Navigator or an independent auditor, and the honesty
  * principle applies just as much here as anywhere else in the product.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
-import { Building2, ShieldCheck, Globe, AlertTriangle, Clock } from "lucide-react";
+import { Building2, ShieldCheck, Globe, AlertTriangle, Clock, RefreshCw } from "lucide-react";
 
 const DATA_QUALITY_LABEL: Record<string, string> = {
   raw: "Self-reported, not yet reviewed",
@@ -26,10 +27,11 @@ const DATA_QUALITY_LABEL: Record<string, string> = {
 export default function InstitutionProfile() {
   const { slug } = useParams<{ slug: string }>();
   const [, navigate] = useLocation();
-  const { data, isLoading, error } = trpc.institutions.getPublicBySlug.useQuery(
+  const { data, isLoading, error, refetch } = trpc.institutions.getPublicBySlug.useQuery(
     { slug: slug! },
-    { enabled: !!slug }
+    { enabled: !!slug, staleTime: 2 * 60 * 1000 }
   );
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const redirectSlug = data && "redirectToBusinessSlug" in data ? data.redirectToBusinessSlug : null;
   useEffect(() => {
@@ -52,7 +54,23 @@ export default function InstitutionProfile() {
     );
   }
 
-  if (error || !data || "redirectToBusinessSlug" in data) {
+  // A genuine fetch failure looked identical to "doesn't exist" -- honest
+  // distinction matters here, since one is worth retrying and the other isn't.
+  if (error) {
+    return (
+        <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
+          <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+          <p className="text-foreground font-medium">Couldn't load this institution</p>
+          <p className="text-sm text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+          <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+    );
+  }
+
+  if (!data || "redirectToBusinessSlug" in data) {
     return (
         <div className="max-w-2xl mx-auto px-4 py-16">
           <EmptyStateCard
@@ -76,8 +94,13 @@ export default function InstitutionProfile() {
 
         <div className="flex items-start gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0 overflow-hidden">
-            {institution.logoUrl ? (
-              <img src={institution.logoUrl} alt="" className="h-full w-full object-contain" />
+            {institution.logoUrl && !logoFailed ? (
+              <img
+                src={institution.logoUrl}
+                alt=""
+                className="h-full w-full object-contain"
+                onError={() => setLogoFailed(true)}
+              />
             ) : (
               <Building2 className="h-7 w-7" />
             )}

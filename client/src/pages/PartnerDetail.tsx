@@ -1,39 +1,135 @@
-import React from "react";
+import React, { useState } from "react";
 import { useRoute } from "wouter";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Building2, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Globe, 
-  ShieldCheck, 
-  Star, 
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Globe,
+  ShieldCheck,
+  Star,
   Clock,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   ExternalLink,
   MessageSquare,
-  ChevronRight
+  ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
+function WriteReviewDialog({ open, onOpenChange, partnerId }: { open: boolean; onOpenChange: (open: boolean) => void; partnerId: number }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const submitReview = trpc.partners.submitReview.useMutation({
+    onSuccess: () => {
+      toast.success("Review submitted — it'll appear once reviewed by HAKI.");
+      setRating(0);
+      setComment("");
+      onOpenChange(false);
+    },
+    onError: (err) => toast.error("Couldn't submit your review", { description: err.message }),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Write a review</DialogTitle>
+          <DialogDescription>Reviews are checked by HAKI before they appear publicly.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <button
+                key={i}
+                type="button"
+                role="radio"
+                aria-checked={rating === i}
+                aria-label={`${i} star${i > 1 ? "s" : ""}`}
+                onClick={() => setRating(i)}
+                className="p-0.5"
+              >
+                <Star className={cn("w-6 h-6", i <= rating ? "text-amber-400 fill-amber-400" : "text-muted-foreground")} />
+              </button>
+            ))}
+          </div>
+          <Textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Share your experience (optional)"
+            className="min-h-24"
+          />
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={rating === 0 || submitReview.isPending}
+            onClick={() => submitReview.mutate({ partnerId, rating, comment: comment.trim() || undefined })}
+          >
+            {submitReview.isPending ? "Submitting…" : "Submit review"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PartnerDetail() {
   const [, params] = useRoute("/partners/:slug");
   const slug = params?.slug;
+  const { isAuthenticated } = useAuth();
+  const [reviewOpen, setReviewOpen] = useState(false);
 
-  const { data, isLoading } = trpc.partners.getPartnerDetail.useQuery(
+  const { data, isLoading, error, refetch } = trpc.partners.getPartnerDetail.useQuery(
     { slug: slug || "" },
-    { enabled: !!slug }
+    { enabled: !!slug, staleTime: 60 * 1000 }
   );
 
   if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
-  if (!data) return <div className="p-8 text-center">Partner not found</div>;
+
+  // A genuine fetch failure looked identical to "doesn't exist" -- honest
+  // distinction matters, since one is worth retrying and the other isn't.
+  if (error) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+        <p className="text-foreground font-medium">Couldn't load this partner</p>
+        <p className="text-sm text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+        <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <p className="text-foreground font-medium">Partner not found</p>
+        <ContextualBackButton fallbackHref="/partners" label="Back to partners" />
+      </div>
+    );
+  }
 
   const { partner, locations, services, reviews, linkedBusinessProfile, linkedCkmOrganisation } = data;
   const primaryLocation = locations.find(l => l.isPrimary) || locations[0];
@@ -47,11 +143,24 @@ export default function PartnerDetail() {
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
         <div className="flex items-center justify-between">
           <ContextualBackButton fallbackHref="/partners" />
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={() => {
+              if (!isAuthenticated) {
+                window.location.href = getLoginUrl(window.location.pathname);
+                return;
+              }
+              setReviewOpen(true);
+            }}
+          >
             <MessageSquare className="w-4 h-4" />
             Write Review
           </Button>
         </div>
+
+        <WriteReviewDialog open={reviewOpen} onOpenChange={setReviewOpen} partnerId={partner.id} />
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row gap-8 items-start">

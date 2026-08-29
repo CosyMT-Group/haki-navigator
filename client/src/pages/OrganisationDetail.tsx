@@ -5,8 +5,9 @@
  */
 import { useParams, useLocation } from "wouter";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { trpc } from "../lib/trpc";
+import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { OrganisationProfile } from "../components/OrganisationProfile";
 import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
@@ -16,9 +17,9 @@ export default function OrganisationDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [, navigate] = useLocation();
 
-  const { data: org, isLoading, error } = trpc.ckm.getOrganisation.useQuery(
+  const { data: org, isLoading, error, refetch } = trpc.ckm.getOrganisation.useQuery(
     { slug: slug! },
-    { enabled: !!slug }
+    { enabled: !!slug, staleTime: 2 * 60 * 1000 }
   );
 
   const requestedTab = new URLSearchParams(window.location.search).get("tab");
@@ -46,7 +47,23 @@ export default function OrganisationDetail() {
     );
   }
 
-  if (error || !org) {
+  // A genuine fetch failure looked identical to "doesn't exist" -- honest
+  // distinction matters, since one is worth retrying and the other isn't.
+  if (error) {
+    return (
+        <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
+          <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+          <p className="text-foreground font-medium">Couldn't load this organisation</p>
+          <p className="text-sm text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+          <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+    );
+  }
+
+  if (!org) {
     return (
         <div className="max-w-2xl mx-auto px-4 py-16">
           <EmptyStateCard
@@ -61,6 +78,10 @@ export default function OrganisationDetail() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+      {/* Back navigation -- real browser-history-aware back, not just the
+          breadcrumb's fixed parent links below. */}
+      <ContextualBackButton fallbackHref="/knowledge/organisations" label="Back" />
+
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
         { label: "Knowledge Base", href: "/knowledge" },

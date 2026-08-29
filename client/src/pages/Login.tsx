@@ -8,6 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock, Mail } from "lucide-react";
 
+// A raw fetch/network failure surfaces as something like "Failed to fetch"
+// or a generic TRPCClientError network message -- that's not a credentials
+// problem, and showing it next to the password field reads as "your
+// password is wrong" when it's actually "we couldn't reach the server."
+function friendlyAuthError(message: string): string {
+  return /network|failed to fetch|fetch failed|timeout/i.test(message)
+    ? "Connection problem — check your internet and try again."
+    : message;
+}
+
 export default function Login() {
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -24,7 +34,7 @@ export default function Login() {
       await utils.auth.me.invalidate();
       navigate(next && next.startsWith("/") ? next : "/");
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyAuthError(err.message)),
   });
 
   return (
@@ -55,7 +65,7 @@ export default function Login() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link href="/forgot-password" className="text-xs font-semibold text-primary hover:underline">Forgot password?</Link>
+                  <Link href={next ? `/forgot-password?next=${encodeURIComponent(next)}` : "/forgot-password"} className="text-xs font-semibold text-primary hover:underline">Forgot password?</Link>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -85,7 +95,7 @@ export default function Login() {
                   <div className="relative flex justify-center text-xs"><span className="bg-card px-2 text-muted-foreground">or</span></div>
                 </div>
 
-                <Button variant="outline" className="w-full" onClick={() => (window.location.href = getLoginUrl())}>
+                <Button variant="outline" className="w-full" onClick={() => (window.location.href = getLoginUrl(next && next.startsWith("/") ? next : undefined))}>
                   Continue with Google / Apple / Microsoft
                 </Button>
               </>

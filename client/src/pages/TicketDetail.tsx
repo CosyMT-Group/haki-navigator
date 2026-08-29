@@ -6,12 +6,14 @@ import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  MessageCircle, 
-  Send, 
-  Clock, 
-  CheckCircle2, 
+import {
+  MessageCircle,
+  Send,
+  Clock,
+  CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  RefreshCw,
   User,
   ShieldCheck,
   LifeBuoy
@@ -24,7 +26,7 @@ export default function TicketDetail() {
   const ticketId = params?.id ? parseInt(params.id) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, refetch } = trpc.support.getTicket.useQuery(
+  const { data, isLoading, isError, refetch } = trpc.support.getTicket.useQuery(
     { id: ticketId || 0 },
     { enabled: !!ticketId }
   );
@@ -56,6 +58,21 @@ export default function TicketDetail() {
   }, [data?.messages]);
 
   if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center px-4">
+        <AlertTriangle className="w-6 h-6 text-destructive" />
+        <div>
+          <p className="text-sm font-medium text-foreground">Couldn't load this ticket.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign the ticket doesn't exist.</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </div>
+    );
+  }
   if (!data) return <div className="p-8 text-center">Ticket not found</div>;
 
   const { ticket, messages } = data;

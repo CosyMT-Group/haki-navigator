@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,23 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Mail, FlaskConical, CheckCircle2 } from "lucide-react";
 
+// A raw fetch/network failure surfaces as something like "Failed to fetch"
+// -- not a real problem with the submitted email, so it shouldn't read
+// like one.
+function friendlyAuthError(message: string): string {
+  return /network|failed to fetch|fetch failed|timeout/i.test(message)
+    ? "Connection problem — check your internet and try again."
+    : message;
+}
+
 export default function ForgotPassword() {
+  const search = useSearch();
+  const next = new URLSearchParams(search).get("next");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const requestMutation = trpc.auth.requestPasswordReset.useMutation({
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyAuthError(err.message)),
   });
 
   return (
@@ -36,7 +47,10 @@ export default function ForgotPassword() {
                   <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
                     <Badge className="bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-800 text-[10px] font-bold gap-1"><FlaskConical className="h-3 w-3" />Development mode</Badge>
                     <p className="text-xs text-amber-800 dark:text-amber-200">{requestMutation.data.devNote}</p>
-                    <Link href={requestMutation.data.devResetLink} className="block text-sm font-bold text-primary hover:underline break-all">
+                    <Link
+                      href={next ? `${requestMutation.data.devResetLink}&next=${encodeURIComponent(next)}` : requestMutation.data.devResetLink}
+                      className="block text-sm font-bold text-primary hover:underline break-all"
+                    >
                       {requestMutation.data.devResetLink}
                     </Link>
                   </div>
@@ -66,7 +80,7 @@ export default function ForgotPassword() {
             )}
 
             <p className="text-sm text-center text-muted-foreground">
-              <Link href="/login" className="font-semibold text-primary hover:underline">Back to sign in</Link>
+              <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-primary hover:underline">Back to sign in</Link>
             </p>
           </CardContent>
         </Card>

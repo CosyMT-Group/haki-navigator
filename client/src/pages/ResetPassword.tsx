@@ -7,17 +7,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock } from "lucide-react";
 
+// A raw fetch/network failure surfaces as something like "Failed to fetch"
+// -- not a real problem with the new password, so it shouldn't read like
+// one.
+function friendlyAuthError(message: string): string {
+  return /network|failed to fetch|fetch failed|timeout/i.test(message)
+    ? "Connection problem — check your internet and try again."
+    : message;
+}
+
 export default function ResetPassword() {
   const [, navigate] = useLocation();
   const search = useSearch();
   const token = new URLSearchParams(search).get("token") || "";
+  const next = new URLSearchParams(search).get("next");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const resetMutation = trpc.auth.resetPassword.useMutation({
-    onSuccess: () => navigate("/login"),
-    onError: (err) => setError(err.message),
+    onSuccess: () => navigate(next && next.startsWith("/") ? `/login?next=${encodeURIComponent(next)}` : "/login"),
+    onError: (err) => setError(friendlyAuthError(err.message)),
   });
 
   return (
@@ -69,7 +79,7 @@ export default function ResetPassword() {
             )}
 
             <p className="text-sm text-center text-muted-foreground">
-              <Link href="/login" className="font-semibold text-primary hover:underline">Back to sign in</Link>
+              <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-primary hover:underline">Back to sign in</Link>
             </p>
           </CardContent>
         </Card>

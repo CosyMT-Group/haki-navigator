@@ -7,6 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { User, Mail, Lock } from "lucide-react";
 
+// A raw fetch/network failure surfaces as something like "Failed to fetch"
+// -- not a real validation problem with the submitted fields, so it
+// shouldn't read like one.
+function friendlyAuthError(message: string): string {
+  return /network|failed to fetch|fetch failed|timeout/i.test(message)
+    ? "Connection problem — check your internet and try again."
+    : message;
+}
+
 export default function Register() {
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -23,7 +32,7 @@ export default function Register() {
       await utils.auth.me.invalidate();
       navigate(next && next.startsWith("/") ? next : "/");
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyAuthError(err.message)),
   });
 
   return (

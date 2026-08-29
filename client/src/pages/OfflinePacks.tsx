@@ -26,7 +26,7 @@ export default function OfflinePacks() {
   const [downloadedPacks, setDownloadedPacks] = useState<Set<string>>(new Set());
   const [downloadingPack, setDownloadingPack] = useState<string | null>(null);
 
-  const { data: packs, isLoading, refetch } = trpc.offline.listPacks.useQuery({
+  const { data: packs, isLoading, isError, refetch } = trpc.offline.listPacks.useQuery({
     jurisdictionCode: "KE",
   });
   useHumanNavigationDisclosureTelemetry({
@@ -133,6 +133,18 @@ export default function OfflinePacks() {
       {isLoading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+        </div>
+      ) : isError ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-12 text-center px-4">
+          <AlertTriangle className="w-6 h-6 text-destructive" />
+          <div>
+            <p className="text-sm font-medium text-foreground">Couldn't load offline packs.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign none are available.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
         </div>
       ) : !packs || packs.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
