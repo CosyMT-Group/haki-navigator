@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -231,9 +232,9 @@ function DraftAlertForm({ incidentId, dimensionId, dimensionTypeId, onDone }: { 
 
   return (
     <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
-      <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Alert title" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
+      <Input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Alert title" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
       <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Alert message" rows={2} className="w-full text-[11px] p-2 rounded-md border bg-background outline-none resize-none" />
-      <input type="text" value={generalArea} onChange={(e) => setGeneralArea(e.target.value)} placeholder="General area (e.g. Kibera, Nairobi)" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
+      <Input type="text" value={generalArea} onChange={(e) => setGeneralArea(e.target.value)} placeholder="General area (e.g. Kibera, Nairobi)" className="w-full text-[11px] p-2 rounded-md border bg-background outline-none" />
       <Button
         size="sm"
         className="text-[10px] h-7 gap-1"
@@ -481,10 +482,10 @@ function AddSubjectForm({ incidentId, onDone }: { incidentId: number; onDone: ()
           <option value="population">Population</option>
           <option value="infrastructure">Infrastructure</option>
         </select>
-        <input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Label (e.g. 'Unknown adult male')" className="flex-1 text-[11px] p-1.5 rounded border bg-background" />
+        <Input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Label (e.g. 'Unknown adult male')" className="flex-1 text-[11px] p-1.5 rounded border bg-background" />
       </div>
       {subjectType === "population" && (
-        <input type="number" min="1" value={estimatedCount} onChange={(e) => setEstimatedCount(e.target.value)} placeholder="Estimated count" className="w-full text-[11px] p-1.5 rounded border bg-background" />
+        <Input type="number" min="1" value={estimatedCount} onChange={(e) => setEstimatedCount(e.target.value)} placeholder="Estimated count" className="w-full text-[11px] p-1.5 rounded border bg-background" />
       )}
       <Button
         size="sm"
@@ -841,7 +842,7 @@ function ReunificationPanel({ match, onDone }: { match: any; onDone: () => void 
         </div>
       )}
       {needsGuardian && (
-        <input
+        <Input
           type="number"
           value={guardianUserId}
           onChange={(e) => setGuardianUserId(e.target.value)}
@@ -894,7 +895,7 @@ function UpdateIdentificationForm({ subjectId, onDone }: { subjectId: number; on
         <option value="partial">Partially identified</option>
         <option value="identified">Identified</option>
       </select>
-      <input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Display label (e.g. real name once known)" className="w-full text-[10px] p-1.5 rounded border bg-background" />
+      <Input type="text" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Display label (e.g. real name once known)" className="w-full text-[10px] p-1.5 rounded border bg-background" />
       <Button
         size="sm" className="text-[10px] h-6"
         disabled={updateMutation.isPending || (!identificationStatus && !displayLabel.trim())}

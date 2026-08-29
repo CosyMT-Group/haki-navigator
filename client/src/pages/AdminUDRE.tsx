@@ -11,6 +11,7 @@ import {
   Zap, Shield, BookOpen, RefreshCw, Eye, TestTube, Copy
 } from "lucide-react";
 import { DecisionExplainer } from "../components/DecisionExplainer";
+import { Input } from "@/components/ui/input";
 import type { UDREExecutionContext } from "../../../shared/udre";
 
 type Tab = "overview" | "decisions" | "rules" | "simulator" | "conflicts" | "history" | "emergency" | "inputs" | "journeys";
@@ -314,7 +315,7 @@ function SimulatorTab() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Citizen Age</label>
-              <input
+              <Input
                 type="number"
                 value={age}
                 onChange={e => setAge(e.target.value)}

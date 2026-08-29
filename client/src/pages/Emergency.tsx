@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
@@ -476,7 +477,7 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
         ) : (
           <p className="text-xs text-muted-foreground">
             Signed out — this reference is saved on this device only.{" "}
-            <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline">
+            <button onClick={() => { window.location.href = getLoginUrl(window.location.pathname + window.location.search); }} className="text-primary font-semibold underline">
               Sign in
             </button>{" "}
             to track it under your account instead.
@@ -503,7 +504,7 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
         className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary resize-none"
       />
       <div className="flex flex-col sm:flex-row gap-2">
-        <input
+        <Input
           type="text"
           value={locationDescription}
           onChange={(e) => setLocationDescription(e.target.value)}
@@ -671,28 +672,28 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           Step 2: Details & Photo Dossier
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input
+          <Input
             type="text"
             placeholder="Full Name"
             value={childName}
             onChange={(e) => setChildName(e.target.value)}
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
           />
-          <input
+          <Input
             type="text"
             placeholder="Age / Approx Height"
             value={childAge}
             onChange={(e) => setChildAge(e.target.value)}
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
           />
-          <input
+          <Input
             type="text"
             placeholder="Last Known Location (e.g. Kibera Olympic)"
             value={lastLocation}
             onChange={(e) => setLastLocation(e.target.value)}
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-teal-500"
           />
-          <input
+          <Input
             type="text"
             placeholder="Clothing Description (e.g. Red hoodie, blue jeans)"
             value={clothing}
@@ -744,7 +745,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           </>
         ) : (
           <p className="text-xs text-muted-foreground">
-            <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
+            <button onClick={() => { window.location.href = getLoginUrl(window.location.pathname + window.location.search); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
               <LogIn className="h-3 w-3" /> Sign in
             </button>{" "}
             to file a trackable case HAKI staff and partner responders can act on. You can still share the alert below without signing in.
@@ -817,7 +818,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           This saves the number here for your own reference only — it is not submitted to or synced with police records.
         </p>
         <div className="flex gap-2">
-          <input
+          <Input
             type="text"
             placeholder="e.g. OB 24/28/07/2026 - Kilimani Police Station"
             value={obNumber}
@@ -946,7 +947,7 @@ function RoadAccidentGuidedWorkflow() {
 
         <div className="flex items-center gap-2">
           <label className="text-xs text-muted-foreground shrink-0">Number of Casualties:</label>
-          <input
+          <Input
             type="number"
             min="1"
             max="50"
@@ -1078,7 +1079,7 @@ function FoundPersonGuidedWorkflow() {
             rows={3}
             className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-emerald-500 resize-none"
           />
-          <input
+          <Input
             type="text"
             value={foundLocationDescription}
             onChange={(e) => setFoundLocationDescription(e.target.value)}
@@ -1100,7 +1101,7 @@ function FoundPersonGuidedWorkflow() {
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          <button onClick={() => { window.location.href = getLoginUrl(); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
+          <button onClick={() => { window.location.href = getLoginUrl(window.location.pathname + window.location.search); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
             <LogIn className="h-3 w-3" /> Sign in
           </button>{" "}
           to file a found-person report HAKI staff and partner responders can match against open missing-person cases.
