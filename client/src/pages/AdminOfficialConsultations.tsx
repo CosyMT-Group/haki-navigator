@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +60,6 @@ export default function AdminOfficialConsultations() {
   };
 
   return (
-    <AppLayout>
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -210,6 +208,5 @@ export default function AdminOfficialConsultations() {
           )}
         </div>
       </div>
-    </AppLayout>
   );
 }

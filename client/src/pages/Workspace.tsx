@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "wouter";
 import { ArrowRight, Bookmark, BriefcaseBusiness, Compass, Home, MapPinned, UserRound, UsersRound } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -45,20 +44,17 @@ export default function Workspace() {
 
   if (loading) {
     return (
-      <AppLayout>
         <div className="container max-w-5xl py-10 space-y-5">
           <div className="h-10 w-56 rounded-xl skeleton" />
           <div className="grid gap-4 sm:grid-cols-2">
             {[1, 2, 3, 4].map((item) => <div key={item} className="h-40 rounded-2xl skeleton" />)}
           </div>
         </div>
-      </AppLayout>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
         <div className="container max-w-xl py-20 text-center space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
             <BriefcaseBusiness className="h-8 w-8 text-primary" />
@@ -71,12 +67,10 @@ export default function Workspace() {
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
       <main className="container max-w-5xl py-10">
         <header className="mb-8 max-w-2xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Haki Navigator</p>
@@ -106,6 +100,5 @@ export default function Workspace() {
           Looking for general guidance? Start with <Link href="/navigate" className="font-medium text-primary underline-offset-4 hover:underline">Navigate</Link> or return to <Link href="/" className="font-medium text-primary underline-offset-4 hover:underline">Home</Link>.
         </div>
       </main>
-    </AppLayout>
   );
 }

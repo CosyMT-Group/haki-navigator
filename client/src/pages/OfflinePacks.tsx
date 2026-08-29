@@ -4,7 +4,6 @@
  * Users can download packs for offline use.
  */
 import { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import {
   WifiOff, Download, CheckCircle, Clock, Database,
   GitBranch, Building2,
@@ -87,7 +86,7 @@ export default function OfflinePacks() {
   }
 
   return (
-    <AppLayout>
+
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Header */}
       <div>
@@ -250,6 +249,6 @@ export default function OfflinePacks() {
         </p>
       </div>
     </div>
-    </AppLayout>
+
   );
 }

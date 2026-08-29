@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import {
   Table,
@@ -252,10 +251,10 @@ export default function AdminNotices() {
     }
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-10 w-full bg-muted rounded"></div></div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-10 w-full bg-muted rounded"></div></div>;
 
   return (
-    <AppLayout>
+    <>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
         <div className="flex justify-between items-center">
           <div>
@@ -304,27 +303,29 @@ export default function AdminNotices() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled title="Full edit form not yet built -- use publish/retract below">
+                      <Button variant="ghost" size="icon-sm" disabled title="Full edit form not yet built -- use publish/retract below" aria-label="Edit notice">
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
                       {!notice.isPublished ? (
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                          size="icon-sm"
+                          className="text-green-600 hover:text-green-700 hover:bg-green-50"
                           onClick={() => publishMutation.mutate({ id: notice.id })}
+                          aria-label="Publish notice"
                         >
                           <Send className="w-3.5 h-3.5" />
                         </Button>
                       ) : (
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          size="icon-sm"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
                           onClick={() => {
                             const reason = prompt("Enter reason for retraction:");
                             if (reason) retractMutation.mutate({ id: notice.id, reason });
                           }}
+                          aria-label="Retract notice"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                         </Button>
@@ -349,6 +350,6 @@ export default function AdminNotices() {
       </div>
 
       <CreateNoticeDialog open={createOpen} onOpenChange={setCreateOpen} />
-    </AppLayout>
+    </>
   );
 }

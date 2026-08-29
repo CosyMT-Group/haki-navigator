@@ -7,7 +7,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   JOURNEY_COMPONENT_CATEGORIES,
@@ -76,7 +75,7 @@ export default function JourneyArchitectureMatrix() {
     trpc.journeyArchitecture.coverageStats.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/" />
 
@@ -284,6 +283,6 @@ export default function JourneyArchitectureMatrix() {
           honestly and will be addressed incrementally.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

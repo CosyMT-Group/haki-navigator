@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +79,6 @@ export default function Opportunities() {
   });
 
   return (
-    <AppLayout>
       <div className="container py-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -238,6 +236,5 @@ export default function Opportunities() {
           </div>
         )}
       </div>
-    </AppLayout>
   );
 }

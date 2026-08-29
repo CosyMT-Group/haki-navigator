@@ -7,7 +7,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   INTERACTION_CATEGORIES,
@@ -58,7 +57,7 @@ export default function InteractionCapabilityMatrix() {
     trpc.interactionCapabilities.statusSummary.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/accessibility" />
 
@@ -226,6 +225,6 @@ export default function InteractionCapabilityMatrix() {
           will surface an honest gap message in the relevant UI surface.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

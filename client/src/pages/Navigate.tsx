@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import AppLayout from "@/components/AppLayout";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
@@ -260,9 +259,9 @@ export default function Navigate() {
   };
 
   return (
-    <AppLayout>
+
       <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-muted/50">
-        
+
         {/* Top Dedicated Ask Haki Header Bar */}
         <header className="border-b border-border bg-gradient-to-r from-[#002B49] via-[#003B63] to-[#0284C7] text-white shadow-xs py-3 px-4 sm:px-6">
           <div className="container max-w-4xl mx-auto flex items-center justify-between gap-3">
@@ -318,7 +317,7 @@ export default function Navigate() {
 
         {/* Main Content Area */}
         <main className="flex-1 container max-w-4xl mx-auto py-6 px-4 sm:px-6 flex flex-col justify-between">
-          
+
           {/* Welcome / Empty State */}
           {!hasStarted && (
             <div className="space-y-6 animate-fade-in my-auto max-w-3xl mx-auto w-full">
@@ -416,7 +415,7 @@ export default function Navigate() {
                   )}
 
                   <div className={cn("space-y-2", turn.role === "user" ? "max-w-[85%] sm:max-w-[75%]" : "max-w-[92%] sm:max-w-[85%]")}>
-                    
+
                     {/* User Turn */}
                     {turn.role === "user" ? (
                       <div className="rounded-2xl rounded-tr-xs bg-[#002B49] text-white px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-xs font-medium">
@@ -446,7 +445,7 @@ export default function Navigate() {
                             <span className="text-[11px] font-bold text-primary flex items-center gap-1">
                               <Shield className="h-3 w-3 text-emerald-600" /> Haki Verified Response
                             </span>
-                            
+
                             {/* Read Out Loud Button */}
                             <button
                               onClick={() => speakText(turn.content, i)}
@@ -548,7 +547,7 @@ export default function Navigate() {
           <div className="sticky bottom-0 bg-background/95 backdrop-blur-md max-w-3xl mx-auto w-full pt-2 pb-3 border-t border-border/40 z-10 mt-auto">
             <div className="overflow-hidden rounded-xl border border-primary/25 bg-card shadow-sm p-2">
               <div className="flex items-center gap-2">
-                
+
                 {/* Textarea Input */}
                 <div className="flex-1 relative">
                   <Textarea
@@ -616,7 +615,7 @@ export default function Navigate() {
           </div>
         </main>
       </div>
-    </AppLayout>
+
   );
 }
 

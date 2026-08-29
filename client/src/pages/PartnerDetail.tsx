@@ -1,6 +1,5 @@
 import React from "react";
 import { useRoute } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -33,8 +32,8 @@ export default function PartnerDetail() {
     { enabled: !!slug }
   );
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
-  if (!data) return <AppLayout><div className="p-8 text-center">Partner not found</div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
+  if (!data) return <div className="p-8 text-center">Partner not found</div>;
 
   const { partner, locations, services, reviews, linkedBusinessProfile, linkedCkmOrganisation } = data;
   const primaryLocation = locations.find(l => l.isPrimary) || locations[0];
@@ -44,7 +43,7 @@ export default function PartnerDetail() {
   const currency = linkedBusinessProfile?.currency ?? "KES";
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
         <div className="flex items-center justify-between">
           <ContextualBackButton fallbackHref="/partners" />
@@ -265,6 +264,6 @@ export default function PartnerDetail() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

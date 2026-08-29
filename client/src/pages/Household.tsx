@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,18 +41,18 @@ export default function Household() {
 
   if (loading) {
     return (
-      <AppLayout>
+
         <div className="container py-12 max-w-xl mx-auto space-y-4">
           <div className="h-16 rounded-2xl skeleton" />
           <div className="h-48 rounded-2xl skeleton" />
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
+
         <div className="container py-20 max-w-md mx-auto text-center space-y-4">
           <div className="flex justify-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/8">
@@ -72,14 +71,14 @@ export default function Household() {
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   const members = membersQuery.data ?? [];
 
   return (
-    <AppLayout>
+    <>
       <div className="container py-8 max-w-xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -150,10 +149,11 @@ export default function Household() {
                   </div>
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-destructive"
                     onClick={() => removeMutation.mutate({ memberId: member.id })}
                     disabled={removeMutation.isPending}
+                    aria-label="Remove household member"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -219,6 +219,6 @@ export default function Household() {
           </div>
         </DialogContent>
       </Dialog>
-    </AppLayout>
+    </>
   );
 }

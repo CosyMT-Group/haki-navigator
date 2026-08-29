@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   GUIDANCE_MODES,
@@ -52,7 +51,7 @@ export default function GuidanceModelMatrix() {
   const { data: stats } = trpc.guidanceModel.stats.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/" />
 
@@ -193,6 +192,6 @@ export default function GuidanceModelMatrix() {
           <strong>Volume I · Chapter 10 — Adaptive Guidance Model.</strong> All guidance is inspectable and attributable. AI guidance is clearly labelled and never substitutes for professional legal, medical, or financial advice.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

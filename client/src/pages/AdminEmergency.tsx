@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -1135,7 +1134,6 @@ export default function AdminEmergency() {
   ];
 
   return (
-    <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -1162,6 +1160,5 @@ export default function AdminEmergency() {
         {tab === "matches" && <MatchesTab />}
         {tab === "cases" && <CasesTab />}
       </div>
-    </AppLayout>
   );
 }

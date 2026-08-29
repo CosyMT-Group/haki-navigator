@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useRoute, useLocation, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -159,18 +158,15 @@ export default function CipeConsultationDetail() {
 
   if (isLoading) {
     return (
-      <AppLayout>
         <div className="max-w-5xl mx-auto px-4 py-12 space-y-6">
           <div className="h-10 bg-muted animate-pulse rounded-xl w-1/3"></div>
           <div className="h-64 bg-muted animate-pulse rounded-2xl"></div>
         </div>
-      </AppLayout>
     );
   }
 
   if (!consultation) {
     return (
-      <AppLayout>
         <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-4">
           <BookOpen className="w-12 h-12 text-muted-foreground mx-auto" />
           <h2 className="text-2xl font-bold">Consultation Not Found</h2>
@@ -178,12 +174,10 @@ export default function CipeConsultationDetail() {
             <Button variant="outline">Return to CIPE Hub</Button>
           </Link>
         </div>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
         {/* Navigation Breadcrumb */}
         <Link href="/cipe">
@@ -710,6 +704,5 @@ export default function CipeConsultationDetail() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
   );
 }

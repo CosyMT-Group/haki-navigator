@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
@@ -51,7 +50,7 @@ export default function PartnerDirectory() {
   }, [rawPartners, onlyVerified]);
 
   return (
-    <AppLayout>
+
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-600 uppercase tracking-wider">
@@ -159,13 +158,13 @@ export default function PartnerDirectory() {
           </div>
         )}
       </div>
-    </AppLayout>
+
   );
 }
 
 function PartnerCard({ item }: { item: any }) {
   const { partner, primaryLocation, avgRating } = item;
-  
+
   return (
     <Card className="group hover:border-emerald-200 transition-all shadow-none overflow-hidden border-border flex flex-col">
       <CardHeader className="p-5 space-y-4 flex-1">
@@ -184,7 +183,7 @@ function PartnerCard({ item }: { item: any }) {
             </Badge>
           )}
         </div>
-        
+
         <div className="space-y-1">
           <Badge variant="outline" className="text-[10px] uppercase font-bold py-0 text-muted-foreground">
             {partner.partnerType.replace("_", " ")}

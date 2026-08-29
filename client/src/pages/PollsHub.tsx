@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -47,7 +46,7 @@ export default function PollsHub() {
   });
 
   return (
-    <AppLayout>
+
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Header Banner */}
         <header className="space-y-4">
@@ -357,6 +356,6 @@ export default function PollsHub() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
+
   );
 }

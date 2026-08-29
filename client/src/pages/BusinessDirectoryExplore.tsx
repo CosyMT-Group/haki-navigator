@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InteractiveRow } from "@/components/InteractiveRow";
 import { 
   Search, 
   MapPin, 
@@ -58,7 +58,7 @@ const TRENDING_STREAMS = [
 // Helper to assign distinct circular icons and color palettes to subcategory rows
 function getSubcategoryRowVisuals(sub: { name: string }, index: number) {
   const nameLower = sub.name.toLowerCase();
-  
+
   if (nameLower.includes("executive") || nameLower.includes("presidency")) {
     return { icon: Landmark, color: "bg-blue-50 text-blue-600 border-blue-100" };
   }
@@ -174,9 +174,9 @@ export default function BusinessDirectoryExplore() {
     : "—";
 
   return (
-    <AppLayout>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 bg-muted/40 min-h-screen">
-        
+
         {/* Breadcrumb Navigation Trail */}
         <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
           <div className="flex items-center gap-2 overflow-x-auto">
@@ -330,9 +330,9 @@ export default function BusinessDirectoryExplore() {
                     const numericCount = sub.total.toLocaleString();
 
                     return (
-                      <div
+                      <InteractiveRow
                         key={sub.id}
-                        onClick={() => {
+                        onActivate={() => {
                           setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(sub.label)}`);
                         }}
                         className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
@@ -358,12 +358,12 @@ export default function BusinessDirectoryExplore() {
                             {numericCount}
                           </Badge>
 
-                          <button className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 cursor-pointer whitespace-nowrap">
+                          <span className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
                             <span>View All</span>
                             <ArrowRight className="w-4 h-4" />
-                          </button>
+                          </span>
                         </div>
-                      </div>
+                      </InteractiveRow>
                     );
                   })}
 
@@ -371,8 +371,8 @@ export default function BusinessDirectoryExplore() {
                       of the structure rows above -- real, and must stay reachable
                       rather than silently vanishing from the count. */}
                   {uncategorizedCount > 0 && !categoryQuery.trim() && (
-                    <div
-                      onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
+                    <InteractiveRow
+                      onActivate={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
                       className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
@@ -392,12 +392,12 @@ export default function BusinessDirectoryExplore() {
                         <Badge className="bg-muted hover:bg-border text-foreground border border-border font-extrabold text-xs px-2.5 py-0.5 rounded-full">
                           {uncategorizedCount.toLocaleString()}
                         </Badge>
-                        <button className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 cursor-pointer whitespace-nowrap">
+                        <span className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
                           <span>View All</span>
                           <ArrowRight className="w-4 h-4" />
-                        </button>
+                        </span>
                       </div>
-                    </div>
+                    </InteractiveRow>
                   )}
                 </div>
               ) : (
@@ -452,7 +452,7 @@ export default function BusinessDirectoryExplore() {
         </section>
 
       </div>
-    </AppLayout>
+
   );
 }
 

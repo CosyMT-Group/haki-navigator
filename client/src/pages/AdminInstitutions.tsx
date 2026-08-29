@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -51,17 +50,14 @@ export default function AdminInstitutions() {
 
   if (isLoading) {
     return (
-      <AppLayout>
         <div className="p-8 animate-pulse space-y-4">
           <div className="h-12 w-3/4 bg-muted rounded" />
           <div className="h-64 bg-muted rounded" />
         </div>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
@@ -222,6 +218,5 @@ export default function AdminInstitutions() {
           </CardContent>
         </Card>
       </div>
-    </AppLayout>
   );
 }

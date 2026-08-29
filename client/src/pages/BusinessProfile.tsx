@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import AppLayout, { GlobalSearchTrigger } from "@/components/AppLayout";
+import { GlobalSearchTrigger } from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -53,6 +53,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "trust";
 
@@ -79,7 +80,7 @@ const readableProfileValue = (value: unknown): string => {
 
 function ProfileSkeleton() {
   return (
-    <AppLayout hideHeader>
+
       <div className="min-h-screen bg-background animate-pulse">
         <div className="h-20 bg-[#091b35]" />
         <div className="max-w-[1880px] mx-auto px-7 py-8 grid grid-cols-1 gap-7 xl:grid-cols-[minmax(0,1fr)_370px]">
@@ -93,7 +94,7 @@ function ProfileSkeleton() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }
 
@@ -108,12 +109,13 @@ export default function BusinessProfile() {
   const [saved, setSaved] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  // This page opts out of AppLayout's standard header (hideHeader) to show
-  // per-organization branding -- a deliberate feature, not an oversight.
-  // But that means it also opts out of AppLayout's persistent emergency
-  // control, which every other desktop page has. Reusing the same
-  // EmergencyModal component here (not a new emergency architecture, just
-  // making the existing one reachable) closes that gap.
+  // This page's route auto-hides AppLayout's standard header (see
+  // isHideHeaderRoute in AppLayout.tsx) to show per-organization branding --
+  // a deliberate feature, not an oversight. But that means it also opts out
+  // of AppLayout's persistent emergency control, which every other desktop
+  // page has. Reusing the same EmergencyModal component here (not a new
+  // emergency architecture, just making the existing one reachable) closes
+  // that gap.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [claimDetails, setClaimDetails] = useState("");
   const [question, setQuestion] = useState("");
@@ -325,7 +327,7 @@ export default function BusinessProfile() {
 
   if (profileQuery.isError || !profile) {
     return (
-      <AppLayout>
+
         <main className="min-h-[70vh] grid place-items-center px-6">
           <div className="w-full max-w-lg">
             <EmptyStateCard
@@ -336,7 +338,7 @@ export default function BusinessProfile() {
             />
           </div>
         </main>
-      </AppLayout>
+
     );
   }
 
@@ -428,7 +430,23 @@ export default function BusinessProfile() {
 
   const lowerNavigation = (
     <>
-      <nav className="mt-5 flex gap-7 overflow-x-auto border-b border-border px-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={cn("shrink-0 border-b-2 px-1 pb-3 text-sm font-bold", activeTab === tab.id ? "text-primary" : "border-transparent text-muted-foreground hover:text-foreground")} style={activeTab === tab.id ? { borderColor: companyColor, color: companyColor } : undefined}>{tab.label}</button>)}</nav>
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ProfileTab)} className="mt-5">
+        <TabsList className="h-auto w-full justify-start gap-7 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 px-1">
+          {tabs.map((tab) => (
+            <TabsTrigger
+              key={tab.id}
+              value={tab.id}
+              className={cn(
+                "h-auto shrink-0 rounded-none border-0 border-b-2 bg-transparent px-1 pb-3 text-sm font-bold shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                activeTab === tab.id ? "text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+              style={activeTab === tab.id ? { borderColor: companyColor, color: companyColor } : undefined}
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-3">
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-foreground">Core products & services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">{service.name}</span><span className="block text-[11px] leading-4 text-muted-foreground">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></button>) : <p className="text-xs text-muted-foreground">No verified services are available.</p>}</div></CardContent></Card>
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-foreground">Service guidance</h3><div className="mt-4 space-y-3">{requirementItems.length ? requirementItems.map((item) => <div key={String(item)} className="flex w-full items-start gap-2 text-left text-xs text-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{String(item)}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></div>) : <p className="text-xs leading-5 text-muted-foreground">Use the official channels in this profile to confirm eligibility, documents and service requirements.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements</button></CardContent></Card>
@@ -486,7 +504,7 @@ export default function BusinessProfile() {
   );
 
   return (
-    <AppLayout hideHeader>
+    <>
       <div className="min-h-screen bg-background text-foreground">
         {/* Universal organization top strip -- one template rendered per
             organization via profileData (name/logo/brand color), used for
@@ -652,6 +670,6 @@ export default function BusinessProfile() {
       <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Publish an announcement for {displayName}</DialogTitle><DialogDescription>Organization members are notified through the platform's notification center when this is published.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) announceMutation.mutate({ businessProfileId: profileData.id, title: announceTitle, summary: announceSummary, content: announceContent }); }} className="space-y-3"><Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" /><Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" /><Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" /><Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">{announceMutation.isPending ? "Publishing…" : "Publish announcement"}</Button></form></DialogContent></Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
-    </AppLayout>
+    </>
   );
 }

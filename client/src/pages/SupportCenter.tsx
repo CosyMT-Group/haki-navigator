@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
@@ -36,9 +35,9 @@ const categories = [
 export default function SupportCenter() {
   const [view, setView] = useState<"overview" | "create">("overview");
   const { toast } = useToast();
-  
+
   const { data: tickets, isLoading } = trpc.support.listMyTickets.useQuery();
-  
+
   const createMutation = trpc.support.createTicket.useMutation({
     onSuccess: () => {
       toast({ title: "Support ticket created" });
@@ -59,7 +58,7 @@ export default function SupportCenter() {
   };
 
   return (
-    <AppLayout>
+
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
@@ -170,7 +169,7 @@ export default function SupportCenter() {
           </div>
         )}
       </div>
-    </AppLayout>
+
   );
 }
 

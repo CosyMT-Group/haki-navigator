@@ -11,7 +11,6 @@
  */
 import React, { useState } from "react";
 import { useRoute } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,29 +63,24 @@ function ArchetypeDetail({ slug }: { slug: string }) {
 
   if (isLoading) {
     return (
-      <AppLayout>
         <div className="max-w-3xl mx-auto px-4 py-8">
           <div className="h-64 bg-slate-100 animate-pulse rounded-3xl" />
         </div>
-      </AppLayout>
     );
   }
 
   if (error || !data) {
     return (
-      <AppLayout>
         <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">
           <ContextualBackButton fallbackHref="/archetypes" />
           <p className="text-slate-500">Archetype not found.</p>
         </div>
-      </AppLayout>
     );
   }
 
   const groupMeta = GROUP_META[data.group] ?? { label: data.group, icon: <Users className="w-4 h-4" />, color: "bg-slate-50 text-slate-700 border-slate-100" };
 
   return (
-    <AppLayout>
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
         <ContextualBackButton fallbackHref="/archetypes" />
 
@@ -188,7 +182,6 @@ function ArchetypeDetail({ slug }: { slug: string }) {
           </div>
         </section>
       </div>
-    </AppLayout>
   );
 }
 
@@ -228,7 +221,6 @@ function ArchetypeList() {
   });
 
   return (
-    <AppLayout>
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
         {/* Header */}
         <header className="space-y-4">
@@ -348,6 +340,5 @@ function ArchetypeList() {
           </>
         )}
       </div>
-    </AppLayout>
   );
 }

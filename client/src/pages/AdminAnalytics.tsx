@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -156,7 +155,6 @@ export default function AdminAnalytics() {
   };
 
   return (
-    <AppLayout>
       <div className="container py-8 max-w-5xl">
         <ContextualBackButton fallbackHref="/admin" />
 
@@ -465,6 +463,5 @@ export default function AdminAnalytics() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
   );
 }

@@ -17,7 +17,6 @@ import {
   Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock,
   CheckCircle2, Loader2, ClipboardList, LogIn, Route, ListChecks
 } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
@@ -1206,7 +1205,6 @@ export default function Emergency() {
   });
 
   return (
-    <AppLayout>
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
         {/* Header */}
@@ -1607,6 +1605,5 @@ export default function Emergency() {
         )}
 
       </div>
-    </AppLayout>
   );
 }

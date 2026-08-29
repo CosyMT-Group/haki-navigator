@@ -218,6 +218,14 @@
     animation: route-feedback-enter 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
+  /* Every route's content area, now that AppLayout is a persistent shell
+     (App.tsx) rather than remounting per page -- gives navigation a brief,
+     deliberate transition instead of an instant hard cut, without the
+     shell itself (header/nav/footer) ever flashing or resetting. */
+  .route-transition {
+    animation: route-feedback-enter 160ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
   @keyframes route-feedback-enter {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
@@ -227,6 +235,7 @@
 @media (prefers-reduced-motion: reduce) {
   .route-feedback-skeleton,
   .route-feedback-content,
+  .route-transition,
   .route-feedback-skeleton .skeleton {
     animation: none !important;
     transform: none;
@@ -238,6 +247,7 @@
    "reduce-motion" class to <html> when that setting is on). */
 :root.reduce-motion .route-feedback-skeleton,
 :root.reduce-motion .route-feedback-content,
+:root.reduce-motion .route-transition,
 :root.reduce-motion .route-feedback-skeleton .skeleton {
   animation: none !important;
   transform: none;

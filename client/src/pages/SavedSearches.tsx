@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Bookmark, Clock3, Search, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,18 +80,15 @@ export default function SavedSearches() {
 
   if (loading) {
     return (
-      <AppLayout>
         <main className="container max-w-5xl py-10 space-y-5" aria-busy="true">
           <div className="skeleton h-10 w-64" />
           <div className="grid gap-4 md:grid-cols-2"><div className="skeleton h-64" /><div className="skeleton h-64" /></div>
         </main>
-      </AppLayout>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
         <main className="container max-w-xl py-20 text-center space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bookmark className="h-8 w-8" /></div>
           <div className="space-y-2">
@@ -103,12 +99,10 @@ export default function SavedSearches() {
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </main>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
       <main className="container max-w-5xl py-10">
         <header className="mb-8 max-w-2xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Your workspace</p>
@@ -198,6 +192,5 @@ export default function SavedSearches() {
           <p><strong className="text-foreground">Device-only for now.</strong> Saved items and search history remain in this browser until a separately approved cross-device sync is available.</p>
         </div>
       </main>
-    </AppLayout>
   );
 }

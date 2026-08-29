@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -155,9 +154,8 @@ export default function BusinessDirectory() {
   };
 
   return (
-    <AppLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
-        
+
         {/* ==========================================
             PHASE 1: ORGANIZATION INTELLIGENCE GATEWAY
             HERO / LANDING SECTION
@@ -716,6 +714,5 @@ export default function BusinessDirectory() {
           </div>
         )}
 	      </div>
-	    </AppLayout>
 	  );
 }

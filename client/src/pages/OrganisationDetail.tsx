@@ -4,7 +4,6 @@
  * No hardcoded institution logic.
  */
 import { useParams, useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { AlertTriangle } from "lucide-react";
 import { trpc } from "../lib/trpc";
@@ -27,7 +26,6 @@ export default function OrganisationDetail() {
 
   if (isLoading) {
     return (
-      <AppLayout>
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
         <Skeleton className="h-6 w-32 rounded" />
         <div className="flex gap-4">
@@ -45,13 +43,11 @@ export default function OrganisationDetail() {
           ))}
         </div>
       </div>
-      </AppLayout>
     );
   }
 
   if (error || !org) {
     return (
-      <AppLayout>
         <div className="max-w-2xl mx-auto px-4 py-16">
           <EmptyStateCard
             icon={AlertTriangle}
@@ -60,12 +56,10 @@ export default function OrganisationDetail() {
             action={{ label: "Back to Knowledge Base", onClick: () => navigate("/knowledge") }}
           />
         </div>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
@@ -82,6 +76,5 @@ export default function OrganisationDetail() {
         }
       />
     </div>
-    </AppLayout>
   );
 }

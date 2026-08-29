@@ -1,6 +1,5 @@
 import { useParams, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { Button } from "@/components/ui/button";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
@@ -24,19 +23,19 @@ export default function ResumeJourney() {
 
   if (resumeQuery.isLoading) {
     return (
-      <AppLayout>
+
         <div className="container py-20 max-w-md mx-auto text-center space-y-4">
           <div className="h-12 w-12 rounded-full skeleton mx-auto" />
           <div className="h-6 w-48 skeleton mx-auto" />
           <div className="h-4 w-64 skeleton mx-auto" />
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!resumeQuery.data || !resumeQuery.data.journey) {
     return (
-      <AppLayout>
+
         <div className="container py-20 max-w-md mx-auto text-center space-y-4">
           <div className="flex justify-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/8">
@@ -52,14 +51,14 @@ export default function ResumeJourney() {
             Start a new journey
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   const { journey, template } = resumeQuery.data;
 
   return (
-    <AppLayout>
+
       <div className="container py-20 max-w-md mx-auto text-center space-y-6">
         <div className="flex justify-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/8">
@@ -89,6 +88,6 @@ export default function ResumeJourney() {
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
-    </AppLayout>
+
   );
 }

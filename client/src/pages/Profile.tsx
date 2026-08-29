@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,18 +57,15 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <AppLayout>
         <div className="container py-12 max-w-xl mx-auto space-y-4">
           <div className="h-24 rounded-2xl skeleton" />
           <div className="h-64 rounded-2xl skeleton" />
         </div>
-      </AppLayout>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
         <div className="container py-20 max-w-md mx-auto text-center space-y-4">
           <div className="flex justify-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/8">
@@ -86,7 +82,6 @@ export default function Profile() {
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </AppLayout>
     );
   }
 
@@ -95,7 +90,6 @@ export default function Profile() {
     : "HN";
 
   return (
-    <AppLayout>
       <div className="container py-8 max-w-xl mx-auto space-y-6">
         <div>
           <h1 className="font-display text-2xl font-semibold text-foreground">Profile</h1>
@@ -203,6 +197,5 @@ export default function Profile() {
           </CardContent>
         </Card>
       </div>
-    </AppLayout>
   );
 }

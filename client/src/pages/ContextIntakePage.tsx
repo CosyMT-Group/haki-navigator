@@ -25,7 +25,6 @@
  *   - Context shape matches UDREExecutionContext from shared/udre.ts exactly.
  */
 import { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
@@ -426,7 +425,7 @@ export default function ContextIntakePage() {
     true;                // documents are optional
 
   return (
-    <AppLayout>
+
     <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -498,6 +497,6 @@ export default function ContextIntakePage() {
         </p>
       )}
     </div>
-    </AppLayout>
+
   );
 }

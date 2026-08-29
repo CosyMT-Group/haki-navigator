@@ -14,7 +14,6 @@
  * FI-07: Emergency Fast-Path intercept remains intact.
  */
 import { useState, useEffect, useRef } from "react";
-import AppLayout from "@/components/AppLayout";
 import { useLocation, useSearch } from "wouter";
 import {
   Search, X, Loader2, ChevronRight, Sparkles,
@@ -326,7 +325,6 @@ export default function UniversalSearch() {
   };
 
   return (
-    <AppLayout>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       {/* Header */}
       <div>
@@ -563,6 +561,5 @@ export default function UniversalSearch() {
         </div>
       )}
     </div>
-    </AppLayout>
   );
 }

@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   ROUTING_MODES,
@@ -41,7 +40,7 @@ export default function NavigationEngineContract() {
   const { data: stats } = trpc.navigationEngine.stats.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/" />
 
@@ -163,6 +162,6 @@ export default function NavigationEngineContract() {
           <strong>Volume I · Chapter 7 — Navigation Engine Contract.</strong> This document is a governance reference. All routing decisions must be inspectable and rationale-exposed. No routing decision may fabricate content not present in CKM or UDRE.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

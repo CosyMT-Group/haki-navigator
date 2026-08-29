@@ -7,7 +7,6 @@
  * journey start -- not reimplemented here.
  */
 import { useParams, useLocation, Link } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,18 +32,18 @@ export default function BusinessEntityRoute() {
 
   if (entityQuery.isLoading) {
     return (
-      <AppLayout>
+
         <div className="container max-w-3xl mx-auto py-10 space-y-4">
           <div className="h-8 w-1/2 rounded skeleton" />
           <div className="h-32 rounded-2xl skeleton" />
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!entity) {
     return (
-      <AppLayout>
+
         <div className="container max-w-3xl mx-auto py-10">
           <EmptyStateCard
             icon={ShieldQuestion}
@@ -53,12 +52,12 @@ export default function BusinessEntityRoute() {
             action={{ label: "Back to comparison", onClick: () => navigate("/start-a-business/choose") }}
           />
         </div>
-      </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
       <div className="container max-w-3xl mx-auto py-10 space-y-6">
         <Link
           href="/start-a-business/choose"
@@ -159,6 +158,6 @@ export default function BusinessEntityRoute() {
           />
         )}
       </div>
-    </AppLayout>
+
   );
 }

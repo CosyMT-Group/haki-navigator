@@ -1,6 +1,5 @@
 import React from "react";
 import { useRoute } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -34,8 +33,8 @@ export default function ResourceDetail() {
 
   const downloadMutation = trpc.resources.trackDownload.useMutation();
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
-  if (!resource) return <AppLayout><div className="p-8 text-center">Resource not found</div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
+  if (!resource) return <div className="p-8 text-center">Resource not found</div>;
 
   const handleDownload = () => {
     if (resource.fileUrl) {
@@ -47,7 +46,7 @@ export default function ResourceDetail() {
   const fileSizeMB = resource.fileSize ? (resource.fileSize / (1024 * 1024)).toFixed(2) : null;
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
         <div className="flex items-center justify-between">
           <ContextualBackButton fallbackHref="/resources" />
@@ -181,6 +180,6 @@ export default function ResourceDetail() {
           </aside>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

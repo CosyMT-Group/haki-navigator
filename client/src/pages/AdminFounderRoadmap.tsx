@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
+import { InteractiveRow } from "@/components/InteractiveRow";
 
 // ─── Workspace Row Component ─────────────────────────────────────────────────
 
@@ -38,12 +38,13 @@ function WorkspaceRow({ workspace }: { workspace: any }) {
 
   return (
     <div className="border-b border-border last:border-0">
-      <div 
+      <InteractiveRow
         className={cn(
           "flex items-center gap-4 p-4 cursor-pointer hover:bg-muted/30 transition-colors",
           isExpanded && "bg-muted/50"
         )}
-        onClick={() => setIsExpanded(!isExpanded)}
+        onActivate={() => setIsExpanded(!isExpanded)}
+        aria-expanded={isExpanded}
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -75,7 +76,7 @@ function WorkspaceRow({ workspace }: { workspace: any }) {
         <div className="shrink-0">
           {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </div>
-      </div>
+      </InteractiveRow>
 
       {isExpanded && (
         <div className="bg-muted/20 p-4 sm:p-6 border-t border-border animate-in slide-in-from-top-1 duration-200">
@@ -216,7 +217,6 @@ export default function AdminFounderRoadmap() {
   }
 
   return (
-    <AppLayout>
       <div className="container py-8 max-w-5xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -297,6 +297,5 @@ export default function AdminFounderRoadmap() {
            {/* Future: Add aggregate metrics like avg progress, most blocked stage, etc. */}
         </div>
       </div>
-    </AppLayout>
   );
 }

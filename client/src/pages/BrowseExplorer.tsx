@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, ChevronRight, Compass, SearchX, Sparkles } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -39,7 +38,6 @@ function CategoryTile({ category, childCount }: { category: BrowseCategory; chil
 
 function BrowseSkeleton() {
   return (
-    <AppLayout>
       <main className="container py-8 md:py-12" aria-busy="true" aria-label="Loading the Browse hierarchy">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-3 h-5 w-full max-w-2xl" />
@@ -47,7 +45,6 @@ function BrowseSkeleton() {
           {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-52 rounded-2xl" />)}
         </div>
       </main>
-    </AppLayout>
   );
 }
 
@@ -66,7 +63,6 @@ export default function BrowseExplorer() {
 
   if (slug && !category) {
     return (
-      <AppLayout>
         <main className="container py-12 md:py-16">
           <Card className="mx-auto max-w-2xl border-dashed">
             <CardContent className="p-8 text-center">
@@ -77,12 +73,10 @@ export default function BrowseExplorer() {
             </CardContent>
           </Card>
         </main>
-      </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
       <main className="container py-6 md:py-10">
         {data?.source === "fallback" && (
           <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
@@ -152,6 +146,5 @@ export default function BrowseExplorer() {
           </section>
         )}
       </main>
-    </AppLayout>
   );
 }

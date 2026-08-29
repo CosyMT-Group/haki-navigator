@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -218,18 +217,18 @@ export default function MyEmergencyReports() {
 
   if (loading) {
     return (
-      <AppLayout>
+
         <main className="max-w-3xl mx-auto px-4 py-10 space-y-5" aria-busy="true">
           <div className="skeleton h-10 w-64" />
           <div className="skeleton h-40" />
         </main>
-      </AppLayout>
+
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
+
         <main className="max-w-xl mx-auto px-4 py-20 text-center space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><ClipboardList className="h-8 w-8" /></div>
           <div className="space-y-2">
@@ -240,14 +239,14 @@ export default function MyEmergencyReports() {
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </main>
-      </AppLayout>
+
     );
   }
 
   const isLoadingData = incidentsLoading || casesLoading;
 
   return (
-    <AppLayout>
+
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         <div className="flex items-center gap-3">
           <Link href="/emergency" className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer" aria-label="Back to Emergency Services">
@@ -315,6 +314,6 @@ export default function MyEmergencyReports() {
           </>
         )}
       </div>
-    </AppLayout>
+
   );
 }

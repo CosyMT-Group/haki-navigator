@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "../components/AppLayout";
 import { trpc } from "../lib/trpc";
 import {
   ShieldAlert,
@@ -77,7 +76,7 @@ export default function PreventiveGuidance() {
   );
 
   return (
-    <AppLayout>
+
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Banner */}
         <div className="bg-gradient-to-r from-teal-900 via-emerald-800 to-teal-950 text-white rounded-2xl p-6 md:p-10 shadow-xl relative overflow-hidden">
@@ -487,6 +486,6 @@ export default function PreventiveGuidance() {
           </div>
         )}
       </div>
-    </AppLayout>
+
   );
 }

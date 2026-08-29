@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch, Redirect, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import AppLayout from "./components/AppLayout";
 import { WorkspaceNewsNavigationFeedback } from "./components/WorkspaceNewsNavigationFeedback";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { UserPlatformProvider } from "./contexts/UserPlatformContext";
@@ -104,6 +105,20 @@ import PulseDetail from "./pages/PulseDetail";
 import CipeHub from "./pages/CipeHub";
 import CipeConsultationDetail from "./pages/CipeConsultationDetail";
 import PreventiveGuidance from "./pages/PreventiveGuidance";
+
+// These 7 admin pages have always rendered their own operator-facing chrome
+// with no AppLayout at all (not even hideHeader -- fully separate). Every
+// other admin route wrapped itself in the citizen AppLayout and keeps doing
+// so now that AppLayout is hoisted (see isChromelessAdminRoute below).
+const CHROMELESS_ADMIN_ROUTES = new Set([
+  "/admin",
+  "/admin/ckm",
+  "/admin/governance",
+  "/admin/architecture-audit",
+  "/admin/ops",
+  "/admin/udre",
+  "/admin/pcp",
+]);
 
 function Router() {
   return (
@@ -276,22 +291,63 @@ function RouteLoadingFallback() {
 
 function ApplicationRoutes() {
   const [location] = useLocation();
+  const isPopNavigation = useRef(false);
 
-  // Reset scroll on every genuine route change so a page never renders
-  // mid-scroll from wherever the previous page was left. wouter's `location`
-  // is the pathname only -- same-page anchor jumps (e.g. FounderRoadmap's
-  // scrollIntoView) never change it, so they're unaffected by this.
+  // Track whether the *next* location change is a browser back/forward
+  // (popstate) as opposed to a forward click/redirect -- popstate always
+  // fires before wouter re-renders with the new location, so by the time the
+  // effect below runs, the flag already reflects the navigation that just
+  // happened.
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const onPopState = () => { isPopNavigation.current = true; };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Scroll restoration: back/forward returns you to where you were on that
+  // page (e.g. back out of a detail page into the middle of a long list);
+  // every other kind of navigation (clicking a link, a redirect) starts a
+  // genuinely new page at the top, same as before. wouter's `location` is
+  // the pathname only -- same-page anchor jumps (e.g. FounderRoadmap's
+  // scrollIntoView) never change it, so they're unaffected by this. Native
+  // scroll restoration is disabled so it can't fight with this effect.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    const wasPop = isPopNavigation.current;
+    isPopNavigation.current = false;
+    if (wasPop) {
+      const saved = Number(sessionStorage.getItem(`haki:scroll:${location}`) ?? 0);
+      requestAnimationFrame(() => window.scrollTo(0, saved));
+    } else {
+      window.scrollTo(0, 0);
+    }
+    return () => {
+      sessionStorage.setItem(`haki:scroll:${location}`, String(window.scrollY));
+    };
   }, [location]);
 
-  return (
+  const isChromelessAdminRoute = CHROMELESS_ADMIN_ROUTES.has(location);
+
+  const routeContent = (
+    // Keyed on location: each navigation gets its own brief fade-in and its
+    // own WorkspaceNewsNavigationFeedback lifecycle (its /workspace and
+    // /news loading-skeleton logic re-arms on every visit, not just the
+    // first). Nested *inside* AppLayout below so only this content area
+    // remounts -- the persistent shell around it does not. See
+    // AppLayout.tsx's top comment for why that persistence matters.
     <WorkspaceNewsNavigationFeedback key={location} path={location}>
-      <Suspense fallback={<RouteLoadingFallback />}>
-        <Router />
-      </Suspense>
+      <div className="route-transition">
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Router />
+        </Suspense>
+      </div>
     </WorkspaceNewsNavigationFeedback>
   );
+
+  return isChromelessAdminRoute ? routeContent : <AppLayout>{routeContent}</AppLayout>;
 }
 
 function App() {

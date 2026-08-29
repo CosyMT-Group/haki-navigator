@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   SEARCH_MODALITIES,
@@ -51,7 +50,7 @@ export default function SearchExperienceMatrix() {
   const { data: coverage } = trpc.searchExperience.corpusCoverage.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/interaction-capabilities" />
 
@@ -202,6 +201,6 @@ export default function SearchExperienceMatrix() {
           <strong>Volume I · Chapter 8 — Search Experience Matrix.</strong> All search results come from the CKM/UDRE corpus only. No results are fabricated. Privacy constraints are surfaced inline for each modality.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

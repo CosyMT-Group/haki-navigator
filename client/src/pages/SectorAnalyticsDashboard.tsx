@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,14 +26,14 @@ export default function SectorAnalyticsDashboard() {
 
   if (isLoading) {
     return (
-      <AppLayout>
+
         <div className="max-w-7xl mx-auto px-4 py-12 space-y-6 animate-pulse">
           <div className="h-40 bg-muted rounded-3xl" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => <div key={i} className="h-64 bg-muted rounded-3xl" />)}
           </div>
         </div>
-      </AppLayout>
+
     );
   }
 
@@ -43,7 +42,7 @@ export default function SectorAnalyticsDashboard() {
   const topTrusted = analytics?.topTrusted || [];
 
   return (
-    <AppLayout>
+
       <div className="bg-background min-h-screen pb-20">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
 
@@ -222,6 +221,6 @@ export default function SectorAnalyticsDashboard() {
 
         </div>
       </div>
-    </AppLayout>
+
   );
 }

@@ -1,5 +1,4 @@
 import React from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +82,6 @@ export default function AdminBusinesses() {
   });
 
   return (
-    <AppLayout>
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-2">
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Business Directory Admin</h1>
@@ -152,7 +150,7 @@ export default function AdminBusinesses() {
                             )}
                           </>
                         )}
-                        <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreVertical className="w-4 h-4" /></Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -395,6 +393,5 @@ export default function AdminBusinesses() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
   );
 }

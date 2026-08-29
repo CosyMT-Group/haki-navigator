@@ -6,7 +6,6 @@
  * Requires authentication; unauthenticated users see a prompt to sign in.
  */
 import { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -407,7 +406,7 @@ export default function FounderRoadmap() {
   // ── Unauthenticated ──
   if (!authLoading && !isAuthenticated) {
     return (
-      <AppLayout>
+
         <div className="container py-16 max-w-md mx-auto text-center space-y-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 mx-auto">
             <Shield className="h-7 w-7 text-primary" />
@@ -424,33 +423,33 @@ export default function FounderRoadmap() {
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   // ── Loading ──
   if (authLoading || workspaceQuery.isLoading) {
     return (
-      <AppLayout>
+
         <div className="container py-8 space-y-4 max-w-2xl mx-auto">
           <div className="h-8 w-48 rounded-xl skeleton" />
           <div className="h-32 rounded-2xl skeleton" />
           {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl skeleton" />)}
         </div>
-      </AppLayout>
+
     );
   }
 
   const data = workspaceQuery.data;
   if (!data) {
     return (
-      <AppLayout>
+
         <div className="container py-16 text-center space-y-3">
           <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
           <p className="text-sm text-muted-foreground">Could not load your roadmap. Please try again.</p>
           <Button variant="outline" size="sm" onClick={() => workspaceQuery.refetch()}>Retry</Button>
         </div>
-      </AppLayout>
+
     );
   }
 
@@ -459,7 +458,7 @@ export default function FounderRoadmap() {
   const nextAction = nextActionQuery.data;
 
   return (
-    <AppLayout>
+
       <div className="container py-6 max-w-2xl mx-auto">
         {/* Back */}
         <div className="mb-4">
@@ -603,6 +602,6 @@ export default function FounderRoadmap() {
           <p>Evidence and task history are never deleted automatically.</p>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

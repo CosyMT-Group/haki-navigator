@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown, Mic, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import * as XLSX from "xlsx";
+import { InteractiveRow } from "@/components/InteractiveRow";
 
 // Illustrative example chart data only — there is no real cross-industry
 // interaction-volume telemetry pipeline in this codebase. This does not
@@ -30,7 +30,7 @@ export function Phase5IntelligenceDashboard() {
   const [customStartDate, setCustomStartDate] = useState<string>("2026-08-01");
   const [customEndDate, setCustomEndDate] = useState<string>("2026-08-15");
   const [selectedIndustry, setSelectedIndustry] = useState<string>("all");
-  
+
   // Up to 3 industry comparison series
   const [isComparing, setIsComparing] = useState<boolean>(false);
   const [compIndustry1, setCompIndustry1] = useState<string>("finance");
@@ -169,7 +169,7 @@ export function Phase5IntelligenceDashboard() {
   };
 
   return (
-    <AppLayout>
+
       <div className="container py-8 max-w-7xl space-y-8 print:p-0">
         {/* Header with Custom Date Picker & Export Actions */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-card p-6 rounded-3xl border shadow-xs print:border-none print:shadow-none">
@@ -270,17 +270,21 @@ export function Phase5IntelligenceDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {presets.map((p) => (
               <div key={p.id} className="flex items-center justify-between p-2.5 rounded-2xl border bg-muted/30">
-                <div className="flex items-center gap-2 cursor-pointer truncate" onClick={() => { setDateRange(p.dateRange); setSelectedIndustry(p.industry); }}>
+                <InteractiveRow
+                  className="flex items-center gap-2 cursor-pointer truncate"
+                  onActivate={() => { setDateRange(p.dateRange); setSelectedIndustry(p.industry); }}
+                  aria-label={`Apply filter preset: ${p.name}`}
+                >
                   {p.isDefault ? <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" /> : <Bookmark className="w-3 h-3 text-muted-foreground shrink-0" />}
                   <span className="font-semibold truncate">{p.name}</span>
-                </div>
+                </InteractiveRow>
                 <div className="flex items-center gap-1 shrink-0">
                   {!p.isDefault && (
-                    <Button variant="ghost" size="icon" onClick={() => handleSetDefaultPreset(p.id)} className="h-6 w-6 text-muted-foreground hover:text-amber-500" title="Set as default">
+                    <Button variant="ghost" size="icon-sm" onClick={() => handleSetDefaultPreset(p.id)} className="text-muted-foreground hover:text-amber-500" title="Set as default" aria-label="Set as default preset">
                       <Star className="w-3 h-3" />
                     </Button>
                   )}
-                  <Button variant="ghost" size="icon" onClick={() => handleDeletePreset(p.id)} className="h-6 w-6 text-muted-foreground hover:text-destructive" title="Delete preset">
+                  <Button variant="ghost" size="icon-sm" onClick={() => handleDeletePreset(p.id)} className="text-muted-foreground hover:text-destructive" title="Delete preset" aria-label="Delete preset">
                     <Trash2 className="w-3 h-3" />
                   </Button>
                 </div>
@@ -753,11 +757,12 @@ export function Phase5IntelligenceDashboard() {
                               const vol = c.economicVolume;
                               const heatBg = vol > 10000000 ? 'bg-emerald-600/15 border-emerald-600/40 text-emerald-950 dark:text-emerald-200 shadow-sm' : vol > 3000000 ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-card';
                               return (
-                                <div 
+                                <InteractiveRow
                                   key={c.countyCode}
-                                  onClick={() => setSelectedCounty(c)}
+                                  onActivate={() => setSelectedCounty(c)}
                                   className={`p-4 rounded-2xl border cursor-pointer transition-all ${heatBg} ${selectedKey => selectedCounty?.countyCode === c.countyCode ? 'ring-2 ring-emerald-500 shadow-md' : 'hover:border-border/80'}`}
                                   title={`Economic Activity: KES ${vol.toLocaleString()} (${c.activeOrganizations} entities)`}
+                                  aria-label={`View drill-down for ${c.countyName} county`}
                                 >
                                   <div className="flex justify-between items-center">
                                     <span className="text-xs font-mono font-bold text-muted-foreground">Code {c.countyCode}</span>
@@ -766,7 +771,7 @@ export function Phase5IntelligenceDashboard() {
                                   <h4 className="font-bold text-foreground text-base mt-2">{c.countyName}</h4>
                                   <p className="text-xs text-muted-foreground mt-1">Volume: KES {(c.economicVolume / 1000000).toFixed(1)}M</p>
                                   <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{c.activeOrganizations} Entities • {c.primarySector}</p>
-                                </div>
+                                </InteractiveRow>
                               );
                             })}
                           </div>
@@ -808,6 +813,6 @@ export function Phase5IntelligenceDashboard() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
+
   );
 }

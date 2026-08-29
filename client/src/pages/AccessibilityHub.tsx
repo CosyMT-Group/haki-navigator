@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Link } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +68,7 @@ export default function AccessibilityHub() {
   });
 
   return (
-    <AppLayout>
+
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-10">
         <header className="space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
@@ -328,6 +327,6 @@ export default function AccessibilityHub() {
           )}
         </section>
       </div>
-    </AppLayout>
+
   );
 }

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AppLayout from "@/components/AppLayout";
 import { useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -147,8 +146,7 @@ export default function Home() {
   };
 
   return (
-    <AppLayout>
-
+    <>
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-3 pb-6 sm:pt-4 sm:pb-8">
         {/* Background texture */}
@@ -204,14 +202,14 @@ export default function Home() {
                   style={{ background: "linear-gradient(90deg, oklch(0.20 0.05 155) 0%, oklch(0.38 0.12 155) 55%, oklch(0.55 0.16 172) 100%)" }}
                 >
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-                    
+
                     {/* Left: Icon + Title + Direct White Input Space */}
                     <div className="flex items-center gap-2.5 flex-1 min-w-0">
                       {/* Message Icon Container */}
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/20 p-1.5 shadow-2xs flex items-center justify-center shrink-0 border border-white/30">
                         <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" />
                       </div>
-                      
+
                       <div className="flex-1 min-w-0 flex flex-col justify-center">
                         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                           <h2 className="text-xs sm:text-sm font-bold tracking-tight text-white font-display shrink-0 flex items-center gap-1">
@@ -219,7 +217,7 @@ export default function Home() {
                             <span className="text-white/90 font-semibold">— What's your situation?</span>
                           </h2>
                         </div>
-                        
+
                         {/* White Writing Space -- deliberately fixed
                             dark-on-white, not theme tokens: this input has a
                             fixed bg-white "paper" surface regardless of site
@@ -713,6 +711,6 @@ export default function Home() {
           </Button>
         </div>
       </section>
-    </AppLayout>
+    </>
   );
 }

@@ -1,4 +1,3 @@
-import AppLayout from "@/components/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +17,6 @@ export default function HumanIntentExplorer() {
   const list = trpc.humanIntent.list.useQuery({ jurisdiction: "KE", query: query || undefined, limit: 60 }, { enabled: !params.slug });
 
   return (
-    <AppLayout>
       <main className="container max-w-5xl py-8">
         {params.slug ? (
           <IntentDetail detail={detail.data} loading={detail.isLoading || resolution.isLoading} targets={resolution.data?.targets ?? []} onBack={() => navigate("/intents")} />
@@ -52,7 +50,6 @@ export default function HumanIntentExplorer() {
           </>
         )}
       </main>
-    </AppLayout>
   );
 }
 

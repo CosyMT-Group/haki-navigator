@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useRoute, useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -42,14 +41,14 @@ export default function PulseDetail() {
     }
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div><div className="h-64 bg-muted rounded"></div></div></AppLayout>;
-  if (!data) return <AppLayout><div className="p-8 text-center">Pulse not found</div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div><div className="h-64 bg-muted rounded"></div></div>;
+  if (!data) return <div className="p-8 text-center">Pulse not found</div>;
 
   const { consultation: pulse, questions } = data;
 
   const handleSubmit = () => {
     if (!consent) return alert("Please provide consent to submit your response.");
-    
+
     const formattedAnswers = Object.entries(answers).map(([id, val]) => ({
       questionId: parseInt(id),
       answerText: typeof val === "string" ? val : undefined,
@@ -66,7 +65,7 @@ export default function PulseDetail() {
 
   if (submitted) {
     return (
-      <AppLayout>
+
         <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
@@ -111,12 +110,12 @@ export default function PulseDetail() {
             </Button>
           </div>
         </div>
-      </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-8">
         <div className="flex items-center justify-between">
           <ContextualBackButton fallbackHref="/pulse" />
@@ -259,6 +258,6 @@ export default function PulseDetail() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

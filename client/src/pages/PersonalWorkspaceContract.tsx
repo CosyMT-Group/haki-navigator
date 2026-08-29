@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import ContextualBackButton from "@/components/ContextualBackButton";
 import {
   WORKSPACE_DATA_CATEGORIES,
@@ -51,7 +50,7 @@ export default function PersonalWorkspaceContract() {
   const { data: stats } = trpc.personalWorkspace.stats.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ContextualBackButton fallbackHref="/profile" />
 
@@ -180,6 +179,6 @@ export default function PersonalWorkspaceContract() {
           <strong>Volume I · Chapter 9 — Privacy-First Personal Workspace.</strong> All personal data is citizen-controlled. You can export or delete any deletable category at any time from your Profile page.
         </div>
       </div>
-    </AppLayout>
+
   );
 }

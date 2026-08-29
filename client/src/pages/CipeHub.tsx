@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AppLayout from "@/components/AppLayout";
 import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import { trpc } from "@/lib/trpc";
@@ -127,7 +126,7 @@ export default function CipeHub() {
   };
 
   return (
-    <AppLayout>
+
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Header Section */}
         <header className="space-y-4">
@@ -549,7 +548,7 @@ export default function CipeHub() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
+
   );
 }
 

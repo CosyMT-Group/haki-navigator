@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
@@ -41,7 +40,7 @@ export default function ResourceHub() {
   });
 
   return (
-    <AppLayout>
+
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase tracking-wider">
@@ -120,13 +119,13 @@ export default function ResourceHub() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }
 
 function ResourceCard({ resource }: { resource: any }) {
   const Icon = typeIcons[resource.resourceType] || FileText;
-  
+
   return (
     <Card className="group hover:border-primary/30 transition-all shadow-none border-border overflow-hidden flex flex-col">
       <CardHeader className="p-5 space-y-3 flex-1">

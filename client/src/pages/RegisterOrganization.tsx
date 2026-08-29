@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -175,12 +174,12 @@ export default function RegisterOrganization() {
   };
 
   if (authLoading) {
-    return <AppLayout><div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" /></div></AppLayout>;
+    return <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" /></div>;
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
+
         <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto">
             <Lock className="w-8 h-8 text-muted-foreground" />
@@ -193,13 +192,13 @@ export default function RegisterOrganization() {
             Sign in
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   if (submitted) {
     return (
-      <AppLayout>
+
         <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
           <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8 text-emerald-600" />
@@ -212,12 +211,12 @@ export default function RegisterOrganization() {
             Go to your workspace
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         <header className="space-y-2">
           <div className="flex items-center gap-2">
@@ -383,6 +382,6 @@ export default function RegisterOrganization() {
           </Card>
         </form>
       </div>
-    </AppLayout>
+
   );
 }

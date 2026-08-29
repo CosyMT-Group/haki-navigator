@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl } from "@/const";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,7 +28,7 @@ export default function Login() {
   });
 
   return (
-    <AppLayout hideHeader>
+
       <div className="min-h-screen bg-muted flex items-center justify-center px-6">
         <Card className="w-full max-w-md rounded-2xl border-border shadow-xl">
           <CardContent className="p-8 space-y-6">
@@ -94,6 +93,6 @@ export default function Login() {
           </CardContent>
         </Card>
       </div>
-    </AppLayout>
+
   );
 }

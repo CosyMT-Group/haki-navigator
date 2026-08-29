@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import AppLayout from "@/components/AppLayout";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { LocationFinder } from "@/components/LocationFinder";
 import { Phase2WorkflowFilter, Phase2WorkflowFilterState } from "@/components/Phase2WorkflowFilter";
@@ -178,7 +177,7 @@ export default function IdentityDomain() {
   const identityPack = offlinePacksData?.[0] ?? null;
 
   return (
-    <AppLayout>
+
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Breadcrumb */}
         <CKMBreadcrumb
@@ -520,6 +519,6 @@ export default function IdentityDomain() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
+
   );
 }

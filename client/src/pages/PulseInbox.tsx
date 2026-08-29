@@ -1,5 +1,4 @@
 import React from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import PulseCard from "@/components/PulseCard";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ export default function PulseInbox() {
   const { data: pulses, isLoading } = trpc.participation.listOpenPulses.useQuery();
 
   return (
-    <AppLayout>
+
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -101,6 +100,6 @@ export default function PulseInbox() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

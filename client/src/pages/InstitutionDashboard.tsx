@@ -1,5 +1,4 @@
 import React from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +23,11 @@ import { cn } from "@/lib/utils";
 export default function InstitutionDashboard() {
   const { data, isLoading } = trpc.institutions.getDashboard.useQuery();
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
 
   if (!data) {
     return (
-      <AppLayout>
+
         <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-6">
           <div className="w-20 h-20 bg-muted rounded-3xl flex items-center justify-center mx-auto">
             <Building2 className="w-10 h-10 text-muted-foreground" />
@@ -43,14 +42,14 @@ export default function InstitutionDashboard() {
             Contact Support
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   const { institution, catalogue, metrics, observations } = data;
 
   return (
-    <AppLayout>
+
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Header */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -245,6 +244,6 @@ export default function InstitutionDashboard() {
           </div>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

@@ -4,7 +4,6 @@
  * No hardcoded workflow logic.
  */
 import { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
@@ -52,7 +51,7 @@ export default function WorkflowDetail() {
 
   if (isLoading) {
     return (
-      <AppLayout>
+
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
         <Skeleton className="h-6 w-32 rounded" />
         <Skeleton className="h-8 w-2/3 rounded" />
@@ -63,13 +62,13 @@ export default function WorkflowDetail() {
           ))}
         </div>
       </div>
-      </AppLayout>
+
     );
   }
 
   if (error || !workflow) {
     return (
-      <AppLayout>
+
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Workflow Not Found</h2>
@@ -81,12 +80,12 @@ export default function WorkflowDetail() {
           Back to Knowledge Base
         </Button>
       </div>
-    </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Breadcrumb */}
       <CKMBreadcrumb items={[
@@ -170,6 +169,6 @@ export default function WorkflowDetail() {
         </div>
       ) : null}
     </div>
-    </AppLayout>
+
   );
 }

@@ -9,7 +9,6 @@
  */
 import { useEffect } from "react";
 import { useParams, useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +38,6 @@ export default function InstitutionProfile() {
 
   if (isLoading || redirectSlug) {
     return (
-      <AppLayout>
         <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
           <Skeleton className="h-5 w-40 rounded" />
           <div className="flex gap-4">
@@ -51,13 +49,11 @@ export default function InstitutionProfile() {
           </div>
           <Skeleton className="h-24 w-full rounded-xl" />
         </div>
-      </AppLayout>
     );
   }
 
   if (error || !data || "redirectToBusinessSlug" in data) {
     return (
-      <AppLayout>
         <div className="max-w-2xl mx-auto px-4 py-16">
           <EmptyStateCard
             icon={AlertTriangle}
@@ -66,14 +62,12 @@ export default function InstitutionProfile() {
             action={{ label: "Back to Institutions", onClick: () => navigate("/institutions") }}
           />
         </div>
-      </AppLayout>
     );
   }
 
   const { institution, catalogue, observations } = data;
 
   return (
-    <AppLayout>
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
         <CKMBreadcrumb items={[
           { label: "Institutions", href: "/institutions" },
@@ -166,6 +160,5 @@ export default function InstitutionProfile() {
           )}
         </section>
       </div>
-    </AppLayout>
   );
 }

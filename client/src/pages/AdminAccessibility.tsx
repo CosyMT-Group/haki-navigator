@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -68,7 +67,6 @@ export default function AdminAccessibility() {
   });
 
   return (
-    <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="space-y-4">
           <ContextualBackButton fallbackHref="/admin" />
@@ -281,6 +279,5 @@ export default function AdminAccessibility() {
           </TabsContent>
         </Tabs>
       </div>
-    </AppLayout>
   );
 }

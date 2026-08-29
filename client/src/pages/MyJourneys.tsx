@@ -2,7 +2,6 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
-import AppLayout from "@/components/AppLayout";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { JourneyStateChip } from "@/components/JourneyStateChip";
 import { Button } from "@/components/ui/button";
@@ -37,19 +36,19 @@ export default function MyJourneys() {
 
   if (loading) {
     return (
-      <AppLayout>
+
         <div className="container py-12 max-w-3xl mx-auto space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-28 rounded-2xl skeleton" />
           ))}
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AppLayout>
+
         <div className="container py-20 max-w-lg mx-auto text-center space-y-4">
           <div className="flex justify-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/8">
@@ -68,14 +67,14 @@ export default function MyJourneys() {
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   const journeys = journeysQuery.data ?? [];
 
   return (
-    <AppLayout>
+
       <div className="container py-8 max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -191,6 +190,6 @@ export default function MyJourneys() {
           </div>
         )}
       </div>
-    </AppLayout>
+
   );
 }

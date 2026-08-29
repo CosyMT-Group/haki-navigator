@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import AppLayout from "@/components/AppLayout";
 import { ProvenanceChip, type VerificationTier } from "@/components/ProvenanceChip";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { Button } from "@/components/ui/button";
@@ -69,29 +68,29 @@ export default function JourneyTemplatePreview() {
 
   if (activeQuery.isLoading) {
     return (
-      <AppLayout>
+
         <div className="container py-12 max-w-3xl mx-auto space-y-4">
           {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl skeleton" />)}
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!template) {
     return (
-      <AppLayout>
+
         <div className="container py-12 max-w-3xl mx-auto text-center">
           <p className="text-muted-foreground">Journey template not found.</p>
           <Button variant="outline" className="mt-4" onClick={() => navigate("/navigate")}>
             Back to Navigate
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
       <div className="container py-8 max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div className="space-y-4">
@@ -331,6 +330,6 @@ export default function JourneyTemplatePreview() {
           </Button>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

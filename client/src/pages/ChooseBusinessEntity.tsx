@@ -4,7 +4,6 @@
  * results are framed as "may be suitable based on your answers", never as legal advice.
  */
 import { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { DecisionQuestionFlow } from "@/components/DecisionQuestionFlow";
 import { EntityTypeComparisonGrid } from "@/components/EntityTypeComparisonGrid";
@@ -21,7 +20,7 @@ export default function ChooseBusinessEntity() {
     : [];
 
   return (
-    <AppLayout>
+
       <div className="container max-w-4xl mx-auto py-10 space-y-8">
         <div className="space-y-2">
           <p className="text-xs font-display uppercase tracking-wide text-primary">
@@ -57,6 +56,6 @@ export default function ChooseBusinessEntity() {
           <EntityTypeComparisonGrid entities={allEntities} />
         </div>
       </div>
-    </AppLayout>
+
   );
 }

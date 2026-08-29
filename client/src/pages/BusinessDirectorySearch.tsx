@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -215,7 +214,7 @@ export default function BusinessDirectorySearch() {
               (org.category && org.category.toLowerCase().includes(v)) ||
               (org.subcategory && org.subcategory.toLowerCase().includes(v)) ||
               (org.tags && org.tags.some((t: string) => t.toLowerCase().includes(v)));
-            
+
             // Soft match fallback so user always gets refined results
             if (!textMatch) {
               const filterWord = v.split(" ")[0];
@@ -260,7 +259,6 @@ export default function BusinessDirectorySearch() {
   };
 
   return (
-    <AppLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 bg-muted/40 min-h-screen">
 
         {/* ==========================================
@@ -386,7 +384,7 @@ export default function BusinessDirectorySearch() {
         <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3 rounded-2xl border border-border shadow-2xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-muted-foreground mr-1">Active Filters:</span>
-            
+
             {activeEcosystem && (
               <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{activeEcosystem.name}</span>
@@ -476,17 +474,21 @@ export default function BusinessDirectorySearch() {
             <div className="flex items-center gap-1 bg-card p-0.5 rounded-xl border border-border">
               <Button
                 variant={viewMode === "list" ? "default" : "ghost"}
-                size="sm"
+                size="icon-sm"
                 onClick={() => setViewMode("list")}
-                className="h-7 w-7 p-0 rounded-lg"
+                className="rounded-lg"
+                aria-label="List view"
+                aria-pressed={viewMode === "list"}
               >
                 <ListIcon className="w-3.5 h-3.5" />
               </Button>
               <Button
                 variant={viewMode === "grid" ? "default" : "ghost"}
-                size="sm"
+                size="icon-sm"
                 onClick={() => setViewMode("grid")}
-                className="h-7 w-7 p-0 rounded-lg"
+                className="rounded-lg"
+                aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
               </Button>
@@ -743,6 +745,5 @@ export default function BusinessDirectorySearch() {
         </Dialog>
 
       </div>
-    </AppLayout>
   );
 }

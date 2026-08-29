@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRoute, Link } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -136,7 +135,7 @@ export default function NoticeDetail() {
 
   if (isLoading) {
     return (
-      <AppLayout>
+
         <div className="max-w-6xl mx-auto px-4 py-8 animate-pulse space-y-6">
           <div className="h-8 w-44 bg-muted rounded-lg"></div>
           <div className="h-40 bg-muted rounded-2xl"></div>
@@ -145,13 +144,13 @@ export default function NoticeDetail() {
             <div className="lg:col-span-1 h-64 bg-muted rounded-2xl"></div>
           </div>
         </div>
-      </AppLayout>
+
     );
   }
 
   if (!notice) {
     return (
-      <AppLayout>
+
         <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
           <Building2 className="w-12 h-12 text-muted-foreground mx-auto" />
           <h2 className="text-xl font-bold">Public Communication Notice Not Found</h2>
@@ -160,7 +159,7 @@ export default function NoticeDetail() {
             <Link href="/notices">Return to Notice Board</Link>
           </Button>
         </div>
-      </AppLayout>
+
     );
   }
 
@@ -213,9 +212,9 @@ export default function NoticeDetail() {
   ];
 
   return (
-    <AppLayout>
+
       <div className="max-w-6xl mx-auto px-4 py-5 sm:py-6 space-y-5">
-        
+
         {/* Top Control Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ContextualBackButton fallbackHref="/notices?tab=statutory" />
@@ -306,10 +305,10 @@ export default function NoticeDetail() {
 
         {/* MAIN 2-COLUMN INTELLIGENCE LAYOUT (DESKTOP SPLIT / MOBILE STACK) */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-          
+
           {/* LEFT MAIN COLUMN: INTELLIGENCE SUMMARY & ACTIONABLE CITIZEN STEPS (col-span-2) */}
           <div className="lg:col-span-2 space-y-4">
-            
+
             {/* PANEL 2 — INTELLIGENCE SUMMARY CARD */}
             <Card className={cn("border shadow-xs overflow-hidden", theme.bgSubtle)}>
               <CardHeader className="p-4 pb-2">
@@ -496,7 +495,7 @@ export default function NoticeDetail() {
 
           {/* RIGHT SIDEBAR COLUMN: KEY FACTS, ACTIONS & TRUST (col-span-1) */}
           <div className="lg:col-span-1 space-y-4">
-            
+
             {/* PANEL 3 — KEY INFORMATION GRID */}
             <Card className="border-border shadow-xs">
               <CardHeader className="p-4 pb-2">
@@ -628,6 +627,6 @@ export default function NoticeDetail() {
         </div>
 
       </div>
-    </AppLayout>
+
   );
 }

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -34,8 +33,8 @@ export default function OfficialConsultationDetail() {
     }
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 text-center">Loading consultation...</div></AppLayout>;
-  if (!data) return <AppLayout><div className="p-8 text-center">Consultation not found.</div></AppLayout>;
+  if (isLoading) return <div className="p-8 text-center">Loading consultation...</div>;
+  if (!data) return <div className="p-8 text-center">Consultation not found.</div>;
 
   const { consultation, questions } = data;
 
@@ -44,7 +43,7 @@ export default function OfficialConsultationDetail() {
       toast({ title: "Consent required", description: "Please accept the privacy notice to continue.", variant: "destructive" });
       return;
     }
-    
+
     submitMutation.mutate({
       consultationId: consultation.id,
       consentGiven: true,
@@ -57,7 +56,7 @@ export default function OfficialConsultationDetail() {
 
   if (submitted) {
     return (
-      <AppLayout>
+
         <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-8">
           <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-10 h-10" />
@@ -81,12 +80,12 @@ export default function OfficialConsultationDetail() {
             </Link>
           </div>
         </div>
-      </AppLayout>
+
     );
   }
 
   return (
-    <AppLayout>
+
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
         <ContextualBackButton fallbackHref="/pulse" />
 
@@ -217,6 +216,6 @@ export default function OfficialConsultationDetail() {
           </aside>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

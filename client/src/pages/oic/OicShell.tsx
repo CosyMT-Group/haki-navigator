@@ -22,7 +22,6 @@
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
@@ -157,11 +156,11 @@ function AdminOrganizationPicker() {
 
 function OicSkeleton() {
   return (
-    <AppLayout hideHeader>
+
       <div className="min-h-screen bg-muted flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
-    </AppLayout>
+
   );
 }
 
@@ -196,7 +195,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
 
   if (!isAuthenticated) {
     return (
-      <AppLayout hideHeader>
+
         <div className="min-h-screen bg-muted flex items-center justify-center px-6">
           <Card className="max-w-md rounded-2xl border-border bg-card shadow-xl">
             <CardContent className="p-8 text-center space-y-5">
@@ -216,23 +215,23 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             </CardContent>
           </Card>
         </div>
-      </AppLayout>
+
     );
   }
 
   if (authQuery.isError || !authQuery.data?.authorized) {
     if (isAdmin && !orgSlug) {
       return (
-        <AppLayout hideHeader>
+
           <div className="min-h-screen bg-muted flex items-center justify-center px-6">
             <AdminOrganizationPicker />
           </div>
-        </AppLayout>
+
       );
     }
 
     return (
-      <AppLayout hideHeader>
+
         <div className="min-h-screen bg-muted flex items-center justify-center px-6">
           <Card className="max-w-md rounded-2xl border-border bg-card shadow-xl">
             <CardContent className="p-8 text-center space-y-5">
@@ -256,7 +255,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             </CardContent>
           </Card>
         </div>
-      </AppLayout>
+
     );
   }
 
@@ -283,7 +282,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   const orgInitials = organizationName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   return (
-    <AppLayout hideHeader>
+
       <div className="min-h-screen bg-muted text-foreground" style={oicThemeStyle(theme)}>
         {/* Command bar — identity anchor, 7-icon navigation, time + user. No
             repeated organization name/logo below this bar, no permanent
@@ -383,7 +382,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           )}
         </main>
       </div>
-    </AppLayout>
+
   );
 }
 

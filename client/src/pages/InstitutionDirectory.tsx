@@ -12,7 +12,6 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +26,6 @@ export default function InstitutionDirectory() {
   );
 
   return (
-    <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Institutions</h1>
@@ -95,6 +93,5 @@ export default function InstitutionDirectory() {
           </div>
         )}
       </div>
-    </AppLayout>
   );
 }

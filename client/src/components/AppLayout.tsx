@@ -398,18 +398,39 @@ export function GlobalSearchTrigger({ iconOnly = false, className }: { iconOnly?
 }
 
 // ─── Main AppLayout ───────────────────────────────────────────────────────────
+// AppLayout is a single persistent instance mounted once around the whole
+// route tree (see App.tsx) -- it does NOT remount on navigation, so header
+// state (search text, open menus, scroll position within the nav band) now
+// survives across route changes instead of resetting on every click. Admin
+// routes (/admin/*) opt out entirely at the App.tsx level (their own chrome);
+// every other route renders through here. Header visibility used to be a
+// per-page `hideHeader` prop; now that no page instantiates AppLayout itself,
+// it's derived from the route below, matching each page's previous choice
+// exactly (auth pages, the single-organization profile page, and the OIC
+// business-intelligence workspace all keep the rest of the shell -- footer,
+// bottom nav, emergency modal -- just without the top header band).
 interface AppLayoutProps {
   children: React.ReactNode;
   className?: string;
-  hideHeader?: boolean;
-  focusMode?: boolean;
 }
 
-export default function AppLayout({ children, className, hideHeader, focusMode: explicitFocusMode }: AppLayoutProps) {
+function isHideHeaderRoute(location: string): boolean {
+  if (["/login", "/register", "/forgot-password", "/reset-password"].includes(location)) return true;
+  if (location.startsWith("/business/intelligence")) return true;
+  // /directory/:slug (a single organization's profile) hides the header, but
+  // the two directory *tools* -- /directory/explore and /directory/search --
+  // are a different route (Focus Mode's compact header, not hidden) and
+  // /directory itself is the list page (full standard header).
+  if (/^\/directory\/(?!explore$|search$)[^/?]+/.test(location)) return true;
+  return false;
+}
+
+export default function AppLayout({ children, className }: AppLayoutProps) {
   const [location, navigate] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
+  const hideHeader = isHideHeaderRoute(location);
   const { data: databaseRuntime } = trpc.runtime.databaseStatus.useQuery(undefined, {
     staleTime: 60_000,
     retry: 1,
@@ -417,6 +438,37 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const { data: participationCounts } = trpc.cipe.getCategoryCounts.useQuery(undefined, {
     staleTime: 60_000,
   });
+  const utils = trpc.useUtils();
+  // Prefetch-on-intent: warms the react-query cache for a nav destination's
+  // primary above-the-fold query the moment the user shows intent to go
+  // there (hover/focus on desktop, touchstart on mobile -- fires well before
+  // the click completes), so the destination page's first render is
+  // frequently a cache hit instead of a fresh network round trip. Only
+  // wired for destinations with a real, parameter-free (or default-filtered)
+  // "first load" query -- matches the exact query key each page's own
+  // useQuery call uses on a fresh visit, so this is a genuine cache warm,
+  // not a guess.
+  const prefetchNavDestination = (href: string) => {
+    switch (href) {
+      case "/organizations":
+        utils.businesses.countBusinesses.prefetch({});
+        utils.ckm.listOrganisations.prefetch({ limit: 100 });
+        utils.institutions.listPublic.prefetch(undefined);
+        break;
+      case "/notices":
+        utils.notices.listNotices.prefetch({ page: 1, limit: 20 });
+        break;
+      case "/opportunities":
+        utils.opportunity.list.prefetch({ limit: 50 });
+        break;
+      case "/public-participation":
+        utils.cipe.listConsultations.prefetch({ category: "all", jurisdiction: "all", search: "" });
+        break;
+      case "/polls":
+        utils.polls.listPolls.prefetch({ category: "all", jurisdiction: "all", search: "" });
+        break;
+    }
+  };
   // Community Pulse is a real sibling of CIPE's official consultations --
   // same `consultations` table, mode="community_pulse" instead of
   // "official_consultation" -- but /pulse previously had zero navigation
@@ -437,7 +489,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
   // Focus Mode auto-detection for Phase 2 & Phase 3
-  const isFocusMode = explicitFocusMode ?? (location.startsWith("/directory/explore") || location.startsWith("/directory/search"));
+  const isFocusMode = location.startsWith("/directory/explore") || location.startsWith("/directory/search");
 
   // Global hotkeys (Rule 4 & Rule 10: Native Interaction & Accessibility)
   useEffect(() => {
@@ -709,7 +761,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                           "rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center bg-background border border-border/60 shadow-2xs shrink-0 overflow-hidden",
                           isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "ring-1 ring-primary/30 bg-primary/10" : "hover:bg-muted"
                         )}>
-                          <Link href={href} className={cn(
+                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className={cn(
                             "px-2 sm:px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer",
                             isActive(href) ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:text-primary"
                           )} title={label}>
@@ -800,7 +852,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                       return (
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
-                            <button className={cn(
+                            <button onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} className={cn(
                               "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer shrink-0",
                               isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
                             )} title={label}>
@@ -844,7 +896,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
                     }
 
                     return (
-                      <Link key={href} href={href}>
+                      <Link key={href} href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)}>
                         <span className={cn(
                           "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs shrink-0",
                           isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
@@ -1011,7 +1063,7 @@ export default function AppLayout({ children, className, hideHeader, focusMode: 
       >
         <div className="grid grid-cols-5 h-16">
           {MOBILE_BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href}>
+            <Link key={href} href={href} onTouchStart={() => prefetchNavDestination(href)}>
               <div className={cn(
                 "flex flex-col items-center justify-center h-full gap-1 text-[10px] font-medium transition-colors",
                 isActive(href) ? "text-primary" : "text-muted-foreground"

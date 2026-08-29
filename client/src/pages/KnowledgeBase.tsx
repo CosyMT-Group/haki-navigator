@@ -4,7 +4,6 @@
  * All data comes from the CKM API.
  */
 import { useState, useEffect } from "react";
-import AppLayout from "@/components/AppLayout";
 import { useLocation, Link } from "wouter";
 import {
   Search, Building2, MapPin, Scale, GitBranch, BookOpen,
@@ -544,7 +543,7 @@ export default function KnowledgeBase() {
   }, [deepLinkArticle]);
 
   return (
-    <AppLayout>
+    <>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Page Header */}
         <div>
@@ -709,6 +708,6 @@ export default function KnowledgeBase() {
           </div>
         </DialogContent>
       </Dialog>
-    </AppLayout>
+    </>
   );
 }

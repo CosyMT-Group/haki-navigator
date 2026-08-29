@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { NoticeCard } from "@/components/NoticeCard";
 import { AnnouncementDetailsModal } from "@/components/AnnouncementDetailsModal";
@@ -103,7 +102,7 @@ export default function NoticeInbox() {
 
   // Filtered notifications for active tab
   const rawList = activeTab === "general" ? generalNotifications : businessNotifications;
-  
+
   const filteredNotifications = rawList.filter((item) => {
     const matchesSearch = search === "" || 
       item.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -160,7 +159,7 @@ export default function NoticeInbox() {
   };
 
   return (
-    <AppLayout>
+    <>
       <div className="max-w-4xl mx-auto px-4 py-3 space-y-3">
         {/* Centralized Header with inline search and filters (Ask Haki removed, controls consolidated into long compact row) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-border">
@@ -555,6 +554,6 @@ export default function NoticeInbox() {
         isOpen={isAnnouncementModalOpen}
         onClose={() => setIsAnnouncementModalOpen(false)}
       />
-    </AppLayout>
+    </>
   );
 }

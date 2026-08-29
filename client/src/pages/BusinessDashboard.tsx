@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -139,11 +138,11 @@ export default function BusinessDashboard() {
     },
   });
 
-  if (isLoading) return <AppLayout><div className="p-8 text-center">Loading dashboard...</div></AppLayout>;
+  if (isLoading) return <div className="p-8 text-center">Loading dashboard...</div>;
 
   if (!data) {
     return (
-      <AppLayout>
+
         <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-6">
           <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto">
             <Store className="w-10 h-10 text-muted-foreground" />
@@ -158,7 +157,7 @@ export default function BusinessDashboard() {
             </Button>
           </Link>
         </div>
-      </AppLayout>
+
     );
   }
 
@@ -201,7 +200,7 @@ export default function BusinessDashboard() {
   };
 
   return (
-    <AppLayout>
+
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-4">
@@ -489,7 +488,7 @@ export default function BusinessDashboard() {
                               <p className="text-sm font-bold text-foreground mt-1">{r.title}</p>
                             </div>
                             {r.isActive && (
-                              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => removeRequirementMutation.mutate({ requirementId: r.id, isActive: false })}>
+                              <Button variant="ghost" size="icon-sm" className="shrink-0" onClick={() => removeRequirementMutation.mutate({ requirementId: r.id, isActive: false })} aria-label={`Remove requirement: ${r.title}`}>
                                 <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
                               </Button>
                             )}
@@ -684,6 +683,6 @@ export default function BusinessDashboard() {
           </aside>
         </div>
       </div>
-    </AppLayout>
+
   );
 }

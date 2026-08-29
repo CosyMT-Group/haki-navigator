@@ -8,7 +8,6 @@
  * is stated explicitly on this page, not left implicit.
  */
 import { useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Compass, ArrowRight, Building2, ListChecks, MapPin, LogOut } from "lucide-react";
@@ -17,7 +16,7 @@ export default function StartABusiness() {
   const [, navigate] = useLocation();
 
   return (
-    <AppLayout>
+
       <div className="container max-w-3xl mx-auto py-10 space-y-8">
         <div className="space-y-3">
           <p className="text-xs font-display uppercase tracking-wide text-primary">
@@ -69,6 +68,6 @@ export default function StartABusiness() {
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
-    </AppLayout>
+
   );
 }

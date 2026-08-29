@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useRoute } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
@@ -24,7 +23,7 @@ export default function TicketDetail() {
   const [, params] = useRoute("/support/tickets/:id");
   const ticketId = params?.id ? parseInt(params.id) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
-  
+
   const { data, isLoading, refetch } = trpc.support.getTicket.useQuery(
     { id: ticketId || 0 },
     { enabled: !!ticketId }
@@ -56,14 +55,14 @@ export default function TicketDetail() {
     }
   }, [data?.messages]);
 
-  if (isLoading) return <AppLayout><div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div></AppLayout>;
-  if (!data) return <AppLayout><div className="p-8 text-center">Ticket not found</div></AppLayout>;
+  if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
+  if (!data) return <div className="p-8 text-center">Ticket not found</div>;
 
   const { ticket, messages } = data;
   const canReply = ticket.status === "open" || ticket.status === "in_progress";
 
   return (
-    <AppLayout>
+
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6 flex flex-col h-[calc(100vh-120px)]">
         <div className="flex items-center justify-between shrink-0">
           <ContextualBackButton fallbackHref="/support" />
@@ -158,6 +157,6 @@ export default function TicketDetail() {
           )}
         </Card>
       </div>
-    </AppLayout>
+
   );
 }

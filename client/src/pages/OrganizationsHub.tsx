@@ -14,7 +14,6 @@
 import { Link } from "wouter";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -66,7 +65,6 @@ export default function OrganizationsHub() {
   ];
 
   return (
-    <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-12 sm:py-16 space-y-10">
         <div className="space-y-3 text-center">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -127,6 +125,5 @@ export default function OrganizationsHub() {
           ))}
         </div>
       </div>
-    </AppLayout>
   );
 }
