@@ -45,6 +45,7 @@ import {
   buildEcosystemBreadcrumbs,
   EcosystemDefinition
 } from "@/lib/ecosystemIntelligence";
+import { RefreshCw, AlertTriangle } from "lucide-react";
 
 // Module 4 Trending Intelligence Streams
 const TRENDING_STREAMS = [
@@ -106,7 +107,7 @@ export default function BusinessDirectoryExplore() {
   // organization_sector_taxonomy every organization was backfilled
   // against (not raw free text), respecting the same active/orgType
   // filter as the Directory's own search and count queries.
-  const { data: sectorTaxonomyData } = trpc.businesses.getSectorTaxonomy.useQuery();
+  const { data: sectorTaxonomyData, isLoading: isTaxonomyLoading, isError: isTaxonomyError, refetch: refetchTaxonomy } = trpc.businesses.getSectorTaxonomy.useQuery();
   const taxonomy = sectorTaxonomyData?.taxonomy ?? [];
 
   // Search parameters & states
@@ -172,6 +173,39 @@ export default function BusinessDirectoryExplore() {
   const verifiedPercentLabel = ecoStats && ecoStats.total > 0
     ? `${Math.round((ecoStats.verified / ecoStats.total) * 1000) / 10}%`
     : "—";
+
+  // Without this, a slow/failed taxonomy fetch rendered every stat as 0/—
+  // and the "no structure breakdown" empty state, indistinguishable from a
+  // sector that genuinely has no data on record.
+  if (isTaxonomyLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 bg-muted/40 min-h-screen">
+        <div className="h-8 w-64 rounded-xl skeleton" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 rounded-2xl skeleton" />)}
+        </div>
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-20 rounded-2xl skeleton" />)}
+        </div>
+      </div>
+    );
+  }
+
+  if (isTaxonomyError) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 bg-muted/40 min-h-screen">
+        <div className="mx-auto max-w-sm text-center space-y-3">
+          <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+          <p className="text-sm font-bold text-foreground">Couldn't load the organization directory.</p>
+          <p className="text-xs text-muted-foreground">This is a connection problem, not a sign there's nothing here.</p>
+          <Button variant="outline" size="sm" onClick={() => refetchTaxonomy()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
 
@@ -241,7 +275,7 @@ export default function BusinessDirectoryExplore() {
                     <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                       {activeEcosystem.name}
                     </h1>
-                    <CheckCircle2 className="w-5 h-5 text-blue-600 fill-blue-50 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-50 shrink-0" />
                   </div>
                   <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
                     {activeEcosystem.description}
@@ -253,7 +287,7 @@ export default function BusinessDirectoryExplore() {
             {/* Metric Summary Cards Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -283,7 +317,7 @@ export default function BusinessDirectoryExplore() {
               </div>
 
               <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
@@ -314,8 +348,17 @@ export default function BusinessDirectoryExplore() {
                     placeholder="Filter structures..."
                     value={categoryQuery}
                     onChange={(e) => setCategoryQuery(e.target.value)}
-                    className="h-8 pl-8 pr-3 text-xs bg-card border-border rounded-xl"
+                    className="h-8 pl-8 pr-8 text-xs bg-card border-border rounded-xl"
                   />
+                  {categoryQuery && (
+                    <button
+                      onClick={() => setCategoryQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      aria-label="Clear structure filter"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -343,7 +386,7 @@ export default function BusinessDirectoryExplore() {
                             <IconComponent className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-blue-600 transition-colors truncate">
+                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
                               {sub.label}
                             </h3>
                             <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
@@ -358,7 +401,7 @@ export default function BusinessDirectoryExplore() {
                             {numericCount}
                           </Badge>
 
-                          <span className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
+                          <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
                             <span>View All</span>
                             <ArrowRight className="w-4 h-4" />
                           </span>
@@ -380,7 +423,7 @@ export default function BusinessDirectoryExplore() {
                           <Building2 className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-blue-600 transition-colors truncate">
+                          <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
                             Other {activeEcosystem.name.split("&")[0].trim()} Organizations
                           </h3>
                           <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
@@ -392,7 +435,7 @@ export default function BusinessDirectoryExplore() {
                         <Badge className="bg-muted hover:bg-border text-foreground border border-border font-extrabold text-xs px-2.5 py-0.5 rounded-full">
                           {uncategorizedCount.toLocaleString()}
                         </Badge>
-                        <span className="text-blue-600 group-hover:text-blue-700 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
+                        <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
                           <span>View All</span>
                           <ArrowRight className="w-4 h-4" />
                         </span>
@@ -405,7 +448,7 @@ export default function BusinessDirectoryExplore() {
                   <p className="text-sm font-bold text-foreground">No structure breakdown recorded for this sector yet.</p>
                   <button
                     onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
-                    className="text-blue-600 hover:text-blue-700 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
+                    className="text-primary hover:text-primary/70 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>View all {activeEcosystem.name.split("&")[0].trim()} organizations</span>
                     <ArrowRight className="w-3.5 h-3.5" />

@@ -369,7 +369,7 @@ export default function BusinessDirectory() {
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <PieChart className="w-5 h-5 text-purple-600 shrink-0" />
+              <PieChart className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">
                   {liveStats ? liveStats.totalSectors?.toLocaleString() ?? "—" : "—"}
@@ -393,7 +393,7 @@ export default function BusinessDirectory() {
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <Activity className="w-5 h-5 text-blue-600 shrink-0" />
+              <Activity className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">Live</div>
                 <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
@@ -656,12 +656,12 @@ export default function BusinessDirectory() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-blue-600">{analytics ? (analytics.categoryCounts["Government-owned businesses"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Government-owned businesses"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Public Institutions</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-cyan-600">{analytics ? (analytics.orgTypeCounts["Private"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.orgTypeCounts["Private"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Businesses</div>
                 </div>
 
@@ -671,12 +671,12 @@ export default function BusinessDirectory() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-rose-600">{analytics ? (analytics.categoryCounts["Healthcare"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Healthcare"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Healthcare Facilities</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-purple-600">{analytics ? (analytics.categoryCounts["Education"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Education"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Educational Institutions</div>
                 </div>
 

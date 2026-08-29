@@ -4,6 +4,7 @@ import { GlobalSearchTrigger } from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { getLoginUrl } from "@/const";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -106,7 +107,7 @@ export default function BusinessProfile() {
   const slug = params?.slug ?? "";
   const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
   const [communicationMode, setCommunicationMode] = useState<"announcements" | "events">("announcements");
-  const [saved, setSaved] = useState(false);
+  const { toggleSaveItem, isItemSaved } = useUserPlatform();
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // This page's route auto-hides AppLayout's standard header (see
@@ -123,15 +124,25 @@ export default function BusinessProfile() {
   const [announceTitle, setAnnounceTitle] = useState("");
   const [announceSummary, setAnnounceSummary] = useState("");
   const [announceContent, setAnnounceContent] = useState("");
+  // Shared by both logo renders (header strip + organization card) -- the
+  // same URL, so a broken/unreachable image degrades to the same icon
+  // placeholder already used for "no logo on file", instead of a browser's
+  // default broken-image icon.
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const utils = trpc.useContext();
-  const profileQuery = trpc.businesses.getBusinessProfile.useQuery({ slug }, { enabled: Boolean(slug) });
+  // Organization identity/branding is stable data -- the app-wide 10s
+  // default staleTime just meant an extra refetch on every remount/refocus
+  // (e.g. tabbing away and back) for no real benefit on a profile that
+  // rarely changes.
+  const profileQuery = trpc.businesses.getBusinessProfile.useQuery({ slug }, { enabled: Boolean(slug), staleTime: 5 * 60 * 1000 });
   const claimMutation = trpc.businesses.submitClaimRequest.useMutation({
     onSuccess: () => {
       toast({ title: "Claim request submitted", description: "The verification team will review your representation details." });
       setClaimOpen(false);
       setClaimDetails("");
     },
+    onError: (err) => toast({ title: "Could not submit claim request", description: err.message, variant: "destructive" }),
   });
   const announceMutation = trpc.businesses.publishAnnouncement.useMutation({
     onSuccess: () => {
@@ -346,7 +357,7 @@ export default function BusinessProfile() {
     <section className="border-b border-border bg-card">
       <div className="grid grid-cols-1 gap-5 px-3 py-4 sm:grid-cols-[176px_minmax(0,1fr)] lg:px-0 lg:py-5">
         <div className="h-[168px] w-[168px] rounded-2xl border border-border bg-card shadow-sm grid place-items-center overflow-hidden sm:h-[176px] sm:w-[176px]">
-          {profileData.logoUrl ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
+          {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" onError={() => setLogoFailed(true)} /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
         </div>
         <div className="min-w-0 flex flex-col justify-between gap-4 pb-1">
           <div>
@@ -357,9 +368,9 @@ export default function BusinessProfile() {
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Badge variant="outline" className="h-8 rounded-md border-emerald-200 bg-emerald-50 px-3 text-[11px] font-bold text-emerald-800"><ShieldCheck className="mr-1.5 h-4 w-4" />Verified organization</Badge>
-              <Badge variant="outline" className="h-8 rounded-md border-blue-200 bg-blue-50 px-3 text-[11px] font-bold text-blue-800"><Landmark className="mr-1.5 h-4 w-4" />{industry}</Badge>
+              <Badge variant="outline" className="h-8 rounded-md border-primary/20 bg-primary/10 px-3 text-[11px] font-bold text-primary"><Landmark className="mr-1.5 h-4 w-4" />{industry}</Badge>
               {profileData.governmentRecord && (
-                <Badge variant="outline" className="h-8 rounded-md border-purple-200 bg-purple-50 px-3 text-[11px] font-bold text-purple-800">
+                <Badge variant="outline" className="h-8 rounded-md border-primary/20 bg-primary/10 px-3 text-[11px] font-bold text-primary">
                   <Landmark className="mr-1.5 h-4 w-4" />
                   Also verified in HAKI's government &amp; regulatory registry
                   {profileData.governmentRecord.verificationStatus === "verified" && " — verified"}
@@ -388,7 +399,7 @@ export default function BusinessProfile() {
             {phone && <a href={`tel:${phone}`}><Button className="h-10 rounded-md px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
             {website && <a href={website} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
-            <Button variant="outline" onClick={() => setSaved((value) => !value)} className={cn("h-10 rounded-md px-5 text-sm font-bold", saved && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button>
+            <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
             <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>
           </div>
         </div>
@@ -519,7 +530,7 @@ export default function BusinessProfile() {
             {/* Left — organization identity, real per-org data */}
             <Link href="/" className="flex shrink-0 items-center gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-white" style={{ boxShadow: `0 0 0 2px ${companyColor}` }}>
-                {profileData.logoUrl ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-1" /> : <Building2 className="h-5 w-5" style={{ color: companyColor }} />}
+                {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-1" onError={() => setLogoFailed(true)} /> : <Building2 className="h-5 w-5" style={{ color: companyColor }} />}
               </span>
               <span className="hidden sm:block leading-tight">
                 <span className="block text-[11px] font-medium text-slate-300">Welcome to</span>
@@ -553,13 +564,13 @@ export default function BusinessProfile() {
                 and Notifications are icon-only with a hover tooltip; Search
                 is icon-only and never occupies permanent header width. */}
             <div className="ml-auto flex items-center gap-5 text-sm font-semibold">
-              <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-blue-200">
+              <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-white">
                 <LineChart className="h-5 w-5" style={{ color: companyColor }} />
                 <span className="hidden lg:inline">View Analytics</span>
               </Link>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button onClick={() => setActiveTab("ask-haki")} aria-label="Ask HAKI" className="flex items-center hover:text-blue-200">
+                  <button onClick={() => setActiveTab("ask-haki")} aria-label="Ask HAKI" className="flex items-center hover:text-white">
                     <MessageSquare className="h-5 w-5" />
                   </button>
                 </TooltipTrigger>
@@ -567,13 +578,13 @@ export default function BusinessProfile() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href="/notices" aria-label="Notifications" className="flex items-center hover:text-blue-200">
+                  <Link href="/notices" aria-label="Notifications" className="flex items-center hover:text-white">
                     <Bell className="h-5 w-5" />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Notifications</TooltipContent>
               </Tooltip>
-              <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-blue-200"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button>
+              <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-white"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button>
               <GlobalSearchTrigger iconOnly className="!bg-white/10 !border-white/20 !text-slate-200 hover:!bg-white/20" />
               <Tooltip>
                 <TooltipTrigger asChild>

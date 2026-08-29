@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,10 @@ import {
   Building,
   Info,
   Lock,
-  RotateCcw
+  RotateCcw,
+  AlertTriangle,
+  RefreshCw,
+  Loader2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
@@ -119,20 +123,39 @@ export default function BusinessDirectorySearch() {
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState("score");
+  const [resultLimit, setResultLimit] = useState(50);
 
   // Quick Preview Modal
   const [previewOrg, setPreviewOrg] = useState<any | null>(null);
 
+  // The search box previously fed straight into the query on every
+  // keystroke -- typing a full organization name fired a network request
+  // per character, most of them wasted, and flashed the whole results grid
+  // back to a loading skeleton on every keystroke too. Debounced so the
+  // request only fires once typing pauses.
+  const [debouncedSearch, setDebouncedSearch] = useState(queryParam);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Any real filter change should start back at the top result set, not
+  // silently keep whatever "load more" depth the previous filter had
+  // reached.
+  useEffect(() => {
+    setResultLimit(50);
+  }, [debouncedSearch, activeEcosystem, selectedSubcategory, selectedInstitutionType, selectedCounty, showOnlyVerified, dynamicFilters]);
+
   // TRPC Query
-  const { data: serverBusinesses, isLoading } = trpc.businesses.searchBusinesses.useQuery({
-    query: search || undefined,
+  const { data: serverBusinesses, isLoading, isFetching, isError, refetch } = trpc.businesses.searchBusinesses.useQuery({
+    query: debouncedSearch || undefined,
     category: activeEcosystem ? activeEcosystem.categoryName : (categoryParam !== "All" ? categoryParam : undefined),
     subcategory: selectedSubcategory !== "All" ? selectedSubcategory : undefined,
     institutionType: selectedInstitutionType !== "All" ? selectedInstitutionType : undefined,
     county: selectedCounty !== "All" ? selectedCounty : undefined,
     verificationStatus: showOnlyVerified ? "verified" : undefined,
-    limit: 50
-  });
+    limit: resultLimit
+  }, { placeholderData: keepPreviousData });
 
   // Directory forensic investigation, count-integrity fix: this used to
   // unconditionally concatenate a hardcoded FALLBACK_ORGANIZATIONS_DATABASE
@@ -324,7 +347,7 @@ export default function BusinessDirectorySearch() {
                 <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                   {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.name} Organizations` : "Organization Directory Explorer"}
                 </h1>
-                <CheckCircle2 className="w-6 h-6 text-blue-600 fill-blue-50 shrink-0" />
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 fill-emerald-50 shrink-0" />
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-1 max-w-3xl">
                 {activeEcosystem ? activeEcosystem.description : "Discover and connect with verified public and private organizations, ministries, hospitals, institutions and registered businesses across Kenya."}
@@ -361,13 +384,13 @@ export default function BusinessDirectorySearch() {
             <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
               <div className="text-muted-foreground text-[11px] font-semibold">Verified Entities</div>
               <div className="text-xl font-black text-foreground mt-1">{directoryMetrics.verifiedCount}</div>
-              <div className="text-[10px] text-blue-600 font-bold mt-0.5">{directoryMetrics.verifiedPct}% of shown entries</div>
+              <div className="text-[10px] text-emerald-600 font-bold mt-0.5">{directoryMetrics.verifiedPct}% of shown entries</div>
             </div>
 
             <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
               <div className="text-muted-foreground text-[11px] font-semibold">Counties Covered</div>
               <div className="text-xl font-black text-foreground mt-1">47</div>
-              <div className="text-[10px] text-purple-600 font-bold mt-0.5">Nationwide Presence</div>
+              <div className="text-[10px] text-primary font-bold mt-0.5">Nationwide Presence</div>
             </div>
 
             <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs">
@@ -395,27 +418,27 @@ export default function BusinessDirectorySearch() {
             )}
 
             {selectedSubcategory && selectedSubcategory !== "All" && (
-              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+              <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{selectedSubcategory}</span>
-                <button onClick={() => setSelectedSubcategory("All")} className="hover:text-blue-900">
+                <button onClick={() => setSelectedSubcategory("All")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
             )}
 
             {selectedInstitutionType && selectedInstitutionType !== "All" && (
-              <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200 hover:bg-cyan-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+              <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{selectedInstitutionType}</span>
-                <button onClick={() => setSelectedInstitutionType("All")} className="hover:text-cyan-900">
+                <button onClick={() => setSelectedInstitutionType("All")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
             )}
 
             {selectedCounty && selectedCounty !== "All" && (
-              <Badge className="bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+              <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
                 <span>{selectedCounty} County</span>
-                <button onClick={() => setSelectedCounty("All")} className="hover:text-purple-900">
+                <button onClick={() => setSelectedCounty("All")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
@@ -625,16 +648,28 @@ export default function BusinessDirectorySearch() {
                   <div key={i} className="h-36 bg-muted/80 animate-pulse rounded-2xl" />
                 ))}
               </div>
+            ) : isError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-14 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Couldn't load these results.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
+              </div>
             ) : displayedOrganizations.length > 0 ? (
               <div className={cn(
                 viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-4"
               )}>
                 {displayedOrganizations.map((org) => (
-                  <BusinessCard 
-                    key={org.id} 
-                    business={org} 
-                    viewMode={viewMode} 
-                    onQuickView={setPreviewOrg} 
+                  <BusinessCard
+                    key={org.id}
+                    business={org}
+                    viewMode={viewMode}
+                    onQuickView={setPreviewOrg}
                   />
                 ))}
               </div>
@@ -647,30 +682,28 @@ export default function BusinessDirectorySearch() {
               />
             )}
 
-            {/* Pagination Controls */}
-            {displayedOrganizations.length > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-border">
+            {/* Result count + Load More -- the API doesn't return a total,
+                so "there might be more" is inferred the same way the rest of
+                the app does it: getting back exactly as many rows as asked
+                for. Real numbered pages (1 2 3 ...) previously here were
+                pure decoration -- clicking "2" or "3" did nothing at all. */}
+            {!isLoading && !isError && displayedOrganizations.length > 0 && (
+              <div className="flex flex-col items-center gap-3 pt-4 border-t border-border">
                 <div className="text-xs text-muted-foreground font-medium">
-                  Showing 1–{displayedOrganizations.length} of {displayedOrganizations.length} items
+                  Showing {displayedOrganizations.length} organization{displayedOrganizations.length === 1 ? "" : "s"}
                 </div>
-
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" disabled className="h-8 w-8 p-0 rounded-lg text-xs">
-                    &lt;
+                {(serverBusinesses?.length ?? 0) >= resultLimit && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isFetching}
+                    onClick={() => setResultLimit((l) => l + 50)}
+                    className="gap-1.5 rounded-xl text-xs font-bold"
+                  >
+                    {isFetching && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {isFetching ? "Loading more…" : "Load more"}
                   </Button>
-                  <Button variant="default" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold bg-primary">
-                    1
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold">
-                    2
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs font-bold">
-                    3
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-8 w-8 p-0 rounded-lg text-xs">
-                    &gt;
-                  </Button>
-                </div>
+                )}
               </div>
             )}
           </main>
