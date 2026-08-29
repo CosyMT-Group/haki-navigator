@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { User, MapPin, Phone, Globe, Save, Loader2, ArrowRight } from "lucide-react";
+import { User, MapPin, Phone, Globe, Save, Loader2, ArrowRight, AlertTriangle } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useLocation } from "wouter";
 
@@ -76,7 +76,7 @@ export default function Profile() {
           <p className="text-muted-foreground">Sign in to manage your profile and preferences.</p>
           <Button
             className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => (window.location.href = getLoginUrl())}
+            onClick={() => (window.location.href = getLoginUrl("/profile"))}
           >
             Sign in
             <ArrowRight className="h-4 w-4" />
@@ -119,6 +119,20 @@ export default function Profile() {
             <CardTitle className="text-base font-semibold">Personal Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {profileQuery.isError && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">
+                <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-foreground font-medium">Couldn't load your saved profile.</p>
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    Saving now could overwrite your real details with blanks -- fix this first.
+                  </p>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => profileQuery.refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
               <Input
@@ -126,6 +140,7 @@ export default function Profile() {
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Your full name"
+                disabled={profileQuery.isLoading}
               />
             </div>
 
@@ -137,6 +152,7 @@ export default function Profile() {
               <Select
                 value={form.county}
                 onValueChange={(v) => setForm((f) => ({ ...f, county: v }))}
+                disabled={profileQuery.isLoading}
               >
                 <SelectTrigger id="county">
                   <SelectValue placeholder="Select your county" />
@@ -160,6 +176,7 @@ export default function Profile() {
                 onChange={(e) => setForm((f) => ({ ...f, phoneNumber: e.target.value }))}
                 placeholder="+254 7XX XXX XXX"
                 type="tel"
+                disabled={profileQuery.isLoading}
               />
             </div>
 
@@ -171,6 +188,7 @@ export default function Profile() {
               <Select
                 value={form.preferredLanguage}
                 onValueChange={(v) => setForm((f) => ({ ...f, preferredLanguage: v }))}
+                disabled={profileQuery.isLoading}
               >
                 <SelectTrigger id="language">
                   <SelectValue />
@@ -185,7 +203,7 @@ export default function Profile() {
             <Button
               className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => updateMutation.mutate(form)}
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || profileQuery.isLoading || profileQuery.isError}
             >
               {updateMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

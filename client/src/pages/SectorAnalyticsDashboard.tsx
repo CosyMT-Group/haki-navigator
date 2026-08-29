@@ -15,13 +15,21 @@ import {
   Layers,
   Globe,
   Award,
-  Users
+  Users,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 export default function SectorAnalyticsDashboard() {
   const [, navigate] = useLocation();
-  const { data: analytics, isLoading } = trpc.businesses.getEcosystemAnalytics.useQuery();
+  // staleTime: this is aggregate ecosystem analytics, not a live feed
+  // (the "Live Data Feed" badge below refers to the data being real/current
+  // vs. fabricated, not sub-minute freshness) -- a longer staleTime avoids
+  // an unnecessary refetch every time this page remounts or regains focus.
+  const { data: analytics, isLoading, isError, refetch } = trpc.businesses.getEcosystemAnalytics.useQuery(undefined, {
+    staleTime: 5 * 60 * 1000,
+  });
   const [selectedSector, setSelectedSector] = useState("All");
 
   if (isLoading) {
@@ -34,6 +42,26 @@ export default function SectorAnalyticsDashboard() {
           </div>
         </div>
 
+    );
+  }
+
+  // A genuine query failure was previously indistinguishable from "zero
+  // sectors/counties indexed" -- both fell through to the hardcoded
+  // placeholder lists below (fabricated sector names and county labels
+  // dressed up as real data). A real error now says so, with a retry.
+  if (isError) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
+        <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+        <div>
+          <p className="text-sm font-semibold text-foreground">Couldn't load sector analytics right now.</p>
+          <p className="text-xs text-muted-foreground mt-1">This is a connection problem, not a sign the data doesn't exist.</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </div>
     );
   }
 
@@ -143,14 +171,7 @@ export default function SectorAnalyticsDashboard() {
                     </div>
                   ))
                 ) : (
-                  <div className="space-y-2 text-xs">
-                    {["Government-owned businesses", "Finance", "Healthcare", "Education", "Construction", "Technology", "Agriculture", "Legal"].map((cat, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-muted border border-border">
-                        <span className="font-bold text-foreground">{cat}</span>
-                        <Badge className="bg-emerald-50 text-emerald-700 font-bold text-[10px]">Verified Sector</Badge>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="text-xs text-muted-foreground py-4 text-center">No sector data indexed yet.</p>
                 )}
               </div>
             </Card>
@@ -174,12 +195,7 @@ export default function SectorAnalyticsDashboard() {
                     </div>
                   ))
                 ) : (
-                  ["Nairobi", "Mombasa", "Kiambu", "Nakuru", "Kisumu", "Uasin Gishu", "Machakos", "Kajiado"].map((county, idx) => (
-                    <div key={idx} className="p-3 rounded-2xl bg-muted border border-border space-y-1">
-                      <div className="text-xs font-bold text-muted-foreground">{county}</div>
-                      <div className="text-lg font-black text-foreground">Regional Hub</div>
-                    </div>
-                  ))
+                  <p className="col-span-2 text-xs text-muted-foreground py-4 text-center">No county data indexed yet.</p>
                 )}
               </div>
             </Card>
@@ -201,9 +217,13 @@ export default function SectorAnalyticsDashboard() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold">Verified</Badge>
-                      <span className="text-xs font-bold text-amber-600 flex items-center gap-1">
-                        ★ {org.rating || 4.8}
-                      </span>
+                      {org.rating ? (
+                        <span className="text-xs font-bold text-amber-600 flex items-center gap-1">
+                          ★ {org.rating}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-semibold text-muted-foreground">Not yet rated</span>
+                      )}
                     </div>
                     <h4 className="text-sm font-black text-foreground">{org.name}</h4>
                     <p className="text-xs text-muted-foreground line-clamp-2">{org.description || org.tagline}</p>

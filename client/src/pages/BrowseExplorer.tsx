@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, ChevronRight, Compass, SearchX, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Compass, SearchX, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,7 +51,7 @@ function BrowseSkeleton() {
 export default function BrowseExplorer() {
   const [location, navigate] = useLocation();
   const slug = location.startsWith("/browse/") ? decodeURIComponent(location.slice("/browse/".length).split("/")[0] ?? "") : null;
-  const { data, isLoading } = trpc.taxonomy.hierarchy.useQuery({ jurisdiction: "KE" }, { staleTime: 5 * 60 * 1000 });
+  const { data, isLoading, isError, refetch } = trpc.taxonomy.hierarchy.useQuery({ jurisdiction: "KE" }, { staleTime: 5 * 60 * 1000 });
   const hierarchy = useMemo(() => buildBrowseHierarchy((data?.categories ?? []) as BrowseCategory[]), [data?.categories]);
   const category = slug ? hierarchy.nodesBySlug[slug] : null;
   const ancestors = category ? getBrowseAncestors(hierarchy, category.slug) : [];
@@ -60,6 +60,27 @@ export default function BrowseExplorer() {
   const destination = category ? resolveBrowseDestination(category) : null;
 
   if (isLoading) return <BrowseSkeleton />;
+
+  // A real fetch failure previously looked identical to "zero categories
+  // exist" -- the hierarchy silently built as empty and the page rendered
+  // "All published categories" with nothing under it, no indication
+  // anything had gone wrong. This is distinct from the `source === "fallback"`
+  // banner below, which is a deliberate, already-handled soft-degradation
+  // state (built-in data, not an error).
+  if (isError) {
+    return (
+      <main className="container py-12 md:py-16">
+        <Card className="mx-auto max-w-2xl border-destructive/20 bg-destructive/5">
+          <CardContent className="p-8 text-center">
+            <AlertTriangle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
+            <h1 className="mt-4 font-display text-xl sm:text-2xl font-semibold">Couldn't load Browse categories</h1>
+            <p className="mt-2 text-muted-foreground">This is a connection problem, not a sign there's nothing here.</p>
+            <Button className="mt-6" onClick={() => refetch()}>Try again</Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
 
   if (slug && !category) {
     return (

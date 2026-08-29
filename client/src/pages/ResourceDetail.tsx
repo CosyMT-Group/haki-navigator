@@ -1,32 +1,39 @@
 import React from "react";
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  FileText, 
-  Download, 
-  Eye, 
-  Clock, 
+import { EmptyStateCard } from "@/components/EmptyStateCard";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { toast } from "sonner";
+import {
+  FileText,
+  Download,
+  Eye,
+  Clock,
   Calendar,
   Share2,
   Bookmark,
+  BookmarkCheck,
   ExternalLink,
   Info,
   ShieldCheck,
   Star,
-  ChevronRight
+  ChevronRight,
+  RefreshCw
 } from "lucide-react";
 import { format } from "date-fns";
 import ReactMarkdown from "react-markdown";
 
 export default function ResourceDetail() {
   const [, params] = useRoute("/resources/:slug");
+  const [, navigate] = useLocation();
   const slug = params?.slug;
+  const { toggleSaveItem, isItemSaved } = useUserPlatform();
 
-  const { data: resource, isLoading } = trpc.resources.getResource.useQuery(
+  const { data: resource, isLoading, isError, refetch } = trpc.resources.getResource.useQuery(
     { slug: slug || "" },
     { enabled: !!slug }
   );
@@ -34,7 +41,41 @@ export default function ResourceDetail() {
   const downloadMutation = trpc.resources.trackDownload.useMutation();
 
   if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div></div>;
-  if (!resource) return <div className="p-8 text-center">Resource not found</div>;
+  if (isError) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16">
+        <EmptyStateCard
+          icon={Info}
+          title="Couldn't load this resource"
+          description="This is a connection problem, not a sign it doesn't exist."
+          action={{ label: "Try again", onClick: () => refetch() }}
+        />
+      </div>
+    );
+  }
+  if (!resource) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16">
+        <EmptyStateCard
+          icon={FileText}
+          title="Resource not found"
+          description="It may have been moved or removed."
+          action={{ label: "Browse Resource Hub", onClick: () => navigate("/resources") }}
+        />
+      </div>
+    );
+  }
+
+  const saveId = `resource-${resource.id}`;
+  const saved = isItemSaved(saveId);
+  const handleSave = () => {
+    toggleSaveItem({ id: saveId, title: resource.title, url: `/resources/${resource.slug}`, type: "article" });
+    toast.success(saved ? "Removed from saved searches." : "Saved — find it anytime in Saved Searches.");
+  };
+  const handleShare = () => {
+    navigator.clipboard.writeText(`${resource.title}\n${window.location.origin}/resources/${resource.slug}\nvia Haki Navigator`);
+    toast.success("Link copied to clipboard!");
+  };
 
   const handleDownload = () => {
     if (resource.fileUrl) {
@@ -51,10 +92,10 @@ export default function ResourceDetail() {
         <div className="flex items-center justify-between">
           <ContextualBackButton fallbackHref="/resources" />
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
-              <Bookmark className="w-4 h-4" />
+            <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={handleSave} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this resource"} title={saved ? "Remove from saved" : "Save this resource"}>
+              {saved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
             </Button>
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
+            <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={handleShare} aria-label="Copy link to share" title="Copy link to share">
               <Share2 className="w-4 h-4" />
             </Button>
           </div>

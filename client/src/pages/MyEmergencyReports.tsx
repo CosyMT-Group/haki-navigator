@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { DimensionPathwaysPanel } from "@/components/DimensionPathwaysPanel";
 import {
   ArrowRight, ClipboardList, ChevronDown, ChevronUp, MapPin, Clock3,
-  UserSearch, ShieldAlert, Loader2, FlaskConical, Send,
+  UserSearch, ShieldAlert, Loader2, FlaskConical, Send, AlertTriangle,
 } from "lucide-react";
 
 const INSTITUTIONAL_REPORT_STATUS_STYLE: Record<string, string> = {
@@ -205,8 +205,10 @@ function IncidentCard({ incident, scenarioLabel }: { incident: any; scenarioLabe
 
 export default function MyEmergencyReports() {
   const { isAuthenticated, loading } = useAuth();
-  const { data: incidents, isLoading: incidentsLoading } = trpc.emergency.listMyIncidents.useQuery(undefined, { enabled: isAuthenticated });
-  const { data: missingPersonCases, isLoading: casesLoading } = trpc.emergency.listMyMissingPersonCases.useQuery(undefined, { enabled: isAuthenticated });
+  const incidentsQuery = trpc.emergency.listMyIncidents.useQuery(undefined, { enabled: isAuthenticated });
+  const casesQuery = trpc.emergency.listMyMissingPersonCases.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: incidents, isLoading: incidentsLoading, isError: incidentsError } = incidentsQuery;
+  const { data: missingPersonCases, isLoading: casesLoading, isError: casesError } = casesQuery;
   const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
 
   const scenarioLabel = useMemo(() => {
@@ -235,7 +237,7 @@ export default function MyEmergencyReports() {
             <h1 className="text-2xl font-bold text-foreground">My Emergency Reports</h1>
             <p className="text-muted-foreground">Sign in to track incidents and missing-person cases you've reported to HAKI.</p>
           </div>
-          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
+          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl("/emergency/reports"); }}>
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </main>
@@ -271,7 +273,13 @@ export default function MyEmergencyReports() {
               <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                 <ShieldAlert className="h-3.5 w-3.5" /> Incident Reports
               </h2>
-              {!incidents || incidents.length === 0 ? (
+              {incidentsError ? (
+                <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-center space-y-2">
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="h-3.5 w-3.5" /> Couldn't load your incident reports.</p>
+                  <p className="text-[11px] text-muted-foreground">This is a connection problem -- it does not mean your reports were lost.</p>
+                  <Button variant="outline" size="sm" onClick={() => incidentsQuery.refetch()}>Try again</Button>
+                </div>
+              ) : !incidents || incidents.length === 0 ? (
                 <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
                   You haven't reported any incidents yet. Reports you file from the Emergency page will appear here.
                 </div>
@@ -288,7 +296,13 @@ export default function MyEmergencyReports() {
               <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                 <UserSearch className="h-3.5 w-3.5" /> Missing Person Cases
               </h2>
-              {!missingPersonCases || missingPersonCases.length === 0 ? (
+              {casesError ? (
+                <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-center space-y-2">
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="h-3.5 w-3.5" /> Couldn't load your missing-person cases.</p>
+                  <p className="text-[11px] text-muted-foreground">This is a connection problem -- it does not mean your cases were lost.</p>
+                  <Button variant="outline" size="sm" onClick={() => casesQuery.refetch()}>Try again</Button>
+                </div>
+              ) : !missingPersonCases || missingPersonCases.length === 0 ? (
                 <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
                   You haven't filed any missing-person cases yet.
                 </div>

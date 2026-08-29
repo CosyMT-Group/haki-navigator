@@ -8,7 +8,7 @@ import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { useParams, useLocation } from "wouter";
 import {
   ArrowLeft, Play, CheckCircle, AlertTriangle, Scale,
-  Clock, Share2, ChevronRight,
+  Clock, Share2, ChevronRight, Loader2, RefreshCw,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
@@ -24,14 +24,16 @@ export default function WorkflowDetail() {
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
 
-  const { data: workflow, isLoading, error } = trpc.ckm.getWorkflow.useQuery(
+  const { data: workflow, isLoading, isError, refetch, isFetching } = trpc.ckm.getWorkflow.useQuery(
     { slug: slug! },
     { enabled: !!slug }
   );
 
   function handleShare() {
     const url = window.location.href;
-    navigator.clipboard.writeText(url).then(() => toast.success("Link copied to clipboard"));
+    navigator.clipboard.writeText(url)
+      .then(() => toast.success("Link copied to clipboard"))
+      .catch(() => toast.error("Couldn't copy the link. Please copy it from the address bar."));
   }
 
   function handleStartJourney() {
@@ -66,7 +68,24 @@ export default function WorkflowDetail() {
     );
   }
 
-  if (error || !workflow) {
+  // A genuine network/server failure previously looked identical to "this
+  // workflow doesn't exist" -- distinguish them, since the former just
+  // needs a retry, not "go pick something else".
+  if (isError) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <AlertTriangle className="w-10 h-10 text-destructive mx-auto mb-3" />
+        <h2 className="text-lg font-semibold text-foreground mb-2">Couldn't load this workflow</h2>
+        <p className="text-sm text-muted-foreground mb-6">This is a connection problem, not a sign it doesn't exist.</p>
+        <Button onClick={() => refetch()} className="gap-1.5">
+          {isFetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  if (!workflow) {
     return (
 
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">

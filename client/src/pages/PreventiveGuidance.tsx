@@ -23,6 +23,7 @@ import {
   Shield,
   ArrowRight,
   Info,
+  RefreshCw,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type DomainCategory } from "../../../shared/preventive";
+import { toast } from "sonner";
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   Home: <Home className="w-5 h-5 text-indigo-600" />,
@@ -51,13 +53,15 @@ export default function PreventiveGuidance() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [aiQuery, setAiQuery] = useState<string>("");
 
-  const { data: domains, isLoading } = trpc.situation.listPreventiveDomains.useQuery();
-  const { data: selectedDomain } = trpc.situation.getPreventiveGuidanceByDomain.useQuery(
+  const { data: domains, isLoading, isError: isDomainsError, refetch: refetchDomains } = trpc.situation.listPreventiveDomains.useQuery();
+  const { data: selectedDomain, isLoading: isSelectedDomainLoading, isError: isSelectedDomainError, refetch: refetchSelectedDomain } = trpc.situation.getPreventiveGuidanceByDomain.useQuery(
     { domain: selectedDomainKey },
     { enabled: Boolean(selectedDomainKey) }
   );
 
-  const proactiveAiMutation = trpc.situation.getProactivePreventiveAI.useMutation();
+  const proactiveAiMutation = trpc.situation.getProactivePreventiveAI.useMutation({
+    onError: (err) => toast.error(err.message || "Couldn't analyze this right now. Please try again."),
+  });
 
   const handleProactiveAsk = (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,6 +178,26 @@ export default function PreventiveGuidance() {
             </div>
           </div>
 
+          {isLoading ? (
+            // Previously nothing rendered here at all while the domain list
+            // was loading -- the grid was simply empty with zero feedback.
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-28 rounded-xl border border-border bg-muted animate-pulse" />
+              ))}
+            </div>
+          ) : isDomainsError ? (
+            // A fetch failure was previously indistinguishable from a
+            // genuinely empty grid -- both just showed nothing.
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
+              <p className="text-sm font-medium text-foreground">Couldn't load the life-journey domains right now.</p>
+              <Button variant="outline" size="sm" onClick={() => refetchDomains()} className="gap-1.5">
+                <RefreshCw className="w-3.5 h-3.5" />
+                Try again
+              </Button>
+            </div>
+          ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {filteredDomains?.map((domain) => {
               const isSelected = domain.domainKey === selectedDomainKey;
@@ -197,10 +221,33 @@ export default function PreventiveGuidance() {
               );
             })}
           </div>
+          )}
         </div>
 
-        {/* Selected Domain Detailed Workspace */}
-        {selectedDomain && (
+        {/* Selected Domain Detailed Workspace -- previously nothing rendered
+            here between clicking a domain card and its data arriving (or
+            failing): the card would highlight as selected while the whole
+            panel below just silently stayed absent, with no way to tell
+            "still loading" apart from "this failed" apart from "nothing to
+            show." */}
+        {isSelectedDomainLoading ? (
+          <div className="space-y-4 bg-card border border-border rounded-2xl p-6 shadow-sm animate-pulse">
+            <div className="h-10 w-2/3 bg-muted rounded-lg" />
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="h-40 bg-muted rounded-xl" />
+              <div className="h-40 bg-muted rounded-xl" />
+            </div>
+          </div>
+        ) : isSelectedDomainError ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-10 text-center">
+            <AlertTriangle className="w-6 h-6 text-destructive" />
+            <p className="text-sm font-medium text-foreground">Couldn't load guidance for this domain right now.</p>
+            <Button variant="outline" size="sm" onClick={() => refetchSelectedDomain()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
+          </div>
+        ) : selectedDomain && (
           <div className="space-y-6 bg-card border border-border rounded-2xl p-6 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
               <div className="flex items-center gap-3">

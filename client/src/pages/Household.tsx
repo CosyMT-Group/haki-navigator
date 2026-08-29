@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Users, Plus, Trash2, ArrowRight, User, Loader2 } from "lucide-react";
+import { Users, Plus, Trash2, ArrowRight, User, Loader2, AlertTriangle } from "lucide-react";
 import { getLoginUrl } from "@/const";
 
 const RELATIONSHIPS = [
@@ -37,6 +37,7 @@ export default function Household() {
       membersQuery.refetch();
       toast.success("Member removed.");
     },
+    onError: () => toast.error("Failed to remove member."),
   });
 
   if (loading) {
@@ -65,7 +66,7 @@ export default function Household() {
           </p>
           <Button
             className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => (window.location.href = getLoginUrl())}
+            onClick={() => (window.location.href = getLoginUrl("/household"))}
           >
             Sign in
             <ArrowRight className="h-4 w-4" />
@@ -109,6 +110,15 @@ export default function Household() {
         {membersQuery.isLoading ? (
           <div className="space-y-3">
             {[1, 2].map((i) => <div key={i} className="h-20 rounded-xl skeleton" />)}
+          </div>
+        ) : membersQuery.isError ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+            <AlertTriangle className="w-6 h-6 text-destructive" />
+            <div>
+              <p className="text-sm font-medium text-foreground">Couldn't load your household.</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign it's empty.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => membersQuery.refetch()}>Try again</Button>
           </div>
         ) : members.length === 0 ? (
           <div className="text-center py-12 space-y-3">

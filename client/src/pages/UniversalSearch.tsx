@@ -22,6 +22,7 @@ import {
   Building2,
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -268,20 +269,20 @@ export default function UniversalSearch() {
     ? (["workflow", "life_event", "knowledge_article", "taxonomy"] as const)
     : entityFilter === "organisation" ? [] : [entityFilter] as const;
 
-  const { data, isLoading } = trpc.udre.query.useQuery(
+  const { data, isLoading, isError, refetch } = trpc.udre.query.useQuery(
     {
       query: debouncedQuery,
       jurisdictionCode: "KE",
       entityTypes: udreEntityTypes as any,
       limit: 30,
     },
-    { enabled: debouncedQuery.length >= 1 && udreEntityTypes.length > 0 }
+    { enabled: debouncedQuery.length >= 1 && udreEntityTypes.length > 0, placeholderData: keepPreviousData }
   );
 
   const wantsOrganizations = entityFilter === "all" || entityFilter === "organisation";
-  const { data: orgResults, isLoading: orgLoading } = trpc.organizations.search.useQuery(
+  const { data: orgResults, isLoading: orgLoading, isError: orgIsError, refetch: refetchOrg } = trpc.organizations.search.useQuery(
     { query: debouncedQuery },
-    { enabled: debouncedQuery.length >= 1 && wantsOrganizations }
+    { enabled: debouncedQuery.length >= 1 && wantsOrganizations, placeholderData: keepPreviousData }
   );
 
   const { data: intentResolution } = trpc.humanIntent.resolveIntent.useQuery(
@@ -308,7 +309,12 @@ export default function UniversalSearch() {
   const results  = [...mappedOrgResults, ...udreResults];
   const total    = (data?.total ?? 0) + mappedOrgResults.length;
   const hasQuery = debouncedQuery.length >= 1;
+  // isLoading/orgLoading now only fire on the very first search for a given
+  // filter combo (placeholderData keeps prior results on screen while a
+  // refined query resolves) -- this gate hides the whole page until then.
   const isSearching = isLoading || (wantsOrganizations && orgLoading);
+  const hasSearchError = isError || (wantsOrganizations && orgIsError);
+  const retrySearch = () => { refetch(); if (wantsOrganizations) refetchOrg(); };
 
   // FI-07: Emergency Fast-Path
   const emergencyRedirect = (data as any)?.emergencyRedirect as
@@ -474,7 +480,16 @@ export default function UniversalSearch() {
       {/* Standard results */}
       {!isSearching && hasQuery && !isEmergency && (
         <div className="space-y-3">
-          {results.length > 0 ? (
+          {hasSearchError ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Couldn't complete this search.</p>
+                <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={retrySearch}>Try again</Button>
+            </div>
+          ) : results.length > 0 ? (
             <>
               <p className="text-xs text-muted-foreground">
                 {total} result{total !== 1 ? "s" : ""} for{" "}

@@ -12,7 +12,8 @@
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowRight, CheckCircle2, Eye, Lightbulb, Compass } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, ArrowRight, CheckCircle2, Eye, Lightbulb, Compass, AlertTriangle, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 
 function Layer({ icon: Icon, label, tone }: { icon: React.ElementType; label: string; tone: string }) {
@@ -24,14 +25,34 @@ function Layer({ icon: Icon, label, tone }: { icon: React.ElementType; label: st
 }
 
 export function IntelligenceForecastsPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
-  const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug });
-  const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId });
+  // Aggregate operations/trust telemetry, not second-by-second data -- a
+  // short default staleTime just meant an extra refetch on every
+  // remount/refocus.
+  const queryOptions = { staleTime: 60_000 };
+  const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, queryOptions);
+  const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, queryOptions);
 
   if (ops.isLoading || trust.isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
         <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
       </div>
+    );
+  }
+
+  if (ops.isError || trust.isError) {
+    return (
+      <Card className="rounded-2xl border-red-200 bg-white">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+          <p className="text-sm text-slate-700 font-medium">Couldn't load intelligence right now.</p>
+          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); }}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 

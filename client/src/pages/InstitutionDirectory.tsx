@@ -10,19 +10,28 @@
  * institutions with real self-reported data and nowhere for a citizen to
  * see it.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Search, ShieldCheck, ChevronRight } from "lucide-react";
+import { Building2, Search, ShieldCheck, ChevronRight, X, AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function InstitutionDirectory() {
   const [search, setSearch] = useState("");
-  const { data: institutions, isLoading } = trpc.institutions.listPublic.useQuery(
-    search ? { search } : undefined
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const { data: institutions, isLoading, isError, refetch } = trpc.institutions.listPublic.useQuery(
+    debouncedSearch ? { search: debouncedSearch } : undefined,
+    { placeholderData: keepPreviousData }
   );
 
   return (
@@ -42,8 +51,17 @@ export default function InstitutionDirectory() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search institutions…"
-            className="pl-9"
+            className="pl-9 pr-9"
           />
+          {search && (
+            <button
+              onClick={() => setSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label="Clear search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {isLoading ? (
@@ -51,6 +69,18 @@ export default function InstitutionDirectory() {
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-20 w-full rounded-xl" />
             ))}
+          </div>
+        ) : isError ? (
+          <div className="text-center py-16 border border-dashed rounded-xl space-y-3">
+            <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+            <div>
+              <p className="text-sm font-medium text-foreground">Couldn't load institutions.</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
           </div>
         ) : !institutions || institutions.length === 0 ? (
           <div className="text-center py-16 border border-dashed rounded-xl">

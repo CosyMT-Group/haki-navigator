@@ -361,14 +361,29 @@ export const INTAKE_CONTEXT_KEY = (workflowSlug: string) =>
 const STEP_LABELS = ["Who", "Where", "Documents"];
 const TOTAL_STEPS = 3;
 
+// Reads whatever was previously saved for this workflow (e.g. via
+// OrchestratorPage's "Update profile" link) so revisiting the wizard edits
+// your existing answers instead of silently discarding them and starting
+// over blank.
+function readExistingContext(workflowSlug: string | undefined): UDREExecutionContext | null {
+  if (!workflowSlug) return null;
+  try {
+    const raw = sessionStorage.getItem(INTAKE_CONTEXT_KEY(workflowSlug));
+    return raw ? (JSON.parse(raw) as UDREExecutionContext) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ContextIntakePage() {
   const { workflowSlug } = useParams<{ workflowSlug: string }>();
   const [, navigate] = useLocation();
+  const existingContext = useState(() => readExistingContext(workflowSlug))[0];
 
   const [step, setStep] = useState(1);
-  const [persona, setPersona] = useState<PersonaType | null>(null);
-  const [county, setCounty] = useState("");
-  const [documents, setDocuments] = useState<string[]>([]);
+  const [persona, setPersona] = useState<PersonaType | null>(existingContext?.citizenProfile?.personaType ?? null);
+  const [county, setCounty] = useState(existingContext?.citizenProfile?.county ?? "");
+  const [documents, setDocuments] = useState<string[]>(existingContext?.citizenProfile?.documents ?? []);
   const [submitting, setSubmitting] = useState(false);
 
   function handleSkip() {
@@ -429,13 +444,21 @@ export default function ContextIntakePage() {
     <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <button
-          onClick={step > 1 ? handleBack : () => navigate("/search")}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          {step > 1 ? "Back" : "Search"}
-        </button>
+        {step > 1 ? (
+          <button
+            onClick={handleBack}
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Back
+          </button>
+        ) : (
+          // Real browser history when there is any (returns to wherever the
+          // user actually came from -- a workflow page, Navigate, etc.),
+          // not a hardcoded "/search" that was wrong for every other entry
+          // point into this intake flow.
+          <ContextualBackButton fallbackHref="/search" label="Search" className="!min-h-0 !px-0 !-ml-0" />
+        )}
         <button
           onClick={handleSkip}
           className="text-xs text-muted-foreground hover:text-foreground underline transition-colors"

@@ -25,7 +25,9 @@ import {
   ChevronUp,
   MapPin,
   Lock,
-  ArrowUpRight
+  ArrowUpRight,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -107,14 +109,15 @@ export default function NoticeDetail() {
   const [, params] = useRoute("/notices/:slug");
   const slug = params?.slug;
 
-  const { data: notice, isLoading } = trpc.notices.getNotice.useQuery(
+  const { data: notice, isLoading, isError, refetch } = trpc.notices.getNotice.useQuery(
     { slug: slug || "" },
     { enabled: !!slug }
   );
 
   const utils = trpc.useContext();
   const toggleSave = trpc.notices.toggleSave.useMutation({
-    onSuccess: () => utils.notices.getNotice.invalidate()
+    onSuccess: () => utils.notices.getNotice.invalidate(),
+    onError: (err) => toast.error(err.message || "Couldn't save this notice. Please try again.")
   });
 
   // getNotice marks the notice read as a server-side side effect of the
@@ -145,6 +148,22 @@ export default function NoticeDetail() {
           </div>
         </div>
 
+    );
+  }
+
+  if (isError) {
+    // A fetch failure was previously indistinguishable from "not found" --
+    // both fell through to the same "notice not found" text below.
+    return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <AlertTriangle className="w-12 h-12 text-destructive mx-auto" />
+          <h2 className="text-xl font-bold">Couldn't load this notice</h2>
+          <p className="text-sm text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+          <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
     );
   }
 
@@ -224,6 +243,7 @@ export default function NoticeDetail() {
             <Button
               variant="outline"
               size="sm"
+              disabled={toggleSave.isPending}
               className={cn("h-8 w-8 p-0", (notice as any).isSaved && "text-blue-600 border-blue-300 bg-blue-50 dark:bg-blue-950")}
               onClick={() => toggleSave.mutate({ noticeId: notice.id })}
               title={(notice as any).isSaved ? "Saved to your binder" : "Save notice"}
@@ -549,6 +569,7 @@ export default function NoticeDetail() {
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={toggleSave.isPending}
                     className="h-8 text-xs font-bold gap-1"
                     onClick={() => toggleSave.mutate({ noticeId: notice.id })}
                   >

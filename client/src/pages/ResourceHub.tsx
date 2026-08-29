@@ -1,23 +1,26 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link } from "wouter";
-import { 
-  Library, 
-  Search, 
-  FileText, 
-  Download, 
-  Eye, 
-  ArrowRight, 
-  BookOpen, 
+import { Link, useLocation, useSearch } from "wouter";
+import {
+  Library,
+  Search,
+  FileText,
+  Download,
+  Eye,
+  ArrowRight,
+  BookOpen,
   FileCheck,
   Layout,
   Gavel,
-  Star
+  Star,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,14 +33,35 @@ const typeIcons: Record<string, any> = {
 };
 
 export default function ResourceHub() {
+  const [, navigate] = useLocation();
+  const initialSearchParams = useSearch();
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  // Debounced separately from `search` (same pattern as TaxonomyNav.tsx) so
+  // typing doesn't fire a new server query -- and re-flash the whole grid to
+  // skeletons -- on every keystroke.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const { data: categories } = trpc.resources.listCategories.useQuery();
-  const { data: resources, isLoading } = trpc.resources.listResources.useQuery({
-    search: search || undefined,
-    categoryId: selectedCategory || undefined
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(() => {
+    const raw = new URLSearchParams(initialSearchParams).get("category");
+    return raw ? Number(raw) : null;
   });
+
+  function selectCategory(id: number | null) {
+    setSelectedCategory(id);
+    navigate(`/resources${id ? `?category=${id}` : ""}`, { replace: true });
+  }
+
+  const { data: categories, isLoading: categoriesLoading } = trpc.resources.listCategories.useQuery(undefined, {
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: resources, isLoading, isError, refetch } = trpc.resources.listResources.useQuery({
+    search: debouncedSearch || undefined,
+    categoryId: selectedCategory || undefined
+  }, { placeholderData: keepPreviousData });
 
   return (
 
@@ -61,7 +85,8 @@ export default function ResourceHub() {
             <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground px-2">Categories</h3>
             <div className="space-y-1">
               <button
-                onClick={() => setSelectedCategory(null)}
+                onClick={() => selectCategory(null)}
+                aria-pressed={selectedCategory === null}
                 className={cn(
                   "w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-all",
                   selectedCategory === null ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "text-muted-foreground hover:bg-muted"
@@ -69,18 +94,23 @@ export default function ResourceHub() {
               >
                 All Resources
               </button>
-              {categories?.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={cn(
-                    "w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-all",
-                    selectedCategory === cat.id ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  {cat.name}
-                </button>
-              ))}
+              {categoriesLoading ? (
+                [1, 2, 3].map((i) => <div key={i} className="h-9 rounded-xl bg-muted animate-pulse" />)
+              ) : (
+                categories?.map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => selectCategory(cat.id)}
+                    aria-pressed={selectedCategory === cat.id}
+                    className={cn(
+                      "w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-all",
+                      selectedCategory === cat.id ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "text-muted-foreground hover:bg-muted"
+                    )}
+                  >
+                    {cat.name}
+                  </button>
+                ))
+              )}
             </div>
           </aside>
 
@@ -101,6 +131,18 @@ export default function ResourceHub() {
                 {[1, 2, 3, 4].map(i => (
                   <div key={i} className="h-40 bg-muted animate-pulse rounded-2xl"></div>
                 ))}
+              </div>
+            ) : isError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Couldn't load resources right now.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
               </div>
             ) : !resources || resources.length === 0 ? (
               <EmptyStateCard

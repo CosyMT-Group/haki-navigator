@@ -95,7 +95,7 @@ export default function SavedSearches() {
             <h1 className="font-display text-xl sm:text-2xl font-semibold text-foreground">Saved Searches</h1>
             <p className="text-muted-foreground text-sm">Sign in to review the searches and saved resources available on this device.</p>
           </div>
-          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl(); }}>
+          <Button className="gap-2" onClick={() => { window.location.href = getLoginUrl("/saved"); }}>
             Sign in to continue <ArrowRight className="h-4 w-4" />
           </Button>
         </main>

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { OfficialFormCard } from "@/components/OfficialFormCard";
-import { ArrowLeft, ArrowRight, ShieldQuestion, Users, Scale, Building2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldQuestion, Users, Scale, Building2, AlertTriangle, RefreshCw } from "lucide-react";
 import type { BusinessEntityTypeKey } from "../../../shared/businessEntityTypes";
 
 export default function BusinessEntityRoute() {
@@ -38,6 +38,26 @@ export default function BusinessEntityRoute() {
           <div className="h-32 rounded-2xl skeleton" />
         </div>
 
+    );
+  }
+
+  // A genuine network/server failure previously looked identical to "this
+  // business structure doesn't exist" -- both fell into the same !entity
+  // branch below, telling the user to pick a different structure when the
+  // real problem was connectivity. Distinguish them.
+  if (entityQuery.isError) {
+    return (
+      <div className="container max-w-3xl mx-auto py-10">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+          <AlertTriangle className="w-6 h-6 text-destructive" />
+          <p className="text-sm font-medium text-foreground">Couldn't load this business structure right now.</p>
+          <p className="text-xs text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+          <Button variant="outline" size="sm" onClick={() => entityQuery.refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+      </div>
     );
   }
 

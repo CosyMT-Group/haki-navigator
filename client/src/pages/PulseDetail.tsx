@@ -9,23 +9,26 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  ShieldCheck, 
-  MessageSquare, 
-  Info, 
-  CheckCircle2, 
+import {
+  ShieldCheck,
+  MessageSquare,
+  Info,
+  CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
-  ClipboardCheck
+  ClipboardCheck,
+  RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function PulseDetail() {
   const [, params] = useRoute("/pulse/:slug");
   const [, navigate] = useLocation();
   const slug = params?.slug;
 
-  const { data, isLoading } = trpc.participation.getPulse.useQuery(
+  const { data, isLoading, isError, refetch } = trpc.participation.getPulse.useQuery(
     { slug: slug || "" },
     { enabled: !!slug }
   );
@@ -38,16 +41,38 @@ export default function PulseDetail() {
   const submitMutation = trpc.participation.submitResponse.useMutation({
     onSuccess: (res) => {
       setSubmitted(res as any);
+    },
+    // Previously silent on failure -- the submit button just went back to
+    // enabled with zero indication anything went wrong.
+    onError: (err) => {
+      toast.error(err.message || "Couldn't submit your response. Please try again.");
     }
   });
 
   if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-12 w-3/4 bg-muted rounded"></div><div className="h-64 bg-muted rounded"></div></div>;
+
+  if (isError) {
+    // A fetch failure was previously indistinguishable from "not found" --
+    // both fell through to the same terse "Pulse not found" text.
+    return (
+      <div className="p-8 text-center space-y-4">
+        <AlertTriangle className="w-10 h-10 text-destructive mx-auto" />
+        <p className="text-sm font-medium text-foreground">Couldn't load this pulse right now.</p>
+        <p className="text-xs text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+        <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   if (!data) return <div className="p-8 text-center">Pulse not found</div>;
 
   const { consultation: pulse, questions } = data;
 
   const handleSubmit = () => {
-    if (!consent) return alert("Please provide consent to submit your response.");
+    if (!consent) return toast.error("Please provide consent to submit your response.");
 
     const formattedAnswers = Object.entries(answers).map(([id, val]) => ({
       questionId: parseInt(id),

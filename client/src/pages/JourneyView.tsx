@@ -62,7 +62,9 @@ export default function JourneyView() {
   const humanNavigationContract = useHumanNavigationContract();
 
   // County preference — read from user profile, persist changes back to DB
-  const updateProfileMutation = trpc.profile.update.useMutation();
+  const updateProfileMutation = trpc.profile.update.useMutation({
+    onError: () => toast.error("Couldn't save your county preference. Please try again."),
+  });
   const handleCountyChange = (county: string) => {
     if (isAuthenticated) {
       updateProfileMutation.mutate({ county });
@@ -258,6 +260,36 @@ export default function JourneyView() {
           </div>
         </div>
 
+    );
+  }
+
+  // A genuine network/server failure previously looked identical to "no such
+  // journey" -- both fell through to the same generic "Journey not found."
+  // below. Distinguish them: a connection problem gets a retry, not a
+  // message implying the journey doesn't exist.
+  const loadError = isPreview ? templateQuery.isError : activeJourneyQuery.isError;
+  if (loadError) {
+    return (
+      <div className="container py-12 max-w-3xl mx-auto text-center space-y-4">
+        <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+        <div>
+          <p className="text-sm font-medium text-foreground">Couldn't load this journey right now.</p>
+          <p className="text-xs text-muted-foreground mt-1">This is a connection problem, not a sign the journey is gone.</p>
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            className="gap-1.5"
+            onClick={() => (isPreview ? templateQuery.refetch() : activeJourneyQuery.refetch())}
+          >
+            <Loader2 className={cn("h-3.5 w-3.5", (isPreview ? templateQuery.isFetching : activeJourneyQuery.isFetching) && "animate-spin")} />
+            Try again
+          </Button>
+          <Button variant="ghost" onClick={() => navigate("/navigate")}>
+            Back to Navigate
+          </Button>
+        </div>
+      </div>
     );
   }
 

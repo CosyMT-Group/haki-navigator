@@ -7,11 +7,18 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { DecisionQuestionFlow } from "@/components/DecisionQuestionFlow";
 import { EntityTypeComparisonGrid } from "@/components/EntityTypeComparisonGrid";
-import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import type { BusinessEntityTypeKey } from "../../../shared/businessEntityTypes";
 
 export default function ChooseBusinessEntity() {
-  const entityTypesQuery = trpc.businessFormation.listEntityTypes.useQuery();
+  // Business entity types are near-static reference data (Kenya's legal
+  // structures don't change week to week) -- a long staleTime avoids
+  // refetching every time a citizen revisits this step of the journey.
+  const entityTypesQuery = trpc.businessFormation.listEntityTypes.useQuery(undefined, {
+    staleTime: 30 * 60_000,
+  });
   const [recommendedKeys, setRecommendedKeys] = useState<BusinessEntityTypeKey[] | null>(null);
 
   const allEntities = entityTypesQuery.data ?? [];
@@ -35,26 +42,43 @@ export default function ChooseBusinessEntity() {
           </p>
         </div>
 
-        <DecisionQuestionFlow onResult={({ recommendedKeys }) => setRecommendedKeys(recommendedKeys)} />
-
-        {recommendedKeys && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <h2 className="font-display font-semibold text-foreground text-sm">
-                This pathway may be suitable based on the information you provided
-              </h2>
-            </div>
-            <EntityTypeComparisonGrid entities={recommendedEntities} />
+        {entityTypesQuery.isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
           </div>
-        )}
+        ) : entityTypesQuery.isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+            <AlertTriangle className="w-6 h-6 text-destructive" />
+            <p className="text-sm font-medium text-foreground">Couldn't load business structures right now.</p>
+            <Button variant="outline" size="sm" onClick={() => entityTypesQuery.refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <>
+            <DecisionQuestionFlow onResult={({ recommendedKeys }) => setRecommendedKeys(recommendedKeys)} />
 
-        <div className="space-y-3 pt-2 border-t border-border">
-          <h2 className="font-display font-semibold text-foreground text-sm pt-4">
-            Or compare every structure
-          </h2>
-          <EntityTypeComparisonGrid entities={allEntities} />
-        </div>
+            {recommendedKeys && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <h2 className="font-display font-semibold text-foreground text-sm">
+                    This pathway may be suitable based on the information you provided
+                  </h2>
+                </div>
+                <EntityTypeComparisonGrid entities={recommendedEntities} />
+              </div>
+            )}
+
+            <div className="space-y-3 pt-2 border-t border-border">
+              <h2 className="font-display font-semibold text-foreground text-sm pt-4">
+                Or compare every structure
+              </h2>
+              <EntityTypeComparisonGrid entities={allEntities} />
+            </div>
+          </>
+        )}
       </div>
 
   );

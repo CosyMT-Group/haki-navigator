@@ -59,7 +59,9 @@ export default function JourneyTemplatePreview() {
 
   const handleStart = () => {
     if (!isAuthenticated) {
-      window.location.href = getLoginUrl();
+      // Return here after sign-in so "Start this journey" doesn't have to be
+      // clicked twice -- previously dropped the user at Home instead.
+      window.location.href = getLoginUrl(window.location.pathname + window.location.search);
       return;
     }
     const targetTemplateId = (activeQuery.data as any)?.id ?? numId;
@@ -73,6 +75,27 @@ export default function JourneyTemplatePreview() {
           {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl skeleton" />)}
         </div>
 
+    );
+  }
+
+  if (activeQuery.isError) {
+    return (
+      <div className="container py-12 max-w-3xl mx-auto text-center space-y-4">
+        <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+        <div>
+          <p className="text-sm font-medium text-foreground">Couldn't load this journey preview right now.</p>
+          <p className="text-xs text-muted-foreground mt-1">This is a connection problem, not a sign the journey is gone.</p>
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          <Button variant="outline" className="gap-1.5" onClick={() => activeQuery.refetch()}>
+            <Loader2 className={cn("h-3.5 w-3.5", activeQuery.isFetching && "animate-spin")} />
+            Try again
+          </Button>
+          <Button variant="ghost" onClick={() => navigate("/navigate")}>
+            Back to Navigate
+          </Button>
+        </div>
+      </div>
     );
   }
 

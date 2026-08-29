@@ -12,7 +12,8 @@ import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerifica
 import {
   ArrowLeft, BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle,
   Sparkles, HelpCircle, Send, MessageSquare, ExternalLink, ShieldCheck, Clock,
-  Users, Download, ThumbsUp, ChevronRight, Share2, CornerDownRight, Lightbulb, KeyRound, Fingerprint, Lock
+  Users, Download, ThumbsUp, ChevronRight, Share2, CornerDownRight, Lightbulb, KeyRound, Fingerprint, Lock,
+  RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,17 +21,17 @@ export default function CipeConsultationDetail() {
   const [, params] = useRoute("/cipe/:slug");
   const slug = params?.slug || "";
 
-  const { data: consultation, isLoading } = trpc.cipe.getConsultationBySlug.useQuery(
+  const { data: consultation, isLoading, isError, refetch } = trpc.cipe.getConsultationBySlug.useQuery(
     { slug },
     { enabled: !!slug }
   );
 
-  const { data: discussions, refetch: refetchDiscussions } = trpc.cipe.getDiscussions.useQuery(
+  const { data: discussions, isError: isDiscussionsError, refetch: refetchDiscussions } = trpc.cipe.getDiscussions.useQuery(
     { consultationId: consultation?.id || 101 },
     { enabled: !!consultation?.id }
   );
 
-  const { data: memoranda, refetch: refetchMemoranda } = trpc.cipe.getMemoranda.useQuery(
+  const { refetch: refetchMemoranda } = trpc.cipe.getMemoranda.useQuery(
     { consultationId: consultation?.id || 101 },
     { enabled: !!consultation?.id }
   );
@@ -161,6 +162,29 @@ export default function CipeConsultationDetail() {
         <div className="max-w-5xl mx-auto px-4 py-12 space-y-6">
           <div className="h-10 bg-muted animate-pulse rounded-xl w-1/3"></div>
           <div className="h-64 bg-muted animate-pulse rounded-2xl"></div>
+        </div>
+    );
+  }
+
+  if (isError) {
+    // A fetch failure was previously indistinguishable from "this
+    // consultation doesn't exist" -- both fell into the same not-found
+    // state below, silently telling the user something wrong doesn't
+    // exist when the real problem was a connection error.
+    return (
+        <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-4">
+          <AlertTriangle className="w-12 h-12 text-destructive mx-auto" />
+          <h2 className="text-2xl font-bold">Couldn't load this consultation</h2>
+          <p className="text-sm text-muted-foreground max-w-sm mx-auto">This is a connection problem, not a sign the consultation doesn't exist.</p>
+          <div className="flex items-center justify-center gap-3">
+            <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
+            <Link href="/cipe">
+              <Button variant="ghost">Return to CIPE Hub</Button>
+            </Link>
+          </div>
         </div>
     );
   }
@@ -547,7 +571,15 @@ export default function CipeConsultationDetail() {
 
                 {/* Discussions List */}
                 <div className="space-y-4">
-                  {!discussions || discussions.length === 0 ? (
+                  {isDiscussionsError ? (
+                    <div className="text-center py-6 space-y-2">
+                      <p className="text-xs text-destructive font-medium">Couldn't load discussions right now.</p>
+                      <Button variant="outline" size="sm" onClick={() => refetchDiscussions()} className="gap-1.5 text-xs">
+                        <RefreshCw className="w-3 h-3" />
+                        Try again
+                      </Button>
+                    </div>
+                  ) : !discussions || discussions.length === 0 ? (
                     <p className="text-center text-xs text-muted-foreground py-6">No public discussion items posted yet. Be the first to ask for clarification.</p>
                   ) : (
                     discussions.map((d: any) => (

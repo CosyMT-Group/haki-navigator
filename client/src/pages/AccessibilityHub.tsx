@@ -31,11 +31,17 @@ export default function AccessibilityHub() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const humanNavigationContract = useHumanNavigationContract();
   const { accessibilitySettings, updateAccessibilitySettings } = useUserPlatform();
-  const { data: profile, refetch } = trpc.accessibility.getInclusionProfile.useQuery();
+  const { data: profile, isError: isProfileError, refetch } = trpc.accessibility.getInclusionProfile.useQuery();
   const updateProfile = trpc.accessibility.updateInclusionProfile.useMutation({
     onSuccess: () => {
       toast({ title: "Inclusion profile updated" });
       refetch();
+    },
+    // Previously silent on failure -- the language/reading-level buttons
+    // just stayed on their old (stale-cache) selection with zero indication
+    // the change didn't actually save.
+    onError: (error) => {
+      toast({ title: "Couldn't save your preference", description: error.message, variant: "destructive" });
     }
   });
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
@@ -92,6 +98,16 @@ export default function AccessibilityHub() {
           </h2>
           <Card className="border-border shadow-none overflow-hidden">
             <CardContent className="p-6 space-y-8">
+              {isProfileError && (
+                // Without this, a fetch failure silently looked identical to
+                // "you have no saved preferences yet" -- the language/level
+                // buttons just showed their unselected default state with no
+                // indication your real saved choice failed to load.
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs">
+                  <span className="text-foreground">Couldn't load your saved preferences. What's shown below may not reflect your real settings.</span>
+                  <Button variant="outline" size="sm" onClick={() => refetch()} className="shrink-0">Try again</Button>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">

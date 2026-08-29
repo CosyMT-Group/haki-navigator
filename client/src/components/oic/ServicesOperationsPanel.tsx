@@ -16,6 +16,7 @@
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Loader2,
   Package,
@@ -29,6 +30,7 @@ import {
   Minus,
   Lightbulb,
   Star,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -73,8 +75,11 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
 }
 
 export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug?: string } = {}) {
-  const { data, isLoading, isError } = trpc.ops.getMyOrganizationOperations.useQuery(
-    organizationSlug ? { organizationSlug } : undefined
+  // Operational/catalogue data doesn't change second-to-second -- a short
+  // default staleTime just meant an extra refetch on every remount/refocus.
+  const { data, isLoading, isError, refetch } = trpc.ops.getMyOrganizationOperations.useQuery(
+    organizationSlug ? { organizationSlug } : undefined,
+    { staleTime: 60_000 }
   );
 
   if (isLoading) {
@@ -85,7 +90,23 @@ export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug
     );
   }
 
-  if (isError || !data) {
+  if (isError) {
+    return (
+      <Card className="rounded-2xl border-red-200 bg-white">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+          <p className="text-sm text-slate-700 font-medium">Couldn't load Services & Operations intelligence right now.</p>
+          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) {
     return (
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardContent className="p-8">

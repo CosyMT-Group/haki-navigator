@@ -22,6 +22,7 @@ import {
   BookMarked,
   ScrollText,
   Trash2,
+  RefreshCw,
 } from "lucide-react";
 import { Link } from "wouter";
 import { ECOSYSTEMS, normalizeEcosystemKey } from "@/lib/ecosystemIntelligence";
@@ -46,7 +47,7 @@ const REQUIREMENT_TYPES = ["document", "identity", "qualification", "age", "loca
 export default function BusinessDashboard() {
   const { toast } = useToast();
   const utils = trpc.useUtils();
-  const { data, isLoading } = trpc.businesses.getMyBusinessDashboard.useQuery();
+  const { data, isLoading, isError, refetch } = trpc.businesses.getMyBusinessDashboard.useQuery();
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
   const [provenanceForm, setProvenanceForm] = useState<{ contentType: ProvenanceContentType; contentId: string; sourceName: string; sourceUrl: string; notes: string }>({
     contentType: "profile",
@@ -138,7 +139,41 @@ export default function BusinessDashboard() {
     },
   });
 
-  if (isLoading) return <div className="p-8 text-center">Loading dashboard...</div>;
+  if (isLoading) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8 animate-pulse">
+        <div className="h-16 bg-muted rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-24 bg-muted rounded-2xl" />)}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 h-64 bg-muted rounded-2xl" />
+          <div className="h-64 bg-muted rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  // A genuine query failure was previously indistinguishable from "you
+  // don't have a claimed business" -- both fell through to the same !data
+  // branch, which would incorrectly tell an actual verified business owner
+  // they'd never claimed a profile if the request simply failed.
+  if (isError) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-6">
+        <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mx-auto">
+          <AlertCircle className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight">Couldn't load your dashboard</h1>
+          <p className="text-muted-foreground">This is a connection problem, not a sign your business profile is missing.</p>
+        </div>
+        <Button onClick={() => refetch()} className="h-12 px-8 font-black uppercase tracking-wider gap-2">
+          <RefreshCw className="w-4 h-4" /> Try again
+        </Button>
+      </div>
+    );
+  }
 
   if (!data) {
     return (

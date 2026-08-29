@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { keepPreviousData } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import {
   Gift,
   GraduationCap,
@@ -20,6 +22,10 @@ import {
   ArrowRight,
   Filter,
   Share2,
+  Bookmark,
+  BookmarkCheck,
+  AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -43,16 +49,41 @@ const FILTER_TYPES: Array<{ value: OpportunityType | "all"; label: string }> = [
   { value: "fellowship", label: "Fellowships" },
 ];
 
+function readParam(qs: string, key: string): string {
+  return new URLSearchParams(qs).get(key) ?? "";
+}
+
 export default function Opportunities() {
   const [, navigate] = useLocation();
-  const [typeFilter, setTypeFilter] = useState<OpportunityType | "all">("all");
-  const [countyFilter, setCountyFilter] = useState<string>("all");
+  const initialSearch = useSearch();
+  const { toggleSaveItem, isItemSaved } = useUserPlatform();
+  const [typeFilter, setTypeFilter] = useState<OpportunityType | "all">(
+    () => (readParam(initialSearch, "type") as OpportunityType) || "all"
+  );
+  const [countyFilter, setCountyFilter] = useState<string>(() => readParam(initialSearch, "county") || "all");
   const [search, setSearch] = useState("");
+
+  // Type/county were previously in-memory only -- refreshing, sharing a
+  // link, or using back/forward always reset to "All". These two now
+  // round-trip through the URL (replace, not push -- refinements of one
+  // view, not separate pages to step back through). The free-text search
+  // deliberately stays URL-free: it updates on every keystroke, and syncing
+  // that to the URL would trigger a full route-content re-render (and its
+  // fade transition) on every character typed.
+  function syncFiltersToUrl(next: { type?: OpportunityType | "all"; county?: string }) {
+    const params = new URLSearchParams();
+    const type = next.type ?? typeFilter;
+    const county = next.county ?? countyFilter;
+    if (type !== "all") params.set("type", type);
+    if (county !== "all") params.set("county", county);
+    const qs = params.toString();
+    navigate(`/opportunities${qs ? `?${qs}` : ""}`, { replace: true });
+  }
 
   const opportunitiesQuery = trpc.opportunity.list.useQuery({
     type: typeFilter === "all" ? undefined : typeFilter,
     limit: 50,
-  });
+  }, { placeholderData: keepPreviousData });
 
   const rawItems = opportunitiesQuery.data?.items ?? [];
   const dynamicCounties = useMemo(() => {
@@ -102,7 +133,10 @@ export default function Opportunities() {
             </div>
             <select
               value={countyFilter}
-              onChange={(e) => setCountyFilter(e.target.value)}
+              onChange={(e) => {
+                setCountyFilter(e.target.value);
+                syncFiltersToUrl({ county: e.target.value });
+              }}
               className="h-10 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
               aria-label="Filter by county"
             >
@@ -118,7 +152,11 @@ export default function Opportunities() {
             {FILTER_TYPES.map((f) => (
               <button
                 key={f.value}
-                onClick={() => setTypeFilter(f.value as any)}
+                onClick={() => {
+                  setTypeFilter(f.value as OpportunityType | "all");
+                  syncFiltersToUrl({ type: f.value as OpportunityType | "all" });
+                }}
+                aria-pressed={typeFilter === f.value}
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-medium transition-smooth border",
                   typeFilter === f.value
@@ -138,6 +176,18 @@ export default function Opportunities() {
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-48 rounded-2xl skeleton" />
             ))}
+          </div>
+        ) : opportunitiesQuery.isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+            <AlertTriangle className="w-6 h-6 text-destructive" />
+            <div>
+              <p className="text-sm font-medium text-foreground">Couldn't load opportunities right now.</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => opportunitiesQuery.refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
           </div>
         ) : items.length === 0 ? (
           <EmptyStateCard
@@ -204,6 +254,27 @@ export default function Opportunities() {
                         <span className="text-[10px] text-muted-foreground font-medium">Standard Public Record</span>
                       )}
                       <div className="flex items-center gap-2">
+                        {(() => {
+                          const saveId = `opportunity-${item.id}`;
+                          const saved = isItemSaved(saveId);
+                          return (
+                            <button
+                              onClick={() => {
+                                // No standalone opportunity detail route exists yet,
+                                // so a saved entry returns to the list rather than a
+                                // dead/fabricated link.
+                                toggleSaveItem({ id: saveId, title: item.title, url: "/opportunities", type: "opportunity" });
+                                toast.success(saved ? "Removed from saved searches." : "Saved — find it anytime in Saved Searches.");
+                              }}
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-smooth"
+                              title={saved ? "Remove from saved" : "Save this opportunity"}
+                              aria-pressed={saved}
+                            >
+                              {saved ? <BookmarkCheck className="h-3 w-3 text-primary" /> : <Bookmark className="h-3 w-3" />}
+                              {saved ? "Saved" : "Save"}
+                            </button>
+                          );
+                        })()}
                         <button
                           onClick={() => {
                             const text = `${item.title} — ${item.provider ?? ""}${item.deadline ? ` (Deadline: ${item.deadline})` : ""}${item.applicationUrl ? `\nApply: ${item.applicationUrl}` : ""}\nvia Haki Navigator`;

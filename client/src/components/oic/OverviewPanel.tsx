@@ -11,9 +11,11 @@
  * never a bare number, but also never inventing a "why" beyond what the
  * underlying row actually supports.
  */
+import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Gauge, ShieldCheck, Package, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Gauge, ShieldCheck, Package, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MetricProvenance } from "./MetricProvenance";
 
@@ -30,15 +32,56 @@ function Metric({ label, value, sub, provenance }: { label: string; value: React
   );
 }
 
+// Shaped like the real metric grid + attention card below, not a generic
+// spinner -- so the layout doesn't jump once data arrives.
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse">
+      <Card className="rounded-2xl border-slate-200 bg-white">
+        <CardContent className="p-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="space-y-2">
+                <div className="h-7 w-14 rounded bg-slate-200" />
+                <div className="h-2.5 w-20 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="rounded-2xl border-slate-200 bg-white">
+        <CardContent className="p-6 space-y-3">
+          <div className="h-4 w-40 rounded bg-slate-200" />
+          <div className="h-3 w-full max-w-md rounded bg-slate-100" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+const org_query_options = { staleTime: 60_000 };
+
 export function OverviewPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
-  const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug });
-  const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId });
+  const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, org_query_options);
+  const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, org_query_options);
 
   if (ops.isLoading || trust.isLoading) {
+    return <OverviewSkeleton />;
+  }
+
+  if (ops.isError || trust.isError) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
-      </div>
+      <Card className="rounded-2xl border-red-200 bg-white">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+          <p className="text-sm text-slate-700 font-medium">Couldn't load the overview right now.</p>
+          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); }}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -175,14 +218,20 @@ export function OverviewPanel({ organizationId, organizationSlug }: { organizati
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <Package className="h-4 w-4 text-slate-400" />
+        <Link
+          href={`/business/intelligence/services-performance?org=${encodeURIComponent(organizationSlug)}`}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
+        >
+          <Package className="h-4 w-4 text-slate-400 shrink-0" />
           <p className="text-xs text-slate-500">Full service, location, and performance detail is on <span className="font-bold text-slate-700">Services & Performance</span>.</p>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <ShieldCheck className="h-4 w-4 text-slate-400" />
+        </Link>
+        <Link
+          href={`/business/intelligence/customers-journeys?org=${encodeURIComponent(organizationSlug)}`}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
+        >
+          <ShieldCheck className="h-4 w-4 text-slate-400 shrink-0" />
           <p className="text-xs text-slate-500">Full journey, signal, and satisfaction detail is on <span className="font-bold text-slate-700">Customers & Journeys</span>.</p>
-        </div>
+        </Link>
       </div>
     </div>
   );

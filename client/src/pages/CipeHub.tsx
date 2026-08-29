@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import { Link } from "wouter";
 import {
   Users, MessageSquare, ShieldCheck, ArrowRight, BarChart3, Clock, Search,
   BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle, Sparkles,
-  HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote
+  HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote,
+  RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -62,11 +64,11 @@ export default function CipeHub() {
     window.history.replaceState({}, "", newUrl);
   }, [activeTab, selectedCategory, searchQuery, sortBy]);
 
-  const { data: consultations, isLoading } = trpc.cipe.listConsultations.useQuery({
+  const { data: consultations, isLoading, isError, refetch } = trpc.cipe.listConsultations.useQuery({
     category: selectedCategory,
     jurisdiction: selectedJurisdiction,
     search: searchQuery
-  });
+  }, { placeholderData: keepPreviousData });
 
   useEffect(() => {
     if (consultations && consultations.length > 0 && selectedCategory !== "all") {
@@ -134,11 +136,11 @@ export default function CipeHub() {
           <div className="p-2.5 rounded-2xl bg-muted border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
             <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
               {[
-                { label: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills ?? 3, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget ?? 4, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment ?? 3, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory ?? 5, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls ?? 4, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
+                { label: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
+                { label: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
+                { label: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
+                { label: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
+                { label: "Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
               ].map((item) => (
                 <button
                   key={item.label}
@@ -152,9 +154,16 @@ export default function CipeHub() {
                   )}
                 >
                   <span>{item.label}</span>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
-                    {item.count}
-                  </span>
+                  {/* Real count only -- this used to fall back to a hardcoded
+                      literal (3/4/3/5/4) while catCounts was still loading or
+                      had failed, silently showing a fabricated number
+                      indistinguishable from a real one. Omitted entirely
+                      until the real value is known, never guessed. */}
+                  {item.count !== undefined && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
+                      {item.count}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -312,6 +321,24 @@ export default function CipeHub() {
                   </div>
                 ))}
               </div>
+            ) : isError ? (
+              // A query failure was previously indistinguishable from a
+              // genuine zero-results state -- both fell through to the same
+              // "no matching consultations" card, silently misreporting a
+              // connection problem as "nothing here."
+              <Card className="border-dashed border-2 border-destructive/30 bg-destructive/5 py-16 text-center">
+                <CardContent className="space-y-3">
+                  <AlertTriangle className="w-12 h-12 text-destructive mx-auto" />
+                  <h3 className="text-lg font-bold text-foreground">Couldn't load consultations right now</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    This is a connection problem, not a sign there's nothing open for participation.
+                  </p>
+                  <Button variant="outline" onClick={() => refetch()} className="mt-2 gap-1.5 text-xs font-bold uppercase tracking-wider">
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Try again
+                  </Button>
+                </CardContent>
+              </Card>
             ) : !consultations || consultations.length === 0 ? (
               <Card className="border-dashed border-2 py-16 text-center">
                 <CardContent className="space-y-3">

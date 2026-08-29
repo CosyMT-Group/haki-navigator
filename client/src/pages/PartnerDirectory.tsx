@@ -1,21 +1,24 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link } from "wouter";
-import { 
-  Search, 
-  MapPin, 
-  ShieldCheck, 
-  Star, 
-  ArrowRight, 
-  Building2, 
+import { Link, useLocation, useSearch } from "wouter";
+import {
+  Search,
+  MapPin,
+  ShieldCheck,
+  Star,
+  ArrowRight,
+  Building2,
   Filter,
   Phone,
-  Clock
+  Clock,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,20 +31,46 @@ const partnerTypes = [
 ];
 
 export default function PartnerDirectory() {
+  const [, navigate] = useLocation();
+  const initialSearchParams = useSearch();
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("all");
-  const [county, setCounty] = useState("all");
+  // Search is debounced before it reaches the server query (same pattern as
+  // TaxonomyNav.tsx / ResourceHub.tsx) -- previously every keystroke fired a
+  // fresh request and flashed the whole grid back to skeletons.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
+  const [type, setType] = useState(() => new URLSearchParams(initialSearchParams).get("type") || "all");
+  const [county, setCounty] = useState(() => new URLSearchParams(initialSearchParams).get("county") || "all");
+  const [onlyVerified, setOnlyVerified] = useState(() => new URLSearchParams(initialSearchParams).get("verified") === "1");
   const [showFilters, setShowFilters] = useState(false);
-  const [onlyVerified, setOnlyVerified] = useState(false);
 
   const kenyaCounties = ["all", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Uasin Gishu", "Kiambu", "Machakos"];
 
-  const { data: rawPartners, isLoading } = trpc.partners.listPartners.useQuery({
-    search: search || undefined,
+  // Type/county/verified round-trip through the URL so refresh, back/forward,
+  // and shared links preserve the filter set. Free-text search deliberately
+  // stays out of the URL (see the debounce note above) to avoid a URL write
+  // -- and the shell's per-navigation route transition -- on every keystroke.
+  function syncFiltersToUrl(next: { type?: string; county?: string; verified?: boolean }) {
+    const params = new URLSearchParams();
+    const t = next.type ?? type;
+    const c = next.county ?? county;
+    const v = next.verified ?? onlyVerified;
+    if (t !== "all") params.set("type", t);
+    if (c !== "all") params.set("county", c);
+    if (v) params.set("verified", "1");
+    const qs = params.toString();
+    navigate(`/partners${qs ? `?${qs}` : ""}`, { replace: true });
+  }
+
+  const { data: rawPartners, isLoading, isError, refetch } = trpc.partners.listPartners.useQuery({
+    search: debouncedSearch || undefined,
     partnerType: type === "all" ? undefined : type,
     county: county === "all" ? undefined : county
-  });
+  }, { placeholderData: keepPreviousData });
 
   const partners = React.useMemo(() => {
     if (!rawPartners) return [];
@@ -76,10 +105,10 @@ export default function PartnerDirectory() {
             />
           </div>
           <div className="flex gap-2">
-            <select 
+            <select
               className="h-12 px-4 rounded-lg border border-border bg-background text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500/20"
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => { setType(e.target.value); syncFiltersToUrl({ type: e.target.value }); }}
             >
               {partnerTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>

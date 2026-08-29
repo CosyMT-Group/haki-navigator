@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Plus, Archive, CheckCircle2, Clock3 } from "lucide-react";
+import { Loader2, Plus, Archive, CheckCircle2, Clock3, AlertTriangle, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export function DecisionsMemoryPanel({ organizationSlug }: { organizationSlug: string }) {
@@ -34,6 +34,12 @@ export function DecisionsMemoryPanel({ organizationSlug }: { organizationSlug: s
       setForm({ title: "", reason: "", supportingEvidence: "", actionTaken: "", expectedOutcome: "" });
       utils.oic.listDecisions.invalidate({ organizationSlug });
     },
+    // Without this, a failed submit silently left the dialog open with no
+    // indication anything went wrong beyond the button relabeling itself --
+    // easy to read as "it saved" and walk away.
+    onError: (error) => {
+      toast({ title: "Couldn't save this decision", description: error.message, variant: "destructive" });
+    },
   });
 
   const outcomeMutation = trpc.oic.recordOutcome.useMutation({
@@ -43,6 +49,9 @@ export function DecisionsMemoryPanel({ organizationSlug }: { organizationSlug: s
       setOutcomeForm({ actualOutcome: "", lessons: "" });
       utils.oic.listDecisions.invalidate({ organizationSlug });
     },
+    onError: (error) => {
+      toast({ title: "Couldn't save this outcome", description: error.message, variant: "destructive" });
+    },
   });
 
   if (decisionsQuery.isLoading) {
@@ -50,6 +59,26 @@ export function DecisionsMemoryPanel({ organizationSlug }: { organizationSlug: s
       <div className="flex items-center justify-center py-16">
         <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
       </div>
+    );
+  }
+
+  // Without this, a failed fetch rendered the same "no decisions have been
+  // logged yet" empty state as a genuinely empty journal -- risking someone
+  // re-logging a decision that's actually already recorded, just temporarily
+  // unreachable.
+  if (decisionsQuery.isError) {
+    return (
+      <Card className="rounded-2xl border-red-200 bg-white">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+          <p className="text-sm text-slate-700 font-medium">Couldn't load the decision journal right now.</p>
+          <p className="text-xs text-slate-400">This is a connection problem — your past decisions are still there.</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => decisionsQuery.refetch()}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 

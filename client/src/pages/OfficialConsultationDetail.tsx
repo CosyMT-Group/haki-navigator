@@ -6,14 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  ShieldCheck, 
-  Info, 
-  Clock, 
-  ExternalLink, 
+import {
+  ShieldCheck,
+  Info,
+  Clock,
+  ExternalLink,
   FileCheck,
   CheckCircle2,
-  ChevronLeft
+  ChevronLeft,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
@@ -25,15 +27,44 @@ export default function OfficialConsultationDetail() {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState<string | null>(null);
 
-  const { data, isLoading } = trpc.participation.getPulse.useQuery({ slug: slug! });
+  const { data, isLoading, isError, refetch } = trpc.participation.getPulse.useQuery({ slug: slug! });
   const submitMutation = trpc.participation.submitOfficialResponse.useMutation({
     onSuccess: (data) => {
       setSubmitted(data.receiptCode);
       toast({ title: "Response submitted successfully" });
+    },
+    // Previously silent on failure -- the submit button just went back to
+    // enabled with zero indication anything went wrong, on a formal
+    // submission with real consequences.
+    onError: (err) => {
+      toast({ title: "Couldn't submit your response", description: err.message || "Please try again.", variant: "destructive" });
     }
   });
 
-  if (isLoading) return <div className="p-8 text-center">Loading consultation...</div>;
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 flex items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    // A fetch failure was previously indistinguishable from "not found" --
+    // both fell through to the same terse "Consultation not found" text.
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-4">
+        <AlertTriangle className="w-10 h-10 text-destructive mx-auto" />
+        <p className="text-sm font-medium text-foreground">Couldn't load this consultation right now.</p>
+        <p className="text-xs text-muted-foreground">This is a connection problem, not a sign it doesn't exist.</p>
+        <Button variant="outline" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   if (!data) return <div className="p-8 text-center">Consultation not found.</div>;
 
   const { consultation, questions } = data;

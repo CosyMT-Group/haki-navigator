@@ -12,7 +12,8 @@
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Route, MessageSquare, AlertTriangle, HelpCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Route, MessageSquare, AlertTriangle, HelpCircle, RefreshCw } from "lucide-react";
 import { MetricProvenance } from "./MetricProvenance";
 
 function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.ElementType; title: string; children: React.ReactNode; provenance?: React.ReactNode }) {
@@ -33,7 +34,12 @@ function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.
 }
 
 export function CustomersJourneysPanel({ organizationId }: { organizationId: number }) {
-  const { data, isLoading, isError } = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId });
+  // Aggregate trust/journey telemetry, not second-by-second data -- a short
+  // default staleTime just meant an extra refetch on every remount/refocus.
+  const { data, isLoading, isError, refetch } = trpc.ops.getOrganisationTrustProfile.useQuery(
+    { entityType: "business_profile", entityId: organizationId },
+    { staleTime: 60_000 }
+  );
 
   if (isLoading) {
     return (
@@ -43,7 +49,23 @@ export function CustomersJourneysPanel({ organizationId }: { organizationId: num
     );
   }
 
-  if (isError || !data) {
+  if (isError) {
+    return (
+      <Card className="rounded-2xl border-red-200 bg-white">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+          <p className="text-sm text-slate-700 font-medium">Couldn't load journey intelligence right now.</p>
+          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) {
     return (
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardContent className="p-8"><p className="text-sm text-slate-500">Journey intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>

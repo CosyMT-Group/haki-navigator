@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BarChart3, ShieldCheck, Activity, Globe, Download, FileText, CheckCircle2, Calendar, Filter, ArrowUpRight, GitCompare, BookmarkPlus, Bookmark, Share2, Trash2, Edit2, Star, ChevronLeft, ChevronRight, ArrowUpDown, Mic, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import { InteractiveRow } from "@/components/InteractiveRow";
 
 // Illustrative example chart data only — there is no real cross-industry
@@ -54,6 +55,18 @@ export function Phase5IntelligenceDashboard() {
 
   const { data: metrics, isLoading: metricsLoading } = trpc.phase5Intelligence.getSemanticMetrics.useQuery();
   const aiMutation = trpc.phase5Intelligence.queryAiQuestion.useMutation();
+  const [aiQuestion, setAiQuestion] = useState<string>("");
+  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
+
+  const askAi = async () => {
+    if (!aiQuestion.trim() || aiMutation.isPending) return;
+    try {
+      const res = await aiMutation.mutateAsync({ question: aiQuestion, industry: selectedIndustry, dateRange });
+      setAiAnswer(res.answer);
+    } catch {
+      toast.error("Couldn't get an answer right now. Please try again.");
+    }
+  };
 
   // Load default preset on mount if available
   useEffect(() => {
@@ -531,21 +544,13 @@ export function Phase5IntelligenceDashboard() {
                         )}
                         <div className="pt-3 border-t space-y-2">
                           <div className="flex items-center gap-2">
-                            <Input 
-                              placeholder="Ask AI about trends, anomalies, or regional metrics..." 
-                              id="ai-question-input"
+                            <Input
+                              placeholder="Ask AI about trends, anomalies, or regional metrics..."
+                              value={aiQuestion}
+                              onChange={(e) => setAiQuestion(e.target.value)}
                               className="h-8 text-xs bg-background flex-1"
-                              onKeyDown={async (e) => {
-                                if (e.key === "Enter") {
-                                  const val = (e.target as HTMLInputElement).value;
-                                  if (!val.trim()) return;
-                                  const res = await aiMutation.mutateAsync({ question: val, industry: selectedIndustry, dateRange });
-                                  const ansContainer = document.getElementById("ai-answer-output");
-                                  if (ansContainer) {
-                                    ansContainer.innerText = res.answer;
-                                    ansContainer.classList.remove("hidden");
-                                  }
-                                }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") askAi();
                               }}
                             />
                             <Button
@@ -557,50 +562,36 @@ export function Phase5IntelligenceDashboard() {
                               onClick={() => {
                                 const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
                                 if (!SpeechRecognition) {
-                                  alert("Voice recognition is not supported in this browser.");
+                                  toast.error("Voice recognition is not supported in this browser.");
                                   return;
                                 }
                                 const recognition = new SpeechRecognition();
                                 recognition.lang = "en-KE";
-                                recognition.onstart = () => {
-                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
-                                  if (inputEl) inputEl.placeholder = "Listening (speak now)...";
-                                };
                                 recognition.onresult = (event: any) => {
-                                  const transcript = event.results[0][0].transcript;
-                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
-                                  if (inputEl) {
-                                    inputEl.value = transcript;
-                                    inputEl.placeholder = "Ask AI about trends, anomalies, or regional metrics...";
-                                  }
+                                  setAiQuestion(event.results[0][0].transcript);
                                 };
                                 recognition.onerror = () => {
-                                  const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
-                                  if (inputEl) inputEl.placeholder = "Voice recognition error. Try again.";
+                                  toast.error("Voice recognition error. Please try again.");
                                 };
                                 recognition.start();
                               }}
                             >
                               <Mic className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
+                              disabled={!aiQuestion.trim() || aiMutation.isPending}
                               className="h-8 text-xs rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
-                              onClick={async () => {
-                                const inputEl = document.getElementById("ai-question-input") as HTMLInputElement;
-                                if (!inputEl || !inputEl.value.trim()) return;
-                                const res = await aiMutation.mutateAsync({ question: inputEl.value, industry: selectedIndustry, dateRange });
-                                const ansContainer = document.getElementById("ai-answer-output");
-                                if (ansContainer) {
-                                  ansContainer.innerText = res.answer;
-                                  ansContainer.classList.remove("hidden");
-                                }
-                              }}
+                              onClick={() => askAi()}
                             >
-                              Ask AI
+                              {aiMutation.isPending ? "Asking…" : "Ask AI"}
                             </Button>
                           </div>
-                          <div id="ai-answer-output" className="hidden p-3 bg-card rounded-xl border text-foreground font-medium text-xs"></div>
+                          {aiAnswer && (
+                            <div role="status" aria-live="polite" className="p-3 bg-card rounded-xl border text-foreground font-medium text-xs">
+                              {aiAnswer}
+                            </div>
+                          )}
                         </div>
                       </>
                     ) : (

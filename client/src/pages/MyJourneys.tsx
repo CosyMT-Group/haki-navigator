@@ -15,6 +15,9 @@ import {
   Plus,
   Copy,
   Archive,
+  AlertTriangle,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -32,6 +35,7 @@ export default function MyJourneys() {
       journeysQuery.refetch();
       toast.success("Journey archived.");
     },
+    onError: () => toast.error("Couldn't archive that journey. Please try again."),
   });
 
   if (loading) {
@@ -61,7 +65,7 @@ export default function MyJourneys() {
           </p>
           <Button
             className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => (window.location.href = getLoginUrl())}
+            onClick={() => (window.location.href = getLoginUrl("/my-journeys"))}
           >
             Sign in to continue
             <ArrowRight className="h-4 w-4" />
@@ -98,6 +102,18 @@ export default function MyJourneys() {
               <div key={i} className="h-28 rounded-2xl skeleton" />
             ))}
           </div>
+        ) : journeysQuery.isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+            <AlertTriangle className="w-6 h-6 text-destructive" />
+            <div>
+              <p className="text-sm font-medium text-foreground">Couldn't load your journeys right now.</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign you have none.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => journeysQuery.refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try again
+            </Button>
+          </div>
         ) : journeys.length === 0 ? (
           <div className="text-center py-16 space-y-4">
             <div className="flex justify-center">
@@ -121,6 +137,7 @@ export default function MyJourneys() {
           <div className="space-y-4">
             {journeys.map((journey: any) => {
               const template = journey.template;
+              const isArchivingThis = archiveMutation.isPending && archiveMutation.variables?.journeyId === journey.id;
               return (
                 <Card
                   key={journey.id}
@@ -175,10 +192,11 @@ export default function MyJourneys() {
                             e.stopPropagation();
                             archiveMutation.mutate({ journeyId: journey.id });
                           }}
+                          disabled={isArchivingThis}
                           title="Archive journey"
                           aria-label="Archive journey"
                         >
-                          <Archive className="h-4 w-4" />
+                          {isArchivingThis ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
                         </Button>
                         <ArrowRight className="h-4 w-4 text-muted-foreground" />
                       </div>

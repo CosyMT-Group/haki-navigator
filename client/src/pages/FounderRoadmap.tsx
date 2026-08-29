@@ -10,6 +10,7 @@ import ContextualBackButton from "@/components/ContextualBackButton";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import EvidencePanel from "@/components/EvidencePanel";
@@ -392,6 +393,7 @@ export default function FounderRoadmap() {
       utils.founder.getNextAction.invalidate();
       utils.founder.getHomeSummary.invalidate();
     },
+    onError: () => toast.error("Couldn't update that task. Please try again."),
   });
 
   const handleTaskStatusChange = (taskId: number, status: "not_started" | "in_progress" | "awaiting_evidence" | "completed" | "skipped") => {
@@ -417,7 +419,7 @@ export default function FounderRoadmap() {
           </p>
           <Button
             className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => window.location.href = getLoginUrl()}
+            onClick={() => window.location.href = getLoginUrl(window.location.pathname)}
           >
             Sign in
             <ArrowRight className="h-4 w-4" />
@@ -514,8 +516,16 @@ export default function FounderRoadmap() {
             </div>
           </div>
 
-          {/* Next action button */}
-          {nextAction ? (
+          {/* Next action button. nextActionQuery failing previously looked
+              identical to "no next action" below, which claims "All tasks
+              complete" -- a false positive, not just a missing prompt. */}
+          {nextActionQuery.isError ? (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <AlertCircle className="h-3.5 w-3.5 text-destructive" />
+              Couldn't load your next action.
+              <button onClick={() => nextActionQuery.refetch()} className="text-primary hover:underline font-medium">Retry</button>
+            </div>
+          ) : nextAction ? (
             <div className="flex items-center gap-3">
               <Button
                 className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
