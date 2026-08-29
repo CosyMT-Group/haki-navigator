@@ -692,7 +692,7 @@ export default function TaxonomyNav({ onClose, variant = "full" }: TaxonomyNavPr
           </div>
         </div>
         {onClose && (
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close navigation">
             <X className="h-4 w-4" />
           </Button>
         )}

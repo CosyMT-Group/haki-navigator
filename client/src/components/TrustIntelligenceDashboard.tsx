@@ -19,6 +19,7 @@
 
 import React, { useState } from "react";
 import { trpc } from "../lib/trpc";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -285,23 +286,23 @@ export function TrustIntelligenceDashboard({
 
       {/* Tabs */}
       <div className="border-b border-gray-200 overflow-x-auto">
-        <nav className="flex min-w-max" aria-label="Dashboard sections">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? "border-blue-600 text-blue-700"
-                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-              }`}
-              aria-selected={activeTab === tab.id}
-              role="tab"
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)}>
+          <TabsList aria-label="Dashboard sections" className="h-auto w-fit min-w-max justify-start rounded-none bg-transparent p-0">
+            {tabs.map(tab => (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                className={`h-auto rounded-none border-0 border-b-2 bg-transparent px-4 py-3 text-sm font-medium whitespace-nowrap shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:shadow-none ${
+                  activeTab === tab.id
+                    ? "border-blue-600 text-blue-700"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                }`}
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* Tab Content */}

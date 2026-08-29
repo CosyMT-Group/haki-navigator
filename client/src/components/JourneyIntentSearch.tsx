@@ -6,6 +6,7 @@ import { ArrowRight, Sparkles, Bookmark, BookmarkCheck } from "lucide-react";
 import { useLocation } from "wouter";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { toast } from "sonner";
+import { InteractiveRow } from "@/components/InteractiveRow";
 
 export function JourneyIntentSearch({ query, onSelect }: { query: string; onSelect?: () => void }) {
   const [, setLocation] = useLocation();
@@ -38,8 +39,8 @@ export function JourneyIntentSearch({ query, onSelect }: { query: string; onSele
                 key={match.template.id || index}
                 className="group flex items-center justify-between p-2.5 rounded-lg border border-border/40 hover:border-primary/50 hover:bg-primary/5 transition-all"
               >
-                <div
-                  onClick={() => {
+                <InteractiveRow
+                  onActivate={() => {
                     onSelect?.();
                     setLocation(`/navigate?slug=${match.template.slug}`);
                   }}
@@ -56,12 +57,12 @@ export function JourneyIntentSearch({ query, onSelect }: { query: string; onSele
                   <p className="text-[11px] text-muted-foreground line-clamp-1">
                     {match.template.description}
                   </p>
-                </div>
+                </InteractiveRow>
                 <div className="flex items-center gap-1 shrink-0">
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-primary"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-primary"
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleSaveItem({
@@ -73,17 +74,19 @@ export function JourneyIntentSearch({ query, onSelect }: { query: string; onSele
                       toast.success(saved ? "Removed from saved searches." : "Journey bookmarked to saved searches.");
                     }}
                     title={saved ? "Remove bookmark" : "Bookmark journey"}
+                    aria-label={saved ? "Remove bookmark" : "Bookmark journey"}
                   >
                     {saved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
                   </Button>
                   <Button
-                    size="icon"
+                    size="icon-sm"
                     variant="ghost"
-                    className="h-7 w-7 group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
+                    className="group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
                     onClick={() => {
                       onSelect?.();
                       setLocation(`/navigate?slug=${match.template.slug}`);
                     }}
+                    aria-label={`Open journey: ${match.template.title}`}
                   >
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>

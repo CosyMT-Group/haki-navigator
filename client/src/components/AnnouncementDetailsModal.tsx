@@ -145,11 +145,12 @@ export function AnnouncementDetailsModal({ announcementId, isOpen, onClose }: An
 
                 <div className="flex items-center gap-2">
                   <Button
-                    size="icon"
+                    size="icon-sm"
                     variant="ghost"
-                    className="h-8 w-8 text-white/90 hover:text-white hover:bg-white/20 rounded-full"
+                    className="text-white/90 hover:text-white hover:bg-white/20 rounded-full"
                     onClick={handleShare}
                     title="Share Announcement"
+                    aria-label="Share announcement"
                   >
                     <Share2 className="w-4 h-4" />
                   </Button>

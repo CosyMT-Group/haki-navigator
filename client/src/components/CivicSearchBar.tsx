@@ -58,9 +58,10 @@ export function CivicSearchBar({
       {query && (
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           onClick={handleClear}
-          className="absolute right-1 h-7 w-7 p-0"
+          className="absolute right-1"
+          aria-label="Clear search"
         >
           <X className="h-4 w-4" />
         </Button>

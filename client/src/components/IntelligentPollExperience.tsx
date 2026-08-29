@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
+import { InteractiveRow } from "@/components/InteractiveRow";
 import {
   Vote, ShieldCheck, Clock, Calendar, Users, Sparkles, CheckCircle2,
   ArrowRight, BookOpen, Scale, HelpCircle, FileText, Bell, Share2,
@@ -407,9 +408,10 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                   {poll.scenarios.map((scen) => {
                     const isSelected = selectedVoteId === scen.id;
                     return (
-                      <div
+                      <InteractiveRow
                         key={scen.id}
-                        onClick={() => setSelectedVoteId(scen.id)}
+                        onActivate={() => setSelectedVoteId(scen.id)}
+                        aria-pressed={isSelected}
                         className={`cursor-pointer p-5 rounded-2xl border transition-all duration-200 space-y-3 ${
                           isSelected
                             ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-500/20 shadow-md"
@@ -445,7 +447,7 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </InteractiveRow>
                     );
                   })}
                 </div>

@@ -198,8 +198,7 @@ export default function DesktopWorkspaceDock() {
         </div>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-7 w-7"
+          size="icon-sm"
           onClick={() => setAiDockOpen(false)}
           aria-label="Close Workspace Dock"
         >
@@ -376,7 +375,7 @@ export default function DesktopWorkspaceDock() {
                   placeholder="Ask a specific question..."
                   className="h-7 text-xs bg-background"
                 />
-                <Button type="submit" size="icon" className="h-7 w-7 shrink-0" disabled={isPending}>
+                <Button type="submit" size="icon-sm" className="shrink-0" disabled={isPending} aria-label="Send message">
                   <Send className="h-3.5 w-3.5" />
                 </Button>
               </form>

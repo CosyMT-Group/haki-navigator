@@ -23,6 +23,7 @@ import { Textarea } from "./ui/textarea";
 import { Badge } from "./ui/badge";
 import { cn } from "../lib/utils";
 import { useToast } from "../hooks/use-toast";
+import { InteractiveRow } from "./InteractiveRow";
 
 interface OpsEntityPanelProps {
   entityType:  string;
@@ -142,28 +143,44 @@ export function OpsEntityPanel({
 
   return (
     <div className="border border-gray-200 rounded-xl bg-white overflow-hidden">
-      {/* Header */}
-      <div
-        className="flex items-center justify-between px-4 py-3 bg-gray-50 cursor-pointer"
-        onClick={() => compact && setExpanded(e => !e)}
-      >
-        <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-amber-500" />
-          <span className="text-sm font-semibold text-gray-800">Live Operational Status</span>
-          <div className="flex items-center gap-1 text-xs text-gray-400">
-            <Shield className="w-3 h-3" />
-            <span>Citizen-reported intelligence</span>
+      {/* Header -- only interactive (and only keyboard-focusable) when compact,
+          since that's the only mode where clicking it does anything. */}
+      {compact ? (
+        <InteractiveRow
+          className="flex items-center justify-between px-4 py-3 bg-gray-50 cursor-pointer"
+          onActivate={() => setExpanded(e => !e)}
+          aria-expanded={expanded}
+        >
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-amber-500" />
+            <span className="text-sm font-semibold text-gray-800">Live Operational Status</span>
+            <div className="flex items-center gap-1 text-xs text-gray-400">
+              <Shield className="w-3 h-3" />
+              <span>Citizen-reported intelligence</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <OpsStatusBadge entityType={entityType} entityId={entityId} size="sm" />
+            {expanded
+              ? <ChevronUp className="w-4 h-4 text-gray-400" />
+              : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          </div>
+        </InteractiveRow>
+      ) : (
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-50">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-amber-500" />
+            <span className="text-sm font-semibold text-gray-800">Live Operational Status</span>
+            <div className="flex items-center gap-1 text-xs text-gray-400">
+              <Shield className="w-3 h-3" />
+              <span>Citizen-reported intelligence</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <OpsStatusBadge entityType={entityType} entityId={entityId} size="sm" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <OpsStatusBadge entityType={entityType} entityId={entityId} size="sm" />
-          {compact && (
-            expanded
-              ? <ChevronUp className="w-4 h-4 text-gray-400" />
-              : <ChevronDown className="w-4 h-4 text-gray-400" />
-          )}
-        </div>
-      </div>
+      )}
 
       {expanded && (
         <div className="p-4 space-y-4">
