@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation, useSearch } from "wouter";
+import { useLocation, useSearch, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
@@ -112,7 +112,8 @@ export default function Navigate() {
   }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
   }, [conversation]);
 
   // Speech to Text (Voice Input)
@@ -140,11 +141,12 @@ export default function Navigate() {
         };
         recognition.start();
       } else {
-        setTimeout(() => {
-          setInput("My landlord is trying to evict me without notice");
-          setIsListening(false);
-          toast.success("Voice text inserted.");
-        }, 1200);
+        // No Web Speech API in this browser -- there is no real transcript
+        // to offer. Previously this silently filled the input with a fixed
+        // canned sentence after a fake 1.2s "listening" delay and claimed
+        // "Voice text inserted", as if it had actually heard the user.
+        setIsListening(false);
+        toast.error("Voice input isn't supported in this browser. Try typing your situation instead.");
       }
     } else {
       setIsListening(false);
@@ -349,14 +351,14 @@ export default function Navigate() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {humanIntents.map((intent: any) => (
-                      <button
+                      <Link
                         key={intent.slug}
-                        onClick={() => navigate(`/intents/${intent.slug}`)}
+                        href={`/intents/${intent.slug}`}
                         className="p-2.5 rounded-lg border border-border bg-background hover:bg-accent/50 text-left transition-all text-xs font-medium flex items-center justify-between group cursor-pointer"
                       >
                         <span className="text-foreground group-hover:text-primary transition-colors">{intent.label}</span>
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
-                      </button>
+                      </Link>
                     ))}
                   </div>
                 </section>
@@ -377,8 +379,8 @@ export default function Navigate() {
                 ))}
               </div>
 
-              <button
-                onClick={() => navigate("/start-a-business")}
+              <Link
+                href="/start-a-business"
                 className="w-full flex items-center gap-3 p-3.5 rounded-xl bg-primary/5 border border-primary/20 text-left hover:border-primary/40 transition-all text-xs sm:text-sm font-medium text-foreground group cursor-pointer"
               >
                 <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-primary">
@@ -387,7 +389,7 @@ export default function Navigate() {
                 <span className="flex-1 min-w-0 leading-snug">
                   Starting a business? Try our step-by-step business formation guide
                 </span>
-              </button>
+              </Link>
 
               <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
                 <Separator className="flex-1" />
