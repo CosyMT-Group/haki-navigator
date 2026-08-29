@@ -25,9 +25,12 @@ export default function OrganizationsHub() {
   const [query, setQuery] = useState("");
   const [, navigate] = useLocation();
 
-  const { data: businessCount, isLoading: loadingBusiness } = trpc.businesses.countBusinesses.useQuery({});
-  const { data: govOrgs, isLoading: loadingGov } = trpc.ckm.listOrganisations.useQuery({ limit: 100 });
-  const { data: institutionRows, isLoading: loadingInstitutions } = trpc.institutions.listPublic.useQuery(undefined);
+  const businessCountQuery = trpc.businesses.countBusinesses.useQuery({});
+  const govOrgsQuery = trpc.ckm.listOrganisations.useQuery({ limit: 100 });
+  const institutionsQuery = trpc.institutions.listPublic.useQuery(undefined);
+  const { data: businessCount, isLoading: loadingBusiness, isError: errorBusiness } = businessCountQuery;
+  const { data: govOrgs, isLoading: loadingGov, isError: errorGov } = govOrgsQuery;
+  const { data: institutionRows, isLoading: loadingInstitutions, isError: errorInstitutions } = institutionsQuery;
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -42,6 +45,7 @@ export default function OrganizationsHub() {
       description: "Companies and service providers — from banks to hospitals to local shops.",
       count: businessCount?.total,
       loading: loadingBusiness,
+      error: errorBusiness,
       accent: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
     },
     {
@@ -51,6 +55,7 @@ export default function OrganizationsHub() {
       description: "Ministries, agencies, and regulators — tied to the official processes they run.",
       count: govOrgs?.length,
       loading: loadingGov,
+      error: errorGov,
       accent: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
     },
     {
@@ -60,6 +65,7 @@ export default function OrganizationsHub() {
       description: "Organizations that publish their own service-delivery scorecard.",
       count: institutionRows?.length,
       loading: loadingInstitutions,
+      error: errorInstitutions,
       accent: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
     },
   ];
@@ -109,8 +115,11 @@ export default function OrganizationsHub() {
                       {entry.loading ? (
                         <Skeleton className="h-7 w-14 rounded" />
                       ) : (
-                        <p className="text-2xl font-display font-semibold text-foreground tabular-nums leading-none">
-                          {entry.count != null ? entry.count.toLocaleString() : "—"}
+                        <p
+                          className="text-2xl font-display font-semibold text-foreground tabular-nums leading-none"
+                          title={entry.error ? "Couldn't load this count right now" : undefined}
+                        >
+                          {entry.error ? "—" : entry.count != null ? entry.count.toLocaleString() : "—"}
                         </p>
                       )}
                       <p className="text-[11px] text-muted-foreground mt-1 uppercase tracking-wide">Listed</p>
