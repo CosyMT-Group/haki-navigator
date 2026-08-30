@@ -14,16 +14,38 @@ import {
   MoreVertical,
   ExternalLink,
   Link2,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+// A load failure on any tab here previously fell straight through to that
+// tab's own "no items" empty state -- for a moderation queue, an admin
+// seeing a false "nothing pending" on a failed fetch is a real operational
+// risk (real submissions silently invisible), not just a UX nicety.
+function AdminLoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+      <AlertTriangle className="w-6 h-6 text-destructive" />
+      <div>
+        <p className="text-sm font-bold text-foreground">Couldn't load {label} right now.</p>
+        <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5 font-black uppercase tracking-widest text-[10px]">
+        <RotateCcw className="w-3.5 h-3.5" />
+        Try again
+      </Button>
+    </div>
+  );
+}
 
 export default function AdminBusinesses() {
   const { toast } = useToast();
   const utils = trpc.useContext() as any;
 
-  const { data: businesses, isLoading: loadingBusinesses } = trpc.businesses.adminListBusinesses.useQuery();
-  const { data: claims, isLoading: loadingClaims } = trpc.businesses.adminListClaims.useQuery();
-  const { data: feedback, isLoading: loadingFeedback } = trpc.businesses.adminListFeedback.useQuery();
+  const { data: businesses, isLoading: loadingBusinesses, isError: businessesError, refetch: refetchBusinesses } = trpc.businesses.adminListBusinesses.useQuery();
+  const { data: claims, isLoading: loadingClaims, isError: claimsError, refetch: refetchClaims } = trpc.businesses.adminListClaims.useQuery();
+  const { data: feedback, isLoading: loadingFeedback, isError: feedbackError, refetch: refetchFeedback } = trpc.businesses.adminListFeedback.useQuery();
   const { data: ckmOverlaps, isLoading: loadingOverlaps } = trpc.businesses.adminFindUnlinkedCkmOverlaps.useQuery();
   const { data: partnerOverlaps, isLoading: loadingPartnerOverlaps } = trpc.partners.adminFindUnlinkedPartnerOverlaps.useQuery();
   const { data: institutionOverlaps, isLoading: loadingInstitutionOverlaps } = trpc.institutions.adminFindUnlinkedInstitutionOverlaps.useQuery();
@@ -36,6 +58,7 @@ export default function AdminBusinesses() {
       toast({ title: `Linked ${result.linked} organization${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
       utils.businesses.adminFindUnlinkedCkmOverlaps.invalidate();
     },
+    onError: (err) => toast({ title: "Could not link organizations", description: err.message, variant: "destructive" }),
   });
 
   const autoLinkPartnerOverlapsMutation = trpc.partners.adminAutoLinkUnambiguousPartnerOverlaps.useMutation({
@@ -43,6 +66,7 @@ export default function AdminBusinesses() {
       toast({ title: `Linked ${result.linked} partner${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
       utils.partners.adminFindUnlinkedPartnerOverlaps.invalidate();
     },
+    onError: (err) => toast({ title: "Could not link partners", description: err.message, variant: "destructive" }),
   });
 
   const autoLinkInstitutionOverlapsMutation = trpc.institutions.adminAutoLinkUnambiguousInstitutionOverlaps.useMutation({
@@ -50,20 +74,23 @@ export default function AdminBusinesses() {
       toast({ title: `Linked ${result.linked} institution${result.linked === 1 ? "" : "s"}`, description: "These are now resolved as one canonical identity." });
       utils.institutions.adminFindUnlinkedInstitutionOverlaps.invalidate();
     },
+    onError: (err) => toast({ title: "Could not link institutions", description: err.message, variant: "destructive" }),
   });
 
   const rejectOrganizationMutation = trpc.businesses.adminRejectOrganization.useMutation({
     onSuccess: () => {
       toast({ title: "Registration rejected" });
       utils.businesses.adminListBusinesses.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not reject registration", description: err.message, variant: "destructive" }),
   });
 
   const verifyMutation = trpc.businesses.adminVerifyBusiness.useMutation({
     onSuccess: () => {
       toast({ title: "Business verified" });
       utils.businesses.adminListBusinesses.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not verify business", description: err.message, variant: "destructive" }),
   });
 
   const approveClaimMutation = trpc.businesses.adminApproveClaim.useMutation({
@@ -71,14 +98,16 @@ export default function AdminBusinesses() {
       toast({ title: "Claim approved" });
       utils.businesses.adminListClaims.invalidate();
       utils.businesses.adminListBusinesses.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not approve claim", description: err.message, variant: "destructive" }),
   });
 
   const moderateMutation = trpc.businesses.adminModerateFeedback.useMutation({
     onSuccess: () => {
       toast({ title: "Feedback moderated" });
       utils.businesses.adminListFeedback.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not moderate feedback", description: err.message, variant: "destructive" }),
   });
 
   return (
@@ -105,7 +134,9 @@ export default function AdminBusinesses() {
           </TabsList>
 
           <TabsContent value="businesses" className="space-y-4">
-            {loadingBusinesses ? <div className="p-8 text-center">Loading businesses...</div> : (
+            {loadingBusinesses ? <div className="p-8 text-center">Loading businesses...</div> : businessesError ? (
+              <AdminLoadError label="businesses" onRetry={refetchBusinesses} />
+            ) : (
               <div className="grid grid-cols-1 gap-4">
                 {businesses?.map((b) => (
                   <Card key={b.id} className="border-border shadow-none">
@@ -150,7 +181,7 @@ export default function AdminBusinesses() {
                             )}
                           </>
                         )}
-                        <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreVertical className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" disabled title="No further actions available yet for this business" aria-label="More actions"><MoreVertical className="w-4 h-4" /></Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -160,7 +191,9 @@ export default function AdminBusinesses() {
           </TabsContent>
 
           <TabsContent value="claims" className="space-y-4">
-            {loadingClaims ? <div className="p-8 text-center">Loading claims...</div> : (
+            {loadingClaims ? <div className="p-8 text-center">Loading claims...</div> : claimsError ? (
+              <AdminLoadError label="claim requests" onRetry={refetchClaims} />
+            ) : (
               <div className="grid grid-cols-1 gap-4">
                 {claims?.length === 0 ? (
                   <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
@@ -192,7 +225,7 @@ export default function AdminBusinesses() {
                             >
                               Approve Claim
                             </Button>
-                            <Button variant="outline" size="sm" className="font-black uppercase tracking-widest text-[10px] h-9 px-6">
+                            <Button variant="outline" size="sm" disabled title="Claim rejection isn't built on the backend yet" className="font-black uppercase tracking-widest text-[10px] h-9 px-6">
                               Reject
                             </Button>
                           </div>
@@ -206,7 +239,9 @@ export default function AdminBusinesses() {
           </TabsContent>
 
           <TabsContent value="feedback" className="space-y-4">
-            {loadingFeedback ? <div className="p-8 text-center">Loading feedback...</div> : (
+            {loadingFeedback ? <div className="p-8 text-center">Loading feedback...</div> : feedbackError ? (
+              <AdminLoadError label="feedback" onRetry={refetchFeedback} />
+            ) : (
               <div className="grid grid-cols-1 gap-4">
                 {feedback?.map((f) => (
                   <Card key={f.id} className="border-border shadow-none">

@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import AIDraftModal from "@/components/AIDraftModal";
 import { useLocation, Link } from "wouter";
+import { keepPreviousData } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -162,6 +163,11 @@ export default function AdminDashboard() {
 
   // Filters & sort
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [domainFilter, setDomainFilter] = useState("all");
   const [stalenessFilter, setStalenessFilter] = useState<"all" | StalenessLabel>("all");
   const [sortBy, setSortBy] = useState<"lastVerifiedAt" | "daysSince" | "domain" | "title" | "stepNumber">("lastVerifiedAt");
@@ -192,10 +198,10 @@ export default function AdminDashboard() {
       templateId: templateFilter,
       sortBy,
       sortDir,
-      search: search.trim() || undefined,
-    });
+      search: debouncedSearch.trim() || undefined,
+    }, { placeholderData: keepPreviousData });
   const templatesQuery = trpc.admin.listTemplates.useQuery();
-  const requestsQuery = trpc.admin.listRequests.useQuery({ status: requestStatusFilter });
+  const requestsQuery = trpc.admin.listRequests.useQuery({ status: requestStatusFilter }, { placeholderData: keepPreviousData });
   const feedbackQuery = trpc.admin.listFeedback.useQuery({ status: "open" });
 
   const utils = trpc.useUtils();
@@ -376,6 +382,13 @@ export default function AdminDashboard() {
           {statsQuery.isLoading ? (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+            </div>
+          ) : statsQuery.isError ? (
+            <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-5 flex items-center justify-between gap-3">
+              <p className="text-sm text-foreground">Couldn't load dashboard stats — this is a connection problem, not a sign of zero activity.</p>
+              <Button variant="outline" size="sm" onClick={() => statsQuery.refetch()} className="gap-1.5 shrink-0">
+                <RefreshCw className="h-3.5 w-3.5" /> Retry
+              </Button>
             </div>
           ) : stats ? (
             <>
@@ -667,6 +680,15 @@ export default function AdminDashboard() {
                     </div>
                   ))}
                 </div>
+              ) : nodesQuery.isError ? (
+                <div className="py-16 text-center">
+                  <AlertTriangle className="h-10 w-10 text-destructive mx-auto mb-3" />
+                  <p className="font-semibold text-foreground">Couldn't load action steps</p>
+                  <p className="text-sm text-muted-foreground mt-1">This is a connection problem, not a sign there's nothing here.</p>
+                  <Button variant="outline" size="sm" onClick={() => nodesQuery.refetch()} className="gap-1.5 mt-4">
+                    <RefreshCw className="h-3.5 w-3.5" /> Retry
+                  </Button>
+                </div>
               ) : nodes.length === 0 ? (
                 <div className="py-16 text-center">
                   <CheckCircle2 className="h-10 w-10 text-emerald-400 mx-auto mb-3" />
@@ -909,6 +931,15 @@ export default function AdminDashboard() {
               <div className="space-y-3">
                 {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
               </div>
+            ) : requestsQuery.isError ? (
+              <div className="rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center">
+                <AlertTriangle className="h-10 w-10 text-destructive mx-auto mb-3" />
+                <p className="font-semibold text-foreground">Couldn't load requests</p>
+                <p className="text-sm text-muted-foreground mt-1">This is a connection problem, not a sign there's nothing to review.</p>
+                <Button variant="outline" size="sm" onClick={() => requestsQuery.refetch()} className="gap-1.5 mt-4">
+                  <RefreshCw className="h-3.5 w-3.5" /> Retry
+                </Button>
+              </div>
             ) : (requestsQuery.data ?? []).length === 0 ? (
               <div className="rounded-2xl border border-border py-16 text-center">
                 <CheckCircle2 className="h-10 w-10 text-emerald-400 mx-auto mb-3" />
@@ -992,6 +1023,15 @@ export default function AdminDashboard() {
             {feedbackQuery.isLoading ? (
               <div className="space-y-3">
                 {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
+              </div>
+            ) : feedbackQuery.isError ? (
+              <div className="rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center">
+                <AlertTriangle className="h-10 w-10 text-destructive mx-auto mb-3" />
+                <p className="font-semibold text-foreground">Couldn't load feedback</p>
+                <p className="text-sm text-muted-foreground mt-1">This is a connection problem, not a sign there's nothing to review.</p>
+                <Button variant="outline" size="sm" onClick={() => feedbackQuery.refetch()} className="gap-1.5 mt-4">
+                  <RefreshCw className="h-3.5 w-3.5" /> Retry
+                </Button>
               </div>
             ) : (feedbackQuery.data ?? []).length === 0 ? (
               <div className="rounded-2xl border border-border py-16 text-center">

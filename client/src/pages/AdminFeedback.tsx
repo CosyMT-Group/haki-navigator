@@ -13,11 +13,14 @@ import {
   AlertCircle,
   MessageSquare,
   ChevronRight,
-  BarChart3
+  BarChart3,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const priorityColors: Record<string, string> = {
   low: "bg-muted text-muted-foreground",
@@ -42,11 +45,17 @@ const statusIcons: Record<string, React.ReactNode> = {
 
 export default function AdminFeedback() {
   const [, navigate] = useLocation();
-  const { data: tickets, isLoading: ticketsLoading, refetch } = trpc.support.adminListTickets.useQuery();
-  const { data: feedbackItems, isLoading: feedbackLoading } = trpc.support.adminListFeedback.useQuery();
+  const { data: tickets, isLoading: ticketsLoading, isError: ticketsError, refetch } = trpc.support.adminListTickets.useQuery();
+  const { data: feedbackItems, isLoading: feedbackLoading, isError: feedbackError, refetch: refetchFeedback } = trpc.support.adminListFeedback.useQuery();
 
-  const resolveMutation = trpc.support.adminResolveTicket.useMutation({ onSuccess: () => refetch() });
-  const updateMutation = trpc.support.adminUpdateTicket.useMutation({ onSuccess: () => refetch() });
+  const resolveMutation = trpc.support.adminResolveTicket.useMutation({
+    onSuccess: () => refetch(),
+    onError: (err) => toast.error(`Could not resolve ticket: ${err.message}`),
+  });
+  const updateMutation = trpc.support.adminUpdateTicket.useMutation({
+    onSuccess: () => refetch(),
+    onError: (err) => toast.error(`Could not update ticket: ${err.message}`),
+  });
 
   const openCount = tickets?.filter((t: any) => t.status === "open").length ?? 0;
   const inProgressCount = tickets?.filter((t: any) => t.status === "in_progress").length ?? 0;
@@ -102,6 +111,18 @@ export default function AdminFeedback() {
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-20 bg-muted animate-pulse rounded-2xl" />
               ))
+            ) : ticketsError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">Couldn't load tickets right now.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there are none.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5 font-bold uppercase text-xs">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
+              </div>
             ) : !tickets || tickets.length === 0 ? (
               <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
                 <LifeBuoy className="w-12 h-12 text-muted-foreground/40 mx-auto" />
@@ -133,6 +154,7 @@ export default function AdminFeedback() {
                           <Button
                             size="sm"
                             variant="outline"
+                            disabled={updateMutation.isPending}
                             className="text-xs font-bold uppercase border-amber-200 text-amber-700 hover:bg-amber-50"
                             onClick={() => updateMutation.mutate({ id: ticket.id, status: "in_progress" })}
                           >
@@ -143,6 +165,7 @@ export default function AdminFeedback() {
                           <Button
                             size="sm"
                             variant="outline"
+                            disabled={resolveMutation.isPending}
                             className="text-xs font-bold uppercase border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             onClick={() => resolveMutation.mutate({ id: ticket.id })}
                           >
@@ -172,6 +195,18 @@ export default function AdminFeedback() {
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-20 bg-muted animate-pulse rounded-2xl" />
               ))
+            ) : feedbackError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">Couldn't load feedback right now.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign none was submitted.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetchFeedback()} className="gap-1.5 font-bold uppercase text-xs">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
+              </div>
             ) : !feedbackItems || feedbackItems.length === 0 ? (
               <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
                 <Star className="w-12 h-12 text-muted-foreground/40 mx-auto" />

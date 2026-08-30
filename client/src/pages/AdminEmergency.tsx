@@ -88,6 +88,26 @@ function StatusBadge({ status, styles }: { status: string; styles: Record<string
   );
 }
 
+// A load failure on any of this page's tab lists previously fell straight
+// through to that tab's own "No X yet" empty state -- for live emergency
+// / missing-persons data, an operator seeing a false all-clear on a failed
+// fetch is a real operational risk, not just a UX nicety.
+function TabLoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-red-200 bg-red-50 py-8 text-center px-4">
+      <AlertTriangle className="h-5 w-5 text-red-600" />
+      <div>
+        <p className="text-sm font-medium text-foreground">Couldn't load {label} right now.</p>
+        <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+      </div>
+      <Button size="sm" variant="outline" className="text-xs h-7 gap-1.5" onClick={onRetry}>
+        <RotateCcw className="h-3 w-3" />
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
   const utils = trpc.useUtils();
   const { data, isLoading, error } = trpc.emergency.rankRespondersForDimension.useQuery({ dimensionId });
@@ -667,12 +687,16 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
 }
 
 function IncidentsTab() {
-  const { data: incidents, isLoading } = trpc.emergency.adminListIncidents.useQuery();
+  const { data: incidents, isLoading, isError, refetch } = trpc.emergency.adminListIncidents.useQuery();
   const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const scenarioLabel = (id: number) => scenarios?.find((s) => s.id === id)?.label || "Emergency report";
 
   if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading incidents…</div>;
+  // A load failure here must never look like "no incidents" -- this is
+  // live emergency data, and an operator seeing a false all-clear is a
+  // real operational risk.
+  if (isError) return <TabLoadError label="incidents" onRetry={refetch} />;
   if (!incidents || incidents.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No incidents reported yet.</div>;
 
   return (
@@ -704,7 +728,7 @@ function IncidentsTab() {
 
 function EscalationsTab() {
   const utils = trpc.useUtils();
-  const { data: escalations, isLoading } = trpc.emergency.adminListEscalations.useQuery();
+  const { data: escalations, isLoading, isError, refetch } = trpc.emergency.adminListEscalations.useQuery();
   const authorizeMutation = trpc.emergency.authorizeEscalation.useMutation({
     onSuccess: () => { toast.success("Escalation authorized."); utils.emergency.adminListEscalations.invalidate(); },
     onError: (e) => toast.error(e.message),
@@ -719,6 +743,7 @@ function EscalationsTab() {
   });
 
   if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading escalations…</div>;
+  if (isError) return <TabLoadError label="escalations" onRetry={refetch} />;
   if (!escalations || escalations.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No escalations yet.</div>;
 
   return (
@@ -766,7 +791,7 @@ function EscalationsTab() {
 
 function AlertsTab() {
   const utils = trpc.useUtils();
-  const { data: alerts, isLoading } = trpc.emergency.adminListAlerts.useQuery();
+  const { data: alerts, isLoading, isError, refetch } = trpc.emergency.adminListAlerts.useQuery();
   const [expiryDrafts, setExpiryDrafts] = useState<Record<number, string>>({});
   const approveMutation = trpc.emergency.approvePublicAlert.useMutation({
     onSuccess: () => { toast.success("Alert published."); utils.emergency.adminListAlerts.invalidate(); },
@@ -778,6 +803,7 @@ function AlertsTab() {
   });
 
   if (isLoading) return <div className="text-sm text-muted-foreground py-6 text-center">Loading alerts…</div>;
+  if (isError) return <TabLoadError label="alerts" onRetry={refetch} />;
   if (!alerts || alerts.length === 0) return <div className="text-sm text-muted-foreground py-6 text-center">No public alerts drafted yet.</div>;
 
   return (
@@ -965,8 +991,8 @@ function CaseCard({ kind, caseRow, allCases, onDone }: { kind: "missing" | "foun
 
 function CasesTab() {
   const utils = trpc.useUtils();
-  const { data: missingCases, isLoading: missingLoading } = trpc.emergency.adminListMissingPersonCases.useQuery();
-  const { data: foundCases, isLoading: foundLoading } = trpc.emergency.adminListFoundPersonCases.useQuery();
+  const { data: missingCases, isLoading: missingLoading, isError: missingError, refetch: refetchMissing } = trpc.emergency.adminListMissingPersonCases.useQuery();
+  const { data: foundCases, isLoading: foundLoading, isError: foundError, refetch: refetchFound } = trpc.emergency.adminListFoundPersonCases.useQuery();
   const refresh = () => { utils.emergency.adminListMissingPersonCases.invalidate(); utils.emergency.adminListFoundPersonCases.invalidate(); };
 
   return (
@@ -975,6 +1001,8 @@ function CasesTab() {
         <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Missing Person Cases</h2>
         {missingLoading ? (
           <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>
+        ) : missingError ? (
+          <TabLoadError label="missing-person cases" onRetry={refetchMissing} />
         ) : !missingCases || missingCases.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center">No missing-person cases yet.</div>
         ) : (
@@ -987,6 +1015,8 @@ function CasesTab() {
         <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Found Person Cases</h2>
         {foundLoading ? (
           <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>
+        ) : foundError ? (
+          <TabLoadError label="found-person cases" onRetry={refetchFound} />
         ) : !foundCases || foundCases.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center">No found-person cases yet.</div>
         ) : (
@@ -1041,7 +1071,7 @@ function ProposeMatchForm({ onDone }: { onDone: () => void }) {
 
 function MatchesTab() {
   const utils = trpc.useUtils();
-  const { data: matches, isLoading } = trpc.emergency.adminListCandidateMatches.useQuery();
+  const { data: matches, isLoading, isError, refetch } = trpc.emergency.adminListCandidateMatches.useQuery();
   const [reunifying, setReunifying] = useState<number | null>(null);
   const [reunified, setReunified] = useState<Set<number>>(new Set());
   const reviewMutation = trpc.emergency.reviewCandidateMatch.useMutation({
@@ -1057,6 +1087,8 @@ function MatchesTab() {
       <ProposeMatchForm onDone={() => utils.emergency.adminListCandidateMatches.invalidate()} />
       {isLoading ? (
         <div className="text-sm text-muted-foreground py-6 text-center">Loading candidate matches…</div>
+      ) : isError ? (
+        <TabLoadError label="candidate matches" onRetry={refetch} />
       ) : !matches || matches.length === 0 ? (
         <div className="text-sm text-muted-foreground py-6 text-center">No proposed matches yet.</div>
       ) : matches.map((m) => (

@@ -11,7 +11,10 @@ import {
   ShieldAlert,
   MoreHorizontal,
   X,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -26,9 +29,16 @@ export default function AdminInstitutions() {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const { data: institutions, isLoading, refetch } = trpc.institutions.adminListInstitutions.useQuery();
+  const { data: institutions, isLoading, isError, refetch } = trpc.institutions.adminListInstitutions.useQuery();
   const verifyMutation = trpc.institutions.adminVerifyInstitution.useMutation({
     onSuccess: () => refetch(),
+    onError: (err) => toast.error(`Could not verify institution: ${err.message}`),
+  });
+  // Real backend capability that had zero frontend entry point -- the
+  // "Assign" button below rendered but did nothing.
+  const assignMutation = trpc.institutions.adminAssignAdmin.useMutation({
+    onSuccess: () => { toast.success("Admin assigned."); refetch(); },
+    onError: (err) => toast.error(`Could not assign admin: ${err.message}`),
   });
 
   const filtered = (institutions ?? []).filter((inst: any) => {
@@ -57,6 +67,26 @@ export default function AdminInstitutions() {
     );
   }
 
+  // A load failure previously fell straight through to the table's own
+  // "No institutions match your filters" empty row.
+  if (isError) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+          <AlertTriangle className="w-6 h-6 text-destructive" />
+          <div>
+            <p className="text-sm font-medium text-foreground">Couldn't load institutions right now.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+            <RotateCcw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -66,7 +96,11 @@ export default function AdminInstitutions() {
               Manage verified institution profiles and administrative access.
             </p>
           </div>
-          <Button className="h-12 bg-foreground text-background hover:bg-foreground/90 font-bold uppercase tracking-wider gap-2">
+          <Button
+            disabled
+            title="Institution registration isn't built yet -- institutions currently enter the system via the citizen-facing organization directory, not this admin flow."
+            className="h-12 bg-foreground text-background hover:bg-foreground/90 font-bold uppercase tracking-wider gap-2"
+          >
             <Building2 className="w-5 h-5" />
             Register Institution
           </Button>
@@ -185,6 +219,16 @@ export default function AdminInstitutions() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              disabled={assignMutation.isPending}
+                              onClick={() => {
+                                const userIdInput = prompt("Enter the numeric user ID to assign as this institution's admin:");
+                                const userId = userIdInput ? Number(userIdInput) : NaN;
+                                if (userIdInput && Number.isFinite(userId)) {
+                                  assignMutation.mutate({ id: inst.id, adminUserId: userId });
+                                } else if (userIdInput) {
+                                  toast.error("Enter a valid numeric user ID.");
+                                }
+                              }}
                               className="h-7 text-[10px] font-black uppercase text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 px-2"
                             >
                               <UserPlus className="w-3 h-3" />
@@ -204,7 +248,7 @@ export default function AdminInstitutions() {
                                 {verifyMutation.isPending ? "Verifying…" : "Verify"}
                               </Button>
                             )}
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled title="No further actions available yet for this institution">
                               <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                             </Button>
                           </div>

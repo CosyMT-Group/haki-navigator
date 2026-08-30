@@ -17,10 +17,31 @@ import {
   Clock,
   RefreshCw,
   Download,
+  AlertTriangle,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { OrganizationAnalyticsDashboard } from "@/components/OrganizationAnalyticsDashboard";
+
+// A load failure previously fell through to each stat's `?? "0"` fallback --
+// a genuinely quiet platform and a broken analytics query looked identical.
+// Renders a real "--" instead of a fabricated zero when a query errors.
+function AnalyticsLoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-10 text-center px-4">
+      <AlertTriangle className="w-5 h-5 text-destructive" />
+      <div>
+        <p className="text-sm font-medium text-foreground">Couldn't load {label} right now.</p>
+        <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's no activity.</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
+        <RefreshCw className="w-3.5 h-3.5" />
+        Try again
+      </Button>
+    </div>
+  );
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function StatCard({
@@ -129,7 +150,10 @@ export default function AdminAnalytics() {
       snapshotsQuery.refetch();
       setIsGenerating(false);
     },
-    onError: () => setIsGenerating(false),
+    onError: (err) => {
+      setIsGenerating(false);
+      toast.error(`Could not generate snapshot: ${err.message}`);
+    },
   });
 
   const dashboard = dashboardQuery.data;
@@ -199,6 +223,8 @@ export default function AdminAnalytics() {
                   <div key={i} className="h-24 rounded-2xl skeleton" />
                 ))}
               </div>
+            ) : dashboardQuery.isError ? (
+              <AnalyticsLoadError label="the dashboard overview" onRetry={() => dashboardQuery.refetch()} />
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <StatCard
@@ -283,6 +309,8 @@ export default function AdminAnalytics() {
                   <div className="space-y-2">
                     {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-7 rounded skeleton" />)}
                   </div>
+                ) : funnelQuery.isError ? (
+                  <AnalyticsLoadError label="the journey funnel" onRetry={() => funnelQuery.refetch()} />
                 ) : (
                   <SimpleBarChart
                     data={funnel.map(r => ({
@@ -309,6 +337,8 @@ export default function AdminAnalytics() {
                   <div className="space-y-2">
                     {Array.from({ length: 10 }).map((_, i) => <div key={i} className="h-7 rounded skeleton" />)}
                   </div>
+                ) : searchTrendsQuery.isError ? (
+                  <AnalyticsLoadError label="search trends" onRetry={() => searchTrendsQuery.refetch()} />
                 ) : searchTrends.length === 0 ? (
                   <div className="py-10 text-center">
                     <Search className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
@@ -340,6 +370,8 @@ export default function AdminAnalytics() {
               <CardContent className="pt-4">
                 {timelineQuery.isLoading ? (
                   <div className="h-32 rounded skeleton" />
+                ) : timelineQuery.isError ? (
+                  <AnalyticsLoadError label="the engagement timeline" onRetry={() => timelineQuery.refetch()} />
                 ) : timeline.length === 0 ? (
                   <div className="py-10 text-center">
                     <Activity className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
@@ -408,6 +440,8 @@ export default function AdminAnalytics() {
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-20 rounded-2xl skeleton" />)}
               </div>
+            ) : snapshotsQuery.isError ? (
+              <AnalyticsLoadError label="report snapshots" onRetry={() => snapshotsQuery.refetch()} />
             ) : snapshots.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">

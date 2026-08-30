@@ -13,10 +13,13 @@ import {
   Clock,
   Users,
   FileText,
-  ChevronDown
+  ChevronDown,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const statusColors: Record<string, string> = {
   reported: "bg-blue-100 text-blue-700",
@@ -41,12 +44,15 @@ const accessibilityTypeColors: Record<string, string> = {
 };
 
 export default function AdminAccessibility() {
-  const { data: reports, isLoading: reportsLoading, refetch: refetchReports } = trpc.accessibility.adminListReports.useQuery();
-  const { data: profiles, isLoading: profilesLoading } = trpc.accessibility.adminListProfiles.useQuery();
+  const { data: reports, isLoading: reportsLoading, isError: reportsError, refetch: refetchReports } = trpc.accessibility.adminListReports.useQuery();
+  const { data: profiles, isLoading: profilesLoading, isError: profilesError, refetch: refetchProfiles } = trpc.accessibility.adminListProfiles.useQuery();
   const [statusFilter, setStatusFilter] = useState<"all" | "reported" | "under_review" | "action_taken" | "dismissed">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const updateStatus = trpc.accessibility.adminUpdateReportStatus.useMutation({ onSuccess: () => refetchReports() });
+  const updateStatus = trpc.accessibility.adminUpdateReportStatus.useMutation({
+    onSuccess: () => refetchReports(),
+    onError: (err) => toast.error(`Could not update report: ${err.message}`),
+  });
 
   const openCount = reports?.filter(r => r.status === "reported").length ?? 0;
   const reviewCount = reports?.filter(r => r.status === "under_review").length ?? 0;
@@ -145,6 +151,18 @@ export default function AdminAccessibility() {
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-24 bg-muted animate-pulse rounded-2xl" />
               ))
+            ) : reportsError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">Couldn't load barrier reports right now.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there are none.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetchReports()} className="gap-1.5 font-bold uppercase text-xs">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
+              </div>
             ) : filteredReports.length === 0 ? (
               <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
                 <Accessibility className="w-12 h-12 text-muted-foreground/40 mx-auto" />
@@ -240,6 +258,18 @@ export default function AdminAccessibility() {
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-16 bg-muted animate-pulse rounded-2xl" />
               ))
+            ) : profilesError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">Couldn't load inclusion profiles right now.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there are none.</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => refetchProfiles()} className="gap-1.5 font-bold uppercase text-xs">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Try again
+                </Button>
+              </div>
             ) : !profiles || profiles.length === 0 ? (
               <div className="py-20 text-center space-y-3 border-2 border-dashed border-border rounded-3xl">
                 <Users className="w-12 h-12 text-muted-foreground/40 mx-auto" />

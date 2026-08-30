@@ -21,7 +21,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { format } from "date-fns";
-import { Plus, Edit, Send, XCircle, AlertCircle } from "lucide-react";
+import { Plus, Edit, Send, XCircle, AlertCircle, AlertTriangle, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 // Real categories the notices.notices table actually supports (schema
@@ -223,7 +223,7 @@ function CreateNoticeDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 }
 
 export default function AdminNotices() {
-  const { data: notices, isLoading } = trpc.notices.adminListNotices.useQuery();
+  const { data: notices, isLoading, isError, refetch } = trpc.notices.adminListNotices.useQuery();
   const { toast } = useToast();
   const utils = trpc.useContext();
   const [createOpen, setCreateOpen] = useState(false);
@@ -239,7 +239,8 @@ export default function AdminNotices() {
       utils.notices.listNotices.invalidate();
       utils.notifications.getUnreadCounts.invalidate();
       utils.notifications.listNotifications.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not publish notice", description: err.message, variant: "destructive" }),
   });
 
   const retractMutation = trpc.notices.adminRetractNotice.useMutation({
@@ -248,10 +249,33 @@ export default function AdminNotices() {
       utils.notices.adminListNotices.invalidate();
       utils.notices.getUnreadCount.invalidate();
       utils.notices.listNotices.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not retract notice", description: err.message, variant: "destructive" }),
   });
 
   if (isLoading) return <div className="p-8 animate-pulse space-y-4"><div className="h-10 w-full bg-muted rounded"></div></div>;
+
+  // A load failure previously fell straight through to the table's own
+  // "No notices found" empty row -- indistinguishable from a genuinely
+  // empty notice list, which is a real risk for an admin queue (drafts
+  // awaiting review silently invisible).
+  if (isError) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+          <AlertTriangle className="w-6 h-6 text-destructive" />
+          <div>
+            <p className="text-sm font-medium text-foreground">Couldn't load notices right now.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign the queue is empty.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -312,6 +336,7 @@ export default function AdminNotices() {
                           size="icon-sm"
                           className="text-green-600 hover:text-green-700 hover:bg-green-50"
                           onClick={() => publishMutation.mutate({ id: notice.id })}
+                          disabled={publishMutation.isPending}
                           aria-label="Publish notice"
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -325,6 +350,7 @@ export default function AdminNotices() {
                             const reason = prompt("Enter reason for retraction:");
                             if (reason) retractMutation.mutate({ id: notice.id, reason });
                           }}
+                          disabled={retractMutation.isPending}
                           aria-label="Retract notice"
                         >
                           <XCircle className="w-3.5 h-3.5" />

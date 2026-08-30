@@ -5,15 +5,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  ShieldCheck, 
-  Plus, 
-  Clock, 
+import {
+  ShieldCheck,
+  Plus,
+  Clock,
   FileText,
   Activity,
   UserPlus,
   Play,
-  Square
+  Square,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -30,28 +32,31 @@ export default function AdminOfficialConsultations() {
     governanceApprovalRef: ""
   });
 
-  const { data: consultations, isLoading } = trpc.participation.adminListConsultations.useQuery();
-  
+  const { data: consultations, isLoading, isError, refetch } = trpc.participation.adminListConsultations.useQuery();
+
   const createMutation = trpc.participation.adminCreateOfficialConsultation.useMutation({
     onSuccess: () => {
       toast({ title: "Consultation created" });
       setIsCreating(false);
       utils.participation.adminListConsultations.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not create consultation", description: err.message, variant: "destructive" }),
   });
 
   const openMutation = trpc.participation.adminOpenOfficialConsultation.useMutation({
     onSuccess: () => {
       toast({ title: "Consultation opened" });
       utils.participation.adminListConsultations.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not open consultation", description: err.message, variant: "destructive" }),
   });
 
   const closeMutation = trpc.participation.adminCloseOfficialConsultation.useMutation({
     onSuccess: () => {
       toast({ title: "Consultation closed" });
       utils.participation.adminListConsultations.invalidate();
-    }
+    },
+    onError: (err) => toast({ title: "Could not close consultation", description: err.message, variant: "destructive" }),
   });
 
   const handleCreate = (e: React.FormEvent) => {
@@ -134,7 +139,23 @@ export default function AdminOfficialConsultations() {
         )}
 
         <div className="grid grid-cols-1 gap-6">
-          {isLoading ? <div className="p-12 text-center">Loading consultations...</div> : (
+          {isLoading ? <div className="p-12 text-center">Loading consultations...</div> : isError ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
+              <div>
+                <p className="text-sm font-bold text-foreground">Couldn't load consultations right now.</p>
+                <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there are none.</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5 font-black uppercase tracking-widest text-[10px]">
+                <RotateCcw className="w-3.5 h-3.5" />
+                Try again
+              </Button>
+            </div>
+          ) : consultations?.length === 0 ? (
+            <div className="p-12 text-center bg-muted rounded-3xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
+              No official consultations yet
+            </div>
+          ) : (
             consultations?.map((c) => (
               <Card key={c.id} className="border-border shadow-none overflow-hidden">
                 <CardContent className="p-0">
@@ -179,13 +200,13 @@ export default function AdminOfficialConsultations() {
                           <Square className="w-3 h-3 mr-2" /> Close
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" className="font-black uppercase tracking-widest text-[10px] h-9">
+                      <Button variant="outline" size="sm" disabled title="Question management UI isn't built yet" className="font-black uppercase tracking-widest text-[10px] h-9">
                         <FileText className="w-3 h-3 mr-2" /> Questions
                       </Button>
-                      <Button variant="outline" size="sm" className="font-black uppercase tracking-widest text-[10px] h-9">
+                      <Button variant="outline" size="sm" disabled title="Audit log viewer isn't built yet (backend already records these events)" className="font-black uppercase tracking-widest text-[10px] h-9">
                         <Activity className="w-3 h-3 mr-2" /> Audit
                       </Button>
-                      <Button variant="outline" size="sm" className="font-black uppercase tracking-widest text-[10px] h-9">
+                      <Button variant="outline" size="sm" disabled title="Offline entry form isn't built yet (backend already supports recording these)" className="font-black uppercase tracking-widest text-[10px] h-9">
                         <UserPlus className="w-3 h-3 mr-2" /> Offline Entry
                       </Button>
                     </div>
