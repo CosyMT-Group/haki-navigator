@@ -4,10 +4,31 @@ import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { businessProfiles, users, organizationMemberships, organizationSectorTaxonomy } from "../drizzle/schema";
+import { businessProfiles, users, organizationMemberships, organizationSectorTaxonomy, organizations } from "../drizzle/schema";
 import { eq, and, isNull } from "drizzle-orm";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
+
+// registerOrganization now writes a full canonical identity (organization_
+// names/classifications/locations/contacts/verifications/sources, all FK'd
+// to organizations.id with onDelete: cascade) rather than just a
+// business_profiles row. Deleting only the business_profiles row (this
+// suite's old cleanup) leaves the organizations row -- and its
+// organization_names entry -- behind, which the real identity-resolution
+// duplicate check (findLikelyExistingOrganization) then correctly finds on
+// a later test reusing the same literal test name, producing a false
+// CONFLICT that has nothing to do with whatever that later test is actually
+// checking. Deleting the organizations row cascades to clean up everything
+// this registration created, matching what a real deletion of a test
+// fixture should do.
+async function cleanupOrg(db: any, businessProfileId: number) {
+  const [row] = await db.select({ organizationId: businessProfiles.organizationId }).from(businessProfiles).where(eq(businessProfiles.id, businessProfileId)).limit(1);
+  if (row?.organizationId) {
+    await db.delete(organizations).where(eq(organizations.id, row.organizationId));
+  } else {
+    await db.delete(businessProfiles).where(eq(businessProfiles.id, businessProfileId));
+  }
+}
 
 // registerOrganization now creates an organization_memberships row
 // (Deferred Work Audit remediation, Phase 3), which carries a real FK to
@@ -82,7 +103,7 @@ describe("Organization self-registration — real auth required, no local creden
       expect(row!.contactPersonName).toBe("Jane Doe");
       expect(row!.registrationNumber).toBeNull();
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 
@@ -100,7 +121,7 @@ describe("Organization self-registration — real auth required, no local creden
         caller.businesses.registerOrganization({ ...VALID_REGISTRATION, name: "A Different Test-only Org" })
       ).rejects.toMatchObject({ code: "CONFLICT" });
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, first.id));
+      await cleanupOrg(db, first.id);
     }
   });
 
@@ -143,7 +164,7 @@ describe("Organization self-registration — not publicly visible until approved
       const after = await publicCaller.businesses.searchBusinesses({ query: uniqueName });
       expect(after.some((b: any) => b.id === result.id)).toBe(true);
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 });
@@ -163,7 +184,7 @@ describe("Organization self-registration — admin approval boundary", () => {
       await expect(nonAdminCaller.businesses.adminVerifyBusiness({ id: result.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
       await expect(nonAdminCaller.businesses.adminRejectOrganization({ id: result.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 
@@ -185,7 +206,7 @@ describe("Organization self-registration — admin approval boundary", () => {
       expect(row!.claimStatus).toBe("rejected");
       expect(row!.isActive).toBe(false);
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 });
@@ -199,16 +220,16 @@ describe("Organization self-registration — admin approval boundary", () => {
 // backfill script run -- otherwise the fix made to the existing 3,000+
 // organizations would just start drifting out of date again immediately.
 describe("Organization self-registration — resolves the real taxonomy node at creation time", () => {
-  it("a category/subcategory matching a real, existing taxonomy label resolves sectorCategoryId/sectorSubcategoryId immediately", async () => {
+  it("a taxonomyNodeSlug matching a real, existing taxonomy node resolves sectorCategoryId/sectorSubcategoryId/sectorTaxonomyId and organization_classifications immediately", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
-    // organization_sector_taxonomy is populated in production by a manual,
-    // one-time backfill script (not wired into server/seeds), so a freshly
-    // seeded dev/test database has none yet -- seed a real test-only
-    // category/subcategory pair here rather than assuming production's
-    // taxonomy content is present in whatever database this test runs
-    // against.
+    // organization_sector_taxonomy is populated in production by real
+    // seed/backfill work (not fabricated in this test's own database), so a
+    // freshly seeded dev/test database has none yet -- seed a real
+    // test-only sector/sub-sector pair here rather than assuming
+    // production's taxonomy content is present in whatever database this
+    // test runs against.
     const marker = Date.now();
     const catSlug = `test-only-finance-${marker}`;
     const subSlug = `${catSlug}__sacco`;
@@ -225,8 +246,7 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     const result = await caller.businesses.registerOrganization({
       ...VALID_REGISTRATION,
       name: "Test-only New SACCO",
-      category: `Test-only Finance ${marker}`,
-      subcategory: "SACCO",
+      taxonomyNodeSlug: subSlug,
     });
 
     try {
@@ -234,14 +254,16 @@ describe("Organization self-registration — resolves the real taxonomy node at 
       expect(row).toBeDefined();
       expect(row!.sectorCategoryId).toBe(financeNode!.id);
       expect(row!.sectorSubcategoryId).toBe(saccoNode!.id);
+      expect(row!.sectorTaxonomyId).toBe(saccoNode!.id);
+      expect(result.summary.classificationPath).toEqual([`Test-only Finance ${marker}`, "SACCO"]);
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
       await db.delete(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.id, saccoNode!.id));
       await db.delete(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.id, financeNode!.id));
     }
   });
 
-  it("an 'Other' (not-yet-curated) category stays honestly unresolved rather than being force-matched", async () => {
+  it("no taxonomyNodeSlug stays honestly unresolved rather than being force-matched", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
@@ -250,8 +272,7 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     const caller = appRouter.createCaller(makeUserContext(ownerId));
     const result = await caller.businesses.registerOrganization({
       ...VALID_REGISTRATION,
-      name: "Test-only Uncurated Sector Org",
-      category: "Deep Sea Mining (Not Yet A Real Sector)",
+      name: "Test-only Unclassified Org",
     });
 
     try {
@@ -259,19 +280,19 @@ describe("Organization self-registration — resolves the real taxonomy node at 
       expect(row).toBeDefined();
       expect(row!.sectorCategoryId).toBeNull();
       expect(row!.sectorSubcategoryId).toBeNull();
+      expect(row!.sectorTaxonomyId).toBeNull();
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 
-  it("the registration form sources its Sector options from the same canonical ECOSYSTEMS list every other directory page uses, not a free-text input", () => {
+  it("the registration form sources its classification from the real, cascading canonical taxonomy, not a hardcoded list", () => {
     const source = projectFile("client", "src", "pages", "RegisterOrganization.tsx");
-    expect(source).toContain('from "@/lib/ecosystemIntelligence"');
-    expect(source).toContain("SECTOR_OPTIONS");
-    expect(source).toContain("trpc.businesses.getSectorTaxonomy.useQuery");
+    expect(source).toContain("TaxonomyCascadeSelect");
+    expect(source).not.toContain('from "@/lib/ecosystemIntelligence"');
   });
 
-  it("institutionType is captured as its own field, distinct from subcategory, and resolves independently of it", async () => {
+  it("institutionType is captured as its own field, distinct from the taxonomy classification, and resolves independently of it", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
@@ -282,8 +303,7 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     const result = await caller.businesses.registerOrganization({
       ...VALID_REGISTRATION,
       name: `Test-only Ministry Org ${marker}`,
-      category: "Government",
-      subcategory: "Health",
+      taxonomyNodeSlug: "government-national-ministries",
       institutionType: "Ministry",
     });
 
@@ -291,13 +311,12 @@ describe("Organization self-registration — resolves the real taxonomy node at 
       const [row] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, result.id)).limit(1);
       expect(row).toBeDefined();
       expect(row!.institutionType).toBe("Ministry");
-      expect(row!.subcategory).toBe("Health");
+      expect(row!.subcategory).toBe("National Ministries & State Departments");
       // The two dimensions must never be silently concatenated back into one
       // string -- the exact bug this whole fix corrects.
       expect(row!.subcategory).not.toContain("Ministry");
-      expect(row!.institutionType).not.toContain("Health");
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, result.id));
+      await cleanupOrg(db, result.id);
     }
   });
 
@@ -314,12 +333,12 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     const callerA = appRouter.createCaller(makeUserContext(ownerA));
     const callerB = appRouter.createCaller(makeUserContext(ownerB));
     const orgA = await callerA.businesses.registerOrganization({
-      ...VALID_REGISTRATION, name: `Test-only Ministry A ${marker}`, category: "Government",
-      subcategory: "Health", institutionType: "Ministry",
+      ...VALID_REGISTRATION, name: `Test-only Ministry A ${marker}`,
+      taxonomyNodeSlug: "government-national-ministries", institutionType: "Ministry",
     });
     const orgB = await callerB.businesses.registerOrganization({
-      ...VALID_REGISTRATION, name: `Test-only Regulator B ${marker}`, category: "Government",
-      subcategory: "Health", institutionType: "Regulatory Authority",
+      ...VALID_REGISTRATION, name: `Test-only Regulator B ${marker}`,
+      taxonomyNodeSlug: "government-national-ministries", institutionType: "Regulatory Authority",
     });
 
     try {
@@ -329,14 +348,14 @@ describe("Organization self-registration — resolves the real taxonomy node at 
 
       const publicCaller = appRouter.createCaller(makePublicContext());
       const ministryResults = await publicCaller.businesses.searchBusinesses({
-        category: "Government", institutionType: "Ministry", query: `Test-only`,
+        category: "Government & Public Administration", institutionType: "Ministry", query: `Test-only`,
       });
       const names = ministryResults.map((r: any) => r.name);
       expect(names).toContain(`Test-only Ministry A ${marker}`);
       expect(names).not.toContain(`Test-only Regulator B ${marker}`);
     } finally {
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
-      await db.delete(businessProfiles).where(eq(businessProfiles.id, orgB.id));
+      await cleanupOrg(db, orgA.id);
+      await cleanupOrg(db, orgB.id);
     }
   });
 });
