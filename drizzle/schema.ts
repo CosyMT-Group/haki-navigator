@@ -1,5 +1,6 @@
 import {
   serial,
+  bigserial,
   integer,
   pgTable,
   text,
@@ -10,10 +11,15 @@ import {
   real,
   decimal,
   date,
+  uuid,
   primaryKey,
   unique,
+  uniqueIndex,
+  index,
+  check,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { sql as rawSql } from "drizzle-orm";
 
 // ─── Core Users ────────────────────────────────────────────────────────────────
 export const users = pgTable("users", {
@@ -1694,6 +1700,11 @@ export const jurisdictionAdministrativeLevels = pgTable("jurisdiction_administra
   code: varchar("code", { length: 20 }).notNull(), // "KE-047"
   name: varchar("name", { length: 128 }).notNull(), // "Nairobi County"
   level: varchar("level", { length: 32 }).notNull(), // "county" | "region" | "province" | organization-defined
+  // Canonical Organization Architecture: was flat (every row tagged with a
+  // string `level`, no nesting) -- additive self-FK enables County ->
+  // Sub-county -> Ward for Kenya and an equivalent depth for any future
+  // jurisdiction, with no new table.
+  parentId: integer("parentId").references((): AnyPgColumn => jurisdictionAdministrativeLevels.id, { onDelete: "set null" }),
   createdAt: timestamp("createdAt").defaultNow(),
 }, (table) => ({
   jurisdictionCodeUnique: unique("jurisdiction_admin_levels_code_unique").on(table.jurisdictionId, table.code),
@@ -1715,11 +1726,219 @@ export const organizations = pgTable("organizations", {
   orgType: text("orgType").notNull(), // "government" | "business" | "ngo" | "institution" | "regulatory" | "other"
   globalParentOrganizationId: integer("globalParentOrganizationId").references((): AnyPgColumn => organizations.id, { onDelete: "set null" }),
   verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
+  // Canonical Organization Architecture: stable external identifier for
+  // APIs/URLs, decoupled from the internal serial PK.
+  publicId: uuid("publicId").notNull().defaultRandom(),
+  // "active" | "merged" | "inactive" -- lets a confirmed duplicate be
+  // retired (pointing to the survivor via organization_merge_map) without
+  // ever hard-deleting a canonical organization row.
+  status: varchar("status", { length: 24 }).notNull().default("active"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+}, (table) => ({
+  publicIdUnique: unique("organizations_public_id_unique").on(table.publicId),
+}));
+export type OrganizationRow = typeof organizations.$inferSelect;
+export type InsertOrganization = typeof organizations.$inferInsert;
+
+// ─── Canonical Organization Architecture ────────────────────────────────────
+// One real-world organization = one canonical `organizations` row.
+// Specialized profile tables (business_profiles/ckm_organisations/
+// institutions) are extensions of that identity, not competing identity
+// systems -- an organization may legitimately have zero, one, or several
+// (a state corporation with government AND business characteristics; a
+// university hospital with institutional, healthcare, research, and
+// commercial characteristics). No cross-table exclusivity is enforced here;
+// migration 0029's existing per-table partial unique index on organizationId
+// stays as-is (it only guarantees at most one row *within* a given profile
+// table per organization). Every table below carries a real, NOT NULL FK to
+// organizations.id -- no organization-related concern lives only inside a
+// JSON blob column or a profile-table-specific field anymore.
+
+export const organizationNames = pgTable("organization_names", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  nameText: varchar("nameText", { length: 255 }).notNull(),
+  // Generated column (lower(immutable_unaccent(nameText))) -- read-only from
+  // the application side, Postgres maintains it. Declared here as a plain
+  // column so Drizzle can select/filter/index on it; never written to.
+  normalizedName: varchar("normalizedName", { length: 255 }),
+  nameType: varchar("nameType", { length: 32 }).notNull().default("alias"), // legal | trading | acronym | alias | former | local_translation
+  languageCode: varchar("languageCode", { length: 8 }).notNull().default("en"),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  validFrom: timestamp("validFrom"),
+  validTo: timestamp("validTo"),
+  sourceId: integer("sourceId"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
-export type OrganizationRow = typeof organizations.$inferSelect;
-export type InsertOrganization = typeof organizations.$inferInsert;
+export type OrganizationNameRow = typeof organizationNames.$inferSelect;
+export type InsertOrganizationName = typeof organizationNames.$inferInsert;
+
+export const organizationClassifications = pgTable("organization_classifications", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  taxonomyNodeId: integer("taxonomyNodeId").notNull().references(() => organizationSectorTaxonomy.id, { onDelete: "cascade" }),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  confidence: varchar("confidence", { length: 16 }),
+  classifiedBy: varchar("classifiedBy", { length: 32 }).notNull().default("system"),
+  classifiedAt: timestamp("classifiedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationClassificationRow = typeof organizationClassifications.$inferSelect;
+export type InsertOrganizationClassification = typeof organizationClassifications.$inferInsert;
+
+export const organizationLocations = pgTable("organization_locations", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  locationType: varchar("locationType", { length: 32 }).notNull().default("branch"), // headquarters | registered_office | branch | regional_office | county_office | service_centre | campus | facility | operational_site
+  addressLine1: text("addressLine1"),
+  addressLine2: text("addressLine2"),
+  city: varchar("city", { length: 128 }),
+  administrativeAreaId: integer("administrativeAreaId").references(() => jurisdictionAdministrativeLevels.id, { onDelete: "set null" }),
+  countryJurisdictionId: integer("countryJurisdictionId").references(() => jurisdictions.id, { onDelete: "set null" }),
+  postalCode: varchar("postalCode", { length: 32 }),
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  sourceId: integer("sourceId"),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationLocationRow = typeof organizationLocations.$inferSelect;
+export type InsertOrganizationLocation = typeof organizationLocations.$inferInsert;
+
+export const organizationJurisdictionCoverage = pgTable("organization_jurisdiction_coverage", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  jurisdictionId: integer("jurisdictionId").notNull().references(() => jurisdictions.id, { onDelete: "cascade" }),
+  coverageType: varchar("coverageType", { length: 32 }).notNull(), // legal | operational | service | regulatory | incorporation
+  sourceId: integer("sourceId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  coverageUnique: unique("organization_jurisdiction_coverage_unique").on(table.organizationId, table.jurisdictionId, table.coverageType),
+}));
+export type OrganizationJurisdictionCoverageRow = typeof organizationJurisdictionCoverage.$inferSelect;
+
+export const organizationRelationships = pgTable("organization_relationships", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  fromOrganizationId: integer("fromOrganizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  toOrganizationId: integer("toOrganizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  relationshipType: varchar("relationshipType", { length: 32 }).notNull(), // parent_of | child_of | owns | owned_by | regulates | regulated_by | supervises | supervised_by | licenses | licensed_by | accredits | accredited_by | partners_with | member_of | subsidiary_of | successor_of | predecessor_of | affiliated_with | merged_into
+  validFrom: timestamp("validFrom"),
+  validTo: timestamp("validTo"),
+  sourceId: integer("sourceId"),
+  confidence: varchar("confidence", { length: 16 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  relUnique: unique("organization_relationships_unique").on(table.fromOrganizationId, table.toOrganizationId, table.relationshipType),
+  notSelf: check("organization_relationships_not_self", rawSql`${table.fromOrganizationId} <> ${table.toOrganizationId}`),
+}));
+export type OrganizationRelationshipRow = typeof organizationRelationships.$inferSelect;
+export type InsertOrganizationRelationship = typeof organizationRelationships.$inferInsert;
+
+export const organizationServices = pgTable("organization_services", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  serviceName: varchar("serviceName", { length: 255 }).notNull(),
+  description: text("description"),
+  taxonomyNodeId: integer("taxonomyNodeId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
+  locationId: integer("locationId").references(() => organizationLocations.id, { onDelete: "set null" }),
+  deliveryChannel: varchar("deliveryChannel", { length: 32 }).notNull().default("in_person"), // in_person | online | phone | hybrid
+  sourceId: integer("sourceId"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationServiceRow = typeof organizationServices.$inferSelect;
+export type InsertOrganizationService = typeof organizationServices.$inferInsert;
+
+export const organizationContacts = pgTable("organization_contacts", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  locationId: integer("locationId").references(() => organizationLocations.id, { onDelete: "set null" }),
+  contactType: varchar("contactType", { length: 24 }).notNull(), // phone | whatsapp | email | website | social | emergency
+  value: text("value").notNull(),
+  label: varchar("label", { length: 128 }),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationContactRow = typeof organizationContacts.$inferSelect;
+
+export const organizationVerifications = pgTable("organization_verifications", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  verificationType: varchar("verificationType", { length: 32 }).notNull(), // identity | registration | address | ownership | regulatory_license
+  status: varchar("status", { length: 32 }).notNull().default("unverified"),
+  verifiedBy: varchar("verifiedBy", { length: 32 }), // system | admin | third_party_registry | self_attested
+  verifiedAt: timestamp("verifiedAt"),
+  expiresAt: timestamp("expiresAt"),
+  evidenceRef: text("evidenceRef"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationVerificationRow = typeof organizationVerifications.$inferSelect;
+export type InsertOrganizationVerification = typeof organizationVerifications.$inferInsert;
+
+export const organizationSources = pgTable("organization_sources", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  fieldName: varchar("fieldName", { length: 64 }),
+  sourceType: varchar("sourceType", { length: 32 }).notNull(), // seed | admin_entered | self_submitted | government_registry_import | user_correction | web_research
+  sourceReference: text("sourceReference"),
+  confidence: varchar("confidence", { length: 16 }),
+  recordedAt: timestamp("recordedAt").defaultNow().notNull(),
+});
+export type OrganizationSourceRow = typeof organizationSources.$inferSelect;
+export type InsertOrganizationSource = typeof organizationSources.$inferInsert;
+
+export const organizationIdentifiers = pgTable("organization_identifiers", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  identifierType: varchar("identifierType", { length: 64 }).notNull(),
+  identifierValue: varchar("identifierValue", { length: 255 }).notNull(),
+  issuer: varchar("issuer", { length: 255 }),
+  jurisdictionId: integer("jurisdictionId").references(() => jurisdictions.id, { onDelete: "set null" }),
+  validFrom: timestamp("validFrom"),
+  validTo: timestamp("validTo"),
+  isPrimary: boolean("isPrimary").notNull().default(false),
+  verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationIdentifierRow = typeof organizationIdentifiers.$inferSelect;
+export type InsertOrganizationIdentifier = typeof organizationIdentifiers.$inferInsert;
+
+export const organizationMergeMap = pgTable("organization_merge_map", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  retiredOrganizationId: integer("retiredOrganizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  canonicalOrganizationId: integer("canonicalOrganizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  reason: text("reason"),
+  mergedAt: timestamp("mergedAt").defaultNow().notNull(),
+}, (table) => ({
+  retiredUnique: unique("organization_merge_map_retired_unique").on(table.retiredOrganizationId),
+  notSelf: check("organization_merge_map_not_self", rawSql`${table.retiredOrganizationId} <> ${table.canonicalOrganizationId}`),
+}));
+export type OrganizationMergeMapRow = typeof organizationMergeMap.$inferSelect;
+export type InsertOrganizationMergeMap = typeof organizationMergeMap.$inferInsert;
+
+export const organizationDedupReview = pgTable("organization_dedup_review", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  subjectTable: varchar("subjectTable", { length: 32 }).notNull(),
+  subjectId: integer("subjectId").notNull(),
+  candidateOrganizationIds: json("candidateOrganizationIds"),
+  reason: text("reason").notNull(),
+  confidenceScore: real("confidenceScore"),
+  status: varchar("status", { length: 24 }).notNull().default("pending"), // pending | resolved | rejected
+  resolvedBy: integer("resolvedBy"),
+  resolvedAt: timestamp("resolvedAt"),
+  resolutionNotes: text("resolutionNotes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationDedupReviewRow = typeof organizationDedupReview.$inferSelect;
+export type InsertOrganizationDedupReview = typeof organizationDedupReview.$inferInsert;
 
 // ─── Foundational Remediation Phase 5 — Jurisdictional Presence ─────────────
 // Where/how a canonical organization exists within a jurisdiction --
