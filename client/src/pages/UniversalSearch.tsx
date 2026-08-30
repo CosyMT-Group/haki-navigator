@@ -280,7 +280,12 @@ export default function UniversalSearch() {
   );
 
   const wantsOrganizations = entityFilter === "all" || entityFilter === "organisation";
-  const { data: orgResults, isLoading: orgLoading, isError: orgIsError, refetch: refetchOrg } = trpc.organizations.search.useQuery(
+  // Upgraded from organizations.search (name-only ILIKE) to
+  // searchOrganizations -- exact/prefix/acronym/alias/fuzzy/full-text in one
+  // ranked query against the canonical organization_names registry, so a
+  // query like "KRA" or a typo'd name still finds the right organization,
+  // which the older name-only search could not do.
+  const { data: orgResults, isLoading: orgLoading, isError: orgIsError, refetch: refetchOrg } = trpc.organizations.searchOrganizations.useQuery(
     { query: debouncedQuery },
     { enabled: debouncedQuery.length >= 1 && wantsOrganizations, placeholderData: keepPreviousData }
   );
@@ -300,7 +305,11 @@ export default function UniversalSearch() {
     slug: null,
     href: r.href,
     title: r.name,
-    summary: r.description,
+    // Surfaces exactly why an org matched when it wasn't the primary name
+    // (e.g. "Matched via acronym: KRA") -- real, useful context an
+    // abbreviation/alias search should show, not available from the older
+    // name-only search this replaced.
+    summary: r.matchedOn ? `Matched via ${r.matchedOn.type}: ${r.matchedOn.text}` : null,
     domainTag: ORGANIZATION_KIND_LABEL[r.kind] ?? r.kind,
   }));
   // Organizations first when a real, specific query is typed -- matching a
