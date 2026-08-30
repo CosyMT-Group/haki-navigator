@@ -454,6 +454,11 @@ export const ckmOrganisations = pgTable("ckm_organisations", {
   orgType: text("orgType").notNull().default("government"), // "government" | "private" | "ngo" | ...
   description: text("description"),
   registrationNumber: varchar("registrationNumber", { length: 128 }),
+  // Canonical Organization Taxonomy: points at the deepest classified node
+  // in organizationSectorTaxonomy (ancestors derived by walking parentSlug
+  // upward, not a fixed set of level-slot FKs). ckm_organisations had zero
+  // taxonomy linkage before this.
+  sectorTaxonomyId: integer("sectorTaxonomyId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   status: text("status").notNull().default("active"), // "active" | "suspended" | "dissolved"
   website: text("website"),
   logoUrl: text("logoUrl"),
@@ -1582,6 +1587,10 @@ export const institutions = pgTable("institutions", {
   institutionType: text("institutionType").notNull().default("other"), // "ministry" | "state_agency" | "regulatory_body" | "county_government" | "judiciary" | "other"
   description: text("description"),
   websiteUrl: varchar("websiteUrl", { length: 512 }),
+  // Canonical Organization Taxonomy: points at the deepest classified node
+  // in organizationSectorTaxonomy. institutions had zero taxonomy linkage
+  // before this (and has zero real seeded rows as of this migration).
+  sectorTaxonomyId: integer("sectorTaxonomyId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   logoUrl: varchar("logoUrl", { length: 512 }),
   adminUserId: integer("adminUserId"),
   isVerified: boolean("isVerified").notNull().default(false),
@@ -2508,6 +2517,16 @@ export const organizationSectorTaxonomy = pgTable("organization_sector_taxonomy"
   label: varchar("label", { length: 255 }).notNull(),
   jurisdiction: varchar("jurisdiction", { length: 8 }).notNull().default("KE"),
   isCurated: boolean("isCurated").notNull().default(false),
+  // Canonical Organization Taxonomy (Sector -> Industry -> Sub-industry ->
+  // Specialization): parentSlug is still the real hierarchy pointer (it
+  // already IS the parent_id design, just slug-keyed) -- level is a cache
+  // for fast "give me all sector-level nodes" queries, not a constraint.
+  level: integer("level").notNull().default(0), // 0=Sector, 1=Industry, 2=Sub-industry, 3=Specialization
+  description: text("description"),
+  isActive: boolean("isActive").notNull().default(true),
+  sortOrder: integer("sortOrder").notNull().default(0),
+  isLeaf: boolean("isLeaf").notNull().default(true),
+  metadata: json("metadata"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -2538,6 +2557,11 @@ export const businessProfiles = pgTable("business_profiles", {
   // backfill matching the free text to its canonical taxonomy row.
   sectorCategoryId: integer("sectorCategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   sectorSubcategoryId: integer("sectorSubcategoryId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
+  // Canonical Organization Taxonomy: the new single-FK-to-deepest-node
+  // field going forward (ancestors derived via parentSlug walk-up), sitting
+  // alongside the legacy 2-slot sectorCategoryId/sectorSubcategoryId pair
+  // above, which stays exactly as-is for its existing 2-level consumers.
+  sectorTaxonomyId: integer("sectorTaxonomyId").references(() => organizationSectorTaxonomy.id, { onDelete: "set null" }),
   // Organization Intelligence taxonomy/attribute-separation fix: these were
   // previously encoded as fake "NSE Listed — X" / "BRS Company — X" sibling
   // subcategory labels across 8+ sectors, duplicating the real type
