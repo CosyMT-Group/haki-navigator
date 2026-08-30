@@ -468,6 +468,12 @@ export const ckmOrganisations = pgTable("ckm_organisations", {
   status: text("status").notNull().default("active"), // "active" | "suspended" | "dissolved"
   website: text("website"),
   logoUrl: text("logoUrl"),
+  // DEPRECATED (Canonical Organization Architecture): confirmed zero rows
+  // populated and zero read/write references anywhere in server/ or
+  // client/ (also never had a real FK constraint, despite the name).
+  // Superseded by organization_relationships. Column kept, not dropped
+  // (never populated, so nothing to migrate) -- do not write to this
+  // column in new code.
   parentOrganisationId: integer("parentOrganisationId"),
   verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
   lastVerifiedAt: timestamp("lastVerifiedAt"),
@@ -1728,6 +1734,13 @@ export const organizations = pgTable("organizations", {
   id: serial("id").primaryKey(),
   canonicalName: varchar("canonicalName", { length: 255 }).notNull(),
   orgType: text("orgType").notNull(), // "government" | "business" | "ngo" | "institution" | "regulatory" | "other"
+  // DEPRECATED (Canonical Organization Architecture): confirmed zero rows
+  // populated and zero read/write references anywhere in server/ or
+  // client/ -- superseded by organization_relationships (relationshipType
+  // 'parent_of'/'subsidiary_of'/etc.), which supports a real vocabulary of
+  // relationship types instead of one bare parent pointer. Column kept,
+  // not dropped (never populated, so nothing to migrate) -- do not write to
+  // this column in new code.
   globalParentOrganizationId: integer("globalParentOrganizationId").references((): AnyPgColumn => organizations.id, { onDelete: "set null" }),
   verificationStatus: text("verificationStatus").notNull().default("unverified"), // "verified" | "unverified" | "stale" | "critical"
   // Canonical Organization Architecture: stable external identifier for
