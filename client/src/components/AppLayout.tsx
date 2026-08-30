@@ -70,7 +70,7 @@ import { AccountIdentityMenu } from "@/components/AccountIdentityMenu";
 export const NAV_CONFIG = [
   { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true },
   { href: "/navigate", label: "Navigate", icon: Compass, mobilePriority: 1 },
-  { href: "/organizations", label: "Organizations", icon: Store, mobilePriority: 2 },
+  { href: "/directory", label: "Organizations", icon: Store, mobilePriority: 2 },
   { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 3 },
   { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4 },
   { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4 },
@@ -450,10 +450,9 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   // not a guess.
   const prefetchNavDestination = (href: string) => {
     switch (href) {
-      case "/organizations":
-        utils.businesses.countBusinesses.prefetch({});
-        utils.ckm.listOrganisations.prefetch({ limit: 100 });
-        utils.institutions.listPublic.prefetch(undefined);
+      case "/directory":
+        utils.businesses.getEcosystemAnalytics.prefetch();
+        utils.businesses.getDirectoryLiveStats.prefetch();
         break;
       case "/notices":
         utils.notices.listNotices.prefetch({ page: 1, limit: 20 });
@@ -530,7 +529,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
     { href: "/", label: t("nav.home") },
     { href: "/public-participation", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
-    { href: "/organizations", label: t("nav.directory") },
+    { href: "/directory", label: t("nav.directory") },
     { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },
   ];
   const isHomeRoute = location === "/";
@@ -755,7 +754,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               <nav className="w-full border-t border-border/40 bg-muted/30 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
                 <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
-                    const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/organizations" ? unreadBusinessCount : 0;
+                    const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
 
                     if (hasParticipationDropdown) {
@@ -911,7 +910,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                           {count > 0 && (
                             <span className={cn(
                               "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
-                              href === "/organizations" ? "bg-amber-600" : "bg-red-600"
+                              href === "/directory" ? "bg-amber-600" : "bg-red-600"
                             )}>
                               {count > 99 ? "99+" : count}
                             </span>
@@ -946,7 +945,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
             {/* Primary navigation links */}
             <nav className="p-3 space-y-0.5" aria-label="Mobile navigation">
               {NAV_CONFIG.map(({ href, label, icon: Icon }) => {
-                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/organizations" ? unreadBusinessCount : 0;
+                const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                 return (
                   <Link key={href} href={href}>
                     <div
@@ -963,7 +962,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       {count > 0 && (
                         <span className={cn(
                           "flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full text-white",
-                          href === "/organizations" ? "bg-amber-600" : "bg-red-600"
+                          href === "/directory" ? "bg-amber-600" : "bg-red-600"
                         )}>
                           {count > 99 ? "99+" : count}
                         </span>
