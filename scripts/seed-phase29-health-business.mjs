@@ -1,4 +1,11 @@
 /**
+ * STALE/NON-FUNCTIONAL (found during the Canonical Organization Architecture
+ * write-path audit): uses `.onDuplicateKeyUpdate(...)`, a MySQL-only Drizzle
+ * API not available on this project's Postgres/PGlite query builder -- this
+ * script throws at the first insert if ever run. Kept on disk for historical
+ * reference only, per this project's convention of marking superseded work
+ * rather than deleting it -- do not run this script.
+ *
  * Phase 29 — Horizontal Knowledge Expansion Seed Script
  * Domains: Healthcare & SHA  |  Business & Trade
  *

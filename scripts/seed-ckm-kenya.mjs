@@ -1,4 +1,14 @@
 /**
+ * STALE/NON-FUNCTIONAL (found during the Canonical Organization Architecture
+ * write-path audit): uses `.onDuplicateKeyUpdate(...)`, a MySQL-only Drizzle
+ * API. This project's query builder is drizzle-orm/node-postgres (or the
+ * PGlite fallback) -- neither exposes that method, so this script throws at
+ * the first insert if ever run. Kept on disk for historical reference only,
+ * per this project's convention of marking superseded work rather than
+ * deleting it -- do not run this script; use scripts/apply-*-migration.ts or
+ * server/seeds/*.ts (which use `onConflictDoNothing`/`onConflictDoUpdate`,
+ * the real Postgres equivalents) for any future seeding work.
+ *
  * seed-ckm-kenya.mjs
  * Seeds the CKM tables with Kenya-specific data:
  * - Jurisdiction

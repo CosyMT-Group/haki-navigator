@@ -30,6 +30,7 @@ export type OrganizationDedupKind = "business" | "government" | "institution";
 export interface OrganizationDedupMatch {
   kind: OrganizationDedupKind;
   name: string;
+  organizationId: number | null;
 }
 
 export interface FindLikelyExistingOrganizationParams {
@@ -50,7 +51,7 @@ export async function findLikelyExistingOrganization(
   // the canonical name registry (covers every org type's primary name plus
   // every alias/acronym/former name recorded for it).
   const nameMatch = await db.execute(sql`
-    SELECT o."canonicalName",
+    SELECT o.id AS "organizationId", o."canonicalName",
       EXISTS (SELECT 1 FROM business_profiles b WHERE b."organizationId" = o.id) AS "hasBusiness",
       EXISTS (SELECT 1 FROM ckm_organisations c WHERE c."organizationId" = o.id) AS "hasCkm",
       EXISTS (SELECT 1 FROM institutions i WHERE i."organizationId" = o.id) AS "hasInstitution"
@@ -60,10 +61,10 @@ export async function findLikelyExistingOrganization(
     LIMIT 1;
   `);
   const nameMatchRow = (nameMatch.rows ?? nameMatch)[0] as
-    { canonicalName: string; hasBusiness: boolean; hasCkm: boolean; hasInstitution: boolean } | undefined;
+    { organizationId: number; canonicalName: string; hasBusiness: boolean; hasCkm: boolean; hasInstitution: boolean } | undefined;
   if (nameMatchRow) {
     const kind: OrganizationDedupKind = nameMatchRow.hasBusiness ? "business" : nameMatchRow.hasCkm ? "government" : "institution";
-    return { kind, name: nameMatchRow.canonicalName };
+    return { kind, name: nameMatchRow.canonicalName, organizationId: nameMatchRow.organizationId };
   }
 
   const bizConditions = [ilike(businessProfiles.name, name)];
@@ -78,13 +79,13 @@ export async function findLikelyExistingOrganization(
   if (websiteUrl) instConditions.push(eq(institutions.websiteUrl, websiteUrl));
 
   const [bizRows, ckmRows, instRows] = await Promise.all([
-    db.select({ name: businessProfiles.name }).from(businessProfiles).where(or(...bizConditions)).limit(1),
-    db.select({ name: ckmOrganisations.name }).from(ckmOrganisations).where(or(...ckmConditions)).limit(1),
-    db.select({ name: institutions.name }).from(institutions).where(or(...instConditions)).limit(1),
+    db.select({ name: businessProfiles.name, organizationId: businessProfiles.organizationId }).from(businessProfiles).where(or(...bizConditions)).limit(1),
+    db.select({ name: ckmOrganisations.name, organizationId: ckmOrganisations.organizationId }).from(ckmOrganisations).where(or(...ckmConditions)).limit(1),
+    db.select({ name: institutions.name, organizationId: institutions.organizationId }).from(institutions).where(or(...instConditions)).limit(1),
   ]);
 
-  if (bizRows[0]) return { kind: "business", name: bizRows[0].name };
-  if (ckmRows[0]) return { kind: "government", name: ckmRows[0].name };
-  if (instRows[0]) return { kind: "institution", name: instRows[0].name };
+  if (bizRows[0]) return { kind: "business", name: bizRows[0].name, organizationId: bizRows[0].organizationId };
+  if (ckmRows[0]) return { kind: "government", name: ckmRows[0].name, organizationId: ckmRows[0].organizationId };
+  if (instRows[0]) return { kind: "institution", name: instRows[0].name, organizationId: instRows[0].organizationId };
   return null;
 }

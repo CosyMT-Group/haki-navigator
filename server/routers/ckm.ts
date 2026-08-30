@@ -18,8 +18,10 @@ import {
   ckmLifeEvents,
   ckmKnowledgeArticles,
   ckmOfflinePacks,
+  organizations,
 } from "../../drizzle/schema";
-import { eq, and, like, or, asc, desc } from "drizzle-orm";
+import { findLikelyExistingOrganization } from "../lib/organizationDedup";
+import { eq, and, like, or, asc, desc, sql } from "drizzle-orm";
 import {
   VERIFIED_ORGANISATIONS,
   VERIFIED_LAWS,
@@ -188,11 +190,43 @@ export const ckmRouter = router({
       const db = await getDb();
       if (!db) return [] as any;
       if (ctx.user.role !== "admin") throw new Error("Admin only");
+
+      // Canonical Organization Architecture: this was the one remaining
+      // admin write path that created a brand-new ckm_organisations row
+      // with no organizationId at all -- every org authored here silently
+      // became a new orphan (exactly the class of problem Stage 2 resolved
+      // 245 of). Fixed at the root: on a genuine new insert (no existing
+      // row for this slug), resolve identity first -- reuse a likely-
+      // existing canonical organization if one matches by name/website, or
+      // create a new one -- so no future admin-authored org needs another
+      // orphan-resolution pass. An update to an already-linked row leaves
+      // its existing organizationId untouched.
+      const existing = await db.select({ id: ckmOrganisations.id, organizationId: ckmOrganisations.organizationId })
+        .from(ckmOrganisations).where(eq(ckmOrganisations.slug, input.slug)).limit(1);
+
+      let organizationId = existing[0]?.organizationId ?? null;
+      if (!existing[0]) {
+        const likelyDuplicate = await findLikelyExistingOrganization(db, { name: input.name, websiteUrl: input.website });
+        organizationId = likelyDuplicate?.organizationId ?? null;
+        if (!organizationId) {
+          const [newOrg] = await db.insert(organizations).values({ canonicalName: input.name, orgType: input.orgType || "government" }).returning({ id: organizations.id });
+          organizationId = newOrg!.id;
+        }
+      }
+
       await db
         .insert(ckmOrganisations)
-        .values(input as any)
+        .values({ ...input, organizationId } as any)
         .onConflictDoUpdate({ target: ckmOrganisations.slug, set: { ...input, updatedAt: new Date() } as any });
-      return { ok: true };
+
+      if (!existing[0]) {
+        await db.execute(sql`
+          INSERT INTO organization_names ("organizationId", "nameText", "nameType", "isPrimary")
+          VALUES (${organizationId}, ${input.name}, 'legal', true)
+          ON CONFLICT ("organizationId") WHERE "isPrimary" = true DO NOTHING;
+        `);
+      }
+      return { ok: true, organizationId };
     }),
 
   // ─── Locations ─────────────────────────────────────────────────────────────
