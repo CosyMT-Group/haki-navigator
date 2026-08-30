@@ -144,12 +144,56 @@ export const businessesRouter = router({
           // of here, so organizations whose primary category differs from
           // input.category but who carry ecosystemKey as a secondary
           // industry are not excluded by a strict SQL equality check.
+          //
+          // input.category is now a taxonomy label (e.g. "Technology &
+          // Digital") that can legitimately differ from the raw free-text
+          // business_profiles.category values seeded before the sector
+          // consolidation (e.g. "Technology") -- a plain equality check here
+          // silently returned zero rows for every relabeled sector even
+          // though the organizations were correctly classified via
+          // sectorTaxonomyId (real "IT shows 0 orgs" bug). Resolve the label
+          // to its taxonomy node plus every descendant, and match on
+          // sectorTaxonomyId OR the legacy raw string, so both
+          // already-classified and not-yet-classified rows stay visible.
           if (!input.ecosystemKey && input.category && input.category !== "All") {
-            conditions.push(eq(businessProfiles.category, input.category));
+            const descendants = await db.execute(sql`
+              WITH RECURSIVE d AS (
+                SELECT id, slug FROM organization_sector_taxonomy WHERE label = ${input.category}
+                UNION ALL
+                SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+              )
+              SELECT id FROM d;
+            `);
+            const taxonomyIds = ((descendants.rows ?? descendants) as Array<{ id: number }>).map(r => r.id);
+            conditions.push(
+              taxonomyIds.length > 0
+                ? or(eq(businessProfiles.category, input.category), inArray(businessProfiles.sectorTaxonomyId, taxonomyIds))
+                : eq(businessProfiles.category, input.category)
+            );
           }
 
           if (input.subcategory && input.subcategory !== "All") {
-            conditions.push(eq(businessProfiles.subcategory, input.subcategory));
+            // Same class of bug as category above: the Subcategory dropdown
+            // is sourced from real organization_sector_taxonomy child
+            // labels, which were never written back to the raw
+            // business_profiles.subcategory text column -- a plain equality
+            // check here always returned zero rows for any real taxonomy
+            // subcategory. Resolve to the node (+ descendants) and OR
+            // against the legacy raw string.
+            const descendants = await db.execute(sql`
+              WITH RECURSIVE d AS (
+                SELECT id, slug FROM organization_sector_taxonomy WHERE label = ${input.subcategory}
+                UNION ALL
+                SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+              )
+              SELECT id FROM d;
+            `);
+            const taxonomyIds = ((descendants.rows ?? descendants) as Array<{ id: number }>).map(r => r.id);
+            conditions.push(
+              taxonomyIds.length > 0
+                ? or(eq(businessProfiles.subcategory, input.subcategory), inArray(businessProfiles.sectorTaxonomyId, taxonomyIds))
+                : eq(businessProfiles.subcategory, input.subcategory)
+            );
           }
 
           if (input.institutionType && input.institutionType !== "All") {
