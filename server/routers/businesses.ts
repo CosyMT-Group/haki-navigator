@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -322,7 +322,28 @@ export const businessesRouter = router({
           like(organizations.canonicalName, q),
         ));
       }
-      if (!input.ecosystemKey && input.category && input.category !== "All") conditions.push(eq(businessProfiles.category, input.category));
+      // Same fix as searchBusinesses -- input.category is a taxonomy label,
+      // which can differ from the raw business_profiles.category text seeded
+      // before the sector consolidation. Without this, countBusinesses could
+      // report a different total than searchBusinesses returns rows for the
+      // exact same filter (the recurring "count trusts one source, listing
+      // trusts another" bug class).
+      if (!input.ecosystemKey && input.category && input.category !== "All") {
+        const descendants = await db.execute(sql`
+          WITH RECURSIVE d AS (
+            SELECT id, slug FROM organization_sector_taxonomy WHERE label = ${input.category}
+            UNION ALL
+            SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+          )
+          SELECT id FROM d;
+        `);
+        const taxonomyIds = ((descendants.rows ?? descendants) as Array<{ id: number }>).map(r => r.id);
+        conditions.push(
+          taxonomyIds.length > 0
+            ? or(eq(businessProfiles.category, input.category), inArray(businessProfiles.sectorTaxonomyId, taxonomyIds))
+            : eq(businessProfiles.category, input.category)
+        );
+      }
       if (input.subcategory && input.subcategory !== "All") conditions.push(eq(businessProfiles.subcategory, input.subcategory));
       if (input.institutionType && input.institutionType !== "All") conditions.push(eq(businessProfiles.institutionType, input.institutionType));
       if (input.county && input.county !== "All") conditions.push(eq(businessProfiles.county, input.county));
@@ -2139,14 +2160,47 @@ export const businessesRouter = router({
 
     const verifiedProfiles = allProfiles.filter(p => p.verificationStatus === "verified");
 
-    // Compute category counts
+    // Canonical Organization Architecture fix: categoryCounts previously
+    // grouped by the raw, pre-consolidation business_profiles.category text
+    // column -- a different, divergent number from countBySector/
+    // getSectorTaxonomy's taxonomy-based counts for "how many orgs in
+    // Finance" (the same bug class fixed in searchBusinesses/countBusinesses
+    // above). Rolls each organization up to its top-level sector taxonomy
+    // label via organization_classifications instead, so this dashboard
+    // agrees with every other sector count on the platform.
+    const allNodes = await db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug, parentSlug: organizationSectorTaxonomy.parentSlug, label: organizationSectorTaxonomy.label })
+      .from(organizationSectorTaxonomy);
+    const classifications = await db.select({ organizationId: organizationClassifications.organizationId, taxonomyNodeId: organizationClassifications.taxonomyNodeId })
+      .from(organizationClassifications)
+      .where(eq(organizationClassifications.isPrimary, true));
+    type TaxonomyNodeRow = { id: number; slug: string; parentSlug: string | null; label: string };
+    const nodesBySlug = new Map<string, TaxonomyNodeRow>(allNodes.map((n: TaxonomyNodeRow) => [n.slug, n]));
+    const taxonomyIdToSlug = new Map<number, string>(allNodes.map((n: TaxonomyNodeRow) => [n.id, n.slug]));
+    function topLevelLabel(slug: string | undefined): string | null {
+      let current = slug ? nodesBySlug.get(slug) : undefined;
+      let guard = 0;
+      while (current?.parentSlug && guard++ < 20) {
+        current = nodesBySlug.get(current.parentSlug);
+      }
+      return current?.label ?? null;
+    }
+    const classificationByOrg = new Map<number, string>();
+    classifications.forEach(c => {
+      if (c.organizationId == null) return;
+      const slug = taxonomyIdToSlug.get(c.taxonomyNodeId);
+      const label = topLevelLabel(slug);
+      if (label) classificationByOrg.set(c.organizationId, label);
+    });
+
     const categoryCounts: Record<string, number> = {};
     const countyCounts: Record<string, number> = {};
     const orgTypeCounts: Record<string, number> = {};
 
     allProfiles.forEach(p => {
-      if (p.category) {
-        categoryCounts[p.category] = (categoryCounts[p.category] || 0) + 1;
+      const canonicalCategory = p.organizationId != null ? classificationByOrg.get(p.organizationId) : undefined;
+      const categoryLabel = canonicalCategory ?? p.category;
+      if (categoryLabel) {
+        categoryCounts[categoryLabel] = (categoryCounts[categoryLabel] || 0) + 1;
       }
       if (p.county) {
         countyCounts[p.county] = (countyCounts[p.county] || 0) + 1;
