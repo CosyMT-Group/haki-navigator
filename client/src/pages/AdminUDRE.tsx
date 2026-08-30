@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { DecisionExplainer } from "../components/DecisionExplainer";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import type { UDREExecutionContext } from "../../../shared/udre";
 
 type Tab = "overview" | "decisions" | "rules" | "simulator" | "conflicts" | "history" | "emergency" | "inputs" | "journeys";
@@ -31,10 +33,20 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 // ── Overview Tab ──────────────────────────────────────────────────────────────
 function OverviewTab() {
-  const { data: stats, isLoading } = trpc.udre.getDashboardStats.useQuery({ jurisdictionCode: "KE" });
+  const { data: stats, isLoading, isError, refetch } = trpc.udre.getDashboardStats.useQuery({ jurisdictionCode: "KE" });
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
-  if (!stats) return null;
+  if (isError || !stats) {
+    return (
+      <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-center space-y-3">
+        <AlertTriangle className="w-6 h-6 text-destructive mx-auto" />
+        <p className="text-sm text-foreground">Couldn't load engine stats — this is a connection problem, not zero activity.</p>
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" /> Retry
+        </Button>
+      </div>
+    );
+  }
 
   const kpis = [
     { label: "Total Decisions", value: stats.totalDecisions, icon: <GitBranch className="w-5 h-5 text-blue-500" />, color: "blue" },
@@ -117,7 +129,7 @@ function DecisionsTab() {
   const [category, setCategory] = useState("");
   const [selectedDecision, setSelectedDecision] = useState<any>(null);
 
-  const { data: decisions, isLoading } = trpc.udre.listDecisions.useQuery({
+  const { data: decisions, isLoading, isError, refetch } = trpc.udre.listDecisions.useQuery({
     jurisdictionCode: "KE",
     status: "active",
     limit: 100,
@@ -162,6 +174,14 @@ function DecisionsTab() {
 
         {isLoading ? (
           <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : isError ? (
+          <div className="text-center py-8 space-y-2">
+            <AlertTriangle className="w-5 h-5 text-destructive mx-auto" />
+            <p className="text-sm text-foreground">Couldn't load decisions — connection problem, not zero decisions.</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground text-sm">No decisions found. Create one to get started.</div>
         ) : (
@@ -265,7 +285,9 @@ function SimulatorTab() {
   const [result, setResult] = useState<any>(null);
 
   const { data: decisions } = trpc.udre.listDecisions.useQuery({ jurisdictionCode: "KE", status: "active", limit: 200 });
-  const executeMutation = trpc.udre.execute.useMutation();
+  const executeMutation = trpc.udre.execute.useMutation({
+    onError: (err) => toast.error(err.message || "Simulation failed — check the scenario inputs and try again."),
+  });
 
   async function handleSimulate() {
     if (!decisionSlug) return;
@@ -281,8 +303,12 @@ function SimulatorTab() {
       location: { county },
       deviceContext: { networkType: "online", language },
     };
-    const r = await executeMutation.mutateAsync({ decisionSlug, context, jurisdictionCode: "KE" });
-    setResult(r);
+    try {
+      const r = await executeMutation.mutateAsync({ decisionSlug, context, jurisdictionCode: "KE" });
+      setResult(r);
+    } catch {
+      // onError above already surfaced the toast; nothing further to do here.
+    }
   }
 
   return (
@@ -486,12 +512,20 @@ function ConflictsTab() {
 
 // ── Execution History Tab ─────────────────────────────────────────────────────
 function HistoryTab() {
-  const { data: history, isLoading } = trpc.udre.getExecutionHistory.useQuery({ limit: 30 });
+  const { data: history, isLoading, isError, refetch } = trpc.udre.getExecutionHistory.useQuery({ limit: 30 });
 
   return (
     <div className="space-y-3">
       {isLoading ? (
         <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+      ) : isError ? (
+        <div className="text-center py-8 space-y-2">
+          <AlertTriangle className="w-5 h-5 text-destructive mx-auto" />
+          <p className="text-sm text-foreground">Couldn't load execution history — connection problem, not zero executions.</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </Button>
+        </div>
       ) : !history || history.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground text-sm">No executions recorded yet.</div>
       ) : (
@@ -532,12 +566,20 @@ function HistoryTab() {
 
 // ── Emergency Rules Tab ───────────────────────────────────────────────────────
 function EmergencyTab() {
-  const { data: rules, isLoading } = trpc.udre.listEmergencyRules.useQuery({ jurisdictionCode: "KE" });
+  const { data: rules, isLoading, isError, refetch } = trpc.udre.listEmergencyRules.useQuery({ jurisdictionCode: "KE" });
 
   return (
     <div className="space-y-3">
       {isLoading ? (
         <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+      ) : isError ? (
+        <div className="text-center py-8 space-y-2">
+          <AlertTriangle className="w-5 h-5 text-destructive mx-auto" />
+          <p className="text-sm text-foreground">Couldn't load emergency rules — connection problem, not zero rules configured.</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </Button>
+        </div>
       ) : !rules || rules.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground text-sm">No emergency rules configured. Run the seed script to populate.</div>
       ) : (

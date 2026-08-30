@@ -161,8 +161,12 @@ function WorkspaceRow({ workspace }: { workspace: any }) {
               </div>
             </div>
           ) : (
-            <div className="text-center py-4 text-muted-foreground text-sm">
-              Failed to load details.
+            <div className="text-center py-4 space-y-2">
+              <p className="text-muted-foreground text-sm">Couldn't load workspace details.</p>
+              <Button variant="outline" size="sm" onClick={() => detailsQuery.refetch()} className="gap-1.5">
+                <Loader2 className={cn("h-3.5 w-3.5", detailsQuery.isFetching && "animate-spin")} />
+                Retry
+              </Button>
             </div>
           )}
         </div>
@@ -269,6 +273,22 @@ export default function AdminFounderRoadmap() {
                 {[1, 2, 3, 4, 5].map(i => (
                   <Skeleton key={i} className="h-16 w-full rounded-xl" />
                 ))}
+              </div>
+            ) : workspacesQuery.isError ? (
+              <div className="p-12 text-center space-y-3">
+                <div className="flex justify-center">
+                  <div className="p-4 rounded-full bg-destructive/10">
+                    <AlertCircle className="h-8 w-8 text-destructive" />
+                  </div>
+                </div>
+                <h3 className="font-semibold text-foreground">Couldn't load workspaces</h3>
+                <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                  This is a connection problem, not a sign no founders have started the roadmap.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => workspacesQuery.refetch()} className="gap-1.5">
+                  <Loader2 className={cn("h-3.5 w-3.5", workspacesQuery.isFetching && "animate-spin")} />
+                  Retry
+                </Button>
               </div>
             ) : workspacesQuery.data && workspacesQuery.data.length > 0 ? (
               <div className="divide-y divide-border">

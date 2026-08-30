@@ -38,17 +38,25 @@ const EXPERIMENT_TYPES = ["ab", "multivariate", "feature", "ui", "navigation", "
 
 // ── Overview Tab ──────────────────────────────────────────────────────────────
 function OverviewTab() {
-  const { data: stats } = trpc.pcp.getDashboardStats.useQuery();
+  const { data: stats, isError, refetch } = trpc.pcp.getDashboardStats.useQuery();
   return (
     <div className="space-y-6">
+      {isError && (
+        <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-3 flex items-center justify-between gap-3">
+          <span className="text-sm text-foreground">Couldn't load control plane stats — figures below show "—", not zero.</span>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5 shrink-0">
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </Button>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
-          { label: "Feature Flags",    value: stats?.totalFlags ?? 0,          icon: Flag,       color: "text-blue-600" },
-          { label: "Flags Enabled",    value: stats?.enabledFlags ?? 0,         icon: CheckCircle,color: "text-green-600" },
-          { label: "Config Entries",   value: stats?.totalConfig ?? 0,          icon: Settings,   color: "text-purple-600" },
-          { label: "Announcements",    value: stats?.activeAnnouncements ?? 0,  icon: Megaphone,  color: "text-orange-600" },
-          { label: "Running Expts",    value: stats?.runningExperiments ?? 0,   icon: FlaskConical,color: "text-teal-600" },
-          { label: "Kill Switches",    value: stats?.killedSwitches ?? 0,       icon: ShieldAlert,color: stats?.killedSwitches ? "text-red-600" : "text-muted-foreground" },
+          { label: "Feature Flags",    value: isError ? "—" : stats?.totalFlags ?? 0,          icon: Flag,       color: "text-blue-600" },
+          { label: "Flags Enabled",    value: isError ? "—" : stats?.enabledFlags ?? 0,         icon: CheckCircle,color: "text-green-600" },
+          { label: "Config Entries",   value: isError ? "—" : stats?.totalConfig ?? 0,          icon: Settings,   color: "text-purple-600" },
+          { label: "Announcements",    value: isError ? "—" : stats?.activeAnnouncements ?? 0,  icon: Megaphone,  color: "text-orange-600" },
+          { label: "Running Expts",    value: isError ? "—" : stats?.runningExperiments ?? 0,   icon: FlaskConical,color: "text-teal-600" },
+          { label: "Kill Switches",    value: isError ? "—" : stats?.killedSwitches ?? 0,       icon: ShieldAlert,color: stats?.killedSwitches ? "text-red-600" : "text-muted-foreground" },
         ].map(({ label, value, icon: Icon, color }) => (
           <Card key={label}>
             <CardContent className="pt-4 text-center">
@@ -93,7 +101,10 @@ function OverviewTab() {
 function FlagsTab() {
   const { toast } = useToast();
   const { data: flags, refetch } = trpc.pcp.listFlags.useQuery({});
-  const upsertFlag = trpc.pcp.upsertFlag.useMutation({ onSuccess: () => { toast({ title: "Flag saved" }); refetch(); } });
+  const upsertFlag = trpc.pcp.upsertFlag.useMutation({
+    onSuccess: () => { toast({ title: "Flag saved" }); refetch(); },
+    onError: (err) => toast({ title: "Failed to save flag", description: err.message, variant: "destructive" }),
+  });
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ key: "", displayName: "", description: "", enabled: false, rolloutMode: "global", rolloutPct: 100, jurisdictionCode: "", county: "", owner: "", reason: "" });
 
@@ -168,12 +179,15 @@ function FlagsTab() {
 // ── Kill Switches Tab ─────────────────────────────────────────────────────────
 function KillSwitchesTab() {
   const { toast } = useToast();
-  const { data: switches, refetch } = trpc.pcp.listKillSwitches.useQuery();
+  const { data: switches, isLoading, isError, refetch } = trpc.pcp.listKillSwitches.useQuery();
   const toggle = trpc.pcp.toggleKillSwitch.useMutation({
     onSuccess: (_, vars) => {
       toast({ title: vars.kill ? `⚠️ ${vars.capability} KILLED` : `✅ ${vars.capability} restored`, variant: vars.kill ? "destructive" : "default" });
       refetch();
-    }
+    },
+    onError: (err, vars) => {
+      toast({ title: `Failed to ${vars.kill ? "kill" : "restore"} ${vars.capability}`, description: err.message || "The action did not take effect — try again.", variant: "destructive" });
+    },
   });
   const switchMap = new Map((switches ?? []).map((s: any) => [s.capability, s]));
 
@@ -182,6 +196,18 @@ function KillSwitchesTab() {
       <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg p-4 text-sm text-red-800 dark:text-red-300">
         <strong>Kill switches take effect immediately.</strong> No deployment required. Use only in emergencies or planned maintenance.
       </div>
+      {isLoading ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">Loading current switch states…</div>
+      ) : isError ? (
+        <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-4 flex items-center justify-between gap-3">
+          <span className="text-sm text-foreground">
+            <strong>Couldn't load kill-switch states.</strong> Every capability below is shown as its default (ACTIVE) — this does NOT mean it's actually active, it means the real state is currently unknown. Do not treat this as confirmation of platform health.
+          </span>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5 shrink-0">
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </Button>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {CAPABILITIES.map(({ key, label, icon }) => {
           const sw = switchMap.get(key) as any;
@@ -221,8 +247,14 @@ function KillSwitchesTab() {
 function AnnouncementsTab() {
   const { toast } = useToast();
   const { data: announcements, refetch } = trpc.pcp.listAnnouncements.useQuery({});
-  const upsert = trpc.pcp.upsertAnnouncement.useMutation({ onSuccess: () => { toast({ title: "Announcement saved" }); refetch(); } });
-  const deactivate = trpc.pcp.deactivateAnnouncement.useMutation({ onSuccess: () => { toast({ title: "Announcement deactivated" }); refetch(); } });
+  const upsert = trpc.pcp.upsertAnnouncement.useMutation({
+    onSuccess: () => { toast({ title: "Announcement saved" }); refetch(); },
+    onError: (err) => toast({ title: "Failed to save announcement", description: err.message, variant: "destructive" }),
+  });
+  const deactivate = trpc.pcp.deactivateAnnouncement.useMutation({
+    onSuccess: () => { toast({ title: "Announcement deactivated" }); refetch(); },
+    onError: (err) => toast({ title: "Failed to deactivate announcement", description: err.message, variant: "destructive" }),
+  });
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ key: "", type: "info", priority: 50, titleEn: "", bodyEn: "", isDismissible: true, jurisdictionCode: "", startsAt: new Date().toISOString().slice(0, 16), endsAt: "", isActive: true });
 
@@ -299,7 +331,10 @@ function AnnouncementsTab() {
 function ExperimentsTab() {
   const { toast } = useToast();
   const { data: experiments, refetch } = trpc.pcp.listExperiments.useQuery({});
-  const upsert = trpc.pcp.upsertExperiment.useMutation({ onSuccess: () => { toast({ title: "Experiment saved" }); refetch(); } });
+  const upsert = trpc.pcp.upsertExperiment.useMutation({
+    onSuccess: () => { toast({ title: "Experiment saved" }); refetch(); },
+    onError: (err) => toast({ title: "Failed to save experiment", description: err.message, variant: "destructive" }),
+  });
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ key: "", name: "", description: "", hypothesis: "", status: "draft", type: "ab", rolloutPct: 50, jurisdictionCode: "", variants: [{ variantKey: "control", name: "Control", weight: 50 }, { variantKey: "treatment", name: "Treatment", weight: 50 }] });
 
@@ -370,7 +405,10 @@ function ExperimentsTab() {
 function ConfigTab() {
   const { toast } = useToast();
   const { data: configs, refetch } = trpc.pcp.listConfig.useQuery({});
-  const upsert = trpc.pcp.upsertConfig.useMutation({ onSuccess: () => { toast({ title: "Config saved" }); refetch(); } });
+  const upsert = trpc.pcp.upsertConfig.useMutation({
+    onSuccess: () => { toast({ title: "Config saved" }); refetch(); },
+    onError: (err) => toast({ title: "Failed to save config", description: err.message, variant: "destructive" }),
+  });
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ key: "", scope: "global", jurisdictionCode: "", valueType: "string", value: "", description: "", isSecret: false, reason: "" });
 

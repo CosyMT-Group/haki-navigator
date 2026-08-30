@@ -3,8 +3,9 @@
  * Allows admins to add, edit, and manage all CKM entity types.
  * No hardcoded categories — all entity types are data-driven.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { keepPreviousData } from "@tanstack/react-query";
 import {
   Building2, GitBranch, Scale, BookOpen, MapPin, Phone,
   Briefcase, CalendarHeart, Globe, Plus, Search, Edit,
@@ -21,6 +22,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Skeleton } from "../components/ui/skeleton";
 import { toast } from "sonner";
 
+// Search boxes here fired a query per keystroke -- debounce so typing
+// doesn't hammer the backend with a new request on every character.
+function useDebouncedValue(value: string, delayMs = 300): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+function PanelErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 py-8 text-center px-4">
+      <AlertCircle className="w-5 h-5 text-destructive" />
+      <p className="text-sm text-foreground">Couldn't load this data — connection problem, not a sign the list is empty.</p>
+      <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
+        <RefreshCw className="w-3.5 h-3.5" /> Retry
+      </Button>
+    </div>
+  );
+}
+
 // ─── Entity Stats Card ────────────────────────────────────────────────────────
 function EntityStatCard({
   icon: Icon,
@@ -32,7 +56,7 @@ function EntityStatCard({
 }: {
   icon: React.ElementType;
   label: string;
-  count: number;
+  count: number | string;
   verified?: number;
   stale?: number;
   color: string;
@@ -71,12 +95,13 @@ function EntityStatCard({
 // ─── Organisations Panel ──────────────────────────────────────────────────────
 function OrganisationsPanel() {
   const [search, setSearch] = useState("");
-  const { data, isLoading, refetch } = trpc.ckm.listOrganisations.useQuery({
+  const debouncedSearch = useDebouncedValue(search);
+  const { data, isLoading, isError, refetch } = trpc.ckm.listOrganisations.useQuery({
     jurisdictionCode: "KE",
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     limit: 100,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return (
     <div className="space-y-4">
@@ -92,6 +117,8 @@ function OrganisationsPanel() {
 
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : isError ? (
+        <PanelErrorState onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {(data ?? []).map((org: any) => (
@@ -126,12 +153,13 @@ function OrganisationsPanel() {
 // ─── Workflows Panel ──────────────────────────────────────────────────────────
 function WorkflowsPanel() {
   const [search, setSearch] = useState("");
-  const { data, isLoading, refetch } = trpc.ckm.listWorkflows.useQuery({
+  const debouncedSearch = useDebouncedValue(search);
+  const { data, isLoading, isError, refetch } = trpc.ckm.listWorkflows.useQuery({
     jurisdictionCode: "KE",
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     limit: 100,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return (
     <div className="space-y-4">
@@ -147,6 +175,8 @@ function WorkflowsPanel() {
 
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : isError ? (
+        <PanelErrorState onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {(data ?? []).map((wf: any) => (
@@ -178,12 +208,13 @@ function WorkflowsPanel() {
 // ─── Laws Panel ───────────────────────────────────────────────────────────────
 function LawsPanel() {
   const [search, setSearch] = useState("");
-  const { data, isLoading } = trpc.ckm.listLaws.useQuery({
+  const debouncedSearch = useDebouncedValue(search);
+  const { data, isLoading, isError, refetch } = trpc.ckm.listLaws.useQuery({
     jurisdictionCode: "KE",
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     limit: 100,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return (
     <div className="space-y-4">
@@ -193,6 +224,8 @@ function LawsPanel() {
       </div>
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : isError ? (
+        <PanelErrorState onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {(data ?? []).map((law: any) => (
@@ -219,12 +252,13 @@ function LawsPanel() {
 // ─── Articles Panel ───────────────────────────────────────────────────────────
 function ArticlesPanel() {
   const [search, setSearch] = useState("");
-  const { data, isLoading } = trpc.ckm.listArticles.useQuery({
+  const debouncedSearch = useDebouncedValue(search);
+  const { data, isLoading, isError, refetch } = trpc.ckm.listArticles.useQuery({
     jurisdictionCode: "KE",
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     limit: 100,
     offset: 0,
-  });
+  }, { placeholderData: keepPreviousData });
 
   return (
     <div className="space-y-4">
@@ -234,6 +268,8 @@ function ArticlesPanel() {
       </div>
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+      ) : isError ? (
+        <PanelErrorState onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {(data ?? []).map((art: any) => (
@@ -334,11 +370,13 @@ export default function AdminCKM() {
     );
   }
 
-  // Stats queries
-  const { data: orgs } = trpc.ckm.listOrganisations.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
-  const { data: workflows } = trpc.ckm.listWorkflows.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
-  const { data: laws } = trpc.ckm.listLaws.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
-  const { data: articles } = trpc.ckm.listArticles.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  // Stats queries -- counts show "—" rather than a fabricated-looking "0"
+  // when the query itself failed, so a connection problem never reads as
+  // "there is genuinely nothing here."
+  const { data: orgs, isError: orgsError } = trpc.ckm.listOrganisations.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: workflows, isError: workflowsError } = trpc.ckm.listWorkflows.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: laws, isError: lawsError } = trpc.ckm.listLaws.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
+  const { data: articles, isError: articlesError } = trpc.ckm.listArticles.useQuery({ jurisdictionCode: "KE", limit: 200, offset: 0 });
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
@@ -364,28 +402,28 @@ export default function AdminCKM() {
         <EntityStatCard
           icon={Building2}
           label="Organisations"
-          count={orgs?.length ?? 0}
+          count={orgsError ? "—" : orgs?.length ?? 0}
           verified={orgs?.filter((o: any) => o.verificationStatus === "verified").length}
           color="bg-indigo-100 text-indigo-700"
         />
         <EntityStatCard
           icon={GitBranch}
           label="Workflows"
-          count={workflows?.length ?? 0}
+          count={workflowsError ? "—" : workflows?.length ?? 0}
           verified={workflows?.filter((w: any) => w.verificationStatus === "verified").length}
           color="bg-orange-100 text-orange-700"
         />
         <EntityStatCard
           icon={Scale}
           label="Laws"
-          count={laws?.length ?? 0}
+          count={lawsError ? "—" : laws?.length ?? 0}
           verified={laws?.filter((l: any) => l.verificationStatus === "verified").length}
           color="bg-purple-100 text-purple-700"
         />
         <EntityStatCard
           icon={BookOpen}
           label="Articles"
-          count={articles?.length ?? 0}
+          count={articlesError ? "—" : articles?.length ?? 0}
           verified={articles?.filter((a: any) => a.verificationStatus === "verified").length}
           color="bg-slate-100 text-slate-700"
         />

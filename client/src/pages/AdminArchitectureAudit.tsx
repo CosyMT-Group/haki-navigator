@@ -23,21 +23,38 @@ import {
 export default function AdminArchitectureAudit() {
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: report, isLoading, refetch } = trpc.psa.getAuditReport.useQuery();
+  const { data: report, isLoading, isError, refetch } = trpc.psa.getAuditReport.useQuery();
   const { data: freezePackage, refetch: refetchFreeze } = trpc.psa.verifyPreSprintBaseline.useQuery();
 
   const handleRefreshAudit = async () => {
-    await refetch();
-    await refetchFreeze();
-    toast.success("Pre-Sprint Architecture Integrity Audit Refreshed!");
+    const results = await Promise.allSettled([refetch(), refetchFreeze()]);
+    const failed = results.some(r => r.status === "rejected");
+    if (failed) {
+      toast.error("Audit refresh failed — showing the last successful result.");
+    } else {
+      toast.success("Pre-Sprint Architecture Integrity Audit Refreshed!");
+    }
   };
 
-  if (isLoading || !report) {
+  if (isLoading) {
     return (
       <div className="container mx-auto py-12 px-4 text-center space-y-4">
         <RefreshCw className="h-8 w-8 animate-spin mx-auto text-primary" />
         <h2 className="text-xl font-semibold">Running Pre-Sprint Architecture Integrity Audit (PSA)...</h2>
         <p className="text-muted-foreground text-sm">Evaluating DAC, UPR, PIC, Constitutions, Duplicate Logic, and 7-layer Reference Chain...</p>
+      </div>
+    );
+  }
+
+  if (isError || !report) {
+    return (
+      <div className="container mx-auto py-12 px-4 text-center space-y-4">
+        <AlertTriangle className="h-8 w-8 mx-auto text-destructive" />
+        <h2 className="text-xl font-semibold">Couldn't run the architecture audit</h2>
+        <p className="text-muted-foreground text-sm">This is a connection or server problem, not a sign the audit passed or failed.</p>
+        <Button onClick={() => refetch()} variant="outline" className="gap-2">
+          <RefreshCw className="h-4 w-4" /> Retry
+        </Button>
       </div>
     );
   }

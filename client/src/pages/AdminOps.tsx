@@ -61,14 +61,14 @@ export default function AdminOps() {
   const [signalFilter, setSignalFilter] = useState("pending");
   const [changeFilter, setChangeFilter] = useState("pending_review");
 
-  const { data: dashboard, isLoading, refetch } = trpc.ops.getDashboardStats.useQuery(
+  const { data: dashboard, isLoading, isError, refetch } = trpc.ops.getDashboardStats.useQuery(
     { jurisdictionCode: "KE" },
     { staleTime: 60 * 1000 }
   );
 
-  const { data: signals, refetch: refetchSignals } = trpc.ops.listSignals.useQuery(
+  const { data: signals, isLoading: signalsLoading, isError: signalsError, refetch: refetchSignals } = trpc.ops.listSignals.useQuery(
     { reviewStatus: signalFilter, jurisdictionCode: "KE", limit: 20 },
-    { staleTime: 60 * 1000 }
+    { staleTime: 60 * 1000, placeholderData: (prev) => prev }
   );
 
   // ops_change_intelligence has no reviewStatus column in production (see
@@ -76,7 +76,7 @@ export default function AdminOps() {
   // never able to filter against real data and are now a known, reported
   // limitation rather than a query that would error. The list itself is real
   // (jurisdiction-wide, unfiltered).
-  const { data: changes, refetch: refetchChanges } = trpc.ops.listChangeIntelligence.useQuery(
+  const { data: changes, isLoading: changesLoading, isError: changesError, refetch: refetchChanges } = trpc.ops.listChangeIntelligence.useQuery(
     { jurisdictionCode: "KE", limit: 20 },
     { staleTime: 60 * 1000 }
   );
@@ -88,6 +88,7 @@ export default function AdminOps() {
 
   const reviewSignal = trpc.ops.reviewSignal.useMutation({
     onSuccess: () => { refetchSignals(); toast({ title: "Signal reviewed" }); },
+    onError: (err) => toast({ title: "Failed to review signal", description: err.message, variant: "destructive" }),
   });
 
   const statusDist = (dashboard?.statusDistribution as any[]) ?? [];
@@ -136,6 +137,18 @@ export default function AdminOps() {
             </Button>
           </div>
         </div>
+
+        {isError && (
+          <div className="bg-destructive/5 border border-destructive/20 rounded-xl p-3 flex items-center justify-between gap-3">
+            <span className="text-sm text-foreground flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+              Couldn't load dashboard stats — this is a connection problem, not zero activity.
+            </span>
+            <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5 shrink-0">
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </Button>
+          </div>
+        )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex flex-wrap gap-1 h-auto bg-card border border-border p-1 rounded-xl">
@@ -238,9 +251,17 @@ export default function AdminOps() {
                 ))}
               </div>
             </div>
-            {(signals as any[])?.length === 0 && (
+            {signalsError ? (
+              <div className="text-center py-12 space-y-2">
+                <AlertTriangle className="w-6 h-6 text-destructive mx-auto" />
+                <p className="text-sm text-foreground">Couldn't load this queue — connection problem, not an empty queue.</p>
+                <Button variant="outline" size="sm" onClick={() => refetchSignals()} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </Button>
+              </div>
+            ) : !signalsLoading && (signals as any[])?.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground text-sm">No signals in this queue</div>
-            )}
+            ) : null}
             <div className="space-y-2">
               {(signals as any[])?.map((sig: any) => (
                 <div key={sig.id} className={cn(
@@ -422,9 +443,17 @@ export default function AdminOps() {
                 No change is ever automatically published to citizens.
               </span>
             </div>
-            {(changes as any[])?.length === 0 && (
+            {changesError ? (
+              <div className="text-center py-12 space-y-2">
+                <AlertTriangle className="w-6 h-6 text-destructive mx-auto" />
+                <p className="text-sm text-foreground">Couldn't load this queue — connection problem, not an empty queue.</p>
+                <Button variant="outline" size="sm" onClick={() => refetchChanges()} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </Button>
+              </div>
+            ) : !changesLoading && (changes as any[])?.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground text-sm">No change flags in this queue</div>
-            )}
+            ) : null}
             <div className="space-y-2">
               {(changes as any[])?.map((ch: any) => (
                 <div key={ch.id} className={cn(

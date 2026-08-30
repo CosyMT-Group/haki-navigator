@@ -15,6 +15,7 @@
  */
 
 import { useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,24 @@ import {
 } from "lucide-react";
 import { LIFECYCLE_LABELS, LIFECYCLE_COLORS } from "@shared/governance";
 import type { KnowledgeLifecycleStatus } from "@shared/governance";
+
+// Shared error state -- every tab below previously let a query failure fall
+// straight through to its "queue is empty / nothing to review" message,
+// which is a real operational risk for a governance tool (an operator
+// seeing "no open flags" when the query actually failed has no idea real
+// work is invisible).
+function GovernanceErrorState({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <div className="text-center py-12">
+      <AlertCircle className="h-8 w-8 mx-auto mb-2 text-destructive" />
+      <p className="font-medium text-foreground">Couldn't load {label}</p>
+      <p className="text-sm text-muted-foreground mt-1">This is a connection problem, not a sign the queue is empty.</p>
+      <Button size="sm" variant="outline" onClick={onRetry} className="gap-1.5 mt-3">
+        <RefreshCw className="h-3.5 w-3.5" /> Retry
+      </Button>
+    </div>
+  );
+}
 
 // ─── Colour helpers ───────────────────────────────────────────────────────────
 
@@ -59,9 +78,10 @@ const STATUS_COLORS: Record<string, string> = {
 // ─── Overview Tab ─────────────────────────────────────────────────────────────
 
 function OverviewTab() {
-  const { data: stats, isLoading } = trpc.governance.getDashboardStats.useQuery();
+  const { data: stats, isLoading, isError, refetch } = trpc.governance.getDashboardStats.useQuery();
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading governance stats...</div>;
+  if (isError) return <GovernanceErrorState label="governance stats" onRetry={() => refetch()} />;
 
   const quality = stats?.quality as any;
   const flags = (stats?.flags as any[]) ?? [];
@@ -165,13 +185,18 @@ function OverviewTab() {
 function SourcesTab() {
   const [search, setSearch] = useState("");
   const [sourceType, setSourceType] = useState("all");
-  const { data, isLoading } = trpc.governance.listSources.useQuery({
+  const { data, isLoading, isError, refetch } = trpc.governance.listSources.useQuery({
     search: search || undefined,
     sourceType: sourceType === "all" ? undefined : sourceType,
     limit: 30,
-  });
+  }, { placeholderData: keepPreviousData });
+  const utils = trpc.useUtils();
   const createSource = trpc.governance.createSource.useMutation({
-    onSuccess: () => toast.success("Source added"),
+    onSuccess: () => {
+      toast.success("Source added");
+      utils.governance.listSources.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to add source."),
   });
 
   const [form, setForm] = useState({ slug: "", title: "", sourceType: "government_website", issuingAuthority: "", url: "", reliability: "unverified" });
@@ -224,6 +249,8 @@ function SourcesTab() {
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading sources...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="sources" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((data?.sources as any[]) ?? []).map((s: any) => (
@@ -254,9 +281,14 @@ function SourcesTab() {
 // ─── Verification Tab ─────────────────────────────────────────────────────────
 
 function VerificationTab() {
-  const { data: stale, isLoading } = trpc.governance.listStaleEntities.useQuery({ limit: 30 });
+  const { data: stale, isLoading, isError, refetch } = trpc.governance.listStaleEntities.useQuery({ limit: 30 });
+  const utils = trpc.useUtils();
   const upsertVerification = trpc.governance.upsertVerification.useMutation({
-    onSuccess: () => toast.success("Verification updated"),
+    onSuccess: () => {
+      toast.success("Verification updated");
+      utils.governance.listStaleEntities.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to update verification."),
   });
 
   return (
@@ -268,6 +300,8 @@ function VerificationTab() {
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading verification queue...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="the verification queue" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((stale as any[]) ?? []).map((v: any) => (
@@ -313,9 +347,14 @@ function VerificationTab() {
 // ─── Editorial Tasks Tab ──────────────────────────────────────────────────────
 
 function EditorialTab() {
-  const { data: tasks, isLoading } = trpc.governance.listEditorialTasks.useQuery({ limit: 50 });
+  const { data: tasks, isLoading, isError, refetch } = trpc.governance.listEditorialTasks.useQuery({ limit: 50 });
+  const utils = trpc.useUtils();
   const completeTask = trpc.governance.completeEditorialTask.useMutation({
-    onSuccess: () => toast.success("Task completed"),
+    onSuccess: () => {
+      toast.success("Task completed");
+      utils.governance.listEditorialTasks.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to complete task."),
   });
 
   const PRIORITY_COLORS: Record<string, string> = {
@@ -329,6 +368,8 @@ function EditorialTab() {
     <div className="space-y-4">
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading editorial tasks...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="editorial tasks" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((tasks as any[]) ?? []).map((t: any) => (
@@ -369,7 +410,7 @@ function EditorialTab() {
 // ─── Quality Tab ──────────────────────────────────────────────────────────────
 
 function QualityTab() {
-  const { data: lowQuality, isLoading } = trpc.governance.listLowQualityEntities.useQuery({ threshold: 60, limit: 30 });
+  const { data: lowQuality, isLoading, isError, refetch } = trpc.governance.listLowQualityEntities.useQuery({ threshold: 60, limit: 30 });
 
   const DIMENSION_LABELS: Record<string, string> = {
     completenessScore: "Completeness",
@@ -392,6 +433,8 @@ function QualityTab() {
       </div>
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading quality data...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="quality data" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-3">
           {((lowQuality as any[]) ?? []).map((q: any) => (
@@ -438,15 +481,22 @@ function QualityTab() {
 // ─── Change Flags Tab ─────────────────────────────────────────────────────────
 
 function ChangeFlagsTab() {
-  const { data: flags, isLoading } = trpc.governance.listChangeFlags.useQuery({ status: "open", limit: 30 });
+  const { data: flags, isLoading, isError, refetch } = trpc.governance.listChangeFlags.useQuery({ status: "open", limit: 30 });
+  const utils = trpc.useUtils();
   const resolveFlag = trpc.governance.resolveChangeFlag.useMutation({
-    onSuccess: () => toast.success("Flag resolved"),
+    onSuccess: () => {
+      toast.success("Flag updated");
+      utils.governance.listChangeFlags.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to update flag."),
   });
 
   return (
     <div className="space-y-4">
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading change flags...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="change flags" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((flags as any[]) ?? []).map((f: any) => (
@@ -486,9 +536,14 @@ function ChangeFlagsTab() {
 // ─── Import Jobs Tab ──────────────────────────────────────────────────────────
 
 function ImportJobsTab() {
-  const { data: jobs, isLoading } = trpc.governance.listImportJobs.useQuery({ limit: 30 });
+  const { data: jobs, isLoading, isError, refetch } = trpc.governance.listImportJobs.useQuery({ limit: 30 });
+  const utils = trpc.useUtils();
   const createJob = trpc.governance.createImportJob.useMutation({
-    onSuccess: () => toast.success("Import job created"),
+    onSuccess: () => {
+      toast.success("Import job created");
+      utils.governance.listImportJobs.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to create import job."),
   });
   const [form, setForm] = useState({ jobName: "", entityType: "ckm_organisations", importFormat: "json" });
 
@@ -536,6 +591,8 @@ function ImportJobsTab() {
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading import jobs...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="import jobs" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((jobs as any[]) ?? []).map((j: any) => (
@@ -568,11 +625,16 @@ function ImportJobsTab() {
 function KnowledgeGraphTab() {
   const [entityType, setEntityType] = useState("ckm_workflows");
   const [entityId, setEntityId] = useState(1);
-  const { data: edges, isLoading } = trpc.governance.getEdges.useQuery({
+  const { data: edges, isLoading, isError, refetch } = trpc.governance.getEdges.useQuery({
     entityType, entityId, direction: "both"
-  });
+  }, { placeholderData: keepPreviousData });
+  const utils = trpc.useUtils();
   const addEdge = trpc.governance.addEdge.useMutation({
-    onSuccess: () => toast.success("Relationship added to knowledge graph"),
+    onSuccess: () => {
+      toast.success("Relationship added to knowledge graph");
+      utils.governance.getEdges.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Failed to add relationship."),
   });
 
   return (
@@ -593,6 +655,8 @@ function KnowledgeGraphTab() {
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading knowledge graph edges...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="knowledge graph edges" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-2">
           {((edges as any[]) ?? []).map((e: any) => (
@@ -620,9 +684,9 @@ function KnowledgeGraphTab() {
 function AuditTrailTab() {
   const [entityType, setEntityType] = useState("ckm_workflows");
   const [entityId, setEntityId] = useState(1);
-  const { data: trail, isLoading } = trpc.governance.listAuditTrail.useQuery({
+  const { data: trail, isLoading, isError, refetch } = trpc.governance.listAuditTrail.useQuery({
     entityType, entityId, limit: 50
-  });
+  }, { placeholderData: keepPreviousData });
 
   const ACTION_COLORS: Record<string, string> = {
     published:       "text-green-700",
@@ -654,6 +718,8 @@ function AuditTrailTab() {
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading audit trail...</div>
+      ) : isError ? (
+        <GovernanceErrorState label="the audit trail" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-1">
           {((trail as any[]) ?? []).map((entry: any) => (
