@@ -3951,3 +3951,30 @@ export const oicDecisions = pgTable("oic_decisions", {
 
 export type OicDecision = typeof oicDecisions.$inferSelect;
 export type InsertOicDecision = typeof oicDecisions.$inferInsert;
+
+// ─── Advertisements — rotating advertiser-board slots ──────────────────────────
+// Backs AdBoardRotator.tsx (the /watch/:slug advertiser board) and, later,
+// TopStrip.tsx if it grows past a single clip. isDemo follows this
+// codebase's existing convention (civic_polls.isDemo, consultations.isDemo)
+// for distinguishing seed/example rows from real paid placements -- there
+// are zero real paid placements today, so every row currently seeded is
+// isDemo=true, and the frontend discloses that honestly rather than
+// presenting them as live campaigns.
+export const advertisements = pgTable("advertisements", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"), // nullable -- omitted, never guessed, when not genuinely known
+  href: text("href").notNull(),
+  isExternal: boolean("isExternal").notNull().default(true),
+  videoUrl: text("videoUrl"), // nullable -- falls back to the shared default clip client-side when absent
+  accentColor: varchar("accentColor", { length: 64 }), // a Tailwind gradient-stop class list, not a third-party brand color
+  displayOrder: integer("displayOrder").notNull().default(0),
+  isActive: boolean("isActive").notNull().default(true),
+  isDemo: boolean("isDemo").notNull().default(true),
+  clickCount: integer("clickCount").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type Advertisement = typeof advertisements.$inferSelect;
+export type InsertAdvertisement = typeof advertisements.$inferInsert;

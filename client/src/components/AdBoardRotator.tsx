@@ -1,82 +1,80 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, AlertTriangle, RefreshCw } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 // A rotating advertiser-board strip -- the digital equivalent of the
 // stadium-perimeter LED boards that cycle through sponsors, which is the
 // same reference point TopStrip.tsx is built on. Auto-advances, pauses on
-// hover/focus, keyboard-navigable (Left/Right), swipeable via native scroll
-// snap as a fallback if JS interaction is skipped.
+// hover/focus, keyboard-navigable (Left/Right).
 //
-// Honesty note (real, not just a code comment): these are seed/example
-// slots, not live paid placements -- HAKI Navigator has no actual ad sales
-// relationship with the three external organizations listed here. The page
-// says so explicitly (see VideoPreview.tsx's section subtitle) so a real
-// visitor is never left assuming a partnership that doesn't exist. Each
-// slot reuses the one real clip this app has (kenya-preview.mp4) as its
-// visual, since no per-organization creative exists -- differentiated by
-// name/description/link and an HAKI-token accent gradient, not by
-// mimicking any organization's actual brand colors or logo.
-export interface AdSlot {
-  id: string;
-  name: string;
-  /** Only set when genuinely known, publicly-verifiable fact -- omitted
-   *  entirely rather than guessed for slots this app has no real knowledge of. */
-  description?: string;
-  href: string;
-  external: boolean;
-  accentClass: string;
-}
+// Real, database-backed (advertisements table / advertisements.listActive)
+// -- no hardcoded slot list. Honesty note (real, not just a code comment):
+// the rows currently seeded are all isDemo=true -- example slots, not live
+// paid placements. HAKI Navigator has no actual ad sales relationship with
+// the external organizations among them today. The page discloses this
+// explicitly (see VideoPreview.tsx's section subtitle) so a real visitor is
+// never left assuming a partnership that doesn't exist. Each slot without
+// its own videoUrl falls back to the one real clip this app has
+// (kenya-preview.mp4), differentiated by name/description/link and an
+// HAKI-token accent gradient stored per-row, not by mimicking any
+// organization's actual brand colors or logo.
 
-export const AD_SLOTS: AdSlot[] = [
-  {
-    id: "haki",
-    name: "Haki Navigator",
-    description: "Kenya's life-navigation platform — verified next steps.",
-    href: "/",
-    external: false,
-    accentClass: "from-primary/85 via-primary/40 to-transparent",
-  },
-  {
-    id: "kcb",
-    name: "KCB Group",
-    description: "Banking & financial services.",
-    href: "https://www.kcbgroup.com",
-    external: true,
-    accentClass: "from-accent/80 via-accent/35 to-transparent",
-  },
-  {
-    id: "strathmore",
-    name: "Strathmore University",
-    description: "Higher education.",
-    href: "https://www.strathmore.edu",
-    external: true,
-    accentClass: "from-slate-900/85 via-slate-800/40 to-transparent",
-  },
-  {
-    id: "life-first",
-    name: "Life First",
-    href: "https://www.life-first.in",
-    external: true,
-    accentClass: "from-rose-900/80 via-rose-800/35 to-transparent",
-  },
-];
-
+const DEFAULT_VIDEO = "/videos/kenya-preview.mp4";
+const DEFAULT_ACCENT = "from-primary/85 via-primary/40 to-transparent";
 const ROTATE_MS = 4500;
 
-export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
+function BoardSkeleton() {
+  return <div className="aspect-[21/9] sm:aspect-[3/1] rounded-2xl skeleton" />;
+}
+
+export function AdBoardRotator() {
+  const { data: slots, isLoading, isError, refetch } = trpc.advertisements.listActive.useQuery();
+  const recordClick = trpc.advertisements.recordClick.useMutation();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Keep the active index in range if the slot list changes size underneath it.
   useEffect(() => {
-    if (paused || slots.length <= 1) return;
+    if (slots && index >= slots.length) setIndex(0);
+  }, [slots, index]);
+
+  useEffect(() => {
+    if (paused || !slots || slots.length <= 1) return;
     timerRef.current = setInterval(() => {
       setIndex((i) => (i + 1) % slots.length);
     }, ROTATE_MS);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [paused, slots.length]);
+  }, [paused, slots]);
+
+  if (isLoading) return <BoardSkeleton />;
+
+  if (isError) {
+    return (
+      <div className="aspect-[21/9] sm:aspect-[3/1] rounded-2xl border border-destructive/20 bg-destructive/5 flex flex-col items-center justify-center gap-2 text-center px-4">
+        <AlertTriangle className="w-5 h-5 text-destructive" />
+        <p className="text-xs text-muted-foreground">Couldn't load the advertiser board.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+        >
+          <RefreshCw className="w-3 h-3" />
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!slots || slots.length === 0) {
+    return (
+      <div className="aspect-[21/9] sm:aspect-[3/1] rounded-2xl border border-border bg-muted/40 flex items-center justify-center px-4">
+        <p className="text-xs text-muted-foreground">No advertiser slots yet.</p>
+      </div>
+    );
+  }
 
   const go = (delta: number) => {
     setIndex((i) => (i + delta + slots.length) % slots.length);
@@ -87,13 +85,13 @@ export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
     if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
   };
 
-  const active = slots[index];
-  if (!active) return null;
+  const active = slots[Math.min(index, slots.length - 1)];
+  const handleActivate = () => recordClick.mutate({ id: active.id });
 
   const content = (
     <div className="relative flex h-full w-full items-end overflow-hidden">
       <video
-        src="/videos/kenya-preview.mp4"
+        src={active.videoUrl || DEFAULT_VIDEO}
         autoPlay
         muted
         loop
@@ -102,7 +100,7 @@ export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div className={cn("absolute inset-0 bg-gradient-to-t", active.accentClass)} />
+      <div className={cn("absolute inset-0 bg-gradient-to-t", active.accentColor || DEFAULT_ACCENT)} />
       <div className="relative z-10 flex w-full items-end justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
           <p className="text-base sm:text-lg font-bold text-white leading-tight truncate">{active.name}</p>
@@ -110,7 +108,7 @@ export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
             <p className="text-xs sm:text-sm text-white/85 leading-snug mt-0.5">{active.description}</p>
           )}
         </div>
-        {active.external && (
+        {active.isExternal && (
           <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white">
             <ExternalLink className="h-4 w-4" />
           </span>
@@ -129,11 +127,12 @@ export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
       onKeyDown={handleKeyDown}
     >
       <div className="aspect-[21/9] sm:aspect-[3/1]">
-        {active.external ? (
+        {active.isExternal ? (
           <a
             href={active.href}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleActivate}
             className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
             aria-label={`Open ${active.name}'s official site in a new tab`}
           >
@@ -142,6 +141,7 @@ export function AdBoardRotator({ slots = AD_SLOTS }: { slots?: AdSlot[] }) {
         ) : (
           <Link
             href={active.href}
+            onClick={handleActivate}
             className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
             aria-label={`Go to ${active.name}`}
           >

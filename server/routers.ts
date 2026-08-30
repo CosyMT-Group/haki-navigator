@@ -23,6 +23,7 @@ import { sanitizeUserOrNull } from "./_core/password";
 import { udreRouter } from "./routers/udre";
 import { pcpRouter } from "./routers/pcp";
 import { founderRouter } from "./routers/founder";
+import { advertisementsRouter } from "./routers/advertisements";
 import { noticesRouter } from "./routers/notices";
 import { participationRouter } from "./routers/participation";
 import { partnersRouter } from "./routers/partners";
@@ -95,6 +96,7 @@ export const appRouter = router({
   udre: udreRouter,
   pcp: pcpRouter,
   founder: founderRouter,
+  advertisements: advertisementsRouter,
   notices: noticesRouter,
   participation: participationRouter,
   cipe: cipeRouter,
