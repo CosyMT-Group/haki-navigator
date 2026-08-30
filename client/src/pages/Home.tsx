@@ -35,7 +35,7 @@ import {
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
 import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
-import { LiveHighlightsRail } from "@/components/LiveHighlightsRail";
+import { TopStrip } from "@/components/TopStrip";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
@@ -143,6 +143,8 @@ export default function Home() {
 
   return (
     <>
+      <TopStrip />
+
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-3 pb-6 sm:pt-4 sm:pb-8">
         {/* Background texture */}
@@ -368,8 +370,6 @@ export default function Home() {
       )}
 
 
-
-      <LiveHighlightsRail />
 
       {/* ── Public Participation (CIPE) & Notice Board Gateway Cards (2-Column Grid) ── */}
       <section className="container py-4">

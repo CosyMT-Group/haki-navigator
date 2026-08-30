@@ -102,6 +102,7 @@ const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
 import PulseInbox from "./pages/PulseInbox";
 import PulseDetail from "./pages/PulseDetail";
+import VideoPreview from "./pages/VideoPreview";
 import CipeHub from "./pages/CipeHub";
 import CipeConsultationDetail from "./pages/CipeConsultationDetail";
 import PreventiveGuidance from "./pages/PreventiveGuidance";
@@ -274,6 +275,7 @@ function Router() {
         <Route path="/admin/analytics" component={AdminAnalytics} />
         <Route path="/pulse" component={PulseInbox} />
         <Route path="/pulse/:slug" component={PulseDetail} />
+      <Route path="/watch/:slug" component={VideoPreview} />
       <Route path="/offline" component={OfflinePacks} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
