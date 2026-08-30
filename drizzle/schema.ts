@@ -1583,11 +1583,15 @@ export type PlatformFeedback = typeof platformFeedback.$inferSelect;
 // ─── Institutional Service Intelligence ──────────────────────────────────────
 export const institutions = pgTable("institutions", {
   id: serial("id").primaryKey(),
-  // Foundational Remediation Phase 5 / ADR-001: nullable bridge to the
-  // canonical organizations table. Not populated by Phase 5 -- see
-  // migration 0029 for the uniqueness constraint (at most one
-  // institutions row per canonical organization).
-  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  // Foundational Remediation Phase 5 / ADR-001, tightened by the Canonical
+  // Organization Architecture (migration 0071): every institutions row must
+  // reference a real canonical organization -- NOT NULL since 0071, once
+  // every existing row was confirmed backfilled. The underlying FK's ON
+  // DELETE SET NULL action is unchanged (organizations are never hard-
+  // deleted in this codebase -- see the status='merged' soft-delete
+  // convention -- so this is defensive-only). Migration 0029's uniqueness
+  // constraint (at most one institutions row per organization) stays as-is.
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "set null" }),
   name: varchar("name", { length: 255 }).notNull(),
   slug: varchar("slug", { length: 255 }).notNull().unique(),
   institutionType: text("institutionType").notNull().default("other"), // "ministry" | "state_agency" | "regulatory_body" | "county_government" | "judiciary" | "other"
@@ -2755,13 +2759,16 @@ export type InsertOrganizationSectorTaxonomy = typeof organizationSectorTaxonomy
 // ─── Verified Business Directory ─────────────────────────────────────────────
 export const businessProfiles = pgTable("business_profiles", {
   id: serial("id").primaryKey(),
-  // Foundational Remediation Phase 5 / ADR-001: nullable bridge to the
-  // canonical organizations table -- supersedes the ckmOrganisationId
-  // lateral bridge further below (migration 0018, never applied). Not
-  // populated by Phase 5 -- see migration 0029 for the uniqueness
-  // constraint (at most one business_profiles row per canonical
-  // organization).
-  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  // Foundational Remediation Phase 5 / ADR-001, tightened by the Canonical
+  // Organization Architecture (migration 0071): every business_profiles row
+  // must reference a real canonical organization -- NOT NULL since 0071.
+  // Supersedes the ckmOrganisationId lateral bridge further below (migration
+  // 0018, never applied). The underlying FK's ON DELETE SET NULL action is
+  // unchanged (organizations are never hard-deleted -- see the
+  // status='merged' soft-delete convention -- so this is defensive-only).
+  // Migration 0029's uniqueness constraint (at most one business_profiles
+  // row per canonical organization) stays as-is.
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "set null" }),
   name: varchar("name", { length: 255 }).notNull(),
   tradingName: varchar("tradingName", { length: 255 }),
   slug: varchar("slug", { length: 255 }).notNull().unique(),
