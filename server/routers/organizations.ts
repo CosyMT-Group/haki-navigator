@@ -245,6 +245,179 @@ export const organizationsRouter = router({
       });
     }),
 
+  // Frontend orchestration directive: direct children of one taxonomy node
+  // WITH live, descendant-inclusive organization counts in a single
+  // round-trip -- the cascade UI's "Banking (954)" style rows need both the
+  // label and the real count together, and deriving them separately (one
+  // call for children, one for counts) risks exactly the "count from one
+  // source, list from another" divergence this session has fixed 5 times
+  // already. Works at any depth, not just Level-0 sectors -- this generalizes
+  // countBySector (which only ever handled the top level).
+  getTaxonomyChildrenWithCounts: publicProcedure
+    .input(z.object({ parentSlug: z.string().nullable() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const childrenResult = await db.execute(sql`
+        SELECT id, slug, label, description, "isLeaf", "sortOrder"
+        FROM organization_sector_taxonomy
+        WHERE ${input.parentSlug === null ? sql`"parentSlug" IS NULL` : sql`"parentSlug" = ${input.parentSlug}`}
+          AND "isActive" = true
+        ORDER BY "sortOrder", label;
+      `);
+      const children = (childrenResult.rows ?? childrenResult) as any[];
+      // Each child's count is descendant-inclusive, computed via its own
+      // recursive set -- one query per child (a small, already-fetched
+      // list), never per organization, and never relying on slug-prefix
+      // matching (which would be wrong for siblings sharing a prefix, e.g.
+      // "finance" vs "finance-x").
+      return Promise.all(children.map(async (c) => {
+        const countResult = await db.execute(sql`
+          WITH RECURSIVE d AS (
+            SELECT id, slug FROM organization_sector_taxonomy WHERE slug = ${c.slug}
+            UNION ALL
+            SELECT t.id, t.slug FROM organization_sector_taxonomy t JOIN d ON t."parentSlug" = d.slug
+          )
+          SELECT count(DISTINCT "organizationId")::int AS n FROM organization_classifications WHERE "taxonomyNodeId" IN (SELECT id FROM d);
+        `);
+        return { ...c, count: ((countResult.rows ?? countResult)[0] as { n: number }).n };
+      }));
+    }),
+
+  // Real, data-driven replacements for what were hardcoded frontend arrays
+  // (a 10-of-47 county list duplicated in two files; institution-type/
+  // government-level filters with no live backing at all).
+  getCounties: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const result = await db.execute(sql`
+      SELECT j.id, j.code, j.name,
+        (SELECT count(*)::int FROM organization_locations l WHERE l."administrativeAreaId" = j.id) AS count
+      FROM jurisdiction_administrative_levels j
+      WHERE j.level = 'county'
+      ORDER BY j.name;
+    `);
+    return (result.rows ?? result) as Array<{ id: number; code: string; name: string; count: number }>;
+  }),
+
+  getInstitutionTypes: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const result = await db.execute(sql`
+      SELECT t.id, t.code, t.label,
+        (SELECT count(*)::int FROM organization_institution_type_links k WHERE k."institutionTypeId" = t.id) AS count
+      FROM organization_institution_types t
+      WHERE t."isActive" = true
+      ORDER BY t."sortOrder";
+    `);
+    return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
+  }),
+
+  getGovernmentLevels: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const result = await db.execute(sql`
+      SELECT l.id, l.code, l.label,
+        (SELECT count(*)::int FROM organization_government_level_links k WHERE k."governmentLevelId" = l.id) AS count
+      FROM organization_government_levels l
+      ORDER BY l."sortOrder";
+    `);
+    return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
+  }),
+
+  // The unified cascade browse endpoint: every filter (sector node at any
+  // depth, institution type, government level, county, free-text query) is
+  // ANDed together from ONE shared WHERE-clause builder, and total/items
+  // are derived from the exact same filtered set -- a count and its
+  // corresponding listing can never disagree, closing the recurring bug
+  // class this session hit 5 times in the older per-type search/count pairs.
+  // Reads all three profile tables via the canonical organizationId, not a
+  // single table (the bug browseBySector above still has).
+  browseOrganizations: publicProcedure
+    .input(z.object({
+      sectorSlug: z.string().optional(),
+      institutionTypeCode: z.string().optional(),
+      governmentLevelCode: z.string().optional(),
+      countyCode: z.string().optional(),
+      query: z.string().optional(),
+      page: z.number().min(1).default(1),
+      limit: z.number().min(1).max(100).default(30),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { total: 0, items: [] };
+
+      const conditions: any[] = [sql`o.status = 'active'`];
+
+      if (input.sectorSlug) {
+        conditions.push(sql`o.id IN (
+          WITH RECURSIVE d AS (
+            SELECT id, slug FROM organization_sector_taxonomy WHERE slug = ${input.sectorSlug}
+            UNION ALL
+            SELECT t.id, t.slug FROM organization_sector_taxonomy t JOIN d ON t."parentSlug" = d.slug
+          )
+          SELECT "organizationId" FROM organization_classifications WHERE "taxonomyNodeId" IN (SELECT id FROM d)
+        )`);
+      }
+      if (input.institutionTypeCode) {
+        conditions.push(sql`o.id IN (
+          SELECT k."organizationId" FROM organization_institution_type_links k
+          JOIN organization_institution_types t ON t.id = k."institutionTypeId"
+          WHERE t.code = ${input.institutionTypeCode}
+        )`);
+      }
+      if (input.governmentLevelCode) {
+        conditions.push(sql`o.id IN (
+          SELECT k."organizationId" FROM organization_government_level_links k
+          JOIN organization_government_levels l ON l.id = k."governmentLevelId"
+          WHERE l.code = ${input.governmentLevelCode}
+        )`);
+      }
+      if (input.countyCode) {
+        conditions.push(sql`o.id IN (
+          SELECT b."organizationId" FROM business_profiles b
+          JOIN organization_locations loc ON loc."organizationId" = b."organizationId"
+          JOIN jurisdiction_administrative_levels j ON j.id = loc."administrativeAreaId"
+          WHERE j.code = ${input.countyCode}
+        )`);
+      }
+      if (input.query) {
+        const term = `%${input.query}%`;
+        conditions.push(sql`o.id IN (
+          SELECT n."organizationId" FROM organization_names n WHERE n."nameText" ILIKE ${term}
+        )`);
+      }
+
+      const whereClause = sql.join(conditions, sql` AND `);
+
+      const totalResult = await db.execute(sql`SELECT count(*)::int AS n FROM organizations o WHERE ${whereClause};`);
+      const total = ((totalResult.rows ?? totalResult)[0] as { n: number }).n;
+
+      const itemsResult = await db.execute(sql`
+        SELECT o.id AS "organizationId", o."publicId", o."canonicalName", o."orgType",
+          (SELECT bp.slug FROM business_profiles bp WHERE bp."organizationId" = o.id LIMIT 1) AS "businessSlug",
+          (SELECT c.slug FROM ckm_organisations c WHERE c."organizationId" = o.id LIMIT 1) AS "ckmSlug",
+          (SELECT i.slug FROM institutions i WHERE i."organizationId" = o.id LIMIT 1) AS "institutionSlug",
+          (SELECT n."nameText" FROM organization_names n WHERE n."organizationId" = o.id AND n."isPrimary" = true LIMIT 1) AS "primaryName"
+        FROM organizations o
+        WHERE ${whereClause}
+        ORDER BY o."canonicalName"
+        LIMIT ${input.limit} OFFSET ${(input.page - 1) * input.limit};
+      `);
+      const items = ((itemsResult.rows ?? itemsResult) as any[]).map((r) => {
+        const kind: OrganizationSearchKind = r.businessSlug ? "business" : r.ckmSlug ? "government" : "institution";
+        const slug = r.businessSlug ?? r.ckmSlug ?? r.institutionSlug;
+        const href = kind === "business" ? `/directory/${slug}` : kind === "government" ? `/knowledge/organisations/${slug}` : `/institutions/${slug}`;
+        return {
+          organizationId: r.organizationId, publicId: r.publicId,
+          name: r.primaryName ?? r.canonicalName, orgType: r.orgType, kind,
+          href: slug ? href : null,
+        };
+      });
+
+      return { total, items };
+    }),
+
   // Organization count per Level-0 sector, including every descendant node
   // (a business classified under Finance -> Banking -> Commercial Banks
   // counts toward "Financial Services"), across all three domain tables.
