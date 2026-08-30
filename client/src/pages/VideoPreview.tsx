@@ -34,12 +34,14 @@ export default function VideoPreview() {
       <div className="mt-10">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary mb-1">Featured</p>
         <h2 className="font-display text-base sm:text-lg font-bold text-foreground mb-1">Advertiser board</h2>
-        {/* Real, honest framing -- these are example slots demonstrating the
-            board, not live paid placements. HAKI Navigator has no actual ad
-            sales relationship with the organizations named here today. */}
+        {/* Real, honest framing -- each slot below is a genuine, verified
+            current event or program (checked against each organization's own
+            site/press coverage as of Aug 2026), not invented copy. What isn't
+            real yet is the ad-sales relationship itself: HAKI Navigator has
+            no paid placement deal with any organization named here today. */}
         <p className="text-xs text-muted-foreground mb-4">
-          Example advertiser slots, rotating like a stadium perimeter board. Real placements coming soon —
-          each one links to that organization's actual site.
+          Real organizations, real current activity — rotating like a stadium perimeter board.
+          Not paid placements yet; each one links to that organization's actual site.
         </p>
         <AdBoardRotator />
       </div>

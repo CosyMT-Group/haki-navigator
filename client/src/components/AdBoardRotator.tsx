@@ -11,9 +11,11 @@ import { cn } from "@/lib/utils";
 //
 // Real, database-backed (advertisements table / advertisements.listActive)
 // -- no hardcoded slot list. Honesty note (real, not just a code comment):
-// the rows currently seeded are all isDemo=true -- example slots, not live
-// paid placements. HAKI Navigator has no actual ad sales relationship with
-// the external organizations among them today. The page discloses this
+// each seeded row's content is a genuine, verified current event/program
+// (checked against the organization's own site/press coverage), not
+// invented copy -- but isDemo=true because the ad-*placement* relationship
+// itself isn't real: HAKI Navigator has no paid ad-sales deal with any
+// external organization here today. The page discloses that distinction
 // explicitly (see VideoPreview.tsx's section subtitle) so a real visitor is
 // never left assuming a partnership that doesn't exist. Each slot without
 // its own videoUrl falls back to the one real clip this app has
