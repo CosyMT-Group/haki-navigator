@@ -164,6 +164,87 @@ export const organizationsRouter = router({
       }>;
     }),
 
+  // Canonical Organization Architecture, Stage 6 -- the unified,
+  // canonical-identity-first search this plan calls for: begins from
+  // `organizations`/`organization_names` (not an arbitrary per-type text
+  // column) and covers exact, prefix, acronym, alias, fuzzy, and full-text
+  // matching in one ranked query. Semantic/vector search is deliberately
+  // not included -- pgvector isn't installed and this architecture treats
+  // vector similarity as an optional re-ranking signal once embeddings
+  // exist, never a substitute for deterministic identity search.
+  //
+  // Every existing per-type search (searchBusinesses, the old
+  // organizations.search) keeps working unchanged -- this is additive, not
+  // a replacement, so nothing already relying on those breaks during
+  // cutover.
+  searchOrganizations: publicProcedure
+    .input(z.object({ query: z.string().trim().min(1), limit: z.number().min(1).max(50).default(20) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const term = input.query;
+      const prefixTerm = `${term}%`;
+
+      const result = await db.execute(sql`
+        WITH ranked AS (
+          SELECT n."organizationId", n."nameText", n."nameType", 1 AS rank, 1.0::real AS score
+          FROM organization_names n
+          WHERE n."normalizedName" = lower(immutable_unaccent(${term}))
+          UNION ALL
+          SELECT n."organizationId", n."nameText", n."nameType", 2 AS rank,
+            (length(${term})::real / greatest(length(n."normalizedName"), 1)) AS score
+          FROM organization_names n
+          WHERE n."normalizedName" LIKE lower(immutable_unaccent(${prefixTerm}))
+          UNION ALL
+          SELECT n."organizationId", n."nameText", n."nameType", 3 AS rank,
+            ts_rank(n."searchVector", plainto_tsquery('english', ${term})) AS score
+          FROM organization_names n
+          WHERE n."searchVector" @@ plainto_tsquery('english', ${term})
+          UNION ALL
+          SELECT n."organizationId", n."nameText", n."nameType", 4 AS rank,
+            similarity(n."normalizedName", lower(immutable_unaccent(${term}))) AS score
+          FROM organization_names n
+          WHERE similarity(n."normalizedName", lower(immutable_unaccent(${term}))) > 0.4
+        ),
+        best AS (
+          SELECT DISTINCT ON ("organizationId") "organizationId", "nameText", "nameType", rank, score
+          FROM ranked
+          ORDER BY "organizationId", rank ASC, score DESC
+        )
+        SELECT b."organizationId", b."nameText" AS "matchedName", b."nameType" AS "matchedNameType", b.rank,
+          o."canonicalName", o."orgType", o."publicId",
+          (SELECT bp.slug FROM business_profiles bp WHERE bp."organizationId" = o.id LIMIT 1) AS "businessSlug",
+          (SELECT c.slug FROM ckm_organisations c WHERE c."organizationId" = o.id LIMIT 1) AS "ckmSlug",
+          (SELECT i.slug FROM institutions i WHERE i."organizationId" = o.id LIMIT 1) AS "institutionSlug"
+        FROM best b
+        JOIN organizations o ON o.id = b."organizationId"
+        WHERE o.status = 'active'
+        ORDER BY b.rank ASC, b.score DESC, o."canonicalName" ASC
+        LIMIT ${input.limit};
+      `);
+
+      const rows = (result.rows ?? result) as Array<{
+        organizationId: number; matchedName: string; matchedNameType: string; rank: number;
+        canonicalName: string; orgType: string; publicId: string;
+        businessSlug: string | null; ckmSlug: string | null; institutionSlug: string | null;
+      }>;
+
+      return rows.map((r) => {
+        const kind: OrganizationSearchKind = r.businessSlug ? "business" : r.ckmSlug ? "government" : "institution";
+        const slug = r.businessSlug ?? r.ckmSlug ?? r.institutionSlug;
+        const href = kind === "business" ? `/directory/${slug}` : kind === "government" ? `/knowledge/organisations/${slug}` : `/institutions/${slug}`;
+        return {
+          organizationId: r.organizationId,
+          publicId: r.publicId,
+          name: r.canonicalName,
+          matchedOn: r.matchedName !== r.canonicalName ? { text: r.matchedName, type: r.matchedNameType } : null,
+          orgType: r.orgType,
+          kind,
+          href: slug ? href : null,
+        };
+      });
+    }),
+
   // Organization count per Level-0 sector, including every descendant node
   // (a business classified under Finance -> Banking -> Commercial Banks
   // counts toward "Financial Services"), across all three domain tables.
