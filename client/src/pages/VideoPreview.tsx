@@ -1,4 +1,5 @@
 import ContextualBackButton from "@/components/ContextualBackButton";
+import { AdBoardRotator } from "@/components/AdBoardRotator";
 
 // The click-through destination for TopStrip.tsx's banner -- shows the same
 // clip full-size, with real controls and sound available (native <video>
@@ -28,6 +29,19 @@ export default function VideoPreview() {
           Your browser doesn't support embedded video.{" "}
           <a href="/videos/kenya-preview.mp4" className="underline">Download the clip instead.</a>
         </video>
+      </div>
+
+      <div className="mt-10">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary mb-1">Featured</p>
+        <h2 className="font-display text-base sm:text-lg font-bold text-foreground mb-1">Advertiser board</h2>
+        {/* Real, honest framing -- these are example slots demonstrating the
+            board, not live paid placements. HAKI Navigator has no actual ad
+            sales relationship with the organizations named here today. */}
+        <p className="text-xs text-muted-foreground mb-4">
+          Example advertiser slots, rotating like a stadium perimeter board. Real placements coming soon —
+          each one links to that organization's actual site.
+        </p>
+        <AdBoardRotator />
       </div>
     </div>
   );

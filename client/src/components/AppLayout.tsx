@@ -662,7 +662,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           ) : (
             <div className="flex flex-col w-full border-b border-border/60 bg-background/95 backdrop-blur-md sticky top-0 z-50">
               {/* Top utility row: Logo, Browse, Search, Account */}
-              <div className="container flex h-14 items-center justify-between gap-2 sm:gap-4 px-4">
+              <div className="container flex h-14 items-center justify-between gap-2 sm:gap-4">
                 {/* Left: Logo & Browse */}
                 <div className="flex items-center gap-3">
                   <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -745,8 +745,14 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                 </div>
               </div>
 
-              {/* Dedicated full-width navigation band (non-wrapping horizontal row, responsive sizing for mobile) */}
-              <nav className="w-full border-t border-border/40 bg-muted/30 px-1 sm:px-4 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
+              {/* Dedicated full-width navigation band (non-wrapping horizontal row, responsive sizing for mobile).
+                  No padding of its own -- .container below already carries
+                  the page's standard responsive padding (px-4 sm:px-6 lg:px-8),
+                  and that's what stacks up as you scroll (it's on the scrolled
+                  child, not the scroll viewport), so this band's left/right
+                  edges land exactly where every other section's content does,
+                  at every breakpoint, instead of double-inset relative to it. */}
+              <nav className="w-full border-t border-border/40 bg-muted/30 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
                 <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/organizations" ? unreadBusinessCount : 0;

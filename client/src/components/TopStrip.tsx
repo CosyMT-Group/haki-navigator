@@ -14,9 +14,8 @@ import { useLocation } from "wouter";
 //
 // The clip is real (client/public/videos/kenya-preview.mp4), autoplays
 // muted+looped as a background loop (the only autoplay pattern browsers
-// reliably allow), and is honestly labeled "Preview" rather than "Live" --
-// it's a pre-recorded walkthrough, not an actual live broadcast, and this
-// codebase treats mislabeling real content as a real bug, not a detail.
+// reliably allow). Plain video, no badge/text overlay -- per explicit
+// instruction, this is the banner itself, nothing layered on top of it.
 export function TopStrip() {
   const [, navigate] = useLocation();
 
@@ -25,7 +24,13 @@ export function TopStrip() {
       type="button"
       onClick={() => navigate("/watch/haki-preview")}
       aria-label="Watch: See Haki Navigator in action, full video"
-      className="group relative block w-full h-14 sm:h-16 overflow-hidden bg-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+      // box-border + max-w-full are belt-and-suspenders against this ever
+      // exceeding the viewport width, on top of the parent chain (AppLayout's
+      // <main>) already carrying no side padding of its own -- a fixed h-14/
+      // h-16 strip with an absolutely-positioned, object-cover video inside
+      // an overflow-hidden box cannot overflow horizontally regardless of
+      // screen width or the video's own intrinsic dimensions.
+      className="group relative block w-full max-w-full box-border h-14 sm:h-16 overflow-hidden bg-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
     >
       <video
         src="/videos/kenya-preview.mp4"
@@ -35,18 +40,8 @@ export function TopStrip() {
         playsInline
         preload="metadata"
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover opacity-75 transition-opacity group-hover:opacity-90"
+        className="absolute inset-0 h-full w-full max-w-full object-cover transition-opacity group-hover:opacity-90"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/75" />
-      <div className="relative flex h-full items-center justify-center gap-2 px-4">
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/90" />
-          Preview
-        </span>
-        <span className="truncate text-xs font-semibold text-white sm:text-sm">
-          See Haki Navigator in action — tap to watch the full clip
-        </span>
-      </div>
     </button>
   );
 }

@@ -171,8 +171,16 @@ export default function Home() {
               </Button>
             </div>
 
-            <div className="max-w-3xl">
-              {/* Headline */}
+            <div>
+              {/* Headline. No max-w-3xl wrapper here anymore -- it was
+                  capping this content to 768px even inside the already
+                  1200px-capped .container, leaving a wide dead gap on the
+                  right at desktop widths and making the whole hero look
+                  narrower than the EMERGENCY row directly above it (which
+                  was never wrapped in the same constraint). The individual
+                  elements below (the Ask Haki card, the route-card grid)
+                  keep their own deliberate widths -- this just stops
+                  double-constraining the column they sit in. */}
               <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3 text-left tracking-tight leading-tight">
                 Navigate life's <span className="gradient-text">situations with clarity.</span>
               </h1>
@@ -281,7 +289,7 @@ export default function Home() {
 
               </div>
 
-              <nav aria-label="Popular home destinations" className="mt-5 max-w-3xl">
+              <nav aria-label="Popular home destinations" className="mt-5">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Choose your route</p>
                   <Link href="/navigate" className="text-xs font-semibold text-primary hover:underline">Explore all services</Link>
