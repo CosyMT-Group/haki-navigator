@@ -971,7 +971,29 @@ export const businessesRouter = router({
       .where(eq(businessContentProvenance.businessProfileId, profile.id))
       .orderBy(desc(businessContentProvenance.createdAt));
 
-    return { profile, offerings, locations, documents, feedback, inquiries, provenance };
+    // Edit Organization needs the REAL current classification/location
+    // resolved back to a slug/code (not just the legacy free-text/id
+    // columns on business_profiles) so TaxonomyCascadeSelect and the real
+    // county dropdown can be pre-populated with what's actually on record.
+    let taxonomyNodeSlug: string | null = null;
+    let countyCode: string | null = null;
+    if (profile.organizationId) {
+      const [classification] = await db.select({ slug: organizationSectorTaxonomy.slug })
+        .from(organizationClassifications)
+        .innerJoin(organizationSectorTaxonomy, eq(organizationSectorTaxonomy.id, organizationClassifications.taxonomyNodeId))
+        .where(and(eq(organizationClassifications.organizationId, profile.organizationId), eq(organizationClassifications.isPrimary, true)))
+        .limit(1);
+      taxonomyNodeSlug = classification?.slug ?? null;
+
+      const countyRow = await db.execute(sql`
+        SELECT j.code FROM organization_locations l
+        JOIN jurisdiction_administrative_levels j ON j.id = l."administrativeAreaId"
+        WHERE l."organizationId" = ${profile.organizationId} AND l."isPrimary" = true LIMIT 1;
+      `);
+      countyCode = ((countyRow.rows ?? countyRow)[0] as { code: string } | undefined)?.code ?? null;
+    }
+
+    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode };
   }),
 
   // OIC (Organization Intelligence Center) authorization boundary.

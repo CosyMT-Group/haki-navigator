@@ -72,6 +72,7 @@ const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import RegisterOrganization from "./pages/RegisterOrganization";
+import EditOrganization from "./pages/EditOrganization";
 import InstitutionDirectory from "./pages/InstitutionDirectory";
 import InstitutionProfile from "./pages/InstitutionProfile";
 import OverviewPage from "./pages/oic/OverviewPage";
@@ -244,6 +245,7 @@ function Router() {
         <Route path="/admin/businesses" component={AdminBusinesses} />
         <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/organizations/register" component={RegisterOrganization} />
+        <Route path="/organizations/edit" component={EditOrganization} />
         <Route path="/business/intelligence">
           {() => {
             const [, navigate] = useLocation();

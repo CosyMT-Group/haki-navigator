@@ -264,9 +264,11 @@ export default function BusinessDashboard() {
                 <ShieldCheck className="w-4 h-4 mr-2" /> View Organization Intelligence
               </Button>
             </Link>
-            <Button variant="outline" disabled title="Profile editing isn't available yet — this dashboard shows your real, currently on-file information." className="font-black uppercase tracking-wider opacity-60">
-              <Settings className="w-4 h-4 mr-2" /> Edit Profile
-            </Button>
+            <Link href="/organizations/edit">
+              <Button variant="outline" className="font-black uppercase tracking-wider">
+                <Settings className="w-4 h-4 mr-2" /> Edit Profile
+              </Button>
+            </Link>
           </div>
         </header>
 

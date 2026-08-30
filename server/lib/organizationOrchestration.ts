@@ -22,7 +22,7 @@
  * leave a canonical organization row with no profile, or a profile with no
  * classification, sitting half-created.
  */
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import {
   organizationNames,
   organizationClassifications,
@@ -114,13 +114,26 @@ export async function writeOrganizationCanonicalProfile(
   }
 
   // ─── Classification: resolve the deepest selected node + its ancestors ──
+  // The form exposes exactly one classification selector, not an "add
+  // another classification" affordance, so choosing a new value here means
+  // REPLACE, not append. Any prior classification row for this organization
+  // that isn't the newly selected node is deleted outright (not just
+  // demoted to isPrimary=false) -- a demoted-but-retained row would still
+  // match sector-scoped browsing (organization_classifications is joined by
+  // taxonomyNodeId there, not filtered by isPrimary), silently leaving the
+  // organization discoverable under a sector it was just moved out of.
+  // Multi-classification remains structurally possible for a future
+  // dedicated "add an additional classification" feature -- this form just
+  // isn't that feature.
   if (input.taxonomyNodeSlug) {
     const path = await resolveTaxonomyPath(tx, input.taxonomyNodeSlug);
     if (path.length > 0) {
       const deepest = path[path.length - 1]!;
-      await tx.update(organizationClassifications)
-        .set({ isPrimary: false })
-        .where(and(eq(organizationClassifications.organizationId, input.organizationId), eq(organizationClassifications.isPrimary, true)));
+      await tx.delete(organizationClassifications)
+        .where(and(
+          eq(organizationClassifications.organizationId, input.organizationId),
+          ne(organizationClassifications.taxonomyNodeId, deepest.id),
+        ));
       const existingClassification = await tx.select({ id: organizationClassifications.id })
         .from(organizationClassifications)
         .where(and(eq(organizationClassifications.organizationId, input.organizationId), eq(organizationClassifications.taxonomyNodeId, deepest.id)))
@@ -194,16 +207,22 @@ export async function writeOrganizationCanonicalProfile(
   // ─── Institution type: only linked when it matches the real controlled
   // vocabulary -- never mints a new type from free text, matching this
   // project's "never force-classify without evidence" rule established
-  // throughout this session's taxonomy work. ──────────────────────────────
+  // throughout this session's taxonomy work. Same replace-not-append
+  // reasoning as classification above: the form has one selector, so a
+  // prior link to a different type is deleted, not merely demoted, since
+  // browseOrganizations's institutionTypeCode filter isn't isPrimary-aware
+  // either. ──────────────────────────────────────────────────────────────
   if (input.institutionTypeLabel?.trim()) {
     const [typeRow] = await tx.select({ id: organizationInstitutionTypes.id, label: organizationInstitutionTypes.label })
       .from(organizationInstitutionTypes)
       .where(eq(organizationInstitutionTypes.label, input.institutionTypeLabel.trim()))
       .limit(1);
     if (typeRow) {
-      await tx.update(organizationInstitutionTypeLinks)
-        .set({ isPrimary: false })
-        .where(and(eq(organizationInstitutionTypeLinks.organizationId, input.organizationId), eq(organizationInstitutionTypeLinks.isPrimary, true)));
+      await tx.delete(organizationInstitutionTypeLinks)
+        .where(and(
+          eq(organizationInstitutionTypeLinks.organizationId, input.organizationId),
+          ne(organizationInstitutionTypeLinks.institutionTypeId, typeRow.id),
+        ));
       const existingLink = await tx.select({ id: organizationInstitutionTypeLinks.id })
         .from(organizationInstitutionTypeLinks)
         .where(and(eq(organizationInstitutionTypeLinks.organizationId, input.organizationId), eq(organizationInstitutionTypeLinks.institutionTypeId, typeRow.id)))
