@@ -68,7 +68,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "govt",
     key: "government",
     name: "Government & Public Institutions",
-    categoryName: "Government-owned businesses",
+    categoryName: "Government & Public Administration",
     icon: Landmark,
     color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100",
     bgLight: "bg-indigo-50/50 border-indigo-100",
@@ -226,7 +226,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "health",
     key: "healthcare",
     name: "Healthcare",
-    categoryName: "Healthcare",
+    categoryName: "Healthcare & Social Services",
     icon: HeartPulse,
     color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100",
     bgLight: "bg-rose-50/50 border-rose-100",
@@ -357,7 +357,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "fin",
     key: "finance",
     name: "Financial Services",
-    categoryName: "Finance",
+    categoryName: "Financial Services",
     icon: Building2,
     color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100",
     bgLight: "bg-emerald-50/50 border-emerald-100",
@@ -462,7 +462,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "edu",
     key: "education",
     name: "Education & Research",
-    categoryName: "Education",
+    categoryName: "Education & Training",
     icon: GraduationCap,
     color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100",
     bgLight: "bg-amber-50/50 border-amber-100",
@@ -524,7 +524,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "construct",
     key: "construction",
     name: "Construction & Infrastructure",
-    categoryName: "Construction",
+    categoryName: "Construction & Built Environment",
     icon: HardHat,
     color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100",
     bgLight: "bg-orange-50/50 border-orange-100",
@@ -586,7 +586,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "agri",
     key: "agriculture",
     name: "Agriculture & Food Systems",
-    categoryName: "Agriculture",
+    categoryName: "Agriculture, Food & Natural Resources",
     icon: Leaf,
     color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100",
     bgLight: "bg-green-50/50 border-green-100",
@@ -638,7 +638,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "mfg",
     key: "manufacturing",
     name: "Manufacturing & Industry",
-    categoryName: "Manufacturing & Industry",
+    categoryName: "Manufacturing & Industrial",
     icon: Factory,
     color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100",
     bgLight: "bg-sky-50/50 border-sky-100",
@@ -690,7 +690,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "tech",
     key: "technology",
     name: "Technology & Innovation",
-    categoryName: "Technology",
+    categoryName: "Technology & Digital",
     icon: Cpu,
     color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100",
     bgLight: "bg-purple-50/50 border-purple-100",
@@ -731,7 +731,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "legal",
     key: "legal",
     name: "Legal Services",
-    categoryName: "Legal & Governance",
+    categoryName: "Legal, Professional & Business Services",
     icon: Scale,
     color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100",
     bgLight: "bg-blue-50/50 border-blue-100",
@@ -783,7 +783,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "mining",
     key: "mining",
     name: "Natural Resources & Mining",
-    categoryName: "Mining",
+    categoryName: "Manufacturing & Industrial",
     icon: Mountain,
     color: "bg-stone-50 text-stone-600 border-stone-100 hover:bg-stone-100",
     bgLight: "bg-stone-50/50 border-stone-100",
@@ -856,7 +856,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "environment",
     key: "environment",
     name: "Environment & Waste Management",
-    categoryName: "Environment",
+    categoryName: "Manufacturing & Industrial",
     icon: Recycle,
     color: "bg-lime-50 text-lime-600 border-lime-100 hover:bg-lime-100",
     bgLight: "bg-lime-50/50 border-lime-100",
@@ -930,7 +930,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "ngo",
     key: "ngos",
     name: "NGOs & Development Partners",
-    categoryName: "NGOs",
+    categoryName: "Non-Governmental, Civil Society & Development",
     icon: Users,
     color: "bg-cyan-50 text-cyan-600 border-cyan-100 hover:bg-cyan-100",
     bgLight: "bg-cyan-50/50 border-cyan-100",
@@ -982,7 +982,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "tourism",
     key: "hospitality",
     name: "Tourism & Hospitality",
-    categoryName: "Tourism",
+    categoryName: "Other Commercial & Consumer Services",
     icon: Bed,
     color: "bg-cyan-50 text-cyan-600 border-cyan-100 hover:bg-cyan-100",
     bgLight: "bg-cyan-50/50 border-cyan-100",
@@ -1004,7 +1004,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "retail",
     key: "retail",
     name: "Consumer & Retail",
-    categoryName: "Consumer & Retail",
+    categoryName: "Other Commercial & Consumer Services",
     icon: ShoppingCart,
     color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100",
     bgLight: "bg-teal-50/50 border-teal-100",
@@ -1020,6 +1020,32 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     featuredCollections: [],
     purposeShortcuts: [
       { label: "Find a Retailer", subcategory: "General Merchandise", icon: ShoppingCart },
+    ]
+  },
+  {
+    id: "transport",
+    key: "transport",
+    name: "Transport, Logistics & Mobility",
+    categoryName: "Transport, Logistics & Mobility",
+    icon: Truck,
+    color: "bg-lime-50 text-lime-600 border-lime-100 hover:bg-lime-100",
+    bgLight: "bg-lime-50/50 border-lime-100",
+    badgeText: "Transport & Logistics",
+    description: "Transport companies, logistics and freight operators, courier services, airlines, ports, warehousing, public transport, and mobility companies.",
+    // Kept intentionally sparse -- no organizations are classified under this
+    // sector yet (a real, honest gap, not a placeholder to hide), so this
+    // avoids the same "hand-authored content nobody's data ever matched"
+    // problem this file's other sectors were fixed for elsewhere in the app.
+    subcategories: [
+      { id: "freight_logistics", name: "Freight & Logistics", description: "Freight forwarding, logistics, and warehousing operators", examples: [] },
+      { id: "courier_delivery", name: "Courier & Delivery", description: "Courier, parcel, and last-mile delivery companies", examples: [] },
+      { id: "public_transport", name: "Public & Passenger Transport", description: "Bus, matatu, rail, and other public transport operators", examples: [] },
+      { id: "aviation_maritime", name: "Aviation, Maritime & Ports", description: "Airlines, shipping lines, and port operators", examples: [] },
+    ],
+    domainFilters: [],
+    featuredCollections: [],
+    purposeShortcuts: [
+      { label: "Find a Logistics Provider", subcategory: "Freight & Logistics", icon: Truck },
     ]
   }
 ];
@@ -1043,6 +1069,7 @@ export function normalizeEcosystemKey(keyOrCategory?: string): string | null {
   if (q.includes("ngo") || q.includes("foundation")) return "ngos";
   if (q.includes("mining") || q.includes("mineral") || q.includes("quarry") || q.includes("quarrying")) return "mining";
   if (q.includes("waste") || q.includes("recycl") || q.includes("sanitation") || q.includes("environment")) return "environment";
+  if (q.includes("transport") || q.includes("logistic") || q.includes("freight") || q.includes("mobility") || q.includes("courier")) return "transport";
 
   const direct = ECOSYSTEMS.find(e => e.key === q || e.categoryName.toLowerCase() === q);
   return direct ? direct.key : null;

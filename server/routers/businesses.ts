@@ -1904,6 +1904,7 @@ export const businessesRouter = router({
         id: businessProfiles.id,
         sectorCategoryId: businessProfiles.sectorCategoryId,
         sectorSubcategoryId: businessProfiles.sectorSubcategoryId,
+        sectorTaxonomyId: businessProfiles.sectorTaxonomyId,
         county: businessProfiles.county,
         verificationStatus: businessProfiles.verificationStatus,
       })
@@ -1919,7 +1920,15 @@ export const businessesRouter = router({
     const profileToTaxonomyIds = new Map<number, number[]>();
 
     for (const row of joined) {
-      const ids = [row.sectorCategoryId, row.sectorSubcategoryId].filter((x): x is number => !!x);
+      // sectorTaxonomyId (the new canonical field, pointing at the deepest
+      // classified node) takes precedence over the legacy pair when present
+      // -- counting both would double-count this row once directly and
+      // again via the new rollup below whenever sectorTaxonomyId is a
+      // descendant of the legacy sectorCategoryId, which is common since
+      // both were populated from overlapping free-text category data.
+      const ids = row.sectorTaxonomyId
+        ? [row.sectorTaxonomyId]
+        : [row.sectorCategoryId, row.sectorSubcategoryId].filter((x): x is number => !!x);
       for (const id of ids) {
         const s = statsByTaxonomyId.get(id) ?? { total: 0, verified: 0, counties: new Set<string>() };
         s.total++;
@@ -1944,6 +1953,37 @@ export const businessesRouter = router({
       }
     }
 
+    // Descendant-inclusive rollup: the taxonomy consolidation reparented
+    // ~65 legacy nodes (e.g. an old flat "Government" bucket with 118
+    // organizations directly on it) to become descendants of the 12
+    // canonical sectors rather than deleting them. Without rollup, a
+    // sector's own displayed total would only count organizations
+    // classified EXACTLY on that node, silently missing everything now
+    // nested one or more levels beneath it -- the same bug class this
+    // page's subcategory rows were already fixed for once before.
+    const childrenBySlug = new Map<string, string[]>();
+    for (const t of taxonomyRows) {
+      if (!t.parentSlug) continue;
+      const list = childrenBySlug.get(t.parentSlug) ?? [];
+      list.push(t.slug);
+      childrenBySlug.set(t.parentSlug, list);
+    }
+    const bySlugId = new Map<string, number>(taxonomyRows.map(t => [t.slug, t.id]));
+    const rolledUpTotal = new Map<string, number>();
+    function rollup(slug: string, seen = new Set<string>()): number {
+      if (rolledUpTotal.has(slug)) return rolledUpTotal.get(slug)!;
+      if (seen.has(slug)) return 0; // cycle guard
+      seen.add(slug);
+      const id = bySlugId.get(slug);
+      let total = id !== undefined ? (statsByTaxonomyId.get(id)?.total ?? 0) : 0;
+      for (const child of childrenBySlug.get(slug) ?? []) {
+        total += rollup(child, seen);
+      }
+      rolledUpTotal.set(slug, total);
+      return total;
+    }
+    for (const t of taxonomyRows) rollup(t.slug);
+
     const taxonomy = taxonomyRows
       .map(t => {
         const s = statsByTaxonomyId.get(t.id);
@@ -1953,7 +1993,8 @@ export const businessesRouter = router({
           parentSlug: t.parentSlug,
           label: t.label,
           isCurated: t.isCurated,
-          total: s?.total ?? 0,
+          total: rolledUpTotal.get(t.slug) ?? s?.total ?? 0,
+          ownTotal: s?.total ?? 0,
           verified: s?.verified ?? 0,
           counties: s ? [...s.counties] : [],
           services: servicesByTaxonomyId.get(t.id) ?? 0,

@@ -36,7 +36,8 @@ import {
   Users,
   Award,
   Compass,
-  Plus
+  Plus,
+  Truck
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
@@ -63,17 +64,26 @@ const SECTOR_DISPLAY: Record<string, { name: string; key: string; icon: typeof L
   "Agriculture, Food & Natural Resources": { name: "Agriculture", key: "agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100" },
   "Legal, Professional & Business Services": { name: "Legal & Professional", key: "legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100" },
   "Manufacturing & Industrial": { name: "Manufacturing", key: "manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100" },
-  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "commercial", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
-  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: ShoppingCart, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
+  // Reuses the existing "hospitality" ecosystem (Tourism & Hospitality) as
+  // this consolidated sector's representative entry point, rather than
+  // authoring a third parallel ecosystem entry for the same underlying
+  // categoryName -- "hospitality" and "retail" both already map to "Other
+  // Commercial & Consumer Services" and remain independently reachable.
+  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
+  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: Truck, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
   "Non-Governmental, Civil Society & Development": { name: "NGOs & Civil Society", key: "ngos", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100" },
 };
 const FALLBACK_SECTOR_DISPLAY = { icon: Building2, color: "bg-muted text-muted-foreground border-border hover:bg-muted/80" };
 
+// Each card's href carries a real filter/sort param BusinessDirectorySearch.tsx
+// actually applies (verified status + one of its four real sort modes) --
+// these previously all pointed at the same bare, unfiltered /directory/search
+// despite each being labeled "Instant Filter".
 const TRENDING_CARDS = [
-  { id: "trusted", label: "Most Trusted Organizations", icon: ShieldCheck, color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { id: "verified", label: "Recently Verified", icon: CheckCircle2, color: "bg-blue-50 text-blue-700 border-blue-200" },
-  { id: "near", label: "Near You", icon: MapPin, color: "bg-purple-50 text-purple-700 border-purple-200" },
-  { id: "new", label: "New Organizations", icon: Sparkles, color: "bg-amber-50 text-amber-700 border-amber-200" },
+  { id: "trusted", label: "Most Trusted Organizations", icon: ShieldCheck, color: "bg-emerald-50 text-emerald-700 border-emerald-200", href: "/directory/search?verified=true&sort=rating" },
+  { id: "verified", label: "Recently Verified", icon: CheckCircle2, color: "bg-blue-50 text-blue-700 border-blue-200", href: "/directory/search?verified=true&sort=recent" },
+  { id: "near", label: "Near You", icon: MapPin, color: "bg-purple-50 text-purple-700 border-purple-200", href: "/directory/search?county=Nairobi" },
+  { id: "new", label: "New Organizations", icon: Sparkles, color: "bg-amber-50 text-amber-700 border-amber-200", href: "/directory/search?sort=recent&verified=false" },
 ];
 
 const COUNTIES = [
@@ -600,13 +610,13 @@ export default function BusinessDirectory() {
                     Popular Organization Filters & Curated Lists
                   </p>
                 </div>
-                <button 
-                  onClick={resetFilters}
+                <Link
+                  href="/directory/search"
                   className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 uppercase tracking-wider"
                 >
                   View All
                   <ChevronRight className="w-4 h-4" />
-                </button>
+                </Link>
               </div>
 
               {/* Scrollable / Grid Quick Action Cards */}
@@ -616,7 +626,7 @@ export default function BusinessDirectory() {
                   return (
                     <Link
                       key={card.id}
-                      href={card.id === "near" ? "/directory/search?county=Nairobi" : "/directory/search"}
+                      href={card.href}
                       className={cn(
                         "p-4 rounded-2xl border flex items-center gap-3 transition-all cursor-pointer text-left hover:shadow-md hover:scale-[1.01]",
                         card.color

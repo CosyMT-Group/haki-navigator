@@ -79,6 +79,8 @@ export default function BusinessDirectorySearch() {
   const subcategoryParam = searchParams.get("subcategory") || "";
   const countyParam = searchParams.get("county") || "";
   const queryParam = searchParams.get("q") || "";
+  const sortParam = searchParams.get("sort") || "";
+  const verifiedParam = searchParams.get("verified");
 
   // Derive active ecosystem definition
   const activeEcosystem = useMemo(() => {
@@ -119,10 +121,10 @@ export default function BusinessDirectorySearch() {
   const [selectedSubcategory, setSelectedSubcategory] = useState(subcategoryParam || "All");
   const [selectedInstitutionType, setSelectedInstitutionType] = useState("All");
   const [selectedCounty, setSelectedCounty] = useState(countyParam || "All");
-  const [showOnlyVerified, setShowOnlyVerified] = useState(true);
+  const [showOnlyVerified, setShowOnlyVerified] = useState(verifiedParam === "false" ? false : true);
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const [sortBy, setSortBy] = useState("score");
+  const [sortBy, setSortBy] = useState(["score", "rating", "name", "recent"].includes(sortParam) ? sortParam : "score");
   const [resultLimit, setResultLimit] = useState(50);
 
   // Quick Preview Modal
@@ -184,6 +186,7 @@ export default function BusinessDirectorySearch() {
       intelligenceScore: b.intelligenceScore?.overallScore ?? null,
       rating: b.rating ?? null,
       reviewsCount: b.reviewCount ?? 0,
+      createdAt: b.createdAt ?? null,
       initials: (b.tradingName || b.name).substring(0, 3).toUpperCase(),
       phone: b.contactPhone ?? null,
       email: b.contactEmail ?? null,
@@ -192,7 +195,7 @@ export default function BusinessDirectorySearch() {
     }));
 
     // Filter baseList by client side criteria & strict ecosystem scope
-    return baseList.filter(org => {
+    let filtered = baseList.filter(org => {
       // 1. Strict Active Ecosystem Context Guard
       if (activeEcosystem) {
         const ecoCategory = activeEcosystem.categoryName.toLowerCase();
@@ -250,7 +253,25 @@ export default function BusinessDirectorySearch() {
 
       return true;
     });
-  }, [serverBusinesses, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters]);
+
+    // "Sort by" was previously decorative -- the dropdown updated its own
+    // display value but the result list never actually reordered. "score"
+    // (the default) is left as the server's own relevance ordering; the
+    // other three options are real, comparable fields already on each row.
+    if (sortBy === "rating") {
+      filtered = [...filtered].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+    } else if (sortBy === "name") {
+      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === "recent") {
+      filtered = [...filtered].sort((a, b) => {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return bTime - aTime;
+      });
+    }
+
+    return filtered;
+  }, [serverBusinesses, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, sortBy]);
 
   // Real counts derived from what's actually displayed — never a fabricated
   // multiplier/offset formula (MASTER/10 production integrity: no
