@@ -8,6 +8,7 @@ import { seedPartners } from "./partners";
 import { seedCkm } from "./ckm";
 import { seedBusinesses } from "./businesses";
 import { seedOrganizationSectorTaxonomy } from "./organizationSectorTaxonomy";
+import { seedGovernmentStructure } from "./governmentStructure";
 import { seedConstitution } from "./constitution";
 import { seedSituations } from "./situations";
 import { seedUserArchetypes } from "./userArchetypes";
@@ -26,6 +27,7 @@ export async function runMasterSeed(overrideDb?: any) {
     await seedCkm(overrideDb);
     await seedBusinesses(overrideDb);
     await seedOrganizationSectorTaxonomy(overrideDb);
+    await seedGovernmentStructure(overrideDb);
     await seedConstitution(overrideDb);
     await seedSituations(overrideDb);
     await seedUserArchetypes(overrideDb);
