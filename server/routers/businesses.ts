@@ -8,6 +8,7 @@ import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligenc
 import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
 import { resolveOicViewTarget, requireOrgAccess } from "../_core/orgAccess";
 import { publishCivicNotification } from "../_core/civicNotifications";
+import { findLikelyExistingOrganization } from "../lib/organizationDedup";
 
 // Gate 12 fix — an organization's genuine secondary industries, validated
 // against the same real ecosystem-key vocabulary the rest of the platform
@@ -629,6 +630,23 @@ export const businessesRouter = router({
         .where(eq(businessProfiles.claimedByUserId, ctx.user.id)).limit(1);
       if (existing) {
         throw new TRPCError({ code: "CONFLICT", message: "You already manage an organization on HAKI. Contact support to register an additional one." });
+      }
+
+      // Root-cause fix for organization duplication: this used to check
+      // only per-user ownership above, so nothing stopped a second,
+      // unrelated registration of an organization that already exists
+      // elsewhere on the canonical spine (as a business, a government/CKM
+      // record, or an institution) -- see server/lib/organizationDedup.ts.
+      const likelyDuplicate = await findLikelyExistingOrganization(db, {
+        name: input.name,
+        websiteUrl: input.websiteUrl,
+        registrationNumber: input.registrationNumber,
+      });
+      if (likelyDuplicate) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "An organization matching this name/website already exists on HAKI. Contact support if you believe this is an error.",
+        });
       }
 
       const slugBase = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
