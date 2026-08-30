@@ -27,6 +27,11 @@ const DEFAULT_VIDEO = "/videos/kenya-preview.mp4";
 const DEFAULT_ACCENT = "from-primary/85 via-primary/40 to-transparent";
 const ROTATE_MS = 4500;
 
+/** True only for a real, currently-active paid placement -- never shown speculatively. */
+function isSponsored(ad: { planTier: string; sponsoredUntil: string | Date | null }): boolean {
+  return ad.planTier === "sponsored" && !!ad.sponsoredUntil && new Date(ad.sponsoredUntil).getTime() > Date.now();
+}
+
 function BoardSkeleton() {
   return <div className="aspect-[21/9] sm:aspect-[3/1] rounded-2xl skeleton" />;
 }
@@ -103,6 +108,11 @@ export function AdBoardRotator() {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className={cn("absolute inset-0 bg-gradient-to-t", active.accentColor || DEFAULT_ACCENT)} />
+      {isSponsored(active) && (
+        <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
+          Sponsored
+        </span>
+      )}
       <div className="relative z-10 flex w-full items-end justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
           <p className="text-base sm:text-lg font-bold text-white leading-tight truncate">{active.name}</p>

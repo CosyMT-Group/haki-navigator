@@ -10,6 +10,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { registerNotificationStream } from "./realtimeNotifications";
 import { registerRealtimeFeedStream } from "./realtimeFeed";
+import { registerPaymentWebhooks } from "./paymentWebhooks";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -34,6 +35,11 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  // Payment webhooks MUST be registered before the app-wide json() parser
+  // below -- Stripe's signature verification needs the raw request body,
+  // and once express.json() has consumed the stream there's no getting it
+  // back for a later route.
+  registerPaymentWebhooks(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

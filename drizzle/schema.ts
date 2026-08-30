@@ -3966,15 +3966,70 @@ export const advertisements = pgTable("advertisements", {
   description: text("description"), // nullable -- omitted, never guessed, when not genuinely known
   href: text("href").notNull(),
   isExternal: boolean("isExternal").notNull().default(true),
-  videoUrl: text("videoUrl"), // nullable -- falls back to the shared default clip client-side when absent
+  videoUrl: text("videoUrl"), // nullable -- falls back to the shared default clip client-side when absent; also the real custom-creative slot for paid advertisers
   accentColor: varchar("accentColor", { length: 64 }), // a Tailwind gradient-stop class list, not a third-party brand color
   displayOrder: integer("displayOrder").notNull().default(0),
   isActive: boolean("isActive").notNull().default(true),
   isDemo: boolean("isDemo").notNull().default(true),
   clickCount: integer("clickCount").notNull().default(0),
+  // Real paid-plan state -- set only by a completed advertisement_payments
+  // row (see below), never by the client directly.
+  planTier: varchar("planTier", { length: 16 }).notNull().default("free"), // "free" | "sponsored"
+  sponsoredUntil: timestamp("sponsoredUntil"), // nullable; null unless planTier="sponsored"
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
 export type Advertisement = typeof advertisements.$inferSelect;
 export type InsertAdvertisement = typeof advertisements.$inferInsert;
+
+// ─── Advertisement Plans, Coupons & Payments — real paid placements ────────────
+// Backs the real M-Pesa (Daraja STK Push) + Stripe Checkout integration in
+// server/payments/. A plan's price is admin-configurable data, not a
+// hardcoded business decision baked into code. A coupon can discount a plan
+// down to (and including) 0 -- a 100%-off coupon is a genuine, standard
+// e-commerce pattern (free trial / test code), not a fake payment bypass:
+// the checkout flow is real, the amount due is legitimately zero, so no
+// gateway call is needed to "complete" it, same as any real system.
+export const advertisementPlans = pgTable("advertisement_plans", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 128 }).notNull(),
+  priceKes: integer("priceKes").notNull(), // whole KES, matches M-Pesa's integer-shilling requirement
+  priceUsd: decimal("priceUsd", { precision: 10, scale: 2 }), // nullable -- only needed if/when Stripe is priced separately
+  durationDays: integer("durationDays").notNull(),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AdvertisementPlan = typeof advertisementPlans.$inferSelect;
+
+export const advertisementCoupons = pgTable("advertisement_coupons", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  discountPercent: integer("discountPercent").notNull(), // 1-100
+  maxRedemptions: integer("maxRedemptions"), // nullable = unlimited
+  timesRedeemed: integer("timesRedeemed").notNull().default(0),
+  expiresAt: timestamp("expiresAt"), // nullable = never
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AdvertisementCoupon = typeof advertisementCoupons.$inferSelect;
+
+export const advertisementPayments = pgTable("advertisement_payments", {
+  id: serial("id").primaryKey(),
+  advertisementId: integer("advertisementId").notNull(),
+  planId: integer("planId").notNull(),
+  couponId: integer("couponId"), // nullable
+  provider: varchar("provider", { length: 16 }).notNull(), // "mpesa" | "stripe" | "coupon" (coupon = $0, no gateway involved)
+  amountKes: integer("amountKes").notNull(), // final amount actually due, after any coupon discount
+  status: varchar("status", { length: 16 }).notNull().default("pending"), // "pending" | "completed" | "failed"
+  providerReference: text("providerReference"), // M-Pesa CheckoutRequestID or Stripe Checkout Session ID; null for pure-coupon payments
+  phoneNumber: varchar("phoneNumber", { length: 20 }), // M-Pesa only
+  failureReason: text("failureReason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type AdvertisementPayment = typeof advertisementPayments.$inferSelect;
+export type InsertAdvertisementPayment = typeof advertisementPayments.$inferInsert;

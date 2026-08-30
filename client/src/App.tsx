@@ -99,6 +99,7 @@ const GuidanceModelMatrix = lazy(() => import("./pages/GuidanceModelMatrix"));
 const AdminAccessibility = lazy(() => import("./pages/AdminAccessibility"));
 const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
+const AdminAdvertisements = lazy(() => import("./pages/AdminAdvertisements"));
 import PulseInbox from "./pages/PulseInbox";
 import PulseDetail from "./pages/PulseDetail";
 import VideoPreview from "./pages/VideoPreview";
@@ -274,6 +275,7 @@ function Router() {
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
         <Route path="/admin/consultations" component={AdminOfficialConsultations} />
         <Route path="/admin/feedback" component={AdminFeedback} />
+        <Route path="/admin/advertisements" component={AdminAdvertisements} />
         <Route path="/admin/accessibility" component={AdminAccessibility} />
         <Route path="/admin/analytics" component={AdminAnalytics} />
         <Route path="/pulse" component={PulseInbox} />
