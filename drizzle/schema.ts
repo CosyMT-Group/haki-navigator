@@ -1957,6 +1957,53 @@ export const organizationDedupReview = pgTable("organization_dedup_review", {
 export type OrganizationDedupReviewRow = typeof organizationDedupReview.$inferSelect;
 export type InsertOrganizationDedupReview = typeof organizationDedupReview.$inferInsert;
 
+// ─── Classification dimensions (frontend-orchestration directive) ─────────
+// Sector (organization_sector_taxonomy, above) is one dimension among
+// several. Institution type ("Ministry", "Regulatory Authority", "State
+// Corporation") and government level ("National"/"County") are independent,
+// flat controlled vocabularies -- never collapsed into a sector label like
+// "Government -- Water Regulation".
+export const organizationInstitutionTypes = pgTable("organization_institution_types", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  label: varchar("label", { length: 128 }).notNull(),
+  description: text("description"),
+  sortOrder: integer("sortOrder").notNull().default(0),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OrganizationInstitutionTypeRow = typeof organizationInstitutionTypes.$inferSelect;
+
+export const organizationInstitutionTypeLinks = pgTable("organization_institution_type_links", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  institutionTypeId: integer("institutionTypeId").notNull().references(() => organizationInstitutionTypes.id, { onDelete: "cascade" }),
+  isPrimary: boolean("isPrimary").notNull().default(true),
+  classifiedBy: varchar("classifiedBy", { length: 32 }).notNull().default("system"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  orgTypeUnique: unique("organization_institution_type_links_org_type_unique").on(table.organizationId, table.institutionTypeId),
+}));
+export type OrganizationInstitutionTypeLinkRow = typeof organizationInstitutionTypeLinks.$inferSelect;
+
+export const organizationGovernmentLevels = pgTable("organization_government_levels", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 32 }).notNull().unique(),
+  label: varchar("label", { length: 64 }).notNull(),
+  sortOrder: integer("sortOrder").notNull().default(0),
+});
+export type OrganizationGovernmentLevelRow = typeof organizationGovernmentLevels.$inferSelect;
+
+export const organizationGovernmentLevelLinks = pgTable("organization_government_level_links", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  governmentLevelId: integer("governmentLevelId").notNull().references(() => organizationGovernmentLevels.id, { onDelete: "cascade" }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  orgLevelUnique: unique("organization_government_level_links_org_level_unique").on(table.organizationId, table.governmentLevelId),
+}));
+export type OrganizationGovernmentLevelLinkRow = typeof organizationGovernmentLevelLinks.$inferSelect;
+
 // ─── Foundational Remediation Phase 5 — Jurisdictional Presence ─────────────
 // Where/how a canonical organization exists within a jurisdiction --
 // headquarters, subsidiary, branch, franchise, etc. An organization must
