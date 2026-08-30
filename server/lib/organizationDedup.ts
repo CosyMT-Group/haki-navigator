@@ -1,21 +1,28 @@
 /**
- * Cross-type duplicate detection for the canonical organization spine.
+ * Cross-type duplicate detection for the canonical organization spine --
+ * the identity-resolution choke point the Canonical Organization
+ * Architecture calls for every organization-creation write path to use
+ * (registerOrganization today; admin creation and future import/seed paths
+ * should route through this same function rather than inserting directly).
  *
  * registerOrganization (routers/businesses.ts) previously checked only
  * whether the authenticated user already owned an organization -- nothing
  * stopped a second, unrelated registration of an organization that already
  * exists as a business_profiles, ckm_organisations, or institutions row
  * (the root cause behind real duplicates like Kenya Revenue Authority
- * existing as two separate canonical organizations). This is a soft,
- * message-based guard, not a DB-level unique constraint -- real
- * organizations can legitimately share generic names, so a hard constraint
- * would block legitimate registrations; an exact-match check with a clear,
- * human-reviewable rejection is the safer bar.
+ * existing as two separate canonical organizations -- see
+ * scripts/merge-duplicate-organizations.ts for the 61-group cleanup this
+ * caused). This is a soft, message-based guard, not a DB-level unique
+ * constraint -- real organizations can legitimately share generic names, so
+ * a hard constraint would block legitimate registrations; an exact-match
+ * check with a clear, human-reviewable rejection is the safer bar.
  *
- * Reuses the same three-table union pattern already proven in
- * routers/organizations.ts's `search` procedure.
+ * Checks organization_names first (the canonical name registry covering
+ * every organization type, including its aliases/acronyms/former names --
+ * broader coverage than matching only a profile table's own `name` column)
+ * before falling back to the original three-table union pattern.
  */
-import { ilike, eq, or } from "drizzle-orm";
+import { ilike, eq, or, sql } from "drizzle-orm";
 import { businessProfiles, ckmOrganisations, institutions } from "../../drizzle/schema";
 
 export type OrganizationDedupKind = "business" | "government" | "institution";
@@ -38,6 +45,26 @@ export async function findLikelyExistingOrganization(
   const name = params.name.trim();
   const websiteUrl = params.websiteUrl?.trim() || undefined;
   const registrationNumber = params.registrationNumber?.trim() || undefined;
+
+  // Broadest, cheapest check first: an exact normalized-name match against
+  // the canonical name registry (covers every org type's primary name plus
+  // every alias/acronym/former name recorded for it).
+  const nameMatch = await db.execute(sql`
+    SELECT o."canonicalName",
+      EXISTS (SELECT 1 FROM business_profiles b WHERE b."organizationId" = o.id) AS "hasBusiness",
+      EXISTS (SELECT 1 FROM ckm_organisations c WHERE c."organizationId" = o.id) AS "hasCkm",
+      EXISTS (SELECT 1 FROM institutions i WHERE i."organizationId" = o.id) AS "hasInstitution"
+    FROM organization_names n
+    JOIN organizations o ON o.id = n."organizationId"
+    WHERE n."normalizedName" = lower(immutable_unaccent(${name})) AND o.status = 'active'
+    LIMIT 1;
+  `);
+  const nameMatchRow = (nameMatch.rows ?? nameMatch)[0] as
+    { canonicalName: string; hasBusiness: boolean; hasCkm: boolean; hasInstitution: boolean } | undefined;
+  if (nameMatchRow) {
+    const kind: OrganizationDedupKind = nameMatchRow.hasBusiness ? "business" : nameMatchRow.hasCkm ? "government" : "institution";
+    return { kind, name: nameMatchRow.canonicalName };
+  }
 
   const bizConditions = [ilike(businessProfiles.name, name)];
   if (websiteUrl) bizConditions.push(eq(businessProfiles.websiteUrl, websiteUrl));

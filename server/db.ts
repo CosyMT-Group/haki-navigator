@@ -3,6 +3,9 @@ import { eq } from "drizzle-orm";
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { Pool } from "pg";
 import fs from "fs";
 import path from "path";
@@ -124,7 +127,18 @@ export async function getDb(): Promise<any> {
     // Fallback: embedded PGlite in-memory database engine
     try {
       console.log("[Database] Initializing embedded PGlite in-memory database fallback...");
-      _pglite = new PGlite();
+      // Canonical Organization Architecture (migration 0070+) added
+      // CREATE EXTENSION pg_trgm/pgcrypto/unaccent and a function built on
+      // them (immutable_unaccent, backing organization_names.normalizedName)
+      // -- without loading the matching PGlite contrib modules, those
+      // CREATE EXTENSION statements silently no-op, gen_random_uuid()/
+      // unaccent()/similarity() are all undefined, and every downstream
+      // CREATE TABLE that depends on them fails just as silently in
+      // initPgliteSchema's per-statement catch block (real regression this
+      // caused: organization_names never existed in the test fallback,
+      // breaking every registerOrganization test that reached the new
+      // identity-resolution check).
+      _pglite = new PGlite({ extensions: { pg_trgm, pgcrypto, unaccent } });
       const dbInstance = drizzlePglite({ client: _pglite });
 
       // Apply migrations & seed data to PGlite synchronously before returning
@@ -189,6 +203,46 @@ export function convertMysqlToPostgres(sql: string): string {
   return res;
 }
 
+// A naive `sql.split(";")` breaks any migration containing a dollar-quoted
+// function body (`CREATE FUNCTION ... AS $$ ... ; ... $$ LANGUAGE ...`) --
+// the semicolons inside the body get treated as statement boundaries,
+// producing syntactically invalid fragments that fail silently in
+// initPgliteSchema's per-statement catch block. This tracks whether the
+// scanner is inside a `$tag$...$tag$` block (Postgres's dollar-quoting,
+// tag may be empty as in `$$`) and only splits on `;` outside of one.
+function splitSqlStatements(sql: string): string[] {
+  const statements: string[] = [];
+  let current = "";
+  let dollarTag: string | null = null;
+  for (let i = 0; i < sql.length; i++) {
+    if (dollarTag === null) {
+      const tagMatch = sql.slice(i).match(/^\$([a-zA-Z_]*)\$/);
+      if (tagMatch) {
+        dollarTag = tagMatch[0];
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        continue;
+      }
+      if (sql[i] === ";") {
+        statements.push(current);
+        current = "";
+        continue;
+      }
+      current += sql[i];
+    } else {
+      if (sql.slice(i, i + dollarTag.length) === dollarTag) {
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        dollarTag = null;
+        continue;
+      }
+      current += sql[i];
+    }
+  }
+  if (current.trim()) statements.push(current);
+  return statements;
+}
+
 async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
   try {
     const drizzleDir = path.join(process.cwd(), "drizzle");
@@ -211,7 +265,7 @@ async function initPgliteSchema(pglite: PGlite, dbInstance: any) {
 
           const rawSql = fs.readFileSync(filePath, "utf8");
           const cleanSql = convertMysqlToPostgres(rawSql);
-          const statements = cleanSql.split(";");
+          const statements = splitSqlStatements(cleanSql);
 
           for (const stmt of statements) {
             const trimmed = stmt.trim();
