@@ -33,7 +33,10 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
   // honestly, not hidden, but with no slug to route a profile page to.
   // Never fabricate one; render as informational and non-clickable instead.
   const hasProfile = business.hasProfile !== false;
-  const profileHref = hasProfile ? `/directory/${business.slug}` : undefined;
+  // Government/CKM organizations (organizations.browseBySector) have their
+  // own profile route, not the business directory's -- everything else
+  // keeps the existing /directory/:slug behavior unchanged.
+  const profileHref = business.profileHrefOverride ?? (hasProfile ? `/directory/${business.slug}` : undefined);
 
   if (viewMode === "list") {
     return (

@@ -131,6 +131,39 @@ export const organizationsRouter = router({
         .orderBy(organizationSectorTaxonomy.sortOrder, organizationSectorTaxonomy.label);
     }),
 
+  // Actual, listable organization records for a Level-0 sector (and every
+  // descendant node) -- countBySector answers "how many," this answers
+  // "which ones." Without this, the landing page's sector tiles showed a
+  // real, correct count while every deeper page that's supposed to list
+  // those same organizations (business_profiles-only queries) returned zero
+  // results for anything classified under ckm_organisations -- the count
+  // was real, but nothing behind it was ever visible.
+  browseBySector: publicProcedure
+    .input(z.object({ sectorLabel: z.string(), limit: z.number().min(1).max(100).default(50) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const result = await db.execute(sql`
+        WITH RECURSIVE d AS (
+          SELECT id, slug FROM organization_sector_taxonomy WHERE label = ${input.sectorLabel} AND "parentSlug" IS NULL
+          UNION ALL
+          SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+        )
+        SELECT c.id, c.name, c.slug, c.acronym, c."orgType", c.description, c.website,
+               c."verificationStatus", c."lastVerifiedAt"
+        FROM ckm_organisations c
+        WHERE c."sectorTaxonomyId" IN (SELECT id FROM d)
+          AND c."isActive" = true
+        ORDER BY c.name
+        LIMIT ${input.limit};
+      `);
+      return (result.rows ?? result) as Array<{
+        id: number; name: string; slug: string; acronym: string | null; orgType: string;
+        description: string | null; website: string | null; verificationStatus: string;
+        lastVerifiedAt: string | null;
+      }>;
+    }),
+
   // Organization count per Level-0 sector, including every descendant node
   // (a business classified under Finance -> Banking -> Commercial Banks
   // counts toward "Financial Services"), across all three domain tables.

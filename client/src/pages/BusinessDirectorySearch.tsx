@@ -159,6 +159,17 @@ export default function BusinessDirectorySearch() {
     limit: resultLimit
   }, { placeholderData: keepPreviousData });
 
+  // searchBusinesses only ever queries business_profiles -- for sectors that
+  // are mostly or entirely government/regulatory bodies (ckm_organisations),
+  // that query alone returns zero results even when the sector's own tile
+  // on the landing page correctly counts hundreds of real organizations.
+  // Fetches the real records so this page can actually show them, not just
+  // count them.
+  const { data: ckmOrgResults } = trpc.organizations.browseBySector.useQuery(
+    { sectorLabel: activeEcosystem?.categoryName ?? "", limit: resultLimit },
+    { enabled: !!activeEcosystem?.categoryName }
+  );
+
   // Directory forensic investigation, count-integrity fix: this used to
   // unconditionally concatenate a hardcoded FALLBACK_ORGANIZATIONS_DATABASE
   // (including a second, fabricated "KCB Bank Kenya" record with invented
@@ -193,6 +204,45 @@ export default function BusinessDirectorySearch() {
       website: b.websiteUrl ?? null,
       dataStatus: "recorded" as const,
     }));
+
+    // Real government/regulatory organizations (ckm_organisations) for the
+    // active sector -- already correctly scoped by the backend query itself
+    // (descendant-inclusive taxonomy match), so these skip the business-only
+    // category/subcategory/institutionType/county filters below, which don't
+    // apply the same way to this domain. Search text and verified-only still
+    // apply, matching user expectations when either is active.
+    const ckmList: any[] = (ckmOrgResults ?? [])
+      .filter((c) => {
+        if (showOnlyVerified && c.verificationStatus !== "verified") return false;
+        if (search) {
+          const q = search.toLowerCase();
+          if (!c.name.toLowerCase().includes(q) && !(c.description ?? "").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      })
+      .map((c) => ({
+        id: `ckm-${c.id}`,
+        slug: c.slug,
+        name: c.name,
+        tradingName: c.acronym ? `${c.name} (${c.acronym})` : c.name,
+        category: activeEcosystem?.categoryName ?? "Government",
+        subcategory: c.orgType,
+        verificationStatus: c.verificationStatus,
+        county: null,
+        town: null,
+        tags: [activeEcosystem?.name ?? "Government", c.verificationStatus === "verified" ? "Verified" : "Registered"],
+        description: c.description,
+        intelligenceScore: null,
+        rating: null,
+        reviewsCount: 0,
+        createdAt: c.lastVerifiedAt,
+        initials: c.name.substring(0, 3).toUpperCase(),
+        phone: null,
+        email: null,
+        website: c.website,
+        dataStatus: "recorded" as const,
+        profileHrefOverride: `/knowledge/organisations/${c.slug}`,
+      }));
 
     // Filter baseList by client side criteria & strict ecosystem scope
     let filtered = baseList.filter(org => {
@@ -254,6 +304,8 @@ export default function BusinessDirectorySearch() {
       return true;
     });
 
+    filtered = [...filtered, ...ckmList];
+
     // "Sort by" was previously decorative -- the dropdown updated its own
     // display value but the result list never actually reordered. "score"
     // (the default) is left as the server's own relevance ordering; the
@@ -271,7 +323,7 @@ export default function BusinessDirectorySearch() {
     }
 
     return filtered;
-  }, [serverBusinesses, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, sortBy]);
+  }, [serverBusinesses, ckmOrgResults, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, showOnlyVerified, sortBy]);
 
   // Real counts derived from what's actually displayed — never a fabricated
   // multiplier/offset formula (MASTER/10 production integrity: no
