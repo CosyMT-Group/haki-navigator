@@ -778,7 +778,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                 <ChevronDown className="w-3 h-3" />
                               </button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="center" className="w-80 sm:w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
+                            <DropdownMenuContent align="center" collisionPadding={12} className="w-[calc(100vw-1.5rem)] max-w-80 sm:w-96 sm:max-w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
                               <DropdownMenuItem asChild>
                                 <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex items-center justify-between group">
                                   <div className="flex flex-col items-start gap-0.5">

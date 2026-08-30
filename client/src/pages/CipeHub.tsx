@@ -230,7 +230,7 @@ export default function CipeHub() {
 
         {/* Main Navigation Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-muted p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap">
+          <TabsList className="bg-muted p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap h-auto sm:h-9">
             <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
               <BookOpen className="w-4 h-4 shrink-0 text-blue-600" />
               <span className="truncate">Consultations ({consultations?.length || 0})</span>

@@ -27,9 +27,6 @@ import {
   TrendingUp,
   PlayCircle,
   AlertCircle,
-  Rocket,
-  Flag,
-  BarChart3,
   Store,
   MessageSquare,
   Mic,
@@ -38,7 +35,7 @@ import {
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
 import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
-import { InteractiveRow } from "@/components/InteractiveRow";
+import { LiveHighlightsRail } from "@/components/LiveHighlightsRail";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
@@ -103,13 +100,6 @@ export default function Home() {
       });
     }
   }, [nudgeJourneyId, activeJourney?.id, setActiveJourney]);
-
-  // Founder roadmap home summary
-  const founderSummaryQuery = trpc.founder.getHomeSummary.useQuery(undefined, {
-    enabled: isAuthenticated,
-    staleTime: 60 * 1000,
-  });
-  const founderSummary = founderSummaryQuery.data;
 
   const [isListening, setIsListening] = useState(false);
 
@@ -379,74 +369,7 @@ export default function Home() {
 
 
 
-      {/* ── BUILDING HAKI NAVIGATOR — Enhanced Founder Roadmap Banner ── */}
-      <section className="container py-4">
-        <InteractiveRow
-          className="relative overflow-hidden rounded-2xl border border-primary/25 bg-card p-4 sm:p-5 cursor-pointer group transition-all hover:border-primary/50 hover:shadow-md"
-          onActivate={() => navigate("/roadmap/building-haki-navigator")}
-          aria-label="Open Building Haki Navigator founder roadmap"
-        >
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-                <Rocket className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="font-bold text-sm text-foreground tracking-tight uppercase">
-                    BUILDING HAKI NAVIGATOR
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                    Live Roadmap
-                  </span>
-                  <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-                    Stage 1: Core Civic Engine
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-                  <span>Founder's open build ledger</span>
-                  <span>·</span>
-                  <span className="flex items-center gap-1">
-                    <BarChart3 className="h-3 w-3 text-primary" />
-                    <strong className="text-foreground">{founderSummary ? founderSummary.progress.completedTasks : "—"}</strong> completed
-                  </span>
-                  <span>·</span>
-                  <span className="flex items-center gap-1">
-                    <Flag className="h-3 w-3 text-amber-500" />
-                    <strong className="text-foreground">{founderSummary ? founderSummary.progress.inProgressTasks : "—"}</strong> in progress
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Stage 3 civic-integrity fix: this public, all-visitor Home
-                widget previously fell back to a specific fabricated
-                "60% Complete" / "12 completed" / "3 in progress" whenever
-                founderSummary hadn't loaded yet (or a query error occurred),
-                indistinguishable from the real roadmap-derived numbers. */}
-            <div className="flex items-center gap-4 shrink-0">
-              <div className="hidden md:flex flex-col items-end text-xs">
-                <span className="font-bold text-primary">{founderSummary ? `${founderSummary.progress.percent}% Complete` : "Loading…"}</span>
-                <div className="w-28 h-2 rounded-full bg-muted overflow-hidden mt-1 border border-border/50">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-500"
-                    style={{ width: `${founderSummary?.progress.percent ?? 0}%` }}
-                  />
-                </div>
-              </div>
-              <Button
-                size="sm"
-                className="gap-1.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-4 py-2 rounded-xl shadow-xs shrink-0"
-                onClick={(e) => { e.stopPropagation(); navigate("/roadmap/building-haki-navigator"); }}
-              >
-                <span>{founderSummary && founderSummary.progress.completedTasks > 0 ? "Continue Roadmap" : "Start Roadmap"}</span>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </InteractiveRow>
-      </section>
+      <LiveHighlightsRail />
 
       {/* ── Public Participation (CIPE) & Notice Board Gateway Cards (2-Column Grid) ── */}
       <section className="container py-4">

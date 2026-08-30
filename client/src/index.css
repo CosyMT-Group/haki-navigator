@@ -207,6 +207,19 @@
     @apply mx-auto px-4 sm:px-6 lg:px-8;
     max-width: 1200px;
   }
+
+  /* Hides the scrollbar on an overflow-x-auto row while keeping it fully
+     scrollable (touch swipe, wheel, drag) -- used by horizontally-scrolling
+     rails (AppLayout's nav band, LiveHighlightsRail). Was referenced by
+     AppLayout's nav band already but never actually defined -- a no-op
+     class until now. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

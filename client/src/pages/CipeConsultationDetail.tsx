@@ -260,7 +260,7 @@ export default function CipeConsultationDetail() {
 
         {/* 13-STAGE KNOWLEDGE BEFORE PARTICIPATION WORKSPACE */}
         <Tabs defaultValue="knowledge" className="space-y-6">
-          <TabsList className="bg-muted p-1.5 rounded-2xl gap-1 flex-wrap">
+          <TabsList className="bg-muted p-1.5 rounded-2xl gap-1 flex-wrap h-auto">
             <TabsTrigger value="knowledge" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
               <BookOpen className="w-4 h-4 text-blue-600" />
               1. Issue & Knowledge

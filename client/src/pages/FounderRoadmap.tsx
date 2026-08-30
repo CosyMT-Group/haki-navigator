@@ -1,9 +1,11 @@
 /**
  * FounderRoadmap — /roadmap/building-haki-navigator
  *
- * Private-by-default founder roadmap page.
- * Shows the 8-stage journey from idea to national project.
- * Requires authentication; unauthenticated users see a prompt to sign in.
+ * The 8-stage journey from idea to national project, published as a public
+ * template. Unauthenticated visitors see a real, read-only preview (no sign-in
+ * wall) via founder.getPublicRoadmapPreview. Signing in gets you your own
+ * personal, trackable copy (task status, evidence, collaborators) via
+ * founder.getOrCreateMyWorkspace.
  */
 import { useState } from "react";
 import ContextualBackButton from "@/components/ContextualBackButton";
@@ -29,7 +31,6 @@ import {
   Rocket,
   Flag,
   BarChart3,
-  Shield,
   FileText,
   Plus,
   ArrowRight,
@@ -381,6 +382,15 @@ export default function FounderRoadmap() {
     enabled: isAuthenticated,
     staleTime: 30 * 1000,
   });
+  // Public, read-only preview for visitors who haven't signed in -- the
+  // roadmap is a template for anyone with an idea to follow, not something
+  // that should be hidden behind a wall before you even know what's in it.
+  // Signing in still gates the personalized, trackable copy (task status,
+  // evidence, collaborators) via getOrCreateMyWorkspace above.
+  const publicPreviewQuery = trpc.founder.getPublicRoadmapPreview.useQuery(undefined, {
+    enabled: !authLoading && !isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
   const nextActionQuery = trpc.founder.getNextAction.useQuery(
     { workspaceId: workspaceQuery.data?.workspace?.id ?? 0 },
     { enabled: !!workspaceQuery.data?.workspace?.id, staleTime: 10 * 1000 }
@@ -405,27 +415,79 @@ export default function FounderRoadmap() {
     });
   };
 
-  // ── Unauthenticated ──
+  // ── Unauthenticated: public, read-only preview ──
   if (!authLoading && !isAuthenticated) {
+    if (publicPreviewQuery.isLoading) {
+      return (
+        <div className="container py-8 space-y-4 max-w-2xl mx-auto">
+          <div className="h-8 w-48 rounded-xl skeleton" />
+          <div className="h-32 rounded-2xl skeleton" />
+          {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl skeleton" />)}
+        </div>
+      );
+    }
+    if (publicPreviewQuery.isError || !publicPreviewQuery.data) {
+      return (
+        <div className="container py-16 text-center space-y-3">
+          <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
+          <p className="text-sm text-muted-foreground">Could not load the roadmap. Please try again.</p>
+          <Button variant="outline" size="sm" onClick={() => publicPreviewQuery.refetch()}>Retry</Button>
+        </div>
+      );
+    }
+    const preview = publicPreviewQuery.data;
     return (
+      <div className="container py-6 max-w-2xl mx-auto">
+        <div className="mb-4">
+          <ContextualBackButton fallbackHref="/" />
+        </div>
 
-        <div className="container py-16 max-w-md mx-auto text-center space-y-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 mx-auto">
-            <Shield className="h-7 w-7 text-primary" />
-          </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Sign in to access your roadmap</h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Your founder roadmap is private by default. Sign in to view your progress, complete tasks, and attach evidence.
+        <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-primary/3 p-5 sm:p-6 mb-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-primary mb-3">
+            Template — for anyone with an idea
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-tight">
+            {preview.title.toUpperCase()}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1 mb-4">{preview.subtitle}</p>
+          <p className="text-sm text-foreground leading-relaxed mb-4">
+            This is the real 8-stage process HAKI Navigator itself followed, published as a template. Read it freely —
+            sign in only if you want your own trackable copy, with task status, evidence, and collaborators.
           </p>
           <Button
             className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => window.location.href = getLoginUrl(window.location.pathname)}
           >
-            Sign in
+            Sign in to start tracking your own progress
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
 
+        <div className="space-y-3">
+          {preview.stages.map((stage) => (
+            <div key={stage.stageNumber} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
+                  {stage.stageNumber}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-base font-bold text-foreground">{stage.title}</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">{stage.description}</p>
+                  <p className="text-xs text-muted-foreground mt-2">{stage.estimatedTimelineLabel}</p>
+                  <ul className="mt-3 space-y-1.5">
+                    {stage.tasks.map((task) => (
+                      <li key={task.title} className="flex items-start gap-2 text-sm text-foreground">
+                        <Circle className="h-3 w-3 mt-1 shrink-0 text-muted-foreground" />
+                        <span>{task.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     );
   }
 
