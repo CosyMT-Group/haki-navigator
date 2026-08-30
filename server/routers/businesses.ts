@@ -9,6 +9,7 @@ import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosys
 import { resolveOicViewTarget, requireOrgAccess } from "../_core/orgAccess";
 import { publishCivicNotification } from "../_core/civicNotifications";
 import { findLikelyExistingOrganization } from "../lib/organizationDedup";
+import { writeOrganizationCanonicalProfile } from "../lib/organizationOrchestration";
 
 // Gate 12 fix — an organization's genuine secondary industries, validated
 // against the same real ecosystem-key vocabulary the rest of the platform
@@ -663,8 +664,14 @@ export const businessesRouter = router({
   registerOrganization: protectedProcedure
     .input(z.object({
       name: z.string().trim().min(2, "Organization name is required").max(255),
-      category: z.string().trim().min(2, "Sector/category is required").max(128),
-      subcategory: z.string().trim().max(128).optional(),
+      acronym: z.string().trim().max(32).optional(),
+      // The deepest node the registrant selected in the real, cascading
+      // taxonomy picker (any depth -- Sector, or Sector->Industry, or
+      // deeper, however far that sector's real structure actually goes).
+      // Replaces the old flat category/subcategory string pair -- a single
+      // real taxonomy slug is unambiguous, where two free-text label
+      // strings could drift from the actual tree.
+      taxonomyNodeSlug: z.string().trim().max(160).optional(),
       institutionType: z.string().trim().max(128).optional(),
       industry: z.string().trim().max(128).optional(),
       registrationNumber: z.string().trim().max(128).optional(),
@@ -672,7 +679,10 @@ export const businessesRouter = router({
       contactEmail: z.string().trim().email("Enter a valid contact email"),
       contactPhone: z.string().trim().min(7, "Enter a valid contact phone number").max(20),
       area: z.string().trim().min(2, "Area/locality is required").max(128),
-      county: z.string().trim().max(128).optional(),
+      // A real county code (KE-0xx) from the live 47-county registry, not
+      // free text -- resolves to a real organization_locations.
+      // administrativeAreaId rather than an unlinked string.
+      countyCode: z.string().trim().max(16).optional(),
       town: z.string().trim().max(128).optional(),
       physicalAddress: z.string().trim().max(2000).optional(),
       description: z.string().trim().max(2000).optional(),
@@ -702,6 +712,9 @@ export const businessesRouter = router({
       // unrelated registration of an organization that already exists
       // elsewhere on the canonical spine (as a business, a government/CKM
       // record, or an institution) -- see server/lib/organizationDedup.ts.
+      // findLikelyExistingOrganization checks the canonical organization_names
+      // registry (every org's primary name AND every alias/acronym/former
+      // name on record), not just a single profile table's own name column.
       const likelyDuplicate = await findLikelyExistingOrganization(db, {
         name: input.name,
         websiteUrl: input.websiteUrl,
@@ -717,74 +730,200 @@ export const businessesRouter = router({
       const slugBase = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
       const slug = `${slugBase}-${Date.now().toString(36)}`;
 
-      // Organization Intelligence data-architecture fix: resolve the real
-      // taxonomy node at creation time rather than leaving sectorCategoryId/
-      // sectorSubcategoryId null until some future manual backfill script
-      // run. The registration form now only ever submits a category/
-      // subcategory that either IS a real, existing taxonomy label (the
-      // form's dropdowns are sourced from the same taxonomy) or is
-      // explicitly "Other" free text -- so an exact-label match here is
-      // real, not a fuzzy guess, and an "Other" submission legitimately
-      // stays unresolved (null) rather than being force-matched to the
-      // wrong node, surfacing it as needing classification instead of
-      // silently mis-filing it.
-      const [categoryNode] = await db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug })
-        .from(organizationSectorTaxonomy)
-        .where(and(isNull(organizationSectorTaxonomy.parentSlug), eq(organizationSectorTaxonomy.label, input.category)))
-        .limit(1);
-      let subcategoryNodeId: number | null = null;
-      if (categoryNode && input.subcategory) {
-        const [subcategoryNode] = await db.select({ id: organizationSectorTaxonomy.id })
-          .from(organizationSectorTaxonomy)
-          .where(and(eq(organizationSectorTaxonomy.parentSlug, categoryNode.slug), eq(organizationSectorTaxonomy.label, input.subcategory)))
-          .limit(1);
-        subcategoryNodeId = subcategoryNode?.id ?? null;
-      }
+      // Organization Input Form -> Canonical Database Orchestration: one
+      // submission coordinates writes to every canonical structure this
+      // organization needs (identity, profile, classification, location,
+      // contacts, institution type, initial verification/provenance) inside
+      // ONE transaction -- a failure partway through rolls back the whole
+      // submission rather than leaving a canonical organization row with no
+      // profile, or a profile with no classification, half-created.
+      const { created, writeResult } = await db.transaction(async (tx: any) => {
+        const [newOrg] = await tx.insert(organizations).values({
+          canonicalName: input.name, orgType: "business", verificationStatus: "unverified",
+        }).returning({ id: organizations.id });
 
-      // Deferred Work Audit remediation, Phase 3: a self-registered
-      // organization now gets its canonical identity and an owner
-      // membership at the moment it's created, rather than only lazily on
-      // first cross-source link (adminLinkCkmOrganisation) -- the newest
-      // rows were previously the least integrated into the canonical
-      // spine, backwards from what a foundational identity system needs.
-      const [newOrg] = await db.insert(organizations).values({
-        canonicalName: input.name, orgType: "business", verificationStatus: "unverified",
-      }).returning({ id: organizations.id });
+        // Legacy category/subcategory text + the old 2-slot FK pair stay
+        // populated for backward compatibility with existing consumers that
+        // still read them directly -- derived from the real taxonomy path
+        // being resolved below, never entered as independent free text.
+        let legacyCategory = "Other";
+        let legacySubcategory: string | null = null;
+        let sectorCategoryId: number | null = null;
+        let sectorSubcategoryId: number | null = null;
+        let sectorTaxonomyId: number | null = null;
+        if (input.taxonomyNodeSlug) {
+          const [deepestNode] = await tx.select({ id: organizationSectorTaxonomy.id })
+            .from(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.slug, input.taxonomyNodeSlug)).limit(1);
+          sectorTaxonomyId = deepestNode?.id ?? null;
+        }
 
-      const [created] = await db.insert(businessProfiles).values({
-        name: input.name,
-        slug,
-        category: input.category,
-        subcategory: input.subcategory || null,
-        industry: input.industry || null,
-        registrationNumber: input.registrationNumber || null,
-        contactPersonName: input.contactPersonName,
-        contactEmail: input.contactEmail,
-        contactPhone: input.contactPhone,
-        area: input.area,
-        county: input.county || null,
-        town: input.town || null,
-        physicalAddress: input.physicalAddress || null,
-        description: input.description || null,
-        websiteUrl: input.websiteUrl || null,
-        logoUrl: input.logoUrl || null,
-        nseListed: input.nseListed ?? false,
-        brsRegistered: input.brsRegistered ?? false,
-        institutionType: input.institutionType || null,
-        sectorCategoryId: categoryNode?.id ?? null,
-        sectorSubcategoryId: subcategoryNodeId,
-        claimedByUserId: ctx.user.id,
-        claimStatus: "pending",
-        verificationStatus: "unverified",
-        isActive: false,
-        organizationId: newOrg!.id,
-      } as any).returning();
+        const [createdRow] = await tx.insert(businessProfiles).values({
+          name: input.name,
+          slug,
+          category: legacyCategory, // corrected below once the real path resolves
+          subcategory: legacySubcategory,
+          industry: input.industry || null,
+          registrationNumber: input.registrationNumber || null,
+          contactPersonName: input.contactPersonName,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          area: input.area,
+          county: null, // resolved below from countyCode via the real registry
+          town: input.town || null,
+          physicalAddress: input.physicalAddress || null,
+          description: input.description || null,
+          websiteUrl: input.websiteUrl || null,
+          logoUrl: input.logoUrl || null,
+          nseListed: input.nseListed ?? false,
+          brsRegistered: input.brsRegistered ?? false,
+          institutionType: input.institutionType || null,
+          sectorCategoryId, sectorSubcategoryId, sectorTaxonomyId,
+          claimedByUserId: ctx.user.id,
+          claimStatus: "pending",
+          verificationStatus: "unverified",
+          isActive: false,
+          organizationId: newOrg!.id,
+        } as any).returning();
 
-      await db.insert(organizationMemberships).values({
-        organizationId: newOrg!.id, userId: ctx.user.id, role: "owner", status: "active", scopeType: "organization",
+        await tx.insert(organizationMemberships).values({
+          organizationId: newOrg!.id, userId: ctx.user.id, role: "owner", status: "active", scopeType: "organization",
+        });
+
+        const result = await writeOrganizationCanonicalProfile(tx, {
+          organizationId: newOrg!.id,
+          name: input.name,
+          acronym: input.acronym,
+          taxonomyNodeSlug: input.taxonomyNodeSlug,
+          institutionTypeLabel: input.institutionType,
+          countyCode: input.countyCode,
+          town: input.town,
+          area: input.area,
+          physicalAddress: input.physicalAddress,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          websiteUrl: input.websiteUrl,
+        }, { isCreate: true });
+
+        // Sync the legacy category/subcategory text + 2-slot FK pair on
+        // business_profiles and the free-text county to what the real
+        // taxonomy/location resolution above actually found, so every
+        // existing consumer still reading those columns directly sees
+        // values that agree with the new canonical records, not "Other"/null.
+        if (result.classification || result.location) {
+          const path = result.classification?.path ?? [];
+          await tx.update(businessProfiles).set({
+            category: result.classification?.sectorLabel ?? legacyCategory,
+            subcategory: result.classification?.subcategoryLabel ?? null,
+            sectorCategoryId: path[0]?.id ?? null,
+            sectorSubcategoryId: path[1]?.id ?? null,
+            county: result.location?.countyName ?? null,
+          }).where(eq(businessProfiles.id, createdRow.id));
+        }
+
+        return { created: createdRow, writeResult: result };
       });
 
-      return { success: true, id: created.id, slug: created.slug };
+      return {
+        success: true,
+        id: created.id,
+        slug: created.slug,
+        organizationId: created.organizationId,
+        // Reflects exactly what the transaction actually populated -- never
+        // claims a section was created if the backend didn't persist it.
+        summary: {
+          name: input.name,
+          classificationPath: writeResult.classification?.path.map((p) => p.label) ?? [],
+          county: writeResult.location?.countyName ?? null,
+          contactsLinked: writeResult.contactsLinked,
+          institutionType: writeResult.institutionTypeLinked,
+          verificationStatus: "unverified" as const,
+        },
+      };
+    }),
+
+  // Organization Input Form -> Canonical Database Orchestration: the Edit
+  // counterpart to registerOrganization, sharing the exact same canonical
+  // mapping via writeOrganizationCanonicalProfile rather than a second,
+  // competing set of business rules. Updates the caller's own already-
+  // claimed business profile's classification/location/contacts/institution
+  // type in place -- never creates a second canonical organization for an
+  // edit.
+  updateMyOrganization: protectedProcedure
+    .input(z.object({
+      acronym: z.string().trim().max(32).optional(),
+      taxonomyNodeSlug: z.string().trim().max(160).optional(),
+      institutionType: z.string().trim().max(128).optional(),
+      industry: z.string().trim().max(128).optional(),
+      registrationNumber: z.string().trim().max(128).optional(),
+      contactEmail: z.string().trim().email("Enter a valid contact email").optional(),
+      contactPhone: z.string().trim().min(7, "Enter a valid contact phone number").max(20).optional(),
+      area: z.string().trim().max(128).optional(),
+      countyCode: z.string().trim().max(16).optional(),
+      town: z.string().trim().max(128).optional(),
+      physicalAddress: z.string().trim().max(2000).optional(),
+      description: z.string().trim().max(2000).optional(),
+      websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [profile] = await db.select({ id: businessProfiles.id, organizationId: businessProfiles.organizationId, name: businessProfiles.name })
+        .from(businessProfiles).where(eq(businessProfiles.claimedByUserId, ctx.user.id)).limit(1);
+      if (!profile || !profile.organizationId) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "No organization on file for this account." });
+      }
+
+      const writeResult = await db.transaction(async (tx: any) => {
+        const result = await writeOrganizationCanonicalProfile(tx, {
+          organizationId: profile.organizationId!,
+          name: profile.name,
+          acronym: input.acronym,
+          taxonomyNodeSlug: input.taxonomyNodeSlug,
+          institutionTypeLabel: input.institutionType,
+          countyCode: input.countyCode,
+          town: input.town,
+          area: input.area,
+          physicalAddress: input.physicalAddress,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          websiteUrl: input.websiteUrl,
+        }, { isCreate: false });
+
+        const updates: Record<string, unknown> = { updatedAt: new Date() };
+        if (input.industry !== undefined) updates.industry = input.industry || null;
+        if (input.registrationNumber !== undefined) updates.registrationNumber = input.registrationNumber || null;
+        if (input.description !== undefined) updates.description = input.description || null;
+        if (input.websiteUrl !== undefined) updates.websiteUrl = input.websiteUrl || null;
+        if (input.institutionType !== undefined) updates.institutionType = input.institutionType || null;
+        if (result.classification) {
+          const path = result.classification.path;
+          updates.category = result.classification.sectorLabel;
+          updates.subcategory = result.classification.subcategoryLabel;
+          updates.sectorCategoryId = path[0]?.id ?? null;
+          updates.sectorSubcategoryId = path[1]?.id ?? null;
+          updates.sectorTaxonomyId = result.classification.taxonomyNodeId;
+        }
+        if (result.location) updates.county = result.location.countyName;
+        if (input.town !== undefined) updates.town = input.town || null;
+        if (input.area !== undefined) updates.area = input.area || profile.name;
+        if (input.physicalAddress !== undefined) updates.physicalAddress = input.physicalAddress || null;
+        if (input.contactEmail !== undefined) updates.contactEmail = input.contactEmail;
+        if (input.contactPhone !== undefined) updates.contactPhone = input.contactPhone;
+
+        await tx.update(businessProfiles).set(updates).where(eq(businessProfiles.id, profile.id));
+        return result;
+      });
+
+      return {
+        success: true,
+        summary: {
+          classificationPath: writeResult.classification?.path.map((p) => p.label) ?? [],
+          county: writeResult.location?.countyName ?? null,
+          contactsLinked: writeResult.contactsLinked,
+          institutionType: writeResult.institutionTypeLinked,
+        },
+      };
     }),
 
   getMyBusinessDashboard: protectedProcedure.query(async ({ ctx }) => {
