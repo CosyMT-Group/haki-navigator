@@ -12,8 +12,8 @@
 import { z } from "zod";
 import { router, publicProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, ckmOrganisations, institutions } from "../../drizzle/schema";
-import { ilike, eq, and, isNull } from "drizzle-orm";
+import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy } from "../../drizzle/schema";
+import { ilike, eq, and, isNull, sql } from "drizzle-orm";
 
 export type OrganizationSearchKind = "business" | "government" | "institution";
 
@@ -86,4 +86,72 @@ export const organizationsRouter = router({
       }
       return results;
     }),
+
+  // The full flat taxonomy (Sector -> Industry -> Sub-industry ->
+  // Specialization), shaped for client-side tree-building the same way
+  // TaxonomyNav.tsx's buildBrowseHierarchy already consumes a flat
+  // slug/parentSlug/label list for the (unrelated) citizen-intent taxonomy.
+  getTaxonomyTree: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select({
+      id: organizationSectorTaxonomy.id,
+      slug: organizationSectorTaxonomy.slug,
+      parentSlug: organizationSectorTaxonomy.parentSlug,
+      label: organizationSectorTaxonomy.label,
+      description: organizationSectorTaxonomy.description,
+      level: organizationSectorTaxonomy.level,
+      isLeaf: organizationSectorTaxonomy.isLeaf,
+      sortOrder: organizationSectorTaxonomy.sortOrder,
+    })
+      .from(organizationSectorTaxonomy)
+      .where(eq(organizationSectorTaxonomy.isActive, true))
+      .orderBy(organizationSectorTaxonomy.sortOrder, organizationSectorTaxonomy.label);
+  }),
+
+  // Direct children of one node, for lazy-loading a cascading picker without
+  // fetching the whole tree.
+  getTaxonomyChildren: publicProcedure
+    .input(z.object({ parentSlug: z.string().nullable() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select({
+        id: organizationSectorTaxonomy.id,
+        slug: organizationSectorTaxonomy.slug,
+        label: organizationSectorTaxonomy.label,
+        description: organizationSectorTaxonomy.description,
+        level: organizationSectorTaxonomy.level,
+        isLeaf: organizationSectorTaxonomy.isLeaf,
+      })
+        .from(organizationSectorTaxonomy)
+        .where(input.parentSlug === null
+          ? and(isNull(organizationSectorTaxonomy.parentSlug), eq(organizationSectorTaxonomy.isActive, true))
+          : and(eq(organizationSectorTaxonomy.parentSlug, input.parentSlug), eq(organizationSectorTaxonomy.isActive, true)))
+        .orderBy(organizationSectorTaxonomy.sortOrder, organizationSectorTaxonomy.label);
+    }),
+
+  // Organization count per Level-0 sector, including every descendant node
+  // (a business classified under Finance -> Banking -> Commercial Banks
+  // counts toward "Financial Services"), across all three domain tables.
+  // One recursive query instead of walking the tree in application code.
+  countBySector: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const result = await db.execute(sql`
+      WITH RECURSIVE descendants AS (
+        SELECT id, slug, label, "sortOrder" FROM organization_sector_taxonomy WHERE "parentSlug" IS NULL AND "isActive" = true
+        UNION ALL
+        SELECT t.id, t.slug, d.label, d."sortOrder" FROM organization_sector_taxonomy t
+        JOIN descendants d ON t."parentSlug" = d.slug
+      )
+      SELECT d.label, d."sortOrder",
+        (SELECT count(*)::int FROM business_profiles b WHERE b."sectorTaxonomyId" IN (SELECT id FROM descendants WHERE label = d.label))
+        + (SELECT count(*)::int FROM ckm_organisations c WHERE c."sectorTaxonomyId" IN (SELECT id FROM descendants WHERE label = d.label))
+        AS count
+      FROM (SELECT DISTINCT label, "sortOrder" FROM descendants) d
+      ORDER BY d."sortOrder", d.label;
+    `);
+    return (result.rows ?? result) as Array<{ label: string; sortOrder: number; count: number }>;
+  }),
 });

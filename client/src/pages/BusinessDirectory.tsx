@@ -46,20 +46,28 @@ import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilt
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import directoryHeroImage from "@/assets/directory-hero.jpg";
 
-const SECTOR_CARDS = [
-  { name: "Government", key: "government", category: "Government-owned businesses", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
-  { name: "Finance", key: "finance", category: "Finance", icon: Building2, color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100" },
-  { name: "Healthcare", key: "healthcare", category: "Healthcare", icon: HeartPulse, color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100" },
-  { name: "Education", key: "education", category: "Education", icon: GraduationCap, color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100" },
-  { name: "Construction", key: "construction", category: "Construction", icon: HardHat, color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100" },
-  { name: "Technology", key: "technology", category: "Technology", icon: Cpu, color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100" },
-  { name: "Agriculture", key: "agriculture", category: "Agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100" },
-  { name: "Legal", key: "legal", category: "Legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100" },
-  { name: "Manufacturing", key: "manufacturing", category: "Manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100" },
-  { name: "Hospitality", key: "hospitality", category: "Hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
-  { name: "Retail", key: "retail", category: "Retail", icon: ShoppingCart, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
-  { name: "NGOs", key: "ngos", category: "NGOs", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100" },
-];
+// Presentational metadata (icon/color/short display name/ecosystem-explore
+// key) for the 12 real, database-backed canonical sectors
+// (organization_sector_taxonomy, level 0). This is NOT the source of truth
+// for which sectors exist -- that's the live organizations.countBySector
+// query below -- purely how each real sector is displayed. Keyed by the
+// sector's real label so a renamed/added sector in the database degrades
+// gracefully (falls back to a generic icon) rather than silently vanishing.
+const SECTOR_DISPLAY: Record<string, { name: string; key: string; icon: typeof Landmark; color: string }> = {
+  "Government & Public Administration": { name: "Government", key: "government", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
+  "Financial Services": { name: "Finance", key: "finance", icon: Building2, color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100" },
+  "Healthcare & Social Services": { name: "Healthcare", key: "healthcare", icon: HeartPulse, color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100" },
+  "Education & Training": { name: "Education", key: "education", icon: GraduationCap, color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100" },
+  "Construction & Built Environment": { name: "Construction", key: "construction", icon: HardHat, color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100" },
+  "Technology & Digital": { name: "Technology", key: "technology", icon: Cpu, color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100" },
+  "Agriculture, Food & Natural Resources": { name: "Agriculture", key: "agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100" },
+  "Legal, Professional & Business Services": { name: "Legal & Professional", key: "legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100" },
+  "Manufacturing & Industrial": { name: "Manufacturing", key: "manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100" },
+  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "commercial", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
+  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: ShoppingCart, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
+  "Non-Governmental, Civil Society & Development": { name: "NGOs & Civil Society", key: "ngos", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100" },
+};
+const FALLBACK_SECTOR_DISPLAY = { icon: Building2, color: "bg-muted text-muted-foreground border-border hover:bg-muted/80" };
 
 const TRENDING_CARDS = [
   { id: "trusted", label: "Most Trusted Organizations", icon: ShieldCheck, color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
@@ -123,6 +131,12 @@ export default function BusinessDirectory() {
 
   const { data: analytics } = trpc.businesses.getEcosystemAnalytics.useQuery();
   const { data: liveStats } = trpc.businesses.getDirectoryLiveStats.useQuery();
+  // The 12 real, database-backed canonical sectors (organization_sector_taxonomy)
+  // with real descendant-inclusive organization counts -- replaces a
+  // hardcoded sector list whose labels no longer matched real data (the
+  // Government tile always showed zero because it looked up
+  // "Government-owned businesses" while real data used "Government").
+  const { data: sectorCounts } = trpc.organizations.countBySector.useQuery();
 
   const activeFilterCount = (selectedCategory !== "All" ? 1 : 0) + 
                             (selectedCounty !== "All" ? 1 : 0) + 
@@ -527,21 +541,24 @@ export default function BusinessDirectory() {
                 </Link>
               </div>
 
-              {/* Touch-friendly Category Cards Grid -- each tile's count is
-                  the real, live number of organizations under that sector
-                  (analytics.categoryCounts, already fetched above), not a
-                  decorative placeholder. Hidden while analytics is still
-                  loading rather than flashing a fake "0". */}
+              {/* Touch-friendly Category Cards Grid -- the 12 real,
+                  database-backed canonical sectors (organization_sector_taxonomy,
+                  via organizations.countBySector), each tile's count is the
+                  real, live, descendant-inclusive number of organizations
+                  under that sector, not a decorative placeholder. Hidden
+                  while the query is still loading rather than flashing a
+                  fake "0". */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {SECTOR_CARDS.map((sector) => {
-                  const Icon = sector.icon;
-                  const isSelected = selectedCategory === sector.category;
-                  const count = analytics?.categoryCounts[sector.category];
+                {(sectorCounts ?? []).map((sector) => {
+                  const display = SECTOR_DISPLAY[sector.label] ?? FALLBACK_SECTOR_DISPLAY;
+                  const Icon = display.icon;
+                  const isSelected = selectedCategory === sector.label;
+                  const ecosystemKey = "key" in display ? display.key : sector.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
                   return (
                     <Link
-                      key={sector.name}
-                      href={`/directory/explore?ecosystem=${sector.key}`}
+                      key={sector.label}
+                      href={`/directory/explore?ecosystem=${ecosystemKey}`}
                       className={cn(
                         "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
                         isSelected
@@ -551,21 +568,19 @@ export default function BusinessDirectory() {
                     >
                       <div className={cn(
                         "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110",
-                        isSelected ? "bg-primary-foreground/10 text-primary-foreground" : sector.color
+                        isSelected ? "bg-primary-foreground/10 text-primary-foreground" : display.color
                       )}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className="text-xs font-extrabold tracking-tight line-clamp-1">
-                        {sector.name}
+                      <span className="text-xs font-extrabold tracking-tight line-clamp-2">
+                        {"name" in display ? display.name : sector.label}
                       </span>
-                      {typeof count === "number" && (
-                        <span className={cn(
-                          "text-[10px] font-bold tracking-tight",
-                          isSelected ? "text-white/70" : "text-muted-foreground"
-                        )}>
-                          {count.toLocaleString()} {count === 1 ? "organization" : "organizations"}
-                        </span>
-                      )}
+                      <span className={cn(
+                        "text-[10px] font-bold tracking-tight",
+                        isSelected ? "text-primary-foreground/70" : "text-muted-foreground"
+                      )}>
+                        {sector.count.toLocaleString()} {sector.count === 1 ? "organization" : "organizations"}
+                      </span>
                     </Link>
                   );
                 })}
