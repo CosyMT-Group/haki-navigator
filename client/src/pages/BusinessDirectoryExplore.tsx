@@ -42,7 +42,6 @@ import { cn } from "@/lib/utils";
 import {
   ECOSYSTEMS,
   getEcosystem,
-  buildEcosystemBreadcrumbs,
   EcosystemDefinition
 } from "@/lib/ecosystemIntelligence";
 import { RefreshCw, AlertTriangle } from "lucide-react";
@@ -100,60 +99,73 @@ function getSubcategoryRowVisuals(sub: { name: string }, index: number) {
 export default function BusinessDirectoryExplore() {
   const [, setLocation] = useLocation();
 
-  // Forensic investigation fix + category-normalization follow-up: every
-  // count on this page used to be a fabricated static string (e.g.
-  // "42 Banks") or a hardcoded fallback array, regardless of what the
-  // database actually held. Real counts, sourced from the canonical
-  // organization_sector_taxonomy every organization was backfilled
-  // against (not raw free text), respecting the same active/orgType
-  // filter as the Directory's own search and count queries.
-  const { data: sectorTaxonomyData, isLoading: isTaxonomyLoading, isError: isTaxonomyError, refetch: refetchTaxonomy } = trpc.businesses.getSectorTaxonomy.useQuery();
-  const taxonomy = sectorTaxonomyData?.taxonomy ?? [];
+  // Frontend orchestration directive: Explore now drills through the REAL
+  // taxonomy tree at ANY depth (not just one level before jumping to
+  // search), using organizations.getTaxonomyChildrenWithCounts -- each
+  // child's count is descendant-inclusive and computed live, never a
+  // hand-authored or single-level-only number. getTaxonomyTree (a cheap,
+  // ~600-row flat fetch) supplies ancestor-chain data for real breadcrumbs.
+  type TaxonomyNode = { id: number; slug: string; parentSlug: string | null; label: string; description: string | null; level: number; isLeaf: boolean; sortOrder: number };
+  const { data: fullTree } = trpc.organizations.getTaxonomyTree.useQuery();
+  const tree: TaxonomyNode[] = fullTree ?? [];
+  const nodeBySlug = useMemo(() => new Map<string, TaxonomyNode>(tree.map((t: TaxonomyNode) => [t.slug, t])), [tree]);
 
   // Search parameters & states
   const searchParams = new URLSearchParams(window.location.search);
   const ecoParam = searchParams.get("ecosystem") || searchParams.get("category") || "";
+  const nodeParam = searchParams.get("node") || "";
 
-  // Get active ecosystem (defaults to Government if not specified)
+  // Get active ecosystem (defaults to Government if not specified) -- still
+  // used for its visual metadata (icon/description), not as the source of
+  // truth for structure/counts.
   const activeEcosystem = useMemo(() => {
     return getEcosystem(ecoParam) || getEcosystem("government");
   }, [ecoParam]);
 
+  // The real taxonomy node currently being viewed: an explicit ?node= slug
+  // takes precedence (deeper drill-down), otherwise the active ecosystem's
+  // own top-level (parentSlug null) node by label match.
+  const ecoTopNode = useMemo(() => {
+    if (!activeEcosystem) return undefined;
+    return tree.find(t => t.parentSlug === null && t.label === activeEcosystem.categoryName);
+  }, [tree, activeEcosystem]);
+  const currentNodeSlug = nodeParam || ecoTopNode?.slug || null;
+  const currentNode = currentNodeSlug ? nodeBySlug.get(currentNodeSlug) : undefined;
+
+  // Real ancestor chain (root -> ... -> current), walked from the flat tree
+  // -- an actual breadcrumb reflecting where the user really is, not the
+  // hand-rolled ecosystem-only trail this page used before.
+  const realBreadcrumbs = useMemo(() => {
+    const chain: Array<{ slug: string; label: string }> = [];
+    let cursor = currentNode;
+    let guard = 0;
+    while (cursor && guard++ < 20) {
+      chain.unshift({ slug: cursor.slug, label: cursor.label });
+      cursor = cursor.parentSlug ? nodeBySlug.get(cursor.parentSlug) : undefined;
+    }
+    return chain;
+  }, [currentNode, nodeBySlug]);
+
   const [categoryQuery, setCategoryQuery] = useState("");
 
-  // Breadcrumbs
-  const breadcrumbs = useMemo(() => {
-    return buildEcosystemBreadcrumbs({
-      ecosystemKey: activeEcosystem?.key
-    });
-  }, [activeEcosystem]);
+  // Current node's own info (including its real, descendant-inclusive
+  // count) comes from asking its PARENT's children list for itself -- works
+  // uniformly whether current node is top-level (parentSlug null) or deep.
+  const { data: siblingsWithCounts } = trpc.organizations.getTaxonomyChildrenWithCounts.useQuery(
+    { parentSlug: currentNode?.parentSlug ?? null },
+    { enabled: !!currentNode }
+  );
+  const currentNodeStats = siblingsWithCounts?.find(s => s.slug === currentNodeSlug);
 
-  // Real, database-derived stats for the currently selected ecosystem,
-  // resolved via the canonical taxonomy (activeEcosystem.categoryName
-  // matches the label of the top-level -- parentSlug null -- taxonomy node).
-  const ecoTaxonomyNode = activeEcosystem
-    ? taxonomy.find(t => t.parentSlug === null && t.label === activeEcosystem.categoryName)
-    : undefined;
-  const ecoStats = ecoTaxonomyNode;
-
-  // Structure rows: this used to render client/src/lib/ecosystemIntelligence.ts's
-  // static, hand-authored subcategory list (e.g. "Commercial Banks", "SACCOs")
-  // and look up a count for each by matching its name against the real taxonomy
-  // -- but the real taxonomy's actual child labels (backfilled straight from
-  // business_profiles.subcategory, e.g. "Banking & Financial Services",
-  // "SACCO — Deposit Taking") never matched those hand-authored names, so
-  // every row showed 0 regardless of how many real organizations existed.
-  // Now the rows themselves come directly from the real taxonomy children of
-  // the active ecosystem's top-level node, so a row only exists if real
-  // organizations back it, its count is never wrong, and a newly-classified
-  // organization's category automatically produces (or grows) its own row
-  // without any static list needing to be hand-updated.
+  // Real children of the current node, each with a real descendant-inclusive
+  // count -- this IS the structure row list, no hand-authored list involved.
+  const { data: childrenWithCounts, isLoading: isChildrenLoading, isError: isChildrenError, refetch: refetchChildren } = trpc.organizations.getTaxonomyChildrenWithCounts.useQuery(
+    { parentSlug: currentNodeSlug },
+    { enabled: !!currentNodeSlug }
+  );
   const realSubcategories = useMemo(() => {
-    if (!ecoTaxonomyNode) return [];
-    return taxonomy
-      .filter(t => t.parentSlug === ecoTaxonomyNode.slug)
-      .sort((a, b) => b.total - a.total);
-  }, [taxonomy, ecoTaxonomyNode]);
+    return [...(childrenWithCounts ?? [])].sort((a, b) => b.count - a.count);
+  }, [childrenWithCounts]);
 
   const subcategoriesToDisplay = useMemo(() => {
     let list = realSubcategories;
@@ -164,19 +176,24 @@ export default function BusinessDirectoryExplore() {
     return list;
   }, [realSubcategories, categoryQuery]);
 
-  // Organizations classified only at the top level (no finer subcategory on
-  // record) -- real, and not represented by any structure row below, so they
-  // must stay reachable via the "View all" fallback rather than disappearing.
-  const uncategorizedCount = ecoStats
-    ? Math.max(0, ecoStats.total - realSubcategories.reduce((sum, s) => sum + s.total, 0))
+  // Organizations classified directly on the current node (no finer child
+  // category on record) -- real, and not represented by any structure row
+  // below, so they must stay reachable via the "View all" fallback.
+  const uncategorizedCount = currentNodeStats
+    ? Math.max(0, currentNodeStats.count - realSubcategories.reduce((sum, s) => sum + s.count, 0))
     : 0;
-  const verifiedPercentLabel = ecoStats && ecoStats.total > 0
-    ? `${Math.round((ecoStats.verified / ecoStats.total) * 1000) / 10}%`
-    : "—";
 
-  // Without this, a slow/failed taxonomy fetch rendered every stat as 0/—
-  // and the "no structure breakdown" empty state, indistinguishable from a
-  // sector that genuinely has no data on record.
+  function navigateToNode(slug: string) {
+    setLocation(`/directory/explore?ecosystem=${activeEcosystem?.key ?? ""}&node=${encodeURIComponent(slug)}`);
+  }
+  function navigateToListing(slug: string) {
+    setLocation(`/directory/search?ecosystem=${activeEcosystem?.key ?? ""}&taxonomyNode=${encodeURIComponent(slug)}`);
+  }
+
+  const isTaxonomyLoading = isChildrenLoading && !fullTree;
+  const isTaxonomyError = isChildrenError;
+  function refetchTaxonomy() { refetchChildren(); }
+
   if (isTaxonomyLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 bg-muted/40 min-h-screen">
@@ -211,21 +228,30 @@ export default function BusinessDirectoryExplore() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 bg-muted/40 min-h-screen">
 
-        {/* Breadcrumb Navigation Trail */}
+        {/* Breadcrumb Navigation Trail -- a real ancestor chain walked from
+            the taxonomy tree (root -> ... -> current node), not a hand-
+            rolled ecosystem-only trail. Every crumb except the last is
+            clickable and jumps straight back to that level. */}
         <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
           <div className="flex items-center gap-2 overflow-x-auto">
-            {breadcrumbs.map((b, idx) => (
-              <React.Fragment key={idx}>
-                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
-                {b.href ? (
-                  <Link href={b.href} className="hover:text-foreground transition-colors shrink-0">
-                    {b.label}
-                  </Link>
-                ) : (
-                  <span className="text-foreground font-extrabold shrink-0">{b.label}</span>
-                )}
-              </React.Fragment>
-            ))}
+            <button onClick={() => setLocation("/directory")} className="hover:text-foreground transition-colors shrink-0">
+              Organizations
+            </button>
+            {realBreadcrumbs.map((b, idx) => {
+              const isLast = idx === realBreadcrumbs.length - 1;
+              return (
+                <React.Fragment key={b.slug}>
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  {isLast ? (
+                    <span className="text-foreground font-extrabold shrink-0">{b.label}</span>
+                  ) : (
+                    <button onClick={() => navigateToNode(b.slug)} className="hover:text-foreground transition-colors shrink-0">
+                      {b.label}
+                    </button>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
 
           <Link href="/directory">
@@ -273,56 +299,38 @@ export default function BusinessDirectoryExplore() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                      {activeEcosystem.name}
+                      {currentNode?.label ?? activeEcosystem.name}
                     </h1>
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-50 shrink-0" />
                   </div>
                   <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
-                    {activeEcosystem.description}
+                    {currentNode?.description || activeEcosystem.description}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Metric Summary Cards Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* Metric Summary Cards Row -- both numbers are real and directly
+                available (no placeholder/fabricated stat is shown in place
+                of one this page can't yet compute honestly). */}
+            <div className="grid grid-cols-2 gap-3 max-w-md">
               <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{(ecoStats?.total ?? 0).toLocaleString()}</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{(currentNodeStats?.count ?? 0).toLocaleString()}</div>
                   <div className="text-[11px] text-muted-foreground font-semibold">Organizations</div>
                 </div>
               </div>
 
               <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
+                  <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{ecoStats?.counties.length ?? 0}</div>
-                  <div className="text-[11px] text-muted-foreground font-semibold">Counties</div>
-                </div>
-              </div>
-
-              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{verifiedPercentLabel}</div>
-                  <div className="text-[11px] text-muted-foreground font-semibold">Verified</div>
-                </div>
-              </div>
-
-              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{(ecoStats?.services ?? 0).toLocaleString()}</div>
-                  <div className="text-[11px] text-muted-foreground font-semibold">Services</div>
+                  <div className="text-lg font-black text-foreground leading-tight">{realSubcategories.length}</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Sub-categories</div>
                 </div>
               </div>
             </div>
@@ -334,7 +342,7 @@ export default function BusinessDirectoryExplore() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-black text-foreground">
-                    {activeEcosystem.name.split("&")[0].trim()} Structure
+                    {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} Structure
                   </h2>
                   <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground">
                     <HelpCircle className="w-4 h-4" />
@@ -370,13 +378,18 @@ export default function BusinessDirectoryExplore() {
                   {subcategoriesToDisplay.map((sub, idx) => {
                     const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
                     const IconComponent = visuals.icon;
-                    const numericCount = sub.total.toLocaleString();
+                    const numericCount = sub.count.toLocaleString();
 
                     return (
                       <InteractiveRow
                         key={sub.id}
                         onActivate={() => {
-                          setLocation(`/directory/search?ecosystem=${activeEcosystem.key}&subcategory=${encodeURIComponent(sub.label)}`);
+                          // A leaf node has nothing further to drill into --
+                          // go straight to the real organization listing.
+                          // Anything else drills one level deeper within
+                          // Explore, updating the breadcrumb trail.
+                          if (sub.isLeaf) navigateToListing(sub.slug);
+                          else navigateToNode(sub.slug);
                         }}
                         className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                       >
@@ -390,7 +403,7 @@ export default function BusinessDirectoryExplore() {
                               {sub.label}
                             </h3>
                             <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
-                              {sub.counties.length} {sub.counties.length === 1 ? "county" : "counties"} · {sub.verified} verified
+                              {sub.isLeaf ? "Organizations" : "Further categories inside"}
                             </p>
                           </div>
                         </div>
@@ -402,7 +415,7 @@ export default function BusinessDirectoryExplore() {
                           </Badge>
 
                           <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                            <span>View All</span>
+                            <span>{sub.isLeaf ? "View All" : "Browse"}</span>
                             <ArrowRight className="w-4 h-4" />
                           </span>
                         </div>
@@ -410,12 +423,12 @@ export default function BusinessDirectoryExplore() {
                     );
                   })}
 
-                  {/* Organizations classified under this sector but not under any
-                      of the structure rows above -- real, and must stay reachable
-                      rather than silently vanishing from the count. */}
-                  {uncategorizedCount > 0 && !categoryQuery.trim() && (
+                  {/* Organizations classified directly on this node but not
+                      under any child category -- real, and must stay
+                      reachable rather than silently vanishing from the count. */}
+                  {uncategorizedCount > 0 && !categoryQuery.trim() && currentNodeSlug && (
                     <InteractiveRow
-                      onActivate={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
+                      onActivate={() => navigateToListing(currentNodeSlug)}
                       className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
@@ -424,10 +437,10 @@ export default function BusinessDirectoryExplore() {
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
-                            Other {activeEcosystem.name.split("&")[0].trim()} Organizations
+                            Other {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} Organizations
                           </h3>
                           <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
-                            Classified at sector level, no finer structure on record yet
+                            Classified here directly, no finer category on record yet
                           </p>
                         </div>
                       </div>
@@ -446,13 +459,15 @@ export default function BusinessDirectoryExplore() {
               ) : (
                 <div className="bg-card rounded-3xl border border-border shadow-2xs p-8 text-center space-y-2">
                   <p className="text-sm font-bold text-foreground">No structure breakdown recorded for this sector yet.</p>
-                  <button
-                    onClick={() => setLocation(`/directory/search?ecosystem=${activeEcosystem.key}`)}
-                    className="text-primary hover:text-primary/70 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>View all {activeEcosystem.name.split("&")[0].trim()} organizations</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  {currentNodeSlug && (
+                    <button
+                      onClick={() => navigateToListing(currentNodeSlug)}
+                      className="text-primary hover:text-primary/70 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>View all {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} organizations</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

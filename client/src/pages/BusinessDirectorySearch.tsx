@@ -65,10 +65,6 @@ import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import { BusinessCard } from "@/components/BusinessCard";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 
-const COUNTIES_LIST = [
-  "All", "Nairobi", "Kiambu", "Mombasa", "Nakuru", "Kisumu", "Uasin Gishu (Eldoret)", "Machakos", "Kajiado", "Kilifi", "Nyeri"
-];
-
 export default function BusinessDirectorySearch() {
   const [, setLocation] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
@@ -81,6 +77,13 @@ export default function BusinessDirectorySearch() {
   const queryParam = searchParams.get("q") || "";
   const sortParam = searchParams.get("sort") || "";
   const verifiedParam = searchParams.get("verified");
+  // Set when arriving from Explore's real multi-level cascade (a leaf
+  // taxonomy node, any depth) -- takes precedence over the older ecosystem/
+  // subcategory string-matching path below, since organizations.
+  // browseOrganizations already resolves this precisely (descendant-
+  // inclusive real classification across all three org types) rather than
+  // matching category text.
+  const taxonomyNodeParam = searchParams.get("taxonomyNode") || "";
 
   // Derive active ecosystem definition
   const activeEcosystem = useMemo(() => {
@@ -170,6 +173,24 @@ export default function BusinessDirectorySearch() {
     { enabled: !!activeEcosystem?.categoryName }
   );
 
+  // Explore's real cascade (any taxonomy depth, all three org types,
+  // descendant-inclusive) -- precise by construction, so when present this
+  // replaces the ecosystem/subcategory text-matching path entirely rather
+  // than being merged alongside it.
+  const { data: taxonomyNodeResults } = trpc.organizations.browseOrganizations.useQuery(
+    { sectorSlug: taxonomyNodeParam, limit: resultLimit },
+    { enabled: !!taxonomyNodeParam }
+  );
+  const { data: fullTaxonomyTree } = trpc.organizations.getTaxonomyTree.useQuery(undefined, { enabled: !!taxonomyNodeParam });
+  // Real, live-counted 47-county list -- replaces a hardcoded 10-of-47
+  // array whose dropdown label claimed "All 47 Counties" while offering
+  // only 10, exactly the misleading-count problem this fixes.
+  const { data: realCounties } = trpc.organizations.getCounties.useQuery();
+  const currentTaxonomyLabel = useMemo(
+    () => fullTaxonomyTree?.find((t: any) => t.slug === taxonomyNodeParam)?.label ?? activeEcosystem?.categoryName ?? "Organization",
+    [fullTaxonomyTree, taxonomyNodeParam, activeEcosystem]
+  );
+
   // Directory forensic investigation, count-integrity fix: this used to
   // unconditionally concatenate a hardcoded FALLBACK_ORGANIZATIONS_DATABASE
   // (including a second, fabricated "KCB Bank Kenya" record with invented
@@ -244,8 +265,45 @@ export default function BusinessDirectorySearch() {
         profileHrefOverride: `/knowledge/organisations/${c.slug}`,
       }));
 
+    // Explore's real cascade takes precedence: precise, descendant-inclusive,
+    // all three org types, no category-string matching involved -- when
+    // present, it IS the result set (still honoring search text, same as
+    // every other path on this page), and skips the ecosystem/subcategory/
+    // county/dynamic-filter block below entirely (those are meaningless
+    // against a result set that's already precisely scoped server-side).
+    let filtered: any[];
+    if (taxonomyNodeParam) {
+      filtered = (taxonomyNodeResults?.items ?? [])
+        .filter((it: any) => {
+          if (!search) return true;
+          return it.name.toLowerCase().includes(search.toLowerCase());
+        })
+        .map((it: any) => ({
+          id: `org-${it.organizationId}`,
+          slug: it.href?.split("/").pop() ?? String(it.organizationId),
+          name: it.name,
+          tradingName: it.name,
+          category: currentTaxonomyLabel,
+          subcategory: it.orgType,
+          verificationStatus: "unverified",
+          county: null,
+          town: null,
+          tags: [it.kind],
+          description: null,
+          intelligenceScore: null,
+          rating: null,
+          reviewsCount: 0,
+          createdAt: null,
+          initials: it.name.substring(0, 3).toUpperCase(),
+          phone: null,
+          email: null,
+          website: null,
+          dataStatus: "recorded" as const,
+          profileHrefOverride: it.href,
+        }));
+    } else {
     // Filter baseList by client side criteria & strict ecosystem scope
-    let filtered = baseList.filter(org => {
+    filtered = baseList.filter(org => {
       // 1. Strict Active Ecosystem Context Guard
       if (activeEcosystem) {
         const ecoCategory = activeEcosystem.categoryName.toLowerCase();
@@ -305,6 +363,7 @@ export default function BusinessDirectorySearch() {
     });
 
     filtered = [...filtered, ...ckmList];
+    }
 
     // "Sort by" was previously decorative -- the dropdown updated its own
     // display value but the result list never actually reordered. "score"
@@ -323,7 +382,7 @@ export default function BusinessDirectorySearch() {
     }
 
     return filtered;
-  }, [serverBusinesses, ckmOrgResults, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, showOnlyVerified, sortBy]);
+  }, [serverBusinesses, ckmOrgResults, taxonomyNodeParam, taxonomyNodeResults, currentTaxonomyLabel, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, showOnlyVerified, sortBy]);
 
   // Real counts derived from what's actually displayed — never a fabricated
   // multiplier/offset formula (MASTER/10 production integrity: no
@@ -662,8 +721,9 @@ export default function BusinessDirectorySearch() {
                   onChange={(e) => setSelectedCounty(e.target.value)}
                   className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                 >
-                  {COUNTIES_LIST.map((c) => (
-                    <option key={c} value={c}>{c === "All" ? "All 47 Counties" : c}</option>
+                  <option value="All">All Counties</option>
+                  {(realCounties ?? []).map((c) => (
+                    <option key={c.code} value={c.name.replace(/ County$/, "")}>{c.name} ({c.count})</option>
                   ))}
                 </select>
               </div>

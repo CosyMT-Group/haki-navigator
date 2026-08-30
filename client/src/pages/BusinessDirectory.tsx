@@ -86,20 +86,6 @@ const TRENDING_CARDS = [
   { id: "new", label: "New Organizations", icon: Sparkles, color: "bg-amber-50 text-amber-700 border-amber-200", href: "/directory/search?sort=recent&verified=false" },
 ];
 
-const COUNTIES = [
-  "All",
-  "Nairobi",
-  "Kiambu",
-  "Machakos",
-  "Nakuru",
-  "Mombasa",
-  "Kisumu",
-  "Uasin Gishu (Eldoret)",
-  "Kajiado",
-  "Kilifi",
-  "Nyeri"
-];
-
 export default function BusinessDirectory() {
   const [, setLocation] = useLocation();
   const { unreadBusinessCount } = useNotifications();
