@@ -790,7 +790,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                     <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-blue-600">Written Memoranda & Bills</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
                                   </div>
-                                  {participationCounts && (
+                                  {!!participationCounts?.bills && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">{participationCounts.bills}</span>
                                   )}
                                 </Link>
@@ -801,7 +801,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                     <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
                                   </div>
-                                  {participationCounts && (
+                                  {!!participationCounts?.budget && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">{participationCounts.budget}</span>
                                   )}
                                 </Link>
@@ -812,7 +812,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                     <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-teal-600">Environmental & NEMA Notices</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
                                   </div>
-                                  {participationCounts && (
+                                  {!!participationCounts?.environment && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">{participationCounts.environment}</span>
                                   )}
                                 </Link>
@@ -823,7 +823,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                     <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
                                   </div>
-                                  {participationCounts && (
+                                  {!!participationCounts?.regulatory && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">{participationCounts.regulatory}</span>
                                   )}
                                 </Link>
@@ -834,7 +834,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                                     <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-purple-600">Civic Polls & Surveys</span>
                                     <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
                                   </div>
-                                  {participationCounts && (
+                                  {!!participationCounts?.polls && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">{participationCounts.polls}</span>
                                   )}
                                 </Link>
@@ -1006,7 +1006,15 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
 
       {/* ── Main Content ── */}
       <NavigationUtilityBar />
-      <main id="main-content" className={cn("flex-1 pb-16 md:pb-0", className)}>
+      {/* min-w-0 overrides the flex-item default of min-width:auto -- without
+          it, any descendant content that refuses to shrink (a wide row of
+          shrink-0 badges, an unbreakable string, etc.) can quietly stretch
+          this flex-column child wider than the viewport. Nothing scrolls to
+          reveal it (body has overflow-x:hidden as a backstop), so the
+          symptom instead is edge-to-edge elements like TopStrip getting
+          their right portion silently clipped off-screen instead of filling
+          the real viewport width. */}
+      <main id="main-content" className={cn("flex-1 min-w-0 pb-16 md:pb-0", className)}>
         {children}
       </main>
 

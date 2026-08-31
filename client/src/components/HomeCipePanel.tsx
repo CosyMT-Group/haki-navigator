@@ -93,9 +93,11 @@ export function HomeCipePanel() {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <Badge className="bg-red-600 text-white font-black text-xs h-6 min-w-[24px] px-1.5 rounded-full flex items-center justify-center shadow-xs whitespace-nowrap">
-            {totalCount}
-          </Badge>
+          {totalCount > 0 && (
+            <Badge className="bg-red-600 text-white font-black text-xs h-6 min-w-[24px] px-1.5 rounded-full flex items-center justify-center shadow-xs whitespace-nowrap">
+              {totalCount}
+            </Badge>
+          )}
           <Link href="/cipe" className="text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 flex items-center gap-0.5 whitespace-nowrap">
             <span>Explore All</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />

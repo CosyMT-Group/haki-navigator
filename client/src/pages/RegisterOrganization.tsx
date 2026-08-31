@@ -92,6 +92,7 @@ export default function RegisterOrganization() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const [confirmation, setConfirmation] = useState<{ classificationPath: string[]; county: string | null; contactsLinked: number; institutionType: string | null } | null>(null);
@@ -106,6 +107,14 @@ export default function RegisterOrganization() {
 
   const registerMutation = trpc.businesses.registerOrganization.useMutation({
     onSuccess: (data) => {
+      // AccountIdentityMenu (the header) queries getMyBusinessDashboard as
+      // soon as the user is authenticated, so it's already cached as `null`
+      // by the time this mutation resolves. Without invalidating here, the
+      // dashboard the "Go to your workspace" button links to shows the
+      // stale "Claim your business" empty state on a client-side SPA
+      // navigation -- only a full page reload happened to refetch and show
+      // the real data.
+      utils.businesses.getMyBusinessDashboard.invalidate();
       setConfirmation(data.summary);
     },
     onError: (err) => {

@@ -39,10 +39,18 @@ export function getSessionCookieOptions(
   //       ? hostname
   //       : undefined;
 
+  // `SameSite=None` is only valid alongside `Secure` -- browsers silently
+  // drop any cookie that pairs None with a non-secure request. Local dev
+  // serves plain http://localhost with no cross-site OAuth redirect to
+  // support, so it falls back to `Lax` (valid without Secure) instead of
+  // unconditionally sending `None`, which meant every session cookie was
+  // being set then immediately discarded by the browser in dev -- login/
+  // register appeared to succeed but no session ever actually persisted.
+  const secure = isSecureRequest(req);
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
-    secure: isSecureRequest(req),
+    sameSite: secure ? "none" : "lax",
+    secure,
   };
 }

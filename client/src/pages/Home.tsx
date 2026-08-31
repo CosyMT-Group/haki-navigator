@@ -294,14 +294,25 @@ export default function Home() {
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Choose your route</p>
                   <Link href="/navigate" className="text-xs font-semibold text-primary hover:underline">Explore all services</Link>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {/* Fixed grid-cols-5 (never fewer) so all 5 routes always
+                    stay one horizontal row -- the old grid-cols-2/sm:grid-cols-4
+                    left a lone orphaned tile wrapping to its own row at every
+                    breakpoint (5 doesn't divide evenly by 2 or 4). Compact
+                    icon-over-label layout below sm keeps tiles slim enough to
+                    fit five across even on a narrow phone; the description
+                    line only earns its space back once there's room for it. */}
+                <div className="grid grid-cols-5 gap-1 sm:gap-2">
                   {HOME_NAVIGATION_ACTIONS.map(({ href, label, description, icon: Icon }) => (
-                    <Link key={href} href={href} className="group rounded-xl border border-border/80 bg-card/90 p-3 shadow-2xs transition-smooth hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                        <Icon className="h-4 w-4" />
+                    <Link
+                      key={href}
+                      href={href}
+                      className="group flex flex-col items-center gap-1 rounded-lg border border-border/80 bg-card/90 p-1.5 text-center shadow-2xs transition-smooth hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:items-start sm:rounded-xl sm:p-3 sm:text-left"
+                    >
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:h-8 sm:w-8 sm:rounded-lg">
+                        <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
                       </div>
-                      <p className="text-xs font-bold text-foreground">{label}</p>
-                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{description}</p>
+                      <p className="text-[10px] font-bold leading-tight text-foreground sm:text-xs">{label}</p>
+                      <p className="hidden text-[11px] leading-snug text-muted-foreground sm:block">{description}</p>
                     </Link>
                   ))}
                 </div>

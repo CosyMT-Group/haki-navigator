@@ -56,9 +56,11 @@ export function CivicCategoryRibbon({ items, activeId, onSelect, tone }: CivicCa
             >
               <Icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-current" : classes.icon)} />
               <span>{item.label}</span>
-              <span className={cn("min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] leading-none", active ? classes.activeBadge : classes.idleBadge)}>
-                {item.count}
-              </span>
+              {item.count > 0 && (
+                <span className={cn("min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] leading-none", active ? classes.activeBadge : classes.idleBadge)}>
+                  {item.count}
+                </span>
+              )}
             </button>
           );
         })}

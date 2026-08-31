@@ -189,6 +189,22 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
     { enabled: isAuthenticated }
   );
 
+  // Every hook this component calls must run on every render, in the same
+  // order, regardless of which branch below eventually returns -- so this
+  // (and any other hook a later branch needs) lives here, before the first
+  // conditional `return`, not after it. It used to sit after the auth/
+  // subscription-gate early returns: the very first render (while
+  // authQuery.isLoading) returned before reaching it, then the next render
+  // (once authQuery resolved) reached it and called one more hook than the
+  // previous render did -- React's "Rendered more hooks than during the
+  // previous render" crash, on every real Organization Intelligence Center
+  // visit. `enabled` (not a conditional hook call) is the correct way to
+  // skip the query before authQuery.data exists.
+  const needsSubscriptionCheck = authQuery.data ? authQuery.data.viewMode !== "admin-dev-access" : false;
+  const { data: subscriptionData, isLoading: subscriptionLoading } = trpc.businesses.getMySubscription.useQuery(undefined, {
+    enabled: isAuthenticated && !!authQuery.data?.authorized && needsSubscriptionCheck,
+  });
+
   if (authLoading || (isAuthenticated && authQuery.isLoading)) {
     return <OicSkeleton />;
   }
@@ -267,11 +283,8 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   // check above already treats it) -- everyone else needs a real,
   // currently-active trial or paid entitlement (businesses.getMySubscription
   // already re-derives "active" against the real expiresAt date, never
-  // trusting a stale stored status).
-  const needsSubscriptionCheck = viewMode !== "admin-dev-access";
-  const { data: subscriptionData, isLoading: subscriptionLoading } = trpc.businesses.getMySubscription.useQuery(undefined, {
-    enabled: needsSubscriptionCheck,
-  });
+  // trusting a stale stored status). The query itself is declared above,
+  // before the early returns -- see the comment there.
   const hasEntitlement = !needsSubscriptionCheck || !!subscriptionData?.activeEntitlement;
 
   const navTo = (screen: OicScreen) => {

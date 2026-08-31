@@ -87,6 +87,7 @@ export default function EditOrganization() {
   const [hydrated, setHydrated] = useState(false);
   const [confirmation, setConfirmation] = useState<{ classificationPath: string[]; county: string | null; contactsLinked: number; institutionType: string | null } | null>(null);
 
+  const utils = trpc.useUtils();
   const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, { enabled: isAuthenticated });
   const { data: institutionTypes } = trpc.organizations.getInstitutionTypes.useQuery();
   const { data: counties } = trpc.organizations.getCounties.useQuery();
@@ -116,7 +117,14 @@ export default function EditOrganization() {
   }, [dashboard.data, hydrated]);
 
   const updateMutation = trpc.businesses.updateMyOrganization.useMutation({
-    onSuccess: (data) => setConfirmation(data.summary),
+    onSuccess: (data) => {
+      // Same stale-cache issue as RegisterOrganization: other consumers of
+      // this query (BusinessDashboard, AccountIdentityMenu) hold their own
+      // cached copy keyed the same way -- without invalidating, navigating
+      // to the workspace after saving shows the pre-edit data.
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setConfirmation(data.summary);
+    },
     onError: (err) => toast({ title: "Could not save changes", description: err.message, variant: "destructive" }),
   });
 

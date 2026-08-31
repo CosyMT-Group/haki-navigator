@@ -516,9 +516,45 @@ export const noticesRouter = router({
           : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
 
         if (db) {
+          // Was a plain select from `notices` alone -- classifyNoticeBoardCategory
+          // (in withNoticeBoardMeta below) reads notice.sourceName/authorityType
+          // to route into ministries/counties/agencies/state_corps, but those
+          // never existed on this un-joined row shape, so every real notice
+          // silently fell into "gazette" (by category text) or the generic
+          // "notices" bucket regardless of which real ministry/county/agency
+          // actually issued it. Joined the same way listNotices already does,
+          // using the source's full `name` (not `shortName`) since the
+          // classifier's keyword matching ("ministry", "county", "authority"...)
+          // only appears in the full legal name, not abbreviations like "MoH".
           const results = await db
-            .select()
+            .select({
+              id: notices.id,
+              sourceId: notices.sourceId,
+              title: notices.title,
+              slug: notices.slug,
+              category: notices.category,
+              headline: notices.headline,
+              plainLanguageSummary: notices.plainLanguageSummary,
+              bodyHtml: notices.bodyHtml,
+              originalUrl: notices.originalUrl,
+              publicationDate: notices.publicationDate,
+              effectiveDate: notices.effectiveDate,
+              deadlineDate: notices.deadlineDate,
+              affectedGroups: notices.affectedGroups,
+              whatChanged: notices.whatChanged,
+              previousPosition: notices.previousPosition,
+              whatToDoNext: notices.whatToDoNext,
+              verificationStatus: notices.verificationStatus,
+              supersededById: notices.supersededById,
+              isPublished: notices.isPublished,
+              publishedAt: notices.publishedAt,
+              createdAt: notices.createdAt,
+              updatedAt: notices.updatedAt,
+              sourceName: noticeSources.name,
+              authorityType: noticeSources.authorityType,
+            })
             .from(notices)
+            .leftJoin(noticeSources, eq(notices.sourceId, noticeSources.id))
             .where(and(...conditions))
             .orderBy(desc(notices.publishedAt))
             .limit(includeHistory ? 100 : 3);
