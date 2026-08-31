@@ -20,7 +20,7 @@ import {
   FileText, Building2, Calendar, MessageSquare, Users, BookOpen,
   TrendingDown, ArrowLeft, Eye, CheckCheck, X, Loader2, Flag,
   BarChart3, Layers, ClipboardList, Sparkles,
-  Activity, Scale, Settings2, Rocket, Bell, Landmark, Briefcase, Vote, Accessibility, LineChart,
+  Activity, Scale, Settings2, Rocket, Bell, Landmark, Briefcase, Vote, Accessibility, LineChart, Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
@@ -154,6 +154,7 @@ const ADMIN_TOOLS: Array<{ href: string; label: string; description: string; ico
   { href: "/admin/feedback", label: "Feedback", description: "User feedback inbox", icon: <MessageSquare className="h-4 w-4" /> },
   { href: "/admin/accessibility", label: "Accessibility", description: "Accessibility reports", icon: <Accessibility className="h-4 w-4" /> },
   { href: "/admin/analytics", label: "Analytics", description: "Platform analytics", icon: <LineChart className="h-4 w-4" /> },
+  { href: "/admin/advertisements/review", label: "Advertisement Review", description: "Set ad creatives & view payments", icon: <Megaphone className="h-4 w-4" /> },
 ];
 
 // ─── Main Component ───────────────────────────────────────────────────────────

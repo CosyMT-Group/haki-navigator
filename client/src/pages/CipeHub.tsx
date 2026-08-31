@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Link } from "wouter";
 import {
@@ -18,8 +17,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function CipeHub() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const searchParams = new URLSearchParams(window.location.search);
   const catParam = searchParams.get("category");
   const tabParam = searchParams.get("tab");
@@ -78,54 +80,6 @@ export default function CipeHub() {
 
   const { data: catCounts } = trpc.cipe.getCategoryCounts.useQuery();
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
-
-  // Create Consultation state for Institutions
-  const [newTitle, setNewTitle] = useState("");
-  const [newIssuer, setNewIssuer] = useState("");
-  const [newCategory, setNewCategory] = useState("Finance & Taxation");
-  const [newJurisdiction, setNewJurisdiction] = useState("national");
-  const [newMandate, setNewMandate] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [newIssueSummary, setNewIssueSummary] = useState("");
-  const [newDeadline, setNewDeadline] = useState("2026-09-30");
-
-  const createMutation = trpc.cipe.createInstitutionalConsultation.useMutation({
-    onSuccess: (res) => {
-      toast.success("Public consultation created and published successfully!");
-      setNewTitle("");
-      setNewIssuer("");
-      setNewDescription("");
-      setNewIssueSummary("");
-      setActiveTab("consultations");
-    },
-    onError: (err) => {
-      toast.error(err.message || "Failed to create consultation");
-    }
-  });
-
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle || !newIssuer || !newMandate || !newIssueSummary) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
-    createMutation.mutate({
-      title: newTitle,
-      verifiedIssuerName: newIssuer,
-      category: newCategory,
-      jurisdiction: newJurisdiction,
-      mandateSource: newMandate,
-      description: newDescription || newIssueSummary,
-      issueSummary: newIssueSummary,
-      backgroundText: "Published under statutory public participation requirement.",
-      currentPosition: "Standard regulatory framework currently applies.",
-      proposedChanges: newIssueSummary,
-      whoIsAffected: "Relevant sector stakeholders and members of the public.",
-      benefits: ["Enhanced public participation", "Evidence-based decision making"],
-      potentialConcerns: ["Administrative compliance"],
-      collectionWindowEnd: newDeadline
-    });
-  };
 
   return (
 
@@ -421,118 +375,36 @@ export default function CipeHub() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleCreateSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Consultation Title <span className="text-red-500">*</span>
-                      </label>
-                      <Input
-                        placeholder="e.g. Draft Public Health (Food Safety) Regulations 2026"
-                        value={newTitle}
-                        onChange={(e) => setNewTitle(e.target.value)}
-                        className="h-11"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Verified Issuing Institution <span className="text-red-500">*</span>
-                      </label>
-                      <Input
-                        placeholder="e.g. Ministry of Health / Public Health Directorate"
-                        value={newIssuer}
-                        onChange={(e) => setNewIssuer(e.target.value)}
-                        className="h-11"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Category
-                      </label>
-                      <select
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
-                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-border bg-card"
-                      >
-                        <option value="Finance & Taxation">Finance & Taxation</option>
-                        <option value="Urban Planning & Transport">Urban Planning & Transport</option>
-                        <option value="Data Privacy & Technology Policy">Data Privacy & Tech</option>
-                        <option value="Health Policy">Health Policy</option>
-                        <option value="Environment & Energy">Environment & Energy</option>
-                        <option value="Education & Vocational">Education & Vocational</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Jurisdiction
-                      </label>
-                      <select
-                        value={newJurisdiction}
-                        onChange={(e) => setNewJurisdiction(e.target.value)}
-                        className="w-full h-11 px-3 text-xs font-bold rounded-xl border border-border bg-card"
-                      >
-                        <option value="national">National Government</option>
-                        <option value="county">County Government</option>
-                        <option value="parliamentary">Parliamentary Committee</option>
-                        <option value="institutional">Institutional Body</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Statutory Mandate Source <span className="text-red-500">*</span>
-                      </label>
-                      <Input
-                        placeholder="e.g. Public Health Act Cap 242 Sec. 134"
-                        value={newMandate}
-                        onChange={(e) => setNewMandate(e.target.value)}
-                        className="h-11"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                        Public Submissions Deadline
-                      </label>
-                      <Input
-                        type="date"
-                        value={newDeadline}
-                        onChange={(e) => setNewDeadline(e.target.value)}
-                        className="h-11"
-                      />
-                    </div>
+                {/* This tab previously had its own inline create-consultation
+                    form, calling cipe.createInstitutionalConsultation --
+                    a second, less rigorous path (free-text issuer name, no
+                    real organization linkage, published immediately with no
+                    draft/review step) writing to the same `consultations`
+                    table that /admin/consultations (AdminOfficialConsultations.tsx,
+                    backed by participation.adminCreateOfficialConsultation)
+                    already handles correctly: real verifiedIssuerId, a
+                    draft-then-open lifecycle, and admin-only access. Rather
+                    than maintain two competing systems for the same entity,
+                    this tab now points to the one that's actually correct. */}
+                <div className="text-center py-10 space-y-4">
+                  <ShieldCheck className="w-10 h-10 text-muted-foreground mx-auto" />
+                  <div className="space-y-1">
+                    <p className="font-bold text-sm">Official consultations are published by HAKI admins</p>
+                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                      Publishing here asserts your institution's official authority to run a public consultation, so it goes through the HAKI admin console — with a real verified-issuer link and a review step before it opens to the public.
+                    </p>
                   </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                      Issue Summary (Knowledge Before Participation) <span className="text-red-500">*</span>
-                    </label>
-                    <Textarea
-                      placeholder="Explain in plain language: What is the core issue, why is change proposed, and who will be affected?"
-                      value={newIssueSummary}
-                      onChange={(e) => setNewIssueSummary(e.target.value)}
-                      className="min-h-[120px] leading-relaxed"
-                      required
-                    />
-                  </div>
-
-                  <div className="pt-2 flex justify-end gap-3">
-                    <Button
-                      type="submit"
-                      disabled={createMutation.isPending}
-                      className="gap-2 font-bold uppercase tracking-wider text-xs h-11 px-8 shadow-sm"
-                    >
-                      {createMutation.isPending ? "Publishing..." : "Publish Consultation to CIPE Hub"}
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </form>
+                  {isAdmin ? (
+                    <Link href="/admin/consultations">
+                      <Button className="gap-2 font-bold uppercase tracking-wider text-xs h-11 px-8 shadow-sm">
+                        Go to Consultation Admin
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </Link>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Contact the HAKI team to get your institution's consultation published.</p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

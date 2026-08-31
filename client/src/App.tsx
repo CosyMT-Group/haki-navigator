@@ -73,6 +73,7 @@ const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
 import BusinessDashboard from "./pages/BusinessDashboard";
 import RegisterOrganization from "./pages/RegisterOrganization";
 import EditOrganization from "./pages/EditOrganization";
+import { RequireAdmin } from "@/components/RequireAdmin";
 import InstitutionDirectory from "./pages/InstitutionDirectory";
 import InstitutionProfile from "./pages/InstitutionProfile";
 import OverviewPage from "./pages/oic/OverviewPage";
@@ -101,6 +102,7 @@ const AdminAccessibility = lazy(() => import("./pages/AdminAccessibility"));
 const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
 const AdminAdvertisements = lazy(() => import("./pages/AdminAdvertisements"));
+const AdminAdvertisementReview = lazy(() => import("./pages/AdminAdvertisementReview"));
 import PulseInbox from "./pages/PulseInbox";
 import PulseDetail from "./pages/PulseDetail";
 import VideoPreview from "./pages/VideoPreview";
@@ -193,16 +195,16 @@ function Router() {
       <Route path="/knowledge/:section" component={KnowledgeBase} />
       <Route path="/search" component={UniversalSearch} />
       <Route path="/admin/ckm" component={AdminCKM} />
-      <Route path="/admin/governance" component={AdminGovernance} />
-      <Route path="/admin/architecture-audit" component={AdminArchitectureAudit} />
-      <Route path="/admin/ops" component={AdminOps} />
-      <Route path="/admin/udre" component={AdminUDRE} />
-      <Route path="/admin/pcp" component={AdminControlPlane} />
+      <Route path="/admin/governance">{() => <RequireAdmin><AdminGovernance /></RequireAdmin>}</Route>
+      <Route path="/admin/architecture-audit">{() => <RequireAdmin><AdminArchitectureAudit /></RequireAdmin>}</Route>
+      <Route path="/admin/ops">{() => <RequireAdmin><AdminOps /></RequireAdmin>}</Route>
+      <Route path="/admin/udre">{() => <RequireAdmin><AdminUDRE /></RequireAdmin>}</Route>
+      <Route path="/admin/pcp">{() => <RequireAdmin><AdminControlPlane /></RequireAdmin>}</Route>
       <Route path="/admin/founder-roadmap" component={AdminFounderRoadmap} />
       <Route path="/notices" component={NoticeInbox} />
       <Route path="/news" component={NoticeInbox} />
       <Route path="/notices/:slug" component={NoticeDetail} />
-        <Route path="/admin/notices" component={AdminNotices} />
+        <Route path="/admin/notices">{() => <RequireAdmin><AdminNotices /></RequireAdmin>}</Route>
         <Route path="/admin/emergency" component={AdminEmergency} />
         <Route path="/cipe" component={CipeHub} />
         <Route path="/cipe/:slug" component={CipeConsultationDetail} />
@@ -241,8 +243,8 @@ function Router() {
         <Route path="/support" component={SupportCenter} />
         <Route path="/support/tickets/:id" component={TicketDetail} />
         <Route path="/institution/dashboard" component={InstitutionDashboard} />
-        <Route path="/admin/institutions" component={AdminInstitutions} />
-        <Route path="/admin/businesses" component={AdminBusinesses} />
+        <Route path="/admin/institutions">{() => <RequireAdmin><AdminInstitutions /></RequireAdmin>}</Route>
+        <Route path="/admin/businesses">{() => <RequireAdmin><AdminBusinesses /></RequireAdmin>}</Route>
         <Route path="/business/dashboard" component={BusinessDashboard} />
         <Route path="/organizations/register" component={RegisterOrganization} />
         <Route path="/organizations/edit" component={EditOrganization} />
@@ -275,11 +277,18 @@ function Router() {
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
         <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
-        <Route path="/admin/consultations" component={AdminOfficialConsultations} />
-        <Route path="/admin/feedback" component={AdminFeedback} />
+        <Route path="/admin/consultations">{() => <RequireAdmin><AdminOfficialConsultations /></RequireAdmin>}</Route>
+        <Route path="/admin/feedback">{() => <RequireAdmin><AdminFeedback /></RequireAdmin>}</Route>
+        {/* Despite its "Admin" name/route, this is the public self-serve
+            advertiser purchase flow (initiatePayment/listPlans are
+            publicProcedure -- no login required to buy ad placement).
+            Deliberately NOT wrapped in RequireAdmin. Real admin moderation
+            (reviewing creatives, viewing payments) lives at
+            /admin/advertisements/review below. */}
         <Route path="/admin/advertisements" component={AdminAdvertisements} />
-        <Route path="/admin/accessibility" component={AdminAccessibility} />
-        <Route path="/admin/analytics" component={AdminAnalytics} />
+        <Route path="/admin/advertisements/review">{() => <RequireAdmin><AdminAdvertisementReview /></RequireAdmin>}</Route>
+        <Route path="/admin/accessibility">{() => <RequireAdmin><AdminAccessibility /></RequireAdmin>}</Route>
+        <Route path="/admin/analytics">{() => <RequireAdmin><AdminAnalytics /></RequireAdmin>}</Route>
         <Route path="/pulse" component={PulseInbox} />
         <Route path="/pulse/:slug" component={PulseDetail} />
       <Route path="/watch/:slug" component={VideoPreview} />

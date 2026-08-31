@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses } from "../../drizzle/schema";
 import { eq, and, desc, sql, count, inArray } from "drizzle-orm";
@@ -1686,93 +1686,12 @@ FORMATTING REQUIREMENTS:
       } as any;
     }),
 
-  // ── 9. Institutional Consultation Creation (Phase 9 Integration) ────────
-  createInstitutionalConsultation: protectedProcedure
-    .input(z.object({
-      title: z.string(),
-      description: z.string(),
-      jurisdiction: z.string(),
-      category: z.string(),
-      county: z.string().optional(),
-      verifiedIssuerName: z.string(),
-      mandateSource: z.string(),
-      officialMandateUrl: z.string().optional(),
-      collectionWindowEnd: z.string(),
-      issueSummary: z.string(),
-      backgroundText: z.string(),
-      currentPosition: z.string(),
-      proposedChanges: z.string(),
-      whoIsAffected: z.string(),
-      benefits: z.array(z.string()),
-      potentialConcerns: z.array(z.string())
-    }))
-    .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      const slug = input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now();
-      const now = new Date();
-
-      if (db) {
-        try {
-          const [inserted] = await db.insert(consultations).values({
-            creatorId: ctx.user.id,
-            title: input.title,
-            slug,
-            description: input.description,
-            mode: "official_consultation",
-            status: "open",
-            collectionWindowStart: now,
-            collectionWindowEnd: new Date(input.collectionWindowEnd),
-            verifiedIssuerName: input.verifiedIssuerName,
-            mandateSource: input.mandateSource,
-            officialMandateUrl: input.officialMandateUrl,
-            createdAt: now,
-            updatedAt: now
-          }).returning();
-
-          return { success: true, id: inserted.id, slug };
-        } catch {
-          // fallback
-        }
-      }
-
-      const mockId = Date.now();
-      SEED_CIPE_CONSULTATIONS.unshift({
-        id: mockId,
-        creatorId: ctx.user.id,
-        title: input.title,
-        slug,
-        description: input.description,
-        mode: "official_consultation",
-        status: "open",
-        jurisdiction: input.jurisdiction,
-        category: input.category,
-        county: input.county,
-        verifiedIssuerId: 99,
-        verifiedIssuerName: input.verifiedIssuerName,
-        mandateSource: input.mandateSource,
-        officialMandateUrl: input.officialMandateUrl || "",
-        officialDeadlineTimezone: "Africa/Nairobi",
-        collectionWindowStart: now.toISOString(),
-        collectionWindowEnd: new Date(input.collectionWindowEnd).toISOString(),
-        issueSummary: input.issueSummary,
-        backgroundText: input.backgroundText,
-        currentPosition: input.currentPosition,
-        proposedChanges: input.proposedChanges,
-        whoIsAffected: input.whoIsAffected,
-        benefits: input.benefits,
-        potentialConcerns: input.potentialConcerns,
-        relevantLaws: [{ lawName: input.mandateSource, capNumber: "Mandate", summary: "Legal Mandate", link: "#" }],
-        relevantOrganizations: [{ orgName: input.verifiedIssuerName, role: "Issuing Authority", contact: "official@gov.ke" }],
-        relatedJourneys: [],
-        supportingDocuments: [],
-        faqs: [],
-        questions: [{ id: 1, questionText: "Do you support this proposal?", questionType: "rating_1_5", isRequired: true }],
-        responseCount: 0,
-        memorandaCount: 0,
-        askHakiCount: 0,
-        createdAt: now.toISOString()
-      });
-
-      return { success: true, id: mockId, slug };
-    })
+  // Note: this router previously had a `createInstitutionalConsultation`
+  // procedure here -- a second, competing path into the same `consultations`
+  // table already correctly owned by participation.adminCreateOfficialConsultation
+  // (real verifiedIssuerId, draft-then-open lifecycle, admin-gated, backing
+  // AdminOfficialConsultations.tsx at /admin/consultations). It also had a
+  // silent in-memory fallback that fabricated a consultation record when the
+  // DB write failed rather than surfacing the error. Removed rather than
+  // kept as unused dead code -- one canonical system, not two.
 });

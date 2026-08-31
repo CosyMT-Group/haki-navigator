@@ -203,6 +203,18 @@ export const advertisementsRouter = router({
       return { status: payment.status, failureReason: payment.failureReason };
     }),
 
+  /**
+   * Admin-only: every ad slot regardless of isActive/plan state, most
+   * recently created first -- listActive above deliberately only shows
+   * live public slots, so this is the only way an admin can see pending/
+   * inactive/expired ones to review or manage.
+   */
+  listAll: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(advertisements).orderBy(desc(advertisements.createdAt));
+  }),
+
   /** Admin-only: set a real custom creative URL for an advertiser's own slot. */
   setCreative: adminProcedure
     .input(z.object({ advertisementId: z.number(), videoUrl: z.string().url() }))
