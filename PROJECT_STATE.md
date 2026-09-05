@@ -197,6 +197,41 @@ assuming something is missing — check first, it may already be built.
   responsive header (verified no line-range overlap with this session's
   edits before touching that file).
 
+## Browser-testing session log, 2026-09-05 (continued)
+
+Second pass of live browser bug-hunting, same session as the P0 fixes above.
+Broadly swept ~20 pages/flows beyond the initial pass: Knowledge Base,
+Institutions, Partners, Resources, Support, CIPE/Public Participation hub,
+Notices, Universal Search, Login/Register, the Business Formation decision
+engine (end-to-end: 5-question flow → correct "Private Limited Company"
+recommendation → route detail → real CR1/CR2/CR8 forms → real journey
+template), and the Intelligent Poll flow (steps 1-3 of 5, real 2027
+presidential candidate list, correct state transitions). All of these
+render correctly with real data and no console errors — no further P0
+bugs found in this pass beyond the 3 already fixed and pushed.
+
+**Important tooling lesson for future browser-testing sessions on this
+project**: this automated Chrome environment has a `devicePixelRatio` of
+~0.9 (not 1), which caused raw pixel-coordinate clicks (from a screenshot)
+to land ~10% below/right of the intended element — looked exactly like a
+real "buttons don't respond to clicks" bug until checked with
+`document.elementFromPoint()`, which showed the click was hitting a
+different (wrapper) element entirely. **Use the `find` tool for
+ref-based clicks instead of raw screenshot coordinates whenever precision
+matters** (form buttons, radio options) — coordinate-based clicks are fine
+for scrolling/general navigation. Separately, a single long-lived tab
+reliably degrades after ~8-10 navigations/interactions (repeated 45s
+`document_idle` timeouts on `find`/`get_page_text`/`screenshot` that a
+fresh tab immediately resolves) — this is the automation extension, not
+the app; recycle the tab periodically during a long testing session rather
+than assuming a hang is a real app bug.
+
+**Not fully completed**: the poll flow's final vote-submission step
+(step 4→5→submit) was not verified to actually increment the response
+counter — steps 1-3 confirmed working, ran out of session budget on a
+degrading tab before finishing the last 2 steps. Worth a quick follow-up
+if anyone touches `polls.ts`/the poll-taking UI next.
+
 ## Verification habits that matter on this repo
 
 - **Live-DB scripts need `.env` loaded explicitly** (`dotenv.config()`) or
