@@ -195,11 +195,15 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                   <Users className="w-3.5 h-3.5 text-blue-600" />
                   {poll.totalResponses.toLocaleString()} responses
                 </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Closes {new Date(poll.closingDate).toLocaleDateString()}
-                </span>
+                {poll.closingDate && (
+                  <>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      Closes {new Date(poll.closingDate).toLocaleDateString()}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </CardHeader>

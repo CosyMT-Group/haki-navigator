@@ -197,6 +197,134 @@ assuming something is missing — check first, it may already be built.
   responsive header (verified no line-range overlap with this session's
   edits before touching that file).
 
+## CIPE Immutable Voting & Research Workspace (2026-09-05, major addition)
+
+User mandate: submitted CIPE poll responses must be constitutionally
+immutable (never deletable/editable by anyone, including HAKI admins),
+enforced at the database level, with a real multi-organization research
+workspace and two realistic Kenya test-case polls. Implemented, tested
+(including adversarial attacks), and browser-verified same session.
+
+**Database (migration `0075_cipe_immutable_voting.sql`, applied live)**:
+- `civic_polls` gained `organizationId`/`createdByUserId`/`publishedAt`/
+  `publishedByUserId`/`resultsVisibility` — a real organization workspace
+  model reusing the canonical `organizations`/`organization_memberships`
+  spine (not a parallel system) and `requireOrgAccess`
+  (`server/_core/orgAccess.ts`) — a primitive that existed, tested, but
+  had **zero real callers** anywhere in the codebase until now.
+- Missing FK constraints added (`civic_poll_responses.pollId` →
+  `civic_polls.id`, etc.) — none existed before this migration.
+- `civic_poll_responses` gained `integrityHash` (computed by a Postgres
+  `BEFORE INSERT` trigger, never trusted from the app) and
+  `submissionChannel`.
+- **The core rule**: `BEFORE UPDATE OR DELETE` triggers on
+  `civic_poll_responses`, `civic_poll_receipts`, and
+  `civic_poll_aggregates` unconditionally `RAISE EXCEPTION` — and
+  `civic_polls` itself gets a `BEFORE DELETE` block (archive via
+  `status='archived'` instead). **Why triggers, not RLS**: migration
+  0057's own header already documents that the app's DB role has
+  `rolbypassrls=true`, so Row Level Security cannot be the enforcement
+  boundary here — triggers fire for every role including the table owner.
+  Verified live with `scripts/test-cipe-immutability-adversarial.ts`:
+  every UPDATE/DELETE attempt, run with the app's own DB credentials
+  bypassing tRPC/UI entirely, is rejected; legitimate INSERT/UPDATE(of
+  unrelated columns) still work. **Honest limitation, documented in the
+  migration itself**: a Postgres role privileged enough to run `ALTER
+  TABLE ... DISABLE TRIGGER` could defeat this — categorically different
+  from the adversarial scenarios actually in scope (org admin, HAKI admin,
+  developer/script using normal app credentials), all of which are stopped.
+- Two new append-only tables: `civic_poll_corrections` (rich,
+  actor-attributed correction/versioning log for research-PROJECT
+  configuration changes — never for votes, which have no correction path
+  at all) and `civic_poll_audit_events` (full lifecycle trail, written by
+  the application AND automatically by a trigger on any raw `civic_polls`
+  row update regardless of path). Both are themselves immutable
+  (UPDATE/DELETE-blocked) for the same constitutional reason.
+
+**Backend (`server/routers/polls.ts`)**: `createPoll` / 
+`updatePollConfiguration` (writes a correction record before applying any
+change) / `publishPoll` / `closePoll` / `publishAggregate` (append-only —
+a corrected aggregate is always a new row) / `listMyOrganizationPolls` /
+`getPollAuditTrail` / `listMyResearchOrganizations` — every mutation
+authorized via `requireOrgAccess` against the caller's REAL
+`organization_memberships` row, never a client-supplied "I am org X"
+claim. `submitResponse` now rejects voting on a non-`active` poll (didn't
+check status at all before). `getPollAnalytics` now respects
+`resultsVisibility` (public/organization_only/restricted) — never
+governs respondent-level data, since this endpoint only ever returns
+aggregates. **No procedure exists anywhere to update or delete a
+response/receipt/aggregate** — proven by a permanent regression test, not
+just asserted.
+
+**Real Kenya test cases** (via `scripts/seed-cipe-research-organizations.ts`
+then `scripts/seed-cipe-kenya-test-polls.ts`, both using the REAL tRPC
+procedures, not raw inserts): 4 real research organizations on the
+canonical org spine (TIFA Research, Ipsos Kenya, Infotrak Research &
+Consulting, Politrack Research), each with a real owner account and
+workspace. Infotrak's presidential-preference poll (Ruto/Sifuna/Wamalwa/
+Gachagua/Matiang'i/Kalonzo) and Politrack's opposition/flagbearer poll
+(Wamalwa/Gachagua/Matiang'i/Kalonzo/Sifuna) are both published, live, with
+real votes cast and a real published aggregate — visible today at
+`/polls` to any citizen, correctly attributed to their real owning
+organization, with a clear "SYSTEM TEST CASE" disclosure baked into the
+content itself (not just an internal flag) per the mandate's honesty
+requirement. TIFA and Ipsos each also have their own draft test project
+(deliberately left unpublished, demonstrating a project mid-configuration
+is real but not publicly visible — see the `listPolls` fix below).
+
+**Adversarial security testing** (`scripts/test-cipe-immutability-adversarial.ts`
+for direct-SQL/bypass-the-app attacks, `scripts/seed-cipe-kenya-test-polls.ts`
+section 10-14 and `server/cipeImmutableVoting.test.ts` for application-layer
+attacks): cross-organization tampering (Infotrak → Politrack's poll) and
+HAKI-admin tampering (admin role alone, no membership) are both rejected
+with FORBIDDEN across every mutation (configure/publish/close/aggregate/
+audit-read/create-under-org), then legitimate actions are re-verified to
+still work afterward. **26/26 and 7/7 assertions pass respectively.**
+
+**Real bugs found and fixed while building this**:
+1. `listPolls`/`listCanonicalPolls` had no default status filter — a
+   `draft` (unpublished, possibly still-being-recalibrated) research
+   project was publicly listed on `/polls` right alongside published ones.
+   Fixed: defaults to `active`/`closed` only unless a caller explicitly
+   asks for something else (the org's own workspace view uses the
+   separate, authorization-gated `listMyOrganizationPolls`, unaffected).
+2. `IntelligentPollExperience.tsx` rendered "Closes Invalid Date" for any
+   poll with no `closingDate` set — never previously exercised because
+   every prior poll happened to have one. Fixed to omit the line entirely
+   when absent.
+3. My own first seed-script draft had a real idempotency bug (checked
+   for a fixed slug that `createPoll` never actually produces, since it
+   always appends a random suffix) — silently created duplicate research
+   projects on a second run. Caught immediately via direct DB
+   verification (never trust a script's own "it worked" log without
+   checking). Fixed to match on `(organizationId, title)` instead. The 4
+   duplicate projects it had already created (each with real votes
+   already cast against them) could not be deleted — archived instead,
+   with a clear audit-event explanation, consistent with the very
+   immutability rule this feature exists to enforce. This is the correct,
+   intended outcome, not a workaround: even the system's own operator
+   cannot cheat the rule for their own mistake.
+
+**Known residual gap, not fixed (low severity, explicitly deferred)**:
+`getPollBySlug` still returns a draft poll's own definition (title,
+question, options — never votes/aggregates) to a direct URL visit if
+someone already knows/guesses its exact slug. `resultsVisibility` already
+prevents the aggregate from leaking either way, and `submitResponse`
+already rejects voting on it, so the actual exposure is narrow (the bare
+question text, not results), but a fully locked-down draft would also
+403 on direct slug lookup. Not done this pass — flag before extending the
+research-workspace UI to a real polished org dashboard.
+
+**Not built this pass (deliberately out of scope for the mandate as
+given)**: no dedicated frontend "CIPE Research Workspace" UI page — the
+org-side lifecycle (create/configure/publish/close/aggregate/audit) was
+exercised entirely through the real tRPC procedures directly (proving the
+backend truly works end-to-end), and the citizen-facing side needed *zero*
+new frontend code since the existing `/polls` UI is fully generic over
+`civic_polls` rows. Building a polished org-facing dashboard (vs. calling
+the procedures directly) is real, valuable follow-up work if the research
+organizations need to self-serve rather than being administered.
+
 ## Browser-testing session log, 2026-09-05 (continued)
 
 Second pass of live browser bug-hunting, same session as the P0 fixes above.

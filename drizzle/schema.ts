@@ -1187,13 +1187,26 @@ export const civicPolls = pgTable("civic_polls", {
   isDemo: boolean("isDemo").notNull().default(false),
   sourceUrl: varchar("sourceUrl", { length: 512 }),
   verificationStatus: varchar("verificationStatus", { length: 32 }).notNull().default("unverified"),
+  // CIPE Immutable Voting & Research Workspace (migration 0075): the
+  // canonical organization that owns/runs this research project. Nullable
+  // for pre-existing HAKI first-party polls that predate this column and
+  // were never assigned to an external research organization's workspace.
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  publishedAt: timestamp("publishedAt"),
+  publishedByUserId: integer("publishedByUserId").references(() => users.id, { onDelete: "set null" }),
+  // "public" | "organization_only" | "restricted" -- governs the PUBLISHED
+  // AGGREGATE only. Raw civic_poll_responses rows are never exposed by any
+  // visibility setting; that separation is enforced entirely at the API
+  // layer regardless of this field.
+  resultsVisibility: varchar("resultsVisibility", { length: 24 }).notNull().default("public"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
 export const civicPollResponses = pgTable("civic_poll_responses", {
   id: serial("id").primaryKey(),
-  pollId: integer("pollId").notNull(),
+  pollId: integer("pollId").notNull().references(() => civicPolls.id),
   respondentId: integer("respondentId"),
   sessionToken: varchar("sessionToken", { length: 128 }),
   voteId: varchar("voteId", { length: 128 }).notNull(),
@@ -1207,18 +1220,26 @@ export const civicPollResponses = pgTable("civic_poll_responses", {
   identityHash: varchar("identityHash", { length: 128 }),
   ipHash: varchar("ipHash", { length: 64 }),
   submittedAt: timestamp("submittedAt").defaultNow().notNull(),
+  // CIPE Immutable Voting (migration 0075): computed BY POSTGRES ITSELF in
+  // a BEFORE INSERT trigger (never trusted from the application) over the
+  // fields that define what was submitted -- a later direct-storage tamper
+  // becomes detectable by recomputing and comparing. Never written to from
+  // application code; always overwritten by the trigger regardless of what
+  // (if anything) is supplied on insert.
+  integrityHash: varchar("integrityHash", { length: 64 }),
+  submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
 });
 
 export const civicPollReceipts = pgTable("civic_poll_receipts", {
   id: serial("id").primaryKey(),
-  responseId: integer("responseId").notNull().unique(),
+  responseId: integer("responseId").notNull().unique().references(() => civicPollResponses.id),
   receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
   issuedAt: timestamp("issuedAt").defaultNow().notNull(),
 });
 
 export const civicPollAggregates = pgTable("civic_poll_aggregates", {
   id: serial("id").primaryKey(),
-  pollId: integer("pollId").notNull(),
+  pollId: integer("pollId").notNull().references(() => civicPolls.id),
   totalResponses: integer("totalResponses").notNull().default(0),
   distributionJson: json("distributionJson").notNull(),
   topDriversJson: json("topDriversJson").notNull(),
@@ -1241,11 +1262,48 @@ export const civicPollNotificationSubscriptions = pgTable("civic_poll_notificati
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+// CIPE Immutable Voting (migration 0075): correction/versioning log for
+// RESEARCH PROJECT CONFIGURATION (title/question/options/methodology) --
+// never for submitted votes, which have no correction path at all (they are
+// permanent). "If a correction is required, create a new correction/version
+// event while preserving the original" -- this table IS that mechanism for
+// poll metadata; civic_poll_responses itself is never touched.
+export const civicPollCorrections = pgTable("civic_poll_corrections", {
+  id: serial("id").primaryKey(),
+  pollId: integer("pollId").notNull().references(() => civicPolls.id),
+  correctedByUserId: integer("correctedByUserId").references(() => users.id, { onDelete: "set null" }),
+  correctionType: varchar("correctionType", { length: 64 }).notNull(),
+  fieldName: varchar("fieldName", { length: 128 }),
+  previousValueJson: json("previousValueJson"),
+  newValueJson: json("newValueJson"),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// CIPE Immutable Voting (migration 0075): full lifecycle audit trail --
+// created/configured/published/closed/aggregate_published events written by
+// the application (rich, actor-attributed context) PLUS raw_row_update_
+// detected events written automatically by a DB trigger on civic_polls
+// regardless of what path performed the update (defense in depth against
+// an edit that bypasses the application layer entirely). Append-only --
+// see migration 0075 for the DB trigger enforcing that.
+export const civicPollAuditEvents = pgTable("civic_poll_audit_events", {
+  id: serial("id").primaryKey(),
+  pollId: integer("pollId").notNull().references(() => civicPolls.id),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  actorRole: varchar("actorRole", { length: 32 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type CivicPoll = typeof civicPolls.$inferSelect;
 export type CivicPollResponse = typeof civicPollResponses.$inferSelect;
 export type CivicPollReceipt = typeof civicPollReceipts.$inferSelect;
 export type CivicPollAggregate = typeof civicPollAggregates.$inferSelect;
 export type CivicPollNotificationSubscription = typeof civicPollNotificationSubscriptions.$inferSelect;
+export type CivicPollCorrection = typeof civicPollCorrections.$inferSelect;
+export type CivicPollAuditEvent = typeof civicPollAuditEvents.$inferSelect;
 
 // ─── Community Pulse & Participation ──────────────────────────────────────────
 export const consultations = pgTable("consultations", {

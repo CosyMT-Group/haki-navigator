@@ -75,7 +75,14 @@ describe("civic polls — canonical database path", () => {
       expect(analytics.totalResponses).toBe(1);
       expect(analytics.distribution.find((d) => d.optionId === "yes")?.count).toBe(1);
     } finally {
-      await db.delete(civicPolls).where(eq(civicPolls.id, inserted.id));
+      // CIPE immutable-voting architecture (migration 0075): civic_polls
+      // can no longer be deleted at the database level (the DB itself
+      // rejects it, unconditionally, for every caller), and the response
+      // this test just submitted is permanent by design -- archiving the
+      // poll is the correct cleanup now, not deletion. The response row
+      // this test created is intentionally left in place forever, exactly
+      // as a real submitted vote would be.
+      await db.update(civicPolls).set({ status: "archived" }).where(eq(civicPolls.id, inserted.id));
     }
   }, 30000);
 
