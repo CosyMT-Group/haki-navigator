@@ -1,3 +1,8 @@
+> **2026-09-05**: this file is now a detailed historical log, superseded as
+> the primary status index by `PROJECT_STATE.md` (repo root) going forward.
+> Keep adding dated entries below if you're deep in a specific domain thread
+> started here, but check `PROJECT_STATE.md` first for current open items.
+
 # HAKI Navigator — Cross-Console Status Notes
 
 **Purpose:** two Claude Code consoles are working this codebase concurrently — one on organization identity / governance / UDRE remediation, one on the Emergency Architecture domain. This file exists so either side (or a human doing final review) can cross-check what's actually done versus what's assumed done, without re-deriving it from scratch. Update it incrementally as work lands — don't let it go stale like `HANDOVER.md` did (see its own stale-content warnings for what happens when a status doc isn't kept current).
@@ -306,3 +311,20 @@ Two more increments on the advertiser board, same thread. User was explicit this
 ### Commits this update
 
 `d6c7d59`, `4242271` — both pushed to `main`, `tsc --noEmit` and `vite build` clean before each, plus live verification against the real database and real API responses (not just build-clean) for every claim above.
+
+---
+
+## Section 6 — Full-Platform Audit + Live Browser Testing
+
+*Owned by: this console. Started 2026-09-05. First session on this repo with a connected Chrome browser extension — every prior session's browser-testing claims were substituted with API/code-level verification instead. See `PROJECT_STATE.md` (repo root, new) for the consolidated, prioritized open-items list this thread produced — not duplicated here.*
+
+Given the user's "full ownership, audit everything, don't wait for individual tasks" mandate, read the existing memory/notes trail first rather than re-deriving a fresh audit (this repo already has ~15 days of rigorous, documented work — see this file's Sections 1-5 above). Did a live browser walkthrough of Home/Organizations/Directory-Search/Emergency and found 2 real bugs neither code-review nor a prior no-browser session had caught:
+
+1. **`BusinessDirectory.tsx`'s "Organization Universe" stat block** (Public Institutions/NGOs/Healthcare/Educational Institutions tiles) keyed into stale pre-taxonomy-consolidation category labels that no longer exist in `getEcosystemAnalytics`'s response (fixed weeks ago to emit the real 12-sector labels) — always rendered 0 regardless of real data. Fixed (label strings corrected), verified live: 251/79/76/148 respectively now render.
+2. **6 of the 7 internal "Volume I" architecture self-audit pages** (`/interaction-capabilities`, `/journey-architecture`, `/navigation-engine`, `/search-experience`, `/personal-workspace`, `/guidance-model`) were still publicly reachable with zero gate — confirmed live (own header literally reads "Volume I · Chapter N", shows internal coverage-gap percentages like "69%, 1 missing"). Flagged since the 2026-08-27 blueprint audit, footer links removed then but routes left reachable. Gated behind `RequireAdmin` this session, same pattern as the 13 `Admin*` pages. **Checked before assuming**: `/archetypes` (Chapter 4) looks identical but is deliberately excluded — `AccessibilityHub.tsx` links it directly to citizens as real accessibility-reference content, not just an internal doc; gating it would have broken a real feature. Verified both the gated and still-public routes live.
+
+**Also investigated and ruled out as non-issues**: `consultations.isDemo` schema-drift (flagged open in Section 1/project memory as of 2026-08-27) — re-checked live, the column exists now, silently fixed by the participation-content seeding work in commit `e5275be`. `BusinessDirectorySearch.tsx` showing "0 of 0 organizations" on first load was a transient loading-race artifact (a fresh tab with a longer wait shows the real 50 results correctly) — not a persistent bug, though the page not visually distinguishing "still loading" from "genuinely zero" during that window is a real, lower-priority UX gap.
+
+**Found, not yet fixed (needs a decision, not just code)**: same search page's default landing state (no URL params) shows a "Government & Public Institutions" sector chip with a "1 Active" filter badge active, but the real result set is NOT filtered to government orgs at all (confirmed: Absa Bank Kenya, AccessKenya Group appear in the supposedly-government-filtered default view). Root cause is a hardcoded `activeEcosystem?.name || "Government"` display fallback — cosmetic/honesty bug, not a data-correctness one, but worth fixing once someone decides what "no sector selected" should really look like on that page (full detail + exact line numbers in `PROJECT_STATE.md`).
+
+**Coordination note**: found a concurrent session (different Claude-Session id) had, in the same window, rebuilt the OIC into a new 7-section "product/UX reference mock" architecture and committed it (`0268531`) — audited its diff before it landed and confirmed it matched what I'd have expected from the description. That session also has uncommitted WIP on `BusinessDirectory.tsx`'s responsive header redesign (lines ~158-300ish) at the time of writing — checked `git diff` line ranges before editing the same file's "Organization Universe" section (lines ~705-760) to confirm zero overlap.

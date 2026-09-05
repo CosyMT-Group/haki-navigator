@@ -37,7 +37,8 @@ import {
   Award,
   Compass,
   Plus,
-  Truck
+  Truck,
+  MoreHorizontal
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,8 @@ import { Bell } from "lucide-react";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import directoryHeroImage from "@/assets/directory-hero.jpg";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Presentational metadata (icon/color/short display name/ecosystem-explore
 // key) for the 12 real, database-backed canonical sectors
@@ -55,23 +58,23 @@ import directoryHeroImage from "@/assets/directory-hero.jpg";
 // sector's real label so a renamed/added sector in the database degrades
 // gracefully (falls back to a generic icon) rather than silently vanishing.
 const SECTOR_DISPLAY: Record<string, { name: string; key: string; icon: typeof Landmark; color: string }> = {
-  "Government & Public Administration": { name: "Government", key: "government", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100" },
-  "Financial Services": { name: "Finance", key: "finance", icon: Building2, color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100" },
-  "Healthcare & Social Services": { name: "Healthcare", key: "healthcare", icon: HeartPulse, color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100" },
-  "Education & Training": { name: "Education", key: "education", icon: GraduationCap, color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100" },
-  "Construction & Built Environment": { name: "Construction", key: "construction", icon: HardHat, color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100" },
-  "Technology & Digital": { name: "Technology", key: "technology", icon: Cpu, color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100" },
-  "Agriculture, Food & Natural Resources": { name: "Agriculture", key: "agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100" },
-  "Legal, Professional & Business Services": { name: "Legal & Professional", key: "legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100" },
-  "Manufacturing & Industrial": { name: "Manufacturing", key: "manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100" },
+  "Government & Public Administration": { name: "Government", key: "government", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900 dark:hover:bg-indigo-950/70" },
+  "Financial Services": { name: "Finance", key: "finance", icon: Building2, color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900 dark:hover:bg-emerald-950/70" },
+  "Healthcare & Social Services": { name: "Healthcare", key: "healthcare", icon: HeartPulse, color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/70" },
+  "Education & Training": { name: "Education", key: "education", icon: GraduationCap, color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900 dark:hover:bg-amber-950/70" },
+  "Construction & Built Environment": { name: "Construction", key: "construction", icon: HardHat, color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900 dark:hover:bg-orange-950/70" },
+  "Technology & Digital": { name: "Technology", key: "technology", icon: Cpu, color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900 dark:hover:bg-purple-950/70" },
+  "Agriculture, Food & Natural Resources": { name: "Agriculture", key: "agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-400 dark:border-green-900 dark:hover:bg-green-950/70" },
+  "Legal, Professional & Business Services": { name: "Legal & Professional", key: "legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900 dark:hover:bg-blue-950/70" },
+  "Manufacturing & Industrial": { name: "Manufacturing", key: "manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-900 dark:hover:bg-sky-950/70" },
   // Reuses the existing "hospitality" ecosystem (Tourism & Hospitality) as
   // this consolidated sector's representative entry point, rather than
   // authoring a third parallel ecosystem entry for the same underlying
   // categoryName -- "hospitality" and "retail" both already map to "Other
   // Commercial & Consumer Services" and remain independently reachable.
-  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100" },
-  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: Truck, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100" },
-  "Non-Governmental, Civil Society & Development": { name: "NGOs & Civil Society", key: "ngos", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100" },
+  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100 dark:bg-pink-950/40 dark:text-pink-400 dark:border-pink-900 dark:hover:bg-pink-950/70" },
+  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: Truck, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-900 dark:hover:bg-teal-950/70" },
+  "Non-Governmental, Civil Society & Development": { name: "NGOs & Civil Society", key: "ngos", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-400 dark:border-violet-900 dark:hover:bg-violet-950/70" },
 };
 const FALLBACK_SECTOR_DISPLAY = { icon: Building2, color: "bg-muted text-muted-foreground border-border hover:bg-muted/80" };
 
@@ -158,77 +161,137 @@ export default function BusinessDirectory() {
            ========================================== */}
         <header className="space-y-6">
 
-          {/* Top Bar: Wordmark + Navigation Pills */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-                <Compass className="w-5 h-5" />
+          {/* Toolbar: module eyebrow (left) + actions (right). Previously a
+              second full-size logo lockup duplicating the global app header
+              (which already shows the Haki Navigator wordmark and an active
+              "Organizations" tab) sat above six identically-styled pill
+              buttons -- a view toggle, two secondary nav links, an alert,
+              and the primary CTA all fighting for the same visual weight,
+              wrapping into a ragged multi-row mess below ~900px. Redesigned
+              into one row that degrades in priority order as width shrinks:
+              the eyebrow shrinks to an icon-only chip, the two secondary
+              links collapse into an overflow menu, and the segmented view
+              toggle + primary CTA (the two things a visitor actually needs)
+              stay put down to phone width. */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Compass className="w-4 h-4" />
               </div>
-              <span className="text-sm sm:text-base font-black text-foreground tracking-tight">Kenya's Organization Intelligence Network</span>
+              <span className="truncate text-xs font-black tracking-tight text-foreground sm:text-sm">
+                Kenya's Organization Intelligence Network
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <button
-                onClick={() => setActiveView("directory")}
-                className={cn(
-                  "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap",
-                  activeView === "directory"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-card text-muted-foreground border-border hover:border-primary/30"
-                )}
-              >
-                <Building2 className="w-3 h-3" />
-                Gateway
-              </button>
-
-              <button
-                onClick={() => setActiveView("analytics")}
-                className={cn(
-                  "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap",
-                  activeView === "analytics"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-card text-muted-foreground border-border hover:border-primary/30"
-                )}
-              >
-                <BarChart3 className="w-3 h-3" />
-                Ecosystem Analytics
-              </button>
-
-              <Link href="/directory/analytics">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-muted-foreground border-border hover:border-primary/30">
-                  <PieChart className="w-3 h-3" />
-                  Sector Analytics
-                </button>
-              </Link>
-
-              <Link href="/phase5/intelligence">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-muted-foreground border-border hover:border-primary/30">
-                  <TrendingUp className="w-3 h-3" />
-                  All Reports
-                </button>
-              </Link>
-
-              <Link href="/notices?tab=business">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-card text-amber-600 border-amber-300 hover:border-amber-400">
-                  <Bell className="w-3 h-3" />
-                  Announcements
-                  {unreadBusinessCount > 0 && (
-                    <span className="ml-0.5 inline-flex items-center justify-center h-3.5 min-w-[14px] px-1 text-[9px] font-black rounded-full bg-amber-500 text-white">
-                      {unreadBusinessCount}
-                    </span>
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Gateway / Ecosystem Analytics is real page state (activeView),
+                  not two navigation destinations -- styled as one segmented
+                  control so that's legible at a glance instead of looking
+                  like two more links in the same row as Sector Analytics /
+                  All Reports. */}
+              <div role="tablist" aria-label="Directory view" className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+                <button
+                  role="tab"
+                  aria-selected={activeView === "directory"}
+                  onClick={() => setActiveView("directory")}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-extrabold uppercase tracking-wide transition-all cursor-pointer whitespace-nowrap",
+                    activeView === "directory"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
+                >
+                  <Building2 className="w-3 h-3" />
+                  Gateway
                 </button>
-              </Link>
+                <button
+                  role="tab"
+                  aria-selected={activeView === "analytics"}
+                  onClick={() => setActiveView("analytics")}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-extrabold uppercase tracking-wide transition-all cursor-pointer whitespace-nowrap",
+                    activeView === "analytics"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <BarChart3 className="w-3 h-3" />
+                  <span className="hidden sm:inline">Ecosystem Analytics</span>
+                  <span className="sm:hidden">Analytics</span>
+                </button>
+              </div>
 
-              {/* Register your organization -- real, database-connected
-                  (businesses.registerOrganization). Placed last in this
-                  row, on the right, directly above the hero image, per
-                  instruction. */}
-              <Link href="/organizations/register">
-                <button className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-sm">
-                  <Plus className="w-3 h-3" />
-                  Register Organization
-                </button>
+              {/* Secondary destinations: inline text links from tablet up,
+                  collapsed into one overflow menu below that so they never
+                  compete with the toggle/CTA for space on a phone. */}
+              <div className="hidden items-center gap-3 px-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground md:flex">
+                <Link href="/directory/analytics" className="flex items-center gap-1 hover:text-primary">
+                  <PieChart className="w-3.5 h-3.5" />
+                  Sector Analytics
+                </Link>
+                <Link href="/phase5/intelligence" className="flex items-center gap-1 hover:text-primary">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  All Reports
+                </Link>
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    aria-label="More organization intelligence tools"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground cursor-pointer md:hidden"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href="/directory/analytics" className="flex items-center gap-2 cursor-pointer">
+                      <PieChart className="w-3.5 h-3.5" />
+                      Sector Analytics
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/phase5/intelligence" className="flex items-center gap-2 cursor-pointer">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      All Reports
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Announcements: an alert, not a navigation destination -- an
+                  icon button with an unread badge reads correctly as that at
+                  every width, instead of a full-width "ANNOUNCEMENTS" pill
+                  competing with Register Organization for the primary-action
+                  slot on the right edge. */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/notices?tab=business"
+                    aria-label="Announcements"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300 bg-card text-amber-600 hover:border-amber-400 dark:border-amber-900 dark:text-amber-400 dark:hover:border-amber-700"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    {unreadBusinessCount > 0 && (
+                      <span className="absolute -right-1 -top-1 inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white">
+                        {unreadBusinessCount}
+                      </span>
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Announcements</TooltipContent>
+              </Tooltip>
+
+              {/* The one true primary CTA in this row -- real, database
+                  -connected (businesses.registerOrganization). */}
+              <Link
+                href="/organizations/register"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary bg-primary px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wide text-primary-foreground shadow-xs hover:bg-primary/90"
+              >
+                <Plus className="w-3 h-3" />
+                <span className="hidden sm:inline">Register Organization</span>
+                <span className="sm:hidden">Register</span>
               </Link>
             </div>
           </div>
@@ -364,9 +427,12 @@ export default function BusinessDirectory() {
               a fake "0". County coverage was dropped from this bar (a
               static geographic constant badged "Live" implied more than it
               meant); Verified Organizations replaces it with a real,
-              current, meaningful count instead. */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 p-4 sm:p-5 bg-card rounded-2xl border border-border shadow-sm">
-            <div className="flex items-center gap-2.5">
+              current, meaningful count instead. A 2-column grid of 5 items
+              leaves a lone orphaned tile on its own row on phones -- a
+              horizontally swipeable strip below sm reads as one intentional
+              row instead, snapping back to a full grid once there's room. */}
+          <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto p-4 sm:grid sm:grid-cols-5 sm:overflow-visible sm:p-5 bg-card rounded-2xl border border-border shadow-sm">
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <Building2 className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">
@@ -378,7 +444,7 @@ export default function BusinessDirectory() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <PieChart className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">
@@ -390,7 +456,7 @@ export default function BusinessDirectory() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <Award className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">
@@ -402,7 +468,7 @@ export default function BusinessDirectory() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <Activity className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">Live</div>
@@ -412,7 +478,7 @@ export default function BusinessDirectory() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
                 <div className="text-lg font-black text-foreground leading-tight">
@@ -519,7 +585,7 @@ export default function BusinessDirectory() {
                 4. EXPLORE BY SECTOR
                ========================================== */}
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                     EXPLORE BY SECTOR
@@ -530,7 +596,7 @@ export default function BusinessDirectory() {
                 </div>
                 <Link
                   href="/directory/explore"
-                  className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
+                  className="flex items-center gap-1 self-start text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80 cursor-pointer sm:self-auto"
                 >
                   Explore All Categories
                   <ChevronRight className="w-4 h-4" />
@@ -667,7 +733,7 @@ export default function BusinessDirectory() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Government-owned businesses"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Government & Public Administration"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Public Institutions</div>
                 </div>
 
@@ -677,17 +743,17 @@ export default function BusinessDirectory() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-amber-600">{analytics ? (analytics.categoryCounts["NGOs"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-amber-600">{analytics ? (analytics.categoryCounts["Non-Governmental, Civil Society & Development"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">NGOs</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Healthcare"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Healthcare & Social Services"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Healthcare Facilities</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Education"] ?? 0).toLocaleString() : "—"}</div>
+                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Education & Training"] ?? 0).toLocaleString() : "—"}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">Educational Institutions</div>
                 </div>
 

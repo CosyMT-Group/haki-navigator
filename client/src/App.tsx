@@ -137,14 +137,31 @@ function Router() {
       <Route path="/ask-haki">
         {() => <Redirect to="/intents" />}
       </Route>
+      {/* The next 6 are internal "Volume I" architecture self-audit/coverage-
+          matrix pages (own header copy: "Volume I · Chapter N"), not citizen
+          features -- flagged in the 2026-08-27 frontend blueprint audit as
+          publicly reachable with no gate. Their footer links were removed
+          then; gating the routes themselves closes the direct-URL gap using
+          the same RequireAdmin pattern already applied to the 13 Admin*
+          pages. Underlying tRPC procedures stay publicProcedure (read-only,
+          static coverage data, no PII) -- this closes public discovery/nav
+          exposure, which was the actual finding, not an API security gap.
+          /archetypes (Chapter 4, UserArchetypeDirectory) is deliberately
+          EXCLUDED from this gate -- unlike the other 6, it's also real,
+          load-bearing public content: AccessibilityHub.tsx links it directly
+          to citizens as "an existing public reference for the navigation
+          needs, capabilities, and accessibility considerations Haki
+          Navigator is designed to support... does not classify or label
+          you." Gating it would break that real accessibility entry point,
+          not just hide an internal doc. */}
       <Route path="/archetypes/:slug" component={UserArchetypeDirectory} />
       <Route path="/archetypes" component={UserArchetypeDirectory} />
-      <Route path="/interaction-capabilities" component={InteractionCapabilityMatrix} />
-      <Route path="/journey-architecture" component={JourneyArchitectureMatrix} />
-      <Route path="/navigation-engine" component={NavigationEngineContract} />
-      <Route path="/search-experience" component={SearchExperienceMatrix} />
-      <Route path="/personal-workspace" component={PersonalWorkspaceContract} />
-      <Route path="/guidance-model" component={GuidanceModelMatrix} />
+      <Route path="/interaction-capabilities">{() => <RequireAdmin><InteractionCapabilityMatrix /></RequireAdmin>}</Route>
+      <Route path="/journey-architecture">{() => <RequireAdmin><JourneyArchitectureMatrix /></RequireAdmin>}</Route>
+      <Route path="/navigation-engine">{() => <RequireAdmin><NavigationEngineContract /></RequireAdmin>}</Route>
+      <Route path="/search-experience">{() => <RequireAdmin><SearchExperienceMatrix /></RequireAdmin>}</Route>
+      <Route path="/personal-workspace">{() => <RequireAdmin><PersonalWorkspaceContract /></RequireAdmin>}</Route>
+      <Route path="/guidance-model">{() => <RequireAdmin><GuidanceModelMatrix /></RequireAdmin>}</Route>
       {/* Business Formation Reference Journey */}
       <Route path="/start-a-business" component={StartABusiness} />
       <Route path="/start-a-business/choose" component={ChooseBusinessEntity} />

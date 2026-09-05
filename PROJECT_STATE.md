@@ -1,0 +1,193 @@
+# HAKI Navigator — Project State (living document)
+
+**Read this file first, before any other root-level .md.** The repo has 60+
+historical planning/audit/constitution files going back to project inception
+— most are stale snapshots, useful as archive, not as current truth. This
+file is the one place intended to stay current. Update it as work lands;
+don't let it rot the way `HANDOVER.md` and `NEXT_SESSION.md` did.
+
+**Session convention**: multiple Claude Code sessions/consoles routinely work
+this repo concurrently (see `notes.md` for the older, more detailed
+cross-console log this file supersedes as the primary index). Before a large
+change, check `git status`/`git diff` for another session's uncommitted work
+and check this file's "Active threads" section below. Stage specific files,
+never `git add -A`.
+
+---
+
+## What HAKI Navigator is
+
+Kenya-first "life navigation" platform — explains, compares, and routes
+citizens/businesses to real institutional processes. It is strictly a
+*navigator*: never submits applications, issues certificates, or fabricates
+government facts on the user's behalf. Stack, route structure, and the
+"Honest Data Principle" (never fabricate a stat — show real data or an
+honest empty/unavailable state) are documented per-topic in memory; the
+canonical org-data spine is `CANONICAL_DATA_MODEL.md`.
+
+## Maturity, as of 2026-09-05
+
+This is **not** a greenfield or broken app. It has been through ~15 days of
+intensive, rigorous, well-documented multi-session work: a full canonical
+organization-identity architecture (100M-scale schema, dedup, taxonomy),
+real local auth, real M-Pesa/Stripe payment rails (untested live — no API
+keys yet), a full emergency-response architecture, a notification system,
+an experience-layer pass across all ~90 pages, and repeated fabricated-data
+sweeps. Read `notes.md` and the memory index for the detailed trail before
+assuming something is missing — check first, it may already be built.
+
+## How to navigate the historical docs
+
+- `notes.md` — the pre-existing cross-console coordination log (detailed,
+  dated, per-domain). Sections 1-5 cover Organization Identity/Governance,
+  Emergency Architecture, Local Auth, and Frontend Experience.
+- `CANONICAL_DATA_MODEL.md` / `DATABASE_DOMAIN_MAP.md` — DB architecture.
+  `organizations` is the spine; `business_profiles`/`institutions`/
+  `ckm_organisations` are non-exclusive specialization tables.
+  `taxonomy_categories` (citizen-situation) and `organization_sector_taxonomy`
+  (org sectors) are two **separate, protected, never-merge** domains.
+- `DIGITAL_OB_INSTITUTIONAL_REPORTING_ARCHITECTURE.md`,
+  `EMERGENCY_ARCHITECTURE_DESIGN_GATE.md` — Emergency domain detail.
+- Everything else at repo root (CONSTITUTION/FORENSIC/GAP_ANALYSIS/PHASE*
+  files) is historical planning debris from earlier stages of the project.
+  Treat as archive unless a specific file is cited above or in this file's
+  "Open items" section.
+
+## Open items (prioritized, consolidated from all prior audits + live browser testing)
+
+### P0 — correctness bugs affecting real users today
+- [x] **2026-09-05**: `BusinessDirectory.tsx`'s "Organization Universe" stat
+  block keyed into stale pre-consolidation category labels
+  ("Government-owned businesses"/"NGOs"/"Healthcare"/"Education") that no
+  longer exist as `getEcosystemAnalytics.categoryCounts` keys (which were
+  fixed to the real 12-sector taxonomy labels weeks ago) — always showed 0.
+  Fixed: keys updated to the real labels. Verified live.
+- [x] **2026-09-05**: 6 of the 7 internal "Volume I" architecture self-audit
+  pages (`/interaction-capabilities`, `/journey-architecture`,
+  `/navigation-engine`, `/search-experience`, `/personal-workspace`,
+  `/guidance-model`) were publicly reachable with zero gate (own header:
+  "Volume I · Chapter N", showing internal coverage-gap percentages).
+  Gated behind `RequireAdmin`, same pattern as the 13 Admin* pages.
+  `/archetypes` (Chapter 4) deliberately excluded — it's also real,
+  linked, honest citizen-facing content from `AccessibilityHub.tsx`, not
+  purely an internal doc. Verified live (tsc clean, both gated and
+  still-public routes confirmed in browser).
+- [ ] **`BusinessDirectorySearch.tsx`'s default landing state** (no URL
+  params) shows a "Government & Public Institutions" sector chip with a
+  "1 Active" filter badge, but the actual result set is NOT filtered to
+  government orgs (confirmed: Absa Bank, AccessKenya Group appear in the
+  unfiltered default list). Root cause: `activeEcosystem?.name || "Government"`
+  hardcoded display fallback in `CategoryFilterBar`'s `filtersState` (lines
+  ~451-458). Data itself is correct; the "1 Active" claim is misleading.
+  Needs a product decision on what "no sector selected" should really show
+  (a genuine "All Sectors" facet set vs. forcing a sector choice) before
+  fixing — flagged, not fixed, to avoid a shallow patch on a page already
+  mid-way through the taxonomy migration (see next item).
+- [ ] **KRA exists as 2 separate canonical organizations**
+  (business_profiles + ckm_organisations, both `kenya-revenue-authority`
+  slug) and **Davis & Shirtliff Kenya** is a probable near-duplicate of
+  business_profiles org 577. Both flagged since 2026-08-30, not merged —
+  needs explicit go-ahead (identity merges are never done unilaterally on
+  this project).
+- [ ] **`consultations.isDemo` schema-drift bug** — re-verified 2026-09-05,
+  **column exists live now**, this is CLOSED. (Was open as of 2026-08-27;
+  fixed by the participation-content seeding work in commit `e5275be`.)
+
+### P1 — real, scoped gaps (engineering-only, no product decision needed)
+- Cascading Sector→Industry→Sub-industry filter UI on
+  `BusinessDirectoryExplore.tsx`/`BusinessDirectorySearch.tsx`/
+  `RegisterOrganization.tsx` still uses the older 2-level `getSectorTaxonomy`
+  + hardcoded `ecosystemIntelligence.ts` `ECOSYSTEMS` array in most places
+  (only `RegisterOrganization.tsx`'s `TaxonomyCascadeSelect` uses the real
+  N-level cascade). `categoryFilterMetadata.ts`'s `CATEGORY_FILTER_REGISTRY`
+  is a third, independently-hardcoded sector list (source of the
+  "Government & Public Institutions" label above, which doesn't match
+  either the old OR new canonical taxonomy strings).
+- Institution-type/government-level filters exist as real backend endpoints
+  (`getInstitutionTypesByCategory`, `getGovernmentLevels`) but aren't wired
+  into Explore/Search as selectable chips — only the "Parent Ministry"/
+  "Agency Type" facets in `categoryFilterMetadata.ts` cover similar ground
+  with a 4th, independent hardcoded list.
+- Full org classification completion: ~1,200 `business_profiles` rows and
+  most `ckm_organisations` still lack a `sectorTaxonomyId` (fall back to
+  raw `category` text, which is why e.g. "NGOs" categoryCount (79) is much
+  lower than the sector tile's descendant-inclusive count (161) — both are
+  honest, just measuring different things: real real-time classification
+  coverage is genuinely partial).
+- Phase 4 duplicate-org reconciliation tools are built, tested, and safe,
+  but never actually run against production: ~17 business↔ckm pairs, ~43
+  institutions↔business pairs (many look like a deliberate `-bp` slug-suffix
+  seed pattern, not real duplicates — check before bulk-linking), 1
+  partner↔ckm pair, 2 ckm-internal duplicate groups. Needs an authenticated
+  admin to click through `AdminBusinesses.tsx`'s "Duplicate Identities" tab
+  (or equivalent API calls) — zero new code needed.
+- `service_partners` is 0% linked to canonical `organizations` in
+  production (5 rows) — same "tool exists, nobody clicked it yet" gap.
+- `getLoginUrl(next)` return-path threading is only on ~30 of ~90 pages.
+- `AdminBusinesses.tsx`'s 6 duplicate-identity queries never got the
+  loading/error-state treatment the rest of the admin pass got.
+- `AdminArchitectureAudit.tsx` has ~15 status badges with fixed text
+  regardless of the real count shown next to them (a content/copy issue).
+- `TopStrip.tsx`'s autoplay video showed a black frame in this session's
+  automated Chrome — server serves the file correctly (200 OK, right size);
+  looked like an automation-environment autoplay-policy quirk, not
+  necessarily a real bug for an actual visitor. Worth a real-user spot check
+  before treating as a bug.
+
+### P2 — product decisions needed before any engineering
+- Trust/Risk scoring extended to all org types (done, per
+  `project_trust_profile_generalization` memory) vs. Market/People signal
+  capture for organizations (partially done — real search-demand capture
+  now exists via `analytics_events`/`getOrganizationDemandIntelligence`,
+  shipped 2026-09-05 as part of the OIC rebuild).
+- `CipeConsultationDetail.tsx`'s "AI Quick Summary" fakes a synthesis delay
+  and falls back to a canned sentence when the real summary is empty —
+  borderline Honest-Data-Principle issue, needs a product call.
+- `CipeHub.tsx`'s bookmark button is `useState`-only, never persisted.
+- `IdentityDomain.tsx` fetches real CKM data via 2 queries, renders none of
+  it — all visible content is hardcoded. Possibly intentional curation.
+- The ~40 near-duplicate single-row "Water..." taxonomy fragments and
+  similar close-variant nodes — paused pending direct user review (per
+  2026-08-30 decision), not touched since.
+
+### Blocked on the user / external parties, not on engineering
+- M-Pesa (`MPESA_CONSUMER_KEY`/`SECRET`) and Stripe
+  (`STRIPE_SECRET_KEY`/`WEBHOOK_SECRET`) real credentials — integrations are
+  complete and verified to fail honestly without them.
+- Ad "Sponsored Placement" KES 5,000/30-day price is a placeholder, needs a
+  real business decision (single admin-data UPDATE once decided).
+- Real advertiser creative file upload (no upload pipeline exists yet —
+  would need Supabase Storage or similar).
+- Ad refund/cancellation flow.
+- `drizzle-kit generate` has a pre-existing migration-history collision
+  (`0002`/`0003` snapshot duplication) that blocks generating new migrations
+  the normal way — every schema change since has been applied by hand via
+  `db.execute(sql...)` scripts instead. Worth a dedicated fix at some point,
+  out of scope for any single feature session.
+
+## Active threads (update when you start/finish something large)
+
+- **2026-09-05, this session**: full-repo audit (mostly reading existing
+  memory/notes rather than re-deriving), live browser walkthrough (new —
+  no prior session had Chrome access), 2 confirmed bug fixes above. A
+  concurrent session (different Claude-Session id) rebuilt the OIC into the
+  7-section "product/UX mock" architecture the same morning (commit
+  `0268531`) and has uncommitted WIP on `BusinessDirectory.tsx`'s
+  responsive header (verified no line-range overlap with this session's
+  edits before touching that file).
+
+## Verification habits that matter on this repo
+
+- **Live-DB scripts need `.env` loaded explicitly** (`dotenv.config()`) or
+  they silently hit an in-memory PGlite fallback instead of production —
+  always add a sanity row-count check before trusting "applied live."
+- **A count query and a listing/filter query trusting different label
+  sources is this project's single most common recurring bug** (hit 6+
+  times: raw `category` text vs. taxonomy label vs. a 3rd/4th independent
+  hardcoded list). When a stat or filter shows 0 or disagrees with a
+  sibling number, check this class first.
+- Full-suite `vitest run` shows real, non-representative timeout flakiness
+  under concurrent DB load — a lone failing file should always be re-run in
+  isolation before treating it as a regression.
+- The Chrome extension needs a full browser restart after first install to
+  connect — if `tabs_context_mcp` reports "not connected," that's the fix.
