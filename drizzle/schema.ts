@@ -1683,6 +1683,74 @@ export type CivicSurveyAggregate = typeof civicSurveyAggregates.$inferSelect;
 export type CivicSurveyCorrection = typeof civicSurveyCorrections.$inferSelect;
 export type CivicSurveyAuditEvent = typeof civicSurveyAuditEvents.$inferSelect;
 
+// ─── CIPE Six-Domain Architecture: PETITION (migration 0081) ──────────────────
+// Citizen-initiated (not org-initiated like the other five domains): a
+// citizen drafts a petition, an organization can only optionally
+// co-sponsor. Outcome is signature count vs. threshold plus a formal
+// response-obligation record -- not a percentage distribution.
+export const civicPetitions = pgTable("civic_petitions", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  title: varchar("title", { length: 512 }).notNull(),
+  summaryOfIssue: text("summaryOfIssue").notNull(),
+  fullPetitionText: text("fullPetitionText").notNull(),
+  initiatingCitizenUserId: integer("initiatingCitizenUserId").notNull().references(() => users.id),
+  sponsoringOrganizationId: integer("sponsoringOrganizationId").references(() => organizations.id, { onDelete: "set null" }),
+  addressedToBody: varchar("addressedToBody", { length: 255 }).notNull(),
+  jurisdiction: varchar("jurisdiction", { length: 64 }),
+  county: varchar("county", { length: 128 }),
+  legalBasis: varchar("legalBasis", { length: 255 }).notNull().default("Article 37 / Petition to Parliament (Procedure) Act 2012"),
+  signatureThreshold: integer("signatureThreshold").notNull(),
+  // draft (editable) -> collecting (frozen, signatures open) -> threshold_met -> submitted_to_body -> responded -> closed | archived
+  status: varchar("status", { length: 32 }).notNull().default("draft"),
+  submittedToBodyAt: timestamp("submittedToBodyAt"),
+  responseReceivedAt: timestamp("responseReceivedAt"),
+  responseSummary: text("responseSummary"),
+  totalSignatures: integer("totalSignatures").notNull().default(0),
+  isDemo: boolean("isDemo").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export const civicPetitionSignatures = pgTable("civic_petition_signatures", {
+  id: serial("id").primaryKey(),
+  petitionId: integer("petitionId").notNull().references(() => civicPetitions.id),
+  signerUserId: integer("signerUserId").notNull().references(() => users.id),
+  identityHash: varchar("identityHash", { length: 128 }),
+  county: varchar("county", { length: 128 }),
+  comment: text("comment"),
+  integrityHash: varchar("integrityHash", { length: 64 }),
+  submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
+  signedAt: timestamp("signedAt").defaultNow().notNull(),
+});
+
+export const civicPetitionCorrections = pgTable("civic_petition_corrections", {
+  id: serial("id").primaryKey(),
+  petitionId: integer("petitionId").notNull().references(() => civicPetitions.id),
+  correctedByUserId: integer("correctedByUserId").references(() => users.id, { onDelete: "set null" }),
+  correctionType: varchar("correctionType", { length: 64 }).notNull(),
+  fieldName: varchar("fieldName", { length: 128 }),
+  previousValueJson: json("previousValueJson"),
+  newValueJson: json("newValueJson"),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const civicPetitionAuditEvents = pgTable("civic_petition_audit_events", {
+  id: serial("id").primaryKey(),
+  petitionId: integer("petitionId").notNull().references(() => civicPetitions.id),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  actorRole: varchar("actorRole", { length: 32 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CivicPetition = typeof civicPetitions.$inferSelect;
+export type CivicPetitionSignature = typeof civicPetitionSignatures.$inferSelect;
+export type CivicPetitionCorrection = typeof civicPetitionCorrections.$inferSelect;
+export type CivicPetitionAuditEvent = typeof civicPetitionAuditEvents.$inferSelect;
+
 // ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
 export const cipeDiscussions = pgTable("cipe_discussions", {
   id: serial("id").primaryKey(),
