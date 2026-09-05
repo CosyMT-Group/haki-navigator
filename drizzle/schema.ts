@@ -1391,6 +1391,31 @@ export type CivicResearchProjectTransfer = typeof civicResearchProjectTransfers.
 export type CivicResearchProjectAuditEvent = typeof civicResearchProjectAuditEvents.$inferSelect;
 export type UssdSession = typeof ussdSessions.$inferSelect;
 
+// CIPE Six-Domain Architecture (migration 0078): a thin, denormalized
+// READ-SIDE pointer for cross-domain discovery/search/homepage ribbons --
+// never a source of truth. Each domain (poll/survey/consultation/hearing/
+// petition/research) keeps its own real tables for actual participation
+// data; this table only ever carries enough to list/filter/route to that
+// real thing. Replaces client/src/components/HomeCipePanel.tsx's
+// classifyConsultation(), which faked domain classification by string-
+// matching a category/title -- see PROJECT_STATE.md for the full design.
+export const civicEngagementIndex = pgTable("civic_engagement_index", {
+  id: serial("id").primaryKey(),
+  domainType: varchar("domainType", { length: 24 }).notNull(), // "poll" | "survey" | "consultation" | "hearing" | "petition" | "research"
+  domainEntityId: integer("domainEntityId").notNull(),
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  title: varchar("title", { length: 512 }).notNull(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  status: varchar("status", { length: 32 }).notNull(),
+  county: varchar("county", { length: 128 }),
+  jurisdiction: varchar("jurisdiction", { length: 64 }),
+  category: varchar("category", { length: 128 }),
+  participationClosesAt: timestamp("participationClosesAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type CivicEngagementIndexRow = typeof civicEngagementIndex.$inferSelect;
+
 export type CivicPoll = typeof civicPolls.$inferSelect;
 export type CivicPollResponse = typeof civicPollResponses.$inferSelect;
 export type CivicPollReceipt = typeof civicPollReceipts.$inferSelect;

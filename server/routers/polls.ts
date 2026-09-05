@@ -14,6 +14,7 @@ import {
   civicResearchProjects,
   civicResearchProjectTransfers,
   civicResearchProjectAuditEvents,
+  civicEngagementIndex,
   organizations,
   organizationMemberships,
 } from "../../drizzle/schema";
@@ -314,6 +315,57 @@ function jsonValue<T>(value: unknown, fallback: T): T {
     }
   }
   return value as T;
+}
+
+// CIPE Six-Domain Architecture (migration 0078): every domain's publish/
+// open/schedule mutation upserts one row into civic_engagement_index --
+// the single shared, denormalized read-side pointer used for cross-domain
+// discovery/search/homepage ribbons. This is intentionally the ONLY thing
+// POLL and the other five domains ever write to the same table; the real
+// participation data always stays in the domain's own tables. Exported so
+// SURVEY/CONSULTATION/PETITION/HEARING routers (built in later phases)
+// call the exact same helper rather than reimplementing the upsert.
+export async function upsertEngagementIndex(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  entry: {
+    domainType: "poll" | "survey" | "consultation" | "hearing" | "petition" | "research";
+    domainEntityId: number;
+    organizationId: number | null;
+    title: string;
+    slug: string;
+    status: string;
+    county?: string | null;
+    jurisdiction?: string | null;
+    category?: string | null;
+    participationClosesAt?: Date | null;
+  },
+) {
+  await db.insert(civicEngagementIndex)
+    .values({
+      domainType: entry.domainType,
+      domainEntityId: entry.domainEntityId,
+      organizationId: entry.organizationId,
+      title: entry.title,
+      slug: entry.slug,
+      status: entry.status,
+      county: entry.county ?? null,
+      jurisdiction: entry.jurisdiction ?? null,
+      category: entry.category ?? null,
+      participationClosesAt: entry.participationClosesAt ?? null,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [civicEngagementIndex.domainType, civicEngagementIndex.domainEntityId],
+      set: {
+        title: entry.title,
+        status: entry.status,
+        county: entry.county ?? null,
+        jurisdiction: entry.jurisdiction ?? null,
+        category: entry.category ?? null,
+        participationClosesAt: entry.participationClosesAt ?? null,
+        updatedAt: new Date(),
+      },
+    });
 }
 
 function toDemoPoll(poll: IntelligentPoll): IntelligentPoll {
@@ -1073,6 +1125,12 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       await db.update(civicPolls).set({ status: "active", publishedAt: new Date(), publishedByUserId: ctx.user.id, updatedAt: new Date() }).where(eq(civicPolls.id, poll.id));
       await db.insert(civicPollAuditEvents).values({ pollId: poll.id, actorUserId: ctx.user.id, actorRole: access.role, eventType: "published", metadata: {} });
       const [updated] = await db.select().from(civicPolls).where(eq(civicPolls.id, poll.id)).limit(1);
+      await upsertEngagementIndex(db, {
+        domainType: "poll", domainEntityId: updated.id, organizationId: updated.organizationId,
+        title: updated.title, slug: updated.slug, status: updated.status,
+        county: updated.county, jurisdiction: updated.jurisdiction, category: updated.category,
+        participationClosesAt: updated.closingDate,
+      });
       return updated;
     }),
 
@@ -1091,6 +1149,12 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       await db.update(civicPolls).set({ status: "closed", updatedAt: new Date() }).where(eq(civicPolls.id, poll.id));
       await db.insert(civicPollAuditEvents).values({ pollId: poll.id, actorUserId: ctx.user.id, actorRole: access.role, eventType: "closed", metadata: {} });
       const [updated] = await db.select().from(civicPolls).where(eq(civicPolls.id, poll.id)).limit(1);
+      await upsertEngagementIndex(db, {
+        domainType: "poll", domainEntityId: updated.id, organizationId: updated.organizationId,
+        title: updated.title, slug: updated.slug, status: updated.status,
+        county: updated.county, jurisdiction: updated.jurisdiction, category: updated.category,
+        participationClosesAt: updated.closingDate,
+      });
       return updated;
     }),
 
