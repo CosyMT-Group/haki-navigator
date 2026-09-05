@@ -81,6 +81,14 @@ assuming something is missing — check first, it may already be built.
   scope"`), so this rendered literally as "KES NaN" for 100% of
   opportunities with a real amount, not just an edge case. Fixed to render
   `item.amount` directly. Verified live.
+- [x] **2026-09-05**: every business profile page (`BusinessProfile.tsx`,
+  the highest-traffic org page on the platform) had a genuine horizontal
+  overflow at `xl:` breakpoints (≥1280px) — confirmed live via
+  `document.documentElement.scrollWidth - clientWidth === 32`. Root cause:
+  `<main className="... xl:mx-0 xl:ml-8 xl:px-0">` combined `w-full` with an
+  extra 32px `margin-left`, pushing the box 32px past the viewport's right
+  edge instead of the intended left gutter. Fixed to `xl:pl-8 xl:pr-0`
+  (padding, stays inside the box). Verified live (0px overflow after fix).
 - [ ] **`BusinessDirectorySearch.tsx`'s default landing state** (no URL
   params) shows a "Government & Public Institutions" sector chip/facet-set
   (Level of Government, Parent Ministry, Regulatory Authority dropdowns) as

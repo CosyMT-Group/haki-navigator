@@ -605,7 +605,14 @@ export default function BusinessProfile() {
           <Link href="/workspace">Workspace</Link>
           {canonicalProfileEntryPoints.map((entryPoint) => <Link key={entryPoint.href} href={entryPoint.href}>{entryPoint.label}</Link>)}
         </nav>
-        <main className="mx-auto w-full max-w-[1980px] px-6 py-7 xl:mx-0 xl:ml-8 xl:px-0">
+        {/* xl:ml-8 previously paired with w-full, adding a 32px margin on
+            top of 100% width instead of inside it -- pushed every business
+            profile page's content 32px past the right edge of the viewport
+            at xl+ widths, forcing an unwanted horizontal scrollbar (measured
+            live: document.documentElement.scrollWidth - clientWidth === 32).
+            xl:pl-8/xl:pr-0 keeps the same visual left gutter but stays
+            inside the box (border-box), so it can never overflow. */}
+        <main className="mx-auto w-full max-w-[1980px] px-6 py-7 xl:mx-0 xl:pl-8 xl:pr-0">
           {/* Universal Organization Profile navigation: restores
               Home → Organization Intelligence → Ecosystem → Subcategory →
               Organization, derived from this organization's own canonical
