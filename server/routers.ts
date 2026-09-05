@@ -42,6 +42,7 @@ import { psaRouter } from "./routers/psa";
 import { citizenRouter } from "./routers/citizen";
 import { cipeRouter } from "./routers/cipe";
 import { pollsRouter } from "./routers/polls";
+import { surveysRouter } from "./routers/surveys";
 import { notificationsRouter } from "./routers/notifications";
 import { runtimeRouter } from "./routers/runtime";
 
@@ -101,6 +102,7 @@ export const appRouter = router({
   participation: participationRouter,
   cipe: cipeRouter,
   polls: pollsRouter,
+  surveys: surveysRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
   support: supportRouter,

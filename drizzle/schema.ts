@@ -1567,6 +1567,122 @@ export type Consultation = typeof consultations.$inferSelect;
 export type ConsultationQuestion = typeof consultationQuestions.$inferSelect;
 export type ParticipationResponse = typeof participationResponses.$inferSelect;
 
+// ─── CIPE Six-Domain Architecture: SURVEY (migration 0080) ────────────────────
+// A multi-question, single-submission instrument -- one civic_survey_responses
+// row is one respondent's full submission covering every question
+// (civic_survey_answers, one row per question answered). This is the shape
+// POLL structurally cannot produce (a poll is always a single question),
+// and the reason SURVEY is a genuinely distinct domain, not a POLL reskin.
+export const civicSurveys = pgTable("civic_surveys", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  title: varchar("title", { length: 512 }).notNull(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  description: text("description"),
+  category: varchar("category", { length: 128 }),
+  jurisdiction: varchar("jurisdiction", { length: 64 }),
+  county: varchar("county", { length: 128 }),
+  whyItMatters: text("whyItMatters"),
+  essentialBackground: text("essentialBackground"),
+  status: varchar("status", { length: 32 }).notNull().default("draft"), // draft | open | closed | archived
+  resultsVisibility: varchar("resultsVisibility", { length: 24 }).notNull().default("public"),
+  researchProjectId: integer("researchProjectId").references(() => civicResearchProjects.id),
+  isDemo: boolean("isDemo").notNull().default(false),
+  publishedAt: timestamp("publishedAt"),
+  publishedByUserId: integer("publishedByUserId").references(() => users.id, { onDelete: "set null" }),
+  totalResponses: integer("totalResponses").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export const civicSurveyQuestions = pgTable("civic_survey_questions", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("surveyId").notNull().references(() => civicSurveys.id),
+  questionNumber: integer("questionNumber").notNull(),
+  questionText: text("questionText").notNull(),
+  questionType: varchar("questionType", { length: 32 }).notNull().default("text"), // text | single_choice | multiple_choice | rating_1_5 | yes_no
+  optionsJson: json("optionsJson"),
+  isRequired: boolean("isRequired").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const civicSurveyResponses = pgTable("civic_survey_responses", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("surveyId").notNull().references(() => civicSurveys.id),
+  respondentId: integer("respondentId").references(() => users.id, { onDelete: "set null" }),
+  sessionToken: varchar("sessionToken", { length: 128 }),
+  county: varchar("county", { length: 128 }),
+  isAnonymous: boolean("isAnonymous").notNull().default(true),
+  consentGiven: boolean("consentGiven").notNull().default(false),
+  identityHash: varchar("identityHash", { length: 128 }),
+  isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+  integrityHash: varchar("integrityHash", { length: 64 }),
+  submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
+  isSeedData: boolean("isSeedData").notNull().default(false),
+  submittedAt: timestamp("submittedAt").defaultNow().notNull(),
+});
+
+export const civicSurveyAnswers = pgTable("civic_survey_answers", {
+  id: serial("id").primaryKey(),
+  responseId: integer("responseId").notNull().references(() => civicSurveyResponses.id),
+  questionId: integer("questionId").notNull().references(() => civicSurveyQuestions.id),
+  answerText: text("answerText"),
+  answerChoicesJson: json("answerChoicesJson"),
+});
+
+export const civicSurveyReceipts = pgTable("civic_survey_receipts", {
+  id: serial("id").primaryKey(),
+  responseId: integer("responseId").notNull().unique().references(() => civicSurveyResponses.id),
+  receiptCode: varchar("receiptCode", { length: 64 }).notNull().unique(),
+  issuedAt: timestamp("issuedAt").defaultNow().notNull(),
+});
+
+// Append-only. Carries a per-QUESTION distribution array plus an optional
+// cross-tabulation across a respondent's full answer set.
+export const civicSurveyAggregates = pgTable("civic_survey_aggregates", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("surveyId").notNull().references(() => civicSurveys.id),
+  totalResponses: integer("totalResponses").notNull(),
+  perQuestionJson: json("perQuestionJson").notNull(),
+  crossTabJson: json("crossTabJson"),
+  methodologyNotes: text("methodologyNotes"),
+  isPublished: boolean("isPublished").notNull().default(true),
+  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+  publishedBy: integer("publishedBy").references(() => users.id, { onDelete: "set null" }),
+});
+
+export const civicSurveyCorrections = pgTable("civic_survey_corrections", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("surveyId").notNull().references(() => civicSurveys.id),
+  correctedByUserId: integer("correctedByUserId").references(() => users.id, { onDelete: "set null" }),
+  correctionType: varchar("correctionType", { length: 64 }).notNull(),
+  fieldName: varchar("fieldName", { length: 128 }),
+  previousValueJson: json("previousValueJson"),
+  newValueJson: json("newValueJson"),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const civicSurveyAuditEvents = pgTable("civic_survey_audit_events", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("surveyId").notNull().references(() => civicSurveys.id),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  actorRole: varchar("actorRole", { length: 32 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CivicSurvey = typeof civicSurveys.$inferSelect;
+export type CivicSurveyQuestion = typeof civicSurveyQuestions.$inferSelect;
+export type CivicSurveyResponse = typeof civicSurveyResponses.$inferSelect;
+export type CivicSurveyAnswer = typeof civicSurveyAnswers.$inferSelect;
+export type CivicSurveyReceipt = typeof civicSurveyReceipts.$inferSelect;
+export type CivicSurveyAggregate = typeof civicSurveyAggregates.$inferSelect;
+export type CivicSurveyCorrection = typeof civicSurveyCorrections.$inferSelect;
+export type CivicSurveyAuditEvent = typeof civicSurveyAuditEvents.$inferSelect;
+
 // ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
 export const cipeDiscussions = pgTable("cipe_discussions", {
   id: serial("id").primaryKey(),
