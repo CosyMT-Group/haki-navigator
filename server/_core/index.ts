@@ -11,6 +11,7 @@ import { createContext } from "./context";
 import { registerNotificationStream } from "./realtimeNotifications";
 import { registerRealtimeFeedStream } from "./realtimeFeed";
 import { registerPaymentWebhooks } from "./paymentWebhooks";
+import { registerUssdGateway } from "./ussdGateway";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -47,6 +48,7 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerNotificationStream(app);
   registerRealtimeFeedStream(app);
+  registerUssdGateway(app);
 
   // tRPC API
   app.use(

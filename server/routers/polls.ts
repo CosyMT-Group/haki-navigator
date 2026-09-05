@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
-import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import {
@@ -11,6 +11,9 @@ import {
   civicPollReceipts,
   civicPollResponses,
   civicPolls,
+  civicResearchProjects,
+  civicResearchProjectTransfers,
+  civicResearchProjectAuditEvents,
   organizations,
   organizationMemberships,
 } from "../../drizzle/schema";
@@ -622,7 +625,17 @@ export const pollsRouter = router({
       consentGiven: z.boolean().optional().default(true),
       sessionToken: z.string().max(128).optional(),
       verificationToken: z.string().optional(),
-      verificationId: z.number().optional()
+      verificationId: z.number().optional(),
+      // "web" (default) | "ussd" | future "whatsapp"/"sms"/"ivr" -- all
+      // channels submit into this exact same procedure/table, never a
+      // parallel per-channel data path (see server/_core/ussdGateway.ts).
+      submissionChannel: z.enum(["web", "ussd"]).optional(),
+      // Marks system-generated pre-launch interface-testing data, never
+      // real public opinion -- only honored for an authenticated HAKI
+      // admin caller (the party running a seeding/demo script); silently
+      // forced false for every other caller so nobody can mislabel a real
+      // vote as "seed" to exclude it from counts, or vice versa.
+      isSeedData: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const canonical = await getCanonicalPoll(input.pollId);
@@ -658,6 +671,8 @@ export const pollsRouter = router({
           isAnonymous: !ctx.user,
           verificationId: input.verificationId ?? null,
           identityHash: input.verificationToken ? `token:${input.verificationToken.slice(-12)}` : null,
+          submissionChannel: input.submissionChannel ?? "web",
+          isSeedData: ctx.user?.role === "admin" ? (input.isSeedData ?? false) : false,
         }).returning();
         const receiptCode = `HAKI-POLL-${nanoid(12).toUpperCase()}`;
         await db.insert(civicPollReceipts).values({ responseId: response.id, receiptCode });
@@ -911,6 +926,11 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       // everywhere else on this platform (excluded from "real" hub stats,
       // labelled dataStatus:"illustrative" to every citizen-facing caller).
       isDemo: z.boolean().default(false),
+      // Groups this poll under a research project (e.g. "Cost of Living")
+      // -- optional, a poll can still stand alone. Must belong to the same
+      // organization the poll is being created under; validated below,
+      // never trusted blindly from the client.
+      researchProjectId: z.number().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -919,6 +939,15 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       const [org] = await db.select({ canonicalName: organizations.canonicalName, orgType: organizations.orgType })
         .from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
       if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+
+      if (input.researchProjectId) {
+        const [project] = await db.select({ organizationId: civicResearchProjects.organizationId })
+          .from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+        if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+        if (project.organizationId !== input.organizationId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "This research project belongs to a different organization." });
+        }
+      }
 
       const orgTypeMap: Record<string, string> = { government: "ministry", business: "independent_agency", ngo: "independent_agency", institution: "independent_agency", regulatory: "independent_agency", other: "independent_agency" };
       const slugBase = input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "research-poll";
@@ -946,6 +975,7 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
         createdByUserId: ctx.user.id,
         resultsVisibility: input.resultsVisibility,
         closingDate: input.closingDate ? new Date(input.closingDate) : null,
+        researchProjectId: input.researchProjectId ?? null,
       }).returning();
 
       await db.insert(civicPollAuditEvents).values({
@@ -1070,7 +1100,15 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
   // Computed here from the real civic_poll_responses rows -- the org never
   // supplies the numbers themselves.
   publishAggregate: protectedProcedure
-    .input(z.object({ pollId: z.number(), methodologyNotes: z.string().trim().max(2000).optional() }))
+    .input(z.object({
+      pollId: z.number(),
+      methodologyNotes: z.string().trim().max(2000).optional(),
+      // Real published results exclude system-generated pre-launch
+      // interface-testing data by default (requirement #8: never present
+      // manufactured votes as real public responses). Set true only to
+      // knowingly publish a seed-inclusive demo aggregate.
+      includeSeedData: z.boolean().default(false),
+    }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
@@ -1079,7 +1117,10 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       if (!poll.organizationId) throw new TRPCError({ code: "FORBIDDEN", message: "No owning organization to authorize against." });
       const access = await requireOrgAccess(db, ctx.user.id, poll.organizationId, "admin");
 
-      const responses = await db.select().from(civicPollResponses).where(eq(civicPollResponses.pollId, poll.id));
+      const responses = await db.select().from(civicPollResponses)
+        .where(input.includeSeedData
+          ? eq(civicPollResponses.pollId, poll.id)
+          : and(eq(civicPollResponses.pollId, poll.id), eq(civicPollResponses.isSeedData, false)));
       const options = jsonValue<any[]>(poll.optionsJson, []);
       const optionCounts = new Map(options.map(option => [option.id, 0]));
       const countyCounts = new Map<string, number>();
@@ -1104,7 +1145,7 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
         distributionJson,
         topDriversJson: [],
         regionalBreakdownJson,
-        methodologyNotes: input.methodologyNotes ?? `Published aggregate over ${total} recorded response(s), computed directly from civic_poll_responses.`,
+        methodologyNotes: input.methodologyNotes ?? `Published aggregate over ${total} recorded response(s), computed directly from civic_poll_responses.${input.includeSeedData ? " Includes system-generated pre-launch interface-testing data." : " System-generated pre-launch interface-testing data excluded."}`,
         isPublished: true,
         publishedAt: new Date(),
         publishedBy: ctx.user.id,
@@ -1112,7 +1153,7 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
 
       await db.insert(civicPollAuditEvents).values({
         pollId: poll.id, actorUserId: ctx.user.id, actorRole: access.role,
-        eventType: "aggregate_published", metadata: { aggregateId: aggregate.id, totalResponses: total },
+        eventType: "aggregate_published", metadata: { aggregateId: aggregate.id, totalResponses: total, includeSeedData: input.includeSeedData },
       });
 
       return aggregate;
@@ -1139,5 +1180,222 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
         db.select().from(civicPollCorrections).where(eq(civicPollCorrections.pollId, poll.id)).orderBy(desc(civicPollCorrections.createdAt)),
       ]);
       return { auditEvents, corrections };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════
+  // CIPE RESEARCH PROJECTS (migration 0076) — the layer above individual
+  // polls: Organization -> Research Workspace -> Research Project ->
+  // Poll/Survey (civic_polls, unchanged). A project carries the real
+  // research metadata (methodology/fieldwork/sample/coverage/provenance/
+  // publication status) the September 20 launch mandate requires, and
+  // groups several related polls under one national issue.
+  // ═══════════════════════════════════════════════════════════════════
+
+  createResearchProject: protectedProcedure
+    .input(z.object({
+      organizationId: z.number(),
+      title: z.string().trim().min(5).max(512),
+      topicSlug: z.string().trim().min(2).max(64),
+      description: z.string().trim().optional(),
+      sourceReference: z.string().trim().optional(),
+      methodology: z.string().trim().optional(),
+      fieldworkStartDate: z.string().datetime().optional(),
+      fieldworkEndDate: z.string().datetime().optional(),
+      sampleSize: z.number().int().positive().optional(),
+      sampleDescription: z.string().trim().optional(),
+      geographicCoverage: z.string().trim().max(255).optional(),
+      targetPopulation: z.string().trim().optional(),
+      provenanceType: z.enum(["historical_published_research", "organization_research", "haki_cipe_launch_research"]).default("haki_cipe_launch_research"),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const access = await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      const [created] = await db.insert(civicResearchProjects).values({
+        organizationId: input.organizationId,
+        title: input.title,
+        topicSlug: input.topicSlug,
+        description: input.description ?? null,
+        sourceReference: input.sourceReference ?? null,
+        methodology: input.methodology ?? null,
+        fieldworkStartDate: input.fieldworkStartDate ? new Date(input.fieldworkStartDate) : null,
+        fieldworkEndDate: input.fieldworkEndDate ? new Date(input.fieldworkEndDate) : null,
+        sampleSize: input.sampleSize ?? null,
+        sampleDescription: input.sampleDescription ?? null,
+        geographicCoverage: input.geographicCoverage ?? null,
+        targetPopulation: input.targetPopulation ?? null,
+        provenanceType: input.provenanceType,
+        publicationStatus: "draft",
+        createdByUserId: ctx.user.id,
+      }).returning();
+      await db.insert(civicResearchProjectAuditEvents).values({
+        researchProjectId: created.id, actorUserId: ctx.user.id, actorRole: access.role,
+        eventType: "created", metadata: { title: input.title, topicSlug: input.topicSlug, provenanceType: input.provenanceType },
+      });
+      return created;
+    }),
+
+  publishResearchProject: protectedProcedure
+    .input(z.object({ researchProjectId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [project] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+      const access = await requireOrgAccess(db, ctx.user.id, project.organizationId, "admin");
+      await db.update(civicResearchProjects).set({ publicationStatus: "published", updatedAt: new Date() }).where(eq(civicResearchProjects.id, project.id));
+      await db.insert(civicResearchProjectAuditEvents).values({
+        researchProjectId: project.id, actorUserId: ctx.user.id, actorRole: access.role, eventType: "published", metadata: {},
+      });
+      const [updated] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, project.id)).limit(1);
+      return updated;
+    }),
+
+  // Recalibrate a research project's real methodology/sample/coverage
+  // metadata before real public voting begins -- the project-level
+  // counterpart to updatePollConfiguration above. Every changed field's
+  // before/after value is preserved in the audit trail (never silently
+  // overwritten with no record); the project row itself may still be
+  // edited (this is configuration, not a vote), consistent with how
+  // civic_polls itself remains editable too.
+  updateResearchProject: protectedProcedure
+    .input(z.object({
+      researchProjectId: z.number(),
+      reason: z.string().trim().min(3, "A reason is required for the audit trail"),
+      title: z.string().trim().min(5).max(512).optional(),
+      description: z.string().trim().optional(),
+      sourceReference: z.string().trim().optional(),
+      methodology: z.string().trim().optional(),
+      fieldworkStartDate: z.string().datetime().optional(),
+      fieldworkEndDate: z.string().datetime().optional(),
+      sampleSize: z.number().int().positive().optional(),
+      sampleDescription: z.string().trim().optional(),
+      geographicCoverage: z.string().trim().max(255).optional(),
+      targetPopulation: z.string().trim().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [project] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+      const access = await requireOrgAccess(db, ctx.user.id, project.organizationId, "editor");
+
+      const fieldMap: Record<string, unknown> = {};
+      const before: Record<string, unknown> = {};
+      for (const key of ["title", "description", "sourceReference", "methodology", "sampleSize", "sampleDescription", "geographicCoverage", "targetPopulation"] as const) {
+        if (input[key] !== undefined) { fieldMap[key] = input[key]; before[key] = (project as any)[key]; }
+      }
+      if (input.fieldworkStartDate !== undefined) { fieldMap.fieldworkStartDate = new Date(input.fieldworkStartDate); before.fieldworkStartDate = project.fieldworkStartDate; }
+      if (input.fieldworkEndDate !== undefined) { fieldMap.fieldworkEndDate = new Date(input.fieldworkEndDate); before.fieldworkEndDate = project.fieldworkEndDate; }
+      if (Object.keys(fieldMap).length === 0) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "No fields to update were provided." });
+      }
+
+      await db.update(civicResearchProjects).set({ ...fieldMap, updatedAt: new Date() }).where(eq(civicResearchProjects.id, project.id));
+      await db.insert(civicResearchProjectAuditEvents).values({
+        researchProjectId: project.id, actorUserId: ctx.user.id, actorRole: access.role,
+        eventType: "configured", metadata: { reason: input.reason, before, after: fieldMap },
+      });
+      const [updated] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, project.id)).limit(1);
+      return updated;
+    }),
+
+  getResearchProjectAuditTrail: protectedProcedure
+    .input(z.object({ researchProjectId: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [project] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+      await requireOrgAccess(db, ctx.user.id, project.organizationId, "viewer");
+      const [auditEvents, transfers] = await Promise.all([
+        db.select().from(civicResearchProjectAuditEvents).where(eq(civicResearchProjectAuditEvents.researchProjectId, project.id)).orderBy(desc(civicResearchProjectAuditEvents.createdAt)),
+        db.select().from(civicResearchProjectTransfers).where(eq(civicResearchProjectTransfers.researchProjectId, project.id)).orderBy(desc(civicResearchProjectTransfers.createdAt)),
+      ]);
+      return { auditEvents, transfers };
+    }),
+
+  listMyOrganizationResearchProjects: protectedProcedure
+    .input(z.object({ organizationId: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await requireOrgAccess(db, ctx.user.id, input.organizationId, "viewer");
+      const projects = await db.select().from(civicResearchProjects)
+        .where(eq(civicResearchProjects.organizationId, input.organizationId))
+        .orderBy(desc(civicResearchProjects.createdAt));
+      return projects;
+    }),
+
+  // Public, citizen-facing: only published projects, grouped so a visitor
+  // can browse "Cost of Living" and see every one of its sub-question
+  // polls together, with the real methodology/provenance shown alongside.
+  listResearchProjects: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    const projects = await db.select().from(civicResearchProjects)
+      .where(eq(civicResearchProjects.publicationStatus, "published"))
+      .orderBy(desc(civicResearchProjects.createdAt));
+    return projects;
+  }),
+
+  getResearchProjectWithPolls: publicProcedure
+    .input(z.object({ researchProjectId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [project] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+      if (!project || project.publicationStatus !== "published") throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+      const polls = await db.select().from(civicPolls)
+        .where(and(eq(civicPolls.researchProjectId, project.id), or(eq(civicPolls.status, "active"), eq(civicPolls.status, "closed"))));
+      return { project, polls: polls.map(mapCanonicalPoll) };
+    }),
+
+  // Formal ownership transfer -- an inherently cross-organization
+  // arbitration (moving a project FROM one independent research
+  // organization TO another), so this is HAKI platform governance, not
+  // something either party can do unilaterally to itself. Moves the
+  // project AND every one of its polls to the new owner in one
+  // transaction; every historical response/receipt/aggregate/correction/
+  // audit-event row is left completely untouched -- only *who currently
+  // manages* the project changes, never its history.
+  transferProjectOwnership: adminProcedure
+    .input(z.object({ researchProjectId: z.number(), toOrganizationId: z.number(), reason: z.string().trim().min(3) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const [project] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, input.researchProjectId)).limit(1);
+      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Research project not found." });
+      const [toOrg] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.id, input.toOrganizationId)).limit(1);
+      if (!toOrg) throw new TRPCError({ code: "NOT_FOUND", message: "Destination organization not found." });
+
+      const affectedPolls = await db.select({ id: civicPolls.id }).from(civicPolls).where(eq(civicPolls.researchProjectId, project.id));
+
+      await db.transaction(async (tx: any) => {
+        await tx.insert(civicResearchProjectTransfers).values({
+          researchProjectId: project.id,
+          fromOrganizationId: project.organizationId,
+          toOrganizationId: input.toOrganizationId,
+          transferredByUserId: ctx.user.id,
+          reason: input.reason,
+        });
+        await tx.update(civicResearchProjects).set({ organizationId: input.toOrganizationId, updatedAt: new Date() }).where(eq(civicResearchProjects.id, project.id));
+        await tx.insert(civicResearchProjectAuditEvents).values({
+          researchProjectId: project.id, actorUserId: ctx.user.id, actorRole: "haki_admin",
+          eventType: "ownership_transferred",
+          metadata: { fromOrganizationId: project.organizationId, toOrganizationId: input.toOrganizationId, reason: input.reason, pollsTransferred: affectedPolls.length },
+        });
+        for (const poll of affectedPolls) {
+          await tx.update(civicPolls).set({ organizationId: input.toOrganizationId, updatedAt: new Date() }).where(eq(civicPolls.id, poll.id));
+          await tx.insert(civicPollAuditEvents).values({
+            pollId: poll.id, actorUserId: ctx.user.id, actorRole: "haki_admin",
+            eventType: "ownership_transferred",
+            metadata: { fromOrganizationId: project.organizationId, toOrganizationId: input.toOrganizationId, reason: input.reason },
+          });
+        }
+      });
+
+      const [updated] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, project.id)).limit(1);
+      return { project: updated, pollsTransferred: affectedPolls.length };
     }),
 });

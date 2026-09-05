@@ -1200,6 +1200,11 @@ export const civicPolls = pgTable("civic_polls", {
   // visibility setting; that separation is enforced entirely at the API
   // layer regardless of this field.
   resultsVisibility: varchar("resultsVisibility", { length: 24 }).notNull().default("public"),
+  // CIPE Research Projects (migration 0076): groups several related polls
+  // under one national-issue research project (e.g. "Cost of Living"
+  // grouping 7 sub-question polls). Nullable -- a poll can still stand
+  // alone outside any project, exactly as every poll did before this.
+  researchProjectId: integer("researchProjectId").references((): AnyPgColumn => civicResearchProjects.id),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -1228,6 +1233,11 @@ export const civicPollResponses = pgTable("civic_poll_responses", {
   // (if anything) is supplied on insert.
   integrityHash: varchar("integrityHash", { length: 64 }),
   submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
+  // CIPE launch-readiness (migration 0076): distinguishes real citizen
+  // votes from system-generated pre-launch interface-testing data (never
+  // presented as real public responses). Both are equally permanent and
+  // immutable -- this only changes labelling/aggregation, never mutability.
+  isSeedData: boolean("isSeedData").notNull().default(false),
 });
 
 export const civicPollReceipts = pgTable("civic_poll_receipts", {
@@ -1296,6 +1306,90 @@ export const civicPollAuditEvents = pgTable("civic_poll_audit_events", {
   metadata: json("metadata"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+// CIPE Research Projects (migration 0076): the "Research Project" layer
+// between an organization's workspace and its individual polls --
+// Organization -> Research Workspace -> Research Project -> Poll/Survey
+// (civicPolls, unchanged) -> Questions/Answer Options (civicPolls.question/
+// optionsJson, unchanged). Groups related polls under one national issue
+// (e.g. "Cost of Living" grouping 7 sub-question polls) and carries the
+// real research metadata (methodology/fieldwork dates/sample/coverage/
+// provenance/publication status) the launch-seeding mandate requires.
+export const civicResearchProjects = pgTable("civic_research_projects", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organizationId").notNull().references(() => organizations.id),
+  title: varchar("title", { length: 512 }).notNull(),
+  topicSlug: varchar("topicSlug", { length: 64 }).notNull(),
+  description: text("description"),
+  sourceReference: text("sourceReference"),
+  methodology: text("methodology"),
+  fieldworkStartDate: timestamp("fieldworkStartDate"),
+  fieldworkEndDate: timestamp("fieldworkEndDate"),
+  sampleSize: integer("sampleSize"),
+  sampleDescription: text("sampleDescription"),
+  geographicCoverage: varchar("geographicCoverage", { length: 255 }),
+  targetPopulation: text("targetPopulation"),
+  // "historical_published_research" | "organization_research" |
+  // "haki_cipe_launch_research"
+  provenanceType: varchar("provenanceType", { length: 40 }).notNull().default("haki_cipe_launch_research"),
+  publicationStatus: varchar("publicationStatus", { length: 24 }).notNull().default("draft"),
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+// Append-only ownership-transfer log (migration 0076): a "formal takeover"
+// moves a project (and every one of its polls) to a new owning
+// organization while every historical response/aggregate/correction/audit
+// row is left completely untouched. This table itself is immutable for
+// the same constitutional reason as every other CIPE provenance record.
+export const civicResearchProjectTransfers = pgTable("civic_research_project_transfers", {
+  id: serial("id").primaryKey(),
+  researchProjectId: integer("researchProjectId").notNull().references(() => civicResearchProjects.id),
+  fromOrganizationId: integer("fromOrganizationId").references(() => organizations.id),
+  toOrganizationId: integer("toOrganizationId").notNull().references(() => organizations.id),
+  transferredByUserId: integer("transferredByUserId").references(() => users.id, { onDelete: "set null" }),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// Project-level audit trail (migration 0077) -- mirrors civicPollAuditEvents'
+// shape/purpose, scoped to the research-project level (created/published/
+// ownership-transfer-initiated events). Append-only for the same
+// constitutional reason as every other CIPE provenance table.
+export const civicResearchProjectAuditEvents = pgTable("civic_research_project_audit_events", {
+  id: serial("id").primaryKey(),
+  researchProjectId: integer("researchProjectId").notNull().references(() => civicResearchProjects.id),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  actorRole: varchar("actorRole", { length: 32 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+// Multi-channel submission (migration 0077): a USSD dial session is
+// ephemeral navigation state across several stateless HTTP round-trips
+// from the telco gateway -- NOT a research record, deliberately not
+// immutable. Web, USSD, and any future channel (WhatsApp/SMS/IVR) all
+// write into the exact same civicPollResponses table via the exact same
+// polls.submitResponse logic -- see server/_core/ussdGateway.ts.
+export const ussdSessions = pgTable("ussd_sessions", {
+  id: serial("id").primaryKey(),
+  sessionId: varchar("sessionId", { length: 128 }).notNull().unique(),
+  phoneNumber: varchar("phoneNumber", { length: 32 }).notNull(),
+  currentStep: varchar("currentStep", { length: 32 }).notNull().default("topic_menu"), // topic_menu|poll_menu|answering|done
+  selectedProjectId: integer("selectedProjectId").references(() => civicResearchProjects.id),
+  selectedPollId: integer("selectedPollId").references(() => civicPolls.id),
+  currentPollIndex: integer("currentPollIndex").notNull().default(0),
+  stateJson: json("stateJson"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export type CivicResearchProject = typeof civicResearchProjects.$inferSelect;
+export type CivicResearchProjectTransfer = typeof civicResearchProjectTransfers.$inferSelect;
+export type CivicResearchProjectAuditEvent = typeof civicResearchProjectAuditEvents.$inferSelect;
+export type UssdSession = typeof ussdSessions.$inferSelect;
 
 export type CivicPoll = typeof civicPolls.$inferSelect;
 export type CivicPollResponse = typeof civicPollResponses.$inferSelect;

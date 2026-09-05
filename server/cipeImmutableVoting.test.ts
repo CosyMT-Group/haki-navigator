@@ -19,7 +19,7 @@ async function expectImmutabilityBlock(promise: Promise<unknown>) {
   }
   expect(threw).toBe(true);
 }
-import { organizations, businessProfiles, organizationMemberships, users, civicPolls } from "../drizzle/schema";
+import { organizations, businessProfiles, organizationMemberships, users, civicPolls, civicResearchProjects } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "./_core/password";
 import { randomUUID } from "crypto";
@@ -141,6 +141,41 @@ describe("CIPE immutable voting -- application-layer authorization", () => {
     await expect(adminCaller.polls.publishAggregate({ pollId: poll.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
   }, 30000);
 
+  it("an editor-rank creator can draft and configure a poll but cannot publish it -- only an admin/owner-rank member can approve", async () => {
+    const db = await getDb();
+    const org = await makeTestOrgWithOwner(db, `Approval Separation Org ${randomUUID().slice(0, 6)}`);
+
+    const [editorUser] = await db.insert(users).values({
+      openId: `local_${randomUUID()}`, name: "Editor creator", email: `${randomUUID()}@cipe-test.local`,
+      loginMethod: "password", passwordHash: await hashPassword("Test-password-123!"),
+    }).returning();
+    await db.insert(organizationMemberships).values({ organizationId: org.organizationId, userId: editorUser.id, role: "editor", status: "active", scopeType: "organization" });
+    const editorCaller = appRouter.createCaller(makeContext(editorUser));
+
+    // The editor-rank creator CAN draft and configure the poll.
+    const draft = await editorCaller.polls.createPoll({
+      organizationId: org.organizationId, title: "Editor-drafted poll", question: "Can the drafter self-approve?",
+      category: "Testing", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }],
+      whyItMatters: "Regression test fixture.", essentialBackground: "Regression test fixture.",
+    });
+    expect(draft.status).toBe("draft");
+    const configured = await editorCaller.polls.updatePollConfiguration({ pollId: draft.id, reason: "editor refines question wording", category: "Governance" });
+    expect(configured.category).toBe("Governance");
+
+    // But the SAME editor-rank creator CANNOT publish it -- publishing
+    // requires "admin" rank or higher (ROLE_RANK in orgAccess.ts), and this
+    // user is only "editor" rank. This is the creator-cannot-bypass-
+    // approval trust property the CIPE mandate explicitly calls out.
+    await expect(editorCaller.polls.publishPoll({ pollId: draft.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const stillDraft = await db.select({ status: civicPolls.status }).from(civicPolls).where(eq(civicPolls.id, draft.id));
+    expect(stillDraft[0].status).toBe("draft");
+
+    // The org's owner (admin-rank-or-above) can approve and publish it.
+    const ownerCaller = appRouter.createCaller(makeContext(org.user));
+    const published = await ownerCaller.polls.publishPoll({ pollId: draft.id });
+    expect(published.status).toBe("active");
+  }, 30000);
+
   it("no polls.* procedure exists that could update or delete a submitted response, receipt, or aggregate", () => {
     const proceduresRouter = (appRouter as any)._def.procedures ?? (appRouter as any)._def.record?.polls?._def?.procedures;
     const names = Object.keys((appRouter as any)._def.procedures ?? {});
@@ -223,5 +258,89 @@ describe("CIPE immutable voting -- database-level enforcement (migration 0075)",
     const [row] = ((await db.execute(sql`SELECT "integrityHash" FROM civic_poll_responses WHERE "pollId" = ${poll.id} LIMIT 1;`)) as any).rows;
     expect(typeof row.integrityHash).toBe("string");
     expect(row.integrityHash).toHaveLength(64);
+  }, 30000);
+});
+
+// Regression coverage for the CIPE Research Projects layer (migration
+// 0076): the September 20 launch mandate's Organization -> Research
+// Workspace -> Research Project -> Poll/Survey hierarchy, and the formal
+// ownership-transfer workflow that must preserve every historical record.
+describe("CIPE research projects -- cross-organization isolation and ownership transfer", () => {
+  it("an organization cannot create a poll under, or read, another organization's research project", async () => {
+    const db = await getDb();
+    const a = await makeTestOrgWithOwner(db, `Project Org A ${randomUUID().slice(0, 6)}`);
+    const b = await makeTestOrgWithOwner(db, `Project Org B ${randomUUID().slice(0, 6)}`);
+    const callerA = appRouter.createCaller(makeContext(a.user));
+    const callerB = appRouter.createCaller(makeContext(b.user));
+
+    const projectB = await callerB.polls.createResearchProject({
+      organizationId: b.organizationId, title: "Org B's research project", topicSlug: "test-topic-b",
+    });
+
+    await expect(callerA.polls.createPoll({
+      organizationId: a.organizationId, researchProjectId: projectB.id,
+      title: "Hostile cross-org poll", question: "Should this be allowed?", category: "Testing",
+      options: [{ id: "a", label: "A" }, { id: "b", label: "B" }],
+      whyItMatters: "Regression test fixture.", essentialBackground: "Regression test fixture.",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await expect(callerA.polls.publishResearchProject({ researchProjectId: projectB.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(callerA.polls.listMyOrganizationResearchProjects({ organizationId: b.organizationId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  }, 30000);
+
+  it("ownership transfer is HAKI-admin-only, moves the project and its polls, and preserves every historical record unchanged", async () => {
+    const db = await getDb();
+    const from = await makeTestOrgWithOwner(db, `Transfer From Org ${randomUUID().slice(0, 6)}`);
+    const to = await makeTestOrgWithOwner(db, `Transfer To Org ${randomUUID().slice(0, 6)}`);
+    const fromCaller = appRouter.createCaller(makeContext(from.user));
+
+    const project = await fromCaller.polls.createResearchProject({
+      organizationId: from.organizationId, title: "Transferable project", topicSlug: "test-transfer-topic",
+    });
+    const poll = await fromCaller.polls.createPoll({
+      organizationId: from.organizationId, researchProjectId: project.id,
+      title: "Transferable poll", question: "Does history survive a transfer?", category: "Testing",
+      options: [{ id: "a", label: "A" }, { id: "b", label: "B" }],
+      whyItMatters: "Regression test fixture.", essentialBackground: "Regression test fixture.",
+    });
+    await fromCaller.polls.publishPoll({ pollId: poll.id });
+    const anon = appRouter.createCaller(makeContext(null));
+    await anon.polls.submitResponse({ pollId: `poll-${poll.id}`, voteId: "a", selectedReasons: [], consentGiven: true });
+    const [responseBefore] = await db.select().from(civicPolls).where(eq(civicPolls.id, poll.id));
+    expect(responseBefore.totalResponses).toBe(1);
+
+    // The FROM organization cannot transfer its own project away -- this
+    // is HAKI governance arbitration, not something either party does to
+    // itself.
+    await expect(fromCaller.polls.transferProjectOwnership({ researchProjectId: project.id, toOrganizationId: to.organizationId, reason: "self-transfer attempt" }))
+      .rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const [adminUser] = await db.insert(users).values({
+      openId: `local_${randomUUID()}`, name: "Transfer test admin", email: `${randomUUID()}@cipe-test.local`,
+      loginMethod: "password", passwordHash: await hashPassword("Test-password-123!"), role: "admin",
+    }).returning();
+    const adminCaller = appRouter.createCaller(makeContext(adminUser));
+    const result = await adminCaller.polls.transferProjectOwnership({ researchProjectId: project.id, toOrganizationId: to.organizationId, reason: "Formal takeover, regression test." });
+    expect(result.project.organizationId).toBe(to.organizationId);
+    expect(result.pollsTransferred).toBe(1);
+
+    const [pollAfter] = await db.select().from(civicPolls).where(eq(civicPolls.id, poll.id));
+    expect(pollAfter.organizationId).toBe(to.organizationId);
+    expect(pollAfter.totalResponses).toBe(1); // untouched
+    const [projectAfter] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, project.id));
+    expect(projectAfter.organizationId).toBe(to.organizationId);
+
+    // The new owner can now manage it; the old owner can no longer.
+    const toCaller = appRouter.createCaller(makeContext(to.user));
+    await expect(toCaller.polls.getPollAuditTrail({ pollId: poll.id })).resolves.toBeTruthy();
+    await expect(fromCaller.polls.getPollAuditTrail({ pollId: poll.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  }, 30000);
+
+  it("a research project can never be deleted at the database level, even by a research project with no responses", async () => {
+    const db = await getDb();
+    const org = await makeTestOrgWithOwner(db, `Project Delete Test Org ${randomUUID().slice(0, 6)}`);
+    const caller = appRouter.createCaller(makeContext(org.user));
+    const project = await caller.polls.createResearchProject({ organizationId: org.organizationId, title: "Cannot be deleted project", topicSlug: "test-no-delete" });
+    await expectImmutabilityBlock(db.execute(sql`DELETE FROM civic_research_projects WHERE id = ${project.id};`));
   }, 30000);
 });
