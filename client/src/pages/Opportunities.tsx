@@ -238,7 +238,7 @@ export default function Opportunities() {
                       )}
                       {item.amount && (
                         <span className="font-semibold text-foreground">
-                          KES {Number(item.amount).toLocaleString()}
+                          {item.amount}
                         </span>
                       )}
                     </div>

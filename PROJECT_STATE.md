@@ -72,17 +72,30 @@ assuming something is missing — check first, it may already be built.
   linked, honest citizen-facing content from `AccessibilityHub.tsx`, not
   purely an internal doc. Verified live (tsc clean, both gated and
   still-public routes confirmed in browser).
+- [x] **2026-09-05**: `Opportunities.tsx` rendered every opportunity's
+  `amount` as `Number(item.amount).toLocaleString()` — but `opportunities.amount`
+  is a free-text column by design (schema comment's own example: `"Up to
+  KES 500,000"`), never a bare number. Confirmed live: every one of the 8
+  real non-null `amount` values in production is descriptive text (e.g.
+  `"KSh 50M - 150M (estimate - to verify)"`, `"Varies by county and
+  scope"`), so this rendered literally as "KES NaN" for 100% of
+  opportunities with a real amount, not just an edge case. Fixed to render
+  `item.amount` directly. Verified live.
 - [ ] **`BusinessDirectorySearch.tsx`'s default landing state** (no URL
-  params) shows a "Government & Public Institutions" sector chip with a
-  "1 Active" filter badge, but the actual result set is NOT filtered to
-  government orgs (confirmed: Absa Bank, AccessKenya Group appear in the
-  unfiltered default list). Root cause: `activeEcosystem?.name || "Government"`
-  hardcoded display fallback in `CategoryFilterBar`'s `filtersState` (lines
-  ~451-458). Data itself is correct; the "1 Active" claim is misleading.
-  Needs a product decision on what "no sector selected" should really show
-  (a genuine "All Sectors" facet set vs. forcing a sector choice) before
-  fixing — flagged, not fixed, to avoid a shallow patch on a page already
-  mid-way through the taxonomy migration (see next item).
+  params) shows a "Government & Public Institutions" sector chip/facet-set
+  (Level of Government, Parent Ministry, Regulatory Authority dropdowns) as
+  if that's the active browsing context, but the real result set is NOT
+  filtered to government orgs at all (confirmed: Absa Bank, AccessKenya
+  Group appear in the default list). The "N Active" badge itself is honest
+  (it only counts county/verified/dynamic-filter selections, unrelated to
+  the sector chip) — the actual bug is just a confusing default: nothing
+  in the query is scoped to "Government", but the facet panel implies it
+  is. Root cause: `activeEcosystem?.name || "Government"` hardcoded display
+  fallback (`BusinessDirectorySearch.tsx` lines ~451/458). Needs a product
+  decision on what "no sector selected" should really show (a genuine
+  "All Sectors" facet set vs. forcing a sector choice) before fixing —
+  flagged, not fixed, to avoid a shallow patch on a page already mid-way
+  through the taxonomy migration (see next item).
 - [ ] **KRA exists as 2 separate canonical organizations**
   (business_profiles + ckm_organisations, both `kenya-revenue-authority`
   slug) and **Davis & Shirtliff Kenya** is a probable near-duplicate of
