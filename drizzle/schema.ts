@@ -1453,6 +1453,11 @@ export const consultations = pgTable("consultations", {
   category: varchar("category", { length: 128 }),
   jurisdiction: varchar("jurisdiction", { length: 128 }),
   memorandaCount: integer("memorandaCount").default(0).notNull(),
+  // CIPE Six-Domain Architecture (migration 0079): nullable because the 6
+  // real consultations that pre-date this column have a free-typed
+  // verifiedIssuerId, not a verified organizations.id -- left NULL rather
+  // than guessed. New consultations should supply a real organizationId.
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
@@ -1465,6 +1470,22 @@ export const consultationAuditEvents = pgTable("consultation_audit_events", {
   metadata: json("metadata"),
   createdAt: timestamp("createdAt").defaultNow(),
 });
+
+// CIPE Six-Domain Architecture (migration 0079): correction/versioning log
+// for CONSULTATION configuration changes only, never for submitted
+// memoranda/responses -- same scope discipline as civicPollCorrections.
+export const consultationCorrections = pgTable("consultation_corrections", {
+  id: serial("id").primaryKey(),
+  consultationId: integer("consultationId").notNull().references(() => consultations.id),
+  correctedByUserId: integer("correctedByUserId").references(() => users.id, { onDelete: "set null" }),
+  correctionType: varchar("correctionType", { length: 64 }).notNull(),
+  fieldName: varchar("fieldName", { length: 128 }),
+  previousValueJson: json("previousValueJson"),
+  newValueJson: json("newValueJson"),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ConsultationCorrection = typeof consultationCorrections.$inferSelect;
 
 export const offlineResponseRecords = pgTable("offline_response_records", {
   id: serial("id").primaryKey(),
@@ -1498,6 +1519,11 @@ export const participationResponses = pgTable("participation_responses", {
   verificationId: integer("verificationId"),
   identityHash: varchar("identityHash", { length: 128 }),
   isIdentityVerified: boolean("isIdentityVerified").notNull().default(false),
+  // CIPE Six-Domain Architecture (migration 0079): computed by a Postgres
+  // BEFORE INSERT trigger, never trusted from the application -- same
+  // pattern as civicPollResponses.integrityHash.
+  integrityHash: varchar("integrityHash", { length: 64 }),
+  submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
 });
 
 export const responseAnswers = pgTable("response_answers", {

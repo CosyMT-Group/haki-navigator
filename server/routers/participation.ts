@@ -1,17 +1,40 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents, cipeIdentityVerifications } from "../../drizzle/schema";
+import { consultations, consultationQuestions, participationResponses, responseAnswers, responseReceipts, aggregatePublications, moderationReports, consultationAuditEvents, consultationCorrections, cipeIdentityVerifications } from "../../drizzle/schema";
 import { eq, and, desc, count, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { v4 as uuidv4 } from "uuid";
 import crypto from "crypto";
 import { publishCivicNotification } from "../_core/civicNotifications";
 import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
+import { requireOrgAccess, type OrgRole } from "../_core/orgAccess";
 
 const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
 function generateSha256(val: string): string {
   return crypto.createHash("sha256").update(val.trim().toUpperCase() + ":" + HASH_SALT).digest("hex");
+}
+
+// CIPE Six-Domain Architecture (migration 0079): an official consultation
+// is run either by a real organization workspace (organizationId set --
+// e.g. a county assembly's own admin) or, for legacy/HAKI-run
+// consultations that pre-date the org-workspace model, by a HAKI platform
+// admin. This is the one shared gate every official-consultation mutation
+// below goes through, so the two paths never drift apart.
+async function requireConsultationAccess(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  user: { id: number; role: string },
+  consultationId: number,
+  minRole: OrgRole,
+) {
+  const [consultation] = await db.select().from(consultations).where(eq(consultations.id, consultationId)).limit(1);
+  if (!consultation) throw new TRPCError({ code: "NOT_FOUND", message: "Consultation not found." });
+  if (consultation.organizationId) {
+    await requireOrgAccess(db, user.id, consultation.organizationId, minRole);
+  } else if (user.role !== "admin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "This legacy consultation has no owning organization -- only a HAKI platform admin may manage it." });
+  }
+  return consultation;
 }
 
 export const participationRouter = router({
@@ -308,7 +331,7 @@ export const participationRouter = router({
     return db.select().from(moderationReports).where(eq(moderationReports.status, "open")).orderBy(desc(moderationReports.createdAt));
   }),
 
-  adminCreateOfficialConsultation: adminProcedure
+  adminCreateOfficialConsultation: protectedProcedure
     .input(z.object({
       title: z.string(),
       description: z.string().optional(),
@@ -316,11 +339,21 @@ export const participationRouter = router({
       verifiedIssuerName: z.string(),
       mandateSource: z.string(),
       officialMandateUrl: z.string().optional(),
-      governanceApprovalRef: z.string()
+      governanceApprovalRef: z.string(),
+      // Optional: a real organization workspace running this consultation
+      // (e.g. a county assembly's own account). When omitted, this is a
+      // legacy/HAKI-run consultation and only a platform admin may manage
+      // it thereafter (see requireConsultationAccess).
+      organizationId: z.number().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      if (input.organizationId) {
+        await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      } else if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Creating a consultation with no owning organization requires a HAKI platform admin." });
+      }
       const slug = input.title.toLowerCase().replace(/ /g, "-") + "-" + Date.now();
       const [result] = await db.insert(consultations).values({
         ...input,
@@ -329,25 +362,75 @@ export const participationRouter = router({
         mode: "official_consultation",
         status: "draft"
       } as any).returning();
+      await db.insert(consultationAuditEvents).values({
+        consultationId: result.id, actorId: ctx.user.id, eventType: "created",
+      } as any);
       return { id: result.id };
     }),
 
-  adminOpenOfficialConsultation: adminProcedure
+  updateOfficialConsultation: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      reason: z.string().trim().min(3),
+      title: z.string().optional(),
+      description: z.string().optional(),
+      mandateSource: z.string().optional(),
+      officialMandateUrl: z.string().optional(),
+      category: z.string().optional(),
+      jurisdiction: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const consultation = await requireConsultationAccess(db, ctx.user, input.id, "editor");
+
+      const fieldMap: Record<string, unknown> = {};
+      const before: Record<string, unknown> = {};
+      for (const key of ["title", "description", "mandateSource", "officialMandateUrl", "category", "jurisdiction"] as const) {
+        if (input[key] !== undefined) { fieldMap[key] = input[key]; before[key] = (consultation as any)[key]; }
+      }
+      if (Object.keys(fieldMap).length === 0) throw new TRPCError({ code: "BAD_REQUEST", message: "No fields supplied to update." });
+
+      await db.transaction(async (tx) => {
+        for (const key of Object.keys(fieldMap)) {
+          await tx.insert(consultationCorrections).values({
+            consultationId: input.id, correctedByUserId: ctx.user.id, correctionType: "configuration_update",
+            fieldName: key, previousValueJson: before[key] as any, newValueJson: fieldMap[key] as any, reason: input.reason,
+          });
+        }
+        await tx.update(consultations).set({ ...fieldMap, updatedAt: new Date() }).where(eq(consultations.id, input.id));
+      });
+      const [updated] = await db.select().from(consultations).where(eq(consultations.id, input.id)).limit(1);
+      return updated;
+    }),
+
+  adminOpenOfficialConsultation: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const consultation = await requireConsultationAccess(db, ctx.user, input.id, "admin");
+      if (consultation.status !== "draft") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only a draft consultation can be opened (current status: ${consultation.status}).` });
+      }
+      // Governance sign-off is a real column on this table but was never
+      // actually enforced before this hardening pass -- an official
+      // consultation representing a genuine constitutional public-
+      // participation duty should not go live without it.
+      if (!consultation.governanceApprovalRef || !consultation.dataGovernanceApprovedAt) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot open: governanceApprovalRef and dataGovernanceApprovedAt must both be recorded first." });
+      }
       await db.update(consultations).set({
         status: "open",
         collectionWindowStart: new Date()
       }).where(eq(consultations.id, input.id));
-      
+
       await db.insert(consultationAuditEvents).values({
         consultationId: input.id,
         actorId: ctx.user.id,
         eventType: "open_official_consultation"
       } as any);
-      
+
       return { success: true };
     }),
 
@@ -355,6 +438,7 @@ export const participationRouter = router({
     .input(z.object({
       consultationId: z.number(),
       consentGiven: z.boolean(),
+      submissionChannel: z.enum(["web", "ussd"]).default("web"),
       answers: z.array(z.object({
         questionId: z.number(),
         answerText: z.string().optional(),
@@ -366,6 +450,9 @@ export const participationRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       if (!input.consentGiven) throw new TRPCError({ code: "BAD_REQUEST", message: "Consent required" });
 
+      const [consultation] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
+      if (!consultation || consultation.status !== "open") throw new TRPCError({ code: "BAD_REQUEST", message: "Consultation not open" });
+
       // Wrapped in a transaction (previously three separate awaited
       // writes) so a mid-write crash can no longer leave an orphaned
       // response with partial answers and no receipt. Answers are batch-
@@ -375,7 +462,8 @@ export const participationRouter = router({
           consultationId: input.consultationId,
           respondentId: ctx.user.id,
           consentGiven: true,
-          isAnonymous: false
+          isAnonymous: false,
+          submissionChannel: input.submissionChannel,
         } as any).returning();
 
         const responseId = result.id;
@@ -402,11 +490,15 @@ export const participationRouter = router({
       return { receiptCode };
     }),
 
-  adminCloseOfficialConsultation: adminProcedure
+  adminCloseOfficialConsultation: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const consultation = await requireConsultationAccess(db, ctx.user, input.id, "admin");
+      if (consultation.status !== "open") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Only an open consultation can be closed (current status: ${consultation.status}).` });
+      }
       await db.update(consultations).set({
         status: "closed",
         collectionWindowEnd: new Date()
@@ -419,7 +511,7 @@ export const participationRouter = router({
       return { success: true };
     }),
 
-  adminRecordOfflineEntry: adminProcedure
+  adminRecordOfflineEntry: protectedProcedure
     .input(z.object({
       consultationId: z.number(),
       respondentReference: z.string().optional(),
@@ -428,6 +520,7 @@ export const participationRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await requireConsultationAccess(db, ctx.user, input.consultationId, "admin");
       const { offlineResponseRecords } = await import("../../drizzle/schema");
       await db.insert(offlineResponseRecords).values({
         ...input,
@@ -436,12 +529,17 @@ export const participationRouter = router({
       return { success: true };
     }),
 
-  adminGetConsultationAudit: adminProcedure
+  adminGetConsultationAudit: protectedProcedure
     .input(z.object({ consultationId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(consultationAuditEvents).where(eq(consultationAuditEvents.consultationId, input.consultationId)).orderBy(desc(consultationAuditEvents.createdAt));
+      await requireConsultationAccess(db, ctx.user, input.consultationId, "viewer");
+      const [auditEvents, corrections] = await Promise.all([
+        db.select().from(consultationAuditEvents).where(eq(consultationAuditEvents.consultationId, input.consultationId)).orderBy(desc(consultationAuditEvents.createdAt)),
+        db.select().from(consultationCorrections).where(eq(consultationCorrections.consultationId, input.consultationId)).orderBy(desc(consultationCorrections.createdAt)),
+      ]);
+      return { auditEvents, corrections };
     }),
 
   adminListConsultations: adminProcedure.query(async () => {
