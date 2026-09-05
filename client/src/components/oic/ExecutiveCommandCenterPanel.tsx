@@ -1,13 +1,16 @@
 /**
- * OIC — Overview (master directive §9, the CEO's first screen).
+ * OIC — Executive Command Center (Section 1, the CEO's first screen, per the
+ * product/UX reference mock).
  *
- * Assembles real signals from Services & Performance (ops.getMyOrganizationOperations)
- * and Trust telemetry (ops.getOrganisationTrustProfile) into one operating
- * picture. Deliberately does NOT compute a single blended "score" -- there
- * is no disclosed, defensible methodology for weighing trust vs. operations
- * vs. bottlenecks into one number, and presenting an undisclosed blend
- * would be exactly the fabrication this platform refuses to do. Attention
- * items are framed as what/why-it-matters/potential-action, per §9 --
+ * Assembles real signals from Operations & Service Intelligence
+ * (ops.getMyOrganizationOperations) and Trust telemetry
+ * (ops.getOrganisationTrustProfile) into one operating picture. Deliberately
+ * does NOT compute a single blended "score" -- there is no disclosed,
+ * defensible methodology for weighing trust vs. operations vs. bottlenecks
+ * into one number, and presenting an undisclosed blend would be exactly the
+ * fabrication this platform refuses to do (the mock's single 0-100 "pulse"
+ * score is illustrative UX, not something HAKI can honestly compute yet).
+ * Attention items are framed as what/why-it-matters/potential-action --
  * never a bare number, but also never inventing a "why" beyond what the
  * underlying row actually supports.
  */
@@ -61,7 +64,7 @@ function OverviewSkeleton() {
 
 const org_query_options = { staleTime: 60_000 };
 
-export function OverviewPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
+export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
   const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, org_query_options);
   const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, org_query_options);
 
@@ -108,7 +111,7 @@ export function OverviewPanel({ organizationId, organizationSlug }: { organizati
     signals.push({
       what: `${bottlenecks.total} open operational bottleneck(s)`,
       why: "These are recorded signals at warning severity or higher, on file right now.",
-      action: "Review them on Services & Performance.",
+      action: "Review them on Operations & Service Intelligence.",
       tone: "warning",
     });
   }
@@ -117,7 +120,7 @@ export function OverviewPanel({ organizationId, organizationSlug }: { organizati
     signals.push({
       what: `${unreviewedSignals} unreviewed trust signal(s) in the last 30 days`,
       why: "Signals awaiting review may indicate a real, unresolved issue.",
-      action: "Review them on Customers & Journeys.",
+      action: "Review them on Risk, Trust & Organizational Health.",
       tone: "warning",
     });
   }
@@ -125,7 +128,7 @@ export function OverviewPanel({ organizationId, organizationSlug }: { organizati
     signals.push({
       what: "Service completion rate is declining vs. the prior period",
       why: "Measured directly from recorded service-performance periods.",
-      action: "Investigate on Services & Performance.",
+      action: "Investigate on Operations & Service Intelligence.",
       tone: "critical",
     });
   }
@@ -219,18 +222,18 @@ export function OverviewPanel({ organizationId, organizationSlug }: { organizati
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Link
-          href={`/business/intelligence/services-performance?org=${encodeURIComponent(organizationSlug)}`}
+          href={`/business/intelligence/operations-service-intelligence?org=${encodeURIComponent(organizationSlug)}`}
           className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
         >
           <Package className="h-4 w-4 text-slate-400 shrink-0" />
-          <p className="text-xs text-slate-500">Full service, location, and performance detail is on <span className="font-bold text-slate-700">Services & Performance</span>.</p>
+          <p className="text-xs text-slate-500">Full service, location, and performance detail is on <span className="font-bold text-slate-700">Operations & Service Intelligence</span>.</p>
         </Link>
         <Link
-          href={`/business/intelligence/customers-journeys?org=${encodeURIComponent(organizationSlug)}`}
+          href={`/business/intelligence/market-customer-intelligence?org=${encodeURIComponent(organizationSlug)}`}
           className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
         >
           <ShieldCheck className="h-4 w-4 text-slate-400 shrink-0" />
-          <p className="text-xs text-slate-500">Full journey, signal, and satisfaction detail is on <span className="font-bold text-slate-700">Customers & Journeys</span>.</p>
+          <p className="text-xs text-slate-500">Demand, customers, and journey detail is on <span className="font-bold text-slate-700">Market & Customer Intelligence</span>.</p>
         </Link>
       </div>
     </div>

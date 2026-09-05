@@ -306,7 +306,7 @@ export default function BusinessProfile() {
   // access) is handled entirely by OicShell itself when the link is
   // followed, exactly as it already is for every other entry point into
   // the 7-screen Intelligence Center -- this link never decides access.
-  const viewAnalyticsHref = `/business/intelligence/overview?org=${encodeURIComponent(profileData.slug ?? "")}`;
+  const viewAnalyticsHref = `/business/intelligence/executive-command-center?org=${encodeURIComponent(profileData.slug ?? "")}`;
   const tabs: Array<{ id: ProfileTab; label: string }> = [
     { id: "overview", label: "Company overview" }, { id: "services", label: industryModule.offeringsLabel },
     { id: "locations", label: industryModule.locationsLabel }, { id: "notices", label: "Announcements" },

@@ -41,6 +41,7 @@ import {
   businessFeedback,
   govEditorialTasks,
   institutions,
+  analyticsEvents,
 } from "../../drizzle/schema";
 import { resolveOicViewTarget } from "../_core/orgAccess";
 
@@ -1482,4 +1483,91 @@ export const opsRouter = router({
       generatedAt: new Date().toISOString(),
     };
   }),
+
+  // ── OIC Market & Customer Intelligence: Demand ───────────────────────────────
+  // The one genuinely new capture path this Section required. HAKI's
+  // directory search (businesses.searchBusinesses) is now instrumented to
+  // log every real, filtered search into the existing generic analytics_events
+  // table (eventType="search" -- the same convention analytics.ts's
+  // trackEvent/adminGetSearchTrends already use; no parallel event table).
+  // This procedure reads that same table, scoped to the requesting
+  // organization's own category, and returns it honestly: a category with no
+  // recorded searches yet returns dataStatus "unavailable", not a zeroed
+  // chart pretending to be real. Nothing here is org-specific click-through
+  // (HAKI does not track which organization a searcher ultimately chose) --
+  // this is category-level demand, disclosed as exactly that, the same way
+  // GrowthCompetitivePanel discloses "directory composition, not market
+  // share" for its own peer comparison.
+  getOrganizationDemandIntelligence: protectedProcedure
+    .input(z.object({ organizationSlug: z.string().trim().min(1).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return null;
+
+      let org: { id: number; slug: string; name: string; category: string | null; county: string | null } | undefined;
+      if (input?.organizationSlug) {
+        const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
+        if (!target) return null;
+        const [profile] = await db.select({ category: businessProfiles.category, county: businessProfiles.county })
+          .from(businessProfiles).where(eq(businessProfiles.id, target.organizationId)).limit(1);
+        org = { id: target.organizationId, slug: target.organizationSlug, name: target.organizationName, category: profile?.category ?? null, county: profile?.county ?? null };
+      } else {
+        const [profile] = await db
+          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, category: businessProfiles.category, county: businessProfiles.county })
+          .from(businessProfiles)
+          .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+          .limit(1);
+        org = profile;
+      }
+      if (!org) return null;
+
+      if (!org.category) {
+        return {
+          organization: org,
+          dataStatus: "unavailable" as OicDataProvenance,
+          reason: "no_category_on_file" as const,
+          totalSearches: 0, byDay: [], byCounty: [], topQueries: [],
+          generatedAt: new Date().toISOString(),
+        };
+      }
+
+      const categoryFilter = sql`${analyticsEvents.metadata}->>'category' = ${org.category}`;
+      const since90 = sql`NOW() - INTERVAL '90 days'`;
+
+      const [totalRow, byDay, byCounty, topQueriesRows] = await Promise.all([
+        db.select({ total: sql<number>`COUNT(*)` }).from(analyticsEvents)
+          .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90))),
+        db.select({
+          day: sql<string>`DATE(${analyticsEvents.createdAt})`,
+          count: sql<number>`COUNT(*)`,
+        }).from(analyticsEvents)
+          .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90)))
+          .groupBy(sql`DATE(${analyticsEvents.createdAt})`).orderBy(sql`DATE(${analyticsEvents.createdAt})`),
+        db.select({
+          county: sql<string>`${analyticsEvents.metadata}->>'county'`,
+          count: sql<number>`COUNT(*)`,
+        }).from(analyticsEvents)
+          .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90), sql`${analyticsEvents.metadata}->>'county' IS NOT NULL`))
+          .groupBy(sql`${analyticsEvents.metadata}->>'county'`).orderBy(desc(sql`COUNT(*)`)).limit(10),
+        db.select({
+          query: sql<string>`${analyticsEvents.metadata}->>'query'`,
+          count: sql<number>`COUNT(*)`,
+        }).from(analyticsEvents)
+          .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90), sql`${analyticsEvents.metadata}->>'query' IS NOT NULL`))
+          .groupBy(sql`${analyticsEvents.metadata}->>'query'`).orderBy(desc(sql`COUNT(*)`)).limit(10),
+      ]);
+
+      const totalSearches = Number(totalRow[0]?.total ?? 0);
+
+      return {
+        organization: org,
+        dataStatus: (totalSearches > 0 ? "observed" : "unavailable") as OicDataProvenance,
+        reason: totalSearches === 0 ? ("no_searches_recorded_yet" as const) : null,
+        totalSearches,
+        byDay: byDay.map(r => ({ day: r.day, count: Number(r.count) })),
+        byCounty: byCounty.map(r => ({ county: r.county, count: Number(r.count) })),
+        topQueries: topQueriesRows.map(r => ({ query: r.query, count: Number(r.count) })),
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });

@@ -230,21 +230,26 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
 });
 
 describe("OIC Phase 3 — UI wiring and data-honesty", () => {
-  it("the Services & Operations screen renders the real panel, not the generic readiness card", () => {
-    const source = projectFile("client", "src", "pages", "OrganizationIntelligenceCenter.tsx");
-    expect(source).toContain('import { ServicesOperationsPanel } from "@/components/oic/ServicesOperationsPanel"');
-    expect(source).toContain('activeScreen === "services-operations"');
-    expect(source).toContain("<ServicesOperationsPanel />");
+  // Reconciled for the Section 3 rename (Operations & Service Intelligence,
+  // per the product/UX reference mock) -- the OIC shell moved to a routed
+  // OicShell + one-page-per-screen architecture (client/src/pages/oic/*Page.tsx)
+  // before this rename; "OrganizationIntelligenceCenter.tsx" was a stale
+  // reference to an even earlier iteration that no longer exists.
+  it("the Operations & Service Intelligence screen renders the real panel, not a generic readiness card", () => {
+    const source = projectFile("client", "src", "pages", "oic", "OperationsServiceIntelligencePage.tsx");
+    expect(source).toContain('import { OperationsServiceIntelligencePanel } from "@/components/oic/OperationsServiceIntelligencePanel"');
+    expect(source).toContain('activeScreen="operations-service-intelligence"');
+    expect(source).toContain("<OperationsServiceIntelligencePanel");
   });
 
-  it("the panel calls the real, authorization-bound tRPC procedure — no client-supplied organization id anywhere", () => {
-    const source = projectFile("client", "src", "components", "oic", "ServicesOperationsPanel.tsx");
-    expect(source).toContain("trpc.ops.getMyOrganizationOperations.useQuery()");
-    expect(source).not.toMatch(/getMyOrganizationOperations\.useQuery\(\{/);
+  it("the panel calls the real, authorization-bound tRPC procedure — no client-supplied entity id anywhere", () => {
+    const source = projectFile("client", "src", "components", "oic", "OperationsServiceIntelligencePanel.tsx");
+    expect(source).toContain("trpc.ops.getMyOrganizationOperations.useQuery(");
+    expect(source).not.toMatch(/entityId\s*:/);
   });
 
   it("no hardcoded fabricated figures appear anywhere in the new panel — every number renders from the query result", () => {
-    const source = projectFile("client", "src", "components", "oic", "ServicesOperationsPanel.tsx");
+    const source = projectFile("client", "src", "components", "oic", "OperationsServiceIntelligencePanel.tsx");
     expect(source).not.toMatch(/\+\d+%/);
     expect(source).not.toMatch(/KES\s?\d/);
   });

@@ -1,5 +1,6 @@
 /**
- * OIC — Growth & Competitive Intelligence.
+ * OIC — Growth, Competition & Opportunity (Section 4, per the product/UX
+ * reference mock).
  *
  * HAKI has no competitor-performance data (no revenue, no market share, no
  * customer-acquisition figures for anyone) -- inventing any of that would be
@@ -44,7 +45,7 @@ function SectionCard({ icon: Icon, title, children }: { icon: React.ElementType;
   );
 }
 
-export function GrowthCompetitivePanel({ organizationSlug }: { organizationSlug: string }) {
+export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organizationSlug: string }) {
   const profileQuery = trpc.businesses.getBusinessProfile.useQuery({ slug: organizationSlug }, STABLE_DIRECTORY_QUERY);
   const category = profileQuery.data?.profile?.category ?? undefined;
   const county = profileQuery.data?.profile?.county ?? undefined;

@@ -42,11 +42,11 @@ import {
   Loader2,
   LayoutDashboard,
   TrendingUp,
-  Route as RouteIcon,
   Activity,
   Globe2,
+  ShieldAlert,
   Compass,
-  Archive,
+  Telescope,
   Search,
   FlaskConical,
   ChevronDown,
@@ -61,24 +61,32 @@ import { cn } from "@/lib/utils";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
 import { useToast } from "@/hooks/use-toast";
 
-// The exact seven, per the OIC master directive §5 -- no more, no less.
+// The seven Organization Intelligence Center sections, aligned to the
+// product/UX reference mock's naming and scope. "Customers & Journeys" is
+// deliberately not a standalone section here -- its real journey-outcome
+// telemetry (ops_citizen_experiences) is preserved as a sub-capability of
+// Market & Customer Intelligence (Section 2), not a competing top-level
+// module. "Decisions & Memory" is folded into Decision & Future Intelligence
+// (Section 6), matching the mock's single "Decision & Future Intelligence"
+// panel (Decisions Waiting / Recommended Actions / Recent Decisions &
+// Outcomes all live together there).
 export type OicScreen =
-  | "overview"
-  | "demand"
-  | "customers-journeys"
-  | "services-performance"
-  | "market-ecosystem"
-  | "intelligence-forecasts"
-  | "decisions-memory";
+  | "executive-command-center"
+  | "market-customer-intelligence"
+  | "operations-service-intelligence"
+  | "growth-competition-opportunity"
+  | "risk-trust-organizational-health"
+  | "decision-future-intelligence"
+  | "intelligence-explorer";
 
 export const OIC_SCREENS: Array<{ id: OicScreen; label: string; icon: React.ElementType; description: string }> = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
-  { id: "demand", label: "Demand", icon: TrendingUp, description: "What people want, and where" },
-  { id: "customers-journeys", label: "Customers & Journeys", icon: RouteIcon, description: "How people move from discovery to outcome" },
-  { id: "services-performance", label: "Services & Performance", icon: Activity, description: "How well the organization is serving demand" },
-  { id: "market-ecosystem", label: "Market & Ecosystem", icon: Globe2, description: "The organization's position in its sector" },
-  { id: "intelligence-forecasts", label: "Intelligence & Forecasts", icon: Compass, description: "Observed evidence, derived insight, and what may come next" },
-  { id: "decisions-memory", label: "Decisions & Memory", icon: Archive, description: "What was decided, why, and what happened" },
+  { id: "executive-command-center", label: "Executive Command Center", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
+  { id: "market-customer-intelligence", label: "Market & Customer Intelligence", icon: TrendingUp, description: "Demand, and how people move from discovery to outcome" },
+  { id: "operations-service-intelligence", label: "Operations & Service Intelligence", icon: Activity, description: "How well the organization is serving demand" },
+  { id: "growth-competition-opportunity", label: "Growth, Competition & Opportunity", icon: Globe2, description: "The organization's position in its sector" },
+  { id: "risk-trust-organizational-health", label: "Risk, Trust & Organizational Health", icon: ShieldAlert, description: "Trust standing, risk signals, and compliance posture" },
+  { id: "decision-future-intelligence", label: "Decision & Future Intelligence", icon: Compass, description: "Observed evidence, derived insight, recommended actions, and the decision journal" },
+  { id: "intelligence-explorer", label: "Intelligence Explorer", icon: Telescope, description: "Drill into any real metric HAKI has recorded for this organization" },
 ];
 
 type OicContextValue = {
@@ -140,7 +148,7 @@ function AdminOrganizationPicker() {
             {results.data?.map((org: any) => (
               <button
                 key={org.id}
-                onClick={() => navigate(`/business/intelligence/overview?org=${encodeURIComponent(org.slug)}`)}
+                onClick={() => navigate(`/business/intelligence/executive-command-center?org=${encodeURIComponent(org.slug)}`)}
                 className="w-full text-left rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors flex items-center justify-between gap-2"
               >
                 <span className="truncate font-semibold">{org.name}</span>
@@ -263,7 +271,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                     : "This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet."}
                 </p>
               </div>
-              <Link href={isAdmin ? "/business/intelligence/overview" : "/directory"}>
+              <Link href={isAdmin ? "/business/intelligence/executive-command-center" : "/directory"}>
                 <Button variant="outline" className="w-full">
                   {isAdmin ? "Back to organization search" : "Browse the directory to claim your organization"}
                 </Button>

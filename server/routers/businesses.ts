@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications, analyticsEvents } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -87,7 +87,7 @@ export const businessesRouter = router({
       page: z.number().default(1),
       limit: z.number().default(30)
     }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization directory is temporarily unavailable" });
       try {
@@ -281,6 +281,36 @@ export const businessesRouter = router({
             normalizeEcosystemKey(b.industry) === key ||
             (Array.isArray(b.secondaryIndustries) && (b.secondaryIndustries as string[]).includes(key))
           );
+        }
+
+        // Real demand-signal capture (OIC Market & Customer Intelligence,
+        // Section 2): every genuine directory search that carries a category,
+        // subcategory, industry, county, or free-text query is the platform's
+        // only real evidence of what people are looking for. Logged into the
+        // existing generic analytics_events table (same one analytics.ts's
+        // trackEvent/adminGetSearchTrends already reads, eventType="search",
+        // same metadata->>'query' convention) rather than a new table -- no
+        // parallel event-capture system. Best-effort and never blocking: a
+        // logging failure must not turn a successful directory search into an
+        // error, so this never touches the outer try/catch's error path.
+        const hasDemandSignal = !!(input.query || input.category || input.subcategory || input.industry || input.county);
+        if (hasDemandSignal) {
+          db.insert(analyticsEvents).values({
+            userId: ctx.user?.id ?? null,
+            eventType: "search",
+            entityType: "business_directory",
+            metadata: {
+              query: input.query ?? null,
+              category: input.category ?? null,
+              subcategory: input.subcategory ?? null,
+              industry: input.industry ?? null,
+              county: input.county ?? null,
+              town: input.town ?? null,
+              resultCount: results.length,
+            },
+          }).catch((err: Error) => {
+            console.warn("[searchBusinesses] demand-signal logging failed:", err.message);
+          });
         }
 
         return results.map(b => ({ ...b, intelligenceScore: b.hasProfile ? calculateBusinessIntelligenceScore(b) : null }));

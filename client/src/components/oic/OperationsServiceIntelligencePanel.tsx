@@ -1,5 +1,6 @@
 /**
- * OIC — Services & Operations Intelligence.
+ * OIC — Operations & Service Intelligence (Section 3, per the product/UX
+ * reference mock).
  *
  * Reconnects real, already-live data (the organization's own service/product
  * catalogue, its locations, and its citizen feedback) with HAKI's
@@ -74,7 +75,7 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
   return <p className="text-xs text-slate-400 leading-relaxed">{children}</p>;
 }
 
-export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug?: string } = {}) {
+export function OperationsServiceIntelligencePanel({ organizationSlug }: { organizationSlug?: string } = {}) {
   // Operational/catalogue data doesn't change second-to-second -- a short
   // default staleTime just meant an extra refetch on every remount/refocus.
   const { data, isLoading, isError, refetch } = trpc.ops.getMyOrganizationOperations.useQuery(
@@ -95,7 +96,7 @@ export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug
       <Card className="rounded-2xl border-red-200 bg-white">
         <CardContent className="p-8 text-center space-y-3">
           <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-slate-700 font-medium">Couldn't load Services & Operations intelligence right now.</p>
+          <p className="text-sm text-slate-700 font-medium">Couldn't load Operations & Service intelligence right now.</p>
           <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5" />
@@ -111,7 +112,7 @@ export function ServicesOperationsPanel({ organizationSlug }: { organizationSlug
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardContent className="p-8">
           <p className="text-sm text-slate-500">
-            Services & Operations intelligence isn't available right now — this organization couldn't be resolved.
+            Operations & Service intelligence isn't available right now — this organization couldn't be resolved.
           </p>
         </CardContent>
       </Card>

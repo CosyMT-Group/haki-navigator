@@ -76,13 +76,13 @@ import EditOrganization from "./pages/EditOrganization";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import InstitutionDirectory from "./pages/InstitutionDirectory";
 import InstitutionProfile from "./pages/InstitutionProfile";
-import OverviewPage from "./pages/oic/OverviewPage";
-import DemandPage from "./pages/oic/DemandPage";
-import CustomersJourneysPage from "./pages/oic/CustomersJourneysPage";
-import ServicesPerformancePage from "./pages/oic/ServicesPerformancePage";
-import MarketEcosystemPage from "./pages/oic/MarketEcosystemPage";
-import IntelligenceForecastsPage from "./pages/oic/IntelligenceForecastsPage";
-import DecisionsMemoryPage from "./pages/oic/DecisionsMemoryPage";
+import ExecutiveCommandCenterPage from "./pages/oic/ExecutiveCommandCenterPage";
+import MarketCustomerIntelligencePage from "./pages/oic/MarketCustomerIntelligencePage";
+import OperationsServiceIntelligencePage from "./pages/oic/OperationsServiceIntelligencePage";
+import GrowthCompetitionOpportunityPage from "./pages/oic/GrowthCompetitionOpportunityPage";
+import RiskTrustOrganizationalHealthPage from "./pages/oic/RiskTrustOrganizationalHealthPage";
+import DecisionFutureIntelligencePage from "./pages/oic/DecisionFutureIntelligencePage";
+import IntelligenceExplorerPage from "./pages/oic/IntelligenceExplorerPage";
 import BusinessDirectory from "./pages/BusinessDirectory";
 import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
 import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
@@ -252,18 +252,19 @@ function Router() {
           {() => {
             const [, navigate] = useLocation();
             const search = typeof window !== "undefined" ? window.location.search : "";
-            navigate(`/business/intelligence/overview${search}`, { replace: true });
+            navigate(`/business/intelligence/executive-command-center${search}`, { replace: true });
             return null;
           }}
         </Route>
-        {/* The exact 7 OIC areas per the master directive §5 — no more, no less. */}
-        <Route path="/business/intelligence/overview" component={OverviewPage} />
-        <Route path="/business/intelligence/demand" component={DemandPage} />
-        <Route path="/business/intelligence/customers-journeys" component={CustomersJourneysPage} />
-        <Route path="/business/intelligence/services-performance" component={ServicesPerformancePage} />
-        <Route path="/business/intelligence/market-ecosystem" component={MarketEcosystemPage} />
-        <Route path="/business/intelligence/intelligence-forecasts" component={IntelligenceForecastsPage} />
-        <Route path="/business/intelligence/decisions-memory" component={DecisionsMemoryPage} />
+        {/* The exact 7 Organization Intelligence Center sections, aligned to
+            the product/UX reference mock's naming and scope. */}
+        <Route path="/business/intelligence/executive-command-center" component={ExecutiveCommandCenterPage} />
+        <Route path="/business/intelligence/market-customer-intelligence" component={MarketCustomerIntelligencePage} />
+        <Route path="/business/intelligence/operations-service-intelligence" component={OperationsServiceIntelligencePage} />
+        <Route path="/business/intelligence/growth-competition-opportunity" component={GrowthCompetitionOpportunityPage} />
+        <Route path="/business/intelligence/risk-trust-organizational-health" component={RiskTrustOrganizationalHealthPage} />
+        <Route path="/business/intelligence/decision-future-intelligence" component={DecisionFutureIntelligencePage} />
+        <Route path="/business/intelligence/intelligence-explorer" component={IntelligenceExplorerPage} />
         {/* "Organizations" now lands directly on Kenya's Organization Intelligence
             Network (/directory) -- the OrganizationsHub fan-out page is no longer
             part of that journey. Kept as a redirect, not removed, so old links/
