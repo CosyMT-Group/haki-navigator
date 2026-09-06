@@ -522,20 +522,52 @@ seeding-cost flakiness noted below, not a real regression).
 
 **Not done this pass (explicitly deferred, tracked here so it isn't
 lost)**:
-- No frontend UI for SURVEY/PETITION/HEARING yet -- these are real,
-  tested, working tRPC APIs with zero citizen-facing pages. CONSULTATION
-  still has its two pre-existing, non-shared UIs
-  (`CipeConsultationDetail.tsx` and `OfficialConsultationDetail.tsx`);
-  consolidating them into one `ConsultationEngine` (and building the
-  three missing engines, plus fixing `IntelligentPollExperience.tsx`'s
-  confirmed-live gap where `single_choice` and `priority_ranking` have no
-  render branch at all) is the next major phase of this mandate, not
-  started as of this checkpoint.
+- Dedicated engine UI for SURVEY/PETITION/HEARING -- `CipeHub.tsx` now has
+  real, honest list tabs for all three (querying the actual new tRPC
+  routers, real empty states, no fabricated content), but there is no
+  create/participate/results flow yet -- a citizen can see a survey/
+  hearing/petition exists but cannot yet fill it out from the UI. That
+  full `SurveyEngine`/`PetitionEngine`/`HearingEngine` build (plus
+  consolidating CONSULTATION's two pre-existing non-shared UIs,
+  `CipeConsultationDetail.tsx` and `OfficialConsultationDetail.tsx`, into
+  one `ConsultationEngine`) is the next major phase of this mandate.
 - RESEARCH not yet extended to accept SURVEY projects (see above).
 - HEARING's USSD/non-web channel support was explicitly deferred in the
   plan (SURVEY and PETITION signing are the higher-value USSD targets per
   the plan; `submissionChannel` columns exist on all of them already, the
   gateway logic itself is POLL-only so far).
+
+**Two real bugs found and fixed immediately after the backend milestone,
+both confirmed live before fixing, 2026-09-06**:
+1. **Critical, live, affecting all 8 currently-published CIPE polls**:
+   `IntelligentPollExperience.tsx`'s Step-2 renderer had no branch for
+   `pollType === "single_choice"` at all -- and `single_choice` is what
+   `createPoll`'s own schema defaults to and what every real poll built
+   this session actually uses. Confirmed via direct DB query (all 8 active
+   polls: `pollType=single_choice`) and live browser reproduction (Step 2
+   rendered completely empty). The `IntelligentPoll` TS union in
+   `polls.ts` didn't even include `"single_choice"` as a possible value,
+   despite `mapCanonicalPoll` passing the raw DB string straight through
+   with a lying type assertion -- so the type system gave no warning.
+   Fixed: added `single_choice` to the existing shared radio-list branch
+   (structurally identical interaction to scale_5/yes_no/multiple_choice),
+   fixed the stale type union, and added a loud "unsupported poll type"
+   fallback for the one remaining gap (`priority_ranking`, which has no
+   backend ranked-submission support either -- deliberately not faked with
+   a single-pick UI pretending to be a ranking). Browser-verified live:
+   the real 2027 presidential poll now correctly shows all 6 candidates.
+2. **Taxonomy mismatch between the homepage and top nav**: the top-nav
+   "Public Participation" dropdown listed an old, unrelated 6-item
+   taxonomy (Written Memoranda & Bills / County Budget & CIDP / NEMA /
+   Regulatory & Tariff / Civic Polls & Surveys / Community Pulse) that had
+   nothing to do with the homepage `PUBLIC PARTICIPATION` panel's real
+   six-domain categories (Polls/Surveys/Consultations/Hearings/Petitions/
+   Research) or the actual backend built this session. Fixed by replacing
+   the dropdown with the same five domain labels, routed to `/cipe?tab=X`;
+   confirmed by dispatching a real pointer-event sequence at the trigger
+   (Radix's dropdown didn't respond to plain synthetic clicks in this
+   automation environment -- worth remembering for future browser-testing
+   sessions) and reading the opened menu's text directly.
 
 ## Browser-testing session log, 2026-09-05 (continued)
 
