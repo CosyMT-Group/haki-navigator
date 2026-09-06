@@ -520,17 +520,46 @@ original 11 POLL tests (re-verified in isolation after each phase --
 concurrent multi-file `vitest run` shows the same documented PGlite-
 seeding-cost flakiness noted below, not a real regression).
 
-**Not done this pass (explicitly deferred, tracked here so it isn't
-lost)**:
-- Dedicated engine UI for SURVEY/PETITION/HEARING -- `CipeHub.tsx` now has
-  real, honest list tabs for all three (querying the actual new tRPC
-  routers, real empty states, no fabricated content), but there is no
-  create/participate/results flow yet -- a citizen can see a survey/
-  hearing/petition exists but cannot yet fill it out from the UI. That
-  full `SurveyEngine`/`PetitionEngine`/`HearingEngine` build (plus
-  consolidating CONSULTATION's two pre-existing non-shared UIs,
-  `CipeConsultationDetail.tsx` and `OfficialConsultationDetail.tsx`, into
-  one `ConsultationEngine`) is the next major phase of this mandate.
+**Update, later the same day**: the frontend engine phase above is now
+built. `client/src/components/engagement/{Survey,Petition,Hearing}Engine.tsx`
+give each domain a real, genuinely distinct participate flow -- SurveyEngine
+(multi-question single-submission form), PetitionEngine (signature meter +
+share), HearingEngine (slot registration/waitlist + minutes reader) --
+wired into `CipeHub.tsx`'s Surveys/Hearings/Petitions tabs with click-
+through from card to engine. Browser-verified end-to-end: a real survey
+response was submitted, a real petition was signed (count incremented
+live), a real hearing registration was confirmed with correct sequential
+slot numbering. CONSULTATION's duplicate-page problem is also resolved:
+`OfficialConsultationDetail.tsx` (`/consultation/:slug`) is retired --
+confirmed `CipeConsultationDetail.tsx`'s existing "Give Feedback" tab
+already submits through the mode-agnostic, identity-deduplicated
+`participation.submitResponse` (stronger than the retired page's
+`submitOfficialResponse`, a plain insert with no dedup) and additionally
+offers memorandum submission, discussions, and knowledge/law context the
+retired page never had, so nothing was lost. `/consultation/:slug` now
+redirects to `/cipe/:slug`.
+
+**Not done this pass (still open)**:
+- Petition/survey/hearing CREATION UI (an org workspace or citizen filling
+  out `createSurvey`/`createPetition`/`createHearing` from a form) -- these
+  domains can be created today only via direct `appRouter.createCaller`
+  calls (scripts) or raw tRPC calls, matching how POLL's org-workspace
+  creation was also left API-only this session (see the "Not built this
+  pass" note in the CIPE Immutable Voting section above).
+- A noticed side-finding, not yet acted on: some pre-existing seed rows in
+  `consultations` (mode=`community_pulse`) use titles like "Public Survey:
+  ..." / "Community Petition: ..." / "Research Consultation: ..." --
+  exactly the naming-convention-as-fake-domain pattern this whole
+  architecture exists to replace. They still show up in the homepage
+  panel's Surveys/Petitions/Research category counts today (via
+  `HomeCipePanel.tsx`'s `classifyConsultation()`, itself still not
+  replaced with `civic_engagement_index` -- see below). Flagging for a
+  future pass, not touched this session to avoid scope creep beyond what
+  was asked.
+- `HomeCipePanel.tsx` still classifies via keyword-matching
+  (`classifyConsultation()`) rather than querying `civic_engagement_index`
+  directly -- the shared discovery table exists and POLL writes to it, but
+  nothing reads from it yet on the frontend.
 - RESEARCH not yet extended to accept SURVEY projects (see above).
 - HEARING's USSD/non-web channel support was explicitly deferred in the
   plan (SURVEY and PETITION signing are the higher-value USSD targets per
