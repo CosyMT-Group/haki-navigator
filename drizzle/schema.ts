@@ -1751,6 +1751,92 @@ export type CivicPetitionSignature = typeof civicPetitionSignatures.$inferSelect
 export type CivicPetitionCorrection = typeof civicPetitionCorrections.$inferSelect;
 export type CivicPetitionAuditEvent = typeof civicPetitionAuditEvents.$inferSelect;
 
+// ─── CIPE Six-Domain Architecture: HEARING (migration 0082, final domain) ─────
+// A scheduling and record-of-proceedings problem, not an aggregation
+// problem: a fixed time/venue, limited oral-submission slots, and a
+// minutes/transcript outcome -- no percentage distribution exists for
+// this domain at all.
+export const civicHearings = pgTable("civic_hearings", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 512 }).notNull().unique(),
+  title: varchar("title", { length: 512 }).notNull(),
+  organizationId: integer("organizationId").references(() => organizations.id, { onDelete: "set null" }),
+  createdByUserId: integer("createdByUserId").references(() => users.id, { onDelete: "set null" }),
+  scheduledStart: timestamp("scheduledStart").notNull(),
+  scheduledEnd: timestamp("scheduledEnd"),
+  venueName: varchar("venueName", { length: 255 }),
+  venueAddress: text("venueAddress"),
+  isVirtual: boolean("isVirtual").notNull().default(false),
+  virtualLink: varchar("virtualLink", { length: 512 }),
+  registrationOpensAt: timestamp("registrationOpensAt"),
+  registrationClosesAt: timestamp("registrationClosesAt"),
+  maxOralSubmissionSlots: integer("maxOralSubmissionSlots").notNull(),
+  agendaText: text("agendaText"),
+  relatedMandateUrl: varchar("relatedMandateUrl", { length: 512 }),
+  jurisdiction: varchar("jurisdiction", { length: 64 }),
+  county: varchar("county", { length: 128 }),
+  // scheduled -> registration_open -> registration_closed -> held -> minutes_published -> archived | cancelled
+  status: varchar("status", { length: 32 }).notNull().default("scheduled"),
+  publishedByUserId: integer("publishedByUserId").references(() => users.id, { onDelete: "set null" }),
+  isDemo: boolean("isDemo").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export const civicHearingRegistrations = pgTable("civic_hearing_registrations", {
+  id: serial("id").primaryKey(),
+  hearingId: integer("hearingId").notNull().references(() => civicHearings.id),
+  registrantUserId: integer("registrantUserId").references(() => users.id, { onDelete: "set null" }),
+  registrantName: varchar("registrantName", { length: 255 }).notNull(),
+  organizationRepresenting: varchar("organizationRepresenting", { length: 255 }),
+  submissionTopic: text("submissionTopic"),
+  slotNumber: integer("slotNumber"),
+  status: varchar("status", { length: 24 }).notNull().default("confirmed"), // confirmed | waitlisted | cancelled | attended | no_show
+  identityHash: varchar("identityHash", { length: 128 }),
+  integrityHash: varchar("integrityHash", { length: 64 }),
+  submissionChannel: varchar("submissionChannel", { length: 32 }).notNull().default("web"),
+  registeredAt: timestamp("registeredAt").defaultNow().notNull(),
+});
+
+export const civicHearingMinutes = pgTable("civic_hearing_minutes", {
+  id: serial("id").primaryKey(),
+  hearingId: integer("hearingId").notNull().references(() => civicHearings.id),
+  publishedByUserId: integer("publishedByUserId").references(() => users.id, { onDelete: "set null" }),
+  minutesDocumentUrl: varchar("minutesDocumentUrl", { length: 512 }),
+  transcriptText: text("transcriptText"),
+  attendanceCount: integer("attendanceCount"),
+  keyIssuesRaisedJson: json("keyIssuesRaisedJson"),
+  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+});
+
+export const civicHearingCorrections = pgTable("civic_hearing_corrections", {
+  id: serial("id").primaryKey(),
+  hearingId: integer("hearingId").notNull().references(() => civicHearings.id),
+  correctedByUserId: integer("correctedByUserId").references(() => users.id, { onDelete: "set null" }),
+  correctionType: varchar("correctionType", { length: 64 }).notNull(),
+  fieldName: varchar("fieldName", { length: 128 }),
+  previousValueJson: json("previousValueJson"),
+  newValueJson: json("newValueJson"),
+  reason: text("reason"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const civicHearingAuditEvents = pgTable("civic_hearing_audit_events", {
+  id: serial("id").primaryKey(),
+  hearingId: integer("hearingId").notNull().references(() => civicHearings.id),
+  actorUserId: integer("actorUserId").references(() => users.id, { onDelete: "set null" }),
+  actorRole: varchar("actorRole", { length: 32 }),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CivicHearing = typeof civicHearings.$inferSelect;
+export type CivicHearingRegistration = typeof civicHearingRegistrations.$inferSelect;
+export type CivicHearingMinutes = typeof civicHearingMinutes.$inferSelect;
+export type CivicHearingCorrection = typeof civicHearingCorrections.$inferSelect;
+export type CivicHearingAuditEvent = typeof civicHearingAuditEvents.$inferSelect;
+
 // ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
 export const cipeDiscussions = pgTable("cipe_discussions", {
   id: serial("id").primaryKey(),

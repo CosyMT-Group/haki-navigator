@@ -44,6 +44,7 @@ import { cipeRouter } from "./routers/cipe";
 import { pollsRouter } from "./routers/polls";
 import { surveysRouter } from "./routers/surveys";
 import { petitionsRouter } from "./routers/petitions";
+import { hearingsRouter } from "./routers/hearings";
 import { notificationsRouter } from "./routers/notifications";
 import { runtimeRouter } from "./routers/runtime";
 
@@ -105,6 +106,7 @@ export const appRouter = router({
   polls: pollsRouter,
   surveys: surveysRouter,
   petitions: petitionsRouter,
+  hearings: hearingsRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
   support: supportRouter,
