@@ -88,7 +88,6 @@ import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
 import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
 import BusinessProfile from "./pages/BusinessProfile";
 import AccessibilityHub from "./pages/AccessibilityHub";
-import OfficialConsultationDetail from "./pages/OfficialConsultationDetail";
 const AdminOfficialConsultations = lazy(() => import("./pages/AdminOfficialConsultations"));
 import HumanIntentExplorer from "./pages/HumanIntentExplorer";
 import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
@@ -294,7 +293,19 @@ function Router() {
         <Route path="/institutions/:slug" component={InstitutionProfile} />
         <Route path="/directory/:slug" component={BusinessProfile} />
         <Route path="/accessibility" component={AccessibilityHub} />
-        <Route path="/consultation/:slug" component={OfficialConsultationDetail} />
+        {/* OfficialConsultationDetail.tsx retired (2026-09-06): it was a
+            simpler, non-shared duplicate of CipeConsultationDetail.tsx for
+            the same underlying consultations table -- both used
+            trpc.participation.getPulse-equivalent data, but
+            CipeConsultationDetail.tsx's "Give Feedback" tab already submits
+            through the mode-agnostic, identity-deduplicated
+            participation.submitResponse (stronger than
+            submitOfficialResponse's plain insert) and additionally offers
+            memorandum submission, discussions, and knowledge/law context
+            that the retired page never had. No functionality lost. */}
+        <Route path="/consultation/:slug">
+          {(params) => <Redirect to={`/cipe/${params.slug}`} />}
+        </Route>
         <Route path="/admin/consultations">{() => <RequireAdmin><AdminOfficialConsultations /></RequireAdmin>}</Route>
         <Route path="/admin/feedback">{() => <RequireAdmin><AdminFeedback /></RequireAdmin>}</Route>
         {/* Despite its "Admin" name/route, this is the public self-serve
