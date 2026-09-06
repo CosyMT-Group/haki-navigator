@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
+import SurveyEngine from "@/components/engagement/SurveyEngine";
+import PetitionEngine from "@/components/engagement/PetitionEngine";
+import HearingEngine from "@/components/engagement/HearingEngine";
 import { trpc } from "@/lib/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -88,6 +91,9 @@ export default function CipeHub() {
   const { data: surveys } = trpc.surveys.listSurveys.useQuery();
   const { data: hearings } = trpc.hearings.listHearings.useQuery();
   const { data: petitions } = trpc.petitions.listPetitions.useQuery();
+  const [selectedSurveySlug, setSelectedSurveySlug] = useState<string | null>(null);
+  const [selectedHearingSlug, setSelectedHearingSlug] = useState<string | null>(null);
+  const [selectedPetitionSlug, setSelectedPetitionSlug] = useState<string | null>(null);
 
   return (
 
@@ -377,110 +383,139 @@ export default function CipeHub() {
             <IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />
           </TabsContent>
 
-          {/* TAB: SURVEYS -- real backend (server/routers/surveys.ts), no
-              dedicated engine UI yet. Honest empty state, not fabricated
-              content. */}
+          {/* TAB: SURVEYS -- real backend (server/routers/surveys.ts) with a
+              real participate flow (SurveyEngine). Honest empty state when
+              nothing is published, never fabricated content. */}
           <TabsContent value="surveys" className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900">
-              <ClipboardCheck className="w-6 h-6 text-purple-600 shrink-0" />
-              <div>
-                <h3 className="font-bold text-sm text-purple-950 dark:text-purple-100">Surveys</h3>
-                <p className="text-xs text-purple-800 dark:text-purple-300">Multi-question instruments -- one submission covers every question, unlike a single-question poll.</p>
+            {selectedSurveySlug ? (
+              <div className="space-y-3">
+                <Button variant="outline" size="sm" onClick={() => setSelectedSurveySlug(null)} className="text-xs font-bold">← Back to Surveys</Button>
+                <SurveyEngine surveySlug={selectedSurveySlug} />
               </div>
-            </div>
-            {!surveys || surveys.length === 0 ? (
-              <Card className="border-dashed border-2 py-16 text-center">
-                <CardContent className="space-y-2">
-                  <ClipboardCheck className="w-12 h-12 text-muted-foreground mx-auto" />
-                  <h3 className="text-lg font-bold text-foreground">No surveys published yet</h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Organizations can build and publish multi-question surveys through their CIPE workspace. None have gone live yet.</p>
-                </CardContent>
-              </Card>
             ) : (
-              <div className="grid grid-cols-1 gap-4">
-                {surveys.map((s: any) => (
-                  <Card key={s.id} className="hover:border-purple-400 transition-colors">
-                    <CardContent className="p-4 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-foreground truncate">{s.title}</h4>
-                        <p className="text-xs text-muted-foreground">{s.totalResponses} response(s) &middot; {s.status}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              <>
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900">
+                  <ClipboardCheck className="w-6 h-6 text-purple-600 shrink-0" />
+                  <div>
+                    <h3 className="font-bold text-sm text-purple-950 dark:text-purple-100">Surveys</h3>
+                    <p className="text-xs text-purple-800 dark:text-purple-300">Multi-question instruments -- one submission covers every question, unlike a single-question poll.</p>
+                  </div>
+                </div>
+                {!surveys || surveys.length === 0 ? (
+                  <Card className="border-dashed border-2 py-16 text-center">
+                    <CardContent className="space-y-2">
+                      <ClipboardCheck className="w-12 h-12 text-muted-foreground mx-auto" />
+                      <h3 className="text-lg font-bold text-foreground">No surveys published yet</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">Organizations can build and publish multi-question surveys through their CIPE workspace. None have gone live yet.</p>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {surveys.map((s: any) => (
+                      <Card key={s.id} onClick={() => setSelectedSurveySlug(s.slug)} className="hover:border-purple-400 transition-colors cursor-pointer">
+                        <CardContent className="p-4 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-sm text-foreground truncate">{s.title}</h4>
+                            <p className="text-xs text-muted-foreground">{s.totalResponses} response(s) &middot; {s.status}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
 
-          {/* TAB: HEARINGS -- real backend (server/routers/hearings.ts).
-              Scheduling/registration/minutes, not a vote -- see the count
-              rendered as slots, not responses. */}
+          {/* TAB: HEARINGS -- real backend (server/routers/hearings.ts) with
+              a real registration/minutes flow (HearingEngine). Scheduling/
+              registration/minutes, not a vote -- see the count rendered as
+              slots, not responses. */}
           <TabsContent value="hearings" className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900">
-              <Gavel className="w-6 h-6 text-teal-600 shrink-0" />
-              <div>
-                <h3 className="font-bold text-sm text-teal-950 dark:text-teal-100">Public Hearings</h3>
-                <p className="text-xs text-teal-800 dark:text-teal-300">Scheduled events with limited oral-submission slots. Outcome is published minutes, not a percentage.</p>
+            {selectedHearingSlug ? (
+              <div className="space-y-3">
+                <Button variant="outline" size="sm" onClick={() => setSelectedHearingSlug(null)} className="text-xs font-bold">← Back to Hearings</Button>
+                <HearingEngine hearingSlug={selectedHearingSlug} />
               </div>
-            </div>
-            {!hearings || hearings.length === 0 ? (
-              <Card className="border-dashed border-2 py-16 text-center">
-                <CardContent className="space-y-2">
-                  <Calendar className="w-12 h-12 text-muted-foreground mx-auto" />
-                  <h3 className="text-lg font-bold text-foreground">No hearings scheduled yet</h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Convening bodies can schedule public hearings with registration slots through their CIPE workspace.</p>
-                </CardContent>
-              </Card>
             ) : (
-              <div className="grid grid-cols-1 gap-4">
-                {hearings.map((h: any) => (
-                  <Card key={h.id} className="hover:border-teal-400 transition-colors">
-                    <CardContent className="p-4 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-foreground truncate">{h.title}</h4>
-                        <p className="text-xs text-muted-foreground">{new Date(h.scheduledStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} &middot; {h.status}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              <>
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900">
+                  <Gavel className="w-6 h-6 text-teal-600 shrink-0" />
+                  <div>
+                    <h3 className="font-bold text-sm text-teal-950 dark:text-teal-100">Public Hearings</h3>
+                    <p className="text-xs text-teal-800 dark:text-teal-300">Scheduled events with limited oral-submission slots. Outcome is published minutes, not a percentage.</p>
+                  </div>
+                </div>
+                {!hearings || hearings.length === 0 ? (
+                  <Card className="border-dashed border-2 py-16 text-center">
+                    <CardContent className="space-y-2">
+                      <Calendar className="w-12 h-12 text-muted-foreground mx-auto" />
+                      <h3 className="text-lg font-bold text-foreground">No hearings scheduled yet</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">Convening bodies can schedule public hearings with registration slots through their CIPE workspace.</p>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {hearings.map((h: any) => (
+                      <Card key={h.id} onClick={() => setSelectedHearingSlug(h.slug)} className="hover:border-teal-400 transition-colors cursor-pointer">
+                        <CardContent className="p-4 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-sm text-foreground truncate">{h.title}</h4>
+                            <p className="text-xs text-muted-foreground">{new Date(h.scheduledStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} &middot; {h.status}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
 
-          {/* TAB: PETITIONS -- real backend (server/routers/petitions.ts).
-              Citizen-initiated, signature-vs-threshold, not org-created. */}
+          {/* TAB: PETITIONS -- real backend (server/routers/petitions.ts)
+              with a real signature flow (PetitionEngine). Citizen-
+              initiated, signature-vs-threshold, not org-created. */}
           <TabsContent value="petitions" className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
-              <Users2 className="w-6 h-6 text-rose-600 shrink-0" />
-              <div>
-                <h3 className="font-bold text-sm text-rose-950 dark:text-rose-100">Citizen Petitions</h3>
-                <p className="text-xs text-rose-800 dark:text-rose-300">Started by any citizen, not an organization -- signatures count toward a public threshold under Article 37.</p>
+            {selectedPetitionSlug ? (
+              <div className="space-y-3">
+                <Button variant="outline" size="sm" onClick={() => setSelectedPetitionSlug(null)} className="text-xs font-bold">← Back to Petitions</Button>
+                <PetitionEngine petitionSlug={selectedPetitionSlug} />
               </div>
-            </div>
-            {!petitions || petitions.length === 0 ? (
-              <Card className="border-dashed border-2 py-16 text-center">
-                <CardContent className="space-y-2">
-                  <Users2 className="w-12 h-12 text-muted-foreground mx-auto" />
-                  <h3 className="text-lg font-bold text-foreground">No petitions open yet</h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Any citizen can start a petition and gather signatures toward a public threshold. None have been started yet.</p>
-                </CardContent>
-              </Card>
             ) : (
-              <div className="grid grid-cols-1 gap-4">
-                {petitions.map((p: any) => (
-                  <Card key={p.id} className="hover:border-rose-400 transition-colors">
-                    <CardContent className="p-4 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-foreground truncate">{p.title}</h4>
-                        <p className="text-xs text-muted-foreground">{p.totalSignatures} / {p.signatureThreshold} signatures &middot; {p.status}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              <>
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
+                  <Users2 className="w-6 h-6 text-rose-600 shrink-0" />
+                  <div>
+                    <h3 className="font-bold text-sm text-rose-950 dark:text-rose-100">Citizen Petitions</h3>
+                    <p className="text-xs text-rose-800 dark:text-rose-300">Started by any citizen, not an organization -- signatures count toward a public threshold under Article 37.</p>
+                  </div>
+                </div>
+                {!petitions || petitions.length === 0 ? (
+                  <Card className="border-dashed border-2 py-16 text-center">
+                    <CardContent className="space-y-2">
+                      <Users2 className="w-12 h-12 text-muted-foreground mx-auto" />
+                      <h3 className="text-lg font-bold text-foreground">No petitions open yet</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">Any citizen can start a petition and gather signatures toward a public threshold. None have been started yet.</p>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {petitions.map((p: any) => (
+                      <Card key={p.id} onClick={() => setSelectedPetitionSlug(p.slug)} className="hover:border-rose-400 transition-colors cursor-pointer">
+                        <CardContent className="p-4 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-sm text-foreground truncate">{p.title}</h4>
+                            <p className="text-xs text-muted-foreground">{p.totalSignatures} / {p.signatureThreshold} signatures &middot; {p.status}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
 
