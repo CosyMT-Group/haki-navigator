@@ -13,7 +13,7 @@ import {
   Users, MessageSquare, ShieldCheck, ArrowRight, BarChart3, Clock, Search,
   BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle, Sparkles,
   HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote,
-  RefreshCw
+  RefreshCw, ClipboardCheck, Gavel, Calendar, Users2
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -80,6 +80,14 @@ export default function CipeHub() {
 
   const { data: catCounts } = trpc.cipe.getCategoryCounts.useQuery();
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
+
+  // Real backend, real (currently small/zero) data -- SURVEY/HEARING/
+  // PETITION are new CIPE domains (2026-09-06) with working tRPC APIs but
+  // no dedicated frontend yet. These tabs are the honest placeholder: real
+  // queries, real empty states, never fabricated content.
+  const { data: surveys } = trpc.surveys.listSurveys.useQuery();
+  const { data: hearings } = trpc.hearings.listHearings.useQuery();
+  const { data: petitions } = trpc.petitions.listPetitions.useQuery();
 
   return (
 
@@ -192,6 +200,18 @@ export default function CipeHub() {
             <TabsTrigger value="polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none bg-blue-50/50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
               <Vote className="w-4 h-4 shrink-0 text-blue-600" />
               <span className="truncate">Polls (&lt; 30s)</span>
+            </TabsTrigger>
+            <TabsTrigger value="surveys" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <ClipboardCheck className="w-4 h-4 shrink-0 text-purple-600" />
+              <span className="truncate">Surveys ({surveys?.length || 0})</span>
+            </TabsTrigger>
+            <TabsTrigger value="hearings" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <Gavel className="w-4 h-4 shrink-0 text-teal-600" />
+              <span className="truncate">Hearings ({hearings?.length || 0})</span>
+            </TabsTrigger>
+            <TabsTrigger value="petitions" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
+              <FileText className="w-4 h-4 shrink-0 text-rose-600" />
+              <span className="truncate">Petitions ({petitions?.length || 0})</span>
             </TabsTrigger>
             <TabsTrigger value="analytics" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
               <BarChart3 className="w-4 h-4 shrink-0 text-emerald-600" />
@@ -355,6 +375,113 @@ export default function CipeHub() {
             </div>
 
             <IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />
+          </TabsContent>
+
+          {/* TAB: SURVEYS -- real backend (server/routers/surveys.ts), no
+              dedicated engine UI yet. Honest empty state, not fabricated
+              content. */}
+          <TabsContent value="surveys" className="space-y-4">
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900">
+              <ClipboardCheck className="w-6 h-6 text-purple-600 shrink-0" />
+              <div>
+                <h3 className="font-bold text-sm text-purple-950 dark:text-purple-100">Surveys</h3>
+                <p className="text-xs text-purple-800 dark:text-purple-300">Multi-question instruments -- one submission covers every question, unlike a single-question poll.</p>
+              </div>
+            </div>
+            {!surveys || surveys.length === 0 ? (
+              <Card className="border-dashed border-2 py-16 text-center">
+                <CardContent className="space-y-2">
+                  <ClipboardCheck className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <h3 className="text-lg font-bold text-foreground">No surveys published yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Organizations can build and publish multi-question surveys through their CIPE workspace. None have gone live yet.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {surveys.map((s: any) => (
+                  <Card key={s.id} className="hover:border-purple-400 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-foreground truncate">{s.title}</h4>
+                        <p className="text-xs text-muted-foreground">{s.totalResponses} response(s) &middot; {s.status}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB: HEARINGS -- real backend (server/routers/hearings.ts).
+              Scheduling/registration/minutes, not a vote -- see the count
+              rendered as slots, not responses. */}
+          <TabsContent value="hearings" className="space-y-4">
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900">
+              <Gavel className="w-6 h-6 text-teal-600 shrink-0" />
+              <div>
+                <h3 className="font-bold text-sm text-teal-950 dark:text-teal-100">Public Hearings</h3>
+                <p className="text-xs text-teal-800 dark:text-teal-300">Scheduled events with limited oral-submission slots. Outcome is published minutes, not a percentage.</p>
+              </div>
+            </div>
+            {!hearings || hearings.length === 0 ? (
+              <Card className="border-dashed border-2 py-16 text-center">
+                <CardContent className="space-y-2">
+                  <Calendar className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <h3 className="text-lg font-bold text-foreground">No hearings scheduled yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Convening bodies can schedule public hearings with registration slots through their CIPE workspace.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {hearings.map((h: any) => (
+                  <Card key={h.id} className="hover:border-teal-400 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-foreground truncate">{h.title}</h4>
+                        <p className="text-xs text-muted-foreground">{new Date(h.scheduledStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} &middot; {h.status}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB: PETITIONS -- real backend (server/routers/petitions.ts).
+              Citizen-initiated, signature-vs-threshold, not org-created. */}
+          <TabsContent value="petitions" className="space-y-4">
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
+              <Users2 className="w-6 h-6 text-rose-600 shrink-0" />
+              <div>
+                <h3 className="font-bold text-sm text-rose-950 dark:text-rose-100">Citizen Petitions</h3>
+                <p className="text-xs text-rose-800 dark:text-rose-300">Started by any citizen, not an organization -- signatures count toward a public threshold under Article 37.</p>
+              </div>
+            </div>
+            {!petitions || petitions.length === 0 ? (
+              <Card className="border-dashed border-2 py-16 text-center">
+                <CardContent className="space-y-2">
+                  <Users2 className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <h3 className="text-lg font-bold text-foreground">No petitions open yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">Any citizen can start a petition and gather signatures toward a public threshold. None have been started yet.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {petitions.map((p: any) => (
+                  <Card key={p.id} className="hover:border-rose-400 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-foreground truncate">{p.title}</h4>
+                        <p className="text-xs text-muted-foreground">{p.totalSignatures} / {p.signatureThreshold} signatures &middot; {p.status}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* TAB 2: CIVIC DECISION INTELLIGENCE PLATFORM */}

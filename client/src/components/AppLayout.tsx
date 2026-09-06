@@ -758,9 +758,22 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
 
                     if (hasParticipationDropdown) {
-                      const participationCount = participationCounts
-                        ? participationCounts.bills + participationCounts.budget + participationCounts.environment + participationCounts.regulatory + participationCounts.polls
-                        : undefined;
+                      // The six CIPE domains, in the exact same order/wording
+                      // as HomeCipePanel.tsx's own category ribbon -- this
+                      // dropdown used to list an unrelated ad-hoc taxonomy
+                      // (Written Memoranda & Bills / County Budget & CIDP /
+                      // Environmental & NEMA / Regulatory & Tariff / Civic
+                      // Polls & Surveys / Community Pulse) that didn't match
+                      // the homepage panel or the real backend domain model
+                      // at all. Both surfaces now read the same thing.
+                      const domainItems: Array<{ tab: string; label: string; description: string; hoverClass: string; badgeClass: string; count?: number }> = [
+                        { tab: "consultations", label: "Consultations", description: "Government-mandated public participation on bills, budgets, and regulatory reviews", hoverClass: "hover:bg-blue-50 dark:hover:bg-blue-950/40 group-hover:text-blue-600", badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" },
+                        { tab: "polls", label: "Polls", description: "Quick, informed public opinion in under 30 seconds", hoverClass: "hover:bg-purple-50 dark:hover:bg-purple-950/40 group-hover:text-purple-600", badgeClass: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", count: participationCounts?.polls },
+                        { tab: "surveys", label: "Surveys", description: "Multi-question instruments -- one submission covers every question", hoverClass: "hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/40 group-hover:text-fuchsia-600", badgeClass: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300" },
+                        { tab: "hearings", label: "Hearings", description: "Scheduled events with limited oral-submission slots and published minutes", hoverClass: "hover:bg-teal-50 dark:hover:bg-teal-950/40 group-hover:text-teal-600", badgeClass: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300" },
+                        { tab: "petitions", label: "Petitions", description: "Citizen-started, not organization-created -- signatures toward a public threshold", hoverClass: "hover:bg-rose-50 dark:hover:bg-rose-950/40 group-hover:text-rose-600", badgeClass: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
+                      ];
+                      const participationCount = participationCounts?.polls;
                       return (
                         <div key={href} className={cn(
                           "rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center bg-background border border-border/60 shadow-2xs shrink-0 overflow-hidden",
@@ -771,7 +784,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                             isActive(href) ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:text-primary"
                           )} title={label}>
                             <span className="truncate max-w-[100px] sm:max-w-none">{shortLabel}</span>
-                            {participationCount !== undefined && participationCount > 0 && (
+                            {!!participationCount && (
                               <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
                                 {participationCount}
                               </span>
@@ -784,69 +797,19 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                               </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="center" collisionPadding={12} className="w-[calc(100vw-1.5rem)] max-w-80 sm:w-96 sm:max-w-96 bg-background border border-border shadow-xl rounded-2xl p-2 z-50 space-y-1">
-                              <DropdownMenuItem asChild>
-                                <Link href="/public-participation" className="w-full px-3 py-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-blue-600">Written Memoranda & Bills</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">Active calls for submissions on Parliament and County bills</span>
-                                  </div>
-                                  {!!participationCounts?.bills && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0">{participationCounts.bills}</span>
-                                  )}
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href="/public-participation/budget-cidp" className="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-emerald-600">County Budget & CIDP Hearings</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">County Finance Bills, ADPs, and local prioritization barazas</span>
-                                  </div>
-                                  {!!participationCounts?.budget && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">{participationCounts.budget}</span>
-                                  )}
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href="/public-participation/nema-environmental" className="w-full px-3 py-2.5 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-teal-600">Environmental & NEMA Notices</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">EIA notices and community environmental impact hearings</span>
-                                  </div>
-                                  {!!participationCounts?.environment && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300 shrink-0">{participationCounts.environment}</span>
-                                  )}
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href="/public-participation/regulatory-reviews" className="w-full px-3 py-2.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-amber-600">Regulatory & Tariff Reviews</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">EPRA, CA, WASREB statutory consultations and tariff adjustments</span>
-                                  </div>
-                                  {!!participationCounts?.regulatory && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 shrink-0">{participationCounts.regulatory}</span>
-                                  )}
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href="/public-participation/polls" className="w-full px-3 py-2.5 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-purple-600">Civic Polls & Surveys</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">Active civic surveys and ward-level policy feedback</span>
-                                  </div>
-                                  {!!participationCounts?.polls && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 shrink-0">{participationCounts.polls}</span>
-                                  )}
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href="/pulse" className="w-full px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer flex items-center justify-between group">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-rose-600">Community Pulse</span>
-                                    <span className="text-[11px] text-muted-foreground leading-normal">Community-raised topics open for civic input, alongside official consultations</span>
-                                  </div>
-                                </Link>
-                              </DropdownMenuItem>
+                              {domainItems.map((item) => (
+                                <DropdownMenuItem key={item.tab} asChild>
+                                  <Link href={`/cipe?tab=${item.tab}`} className={cn("w-full px-3 py-2.5 rounded-xl cursor-pointer flex items-center justify-between group", item.hoverClass)}>
+                                    <div className="flex flex-col items-start gap-0.5">
+                                      <span className="text-xs sm:text-sm font-bold text-foreground">{item.label}</span>
+                                      <span className="text-[11px] text-muted-foreground leading-normal">{item.description}</span>
+                                    </div>
+                                    {!!item.count && (
+                                      <span className={cn("px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0", item.badgeClass)}>{item.count}</span>
+                                    )}
+                                  </Link>
+                                </DropdownMenuItem>
+                              ))}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>

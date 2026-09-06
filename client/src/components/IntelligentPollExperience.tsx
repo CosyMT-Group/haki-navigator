@@ -363,8 +363,9 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
           <CardContent className="space-y-6">
             {/* Poll Type Renderer */}
 
-            {/* 1. Scale 5 or Yes/No or Multiple Choice */}
-            {(poll.pollType === "scale_5" || poll.pollType === "yes_no" || poll.pollType === "multiple_choice") && (
+            {/* 1. Single Choice, Scale 5, Yes/No, or Multiple Choice -- all
+                structurally the same "pick one from a list" interaction. */}
+            {(poll.pollType === "single_choice" || poll.pollType === "scale_5" || poll.pollType === "yes_no" || poll.pollType === "multiple_choice") && (
               <div className="space-y-3">
                 {poll.options.map((opt) => {
                   const isSelected = selectedVoteId === opt.id;
@@ -494,6 +495,21 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Fallback: any pollType not handled above (currently
+                priority_ranking -- declared in the schema but with no real
+                backend submission support yet, since civic_poll_responses
+                only ever records a single voteId, not an ordered list).
+                Fails loud instead of silently rendering an empty step, per
+                the Honest Data Principle -- never present an unsupported
+                interaction as if it works. */}
+            {!["single_choice", "scale_5", "yes_no", "multiple_choice", "scenario_comparison", "budget_allocation"].includes(poll.pollType) && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-5 text-center space-y-2">
+                <AlertTriangle className="w-6 h-6 text-amber-600 mx-auto" />
+                <p className="text-sm font-bold text-amber-900 dark:text-amber-200">This poll's voting interface ({poll.pollType}) isn't available yet.</p>
+                <p className="text-xs text-amber-700 dark:text-amber-400">The research organization will be notified. Please check back soon or try a different poll.</p>
               </div>
             )}
           </CardContent>

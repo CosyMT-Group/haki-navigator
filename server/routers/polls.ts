@@ -60,7 +60,7 @@ export interface IntelligentPoll {
   category: string;
   jurisdiction: "national" | "county" | "regional";
   county?: string;
-  pollType: "scale_5" | "yes_no" | "multiple_choice" | "priority_ranking" | "scenario_comparison" | "budget_allocation";
+  pollType: "single_choice" | "scale_5" | "yes_no" | "multiple_choice" | "priority_ranking" | "scenario_comparison" | "budget_allocation";
   question: string;
   options: Array<{
     id: string;
