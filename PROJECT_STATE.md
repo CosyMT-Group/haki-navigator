@@ -432,6 +432,111 @@ its own test fixtures, and a source-string assertion) — this file was
 already modified/uncommitted before this session's CIPE work began (see
 git status) and belongs to a separate OIC Phase 3 track.
 
+## CIPE Six-Domain Architecture (2026-09-05/06, major addition)
+
+User mandate: CIPE must support six genuinely distinct civic-engagement
+domains -- POLL, SURVEY, CONSULTATION, HEARING, PETITION, RESEARCH --
+sharing common infrastructure without collapsing into one generic
+workflow ("shared architecture ≠ shared workflow"). Full design plan
+written and approved before implementation; see git history for the
+plan file's content if needed (`.claude/plans/lively-chasing-reddy.md`
+in the session that produced this, not committed to the repo).
+
+**What's genuinely shared** (one implementation, reused six times):
+`requireOrgAccess` (`server/_core/orgAccess.ts`) for org-workspace
+authorization; the generic `prevent_civic_research_record_mutation()`
+Postgres trigger for immutability of submitted participation records; the
+`draft → active/open → closed → archived` lifecycle vocabulary; a
+per-domain `*_corrections` + `*_audit_events` table pair (correction log
+for CONFIGURATION only, never for submitted participation; audit events
+both app-attributed and mechanically trigger-captured); a new
+`civic_engagement_index` table (migration 0078) -- a thin, denormalized
+read-side pointer every domain's publish/open/schedule mutation upserts
+into, replacing `HomeCipePanel.tsx`'s `classifyConsultation()` keyword-
+matching entirely.
+
+**What's genuinely distinct per domain** (real Kenyan civic-process
+grounding, not a reskin):
+
+- **POLL** (built earlier this session, unchanged) -- single question,
+  one anonymous vote per respondent, org editor creates/admin publishes,
+  outcome is a percentage aggregate.
+- **SURVEY** (`server/routers/surveys.ts`, migration 0080) -- a
+  multi-question, single-submission instrument. Live-data check found
+  ZERO rows under `consultations.mode='community_pulse'` in production,
+  so this was built as an entirely fresh domain (`civic_surveys` + 7
+  tables) rather than migrated. One `civic_survey_responses` row is a
+  respondent's FULL submission covering every question
+  (`civic_survey_answers`, one row per question) -- something POLL cannot
+  structurally produce. `publishSurveyAggregate` computes a per-question
+  distribution plus room for cross-tabulation.
+- **CONSULTATION** (`server/routers/participation.ts`, migration 0079) --
+  hardened the pre-existing `consultations`/`cipe_memoranda`/
+  `participation_responses` family in place (found to already be
+  official-consultation-only in production: 6 real rows, zero
+  `community_pulse` rows, zero submissions yet). Core input is the free-
+  text **memorandum**, the real Article 10/118 artifact -- not a vote.
+  Moved off raw `adminProcedure` onto `requireOrgAccess`, with a
+  platform-admin fallback preserved only for the 6 legacy no-org rows.
+  Two real bugs fixed in the process: `submitOfficialResponse` never
+  checked the consultation was actually open, and the
+  `governanceApprovalRef`/`dataGovernanceApprovedAt` columns existed but
+  were never enforced before opening.
+- **PETITION** (`server/routers/petitions.ts`, migration 0081) --
+  entirely new (`civic_petitions` + 3 tables). Grounded in Article 37 /
+  Petition to Parliament (Procedure) Act 2012. The ONE domain where the
+  initiator is a citizen, not an org-workspace member (`requireOrgAccess`
+  governs only an optional co-sponsoring org). Content freezes the moment
+  signature-collection starts. One signature per verified account per
+  petition (real `UNIQUE` constraint). Outcome is signature-count-vs-
+  threshold plus a formal response-obligation record
+  (`submittedToBodyAt`/`responseReceivedAt`/`responseSummary`) -- not a
+  distribution.
+- **HEARING** (`server/routers/hearings.ts`, migration 0082, final
+  domain) -- entirely new (`civic_hearings` + 4 tables). A scheduling/
+  record-of-proceedings problem: limited oral-submission slots
+  (waitlisting once `maxOralSubmissionSlots` is reached, unique to this
+  domain), outcome is `civic_hearing_minutes` (a transcript/document), no
+  percentage shape exists at all. Deliberate divergence: a registration's
+  `status` legitimately changes after the fact (attendance recorded on
+  the day), so `civic_hearing_registrations` allows UPDATE rather than
+  blocking it outright -- DELETE stays blocked, and a mechanical
+  `AFTER UPDATE` trigger audits every status change so this stays honest
+  without misrepresenting normal event logistics as tampering.
+- **RESEARCH** -- already built (`civic_research_projects`), unchanged
+  this pass. Not yet extended to wrap SURVEY (only POLL today) --
+  flagged as a small, low-risk follow-up (`civic_surveys.researchProjectId`
+  already exists on the table, just needs a UI/procedure to set it).
+
+**Testing discipline** (mirrors POLL's own pattern from earlier this
+session): every domain has a direct-SQL adversarial script
+(`scripts/test-cipe-{consultation,survey,petition,hearing}-adversarial.ts`)
+proving UPDATE/DELETE is rejected on every immutable table, plus a vitest
+regression file (`server/cipe{ConsultationHardening,Survey,Petition,Hearing}.test.ts`)
+proving cross-org isolation and each domain's own distinguishing
+permission rule. **45 new assertions across the four new/hardened domains
+(20 vitest + 25 direct-SQL), all passing**, with zero regression in the
+original 11 POLL tests (re-verified in isolation after each phase --
+concurrent multi-file `vitest run` shows the same documented PGlite-
+seeding-cost flakiness noted below, not a real regression).
+
+**Not done this pass (explicitly deferred, tracked here so it isn't
+lost)**:
+- No frontend UI for SURVEY/PETITION/HEARING yet -- these are real,
+  tested, working tRPC APIs with zero citizen-facing pages. CONSULTATION
+  still has its two pre-existing, non-shared UIs
+  (`CipeConsultationDetail.tsx` and `OfficialConsultationDetail.tsx`);
+  consolidating them into one `ConsultationEngine` (and building the
+  three missing engines, plus fixing `IntelligentPollExperience.tsx`'s
+  confirmed-live gap where `single_choice` and `priority_ranking` have no
+  render branch at all) is the next major phase of this mandate, not
+  started as of this checkpoint.
+- RESEARCH not yet extended to accept SURVEY projects (see above).
+- HEARING's USSD/non-web channel support was explicitly deferred in the
+  plan (SURVEY and PETITION signing are the higher-value USSD targets per
+  the plan; `submissionChannel` columns exist on all of them already, the
+  gateway logic itself is POLL-only so far).
+
 ## Browser-testing session log, 2026-09-05 (continued)
 
 Second pass of live browser bug-hunting, same session as the P0 fixes above.
