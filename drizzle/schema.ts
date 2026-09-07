@@ -1837,6 +1837,22 @@ export type CivicHearingMinutes = typeof civicHearingMinutes.$inferSelect;
 export type CivicHearingCorrection = typeof civicHearingCorrections.$inferSelect;
 export type CivicHearingAuditEvent = typeof civicHearingAuditEvents.$inferSelect;
 
+// ─── Public Participation Engine redesign: real theme extraction (migration 0083) ───
+// The first real theme-extraction cache -- previously `aiThemesJson`/
+// `topSupportThemes` etc. were fields that existed only as an unfulfilled
+// promise (always []). See server/_core/participationThemes.ts.
+export const civicThemeAnalyses = pgTable("civic_theme_analyses", {
+  id: serial("id").primaryKey(),
+  domainType: varchar("domainType", { length: 24 }).notNull(),
+  domainEntityId: integer("domainEntityId").notNull(),
+  questionId: integer("questionId").notNull().default(0),
+  themesJson: json("themesJson").notNull(),
+  inputCount: integer("inputCount").notNull(),
+  computedAt: timestamp("computedAt").defaultNow().notNull(),
+  computedByModel: varchar("computedByModel", { length: 128 }),
+});
+export type CivicThemeAnalysis = typeof civicThemeAnalyses.$inferSelect;
+
 // ─── CIPE: Civic Intelligence & Participation Engine ──────────────────────────
 export const cipeDiscussions = pgTable("cipe_discussions", {
   id: serial("id").primaryKey(),

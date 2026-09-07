@@ -45,6 +45,7 @@ import { pollsRouter } from "./routers/polls";
 import { surveysRouter } from "./routers/surveys";
 import { petitionsRouter } from "./routers/petitions";
 import { hearingsRouter } from "./routers/hearings";
+import { engagementIndexRouter } from "./routers/engagementIndex";
 import { notificationsRouter } from "./routers/notifications";
 import { runtimeRouter } from "./routers/runtime";
 
@@ -107,6 +108,7 @@ export const appRouter = router({
   surveys: surveysRouter,
   petitions: petitionsRouter,
   hearings: hearingsRouter,
+  engagementIndex: engagementIndexRouter,
   partners: partnersRouter,
   resources: resourcesRouter,
   support: supportRouter,
