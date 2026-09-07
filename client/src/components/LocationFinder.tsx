@@ -16,6 +16,11 @@ import { Badge } from "./ui/badge";
 import { Skeleton } from "./ui/skeleton";
 import { toast } from "sonner";
 
+// The 8 most-searched counties for physical office lookup, real county
+// names (this list previously mixed in town names like "Eldoret"/"Thika"
+// instead of their real counties, Uasin Gishu/Kiambu).
+const QUICK_SELECT_COUNTIES = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Machakos", "Uasin Gishu", "Kilifi"] as const;
+
 // ─── Location Type Config ─────────────────────────────────────────────────────
 const LOCATION_TYPE_CONFIG: Record<string, { label: string; color: string }> = {
   office: { label: "Office", color: "bg-indigo-100 text-indigo-700" },
@@ -218,12 +223,6 @@ export function LocationFinder({
     { value: "land_registry", label: "Lands" },
   ];
 
-  const KENYA_COUNTIES = [
-    "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret",
-    "Thika", "Machakos", "Nyeri", "Meru", "Kisii",
-    "Kakamega", "Kilifi", "Garissa", "Kitui", "Bungoma",
-  ];
-
   return (
     <div className="space-y-4">
       <h3 className="font-semibold text-gray-900 flex items-center gap-2">
@@ -235,7 +234,7 @@ export function LocationFinder({
       <div>
         <p className="text-xs text-gray-500 mb-2">Select your county</p>
         <div className="flex gap-2 flex-wrap">
-          {KENYA_COUNTIES.slice(0, 8).map(c => (
+          {QUICK_SELECT_COUNTIES.map(c => (
             <button
               key={c}
               onClick={() => {

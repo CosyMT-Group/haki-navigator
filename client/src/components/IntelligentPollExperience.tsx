@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
 import { InteractiveRow } from "@/components/InteractiveRow";
+import { KENYA_COUNTIES } from "@/lib/kenyaCounties";
 import {
   Vote, ShieldCheck, Clock, Calendar, Users, Sparkles, CheckCircle2,
   ArrowRight, BookOpen, Scale, HelpCircle, FileText, Bell, Share2,
@@ -597,7 +598,7 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                 onChange={(e) => setSelectedCounty(e.target.value)}
                 className="h-10 px-3 text-xs font-bold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
               >
-                {["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Uasin Gishu", "Machakos", "Meru", "Kakamega", "Other County"].map(c => (
+                {KENYA_COUNTIES.map(c => (
                   <option key={c} value={c}>{c} County</option>
                 ))}
               </select>

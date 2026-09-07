@@ -47,19 +47,7 @@ import { Progress } from "../components/ui/progress";
 import { Checkbox } from "../components/ui/checkbox";
 import { Label } from "../components/ui/label";
 import type { UDREExecutionContext } from "../../../shared/udre";
-
-// ─── Static Data ──────────────────────────────────────────────────────────────
-// Kenya counties — static geography, not civic knowledge
-const KENYA_COUNTIES = [
-  "Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu",
-  "Garissa", "Homa Bay", "Isiolo", "Kajiado", "Kakamega", "Kericho",
-  "Kiambu", "Kilifi", "Kirinyaga", "Kisii", "Kisumu", "Kitui",
-  "Kwale", "Laikipia", "Lamu", "Machakos", "Makueni", "Mandera",
-  "Marsabit", "Meru", "Migori", "Mombasa", "Murang'a", "Nairobi",
-  "Nakuru", "Nandi", "Narok", "Nyamira", "Nyandarua", "Nyeri",
-  "Samburu", "Siaya", "Taita-Taveta", "Tana River", "Tharaka-Nithi",
-  "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot",
-];
+import { KENYA_COUNTIES } from "../lib/kenyaCounties";
 
 // Common civic documents a citizen may hold
 const COMMON_DOCUMENTS = [

@@ -12,15 +12,7 @@ import { toast } from "sonner";
 import { User, MapPin, Phone, Globe, Save, Loader2, ArrowRight, AlertTriangle } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useLocation } from "wouter";
-
-const KENYA_COUNTIES = [
-  "Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay",
-  "Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu",
-  "Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru",
-  "Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua",
-  "Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia",
-  "Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"
-];
+import { KENYA_COUNTIES } from "@/lib/kenyaCounties";
 
 export default function Profile() {
   const { user, isAuthenticated, loading } = useAuth();
