@@ -31,6 +31,7 @@ import {
 } from "../../drizzle/schema";
 import { requireOrgAccess } from "../_core/orgAccess";
 import { upsertEngagementIndex } from "./polls";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 const questionInput = z.object({
   questionText: z.string().trim().min(3),
@@ -260,6 +261,17 @@ export const surveysRouter = router({
         await tx.update(civicSurveys).set({ totalResponses: survey.totalResponses + 1, updatedAt: new Date() }).where(eq(civicSurveys.id, input.surveyId));
         return { receiptCode };
       });
+      if (ctx.user?.id) {
+        await publishCivicNotification({
+          userId: ctx.user.id,
+          notificationType: "survey_response_receipt",
+          title: "Survey response receipt ready",
+          body: `Your response to "${survey.title}" has been recorded. Receipt: ${receiptCode}`,
+          actionUrl: `/cipe?tab=surveys`,
+          entityType: "civic_survey",
+          entityId: String(survey.id),
+        });
+      }
       return { success: true, receiptCode };
     }),
 

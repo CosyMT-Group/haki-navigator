@@ -25,6 +25,7 @@ import {
 } from "../../drizzle/schema";
 import { requireOrgAccess } from "../_core/orgAccess";
 import { upsertEngagementIndex } from "./polls";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 async function requirePetitionOwnerOrAdmin(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, user: { id: number; role: string }, petitionId: number) {
   const [petition] = await db.select().from(civicPetitions).where(eq(civicPetitions.id, petitionId)).limit(1);
@@ -199,7 +200,17 @@ export const petitionsRouter = router({
       // client-side. Derived from the signature's own permanent (DB-
       // trigger-immutable) row id, so it can always be traced back to the
       // exact real signature it names.
-      return { success: true, totalSignatures: total, referenceCode: `PET-SIG-${signatureId}` };
+      const referenceCode = `PET-SIG-${signatureId}`;
+      await publishCivicNotification({
+        userId: ctx.user.id,
+        notificationType: "petition_signature_receipt",
+        title: "Petition signature recorded",
+        body: `Your signature on "${petition.title}" has been recorded. Reference: ${referenceCode}`,
+        actionUrl: `/cipe?tab=petitions`,
+        entityType: "civic_petition",
+        entityId: String(petition.id),
+      });
+      return { success: true, totalSignatures: total, referenceCode };
     }),
 
   markSubmittedToBody: adminProcedure

@@ -20,6 +20,7 @@ import {
 } from "../../drizzle/schema";
 import { requireOrgAccess } from "../_core/orgAccess";
 import { upsertEngagementIndex } from "./polls";
+import { publishCivicNotification } from "../_core/civicNotifications";
 
 export const hearingsRouter = router({
   listHearings: publicProcedure
@@ -202,6 +203,17 @@ export const hearingsRouter = router({
       }).returning();
 
       await db.insert(civicHearingAuditEvents).values({ hearingId: hearing.id, actorUserId: ctx.user.id, actorRole: "citizen", eventType: willConfirm ? "registration_confirmed" : "registration_waitlisted", metadata: { registrationId: registration.id } });
+      await publishCivicNotification({
+        userId: ctx.user.id,
+        notificationType: "hearing_registration_receipt",
+        title: willConfirm ? "Hearing speaking slot confirmed" : "Added to hearing waitlist",
+        body: willConfirm
+          ? `You have slot #${registration.slotNumber} at "${hearing.title}".`
+          : `All slots for "${hearing.title}" are full -- you've been added to the waitlist.`,
+        actionUrl: `/cipe?tab=hearings`,
+        entityType: "civic_hearing",
+        entityId: String(hearing.id),
+      });
       return registration;
     }),
 

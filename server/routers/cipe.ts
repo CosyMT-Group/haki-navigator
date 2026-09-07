@@ -5,6 +5,7 @@ import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipe
 import { eq, and, desc, sql, count, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
+import { publishCivicNotification } from "../_core/civicNotifications";
 import crypto from "crypto";
 
 const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
@@ -883,6 +884,16 @@ FORMATTING REQUIREMENTS:
             questionOrComment: input.questionOrComment,
             createdAt: now
           }).returning();
+          if (ctx.user?.id) {
+            await publishCivicNotification({
+              userId: ctx.user.id,
+              notificationType: "discussion_posted_receipt",
+              title: "Your question has been posted",
+              body: `Your question/comment has been posted to the consultation discussion. You'll be notified if an official responds.`,
+              entityType: "consultation",
+              entityId: String(input.consultationId),
+            });
+          }
           return inserted;
         } catch {
           // fallback
@@ -1169,7 +1180,7 @@ FORMATTING REQUIREMENTS:
       verificationToken: z.string().optional(),
       verificationId: z.number().optional()
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const db = await getDb();
       const now = new Date();
 
@@ -1230,7 +1241,18 @@ FORMATTING REQUIREMENTS:
             isIdentityVerified: isVerified ? true : false
           }).returning();
 
-          return { success: true, trackingCode: `MEMO-${result.id}-${now.getFullYear()}`, isIdentityVerified: isVerified };
+          const trackingCode = `MEMO-${result.id}-${now.getFullYear()}`;
+          if (ctx.user?.id) {
+            await publishCivicNotification({
+              userId: ctx.user.id,
+              notificationType: "memorandum_submitted_receipt",
+              title: "Memorandum submitted",
+              body: `Your memorandum "${input.title}" has been recorded. Tracking code: ${trackingCode}`,
+              entityType: "consultation",
+              entityId: String(input.consultationId),
+            });
+          }
+          return { success: true, trackingCode, isIdentityVerified: isVerified };
         } catch (err: any) {
           if (err instanceof TRPCError) throw err;
         }
