@@ -86,7 +86,7 @@ export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as 
 const MOBILE_BOTTOM_NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/navigate", label: "Navigate", icon: Compass },
-  { href: "/cipe", label: "Participate", icon: Users },
+  { href: "/cipe", label: "Participation", icon: Users },
   { href: "/polls", label: "Polls", icon: Users },
 ] as const;
 
@@ -460,7 +460,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       case "/opportunities":
         utils.opportunity.list.prefetch({ limit: 50 });
         break;
-      case "/public-participation":
+      case "/cipe":
         utils.cipe.listConsultations.prefetch({ category: "all", jurisdiction: "all", search: "" });
         break;
       case "/polls":
@@ -527,7 +527,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const { t } = useLanguage();
   const strictHeaderNavLinks = [
     { href: "/", label: t("nav.home") },
-    { href: "/public-participation", label: t("nav.participation"), hasParticipationDropdown: true },
+    { href: "/cipe", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
     { href: "/directory", label: t("nav.directory") },
     { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },

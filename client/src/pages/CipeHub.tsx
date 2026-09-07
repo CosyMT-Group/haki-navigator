@@ -14,12 +14,11 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Link } from "wouter";
 import {
   Users, MessageSquare, ShieldCheck, ArrowRight, BarChart3, Clock, Search,
-  BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle, Sparkles,
-  HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, PieChart, TrendingUp, Vote,
+  BookOpen, Building2, FileText, CheckCircle2, AlertTriangle, Sparkles,
+  HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, Vote,
   RefreshCw, ClipboardCheck, Gavel, Calendar, Users2
 } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function CipeHub() {
@@ -81,7 +80,6 @@ export default function CipeHub() {
     }
   }, [selectedCategory, consultations?.length]);
 
-  const { data: catCounts } = trpc.cipe.getCategoryCounts.useQuery();
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
 
   // Real backend, real (currently small/zero) data -- SURVEY/HEARING/
@@ -100,43 +98,13 @@ export default function CipeHub() {
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
         {/* Header Section */}
         <header className="space-y-4">
-          {/* Horizontal Non-Wrapping Category Switcher Bar (Placed Above Heading) */}
-          <div className="p-2.5 rounded-2xl bg-muted border border-border/60 overflow-x-auto no-scrollbar shadow-2xs">
-            <div className="flex items-center gap-2 flex-nowrap min-w-max sm:min-w-0">
-              {[
-                { label: "Bills", tab: "consultations", cat: "all", count: catCounts?.bills, color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-500" },
-                { label: "Budget", tab: "consultations", cat: "Finance & Taxation", count: catCounts?.budget, color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 hover:border-emerald-500" },
-                { label: "Environment", tab: "consultations", cat: "Urban Planning & Transport", count: catCounts?.environment, color: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200 hover:border-teal-500" },
-                { label: "Regulatory", tab: "consultations", cat: "Data Privacy & Technology Policy", count: catCounts?.regulatory, color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 hover:border-amber-500" },
-                { label: "Polls & Surveys", tab: "polls", cat: "all", count: catCounts?.polls, color: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 hover:border-purple-500" },
-              ].map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => {
-                    setActiveTab(item.tab);
-                    setSelectedCategory(item.cat);
-                  }}
-                  className={cn(
-                    "px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-2 shrink-0",
-                    item.color
-                  )}
-                >
-                  <span>{item.label}</span>
-                  {/* Real count only -- this used to fall back to a hardcoded
-                      literal (3/4/3/5/4) while catCounts was still loading or
-                      had failed, silently showing a fabricated number
-                      indistinguishable from a real one. Omitted entirely
-                      until the real value is known, never guessed. */}
-                  {item.count !== undefined && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
+          {/* The old "Bills/Budget/Environment/Regulatory/Polls & Surveys"
+              category-switcher bar that used to live here duplicated (and
+              partly contradicted -- "Polls & Surveys" only ever opened
+              Polls) the real domain-tab model below. Removed now that
+              Consultations/Polls/Surveys/Hearings/Petitions are each a
+              real, distinct tab -- that's the actual, non-decorative
+              domain taxonomy now. */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/60 pt-1">
             <div className="space-y-1">
               <h1 className="text-2xl md:text-3xl font-black tracking-tight text-foreground font-serif uppercase">
@@ -571,42 +539,6 @@ export default function CipeHub() {
             </Card>
           </TabsContent>
 
-          {/* TAB 4: HISTORICAL OUTCOMES */}
-          <TabsContent value="repository" className="space-y-6">
-            <Card className="border-border">
-              <CardHeader>
-                <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-purple-600" />
-                  Historical Consultations & Published Decisions
-                </CardTitle>
-                <CardDescription>
-                  Tracking how citizen feedback and stakeholder memoranda influenced final laws, policies, and county by-laws.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="p-4 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border-none text-[10px] uppercase font-bold">
-                      Outcome Published
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">Completed June 2026</span>
-                  </div>
-                  <h4 className="text-base font-bold text-foreground">
-                    Social Health Insurance Regulations 2025/2026 Revision
-                  </h4>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Following 12,400 citizen submissions and 54 stakeholder memoranda through CIPE, the Ministry of Health adopted 6 key amendments including expanding primary healthcare clinic coverage and streamlining chronic illness authorization turnaround times.
-                  </p>
-                  <div className="flex gap-4 pt-1">
-                    <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1">
-                      <FileText className="w-3.5 h-3.5" />
-                      View Final Statutory Matrix (PDF)
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </div>
 
@@ -633,10 +565,6 @@ function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, labe
 }
 
 function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQuery?: string }) {
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-  const [summaryText, setSummaryText] = useState("");
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const isClosingSoon = new Date(item.collectionWindowEnd).getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000;
 
@@ -660,32 +588,6 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
     } else {
       navigator.clipboard.writeText(shareUrl);
       toast.success("Direct link copied to clipboard!");
-    }
-  };
-
-  const handleToggleBookmark = () => {
-    setIsBookmarked(!isBookmarked);
-    if (!isBookmarked) {
-      toast.success("Saved to your personal Saved for Later list!");
-    } else {
-      toast.info("Removed from Saved for Later");
-    }
-  };
-
-  const handleToggleSummary = () => {
-    if (!showSummary && !summaryText) {
-      setIsGeneratingSummary(true);
-      // Generate plain language explanation
-      setTimeout(() => {
-        setSummaryText(
-          item.issueSummary || 
-          `This consultation by ${item.verifiedIssuerName} invites citizens and stakeholders to examine proposed policy adjustments under ${item.mandateSource || "Kenyan law"}. Key impacts affect local communities, compliance obligations, and public resource allocation. Review the details and submit your memoranda before the deadline.`
-        );
-        setIsGeneratingSummary(false);
-        setShowSummary(true);
-      }, 400);
-    } else {
-      setShowSummary(!showSummary);
     }
   };
 
@@ -721,18 +623,6 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
             </p>
           </div>
 
-          {showSummary && (
-            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px]">
-                <Sparkles className="w-4 h-4 text-amber-600" />
-                AI Quick Summary (Plain Language)
-              </div>
-              <p className="leading-relaxed">
-                {isGeneratingSummary ? "Synthesizing plain-language summary..." : summaryText}
-              </p>
-            </div>
-          )}
-
           {/* Key tags & counters */}
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-border text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5 font-bold text-foreground">
@@ -761,34 +651,12 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
           <Button
             variant="outline"
             size="sm"
-            onClick={handleToggleSummary}
-            className="w-full gap-1.5 text-xs font-bold border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/20"
+            onClick={() => handleShare("whatsapp")}
+            className="w-full text-xs font-bold gap-1.5 text-emerald-600 hover:text-emerald-700 border-emerald-200"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            {showSummary ? "Hide Summary" : "AI Quick Summary"}
+            <Globe2 className="w-3.5 h-3.5" />
+            Share
           </Button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleToggleBookmark}
-              className={`text-xs font-bold gap-1 ${isBookmarked ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-300" : ""}`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              {isBookmarked ? "Saved" : "Bookmark"}
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleShare("whatsapp")}
-              className="text-xs font-bold gap-1 text-emerald-600 hover:text-emerald-700 border-emerald-200"
-            >
-              <Globe2 className="w-3.5 h-3.5" />
-              Share
-            </Button>
-          </div>
         </div>
       </div>
     </Card>

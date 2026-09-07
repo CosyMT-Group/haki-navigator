@@ -226,7 +226,15 @@ function Router() {
         <Route path="/cipe/:slug" component={CipeConsultationDetail} />
         <Route path="/polls" component={PollsHub} />
         <Route path="/polls/:slug" component={PollsHub} />
-        <Route path="/public-participation" component={CipeHub} />
+        {/* /cipe is the one canonical route for this page (already what
+            the nav dropdown, drawer, and mobile bottom nav all link to).
+            /public-participation used to render CipeHub a second time
+            under a different URL -- now just redirects, preserving query
+            params, so a bookmarked/shared /public-participation?tab=...
+            link still lands in the right place. */}
+        <Route path="/public-participation">
+          {() => <Redirect to={`/cipe${window.location.search}`} />}
+        </Route>
         <Route path="/public-participation/memoranda">
           {() => <Redirect to="/cipe?category=Finance & Taxation" />}
         </Route>
@@ -243,7 +251,7 @@ function Router() {
           {() => <Redirect to="/cipe?tab=polls" />}
         </Route>
         <Route path="/participation">
-          {() => <Redirect to="/public-participation" />}
+          {() => <Redirect to={`/cipe${window.location.search}`} />}
         </Route>
         <Route path="/participation/:slug">
           {(params) => <Redirect to={`/cipe/${params.slug}`} />}
