@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, Gavel, Loader2, MapPin, Calendar, Clock, FileText } from "lucide-react";
+import { Gavel, Loader2, MapPin, Calendar, Clock, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
 
 interface HearingEngineProps {
   hearingSlug: string;
@@ -25,14 +26,14 @@ export default function HearingEngine({ hearingSlug }: HearingEngineProps) {
   const { isAuthenticated, user } = useAuth();
   const [registrantName, setRegistrantName] = useState(user?.name ?? "");
   const [submissionTopic, setSubmissionTopic] = useState("");
-  const [registered, setRegistered] = useState<{ status: string; slotNumber: number | null } | null>(null);
+  const [registered, setRegistered] = useState<{ id: number; status: string; slotNumber: number | null } | null>(null);
   const utils = trpc.useUtils();
 
   const { data, isLoading, error } = trpc.hearings.getHearingBySlug.useQuery({ slug: hearingSlug });
 
   const registerMutation = trpc.hearings.registerForHearing.useMutation({
     onSuccess: (res) => {
-      setRegistered({ status: res.status, slotNumber: res.slotNumber });
+      setRegistered({ id: res.id, status: res.status, slotNumber: res.slotNumber });
       toast.success(res.status === "confirmed" ? "Your oral-submission slot is confirmed." : "All slots are full -- you've been added to the waitlist.");
       utils.hearings.getHearingBySlug.invalidate({ slug: hearingSlug });
     },
@@ -96,15 +97,23 @@ export default function HearingEngine({ hearingSlug }: HearingEngineProps) {
             Registration is not currently open for this hearing (status: {hearing.status.replace(/_/g, " ")}).
           </div>
         ) : registered ? (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-center space-y-1">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-            <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-              {registered.status === "confirmed" ? `Slot #${registered.slotNumber} confirmed` : "Added to the waitlist"}
-            </p>
-            <p className="text-xs text-emerald-800 dark:text-emerald-300">
-              {registered.status === "confirmed" ? "You'll be called in slot order to speak." : "You'll be promoted automatically if a confirmed slot is cancelled."}
-            </p>
-          </div>
+          <ParticipationReceipt
+            domainType="hearing"
+            title={hearing.title}
+            referenceCode={`HRG-REG-${registered.id}`}
+            submittedAt={new Date()}
+            status={registered.status}
+            yourContribution={
+              submissionTopic
+                ? <p>Registered to speak on: <span className="italic">{submissionTopic}</span></p>
+                : <p>Registered to attend and speak (no topic specified).</p>
+            }
+            nextSteps={
+              registered.status === "confirmed"
+                ? <p>You have <strong>slot #{registered.slotNumber}</strong> — you'll be called in slot order on the day. Arrive before {new Date(hearing.scheduledStart).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.</p>
+                : <p>All oral-submission slots are full. You're on the waitlist and will be promoted automatically if a confirmed registrant cancels.</p>
+            }
+          />
         ) : (
           <div className="space-y-3">
             <Input value={registrantName} onChange={(e) => setRegistrantName(e.target.value)} placeholder="Your full name" className="text-sm" />

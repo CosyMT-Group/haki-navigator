@@ -179,10 +179,10 @@ export const petitionsRouter = router({
         .where(and(eq(civicPetitionSignatures.petitionId, input.petitionId), eq(civicPetitionSignatures.signerUserId, ctx.user.id))).limit(1);
       if (existing) throw new TRPCError({ code: "BAD_REQUEST", message: "You have already signed this petition." });
 
-      const newTotal = await db.transaction(async (tx) => {
-        await tx.insert(civicPetitionSignatures).values({
+      const { total, signatureId } = await db.transaction(async (tx) => {
+        const [signature] = await tx.insert(civicPetitionSignatures).values({
           petitionId: input.petitionId, signerUserId: ctx.user.id, comment: input.comment, county: input.county, submissionChannel: input.submissionChannel,
-        });
+        }).returning({ id: civicPetitionSignatures.id });
         const total = petition.totalSignatures + 1;
         const thresholdJustMet = total >= petition.signatureThreshold && petition.status === "collecting";
         await tx.update(civicPetitions).set({
@@ -193,9 +193,13 @@ export const petitionsRouter = router({
         if (thresholdJustMet) {
           await tx.insert(civicPetitionAuditEvents).values({ petitionId: petition.id, actorUserId: null, actorRole: "system", eventType: "threshold_met", metadata: { totalSignatures: total } });
         }
-        return total;
+        return { total, signatureId: signature.id };
       });
-      return { success: true, totalSignatures: newTotal };
+      // A real, server-issued reference code -- never fabricated
+      // client-side. Derived from the signature's own permanent (DB-
+      // trigger-immutable) row id, so it can always be traced back to the
+      // exact real signature it names.
+      return { success: true, totalSignatures: total, referenceCode: `PET-SIG-${signatureId}` };
     }),
 
   markSubmittedToBody: adminProcedure

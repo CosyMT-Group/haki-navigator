@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, Users2, Loader2, Share2, Scale } from "lucide-react";
+import { Users2, Loader2, Share2, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
 
 interface PetitionEngineProps {
   petitionSlug: string;
@@ -25,14 +26,14 @@ interface PetitionEngineProps {
 export default function PetitionEngine({ petitionSlug }: PetitionEngineProps) {
   const { isAuthenticated } = useAuth();
   const [comment, setComment] = useState("");
-  const [justSigned, setJustSigned] = useState(false);
+  const [signedReceipt, setSignedReceipt] = useState<string | null>(null);
   const utils = trpc.useUtils();
 
   const { data: petition, isLoading, error } = trpc.petitions.getPetitionBySlug.useQuery({ slug: petitionSlug });
 
   const signMutation = trpc.petitions.signPetition.useMutation({
-    onSuccess: () => {
-      setJustSigned(true);
+    onSuccess: (res) => {
+      setSignedReceipt(res.referenceCode);
       toast.success("Your signature has been recorded.");
       utils.petitions.getPetitionBySlug.invalidate({ slug: petitionSlug });
     },
@@ -95,11 +96,24 @@ export default function PetitionEngine({ petitionSlug }: PetitionEngineProps) {
           <div className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
             This petition is not currently open for signatures (status: {petition.status}).
           </div>
-        ) : justSigned ? (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-center space-y-2">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-            <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">You've signed this petition</p>
-            <Button variant="outline" size="sm" onClick={handleShare} className="gap-1.5 text-xs font-bold">
+        ) : signedReceipt ? (
+          <div className="space-y-3">
+            <ParticipationReceipt
+              domainType="petition"
+              title={petition.title}
+              referenceCode={signedReceipt}
+              submittedAt={new Date()}
+              status={petition.status}
+              yourContribution={comment ? <p className="italic">&ldquo;{comment}&rdquo;</p> : <p>You signed without an additional comment.</p>}
+              communitySignal={<p>{petition.totalSignatures.toLocaleString()} of {petition.signatureThreshold.toLocaleString()} signatures needed ({percentage}%).</p>}
+              nextSteps={
+                <p>
+                  Once this petition reaches its threshold, HAKI will formally submit it to <strong>{petition.addressedToBody}</strong> under
+                  {" "}{petition.legalBasis}. You'll be able to track the response here once one is recorded.
+                </p>
+              }
+            />
+            <Button variant="outline" size="sm" onClick={handleShare} className="w-full gap-1.5 text-xs font-bold">
               <Share2 className="w-3.5 h-3.5" /> Share to gather more signatures
             </Button>
           </div>

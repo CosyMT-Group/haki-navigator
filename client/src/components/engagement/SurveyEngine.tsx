@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, ClipboardCheck, Check, Loader2 } from "lucide-react";
+import { ClipboardCheck, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
 
 interface SurveyEngineProps {
   surveySlug: string;
@@ -54,15 +55,23 @@ export default function SurveyEngine({ surveySlug }: SurveyEngineProps) {
   }
 
   if (receiptCode) {
+    const answeredCount = questions.filter((q: any) => answers[q.id]?.answerText || answers[q.id]?.answerChoicesJson?.length).length;
     return (
-      <Card className="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">
-        <CardContent className="p-8 text-center space-y-3">
-          <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-          <h3 className="text-lg font-black text-emerald-950 dark:text-emerald-100">Response Recorded</h3>
-          <p className="text-xs text-emerald-800 dark:text-emerald-300">Your submission is permanent and cannot be altered by anyone, including HAKI administrators.</p>
-          <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">Receipt: {receiptCode}</p>
-        </CardContent>
-      </Card>
+      <ParticipationReceipt
+        domainType="survey"
+        title={survey.title}
+        referenceCode={receiptCode}
+        submittedAt={new Date()}
+        status={survey.status}
+        yourContribution={<p>Answered {answeredCount} of {questions.length} questions.</p>}
+        nextSteps={
+          <p>
+            {survey.organizationId ? "The organization running this survey" : "HAKI"} will aggregate all
+            responses once the survey closes{survey.researchProjectId ? " as part of its published research project" : ""}.
+            Results are computed only from real submitted responses -- never estimated or invented.
+          </p>
+        }
+      />
     );
   }
 
