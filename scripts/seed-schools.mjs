@@ -17,7 +17,7 @@ function slugify(text) {
 async function main() {
   console.log("Seeding Schools (NEMIS)...");
   try {
-    const content = JSON.parse(fs.readFileSync("schools.json", "utf-8"));
+    const content = JSON.parse(fs.readFileSync("archives/raw_data/schools.json", "utf-8"));
     const features = content.features || [];
     
     const values = features.map(f => {

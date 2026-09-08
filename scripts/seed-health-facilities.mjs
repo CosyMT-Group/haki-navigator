@@ -18,7 +18,7 @@ function slugify(text) {
 async function main() {
   console.log("Seeding Health Facilities (KMHFL)...");
   try {
-    const content = fs.readFileSync("healthcare_facilities.csv", "utf-8");
+    const content = fs.readFileSync("archives/raw_data/healthcare_facilities.csv", "utf-8");
     const records = parse(content, { columns: true, skip_empty_lines: true });
     
     const values = records.map(r => ({

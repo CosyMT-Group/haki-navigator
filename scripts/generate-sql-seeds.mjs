@@ -23,7 +23,7 @@ function generateStateCorpsSql() {
 
 function generateHealthFacilitiesSql() {
   console.log("Generating Health Facilities SQL...");
-  const content = fs.readFileSync("healthcare_facilities.csv", "utf-8");
+  const content = fs.readFileSync("archives/raw_data/healthcare_facilities.csv", "utf-8");
   const records = parse(content, { columns: true, skip_empty_lines: true });
   
   // Split into chunks of 1000 to avoid massive files
@@ -47,7 +47,7 @@ function generateHealthFacilitiesSql() {
 
 function generateSchoolsSql() {
   console.log("Generating Schools SQL...");
-  const content = JSON.parse(fs.readFileSync("schools.json", "utf-8"));
+  const content = JSON.parse(fs.readFileSync("archives/raw_data/schools.json", "utf-8"));
   const features = content.features || [];
   
   const chunkSize = 1000;
