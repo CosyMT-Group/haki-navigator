@@ -8,6 +8,8 @@ import { Progress } from "@/components/ui/progress";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
 import { InteractiveRow } from "@/components/InteractiveRow";
 import { KENYA_COUNTIES } from "@/lib/kenyaCounties";
+import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import {
   Vote, ShieldCheck, Clock, Calendar, Users, Sparkles, CheckCircle2,
   ArrowRight, BookOpen, Scale, HelpCircle, FileText, Bell, Share2,
@@ -52,6 +54,13 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
   const { data: analytics, refetch: refetchAnalytics } = trpc.polls.getPollAnalytics.useQuery(
     { pollId: poll?.id || "poll-001" },
     { enabled: !!poll }
+  );
+  // Only fetched once the results step is actually reached -- this can
+  // trigger a real LLM call server-side, so it shouldn't run on every
+  // background poll analytics refresh.
+  const { data: themeAnalysis } = trpc.polls.getPollThemeAnalysis.useQuery(
+    { pollId: poll?.id || "poll-001" },
+    { enabled: !!poll && currentStep === 5 }
   );
 
   // Submit mutation
@@ -707,31 +716,18 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
       {/* STEP 5: POST-VOTE REAL-TIME RESULTS & NEXT STEPS */}
       {currentStep === 5 && (
         <div className="space-y-6">
-          {/* Success Banner */}
-          <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-900/50 shadow-sm">
-            <CardContent className="p-6 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold">
-                  ✓
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-emerald-900 dark:text-emerald-200">
-                    Response Successfully Registered!
-                  </h3>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
-                    Thank you for contributing to evidence-based civic intelligence. Your opinion is now reflected in the real-time aggregated metrics.
-                  </p>
-                </div>
-              </div>
-
-              {submissionReceipt && (
-                <div className="flex items-center justify-between p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900 text-xs font-mono">
-                  <span className="text-slate-500 font-sans font-bold">Verification Receipt:</span>
-                  <span className="text-emerald-700 dark:text-emerald-300 font-bold">{submissionReceipt}</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {submissionReceipt && poll && (
+            <ParticipationReceipt
+              domainType="poll"
+              title={poll.title}
+              referenceCode={submissionReceipt}
+              submittedAt={new Date()}
+              status={poll.status}
+              closingDate={poll.closingDate ? new Date(poll.closingDate) : null}
+              communitySignal={<p>{analytics?.totalResponses?.toLocaleString() ?? 0} people have responded so far.</p>}
+              nextSteps={<p>{poll.organization?.name ?? "The research organization"} will use these responses to inform its published findings. Results below update in real time as more people vote.</p>}
+            />
+          )}
 
           {/* Real-Time Results Section */}
           <Card className="border-slate-200 dark:border-slate-800 shadow-md">
@@ -754,25 +750,29 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
             </CardHeader>
 
             <CardContent className="space-y-6 pt-4">
-              {/* Vote Distribution Bars */}
+              {/* Vote Distribution -- real Recharts bar chart fed by the
+                  already-real distribution data (computed live from
+                  civic_poll_responses), replacing the previous hand-rolled
+                  CSS-width bars used across every CIPE results view. */}
               <div className="space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Response Split
                 </h4>
-                {analytics?.distribution.map((dist) => (
-                  <div key={dist.optionId} className="space-y-1.5">
-                    <div className="flex justify-between text-xs font-bold">
-                      <span className="text-slate-800 dark:text-slate-200">{dist.label}</span>
-                      <span className="text-blue-600 dark:text-blue-400">{dist.percentage}% ({dist.count.toLocaleString()})</span>
-                    </div>
-                    <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                        style={{ width: `${dist.percentage}%` }}
-                      ></div>
-                    </div>
+                {analytics && analytics.distribution.length > 0 ? (
+                  <div style={{ width: "100%", height: Math.max(160, analytics.distribution.length * 44) }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={analytics.distribution} layout="vertical" margin={{ top: 4, right: 24, bottom: 4, left: 4 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
+                        <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
+                        <YAxis type="category" dataKey="label" width={140} tick={{ fontSize: 11 }} />
+                        <RechartsTooltip formatter={(value: number, _name, props: any) => [`${value}% (${props.payload.count.toLocaleString()})`, "Share"]} />
+                        <Bar dataKey="percentage" fill="#2563eb" radius={[0, 6, 6, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
-                ))}
+                ) : (
+                  <p className="text-xs text-slate-500">No responses recorded yet.</p>
+                )}
               </div>
 
               {/* Drivers & Regional Breakdown Side-by-side */}
@@ -812,20 +812,40 @@ export default function IntelligentPollExperience({ pollSlug = "finance-bill-202
                 </div>
               </div>
 
-              {/* AI Themes Summary */}
+              {/* AI Themes -- the first REAL implementation of this promise
+                  (server/_core/participationThemes.ts). Previously this
+                  section always rendered empty (aiThemes was always [] in
+                  every live code path) while still carrying the "AI
+                  automatically categorizes..." claim elsewhere in this
+                  component. Now: real themes from real stored comments,
+                  always labeled with exactly how many real responses were
+                  analyzed, or an honest "not enough written comments yet"
+                  state -- never a silent empty section. */}
               <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-black uppercase text-blue-900 dark:text-blue-300">
                   <Sparkles className="w-4 h-4 text-blue-600" />
-                  <span>AI-Synthesized Emerging Public Themes</span>
+                  <span>AI-Synthesized Themes from Written Comments</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {analytics?.aiThemes.map((th, idx) => (
-                    <div key={idx} className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-blue-900/60 text-xs space-y-1">
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">{th.theme}</span>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{th.summary}</p>
+                {themeAnalysis?.available ? (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {themeAnalysis.themes.map((th, idx) => (
+                        <div key={idx} className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-blue-900/60 text-xs space-y-1">
+                          <span className="font-bold text-slate-900 dark:text-slate-100 block">{th.label}</span>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug italic">&ldquo;{th.representativeExcerpt}&rdquo;</p>
+                          <Badge variant="outline" className="text-[9px] capitalize">{th.stance} &middot; {th.mentionCount} mention(s)</Badge>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                    <p className="text-[10px] text-blue-700/70 dark:text-blue-400/70">AI-generated from {themeAnalysis.inputCount} real written comments -- never invented, never a substitute for reading actual responses.</p>
+                  </>
+                ) : (
+                  <p className="text-xs text-blue-800/80 dark:text-blue-300/80">
+                    {themeAnalysis && "realCommentCount" in themeAnalysis
+                      ? `Not enough written comments yet to summarize themes (${themeAnalysis.realCommentCount} so far -- need at least 3).`
+                      : "Theme analysis isn't available for this poll's results yet."}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

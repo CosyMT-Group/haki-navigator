@@ -13,6 +13,7 @@ import { registerRealtimeFeedStream } from "./realtimeFeed";
 import { registerPaymentWebhooks } from "./paymentWebhooks";
 import { registerUssdGateway } from "./ussdGateway";
 import { serveStatic, setupVite } from "./vite";
+import { getDb } from "../db";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -34,6 +35,14 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  // Kick off the DB connection (Postgres pool, or the PGlite fallback +
+  // full re-seed) during boot instead of leaving it lazy. getDb() memoizes
+  // via _initializingPromise either way -- previously the very first
+  // request to touch the database was the one that paid the multi-second
+  // connect/retry/reseed cost synchronously, which reads as "the app is
+  // slow" to whoever's first page load happens to trigger it.
+  getDb().catch(() => {});
+
   const app = express();
   const server = createServer(app);
   // Payment webhooks MUST be registered before the app-wide json() parser

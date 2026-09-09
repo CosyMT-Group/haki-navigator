@@ -982,7 +982,13 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-border/60 bg-muted/30 pt-8 pb-6 mt-auto hidden md:block">
+      {/* lg:pb-28 (vs. the pt-8 pb-6 baseline) reserves room below the
+          Emergency link for DesktopWorkspaceDock's floating "Ask Haki Guide"
+          launcher, which is fixed at right-4 bottom-20 on lg+ screens --
+          without it, any page whose content ends near the viewport's bottom
+          edge lets that launcher sit directly on top of the Emergency: 999 /
+          112 text, hiding the numbers behind the button. */}
+      <footer className="border-t border-border/60 bg-muted/30 pt-8 pb-6 lg:pb-28 mt-auto hidden md:block">
         <div className="container space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-3">

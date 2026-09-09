@@ -23,6 +23,7 @@ import { nanoid } from "nanoid";
 import { publishCivicNotification } from "../_core/civicNotifications";
 import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
 import { requireOrgAccess } from "../_core/orgAccess";
+import { computeThemeAnalysis } from "../_core/participationThemes";
 
 export interface PollAnalytics {
   pollId: string;
@@ -860,6 +861,31 @@ export const pollsRouter = router({
         dataStatus: "illustrative",
         methodologyNotes: "Illustrative development fallback only; not a measured result and not suitable for policy decisions.",
       };
+    }),
+
+  // Public Participation Engine redesign: the first REAL implementation
+  // behind the "aiThemes" promise -- previously always []  everywhere
+  // (see participationThemes.ts's own doc comment). Deliberately a
+  // separate, lazily-called query from getPollAnalytics (which stays
+  // fast and free-of-LLM-calls) since this can trigger a real invokeLLM
+  // call and cache the result.
+  getPollThemeAnalysis: publicProcedure
+    .input(z.object({ pollId: z.string() }))
+    .query(async ({ input, ctx }) => {
+      const canonical = await getCanonicalPoll(input.pollId);
+      if (!canonical.available || !canonical.row) return { available: false as const };
+      const visible = await canViewPollAggregate(canonical.row, ctx.user?.id);
+      if (!visible) return { available: false as const };
+
+      const db = await getDb();
+      if (!db) return { available: false as const };
+      const rows = await db.select({ comment: civicPollResponses.comment }).from(civicPollResponses)
+        .where(and(eq(civicPollResponses.pollId, canonical.row.id), eq(civicPollResponses.isSeedData, false)));
+      const comments = rows.map(r => r.comment).filter((c): c is string => !!c);
+
+      const result = await computeThemeAnalysis("poll", canonical.row.id, comments, 0, { contextLabel: canonical.row.title });
+      if (!result) return { available: false as const, realCommentCount: comments.length };
+      return { available: true as const, themes: result.analysis.themes, inputCount: result.inputCount, computedAt: result.computedAt };
     }),
 
   askPollHaki: publicProcedure

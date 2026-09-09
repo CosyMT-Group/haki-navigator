@@ -110,9 +110,21 @@ export async function getDb(): Promise<any> {
           return _db;
         } catch (error) {
           lastError = error;
-          if (attempt < CONNECT_ATTEMPTS) {
+          // ENOTFOUND means DNS couldn't resolve the pooler host at all -- this
+          // network has no route to it, which is categorically different from
+          // the transient "connection terminated due to timeout" case the
+          // retry-with-backoff above was built for (see comment above). No
+          // number of retries fixes a host that doesn't resolve, so burning
+          // the remaining attempts (and their 1s/2s backoff sleeps) just
+          // delays every single cold start / tsx-watch restart in a sandbox
+          // with no path to Supabase, for no benefit.
+          const isDnsFailure = (error as NodeJS.ErrnoException)?.code === "ENOTFOUND";
+          if (attempt < CONNECT_ATTEMPTS && !isDnsFailure) {
             console.warn(`[Database] PostgreSQL connection attempt ${attempt}/${CONNECT_ATTEMPTS} failed, retrying:`, (error as Error).message);
             await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+          } else if (isDnsFailure) {
+            console.warn(`[Database] PostgreSQL host unreachable (DNS), skipping remaining retries:`, (error as Error).message);
+            break;
           }
         }
       }

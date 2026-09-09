@@ -11,86 +11,93 @@ import { UserPlatformProvider } from "./contexts/UserPlatformContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Home from "./pages/Home";
-import Navigate from "./pages/Navigate";
-import BrowseExplorer from "./pages/BrowseExplorer";
-import JourneyView from "./pages/JourneyView";
-import JourneyTemplatePreview from "./pages/JourneyTemplatePreview";
-import StartABusiness from "./pages/StartABusiness";
-import ChooseBusinessEntity from "./pages/ChooseBusinessEntity";
-import BusinessEntityRoute from "./pages/BusinessEntityRoute";
-import Opportunities from "./pages/Opportunities";
-import Profile from "./pages/Profile";
-import Household from "./pages/Household";
-import MyJourneys from "./pages/MyJourneys";
-import Workspace from "./pages/Workspace";
-import SavedSearches from "./pages/SavedSearches";
-import ResumeJourney from "./pages/ResumeJourney";
-// Admin pages and standalone architecture-transparency pages are lazy-loaded
-// (Track 6.1) — they're large, low-traffic bundles that don't need to ship in
-// every visitor's initial download. All other routes remain eagerly imported.
+// Only Home (the "/" landing route) and NotFound (the universal fallback,
+// imported above) ship eagerly. Every other route -- including the ones
+// below that used to be statically imported -- is lazy-loaded: several of
+// them (CipeHub, PollsHub, NoticeInbox, Phase5IntelligenceDashboard) pull in
+// recharts and xlsx (~2MB combined, unminified), which meant every citizen
+// landing on "/" was downloading those bundles before the homepage could
+// even paint. Splitting them out shrinks the initial bundle to just what the
+// homepage actually needs.
+const Navigate = lazy(() => import("./pages/Navigate"));
+const BrowseExplorer = lazy(() => import("./pages/BrowseExplorer"));
+const JourneyView = lazy(() => import("./pages/JourneyView"));
+const JourneyTemplatePreview = lazy(() => import("./pages/JourneyTemplatePreview"));
+const StartABusiness = lazy(() => import("./pages/StartABusiness"));
+const ChooseBusinessEntity = lazy(() => import("./pages/ChooseBusinessEntity"));
+const BusinessEntityRoute = lazy(() => import("./pages/BusinessEntityRoute"));
+const Opportunities = lazy(() => import("./pages/Opportunities"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Household = lazy(() => import("./pages/Household"));
+const MyJourneys = lazy(() => import("./pages/MyJourneys"));
+const Workspace = lazy(() => import("./pages/Workspace"));
+const SavedSearches = lazy(() => import("./pages/SavedSearches"));
+const ResumeJourney = lazy(() => import("./pages/ResumeJourney"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
-import Emergency from "./pages/Emergency";
-import MyEmergencyReports from "./pages/MyEmergencyReports";
-import KnowledgeBase from "./pages/KnowledgeBase";
-import WorkflowDetail from "./pages/WorkflowDetail";
-import OrganisationDetail from "./pages/OrganisationDetail";
-import UniversalSearch from "./pages/UniversalSearch";
+const Emergency = lazy(() => import("./pages/Emergency"));
+const MyEmergencyReports = lazy(() => import("./pages/MyEmergencyReports"));
+const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
+const WorkflowDetail = lazy(() => import("./pages/WorkflowDetail"));
+const OrganisationDetail = lazy(() => import("./pages/OrganisationDetail"));
+const UniversalSearch = lazy(() => import("./pages/UniversalSearch"));
 const AdminCKM = lazy(() => import("./pages/AdminCKM"));
-import OfflinePacks from "./pages/OfflinePacks";
+const OfflinePacks = lazy(() => import("./pages/OfflinePacks"));
 const AdminGovernance = lazy(() => import("./pages/AdminGovernance"));
 const AdminArchitectureAudit = lazy(() => import("./pages/AdminArchitectureAudit"));
 const AdminOps = lazy(() => import("./pages/AdminOps"));
 const AdminUDRE = lazy(() => import("./pages/AdminUDRE"));
 const AdminControlPlane = lazy(() => import("./pages/AdminControlPlane"));
-import IdentityDomain from "./pages/IdentityDomain";
-import OrganisationTrustProfilePage from "./pages/OrganisationTrustProfilePage";
-import TrustIntelligenceDashboardPage from "./pages/TrustIntelligenceDashboardPage";
-import SectorAnalyticsDashboard from "./pages/SectorAnalyticsDashboard";
-import { Phase5IntelligenceDashboard } from "./pages/Phase5IntelligenceDashboard";
-import OrchestratorPage from "./pages/OrchestratorPage";
-import ContextIntakePage from "./pages/ContextIntakePage";
-import FounderRoadmap from "./pages/FounderRoadmap";
+const IdentityDomain = lazy(() => import("./pages/IdentityDomain"));
+const OrganisationTrustProfilePage = lazy(() => import("./pages/OrganisationTrustProfilePage"));
+const TrustIntelligenceDashboardPage = lazy(() => import("./pages/TrustIntelligenceDashboardPage"));
+const SectorAnalyticsDashboard = lazy(() => import("./pages/SectorAnalyticsDashboard"));
+const Phase5IntelligenceDashboard = lazy(() =>
+  import("./pages/Phase5IntelligenceDashboard").then((m) => ({ default: m.Phase5IntelligenceDashboard }))
+);
+const OrchestratorPage = lazy(() => import("./pages/OrchestratorPage"));
+const ContextIntakePage = lazy(() => import("./pages/ContextIntakePage"));
+const FounderRoadmap = lazy(() => import("./pages/FounderRoadmap"));
 const AdminFounderRoadmap = lazy(() => import("./pages/AdminFounderRoadmap"));
-import NoticeInbox from "./pages/NoticeInbox";
-import NoticeDetail from "./pages/NoticeDetail";
+const NoticeInbox = lazy(() => import("./pages/NoticeInbox"));
+const NoticeDetail = lazy(() => import("./pages/NoticeDetail"));
 const AdminNotices = lazy(() => import("./pages/AdminNotices"));
 const AdminEmergency = lazy(() => import("./pages/AdminEmergency"));
 
-import PollsHub from "./pages/PollsHub";
-import PartnerDirectory from "./pages/PartnerDirectory";
-import PartnerDetail from "./pages/PartnerDetail";
-import ResourceHub from "./pages/ResourceHub";
-import ResourceDetail from "./pages/ResourceDetail";
-import SupportCenter from "./pages/SupportCenter";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import TicketDetail from "./pages/TicketDetail";
-import InstitutionDashboard from "./pages/InstitutionDashboard";
+const PollsHub = lazy(() => import("./pages/PollsHub"));
+const PartnerDirectory = lazy(() => import("./pages/PartnerDirectory"));
+const PartnerDetail = lazy(() => import("./pages/PartnerDetail"));
+const ResourceHub = lazy(() => import("./pages/ResourceHub"));
+const ResourceDetail = lazy(() => import("./pages/ResourceDetail"));
+const SupportCenter = lazy(() => import("./pages/SupportCenter"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const TicketDetail = lazy(() => import("./pages/TicketDetail"));
+const InstitutionDashboard = lazy(() => import("./pages/InstitutionDashboard"));
 const AdminInstitutions = lazy(() => import("./pages/AdminInstitutions"));
 const AdminBusinesses = lazy(() => import("./pages/AdminBusinesses"));
-import BusinessDashboard from "./pages/BusinessDashboard";
-import RegisterOrganization from "./pages/RegisterOrganization";
-import EditOrganization from "./pages/EditOrganization";
+const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard"));
+const RegisterOrganization = lazy(() => import("./pages/RegisterOrganization"));
+const EditOrganization = lazy(() => import("./pages/EditOrganization"));
 import { RequireAdmin } from "@/components/RequireAdmin";
-import InstitutionDirectory from "./pages/InstitutionDirectory";
-import InstitutionProfile from "./pages/InstitutionProfile";
-import ExecutiveCommandCenterPage from "./pages/oic/ExecutiveCommandCenterPage";
-import MarketCustomerIntelligencePage from "./pages/oic/MarketCustomerIntelligencePage";
-import OperationsServiceIntelligencePage from "./pages/oic/OperationsServiceIntelligencePage";
-import GrowthCompetitionOpportunityPage from "./pages/oic/GrowthCompetitionOpportunityPage";
-import RiskTrustOrganizationalHealthPage from "./pages/oic/RiskTrustOrganizationalHealthPage";
-import DecisionFutureIntelligencePage from "./pages/oic/DecisionFutureIntelligencePage";
-import IntelligenceExplorerPage from "./pages/oic/IntelligenceExplorerPage";
-import BusinessDirectory from "./pages/BusinessDirectory";
-import BusinessDirectoryExplore from "./pages/BusinessDirectoryExplore";
-import BusinessDirectorySearch from "./pages/BusinessDirectorySearch";
-import BusinessProfile from "./pages/BusinessProfile";
-import AccessibilityHub from "./pages/AccessibilityHub";
+const InstitutionDirectory = lazy(() => import("./pages/InstitutionDirectory"));
+const InstitutionProfile = lazy(() => import("./pages/InstitutionProfile"));
+const ExecutiveCommandCenterPage = lazy(() => import("./pages/oic/ExecutiveCommandCenterPage"));
+const MarketCustomerIntelligencePage = lazy(() => import("./pages/oic/MarketCustomerIntelligencePage"));
+const OperationsServiceIntelligencePage = lazy(() => import("./pages/oic/OperationsServiceIntelligencePage"));
+const GrowthCompetitionOpportunityPage = lazy(() => import("./pages/oic/GrowthCompetitionOpportunityPage"));
+const RiskTrustOrganizationalHealthPage = lazy(() => import("./pages/oic/RiskTrustOrganizationalHealthPage"));
+const DecisionFutureIntelligencePage = lazy(() => import("./pages/oic/DecisionFutureIntelligencePage"));
+const IntelligenceExplorerPage = lazy(() => import("./pages/oic/IntelligenceExplorerPage"));
+const BusinessDirectory = lazy(() => import("./pages/BusinessDirectory"));
+const BusinessDirectoryExplore = lazy(() => import("./pages/BusinessDirectoryExplore"));
+const BusinessDirectorySearch = lazy(() => import("./pages/BusinessDirectorySearch"));
+const BusinessProfile = lazy(() => import("./pages/BusinessProfile"));
+const AccessibilityHub = lazy(() => import("./pages/AccessibilityHub"));
 const AdminOfficialConsultations = lazy(() => import("./pages/AdminOfficialConsultations"));
-import HumanIntentExplorer from "./pages/HumanIntentExplorer";
-import UserArchetypeDirectory from "./pages/UserArchetypeDirectory";
+const HumanIntentExplorer = lazy(() => import("./pages/HumanIntentExplorer"));
+const UserArchetypeDirectory = lazy(() => import("./pages/UserArchetypeDirectory"));
 const InteractionCapabilityMatrix = lazy(() => import("./pages/InteractionCapabilityMatrix"));
 const JourneyArchitectureMatrix = lazy(() => import("./pages/JourneyArchitectureMatrix"));
 const NavigationEngineContract = lazy(() => import("./pages/NavigationEngineContract"));
@@ -102,12 +109,12 @@ const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
 const AdminAdvertisements = lazy(() => import("./pages/AdminAdvertisements"));
 const AdminAdvertisementReview = lazy(() => import("./pages/AdminAdvertisementReview"));
-import PulseInbox from "./pages/PulseInbox";
-import PulseDetail from "./pages/PulseDetail";
-import VideoPreview from "./pages/VideoPreview";
-import CipeHub from "./pages/CipeHub";
-import CipeConsultationDetail from "./pages/CipeConsultationDetail";
-import PreventiveGuidance from "./pages/PreventiveGuidance";
+const PulseInbox = lazy(() => import("./pages/PulseInbox"));
+const PulseDetail = lazy(() => import("./pages/PulseDetail"));
+const VideoPreview = lazy(() => import("./pages/VideoPreview"));
+const CipeHub = lazy(() => import("./pages/CipeHub"));
+const CipeConsultationDetail = lazy(() => import("./pages/CipeConsultationDetail"));
+const PreventiveGuidance = lazy(() => import("./pages/PreventiveGuidance"));
 
 // These 7 admin pages have always rendered their own operator-facing chrome
 // with no AppLayout at all (not even hideHeader -- fully separate). Every
