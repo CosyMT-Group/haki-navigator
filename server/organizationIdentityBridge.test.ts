@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles, ckmOrganisations } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -98,7 +99,9 @@ describe("Organization identity bridge — the real NTSA duplicate", () => {
     const [ntsaCkm] = await db.select().from(ckmOrganisations).where(eq(ckmOrganisations.slug, "national-transport-safety-authority")).limit(1);
     if (!ntsaBusiness || !ntsaCkm) throw new Error("NTSA fixtures unavailable");
 
+    const otherOrgOrgId = await createTestOrganization(db, "Identity Bridge Conflict Test Org");
     const [otherOrg] = await db.insert(businessProfiles).values({
+      organizationId: otherOrgOrgId,
       name: "Identity Bridge Conflict Test Org", slug: `identity-bridge-conflict-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
     } as any).returning();
@@ -114,6 +117,7 @@ describe("Organization identity bridge — the real NTSA duplicate", () => {
     } finally {
       await adminCaller.businesses.adminUnlinkCkmOrganisation({ businessProfileId: ntsaBusiness.id });
       await db.delete(businessProfiles).where(eq(businessProfiles.id, otherOrg.id));
+      await deleteTestOrganization(db, otherOrgOrgId);
     }
   });
 

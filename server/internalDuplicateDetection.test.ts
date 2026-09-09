@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { ckmOrganisations, businessProfiles, institutions } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -92,11 +93,13 @@ describe("Internal (same-table) duplicate detection — real grouping behavior",
     if (!db) throw new Error("Database unavailable");
 
     const uniqueName = `Test-only Internal Duplicate Business ${Date.now()}`;
+    const orgAId = await createTestOrganization(db, uniqueName);
+    const orgBId = await createTestOrganization(db, uniqueName);
     const [rowA] = await db.insert(businessProfiles).values({
-      name: uniqueName, slug: `internal-dup-bp-a-${Date.now()}`, area: "Test-only validation record", category: "Technology",
+      organizationId: orgAId, name: uniqueName, slug: `internal-dup-bp-a-${Date.now()}`, area: "Test-only validation record", category: "Technology",
     } as any).returning();
     const [rowB] = await db.insert(businessProfiles).values({
-      name: uniqueName, slug: `internal-dup-bp-b-${Date.now()}`, area: "Test-only validation record", category: "Technology",
+      organizationId: orgBId, name: uniqueName, slug: `internal-dup-bp-b-${Date.now()}`, area: "Test-only validation record", category: "Technology",
     } as any).returning();
 
     try {
@@ -108,6 +111,8 @@ describe("Internal (same-table) duplicate detection — real grouping behavior",
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, rowA!.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, rowB!.id));
+      await deleteTestOrganization(db, orgAId);
+      await deleteTestOrganization(db, orgBId);
     }
   });
 
@@ -116,11 +121,13 @@ describe("Internal (same-table) duplicate detection — real grouping behavior",
     if (!db) throw new Error("Database unavailable");
 
     const uniqueName = `Test-only Internal Duplicate Institution ${Date.now()}`;
+    const orgAId = await createTestOrganization(db, uniqueName, "institution");
+    const orgBId = await createTestOrganization(db, uniqueName, "institution");
     const [rowA] = await db.insert(institutions).values({
-      name: uniqueName, slug: `internal-dup-inst-a-${Date.now()}`, institutionType: "state_agency",
+      organizationId: orgAId, name: uniqueName, slug: `internal-dup-inst-a-${Date.now()}`, institutionType: "state_agency",
     } as any).returning();
     const [rowB] = await db.insert(institutions).values({
-      name: uniqueName, slug: `internal-dup-inst-b-${Date.now()}`, institutionType: "state_agency",
+      organizationId: orgBId, name: uniqueName, slug: `internal-dup-inst-b-${Date.now()}`, institutionType: "state_agency",
     } as any).returning();
 
     try {
@@ -132,6 +139,8 @@ describe("Internal (same-table) duplicate detection — real grouping behavior",
     } finally {
       await db.delete(institutions).where(eq(institutions.id, rowA!.id));
       await db.delete(institutions).where(eq(institutions.id, rowB!.id));
+      await deleteTestOrganization(db, orgAId);
+      await deleteTestOrganization(db, orgBId);
     }
   });
 });

@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -37,7 +38,9 @@ describe("Jurisdiction & currency — Kenya-first default preserved", () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
+    const orgId = await createTestOrganization(db, "Kenya Default Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Kenya Default Test Org", slug: `kenya-default-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
     } as any).returning();
@@ -47,6 +50,7 @@ describe("Jurisdiction & currency — Kenya-first default preserved", () => {
       expect((org as any).currency).toBe("KES");
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });
@@ -64,7 +68,9 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 950_100_200;
+    const orgId = await createTestOrganization(db, "New Country Tomorrow Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "New Country Tomorrow Test Org", slug: `new-country-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -88,6 +94,7 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
       expect((profileResult.profile as any).currency).not.toBe("KES");
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -96,7 +103,9 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 950_300_400;
+    const orgId = await createTestOrganization(db, "Currency Validation Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Currency Validation Test Org", slug: `currency-validation-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -109,6 +118,7 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
       ).rejects.toThrow();
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -118,7 +128,9 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
 
     const ownerA = 950_500_600;
     const ownerB = 950_700_800;
+    const orgAId = await createTestOrganization(db, "Jurisdiction Cross-Org Test A");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAId,
       name: "Jurisdiction Cross-Org Test A", slug: `jurisdiction-cross-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
@@ -131,6 +143,7 @@ describe("Jurisdiction & currency — genuinely overridable, not hardcoded", () 
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
+      await deleteTestOrganization(db, orgAId);
     }
   });
 });

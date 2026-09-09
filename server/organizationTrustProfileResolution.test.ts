@@ -100,7 +100,7 @@ describe("ops.getTrustProfileForOrganization — organization-wide identity reso
       await db.delete(organizations).where(eq(organizations.id, bizOrg.id));
       await db.delete(organizations).where(eq(organizations.id, instOrg.id));
     }
-  }, 30000);
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts) on top of 8 real inserts + 3 procedure calls
 
   it("reports an honest 'unavailable' state, not an error or fabricated data, for a canonical organization with no domain profile at all", async () => {
     const db = await getDb();

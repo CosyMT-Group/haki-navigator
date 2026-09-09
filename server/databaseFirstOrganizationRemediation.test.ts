@@ -52,5 +52,5 @@ describe("database-first organization remediation", () => {
       expect(result.announcements.every((record: any) => record.businessProfileId === profileId)).toBe(true);
     }
     expect(new Set(results.map((result) => result.profile.id)).size).toBe(3);
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

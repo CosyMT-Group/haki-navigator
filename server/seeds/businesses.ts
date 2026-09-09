@@ -1,6 +1,7 @@
 import { getDb } from "../db";
-import { businessProfiles, businessServiceOfferings, businessFeedback } from "../../drizzle/schema";
+import { businessProfiles, businessServiceOfferings, businessFeedback, organizations } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { findLikelyExistingOrganization } from "../lib/organizationDedup";
 
 export const SAMPLE_BUSINESSES = [
   {
@@ -1283,7 +1284,27 @@ export async function seedBusinesses(overrideDb?: any) {
         .limit(1);
 
       if (!existing) {
-        const [inserted] = await db.insert(businessProfiles).values(b as any).returning();
+        // migration 0071 made business_profiles.organizationId NOT NULL --
+        // this loop previously never set it at all, so every insert here
+        // failed with a not-null violation and the catch below (see its own
+        // updated comment) silently ate the error, leaving this whole
+        // curated dataset absent from any freshly-seeded database (the
+        // PGlite test fixture, or a real disaster-recovery reseed) even
+        // though the loop logged "seeding complete." Resolve-or-create the
+        // canonical organizations row first, same helper/pattern
+        // registerOrganization uses, so a business that already has a
+        // canonical identity (e.g. via CKM) is reused rather than
+        // duplicated.
+        const match = await findLikelyExistingOrganization(db, { name: b.name, websiteUrl: (b as any).websiteUrl });
+        let organizationId = match?.organizationId;
+        if (!organizationId) {
+          const [newOrg] = await db.insert(organizations).values({
+            canonicalName: b.name, orgType: "business", verificationStatus: (b as any).verificationStatus ?? "unverified",
+          }).returning({ id: organizations.id });
+          organizationId = newOrg!.id;
+        }
+
+        const [inserted] = await db.insert(businessProfiles).values({ ...b, organizationId } as any).returning();
         if (inserted) {
           // Seed sample feedback/reviews for the business
           await db.insert(businessFeedback).values([
@@ -1313,9 +1334,14 @@ export async function seedBusinesses(overrideDb?: any) {
         // Update existing to ensure rich data
         await db.update(businessProfiles).set(b as any).where(eq(businessProfiles.id, existing.id));
       }
-    } catch (_err: any) {
-      // Table uninitialized or DB unavailable, skip quietly
-      break;
+    } catch (err: any) {
+      // Previously a silent `break` on ANY error (including the real
+      // not-null-violation bug fixed above) -- one bad record used to
+      // silently abandon every remaining business in the array with no
+      // trace in the logs. Now logs and moves on to the next record, so a
+      // genuine per-record problem doesn't masquerade as a fully-seeded
+      // dataset.
+      console.warn(`[SeedBusinesses] Failed to seed "${b.slug}":`, err?.message ?? err);
     }
   }
 

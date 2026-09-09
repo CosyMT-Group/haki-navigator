@@ -67,5 +67,5 @@ describe("notification store user scoping", () => {
     expect(foreignAfter?.isArchived).toBe(false);
 
     await db.delete(platformNotifications).where(inArray(platformNotifications.userId, [userOne, userTwo]));
-  }, 15000);
+  }, 45000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts) -- 15s was tighter than the project's own vitest.config.ts default
 });

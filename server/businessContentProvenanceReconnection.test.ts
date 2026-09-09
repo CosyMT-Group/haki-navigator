@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles, businessServiceOfferings, businessContentProvenance } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -57,7 +58,9 @@ describe("business_content_provenance — reconnection", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 700_100_200;
+    const orgOrgId = await createTestOrganization(db, "Provenance Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgOrgId,
       name: "Provenance Test Org", slug: `provenance-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -91,6 +94,7 @@ describe("business_content_provenance — reconnection", () => {
     } finally {
       await db.delete(businessContentProvenance).where(eq(businessContentProvenance.businessProfileId, org.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgOrgId);
     }
   });
 
@@ -100,7 +104,9 @@ describe("business_content_provenance — reconnection", () => {
 
     const ownerA = 700_300_400;
     const ownerB = 700_500_600;
+    const orgAOrgId = await createTestOrganization(db, "Provenance Test Org A");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAOrgId,
       name: "Provenance Test Org A", slug: `provenance-test-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
@@ -123,6 +129,7 @@ describe("business_content_provenance — reconnection", () => {
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
+      await deleteTestOrganization(db, orgAOrgId);
     }
   });
 
@@ -132,12 +139,16 @@ describe("business_content_provenance — reconnection", () => {
 
     const ownerA = 700_700_800;
     const ownerB = 700_900_100;
+    const orgAOrgId = await createTestOrganization(db, "Provenance Cross-Org Test A");
+    const orgBOrgId = await createTestOrganization(db, "Provenance Cross-Org Test B");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAOrgId,
       name: "Provenance Cross-Org Test A", slug: `provenance-cross-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
     } as any).returning();
     const [orgB] = await db.insert(businessProfiles).values({
+      organizationId: orgBOrgId,
       name: "Provenance Cross-Org Test B", slug: `provenance-cross-b-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerB, claimStatus: "verified", verificationStatus: "unverified",
@@ -164,6 +175,8 @@ describe("business_content_provenance — reconnection", () => {
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offeringB.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgB.id));
+      await deleteTestOrganization(db, orgAOrgId);
+      await deleteTestOrganization(db, orgBOrgId);
     }
   });
 });
@@ -188,6 +201,10 @@ describe("business_content_provenance — UI wiring", () => {
     const end = source.indexOf("getMyOicAuthorization: protectedProcedure");
     const body = source.slice(start, end);
     expect(body).toContain("businessContentProvenance");
-    expect(body).toContain("return { profile, offerings, locations, documents, feedback, inquiries, provenance }");
+    // Widened since this test was written -- getMyBusinessDashboard now
+    // also resolves taxonomyNodeSlug/countyCode (Edit Organization feature)
+    // -- the meaningful assertion is that provenance is still one of the
+    // returned fields, not the exact full field list.
+    expect(body).toMatch(/return \{ profile, offerings, locations, documents, feedback, inquiries, provenance[,}]/);
   });
 });

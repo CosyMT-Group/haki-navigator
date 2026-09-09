@@ -1,5 +1,15 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
+import dotenv from "dotenv";
+
+// Unlike every other test file here, this one talks to the real Supabase
+// database directly (not the HAKI_TEST_MODE PGlite fallback), so it needs
+// CANONICAL_DATABASE_URL from .env -- which a plain `vitest run` never
+// loads on its own (nothing else in this suite needs it, since getDb()
+// forces PGlite in test mode regardless of env). Without this, the test
+// fails with "expected undefined to match /^postgres/" in any environment
+// that doesn't happen to already have the var exported in its shell.
+dotenv.config();
 
 const databaseUrl = process.env.CANONICAL_DATABASE_URL;
 const pool = databaseUrl

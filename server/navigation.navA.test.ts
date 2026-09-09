@@ -14,6 +14,20 @@ vi.mock("@/const", () => ({
   getLoginUrl: () => "/api/oauth/login",
 }));
 
+// Workspace.tsx gained a real useUserPlatform() dependency after this test
+// was written -- outside a UserPlatformProvider it throws, so this mocks
+// the same way useAuth is mocked above, providing just what Workspace reads.
+vi.mock("@/contexts/UserPlatformContext", () => ({
+  useUserPlatform: () => ({ savedItems: [] }),
+}));
+
+// Workspace.tsx also gained a real trpc.journey.myJourneys.useQuery() call,
+// which throws outside a real tRPC provider tree -- mock the one query this
+// page actually reads, same minimal-surface approach as the mocks above.
+vi.mock("@/lib/trpc", () => ({
+  trpc: { journey: { myJourneys: { useQuery: () => ({ isError: false, isLoading: false, data: [] }) } } },
+}));
+
 vi.mock("@/components/AppLayout", () => ({
   default: ({ children }: { children: ReactNode }) => createElement("div", { "data-layout": "app" }, children),
 }));
@@ -47,7 +61,10 @@ describe("NAV-A canonical navigation contract", () => {
   });
 
   it("registers the authenticated workspace as one explicit static route", () => {
-    expect(appSource).toContain('import Workspace from "./pages/Workspace";');
+    // Track 6.1 (this session) moved Workspace from a static import to
+    // lazy-loading, along with ~50 other routes, to shrink the homepage's
+    // initial bundle -- the route registration itself is unchanged.
+    expect(appSource).toContain('const Workspace = lazy(() => import("./pages/Workspace"));');
     expect(appSource).toContain('<Route path="/workspace" component={Workspace} />');
     expect((appSource.match(/path="\/workspace"/g) ?? [])).toHaveLength(1);
   });
@@ -74,7 +91,7 @@ describe("NAV-A canonical navigation contract", () => {
   it("protects direct workspace loading with the existing auth state and sign-in path", () => {
     expect(workspaceSource).toContain('const { isAuthenticated, loading } = useAuth();');
     expect(workspaceSource).toContain('if (!isAuthenticated)');
-    expect(workspaceSource).toContain('getLoginUrl()');
+    expect(workspaceSource).toContain('getLoginUrl(');
     expect(workspaceSource).toContain('Sign in to continue');
   });
 

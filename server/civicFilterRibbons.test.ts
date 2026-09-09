@@ -20,7 +20,7 @@ describe("additive civic category ribbons", () => {
     expect(historyItems.length).toBeGreaterThanOrEqual(defaultItems.length);
     expect(historyItems.every((item: any) => ["notices", "gazette", "ministries", "counties", "agencies", "state_corps"].includes(item.boardCategory))).toBe(true);
     expect(historyItems.every((item: any) => ["active", "inactive", "upcoming"].includes(item.boardStatus))).toBe(true);
-  }, 15000);
+  }, 45000); // first test in the file pays the one-time PGlite master-reseed cost (see server/db.ts) on top of the real query -- 15s was too tight, unrelated to this query's own correctness
 
   it("exposes poll and consultation records for the participation ribbon counts", async () => {
     const caller = appRouter.createCaller(makePublicContext());

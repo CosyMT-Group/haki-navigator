@@ -71,7 +71,7 @@ describe("Phase 5 civic dispatcher coverage", () => {
       stopPoll();
       stopSurvey();
     }
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("dispatches a subscribed Notice publication to the matching user", async () => {
     const subscriberId = 4103;
@@ -107,5 +107,5 @@ describe("Phase 5 civic dispatcher coverage", () => {
       await db.delete(noticeSubscriptions).where(and(eq(noticeSubscriptions.userId, subscriberId)));
       stop();
     }
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

@@ -22,7 +22,7 @@ describe("Phase 4 organization intelligence business profile", () => {
     expect(profile.contactVerification.channels.phone.value).toBe("0722 123 456");
     expect(profile.contactVerification.channels.email.value).toBe("info@muthokonjo.co.ke");
     expect(profile.contactVerification.channels.website.value).toBe("https://www.muthokonjo.co.ke");
-  }, 15000);
+  }, 45000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("uses only Safaricom contact fields persisted on the canonical organization record", async () => {
     const caller = appRouter.createCaller(makePublicContext());
@@ -38,11 +38,11 @@ describe("Phase 4 organization intelligence business profile", () => {
     expect(profile.contactVerification.channels.whatsapp).toBeUndefined();
     expect(profile.contactVerification.channels.website.value).toBe(profile.websiteUrl);
     expect(profile.contactVerification.supportingSources).toEqual([{ label: "Published organization website", url: profile.websiteUrl }]);
-  }, 15000);
+  }, 45000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("returns NOT_FOUND for an unknown slug rather than substituting another organization", async () => {
     const caller = appRouter.createCaller(makePublicContext());
     await expect(caller.businesses.getBusinessProfile({ slug: "missing-organization-regression" }))
       .rejects.toMatchObject({ code: "NOT_FOUND" });
-  }, 15000);
+  }, 45000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

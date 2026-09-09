@@ -105,7 +105,7 @@ describe("Organization self-registration — real auth required, no local creden
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 
   it("a user who already manages an organization cannot register a second one", async () => {
     const db = await getDb();
@@ -166,7 +166,7 @@ describe("Organization self-registration — not publicly visible until approved
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 });
 
 describe("Organization self-registration — admin approval boundary", () => {
@@ -186,7 +186,7 @@ describe("Organization self-registration — admin approval boundary", () => {
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 
   it("an admin can reject a registration — the record is kept (not deleted) for audit, and stays inactive", async () => {
     const db = await getDb();
@@ -208,7 +208,7 @@ describe("Organization self-registration — admin approval boundary", () => {
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 });
 
 // Organization Intelligence data-architecture fix: the registration form's
@@ -284,7 +284,7 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 
   it("the registration form sources its classification from the real, cascading canonical taxonomy, not a hardcoded list", () => {
     const source = projectFile("client", "src", "pages", "RegisterOrganization.tsx");
@@ -318,7 +318,7 @@ describe("Organization self-registration — resolves the real taxonomy node at 
     } finally {
       await cleanupOrg(db, result.id);
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) on cold worker start
 
   it("searchBusinesses filters correctly by institutionType, independently of subcategory, and returns only genuinely matching organizations", async () => {
     const db = await getDb();
@@ -364,7 +364,7 @@ describe("Organization self-registration — UI wiring, no local password system
   it("the registration page requires the real authenticated session before rendering the form", () => {
     const source = projectFile("client", "src", "pages", "RegisterOrganization.tsx");
     expect(source).toContain("useAuth()");
-    expect(source).toContain("getLoginUrl()");
+    expect(source).toContain("getLoginUrl(");
     expect(source).not.toMatch(/type=["']password["']/);
   });
 

@@ -43,7 +43,7 @@ describe("ops/pcp reconciliation — runtime verification", () => {
 
     const history = await caller.ops.getStatusHistory({ entityType, entityId, limit: 10, offset: 0 });
     expect(history.some(h => h.previousStatus === "open" && h.newStatus === "limited")).toBe(true);
-  }, 30000);
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("ops.submitSignal, listSignals, reviewSignal round-trip through the real B-expansion columns (AdminOps.tsx path)", async () => {
     const caller = appRouter.createCaller(makeContext(admin));

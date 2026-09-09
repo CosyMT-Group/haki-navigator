@@ -63,7 +63,7 @@ describe("Governance hardening — authorization", () => {
     expect(sources.sources).toBeInstanceOf(Array);
     const edges = await caller.governance.getEdges({ entityType: "nonexistent", entityId: 999_999 });
     expect(edges).toEqual([]);
-  });
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 });
 
 describe("Governance hardening — adversarial input is never interpolated into SQL", () => {

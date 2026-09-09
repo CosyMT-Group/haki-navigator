@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -52,7 +53,9 @@ describe("Jurisdiction registry — genuinely extensible, not Kenya-hardcoded", 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 970_500_600;
+    const orgId = await createTestOrganization(db, "Jurisdiction Link Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Jurisdiction Link Test Org", slug: `jurisdiction-link-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -76,6 +79,7 @@ describe("Jurisdiction registry — genuinely extensible, not Kenya-hardcoded", 
       expect(result.jurisdictionId).toBe(kenya.id);
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -84,7 +88,9 @@ describe("Jurisdiction registry — genuinely extensible, not Kenya-hardcoded", 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 970_700_800;
+    const orgId = await createTestOrganization(db, "Jurisdiction Unknown Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Jurisdiction Unknown Test Org", slug: `jurisdiction-unknown-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -97,6 +103,7 @@ describe("Jurisdiction registry — genuinely extensible, not Kenya-hardcoded", 
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 

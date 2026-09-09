@@ -44,5 +44,5 @@ describe("Phase 4 organization intelligence", () => {
     expect(analytics.engagementTrends.length).toBeGreaterThan(0);
     expect(analytics.engagementTrends.some((trend: any) => trend.views >= 1 && trend.clickThroughs >= 1)).toBe(true);
     expect(analytics.announcements[0].viewsCount).toBeGreaterThanOrEqual(1);
-  }, 15000);
+  }, 45000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

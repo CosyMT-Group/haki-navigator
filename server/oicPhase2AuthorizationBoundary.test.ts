@@ -4,6 +4,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 function makeUserContext(userId: number): TrpcContext {
   return {
@@ -49,7 +50,9 @@ describe("OIC authorization boundary (businesses.getMyOicAuthorization)", () => 
 
     const ownerId = 555_444_333;
     const slug = `oic-auth-test-${Date.now()}`;
+    const orgId = await createTestOrganization(db, "OIC Auth Test Org");
     const [inserted] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "OIC Auth Test Org",
       slug,
       area: "Test-only validation record",
@@ -75,6 +78,7 @@ describe("OIC authorization boundary (businesses.getMyOicAuthorization)", () => 
       expect(otherResult.organizationId).not.toBe(inserted.id);
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, inserted.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });

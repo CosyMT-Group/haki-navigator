@@ -49,7 +49,14 @@ describe("Organization duplicate reconciliation — catches what the one-time mi
     const [kraCkm] = await db.select().from(ckmOrganisations).where(eq(ckmOrganisations.slug, "kenya-revenue-authority")).limit(1);
     expect(kraBusiness).toBeDefined();
     expect(kraCkm).toBeDefined();
-    expect(kraBusiness!.organizationId).toBeNull();
+    // business_profiles.organizationId is NOT NULL (migration 0071) -- this
+    // assertion predates that migration, when "unreconciled" meant literally
+    // null. Both sides now always carry SOME organizationId (see
+    // server/seeds/businesses.ts's resolve-or-create fix); what still makes
+    // this a real unreconciled duplicate -- and what the reconciliation
+    // tool's own sameCanonicalIdentity check (businesses.ts) actually
+    // tests -- is that the two sides don't share the SAME one yet.
+    expect(kraBusiness!.organizationId).not.toBe(kraCkm!.organizationId);
 
     const adminCaller = appRouter.createCaller(makeAdminContext(980_300_400));
     const candidates = await adminCaller.businesses.adminFindUnlinkedCkmOverlaps();

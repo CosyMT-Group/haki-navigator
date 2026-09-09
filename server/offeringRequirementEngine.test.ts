@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles, businessServiceOfferings, businessOfferingRequirements } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -45,7 +46,9 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 900_100_200;
+    const orgId = await createTestOrganization(db, "Requirement Engine Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirement Engine Test Org", slug: `requirement-engine-test-${Date.now()}`,
       area: "Test-only validation record", category: "Government-owned businesses",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -93,6 +96,7 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
       await db.delete(businessOfferingRequirements).where(eq(businessOfferingRequirements.businessServiceOfferingId, offering.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -101,7 +105,9 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 900_300_400;
+    const orgId = await createTestOrganization(db, "Requirement Channel Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirement Channel Test Org", slug: `requirement-channel-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -127,6 +133,7 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
       await db.delete(businessOfferingRequirements).where(eq(businessOfferingRequirements.businessServiceOfferingId, offering.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -135,7 +142,9 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 900_500_600;
+    const orgId = await createTestOrganization(db, "Requirement Alternative Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirement Alternative Test Org", slug: `requirement-alt-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -164,6 +173,7 @@ describe("Offering requirement engine — the Gate 13 critical test", () => {
       await db.delete(businessOfferingRequirements).where(eq(businessOfferingRequirements.businessServiceOfferingId, offering.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -182,7 +192,9 @@ describe("Offering requirement engine — ownership and isolation", () => {
 
     const ownerA = 900_700_800;
     const ownerB = 900_900_100;
+    const orgAId = await createTestOrganization(db, "Requirement Cross-Org Test A");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAId,
       name: "Requirement Cross-Org Test A", slug: `requirement-cross-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
@@ -203,6 +215,7 @@ describe("Offering requirement engine — ownership and isolation", () => {
     } finally {
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offeringA.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
+      await deleteTestOrganization(db, orgAId);
     }
   });
 
@@ -211,7 +224,9 @@ describe("Offering requirement engine — ownership and isolation", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 901_100_200;
+    const orgId = await createTestOrganization(db, "Requirement Dependency Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirement Dependency Test Org", slug: `requirement-dep-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -239,6 +254,7 @@ describe("Offering requirement engine — ownership and isolation", () => {
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offeringOne.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offeringTwo.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });

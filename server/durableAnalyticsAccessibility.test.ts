@@ -53,7 +53,7 @@ describe("durable organization analytics and accessibility reporting", () => {
     expect(persisted[0]?.announcementId).toBe(announcement.id);
     expect(analytics.analyticsPersistence).toBe("durable");
     expect(analytics.analyticsDataSource).toBe("organization_announcement_events");
-  });
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("stores an authenticated barrier report with a validated target reference", async () => {
     const db = await getDb();

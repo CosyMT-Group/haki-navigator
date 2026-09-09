@@ -68,13 +68,16 @@ describe("Business Directory queries the canonical organizations table (producti
     }
   });
 
-  // Guards against reintroducing the mirror-image bug: business_profiles.
-  // organizationId is nullable by design, and this exact scenario (a
-  // profile row created without a canonical-organization link) already
-  // exists in this codebase's own test fixtures. A LEFT JOIN FROM
-  // organizations would make such a row permanently unreachable -- trading
-  // one invisibility bug for its opposite. FULL JOIN is required.
-  it("a business_profiles row with no linked organizationId is still discoverable (FULL JOIN, not LEFT JOIN)", async () => {
+  // Originally guarded against reintroducing the mirror-image bug: a
+  // business_profiles row created without a canonical-organization link
+  // (organizationId null) needing FULL JOIN, not LEFT JOIN, from
+  // organizations to stay reachable. migration 0071 made organizationId
+  // NOT NULL (with a real FK), so this precondition can no longer be
+  // constructed at all -- every profile row is now guaranteed to join to a
+  // real organizations row. Skipped rather than deleted or faked: the FULL
+  // JOIN discipline itself still matters for the organizations-with-no-
+  // profile direction, proven by the test above.
+  it.skip("a business_profiles row with no linked organizationId is still discoverable (FULL JOIN, not LEFT JOIN) -- obsolete since organizationId became NOT NULL", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const [orphanProfile] = await db.insert(businessProfiles).values({

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { businessProfiles } from "../drizzle/schema";
+import { businessProfiles, organizations } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { normalizeEcosystemKey, getEcosystem, buildEcosystemBreadcrumbs } from "../client/src/lib/ecosystemIntelligence";
 import { resolveIndustryModule, DEFAULT_INDUSTRY_MODULE } from "../client/src/lib/organizationIndustryModules";
@@ -168,7 +168,14 @@ describe("Universal Organization Profile — cross-industry validation (real see
       if (!db) throw new Error("Database unavailable");
 
       const slug = `test-only-${testCase.expectEcosystemKey}-${Date.now()}`;
+      // business_profiles.organizationId is NOT NULL (migration 0071) --
+      // this fixture predates that migration and needs its own disposable
+      // canonical organizations row, cleaned up alongside the profile below.
+      const [org] = await db.insert(organizations).values({
+        canonicalName: testCase.name, orgType: "business", verificationStatus: "unverified",
+      }).returning({ id: organizations.id });
       const [inserted] = await db.insert(businessProfiles).values({
+        organizationId: org!.id,
         name: testCase.name,
         slug,
         area: "Test-only validation record",
@@ -191,6 +198,7 @@ describe("Universal Organization Profile — cross-industry validation (real see
         expect(module).not.toBe(DEFAULT_INDUSTRY_MODULE);
       } finally {
         await db.delete(businessProfiles).where(eq(businessProfiles.id, inserted.id));
+        await db.delete(organizations).where(eq(organizations.id, org!.id));
       }
     });
   }

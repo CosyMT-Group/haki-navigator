@@ -13,6 +13,7 @@ import {
   opsSignals,
 } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -60,7 +61,9 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
     const otherOwnerId = 222_333_444;
     const slug = `oic-p3-test-${Date.now()}`;
 
+    const orgOrgId = await createTestOrganization(db, "OIC Phase 3 Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgOrgId,
       name: "OIC Phase 3 Test Org",
       slug,
       area: "Test-only validation record",
@@ -70,7 +73,9 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
       verificationStatus: "unverified",
     } as any).returning();
 
+    const otherOrgOrgId = await createTestOrganization(db, "OIC Phase 3 Test Org (Other Owner)");
     const [otherOrg] = await db.insert(businessProfiles).values({
+      organizationId: otherOrgOrgId,
       name: "OIC Phase 3 Test Org (Other Owner)",
       slug: `oic-p3-other-${Date.now()}`,
       area: "Test-only validation record",
@@ -134,6 +139,8 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, otherOrg.id));
+      await deleteTestOrganization(db, orgOrgId);
+      await deleteTestOrganization(db, otherOrgOrgId);
     }
   });
 
@@ -142,7 +149,9 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 333_222_111;
+    const orgId = await createTestOrganization(db, "OIC Phase 3 Empty-State Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "OIC Phase 3 Empty-State Test Org",
       slug: `oic-p3-empty-${Date.now()}`,
       area: "Test-only validation record",
@@ -166,6 +175,7 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
       expect(result!.trend.direction).toBe("insufficient_data");
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -174,7 +184,9 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 111_999_222;
+    const orgId = await createTestOrganization(db, "OIC Phase 3 Trend Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "OIC Phase 3 Trend Test Org",
       slug: `oic-p3-trend-${Date.now()}`,
       area: "Test-only validation record",
@@ -225,6 +237,7 @@ describe("OIC Phase 3 — real data reconnection and cross-organization isolatio
       await db.delete(opsServicePerformance).where(eq(opsServicePerformance.id, perfOlder.id));
       await db.delete(opsServicePerformance).where(eq(opsServicePerformance.id, perfNewer.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });
@@ -256,9 +269,9 @@ describe("OIC Phase 3 — UI wiring and data-honesty", () => {
 
   it("the server procedure re-derives organization identity from ctx.user.id and never accepts a client-supplied entity id", () => {
     const source = projectFile("server", "routers", "ops.ts");
-    const procedureStart = source.indexOf("getMyOrganizationOperations: protectedProcedure.query");
+    const procedureStart = source.indexOf("getMyOrganizationOperations: protectedProcedure");
     expect(procedureStart).toBeGreaterThan(-1);
-    const procedureSource = source.slice(procedureStart, procedureStart + 500);
+    const procedureSource = source.slice(procedureStart, procedureStart + 1200);
     expect(procedureSource).toContain("eq(businessProfiles.claimedByUserId, ctx.user.id)");
   });
 

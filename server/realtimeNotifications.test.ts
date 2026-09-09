@@ -74,7 +74,7 @@ describe("realtime notification dispatchers", () => {
       title: "Generic realtime event",
     });
     unsubscribe();
-  }, 15000);
+  }, 45000); // pays the one-time PGlite master-reseed cost (see server/db.ts) via appRouter's first DB access
 
   it("dispatches the durable civic notification after persistence", async () => {
     const received: any[] = [];
@@ -96,5 +96,5 @@ describe("realtime notification dispatchers", () => {
       title: "Durable civic event",
     });
     unsubscribe();
-  }, 15000);
+  }, 45000); // pays the one-time PGlite master-reseed cost (see server/db.ts) via appRouter's first DB access
 });

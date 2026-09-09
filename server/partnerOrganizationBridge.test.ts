@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { servicePartners, businessProfiles, ckmOrganisations } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -53,7 +54,7 @@ describe("Partner organization bridge — the real Haki Navigator Secretariat du
     expect(partnerRow!.name).toBe("Haki Navigator Secretariat");
     expect(ckmRow!.name).toBe("Haki Navigator Secretariat");
     expect(partnerRow!.organizationId).toBeNull();
-  });
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("a non-admin cannot link or scan for partner organization overlaps", async () => {
     const caller = appRouter.createCaller(makeUserContext(990_100_200));
@@ -122,7 +123,9 @@ describe("Partner organization bridge — the real Haki Navigator Secretariat du
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 990_900_100;
+    const orgId = await createTestOrganization(db, "Partner Currency Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Partner Currency Test Org", slug: `partner-currency-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology", currency: "ZAR",
     } as any).returning();
@@ -142,6 +145,7 @@ describe("Partner organization bridge — the real Haki Navigator Secretariat du
     } finally {
       await db.delete(servicePartners).where(eq(servicePartners.id, partner.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });

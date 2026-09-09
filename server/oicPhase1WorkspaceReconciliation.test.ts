@@ -48,11 +48,14 @@ describe("OIC Phase 1 — canonical organization workspace reconciliation", () =
     expect(source).toContain("const isVerified = profile.claimStatus");
   });
 
-  it("non-functional buttons (no real backend exists) are honestly disabled and disclosed, not silent dead clicks", () => {
+  it("non-functional buttons (no real backend exists) are honestly disabled and disclosed, not silent dead clicks -- and Edit Profile, once built, became a real link instead", () => {
     const source = projectFile("client", "src", "pages", "BusinessDashboard.tsx");
-    // Edit Profile: no updateBusinessProfile-style mutation exists anywhere in businesses.ts
-    expect(source).toMatch(/<Button variant="outline" disabled title="Profile editing isn't available yet/);
-    // Add offering: no such mutation exists either
+    // Edit Profile shipped for real (see EditOrganization.tsx / updateMyOrganization,
+    // project_admin_crud_audit) -- it's no longer a disabled placeholder, it's a
+    // genuine link into the real edit flow.
+    expect(source).toMatch(/<Link href="\/organizations\/edit">/);
+    expect(source).not.toContain("Profile editing isn't available yet");
+    // Add offering: still no such mutation exists
     expect(source).toMatch(/<Button size="icon" variant="ghost" disabled title="Adding services isn't available yet/);
     // Complete Verification: verification is admin-only (adminVerifyBusiness); no self-service action exists
     expect(source).not.toContain("Complete Verification");

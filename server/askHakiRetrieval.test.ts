@@ -24,7 +24,7 @@ describe("Phase 8 Ask HAKI retrieval", () => {
     expect(result.internalKnowledgeArticles.length).toBeGreaterThan(0);
     expect(result.searchedOnline).toBe(false);
     expect(result.fallbackNotice).toBeNull();
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("keeps CIPE assistant provenance internal-first and honest for illustrative context", async () => {
     const caller = appRouter.createCaller(makePublicContext());
@@ -43,7 +43,7 @@ describe("Phase 8 Ask HAKI retrieval", () => {
       expect(result.retrievalProvenance.internalKnowledgeMatched).toBe(false);
       expect(result.answer).toContain("illustrative");
     }
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   // MASTER/10 Track 4.3: previously, any consultationId not present in the
   // small curated SEED_CIPE_CONSULTATIONS array (i.e. any real, database-
@@ -85,12 +85,12 @@ describe("Phase 8 Ask HAKI retrieval", () => {
     expect(result.retrievalProvenance).not.toHaveProperty("confidenceScore");
 
     await db.delete(consultations).where(eq(consultations.id, inserted.id));
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("throws NOT_FOUND for a consultationId that matches neither the seed set nor the database, instead of silently answering about the wrong consultation", async () => {
     const caller = appRouter.createCaller(makePublicContext());
     await expect(
       caller.cipe.askHakiCipeAssistant({ consultationId: 999_999_999, question: "test" })
     ).rejects.toThrow();
-  }, 20000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

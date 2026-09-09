@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -46,7 +47,9 @@ describe("Multi-industry organizations (Gate 12)", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 800_100_200;
+    const orgId = await createTestOrganization(db, "Multi Industry Test Group");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Multi Industry Test Group", slug: `multi-industry-test-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -66,6 +69,7 @@ describe("Multi-industry organizations (Gate 12)", () => {
       expect((profileResult.profile as any).secondaryIndustries.sort()).toEqual(["finance", "healthcare"]);
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -74,7 +78,9 @@ describe("Multi-industry organizations (Gate 12)", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 800_300_400;
+    const orgId = await createTestOrganization(db, "Multi Industry Validation Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Multi Industry Validation Test Org", slug: `multi-industry-validation-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -87,6 +93,7 @@ describe("Multi-industry organizations (Gate 12)", () => {
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -95,7 +102,9 @@ describe("Multi-industry organizations (Gate 12)", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 800_500_600;
+    const orgId = await createTestOrganization(db, "Multi Industry Primary-Duplicate Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Multi Industry Primary-Duplicate Test Org", slug: `multi-industry-dup-${Date.now()}`,
       area: "Test-only validation record", category: "Financial Services",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -108,6 +117,7 @@ describe("Multi-industry organizations (Gate 12)", () => {
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -117,7 +127,9 @@ describe("Multi-industry organizations (Gate 12)", () => {
 
     const ownerA = 800_700_800;
     const ownerB = 800_900_100;
+    const orgAId = await createTestOrganization(db, "Multi Industry Cross-Org Test A");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAId,
       name: "Multi Industry Cross-Org Test A", slug: `multi-industry-cross-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
@@ -130,6 +142,7 @@ describe("Multi-industry organizations (Gate 12)", () => {
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
+      await deleteTestOrganization(db, orgAId);
     }
   });
 
@@ -138,7 +151,9 @@ describe("Multi-industry organizations (Gate 12)", () => {
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 801_100_200;
+    const orgId = await createTestOrganization(db, "Multi Industry Search Test Group");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Multi Industry Search Test Group", slug: `multi-industry-search-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -168,6 +183,7 @@ describe("Multi-industry organizations (Gate 12)", () => {
       expect(allRows.length).toBe(1);
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });

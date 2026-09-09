@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles, businessServiceOfferings, businessOfferingRequirements } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -50,7 +51,9 @@ describe("Requirements consolidation — structured data takes priority, legacy 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 997_100_200;
+    const orgId = await createTestOrganization(db, "Requirements Consolidation Legacy-Only Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirements Consolidation Legacy-Only Test Org", slug: `req-consolidation-legacy-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -71,6 +74,7 @@ describe("Requirements consolidation — structured data takes priority, legacy 
     } finally {
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 
@@ -79,7 +83,9 @@ describe("Requirements consolidation — structured data takes priority, legacy 
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 997_300_400;
+    const orgId = await createTestOrganization(db, "Requirements Consolidation Both Test Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Requirements Consolidation Both Test Org", slug: `req-consolidation-both-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -107,6 +113,7 @@ describe("Requirements consolidation — structured data takes priority, legacy 
       await db.delete(businessOfferingRequirements).where(eq(businessOfferingRequirements.businessServiceOfferingId, offering.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });

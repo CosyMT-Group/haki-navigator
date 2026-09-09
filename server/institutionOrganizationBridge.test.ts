@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { institutions, businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -36,16 +37,28 @@ function makeUserContext(userId: number): TrpcContext {
 // data in this test environment, so this suite creates its own isolated,
 // clearly-marked test-only overlap rather than assuming one exists.
 describe("Institution organization bridge — reconciling institutions with the business directory", () => {
+  // institutions.organizationId / business_profiles.organizationId are NOT
+  // NULL (migration 0071) -- this fixture predates that migration and used
+  // to leave both null to simulate "neither side reconciled yet". The
+  // router's own sameCanonicalIdentity check (institutions.ts) treats any
+  // two DIFFERENT non-null organizationIds the same as "not yet
+  // reconciled" (its comment: "both still null is not sameness"), so two
+  // distinct disposable organizations rows reproduce the identical
+  // unreconciled-overlap scenario without violating the constraint.
   async function makeOverlapFixture(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, name: string) {
+    const institutionOrgId = await createTestOrganization(db, name, "institution");
+    const businessOrgId = await createTestOrganization(db, name, "business");
     const [institution] = await db.insert(institutions).values({
+      organizationId: institutionOrgId,
       name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-inst-${Date.now()}`,
       institutionType: "state_agency",
     } as any).returning();
     const [business] = await db.insert(businessProfiles).values({
+      organizationId: businessOrgId,
       name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-bp-${Date.now()}`,
       area: "Test-only validation record", category: "Government-owned businesses",
     } as any).returning();
-    return { institution: institution!, business: business! };
+    return { institution: institution!, business: business!, institutionOrgId, businessOrgId };
   }
 
   async function cleanupFixture(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, institutionId: number, businessProfileId: number) {
@@ -63,7 +76,7 @@ describe("Institution organization bridge — reconciling institutions with the 
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
-    const { institution, business } = await makeOverlapFixture(db, `Reconciliation Scan Test Authority ${Date.now()}`);
+    const { institution, business, institutionOrgId, businessOrgId } = await makeOverlapFixture(db, `Reconciliation Scan Test Authority ${Date.now()}`);
 
     try {
       const adminCaller = appRouter.createCaller(makeAdminContext(992_300_400));
@@ -73,6 +86,8 @@ describe("Institution organization bridge — reconciling institutions with the 
       expect(match!.businessProfileId).toBe(business.id);
     } finally {
       await cleanupFixture(db, institution.id, business.id);
+      await deleteTestOrganization(db, institutionOrgId);
+      await deleteTestOrganization(db, businessOrgId);
     }
   });
 
@@ -80,7 +95,7 @@ describe("Institution organization bridge — reconciling institutions with the 
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
-    const { institution, business } = await makeOverlapFixture(db, `Reconciliation Auto-Link Test Authority ${Date.now()}`);
+    const { institution, business, institutionOrgId, businessOrgId } = await makeOverlapFixture(db, `Reconciliation Auto-Link Test Authority ${Date.now()}`);
 
     try {
       const adminCaller = appRouter.createCaller(makeAdminContext(992_500_600));
@@ -99,6 +114,8 @@ describe("Institution organization bridge — reconciling institutions with the 
       expect(secondRun.pairs.some((p: any) => p.institutionId === institution.id)).toBe(false);
     } finally {
       await cleanupFixture(db, institution.id, business.id);
+      await deleteTestOrganization(db, institutionOrgId);
+      await deleteTestOrganization(db, businessOrgId);
     }
   });
 
@@ -106,7 +123,7 @@ describe("Institution organization bridge — reconciling institutions with the 
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
 
-    const { institution, business } = await makeOverlapFixture(db, `Reconciliation Already-Linked Test Authority ${Date.now()}`);
+    const { institution, business, institutionOrgId, businessOrgId } = await makeOverlapFixture(db, `Reconciliation Already-Linked Test Authority ${Date.now()}`);
     const adminCaller = appRouter.createCaller(makeAdminContext(992_700_800));
 
     try {
@@ -115,6 +132,8 @@ describe("Institution organization bridge — reconciling institutions with the 
       expect(candidates.some((c: any) => c.institutionId === institution.id)).toBe(false);
     } finally {
       await cleanupFixture(db, institution.id, business.id);
+      await deleteTestOrganization(db, institutionOrgId);
+      await deleteTestOrganization(db, businessOrgId);
     }
   });
 });

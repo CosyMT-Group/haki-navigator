@@ -4,6 +4,7 @@ import { appRouter } from "./routers";
 import { getDb } from "./db";
 import { businessAnnouncements, businessProfiles } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 function makePublicContext(): TrpcContext {
   return {
@@ -20,9 +21,12 @@ describe("Phase 4 organization communications", () => {
     if (!db) return;
 
     const suffix = Date.now().toString();
+    const firstOrgId = await createTestOrganization(db, `Phase 4 Test Bank ${suffix}`);
+    const secondOrgId = await createTestOrganization(db, `Unrelated Phase 4 Test Bank ${suffix}`);
     const [firstProfile] = await db
       .insert(businessProfiles)
       .values({
+        organizationId: firstOrgId,
         name: `Phase 4 Test Bank ${suffix}`,
         slug: `phase4-test-bank-${suffix}`,
         category: "Financial Services",
@@ -33,6 +37,7 @@ describe("Phase 4 organization communications", () => {
     const [secondProfile] = await db
       .insert(businessProfiles)
       .values({
+        organizationId: secondOrgId,
         name: `Unrelated Phase 4 Test Bank ${suffix}`,
         slug: `unrelated-phase4-test-bank-${suffix}`,
         category: "Financial Services",
@@ -78,5 +83,7 @@ describe("Phase 4 organization communications", () => {
     await db.delete(businessAnnouncements).where(eq(businessAnnouncements.businessProfileId, secondProfile.id));
     await db.delete(businessProfiles).where(eq(businessProfiles.id, firstProfile.id));
     await db.delete(businessProfiles).where(eq(businessProfiles.id, secondProfile.id));
+    await deleteTestOrganization(db, firstOrgId);
+    await deleteTestOrganization(db, secondOrgId);
   });
 });

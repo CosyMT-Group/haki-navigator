@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles, businessLocations, businessServiceOfferings, businessOfferingRequirements, jurisdictions, organizationJurisdictionalPresences } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -93,7 +94,9 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
     const [usJurisdiction] = await db.insert(jurisdictions).values({
       isoCode: "US", name: "United States", currency: "USD",
     } as any).returning();
+    const orgId = await createTestOrganization(db, "Test-only US Holdings Co");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Test-only US Holdings Co", slug: `test-only-us-holdings-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -121,6 +124,7 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
       await deletePresencesForBusinessProfile(db, org.id);
       await db.delete(businessLocations).where(eq(businessLocations.id, location.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
       await db.delete(jurisdictions).where(eq(jurisdictions.id, usJurisdiction.id));
     }
   });
@@ -133,7 +137,9 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
     const [hkJurisdiction] = await db.insert(jurisdictions).values({
       isoCode: "HK", name: "Hong Kong", currency: "HKD",
     } as any).returning();
+    const orgId = await createTestOrganization(db, "Test-only Hong Kong Trading Co");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Test-only Hong Kong Trading Co", slug: `test-only-hk-trading-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -158,6 +164,7 @@ describe("Jurisdiction architecture — Cases B/C: foreign organization operatin
       await deletePresencesForBusinessProfile(db, org.id);
       await db.delete(businessLocations).where(eq(businessLocations.id, location.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
       await db.delete(jurisdictions).where(eq(jurisdictions.id, hkJurisdiction.id));
     }
   });
@@ -170,7 +177,9 @@ describe("Jurisdiction architecture — Case D: multi-jurisdiction organization,
 
     const ownerId = 995_700_800;
     const [usJurisdiction] = await db.insert(jurisdictions).values({ isoCode: "US", name: "United States", currency: "USD" } as any).returning();
+    const orgId = await createTestOrganization(db, "Test-only Global Holdings Co");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Test-only Global Holdings Co", slug: `test-only-global-holdings-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -197,6 +206,7 @@ describe("Jurisdiction architecture — Case D: multi-jurisdiction organization,
       await db.delete(businessLocations).where(eq(businessLocations.id, nairobiLocation.id));
       await db.delete(businessLocations).where(eq(businessLocations.id, kampalaLocation.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
       await db.delete(jurisdictions).where(eq(jurisdictions.id, usJurisdiction.id));
     }
   });
@@ -220,7 +230,9 @@ describe("Jurisdiction architecture — Case E: HAKI can add a new jurisdiction 
       // — no ugandaOrganisations table, no uganda-specific router, no new
       // code path of any kind.
       const ownerId = 996_100_200;
+      const orgId = await createTestOrganization(db, "Test-only Uganda Validation Org");
       const [org] = await db.insert(businessProfiles).values({
+        organizationId: orgId,
         name: "Test-only Uganda Validation Org", slug: `test-only-uganda-${Date.now()}`,
         area: "Test-only validation record", category: "Technology",
         claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -233,6 +245,7 @@ describe("Jurisdiction architecture — Case E: HAKI can add a new jurisdiction 
       } finally {
         await deletePresencesForBusinessProfile(db, org.id);
         await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+        await deleteTestOrganization(db, orgId);
       }
     } finally {
       await db.delete(jurisdictions).where(eq(jurisdictions.id, uganda.id));
@@ -246,7 +259,9 @@ describe("Jurisdiction architecture — requirement engine hardcoding fix (Secti
     if (!db) throw new Error("Database unavailable");
 
     const ownerId = 996_300_400;
+    const orgId = await createTestOrganization(db, "Test-only Uganda Requirement Org");
     const [org] = await db.insert(businessProfiles).values({
+      organizationId: orgId,
       name: "Test-only Uganda Requirement Org", slug: `test-only-ug-req-${Date.now()}`,
       area: "Test-only validation record", category: "Government-owned businesses",
       claimedByUserId: ownerId, claimStatus: "verified", verificationStatus: "unverified",
@@ -280,6 +295,7 @@ describe("Jurisdiction architecture — requirement engine hardcoding fix (Secti
       await db.delete(businessOfferingRequirements).where(eq(businessOfferingRequirements.businessServiceOfferingId, offering.id));
       await db.delete(businessServiceOfferings).where(eq(businessServiceOfferings.id, offering.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, org.id));
+      await deleteTestOrganization(db, orgId);
     }
   });
 });
