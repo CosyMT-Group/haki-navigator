@@ -72,7 +72,7 @@ describe("organizations.search — cross-type organization discoverability", () 
       await db.delete(organizations).where(eq(organizations.id, govOrg.id));
       await db.delete(organizations).where(eq(organizations.id, instOrg.id));
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("excludes an institution already merged onto an existing business from appearing as a second, phantom result", async () => {
     const db = await getDb();
@@ -100,7 +100,7 @@ describe("organizations.search — cross-type organization discoverability", () 
       await db.delete(institutions).where(eq(institutions.id, instRow.id));
       await db.delete(organizations).where(eq(organizations.id, org.id));
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("returns an empty array, not an error, for a query matching nothing", async () => {
     const caller = appRouter.createCaller(makeContext());

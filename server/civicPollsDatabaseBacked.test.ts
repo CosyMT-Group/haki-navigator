@@ -84,12 +84,12 @@ describe("civic polls — canonical database path", () => {
       // as a real submitted vote would be.
       await db.update(civicPolls).set({ status: "archived" }).where(eq(civicPolls.id, inserted.id));
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("falls back to the labelled illustrative dataset when no canonical poll matches", async () => {
     const caller = appRouter.createCaller(makeContext());
     await expect(
       caller.polls.getPollBySlug({ slug: "definitely-not-a-real-poll-slug" })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

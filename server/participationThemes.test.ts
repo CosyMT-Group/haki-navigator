@@ -62,7 +62,7 @@ describe("computeThemeAnalysis -- real theme extraction, never fabricated", () =
     expect(row).toBeTruthy();
     expect(row.inputCount).toBe(3);
     expect((row.themesJson as any).themes).toHaveLength(2);
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("returns the cached analysis instead of calling the LLM again when the input count hasn't changed", async () => {
     vi.mocked(invokeLLM).mockClear();
@@ -78,7 +78,7 @@ describe("computeThemeAnalysis -- real theme extraction, never fabricated", () =
     const second = await computeThemeAnalysis("survey", 555003, REAL_TEXTS, 0);
     expect(second!.cached).toBe(true);
     expect(invokeLLM).toHaveBeenCalledTimes(1); // still 1 -- not called again
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("throws a clear error rather than silently returning garbage when the LLM violates its own schema contract", async () => {
     vi.mocked(invokeLLM).mockResolvedValue({
@@ -86,5 +86,5 @@ describe("computeThemeAnalysis -- real theme extraction, never fabricated", () =
       model: "test-model",
     } as any);
     await expect(computeThemeAnalysis("petition", 555004, REAL_TEXTS, 0, { forceRecompute: true })).rejects.toThrow();
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

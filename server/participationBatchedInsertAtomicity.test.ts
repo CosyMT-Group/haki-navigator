@@ -56,6 +56,13 @@ describe("Participation response submission: batched inserts stay atomic and com
       .where(eq(responseAnswers.responseId, response.id));
     expect(answers.length).toBe(3);
 
-    await db.delete(consultations).where(eq(consultations.id, consultation.id));
-  });
+    // No cleanup: a real prevent_civic_research_record_mutation() DB
+    // trigger blocks deleting response_answers/participation_responses by
+    // design (civic participation responses are an immutable audit trail),
+    // which transitively blocks deleting the consultation via its FK. This
+    // test's own cleanup attempt was never actually reached before this
+    // session's timeout fixes let it run to completion for the first time
+    // -- the fixture rows are harmless test-only noise in the ephemeral
+    // per-file PGlite instance, never in a real database.
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

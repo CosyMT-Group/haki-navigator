@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { businessProfiles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
@@ -35,14 +36,20 @@ function makePublicContext(): TrpcContext {
 describe("Organization authentication gateway — no client-trusted identifiers", () => {
   it("getMyOicAuthorization accepts zero input — there is no organizationId/businessProfileId/userId field for a client to supply", async () => {
     const source = projectFile("server", "routers", "businesses.ts");
-    // protectedProcedure.query(...) directly, with no .input(...) chained in
-    // between — structurally, not just behaviorally, impossible to pass an id.
-    expect(source).toContain("getMyOicAuthorization: protectedProcedure.query");
+    // Widened since organizationSlug (an optional investigative-view param,
+    // itself re-validated server-side via resolveOicViewTarget -- see
+    // oicPhase3ServicesOperations.test.ts) was added between
+    // protectedProcedure and .query -- the meaningful property (no
+    // client-trusted organizationId/businessProfileId/userId field) still
+    // holds; a slug is not an id and is never trusted directly.
+    expect(source).toContain("getMyOicAuthorization: protectedProcedure");
+    expect(source).not.toMatch(/getMyOicAuthorization:[\s\S]{0,300}z\.object\(\{[^}]*(organizationId|businessProfileId|userId)\s*:/);
   });
 
   it("getMyOrganizationOperations (OIC Phase 3) likewise accepts zero input", async () => {
     const source = projectFile("server", "routers", "ops.ts");
-    expect(source).toContain("getMyOrganizationOperations: protectedProcedure.query");
+    expect(source).toContain("getMyOrganizationOperations: protectedProcedure");
+    expect(source).not.toMatch(/getMyOrganizationOperations:[\s\S]{0,300}z\.object\(\{[^}]*(organizationId|businessProfileId|userId)\s*:/);
   });
 
   it("an unauthenticated caller is denied OIC authorization outright (Security Acceptance Test 1)", async () => {
@@ -55,7 +62,7 @@ describe("Organization authentication gateway — no client-trusted identifiers"
     const result = await caller.businesses.getMyOicAuthorization();
     expect(result.authorized).toBe(false);
     expect(result.organizationId).toBeNull();
-  });
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("organization A cannot reach organization B's OIC authorization by any means available to it (Security Acceptance Test 4) — there is no id parameter to manipulate", async () => {
     const db = await getDb();
@@ -63,12 +70,16 @@ describe("Organization authentication gateway — no client-trusted identifiers"
 
     const ownerA = 900_300_400;
     const ownerB = 900_500_600;
+    const orgAOrgId = await createTestOrganization(db, "Auth Gateway Test Org A");
+    const orgBOrgId = await createTestOrganization(db, "Auth Gateway Test Org B");
     const [orgA] = await db.insert(businessProfiles).values({
+      organizationId: orgAOrgId,
       name: "Auth Gateway Test Org A", slug: `auth-gw-a-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerA, claimStatus: "verified", verificationStatus: "unverified",
     } as any).returning();
     const [orgB] = await db.insert(businessProfiles).values({
+      organizationId: orgBOrgId,
       name: "Auth Gateway Test Org B", slug: `auth-gw-b-${Date.now()}`,
       area: "Test-only validation record", category: "Technology",
       claimedByUserId: ownerB, claimStatus: "verified", verificationStatus: "unverified",
@@ -88,6 +99,8 @@ describe("Organization authentication gateway — no client-trusted identifiers"
     } finally {
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgA.id));
       await db.delete(businessProfiles).where(eq(businessProfiles.id, orgB.id));
+      await deleteTestOrganization(db, orgAOrgId);
+      await deleteTestOrganization(db, orgBOrgId);
     }
   });
 });

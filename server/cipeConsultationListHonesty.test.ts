@@ -52,7 +52,7 @@ describe("CIPE consultation list honesty", () => {
     } finally {
       await db.delete(consultations).where(eq(consultations.id, real.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("every returned consultation is explicitly marked isDemo:true (illustrative) or isDemo:false (recorded) -- never ambiguous", async () => {
     const caller = appRouter.createCaller(makePublicContext());
@@ -83,5 +83,5 @@ describe("CIPE consultation list honesty", () => {
     } finally {
       await db.delete(consultations).where(eq(consultations.id, real.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

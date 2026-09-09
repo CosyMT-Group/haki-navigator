@@ -77,5 +77,5 @@ describe("candidateJourneySlugs — pinned intent-to-journey mappings (MASTER/10
         expect(row, `expected a real journey_templates row for "${journeySlug}" (referenced by intent "${intentSlug}")`).toBeDefined();
       }
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

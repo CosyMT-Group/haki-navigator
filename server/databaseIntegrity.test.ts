@@ -43,7 +43,7 @@ describe("Database-wide referential integrity (Stage 3 Phase 2)", () => {
       }
     }
     expect(orphans, orphans.join("\n")).toEqual([]);
-  });
+  }, 90000); // one query per FK column (100+) plus the one-time PGlite master-reseed cost (see server/db.ts) -- genuinely slow, not hung
 
   it("every foreign key column in the public schema has a supporting index (Stage 3 §22)", async () => {
     const db = await getDb();

@@ -7,6 +7,7 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { users, platformNotifications, notices, noticeSources, noticeSubscriptions, emergencyScenarios, incidents, businessProfiles, businessAnnouncements, organizations, organizationMemberships } from "../drizzle/schema";
 import { registerNotificationStream, formatSseFrame } from "./_core/realtimeNotifications";
+import { createTestOrganization, deleteTestOrganization } from "./testHelpers/organizationFixture";
 
 function makeUserContext(userId: number, role: string = "citizen"): TrpcContext {
   return {
@@ -84,7 +85,7 @@ describe("Notification architecture repair", () => {
     } finally {
       await db.delete(platformNotifications).where(eq(platformNotifications.userId, userId));
     }
-  });
+  }, 60000); // first DB-touching test in this file pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("a published notice's subscriber notification carries a working actionUrl deep link", async () => {
     const db = await getDb();
@@ -166,7 +167,9 @@ describe("Notification architecture repair", () => {
       const suffix = Date.now();
       const [owner] = await db.insert(users).values({ openId: `test-only-announce-owner-${suffix}`, name: "Test-only Owner" } as any).returning();
       const [stranger] = await db.insert(users).values({ openId: `test-only-announce-stranger-${suffix}`, name: "Test-only Stranger" } as any).returning();
+      const orgId = await createTestOrganization(db, `Test-only Bank ${suffix}`);
       const [profile] = await db.insert(businessProfiles).values({
+        organizationId: orgId,
         name: `Test-only Bank ${suffix}`, slug: `test-only-bank-${suffix}`,
         category: "Financial Services", area: "Nairobi", verificationStatus: "verified",
         claimedByUserId: owner.id,
@@ -202,9 +205,10 @@ describe("Notification architecture repair", () => {
         await db.delete(platformNotifications).where(inArray(platformNotifications.userId, [owner.id, stranger.id]));
         await db.delete(businessAnnouncements).where(eq(businessAnnouncements.businessProfileId, profile.id));
         await db.delete(businessProfiles).where(eq(businessProfiles.id, profile.id));
+        await deleteTestOrganization(db, orgId);
         await db.delete(users).where(inArray(users.id, [owner.id, stranger.id]));
       }
-    });
+    }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts) if this is the first DB-touching test to run
 
     it("an active organization member can also publish, and every active member (not just the publisher) is notified", async () => {
       const db = await getDb();

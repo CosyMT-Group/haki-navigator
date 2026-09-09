@@ -48,7 +48,7 @@ describe("Emergency incident subject/dimension model (migration 0041)", () => {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("one subject can hold multiple independently-closable dimensions (stabbing: medical + criminal_security)", async () => {
     const db = await getDb();
@@ -79,7 +79,7 @@ describe("Emergency incident subject/dimension model (migration 0041)", () => {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("a population subject can be created with an estimated count (flood)", async () => {
     const db = await getDb();
@@ -101,7 +101,7 @@ describe("Emergency incident subject/dimension model (migration 0041)", () => {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("a subject cannot hold two simultaneous active dimensions of the same type, but can reopen one after closure", async () => {
     const db = await getDb();
@@ -225,5 +225,5 @@ describe("Emergency incident subject/dimension model (migration 0041)", () => {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
     }
-  });
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

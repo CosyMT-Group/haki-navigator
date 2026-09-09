@@ -85,7 +85,7 @@ describe("ops.getTrustGovernanceDashboard — real aggregation", () => {
     await db.delete(opsEntityStatus).where(eq(opsEntityStatus.entityId, orgA.id));
     await db.delete(ckmOrganisations).where(eq(ckmOrganisations.id, orgA.id));
     await db.delete(ckmOrganisations).where(eq(ckmOrganisations.id, orgB.id));
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("returns the honest empty state when no organisations exist for a jurisdiction, not a fabricated one", async () => {
     const db = await getDb();
@@ -95,5 +95,5 @@ describe("ops.getTrustGovernanceDashboard — real aggregation", () => {
     expect(result.platform.totalEntities).toBe(0);
     expect(result.topOrganisations).toEqual([]);
     expect(result.sectorBreakdown).toEqual([]);
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });

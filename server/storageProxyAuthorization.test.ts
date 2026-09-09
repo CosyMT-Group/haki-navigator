@@ -42,7 +42,7 @@ describe("storage-proxy authorization — resolveStorageAuthorization", () => {
     if (!result.ok) {
       expect(result.status).toBe(401);
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("rejects an authenticated user with no relationship to the owning workspace — 403", async () => {
     const db = await getDb();
@@ -58,7 +58,7 @@ describe("storage-proxy authorization — resolveStorageAuthorization", () => {
     if (!result.ok) {
       expect(result.status).toBe(403);
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("authorizes the workspace owner", async () => {
     const db = await getDb();
@@ -70,7 +70,7 @@ describe("storage-proxy authorization — resolveStorageAuthorization", () => {
 
     const result = await resolveStorageAuthorization(db, owner, key);
     expect(result.ok).toBe(true);
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("authorizes an invited (non-owner) workspace member", async () => {
     const db = await getDb();
@@ -84,7 +84,7 @@ describe("storage-proxy authorization — resolveStorageAuthorization", () => {
 
     const result = await resolveStorageAuthorization(db, member, key);
     expect(result.ok).toBe(true);
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   it("rejects a key that matches no task_evidence row, even for a real authenticated user — proves closed-by-default, no public-asset fallback exists", async () => {
     const db = await getDb();
@@ -97,7 +97,7 @@ describe("storage-proxy authorization — resolveStorageAuthorization", () => {
     if (!result.ok) {
       expect(result.status).toBe(404);
     }
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 });
 
 describe("storage-proxy authorization — real HTTP route", () => {
@@ -115,7 +115,7 @@ describe("storage-proxy authorization — real HTTP route", () => {
 
     const res = await fetch(`${baseUrl}/manus-storage/test/whatever.pdf`, { redirect: "manual" });
     expect(res.status).toBe(401);
-  }, 30000);
+  }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 
   afterAll(async () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
