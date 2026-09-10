@@ -2674,6 +2674,12 @@ export const incidents = pgTable("incidents", {
   locationConfidence: text("locationConfidence"), // "exact" | "approximate" | "described"
   locationSource: text("locationSource"), // "gps" | "manual" | "responder_confirmed"
   locationCapturedAt: timestamp("locationCapturedAt"),
+  // Offline-first submission queue support (migration 0090): a client
+  // retrying the same queued report (poor connectivity, uncertain whether
+  // the first attempt reached the server) sends the same key and gets the
+  // same incident back rather than creating a duplicate. Same shape as
+  // institutional_reports.idempotencyKey (migration 0052).
+  idempotencyKey: text("idempotencyKey"),
   description: text("description"),
   occurredAt: timestamp("occurredAt").defaultNow().notNull(),
   acknowledgedAt: timestamp("acknowledgedAt"),

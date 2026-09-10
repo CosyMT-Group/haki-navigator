@@ -507,6 +507,11 @@ export const emergencyRouter = router({
       locationSource: z.enum(["gps", "manual", "responder_confirmed"]).optional(),
       isMinor: z.boolean().optional(),
       guardianUserId: z.number().int().optional(),
+      // Offline-first submission queue support (migration 0090). Optional:
+      // a caller that doesn't send one (most existing callers, and any
+      // client not yet updated) gets the pre-existing behavior exactly --
+      // no key stored, ordinary insert, no idempotency check.
+      idempotencyKey: z.string().min(1).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -514,6 +519,30 @@ export const emergencyRouter = router({
 
       const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.id, input.scenarioId)).limit(1);
       if (!scenario) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown emergency scenario." });
+
+      // Idempotency: a retried submission with the SAME key returns the
+      // incident/subject/dimension the original call already created,
+      // instead of creating a duplicate incident. Backstopped by
+      // incidents_idempotency_unique (migration 0090) at the database
+      // layer, same pattern as submitInstitutionalReport (migration 0052).
+      if (input.idempotencyKey) {
+        const [existingIncident] = await db.select().from(incidents).where(eq(incidents.idempotencyKey, input.idempotencyKey)).limit(1);
+        if (existingIncident) {
+          const [existingSubject] = await db.select().from(incidentSubjects)
+            .where(eq(incidentSubjects.incidentId, existingIncident.id)).orderBy(asc(incidentSubjects.createdAt)).limit(1);
+          const [existingDimension] = existingSubject
+            ? await db.select().from(incidentDimensions).where(eq(incidentDimensions.subjectId, existingSubject.id)).orderBy(asc(incidentDimensions.createdAt)).limit(1)
+            : [undefined];
+          if (existingSubject && existingDimension) {
+            return { incident: existingIncident, subject: existingSubject, dimension: existingDimension };
+          }
+          // Incident row exists but its subject/dimension are missing --
+          // a real, unrecovered partial-write anomaly, not something to
+          // paper over with a guess. Fall through and let the unique
+          // index reject a true duplicate-key retry rather than silently
+          // returning an incomplete result.
+        }
+      }
 
       const hasStructuredLocation = Boolean(
         input.county || input.subCounty || input.ward || input.estate || input.landmark ||
@@ -540,6 +569,7 @@ export const emergencyRouter = router({
         locationConfidence: input.locationConfidence,
         locationSource: input.locationSource,
         locationCapturedAt: hasStructuredLocation ? new Date() : undefined,
+        idempotencyKey: input.idempotencyKey,
       } as any).returning();
 
       const [subject] = await db.insert(incidentSubjects).values({

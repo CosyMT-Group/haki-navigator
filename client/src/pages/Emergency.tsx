@@ -1,4 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import {
+  enqueueReport, markSubmitting, markSubmitted, markFailed, getRetryableReports,
+  type QueuedReportPayload,
+} from "@/lib/emergencyOfflineQueue";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -520,8 +524,64 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
   const [landmark, setLandmark] = useState("");
   const [road, setRoad] = useState("");
   const [county, setCounty] = useState("");
+  // Offline-first submission state (Section 19): never collapsed into a
+  // single "done" the moment something is written to disk. "waiting"
+  // means saved locally but not yet confirmed by the server -- shown
+  // honestly as its own state, not as "sent".
+  const [pendingState, setPendingState] = useState<"idle" | "waiting" | "retry_failed">("idle");
 
   const reportMutation = trpc.emergency.reportIncident.useMutation();
+  const retryMutation = trpc.emergency.reportIncident.useMutation();
+
+  // Flushes any report saved locally (this session or a prior one that
+  // never reached the server) whenever the panel mounts or the device
+  // regains connectivity. A report is never lost just because the tab was
+  // closed before the network call succeeded.
+  const flushQueue = useCallback(async () => {
+    const retryable = getRetryableReports();
+    for (const entry of retryable) {
+      markSubmitting(entry.localId);
+      try {
+        const result = await retryMutation.mutateAsync({ ...entry.payload, idempotencyKey: entry.idempotencyKey } as any);
+        markSubmitted(entry.localId, result.incident.id);
+        if (entry.payload.scenarioId === scenario?.id) {
+          setSubmitted({ incidentId: result.incident.id });
+          setPendingState("idle");
+        }
+      } catch (e: any) {
+        markFailed(entry.localId, e?.message || "Could not reach the server");
+      }
+    }
+  }, [retryMutation, scenario?.id]);
+
+  useEffect(() => {
+    flushQueue();
+    window.addEventListener("online", flushQueue);
+    const interval = window.setInterval(flushQueue, 20000);
+    return () => {
+      window.removeEventListener("online", flushQueue);
+      window.clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Post-submission acknowledgment tracking (Section 19's "Submitted" ->
+  // "Acknowledged" distinction). Only for signed-in reporters -- getIncident
+  // requires authorization, same as My Emergency Reports already does; an
+  // anonymous reporter still gets their reference number, just not a live
+  // status feed (honest given there's no verified identity to authorize
+  // showing case detail to).
+  const { data: liveIncident } = trpc.emergency.getIncident.useQuery(
+    { id: submitted?.incidentId ?? 0 },
+    {
+      enabled: Boolean(submitted && isAuthenticated),
+      refetchInterval: (query) => {
+        const d = query.state.data as any;
+        if (!d) return 15000;
+        return d.acknowledgedAt || d.status !== "reported" ? false : 15000;
+      },
+    },
+  );
 
   const useMyLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -548,24 +608,34 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
       toast.error("This category isn't connected to structured reporting yet — please use the hotlines above.");
       return;
     }
+    const hasDescribedLocation = Boolean(landmark.trim() || road.trim() || county.trim());
+    const payload: QueuedReportPayload = {
+      scenarioId: scenario.id,
+      description: description.trim() || undefined,
+      locationDescription: locationDescription.trim() || undefined,
+      latitude: coords?.lat,
+      longitude: coords?.lng,
+      landmark: landmark.trim() || undefined,
+      road: road.trim() || undefined,
+      county: county.trim() || undefined,
+      // "exact" only when a device GPS fix actually exists; a
+      // landmark/road/county description without GPS is real and
+      // operationally useful but never claims GPS-level precision.
+      locationConfidence: coords ? "exact" : hasDescribedLocation ? "described" : undefined,
+      locationSource: coords ? "gps" : hasDescribedLocation ? "manual" : undefined,
+    };
+
+    // Saved locally BEFORE any network attempt -- this survives a lost
+    // connection, a crashed tab, or a page reload. "waiting" is shown
+    // honestly, never collapsed into "sent" at this point.
+    const entry = enqueueReport(payload);
+    setPendingState("waiting");
+    markSubmitting(entry.localId);
     try {
-      const hasDescribedLocation = Boolean(landmark.trim() || road.trim() || county.trim());
-      const result = await reportMutation.mutateAsync({
-        scenarioId: scenario.id,
-        description: description.trim() || undefined,
-        locationDescription: locationDescription.trim() || undefined,
-        latitude: coords?.lat,
-        longitude: coords?.lng,
-        landmark: landmark.trim() || undefined,
-        road: road.trim() || undefined,
-        county: county.trim() || undefined,
-        // "exact" only when a device GPS fix actually exists; a
-        // landmark/road/county description without GPS is real and
-        // operationally useful but never claims GPS-level precision.
-        locationConfidence: coords ? "exact" : hasDescribedLocation ? "described" : undefined,
-        locationSource: coords ? "gps" : hasDescribedLocation ? "manual" : undefined,
-      });
+      const result = await reportMutation.mutateAsync({ ...payload, idempotencyKey: entry.idempotencyKey } as any);
+      markSubmitted(entry.localId, result.incident.id);
       setSubmitted({ incidentId: result.incident.id });
+      setPendingState("idle");
       try {
         const raw = window.localStorage.getItem("haki_emergency_report_refs");
         const existing: number[] = raw ? JSON.parse(raw) : [];
@@ -575,11 +645,26 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
       }
       toast.success(`Reported to HAKI — reference #${result.incident.id}`);
     } catch (e: any) {
-      toast.error(e?.message || "Could not submit this report. Please use the hotlines above instead.");
+      markFailed(entry.localId, e?.message || "Could not reach the server");
+      setPendingState("retry_failed");
+      toast.error("Saved on this device — we'll keep trying to send it automatically. You can also use the hotlines above right now.");
     }
   };
 
   if (submitted) {
+    // Honest, distinct states (Section 19): Submitted -> Acknowledged ->
+    // (resolved/false_report), never collapsed into one "done" badge.
+    // liveIncident is only ever populated for signed-in reporters
+    // (getIncident requires authorization); an anonymous reporter sees
+    // "Submitted" only, which is exactly what's actually verifiable for them.
+    const incidentStatus: string | undefined = (liveIncident as any)?.status;
+    const acknowledgedAt: string | null | undefined = (liveIncident as any)?.acknowledgedAt;
+    let statusLabel = "Submitted";
+    let statusIcon = <Send className="h-3.5 w-3.5" />;
+    if (incidentStatus === "false_report") { statusLabel = "Marked as a false report"; }
+    else if (incidentStatus === "resolved" || incidentStatus === "closed") { statusLabel = "Resolved"; statusIcon = <CheckCircle2 className="h-3.5 w-3.5" />; }
+    else if (acknowledgedAt) { statusLabel = "Acknowledged by HAKI"; statusIcon = <CheckCircle2 className="h-3.5 w-3.5" />; }
+
     return (
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-base">
@@ -589,6 +674,11 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
         <p className="text-sm text-foreground">
           Your reference number is <span className="font-mono font-bold">#{submitted.incidentId}</span>. Save it — you'll need it if you contact HAKI or a responder about this report.
         </p>
+        {isAuthenticated && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30">
+            {statusIcon} {statusLabel}
+          </span>
+        )}
         {isAuthenticated ? (
           <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
             <ClipboardList className="h-3.5 w-3.5" /> Track this report in My Emergency Reports
@@ -615,6 +705,12 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
       <p className="text-xs text-muted-foreground leading-relaxed">
         This creates a real, trackable incident record — separate from calling the hotlines above. Use both: call for immediate response, and report here so it can be tracked and escalated.
       </p>
+      {pendingState === "retry_failed" && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
+          <Loader2 className="h-3.5 w-3.5 shrink-0 mt-0.5 animate-spin" />
+          <span>Saved on this device — couldn't reach the server yet. We'll keep trying automatically as soon as you have a connection. Use the hotlines above for immediate help.</span>
+        </div>
+      )}
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
@@ -670,12 +766,17 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
         </div>
       )}
       <Button
+        // Disabled while a save is pending/retrying so a re-tap can never
+        // create a second, duplicate local entry for the same report.
+        // Known gap: if MAX_AUTO_RETRIES (emergencyOfflineQueue.ts) is
+        // exhausted, this stays disabled with no manual "start over"
+        // affordance yet -- the hotlines above remain the honest fallback.
         onClick={submit}
-        disabled={reportMutation.isPending || !scenario}
+        disabled={reportMutation.isPending || pendingState !== "idle" || !scenario}
         className="w-full font-semibold text-xs sm:text-sm py-2.5 rounded-xl gap-2"
       >
-        {reportMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        Submit Report to HAKI
+        {(reportMutation.isPending || pendingState === "waiting") ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        {pendingState === "retry_failed" ? "Saved locally — retrying automatically" : "Submit Report to HAKI"}
       </Button>
       {!isAuthenticated && (
         <p className="text-[11px] text-muted-foreground">
