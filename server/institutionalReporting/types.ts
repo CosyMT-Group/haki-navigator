@@ -24,7 +24,16 @@ export type InstitutionType =
   | "child_protection"
   | "gbv_referral"
   | "fire_rescue"
-  | "disaster_authority";
+  | "disaster_authority"
+  // Added for the Emergency Architecture multi-case/reference model pass:
+  // an ambulance/EMS transport reference is a distinct official reference
+  // from the hospital admission it leads to (Section 10's own example --
+  // Haki Case -> ambulance -> hospital are separate links, not one),
+  // and a county government reference covers county-level disaster
+  // management or public health authorities that are neither police nor
+  // a specific hospital.
+  | "ambulance"
+  | "county_government";
 
 export type InstitutionalReportStatus =
   | "draft"

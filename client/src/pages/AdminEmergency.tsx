@@ -467,6 +467,8 @@ function InstitutionalReportingPanel({ dimensionId }: { dimensionId: number }) {
           <option value="gbv_referral">GBV referral</option>
           <option value="fire_rescue">Fire / rescue</option>
           <option value="disaster_authority">Disaster authority</option>
+          <option value="ambulance">Ambulance</option>
+          <option value="county_government">County government</option>
         </select>
         <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1" disabled={createMutation.isPending}
           onClick={() => createMutation.mutate({ dimensionId, institutionType: institutionType as any, requestedExplicitly: true })}>

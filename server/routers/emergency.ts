@@ -2028,7 +2028,7 @@ export const emergencyRouter = router({
   createInstitutionalReport: protectedProcedure
     .input(z.object({
       dimensionId: z.number().int(),
-      institutionType: z.enum(["police", "hospital", "child_protection", "gbv_referral", "fire_rescue", "disaster_authority"]),
+      institutionType: z.enum(["police", "hospital", "child_protection", "gbv_referral", "fire_rescue", "disaster_authority", "ambulance", "county_government"]),
       reporterRelationship: z.string().optional(),
       reporterContact: z.string().optional(),
       affectedPersonDescription: z.string().optional(),

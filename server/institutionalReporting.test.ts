@@ -296,4 +296,49 @@ describe("Institutional Reporting & Reference Layer (migration 0052)", () => {
       await db.delete(users).where(eq(users.id, reporter.id));
     }
   });
+
+  // Emergency Architecture, multi-case/reference model pass: "ambulance"
+  // and "county_government" were added to InstitutionType alongside the
+  // existing 6 (server/institutionalReporting/types.ts). Proves the real
+  // requirement -- one incident can carry MANY independently-tracked
+  // official references across different institution types at once, not
+  // just the one police OB the original acceptance test covers -- and
+  // that these two new types get the same honest "no adapter yet" treatment
+  // hospital/fire_rescue/etc. already got, never a fabricated routing.
+  it("one incident can carry independently-tracked institutional reports for ambulance and county_government alongside police, none pretending to be routed when no adapter exists", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-ir-multiref-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "road_traffic_accident")).limit(1);
+    if (!scenario) throw new Error("road_traffic_accident scenario fixture unavailable");
+    const { incident, dimension } = await caller.emergency.reportIncident({
+      scenarioId: scenario.id, description: "Test-only multi-reference fixture -- should never persist",
+    });
+
+    try {
+      const police = await caller.emergency.createInstitutionalReport({ dimensionId: dimension.id, institutionType: "police", requestedExplicitly: true });
+      const ambulance = await caller.emergency.createInstitutionalReport({ dimensionId: dimension.id, institutionType: "ambulance", requestedExplicitly: true });
+      const county = await caller.emergency.createInstitutionalReport({ dimensionId: dimension.id, institutionType: "county_government", requestedExplicitly: true });
+
+      // Three distinct rows, same incident/dimension -- one incident, many
+      // official references, each independently tracked.
+      expect(new Set([police.id, ambulance.id, county.id]).size).toBe(3);
+      const allReportsForDimension = await db.select().from(institutionalReports).where(eq(institutionalReports.dimensionId, dimension.id));
+      expect(allReportsForDimension.length).toBe(3);
+
+      // Police has a real simulated adapter and real routing; ambulance and
+      // county_government are new types with no adapter built yet, so they
+      // must honestly say so rather than fabricate a target institution.
+      expect(police.adapterName).not.toBe("NONE_AVAILABLE");
+      expect(ambulance.adapterName).toBe("NONE_AVAILABLE");
+      expect(ambulance.targetInstitutionName).toBeNull();
+      expect(county.adapterName).toBe("NONE_AVAILABLE");
+      expect(county.targetInstitutionName).toBeNull();
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
 });
