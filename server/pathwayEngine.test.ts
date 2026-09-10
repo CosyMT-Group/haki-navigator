@@ -52,7 +52,7 @@ describe("evaluateCondition", () => {
 });
 
 describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate proof scenarios", () => {
-  it("PROOF 1 -- Road Accident: rescue dimension gets immediate_safety+rescue; an added medical dimension independently gets medical_response+ambulance_transport", async () => {
+  it("PROOF 1 -- Road Accident: rescue dimension gets immediate_safety+rescue(+road_traffic_accident_response_pathway since 0087); an added medical dimension independently gets medical_response+ambulance_transport", async () => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const [reporter] = await db.insert(users).values({ openId: `test-only-pw-accident-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
@@ -65,8 +65,12 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
     });
 
     try {
+      // Migration 0087 added a scenario-scoped road_traffic_accident_response_pathway
+      // binding, additive on top of the generic immediate_safety+rescue pair this
+      // proof originally verified alone -- same layering discipline as 0085's own
+      // PROOF 3 (theft: police_reporting + robbery_response).
       const rescueKeys = await pathwayKeysForDimension(db, rescueDimension.id);
-      expect(rescueKeys).toEqual(["immediate_safety", "rescue"]);
+      expect(rescueKeys).toEqual(["immediate_safety", "rescue", "road_traffic_accident_response_pathway"]);
 
       const medicalDimension = await caller.emergency.addDimension({ subjectId: subject.id, dimensionTypeKey: "medical", severity: "high" });
       const medicalKeys = await pathwayKeysForDimension(db, medicalDimension.id);
@@ -76,7 +80,7 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
       // the medical dimension's activation (Section 22's parallel-instance
       // property, proven with real data, not just asserted).
       const rescueKeysAfter = await pathwayKeysForDimension(db, rescueDimension.id);
-      expect(rescueKeysAfter).toEqual(["immediate_safety", "rescue"]);
+      expect(rescueKeysAfter).toEqual(["immediate_safety", "rescue", "road_traffic_accident_response_pathway"]);
     } finally {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
@@ -389,6 +393,86 @@ describe("Safety-critical scenario playbooks (migration 0086)", () => {
       expect(q.choices).toEqual(["Trying to prevent it", "At immediate risk, has not happened yet", "Already happened"]);
     } finally {
       await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+});
+
+describe("Medical and rescue scenario playbooks (migration 0087)", () => {
+  // Each shares "medical" or "rescue" dimension type with several others
+  // already carrying a generic dimension-level binding (medical_response+
+  // ambulance_transport, or rescue+immediate_safety from 0055) -- additive
+  // layering, same discipline as 0085.
+  const cases: Array<{ scenarioKey: string; expectedPathwayKeys: string[] }> = [
+    { scenarioKey: "cardiac_arrest", expectedPathwayKeys: ["ambulance_transport", "cardiac_arrest_response", "medical_response"] },
+    { scenarioKey: "stroke", expectedPathwayKeys: ["ambulance_transport", "medical_response", "stroke_response_pathway"] },
+    { scenarioKey: "poisoning", expectedPathwayKeys: ["ambulance_transport", "medical_response", "poisoning_response_pathway"] },
+    { scenarioKey: "overdose", expectedPathwayKeys: ["ambulance_transport", "medical_response", "overdose_response_pathway"] },
+    { scenarioKey: "unconscious_collapse", expectedPathwayKeys: ["ambulance_transport", "medical_response", "unconscious_collapse_response"] },
+    { scenarioKey: "road_traffic_accident", expectedPathwayKeys: ["immediate_safety", "rescue", "road_traffic_accident_response_pathway"] },
+    { scenarioKey: "earthquake", expectedPathwayKeys: ["earthquake_response_pathway", "immediate_safety", "rescue"] },
+    { scenarioKey: "explosion", expectedPathwayKeys: ["explosion_response_pathway", "immediate_safety", "rescue"] },
+    { scenarioKey: "landslide", expectedPathwayKeys: ["immediate_safety", "landslide_response_pathway", "rescue"] },
+  ];
+
+  for (const { scenarioKey, expectedPathwayKeys } of cases) {
+    it(`${scenarioKey}: activates its scenario-specific pathway alongside the generic dimension pathways`, async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const [reporter] = await db.insert(users).values({ openId: `test-only-pw-${scenarioKey}-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+      const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, scenarioKey)).limit(1);
+      if (!scenario) throw new Error(`${scenarioKey} scenario fixture unavailable`);
+      const { incident, dimension } = await caller.emergency.reportIncident({
+        scenarioId: scenario.id, description: `Test-only ${scenarioKey} pathway fixture -- should never persist`,
+      });
+
+      try {
+        const keys = await pathwayKeysForDimension(db, dimension.id);
+        expect(keys).toEqual(expectedPathwayKeys.slice().sort());
+      } finally {
+        await db.delete(incidents).where(eq(incidents.id, incident.id));
+        await db.delete(users).where(eq(users.id, reporter.id));
+      }
+    });
+  }
+
+  it("cardiac_arrest reuses the existing cpr protocol rather than duplicating it", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [user] = await db.insert(users).values({ openId: `test-only-pw-cardiac-q-${Date.now()}`, name: "Test-only User" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(user.id));
+
+    try {
+      const preview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "cardiac_arrest" });
+      const entry = preview.find((p: any) => p.pathway?.key === "cardiac_arrest_response");
+      expect(entry).toBeTruthy();
+      const actionStage = entry!.stages.find((s: any) => s.key === "cardiac_cpr_and_aed");
+      expect(actionStage?.protocol?.key).toBe("cpr");
+      expect((actionStage!.protocol.stepsJson as any[]).length).toBeGreaterThan(0);
+    } finally {
+      await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+
+  it("medical_emergency is deliberately left generic -- no scenario-specific pathway was added for it", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-pw-medgen-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "medical_emergency")).limit(1);
+    if (!scenario) throw new Error("medical_emergency scenario fixture unavailable");
+    const { incident, dimension } = await caller.emergency.reportIncident({
+      scenarioId: scenario.id, description: "Test-only medical_emergency genericness fixture -- should never persist",
+    });
+
+    try {
+      const keys = await pathwayKeysForDimension(db, dimension.id);
+      expect(keys).toEqual(["ambulance_transport", "medical_response"]);
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
     }
   });
 });
