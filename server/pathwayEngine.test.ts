@@ -122,8 +122,11 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
     });
 
     try {
+      // "theft" now also carries a scenario-scoped binding to robbery_response
+      // (migration 0085), layered additively on top of the pre-existing
+      // dimension-level police_reporting binding (0055) -- both activate.
       const criminalKeys = await pathwayKeysForDimension(db, criminalDimension.id);
-      expect(criminalKeys).toEqual(["police_reporting"]);
+      expect(criminalKeys).toEqual(["police_reporting", "robbery_response"]);
 
       const medicalDimension = await caller.emergency.addDimension({ subjectId: subject.id, dimensionTypeKey: "medical", severity: "critical" });
       const medicalKeys = await pathwayKeysForDimension(db, medicalDimension.id);
@@ -137,7 +140,7 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
       });
       expect(report.dimensionId).toBe(criminalDimension.id);
       const criminalKeysAfter = await pathwayKeysForDimension(db, criminalDimension.id);
-      expect(criminalKeysAfter).toEqual(["police_reporting"]); // unchanged, not duplicated
+      expect(criminalKeysAfter).toEqual(["police_reporting", "robbery_response"]); // unchanged, not duplicated
     } finally {
       await db.delete(incidents).where(eq(incidents.id, incident.id));
       await db.delete(users).where(eq(users.id, reporter.id));
@@ -201,6 +204,147 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
       expect(noPreview).toEqual([]);
     } finally {
       await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+});
+
+describe("Scenario-specific playbooks (migration 0085)", () => {
+  // Each of these scenarios shares the "rescue" (or "criminal_security")
+  // dimension type with several others, so a citizen reporting it must get
+  // BOTH the pre-existing generic dimension-level pathway(s) from 0055 AND
+  // the new scenario-specific one -- additive layering, never a
+  // replacement, same discipline PROOF 3 above already re-verifies for
+  // theft/robbery.
+  const cases: Array<{ scenarioKey: string; expectedPathwayKeys: string[] }> = [
+    { scenarioKey: "structure_fire", expectedPathwayKeys: ["fire_response", "immediate_safety", "rescue"] },
+    { scenarioKey: "flood", expectedPathwayKeys: ["flood_response", "immediate_safety", "rescue"] },
+    { scenarioKey: "gas_leak", expectedPathwayKeys: ["gas_leak_response", "immediate_safety", "rescue"] },
+    { scenarioKey: "building_collapse", expectedPathwayKeys: ["building_collapse_response", "immediate_safety", "rescue"] },
+    { scenarioKey: "drowning", expectedPathwayKeys: ["drowning_response", "immediate_safety", "rescue"] },
+  ];
+
+  for (const { scenarioKey, expectedPathwayKeys } of cases) {
+    it(`${scenarioKey}: activates its scenario-specific pathway alongside the generic rescue pathways`, async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const [reporter] = await db.insert(users).values({ openId: `test-only-pw-${scenarioKey}-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+      const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, scenarioKey)).limit(1);
+      if (!scenario) throw new Error(`${scenarioKey} scenario fixture unavailable`);
+      const { incident, dimension } = await caller.emergency.reportIncident({
+        scenarioId: scenario.id, description: `Test-only ${scenarioKey} pathway fixture -- should never persist`,
+      });
+
+      try {
+        const keys = await pathwayKeysForDimension(db, dimension.id);
+        expect(keys).toEqual(expectedPathwayKeys.slice().sort());
+      } finally {
+        await db.delete(incidents).where(eq(incidents.id, incident.id));
+        await db.delete(users).where(eq(users.id, reporter.id));
+      }
+    });
+  }
+
+  it("mass_casualty_incident: reportable directly and its dimension-level mass_casualty_response pathway activates", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-pw-masscas-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "mass_casualty_incident")).limit(1);
+    if (!scenario) throw new Error("mass_casualty_incident scenario fixture unavailable");
+    const { incident, dimension } = await caller.emergency.reportIncident({
+      scenarioId: scenario.id, description: "Test-only mass casualty pathway fixture -- should never persist",
+    });
+
+    try {
+      const keys = await pathwayKeysForDimension(db, dimension.id);
+      expect(keys).toEqual(["mass_casualty_response"]);
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
+
+  it("mass_casualty dimension can also be added to an already-reported road accident (responder escalating a scene), matching the multi-org acceptance test", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-pw-masscas-add-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "road_traffic_accident")).limit(1);
+    if (!scenario) throw new Error("road_traffic_accident scenario fixture unavailable");
+    const { incident, subject } = await caller.emergency.reportIncident({
+      scenarioId: scenario.id, description: "Test-only road accident escalated to mass casualty -- should never persist",
+    });
+
+    try {
+      const massCasualtyDimension = await caller.emergency.addDimension({ subjectId: subject.id, dimensionTypeKey: "mass_casualty", severity: "critical" });
+      const keys = await pathwayKeysForDimension(db, massCasualtyDimension.id);
+      expect(keys).toEqual(["mass_casualty_response"]);
+    } finally {
+      await db.delete(incidents).where(eq(incidents.id, incident.id));
+      await db.delete(users).where(eq(users.id, reporter.id));
+    }
+  });
+
+  it("questions seeded for scenario-specific critical questions are real and retrievable via listQuestions", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [user] = await db.insert(users).values({ openId: `test-only-pw-questions-${Date.now()}`, name: "Test-only User" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(user.id));
+
+    try {
+      const allQuestions = await caller.emergency.listQuestions();
+      const keys = new Set(allQuestions.map((q: any) => q.key));
+      for (const key of [
+        "fire_anyone_trapped", "flood_water_rising", "gas_leak_active",
+        "collapse_structure_unstable", "crime_offender_present", "drowning_breathing_status",
+      ]) {
+        expect(keys.has(key)).toBe(true);
+      }
+      const breathingQuestion = allQuestions.find((q: any) => q.key === "drowning_breathing_status");
+      expect(breathingQuestion.answerType).toBe("choice");
+      expect(breathingQuestion.choices).toEqual(["Breathing normally", "Breathing abnormally", "Not breathing"]);
+    } finally {
+      await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+});
+
+describe("Structured operational location (migration 0085)", () => {
+  it("reportIncident persists structured location fields and stamps locationCapturedAt only when some location signal is present", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [reporter] = await db.insert(users).values({ openId: `test-only-loc-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+    const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, "structure_fire")).limit(1);
+    if (!scenario) throw new Error("structure_fire scenario fixture unavailable");
+
+    const withLocation = await caller.emergency.reportIncident({
+      scenarioId: scenario.id,
+      description: "Test-only structured location fixture -- should never persist",
+      county: "Nairobi", subCounty: "Westlands", ward: "Parklands", landmark: "Near the bridge after the Shell station",
+      locationConfidence: "described", locationSource: "manual",
+    });
+    const withoutLocation = await caller.emergency.reportIncident({
+      scenarioId: scenario.id,
+      description: "Test-only no-location fixture -- should never persist",
+    });
+
+    try {
+      expect(withLocation.incident.county).toBe("Nairobi");
+      expect(withLocation.incident.landmark).toBe("Near the bridge after the Shell station");
+      expect(withLocation.incident.locationConfidence).toBe("described");
+      expect(withLocation.incident.locationCapturedAt).toBeTruthy();
+
+      expect(withoutLocation.incident.county).toBeFalsy();
+      expect(withoutLocation.incident.locationCapturedAt).toBeFalsy();
+    } finally {
+      await db.delete(incidents).where(inArray(incidents.id, [withLocation.incident.id, withoutLocation.incident.id]));
+      await db.delete(users).where(eq(users.id, reporter.id));
     }
   });
 });

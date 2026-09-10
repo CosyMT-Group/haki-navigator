@@ -108,6 +108,38 @@ function TabLoadError({ label, onRetry }: { label: string; onRetry: () => void }
   );
 }
 
+// Trust Intelligence (getOrganizationTrustProfile, server/routers/
+// emergency.ts): reads only real response_actions/communications history
+// for this one organization. Deliberately terse here -- a dispatcher
+// scanning candidates needs the band at a glance, not the full breakdown.
+// "insufficient data" is a real, honest, expected answer today (0 rows in
+// production), not a loading/error state -- shown plainly, not hidden.
+const TRUST_BAND_STYLE: Record<string, string> = {
+  green: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  amber: "bg-amber-100 text-amber-700 border-amber-200",
+  red: "bg-red-100 text-red-700 border-red-200",
+  insufficient_data: "bg-slate-100 text-slate-500 border-slate-200",
+};
+
+function TrustBadge({ organizationId }: { organizationId: number }) {
+  const { data, isLoading } = trpc.emergency.getOrganizationTrustProfile.useQuery({ organizationId });
+  if (isLoading || !data) return null;
+  const { reliability, dispatch, communicationDelivery } = data.dimensions;
+  return (
+    <span className="flex items-center gap-1 flex-wrap">
+      <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${TRUST_BAND_STYLE[reliability.band]}`} title={`Reliability (completion rate): ${reliability.completionRatePct ?? "insufficient data"}${reliability.completionRatePct != null ? "%" : ""}, ${reliability.sampleSize} responses`}>
+        Reliability: {reliability.band === "insufficient_data" ? "insufficient data" : reliability.band}
+      </span>
+      <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${TRUST_BAND_STYLE[dispatch.band]}`} title={`Dispatch rate: ${dispatch.dispatchRatePct ?? "insufficient data"}${dispatch.dispatchRatePct != null ? "%" : ""}, avg ${dispatch.avgDispatchLatencyMinutes ?? "?"} min`}>
+        Dispatch: {dispatch.band === "insufficient_data" ? "insufficient data" : dispatch.band}
+      </span>
+      <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${TRUST_BAND_STYLE[communicationDelivery.band]}`} title={`Comms delivery rate: ${communicationDelivery.deliveryRatePct ?? "insufficient data"}${communicationDelivery.deliveryRatePct != null ? "%" : ""}`}>
+        Comms: {communicationDelivery.band === "insufficient_data" ? "insufficient data" : communicationDelivery.band}
+      </span>
+    </span>
+  );
+}
+
 function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
   const utils = trpc.useUtils();
   const { data, isLoading, error } = trpc.emergency.rankRespondersForDimension.useQuery({ dimensionId });
@@ -134,6 +166,7 @@ function AssignResponderPanel({ dimensionId }: { dimensionId: number }) {
               {c.jurisdictionEligible && <Badge variant="outline" className="text-[9px]">In jurisdiction</Badge>}
               {c.excluded && <span className="text-red-600">{c.exclusionReason}</span>}
             </p>
+            <div className="mt-1"><TrustBadge organizationId={c.organizationId} /></div>
           </div>
           {c.alreadyAssigned ? (
             <Badge className="text-[9px] shrink-0 bg-emerald-100 text-emerald-700 border-emerald-200">Assigned</Badge>

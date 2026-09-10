@@ -54,6 +54,17 @@ const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
   child_protection: "child_abuse",
   theft: "theft",
   robbery: "robbery",
+  drowning: "drowning",
+  // "crime" is the real, seeded production category (server/seeds/
+  // emergencies.ts -- "Crime & Police Intervention", covering "Robbery,
+  // assault, security threats, burglary" per its own description) --
+  // distinct from the more granular "crime_in_progress"/"theft"/"robbery"
+  // ids above, which only exist in this file's local fallback category
+  // list until the live taxonomy is split further. Mapped to "robbery"
+  // (not the milder "theft") since the category description leads with
+  // it and robbery_response's playbook (migration 0085) is the more
+  // safety-critical of the two.
+  crime: "robbery",
 };
 
 // All five map to the same "missing_person" scenario -- what differs is
@@ -333,6 +344,101 @@ const CATEGORY_GUIDANCE: Record<string, {
     ],
     evidenceNote: "Note dates, locations, and what was observed as soon as possible — Childline (116) can advise on next steps.",
   },
+  // Added alongside the specialized guided-workflow widgets above (Fire/
+  // Flood/Gas Leak/Building Collapse/Robbery/Drowning) so these categories
+  // stop falling into the honest "no detailed guidance yet" state. Sourced
+  // the same way as the existing entries: safety-first, universally-taught
+  // steps only, no invented clinical specifics.
+  flood: {
+    contacts: ["disaster", "rescue"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call Kenya Red Cross: 1199 (toll-free) for disaster response and rescue." },
+      { step: 2, action: "Move to higher ground as early as possible.", warning: true },
+      { step: 3, action: "Never walk or drive through moving water, even if it looks shallow.", warning: true },
+      { step: 4, action: "Avoid contact with electrical equipment if standing in or near water.", warning: true },
+      { step: 5, action: "If someone is in fast water, throw them something that floats rather than entering the water yourself." },
+    ],
+    evidenceNote: "Photos of water levels and access routes help responders plan — only take them from a safe, dry position.",
+  },
+  gas_leak: {
+    contacts: ["fire", "rescue"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call 999 or the Fire Brigade: 020 222 2181 immediately." },
+      { step: 2, action: "Do not switch any electrical switches, use a phone, or light a flame inside the building.", warning: true },
+      { step: 3, action: "Evacuate the building and move well away from it.", warning: true },
+      { step: 4, action: "Only shut off a gas valve yourself if you know how and it is safe to reach." },
+      { step: 5, action: "Wait outside for the fire service or utility provider — do not go back in.", warning: true },
+    ],
+    evidenceNote: "Note the suspected source of the leak if known — this helps the utility provider and fire service respond faster.",
+  },
+  building_collapse: {
+    contacts: ["rescue", "disaster"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call Kenya Red Cross: 1199 (toll-free) for search and rescue." },
+      { step: 2, action: "Keep everyone away from the collapse zone — further collapse is possible.", warning: true },
+      { step: 3, action: "Do not attempt to enter the structure or move debris yourself.", warning: true },
+      { step: 4, action: "If you can safely hear or see a trapped person, note their approximate location for responders." },
+      { step: 5, action: "Watch for nearby hazards: gas, electrical lines, or leaning structures." },
+    ],
+    evidenceNote: "Photos of the structure from a safe distance help rescue teams plan their approach.",
+  },
+  // "crime" is the real, seeded production category id (see
+  // CATEGORY_TO_SCENARIO_KEY's own comment above) -- identical content to
+  // "robbery" below since it maps to the same scenario/playbook; kept as a
+  // separate key rather than a lookup fallback so CATEGORY_GUIDANCE stays
+  // a plain, directly-indexed record like every other entry here.
+  crime: {
+    contacts: ["crime", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call 999 or 112 immediately." },
+      { step: 2, action: "Do not resist or confront an armed or threatening offender — your safety comes first.", warning: true },
+      { step: 3, action: "Move to a safe location as soon as you can do so without drawing attention." },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
+      { step: 5, action: "Once safe, avoid touching or moving anything at the scene until police arrive." },
+      { step: 6, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
+    ],
+    evidenceNote: "Note the offender's description, direction of flight, and any vehicle only if it is safe to do so.",
+  },
+  robbery: {
+    contacts: ["crime", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call 999 or 112 immediately." },
+      { step: 2, action: "Do not resist or confront an armed or threatening offender — your safety comes first.", warning: true },
+      { step: 3, action: "Move to a safe location as soon as you can do so without drawing attention." },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
+      { step: 5, action: "Once safe, avoid touching or moving anything at the scene until police arrive." },
+      { step: 6, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
+    ],
+    evidenceNote: "Note the offender's description, direction of flight, and any vehicle only if it is safe to do so.",
+  },
+  crime_in_progress: {
+    contacts: ["crime", "police"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call 999 or 112 immediately." },
+      { step: 2, action: "Do not intervene directly — your safety comes first.", warning: true },
+      { step: 3, action: "Move to a safe location if you are at risk." },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
+    ],
+    evidenceNote: "Note what you saw only if it is safe to do so — location, time, and description help responders and investigators.",
+  },
+  drowning: {
+    contacts: ["rescue", "medical"],
+    facilities: [],
+    guidance: [
+      { step: 1, action: "Call 112 or Kenya Red Cross: 1199 (toll-free) immediately." },
+      { step: 2, action: "If the person is still in the water and you are not a trained rescuer, throw a flotation object rather than entering the water.", warning: true },
+      { step: 3, action: "Once out of the water, check whether they are breathing normally." },
+      { step: 4, action: "If not breathing normally, begin CPR immediately and continue until help arrives.", warning: true },
+      { step: 5, action: "Remove wet clothing if possible and keep the person warm." },
+    ],
+    evidenceNote: "Get medical attention even if the person seems to recover — complications can appear hours later.",
+  },
 };
 
 // Every remaining category still gets routed to its real, correct hotline
@@ -410,6 +516,10 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [submitted, setSubmitted] = useState<{ incidentId: number } | null>(null);
+  const [showMoreLocation, setShowMoreLocation] = useState(false);
+  const [landmark, setLandmark] = useState("");
+  const [road, setRoad] = useState("");
+  const [county, setCounty] = useState("");
 
   const reportMutation = trpc.emergency.reportIncident.useMutation();
 
@@ -439,12 +549,21 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
       return;
     }
     try {
+      const hasDescribedLocation = Boolean(landmark.trim() || road.trim() || county.trim());
       const result = await reportMutation.mutateAsync({
         scenarioId: scenario.id,
         description: description.trim() || undefined,
         locationDescription: locationDescription.trim() || undefined,
         latitude: coords?.lat,
         longitude: coords?.lng,
+        landmark: landmark.trim() || undefined,
+        road: road.trim() || undefined,
+        county: county.trim() || undefined,
+        // "exact" only when a device GPS fix actually exists; a
+        // landmark/road/county description without GPS is real and
+        // operationally useful but never claims GPS-level precision.
+        locationConfidence: coords ? "exact" : hasDescribedLocation ? "described" : undefined,
+        locationSource: coords ? "gps" : hasDescribedLocation ? "manual" : undefined,
       });
       setSubmitted({ incidentId: result.incident.id });
       try {
@@ -516,6 +635,40 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
           {coords ? "Location captured" : "Use my location"}
         </Button>
       </div>
+      {!coords && (
+        <button
+          type="button"
+          onClick={() => setShowMoreLocation((v) => !v)}
+          className="text-[11px] font-semibold text-primary hover:underline"
+        >
+          {showMoreLocation ? "Hide" : "No GPS? Describe the location more precisely"}
+        </button>
+      )}
+      {showMoreLocation && !coords && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Input
+            type="text"
+            value={landmark}
+            onChange={(e) => setLandmark(e.target.value)}
+            placeholder="Landmark (e.g. near Shell station)"
+            className="text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary"
+          />
+          <Input
+            type="text"
+            value={road}
+            onChange={(e) => setRoad(e.target.value)}
+            placeholder="Road / street"
+            className="text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary"
+          />
+          <Input
+            type="text"
+            value={county}
+            onChange={(e) => setCounty(e.target.value)}
+            placeholder="County"
+            className="text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary"
+          />
+        </div>
+      )}
       <Button
         onClick={submit}
         disabled={reportMutation.isPending || !scenario}
@@ -996,6 +1149,331 @@ function RoadAccidentGuidedWorkflow() {
   );
 }
 
+// ── Shared shell for the critical-questions guided workflows below. Every
+// emergency type asks a SMALL set of type-specific critical questions
+// (server/routers/emergency.ts's questions table has the same content,
+// keyed identically -- e.g. "fire_anyone_trapped" -- so a later pass can
+// wire these to answerQuestion once a real dimension exists; pre-report,
+// this stays local state, matching RoadAccidentGuidedWorkflow's own
+// established pattern of client-only triage before Step 5 submits
+// anything). Answers only ever change what's SHOWN here (banner text,
+// urgency), never what gets silently submitted -- no answer is sent
+// anywhere without a citizen's own explicit "Report to HAKI" action.
+function CriticalQuestionToggle({ label, value, onChange }: { label: string; value: boolean | null; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-2.5">
+      <span className="text-xs font-medium text-foreground flex-1">{label}</span>
+      <div className="flex gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => onChange(true)}
+          className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all",
+            value === true ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30")}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange(false)}
+          className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all",
+            value === false ? "bg-emerald-600 text-white border-emerald-600" : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30")}
+        >
+          No
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GuidedWorkflowShell({
+  icon, title, accentClass, danger, actions, callLabel, callNumber, children,
+}: {
+  icon: React.ReactNode; title: string; accentClass: string; danger: { level: "critical" | "elevated" | "monitor"; message: string };
+  actions: string[]; callLabel: string; callNumber: string; children?: React.ReactNode;
+}) {
+  const dangerStyles = {
+    critical: "bg-red-600 text-white border-red-600",
+    elevated: "bg-amber-500 text-white border-amber-500",
+    monitor: "bg-emerald-600 text-white border-emerald-600",
+  } as const;
+  return (
+    <div className={cn("space-y-4 rounded-2xl border p-4 sm:p-5", accentClass)}>
+      <div className="flex items-center gap-2 font-bold text-base">
+        {icon}
+        <span>{title}</span>
+      </div>
+
+      <div className={cn("rounded-xl border p-3 flex items-start gap-2", dangerStyles[danger.level])}>
+        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <p className="text-xs sm:text-sm font-semibold">{danger.message}</p>
+      </div>
+
+      {children}
+
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-1.5">
+        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <ListChecks className="h-4 w-4 text-primary" /> What to do now
+        </p>
+        <ol className="space-y-1">
+          {actions.map((a, i) => (
+            <li key={i} className="text-xs text-muted-foreground flex gap-1.5">
+              <span className="font-bold text-foreground shrink-0">{i + 1}.</span>
+              <span>{a}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <a href={`tel:${callNumber.replace(/\s+/g, "")}`} className="block">
+        <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl gap-2">
+          <Phone className="h-4 w-4" /> {callLabel}: {callNumber}
+        </Button>
+      </a>
+    </div>
+  );
+}
+
+function FireGuidedWorkflow() {
+  const [trapped, setTrapped] = useState<boolean | null>(null);
+  const [spreading, setSpreading] = useState<boolean | null>(null);
+  const [fuelInvolved, setFuelInvolved] = useState<boolean | null>(null);
+
+  const danger = trapped === true
+    ? { level: "critical" as const, message: "Someone is trapped inside. Do not attempt to re-enter — tell arriving responders immediately." }
+    : spreading === true
+      ? { level: "critical" as const, message: "The fire is spreading. Evacuate everyone now and keep clear of the building." }
+      : fuelInvolved === true
+        ? { level: "elevated" as const, message: "A gas cylinder or fuel source is involved — keep everyone at a safe distance in case of explosion." }
+        : { level: "elevated" as const, message: "Evacuate and stay clear until the fire service confirms it is safe." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Flame className="h-5 w-5 text-orange-600" />}
+      title="Fire Response Guided Protocol"
+      accentClass="border-orange-500/30 bg-orange-500/5"
+      danger={danger}
+      callLabel="Call Fire & Rescue"
+      callNumber="999"
+      actions={[
+        "Get everyone out and stay low under smoke — do not use lifts.",
+        "Do not re-enter the building for any reason, including belongings.",
+        "Close doors behind you as you leave to slow the fire's spread.",
+        "Move to the agreed assembly point, away from the building and any parked fuel/gas sources.",
+        "Tell responders on arrival if anyone is unaccounted for or a gas/fuel source is nearby.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is anyone trapped inside?" value={trapped} onChange={setTrapped} />
+        <CriticalQuestionToggle label="Is the fire spreading?" value={spreading} onChange={setSpreading} />
+        <CriticalQuestionToggle label="Is a gas cylinder or fuel involved?" value={fuelInvolved} onChange={setFuelInvolved} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function FloodGuidedWorkflow() {
+  const [rising, setRising] = useState<boolean | null>(null);
+  const [trapped, setTrapped] = useState<boolean | null>(null);
+  const [vulnerable, setVulnerable] = useState<boolean | null>(null);
+
+  const danger = trapped === true
+    ? { level: "critical" as const, message: "People are trapped by floodwater. Do not attempt a water rescue yourself unless trained." }
+    : rising === true
+      ? { level: "critical" as const, message: "Water is still rising. Move to higher ground now, before access routes are cut off." }
+      : vulnerable === true
+        ? { level: "elevated" as const, message: "Children or other vulnerable people are affected — prioritise moving them to safety first." }
+        : { level: "elevated" as const, message: "Stay away from moving water and keep monitoring the water level." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Waves className="h-5 w-5 text-blue-600" />}
+      title="Flood Response Guided Protocol"
+      accentClass="border-blue-500/30 bg-blue-500/5"
+      danger={danger}
+      callLabel="Call Kenya Red Cross"
+      callNumber="1199"
+      actions={[
+        "Move to higher ground as early as possible.",
+        "Never walk or drive through moving water, even if it looks shallow.",
+        "Stay away from electrical equipment if you are standing in or near water.",
+        "If someone is in fast water, throw them something that floats rather than entering the water yourself.",
+        "Keep children and vulnerable people together and account for everyone before moving.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the water rising?" value={rising} onChange={setRising} />
+        <CriticalQuestionToggle label="Is anyone trapped?" value={trapped} onChange={setTrapped} />
+        <CriticalQuestionToggle label="Are children or other vulnerable people affected?" value={vulnerable} onChange={setVulnerable} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function GasLeakGuidedWorkflow() {
+  const [active, setActive] = useState<boolean | null>(null);
+  const [symptoms, setSymptoms] = useState<boolean | null>(null);
+  const [occupied, setOccupied] = useState<boolean | null>(null);
+
+  const danger = symptoms === true
+    ? { level: "critical" as const, message: "Someone is showing symptoms (dizziness, headache, nausea). Get everyone outside into fresh air now." }
+    : active === true
+      ? { level: "critical" as const, message: "The leak is still active. Do not use switches, flames, or phones inside — evacuate immediately." }
+      : occupied === true
+        ? { level: "elevated" as const, message: "The building is occupied — make sure everyone has evacuated before anything else." }
+        : { level: "elevated" as const, message: "Stay outside and away from the building until the fire service or utility provider confirms it is safe." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Zap className="h-5 w-5 text-amber-600" />}
+      title="Gas Leak Response Guided Protocol"
+      accentClass="border-amber-500/30 bg-amber-500/5"
+      danger={danger}
+      callLabel="Call Fire & Rescue"
+      callNumber="999"
+      actions={[
+        "Do not switch any electrical switches, use a phone, or light a flame inside the building.",
+        "If safe to do so, open doors and windows on your way out.",
+        "Leave the building and move well away from it.",
+        "Only shut off a gas valve yourself if you know how and it is safe to reach — otherwise wait for professionals.",
+        "Do not go back in for any reason until the fire service or utility provider confirms it is safe.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the leak still active?" value={active} onChange={setActive} />
+        <CriticalQuestionToggle label="Is anyone experiencing symptoms (dizziness, headache, nausea)?" value={symptoms} onChange={setSymptoms} />
+        <CriticalQuestionToggle label="Is the building currently occupied?" value={occupied} onChange={setOccupied} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function BuildingCollapseGuidedWorkflow() {
+  const [peopleTrapped, setPeopleTrapped] = useState<boolean | null>(null);
+  const [unstable, setUnstable] = useState<boolean | null>(null);
+
+  const danger = peopleTrapped === true
+    ? { level: "critical" as const, message: "People are trapped in the structure. Keep everyone else back and wait for trained rescue teams." }
+    : unstable === true
+      ? { level: "critical" as const, message: "The structure is still unstable — keep everyone clear of the collapse zone; further collapse is possible." }
+      : { level: "elevated" as const, message: "Keep a safe distance from the structure until rescue teams assess it." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Building2 className="h-5 w-5 text-stone-600" />}
+      title="Building Collapse Response Guided Protocol"
+      accentClass="border-stone-500/30 bg-stone-500/5"
+      danger={danger}
+      callLabel="Call Kenya Red Cross (Search & Rescue)"
+      callNumber="1199"
+      actions={[
+        "Keep everyone away from the collapse zone — further collapse is possible.",
+        "Do not attempt to enter the structure or move debris yourself.",
+        "If you can safely hear or see a trapped person, note their approximate location for responders — do not approach.",
+        "Watch for hazards nearby: gas, electrical lines, or leaning structures.",
+        "Wait for trained search-and-rescue teams before anyone approaches the site.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Are people trapped in the structure?" value={peopleTrapped} onChange={setPeopleTrapped} />
+        <CriticalQuestionToggle label="Is the structure still unstable?" value={unstable} onChange={setUnstable} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function RobberyGuidedWorkflow() {
+  const [offenderPresent, setOffenderPresent] = useState<boolean | null>(null);
+  const [weaponsVisible, setWeaponsVisible] = useState<boolean | null>(null);
+  const [safeToSpeak, setSafeToSpeak] = useState<boolean | null>(null);
+
+  const danger = offenderPresent === true && weaponsVisible === true
+    ? { level: "critical" as const, message: "The offender is present and weapons are visible. Do not resist or confront — prioritise your safety." }
+    : offenderPresent === true
+      ? { level: "critical" as const, message: "The offender may still be nearby. Move to a safe location before doing anything else." }
+      : safeToSpeak === false
+        ? { level: "elevated" as const, message: "If it isn't safe to speak, stay on the line silently — the operator can still act on your call." }
+        : { level: "elevated" as const, message: "Once safe, report what happened and preserve any evidence at the scene." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Siren className="h-5 w-5 text-red-600" />}
+      title="Robbery / Crime Response Guided Protocol"
+      accentClass="border-red-500/30 bg-red-500/5"
+      danger={danger}
+      callLabel="Call Police"
+      callNumber="999"
+      actions={[
+        "Do not resist or confront an armed or threatening offender — your safety comes first.",
+        "Move to a safe location as soon as you can do so without drawing attention.",
+        "If it is not safe to speak, stay on the line — the operator can still dispatch help.",
+        "Once safe, avoid touching or moving anything at the scene until police arrive.",
+        "Note details only if it is safe to do so: description, direction of flight, vehicle.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the offender still present or nearby?" value={offenderPresent} onChange={setOffenderPresent} />
+        <CriticalQuestionToggle label="Are weapons visible?" value={weaponsVisible} onChange={setWeaponsVisible} />
+        <CriticalQuestionToggle label="Is it safe for you to speak right now?" value={safeToSpeak} onChange={setSafeToSpeak} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function DrowningGuidedWorkflow() {
+  const [pulledFromWater, setPulledFromWater] = useState<boolean | null>(null);
+  const [breathing, setBreathing] = useState<"normal" | "abnormal" | "none" | null>(null);
+
+  const danger = pulledFromWater === false
+    ? { level: "critical" as const, message: "Do not enter the water yourself unless trained — throw a flotation object instead and call for a trained rescuer." }
+    : breathing === "none"
+      ? { level: "critical" as const, message: "The person is not breathing. Begin CPR immediately and continue until help arrives." }
+      : breathing === "abnormal"
+        ? { level: "critical" as const, message: "Breathing is abnormal — stay with the person, keep them warm, and get medical help urgently." }
+        : { level: "elevated" as const, message: "Keep the person warm and monitor their breathing closely until help arrives." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Waves className="h-5 w-5 text-cyan-600" />}
+      title="Drowning Response Guided Protocol"
+      accentClass="border-cyan-500/30 bg-cyan-500/5"
+      danger={danger}
+      callLabel="Call Ambulance"
+      callNumber="112"
+      actions={[
+        "If the person is still in the water and you are not a trained rescuer, throw a flotation object rather than entering the water.",
+        "Once out of the water, check whether they are breathing normally.",
+        "If not breathing normally, begin CPR immediately and continue until help arrives.",
+        "Remove wet clothing if possible and keep the person warm — cold-water drowning carries a hypothermia risk.",
+        "Get medical attention even if the person seems to recover: complications can appear hours later.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Has the person been pulled out of the water?" value={pulledFromWater} onChange={setPulledFromWater} />
+        <div className="rounded-lg border border-border bg-card p-2.5 space-y-1.5">
+          <span className="text-xs font-medium text-foreground">Is the person breathing?</span>
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { key: "normal", label: "Breathing normally" },
+              { key: "abnormal", label: "Breathing abnormally" },
+              { key: "none", label: "Not breathing" },
+            ] as const).map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setBreathing(opt.key)}
+                className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all",
+                  breathing === opt.key ? "bg-red-600 text-white border-red-600" : "bg-muted/40 text-muted-foreground border-border")}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
 // ── Found Person: the symmetric counterpart to the missing-person
 // workflow above, and previously entirely unbuilt -- "found_child" has
 // existed as a category since this file's original category list with no
@@ -1288,6 +1766,12 @@ export default function Emergency() {
             {missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
             {guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
             {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
+            {guidanceKey === "fire" && <FireGuidedWorkflow />}
+            {guidanceKey === "flood" && <FloodGuidedWorkflow />}
+            {guidanceKey === "gas_leak" && <GasLeakGuidedWorkflow />}
+            {guidanceKey === "building_collapse" && <BuildingCollapseGuidedWorkflow />}
+            {(guidanceKey === "robbery" || guidanceKey === "crime_in_progress" || guidanceKey === "crime") && <RobberyGuidedWorkflow />}
+            {guidanceKey === "drowning" && <DrowningGuidedWorkflow />}
 
             {/* Step navigation tabs */}
             <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">

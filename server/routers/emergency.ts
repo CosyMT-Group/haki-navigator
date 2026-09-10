@@ -51,6 +51,7 @@ import { routeToSimulatedStation } from "../institutionalReporting/simulatedPoli
 import { getPoliceReportGuidance } from "../institutionalReporting/eligibility";
 import type { StructuredReportPackage, InstitutionType } from "../institutionalReporting/types";
 import { activatePathwaysForDimension } from "../pathwayEngine/activation";
+import type { OpsStatisticalReliability } from "../../shared/ops";
 
 // Response lifecycle states response_actions can never leave once reached
 // (migration 0037's own status vocabulary) -- a terminal state stays
@@ -194,6 +195,8 @@ const LEGACY_ID_MAP: Record<string, string> = {
   "emergency-flood": "flood",
   "emergency-natural-disaster": "natural_disaster",
   "emergency-building-collapse": "building_collapse",
+  "emergency-gas-leak": "gas_leak",
+  "emergency-drowning": "drowning",
   "emergency-crime": "crime",
   "emergency-domestic-violence": "domestic_violence",
   "emergency-animal-attack": "animal_attack",
@@ -216,6 +219,8 @@ const DISPLAY_GROUP_MAP: Record<string, string> = {
   "flood": "Fire & Disaster",
   "natural_disaster": "Fire & Disaster",
   "building_collapse": "Fire & Disaster",
+  "gas_leak": "Fire & Disaster",
+  "drowning": "Fire & Disaster",
   "crime": "Violence & Crime",
   "domestic_violence": "Violence & Crime",
   "animal_attack": "Violence & Crime",
@@ -484,6 +489,20 @@ export const emergencyRouter = router({
       locationDescription: z.string().optional(),
       latitude: z.number().optional(),
       longitude: z.number().optional(),
+      // Structured operational location (migration 0085) -- all optional,
+      // since a real report may carry any subset of these (GPS alone,
+      // landmark alone, or both). Never inferred from one another here.
+      county: z.string().max(100).optional(),
+      subCounty: z.string().max(100).optional(),
+      ward: z.string().max(100).optional(),
+      estate: z.string().max(150).optional(),
+      landmark: z.string().optional(),
+      road: z.string().optional(),
+      building: z.string().optional(),
+      floorRoom: z.string().optional(),
+      accessNotes: z.string().optional(),
+      locationConfidence: z.enum(["exact", "approximate", "described"]).optional(),
+      locationSource: z.enum(["gps", "manual", "responder_confirmed"]).optional(),
       isMinor: z.boolean().optional(),
       guardianUserId: z.number().int().optional(),
     }))
@@ -494,6 +513,12 @@ export const emergencyRouter = router({
       const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.id, input.scenarioId)).limit(1);
       if (!scenario) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown emergency scenario." });
 
+      const hasStructuredLocation = Boolean(
+        input.county || input.subCounty || input.ward || input.estate || input.landmark ||
+        input.road || input.building || input.floorRoom || input.accessNotes ||
+        input.locationConfidence || input.locationSource || input.latitude || input.longitude,
+      );
+
       const [incident] = await db.insert(incidents).values({
         scenarioId: input.scenarioId,
         reportedByUserId: ctx.user?.id ?? null,
@@ -501,6 +526,18 @@ export const emergencyRouter = router({
         locationDescription: input.locationDescription,
         latitude: input.latitude,
         longitude: input.longitude,
+        county: input.county,
+        subCounty: input.subCounty,
+        ward: input.ward,
+        estate: input.estate,
+        landmark: input.landmark,
+        road: input.road,
+        building: input.building,
+        floorRoom: input.floorRoom,
+        accessNotes: input.accessNotes,
+        locationConfidence: input.locationConfidence,
+        locationSource: input.locationSource,
+        locationCapturedAt: hasStructuredLocation ? new Date() : undefined,
       } as any).returning();
 
       const [subject] = await db.insert(incidentSubjects).values({
@@ -1831,6 +1868,136 @@ export const emergencyRouter = router({
         dimensionTypeKey: dimensionType.key,
         expanded,
         candidates: [...ranked, ...candidates.filter((c) => c.excluded)],
+      };
+    }),
+
+  // ── Trust Intelligence (Emergency Architecture, this pass) ──────────────
+  // response_actions and communications have already been timestamping
+  // every real lifecycle event since 0037/0047 (assigned/dispatched/
+  // on_scene/completed, queued/sent/delivered/acknowledged) -- this reads
+  // that real event history for one organization and turns it into
+  // RED/AMBER/GREEN signal, never a single blended score (per-dimension,
+  // matching the architecture's own "an organization could have Dispatch
+  // GREEN and Arrival RED simultaneously" requirement).
+  //
+  // Two deliberately different treatments, not an oversight:
+  //  - RATE dimensions (completion/cancellation/decline, communication
+  //    delivery, communication acknowledgment) get a real RED/AMBER/GREEN
+  //    band -- a low completion rate or high cancellation rate is bad by
+  //    any reasonable universal standard, no external benchmark needed.
+  //  - LATENCY dimensions (dispatch/arrival/resolution/acknowledgment
+  //    timing) return the real computed average in minutes but are
+  //    deliberately left UNBANDED -- this system has no verified Kenyan
+  //    emergency-response-time benchmark to compare against, and inventing
+  //    one to produce a color would be exactly the "signals create facts"
+  //    failure this whole Emergency Architecture sequence has avoided
+  //    elsewhere (see rankRespondersForDimension's own distanceKm/
+  //    jurisdictionEligible honesty above). The number itself is real and
+  //    useful; the judgment about whether it's good is left to the viewer.
+  //
+  // sampleSize < TRUST_MIN_SAMPLE (10, matching shared/ops.ts's own
+  // OpsStatisticalReliability "insufficient_data" cutoff) forces every
+  // rate dimension to "insufficient_data" regardless of what the raw
+  // numbers say -- a 100% completion rate from 2 responses is not a real
+  // trust signal. Given incidents/response_actions/communications each
+  // have 0 rows in production as of this migration, every real
+  // organization today honestly returns "insufficient_data" throughout --
+  // that is the correct answer, not a bug, and will start reflecting real
+  // data the moment real response_actions/communications rows exist.
+  getOrganizationTrustProfile: protectedProcedure
+    .input(z.object({ organizationId: z.number().int() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Trust intelligence is temporarily unavailable" });
+
+      const TRUST_MIN_SAMPLE = 10;
+      const [org] = await db.select().from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
+      if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+
+      const responses = await db.select().from(responseActions).where(eq(responseActions.organizationId, input.organizationId));
+      const comms = await db.select().from(communications).where(eq(communications.recipientOrganizationId, input.organizationId));
+
+      const minutesBetween = (a: Date | null, b: Date | null): number | null =>
+        a && b ? Math.round(((b.getTime() - a.getTime()) / 60000) * 10) / 10 : null;
+      const avg = (values: number[]): number | null =>
+        values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10 : null;
+
+      const bandForRate = (ratePct: number | null, sampleSize: number, goodAt: number, okAt: number): "green" | "amber" | "red" | "insufficient_data" => {
+        if (sampleSize < TRUST_MIN_SAMPLE || ratePct === null) return "insufficient_data";
+        if (ratePct >= goodAt) return "green";
+        if (ratePct >= okAt) return "amber";
+        return "red";
+      };
+
+      // Reliability (completion vs cancellation/decline) -- only terminal
+      // response_actions count toward the rate, matching TERMINAL_RESPONSE_STATUSES.
+      const terminal = responses.filter((r) => TERMINAL_RESPONSE_STATUSES.includes(r.status as any));
+      const completed = terminal.filter((r) => r.status === "completed").length;
+      const completionRatePct = terminal.length ? Math.round((completed / terminal.length) * 1000) / 10 : null;
+      const cancelledOrDeclined = terminal.filter((r) => r.status === "cancelled" || r.status === "declined").length;
+      const cancellationRatePct = terminal.length ? Math.round((cancelledOrDeclined / terminal.length) * 1000) / 10 : null;
+
+      // Dispatch reliability: was every ASSIGNED response ever actually
+      // dispatched (not stuck/abandoned at "assigned")?
+      const dispatchEligible = responses.filter((r) => r.assignedAt);
+      const dispatchedCount = dispatchEligible.filter((r) => r.dispatchedAt).length;
+      const dispatchRatePct = dispatchEligible.length ? Math.round((dispatchedCount / dispatchEligible.length) * 1000) / 10 : null;
+
+      // Communication delivery/acknowledgment -- real provider-confirmed
+      // states only (never inferred from "queued"/"sent" alone, matching
+      // communications' own structural honesty: nothing here auto-advances
+      // a row past queued).
+      const commsSent = comms.filter((c) => c.sentAt);
+      const commsDelivered = commsSent.filter((c) => c.deliveredAt).length;
+      const deliveryRatePct = commsSent.length ? Math.round((commsDelivered / commsSent.length) * 1000) / 10 : null;
+      const commsDeliveredRows = comms.filter((c) => c.deliveredAt);
+      const commsAcknowledged = commsDeliveredRows.filter((c) => c.acknowledgedAt).length;
+      const acknowledgmentRatePct = commsDeliveredRows.length ? Math.round((commsAcknowledged / commsDeliveredRows.length) * 1000) / 10 : null;
+
+      const sampleSize = { responseActions: responses.length, communications: comms.length };
+      const combinedSampleSize = sampleSize.responseActions + sampleSize.communications;
+      const statisticalReliability: OpsStatisticalReliability =
+        combinedSampleSize < 10 ? "insufficient_data" :
+        combinedSampleSize < 50 ? "low" :
+        combinedSampleSize < 200 ? "moderate" :
+        combinedSampleSize < 1000 ? "high" : "very_high";
+
+      return {
+        organizationId: org.id,
+        canonicalName: org.canonicalName,
+        sampleSize,
+        statisticalReliability,
+        dimensions: {
+          reliability: {
+            band: bandForRate(completionRatePct, terminal.length, 90, 70),
+            completionRatePct, cancellationRatePct, sampleSize: terminal.length,
+          },
+          dispatch: {
+            band: bandForRate(dispatchRatePct, dispatchEligible.length, 95, 80),
+            dispatchRatePct, sampleSize: dispatchEligible.length,
+            avgDispatchLatencyMinutes: avg(responses.map((r) => minutesBetween(r.assignedAt, r.dispatchedAt)).filter((v): v is number => v !== null)),
+          },
+          arrival: {
+            band: "unbanded" as const, // no verified response-time benchmark -- see header comment
+            avgArrivalLatencyMinutes: avg(responses.map((r) => minutesBetween(r.dispatchedAt, r.onSceneAt)).filter((v): v is number => v !== null)),
+            sampleSize: responses.filter((r) => r.dispatchedAt && r.onSceneAt).length,
+          },
+          resolution: {
+            band: "unbanded" as const,
+            avgResolutionLatencyMinutes: avg(responses.map((r) => minutesBetween(r.onSceneAt, r.completedAt)).filter((v): v is number => v !== null)),
+            sampleSize: responses.filter((r) => r.onSceneAt && r.completedAt).length,
+          },
+          communicationDelivery: {
+            band: bandForRate(deliveryRatePct, commsSent.length, 90, 70),
+            deliveryRatePct, sampleSize: commsSent.length,
+          },
+          communicationAcknowledgment: {
+            band: bandForRate(acknowledgmentRatePct, commsDeliveredRows.length, 80, 50),
+            acknowledgmentRatePct, sampleSize: commsDeliveredRows.length,
+            avgAcknowledgmentLatencyMinutes: avg(comms.map((c) => minutesBetween(c.deliveredAt, c.acknowledgedAt)).filter((v): v is number => v !== null)),
+          },
+        },
+        computedAt: new Date(),
       };
     }),
 

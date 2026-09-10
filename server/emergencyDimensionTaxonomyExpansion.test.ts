@@ -75,11 +75,20 @@ describe("Emergency dimension taxonomy expansion (migration 0039)", () => {
     const dimensionByKey = new Map(dimensionRows.map((d) => [d.key, d.id]));
     const scenarios = await db.select().from(emergencyScenarios);
 
-    for (const key of ["trauma_injury", "disaster_environment", "infrastructure", "public_health", "mass_casualty", "remote_wilderness", "other"]) {
+    // mass_casualty gained its first real scenario, mass_casualty_incident,
+    // in migration 0085 -- a genuine addition (matches the emergency
+    // spec's own Mass Casualty test scenario), not a fabrication, so it is
+    // no longer expected to be at zero. The rest remain honestly empty.
+    for (const key of ["trauma_injury", "disaster_environment", "infrastructure", "public_health", "remote_wilderness", "other"]) {
       const dimensionId = dimensionByKey.get(key);
       expect(dimensionId, `dimension '${key}' fixture unavailable`).toBeDefined();
       const count = scenarios.filter((s) => s.dimensionTypeId === dimensionId).length;
       expect(count, `dimension '${key}' should have 0 scenarios, not a fabricated one`).toBe(0);
     }
+
+    const massCasualtyId = dimensionByKey.get("mass_casualty");
+    expect(massCasualtyId, "dimension 'mass_casualty' fixture unavailable").toBeDefined();
+    const massCasualtyScenarios = scenarios.filter((s) => s.dimensionTypeId === massCasualtyId);
+    expect(massCasualtyScenarios.map((s) => s.key)).toEqual(["mass_casualty_incident"]);
   });
 });

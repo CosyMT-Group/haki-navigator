@@ -2658,6 +2658,22 @@ export const incidents = pgTable("incidents", {
   locationDescription: text("locationDescription"),
   latitude: real("latitude"),
   longitude: real("longitude"),
+  // Structured operational location (migration 0085), all nullable and
+  // never auto-filled -- a real Kenyan report ("near the bridge after the
+  // Shell station") rarely starts with GPS, so these let assistance begin
+  // without it.
+  county: varchar("county", { length: 100 }),
+  subCounty: varchar("subCounty", { length: 100 }),
+  ward: varchar("ward", { length: 100 }),
+  estate: varchar("estate", { length: 150 }),
+  landmark: text("landmark"),
+  road: text("road"),
+  building: text("building"),
+  floorRoom: text("floorRoom"),
+  accessNotes: text("accessNotes"),
+  locationConfidence: text("locationConfidence"), // "exact" | "approximate" | "described"
+  locationSource: text("locationSource"), // "gps" | "manual" | "responder_confirmed"
+  locationCapturedAt: timestamp("locationCapturedAt"),
   description: text("description"),
   occurredAt: timestamp("occurredAt").defaultNow().notNull(),
   acknowledgedAt: timestamp("acknowledgedAt"),

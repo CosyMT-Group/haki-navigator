@@ -122,6 +122,58 @@ export async function seedEmergencies(overrideDb?: any) {
       journeyDomain: "emergency",
       exampleQuery: "Free legal assistance for unlawful arrest",
     },
+    // Added alongside the specialized guided-workflow widgets (Emergency
+    // Architecture, this pass) -- these were previously only reachable via
+    // client/src/pages/Emergency.tsx's ALL_EMERGENCY_CATEGORIES fallback
+    // list, which the real DB-driven category set (this seed) shadows
+    // entirely once non-empty. Genuinely distinct from the existing
+    // "Fire & Building Safety" and "Flood & Disaster Response" categories
+    // (not folded in), matching LEGACY_ID_MAP's already-prepared
+    // "emergency-building-collapse" -> "building_collapse" mapping in
+    // server/routers/emergency.ts, which existed with no seeded category
+    // behind it until now.
+    {
+      slug: "emergency-building-collapse",
+      parentSlug: "emergencies",
+      label: "Building Collapse",
+      description: "Structural collapse with people potentially trapped, requiring technical rescue and extraction.",
+      icon: "Building2",
+      colorToken: "stone",
+      sortOrder: 9,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Building has collapsed, people are trapped",
+    },
+    {
+      slug: "emergency-gas-leak",
+      parentSlug: "emergencies",
+      label: "Gas Leak",
+      description: "Active or suspected gas leak posing an explosion or poisoning risk.",
+      icon: "Zap",
+      colorToken: "amber",
+      sortOrder: 10,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "I can smell gas, what should I do",
+    },
+    {
+      slug: "emergency-drowning",
+      parentSlug: "emergencies",
+      label: "Drowning",
+      description: "A person has gone under water and needs rescue, or has just been pulled from water.",
+      icon: "Waves",
+      colorToken: "cyan",
+      sortOrder: 11,
+      isPinned: false,
+      isActive: true,
+      jurisdiction: "KE",
+      journeyDomain: "emergency",
+      exampleQuery: "Someone is drowning, what do I do",
+    },
   ];
 
   for (const cat of categories) {
