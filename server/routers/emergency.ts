@@ -883,6 +883,170 @@ export const emergencyRouter = router({
       return { ...incident, subjects: visibleSubjects };
     }),
 
+  // ── Unified incident timeline (Emergency Architecture, multi-phase pass) ─
+  // Section 12's "Reported -> Acknowledged -> Dispatched -> Arrived ->
+  // Handover -> Resolved" requirement, built by assembling the real
+  // timestamps that already exist scattered across incidents/
+  // incidentSubjects/incidentDimensions/responseActions/
+  // institutionalReports/externalReferences/communications/escalations --
+  // no new event table, no synthesized timestamp. A timestamp that was
+  // never set (a report never acknowledged, a comm never delivered) simply
+  // never produces an event, matching this codebase's "never infer a fact
+  // from missing data" discipline throughout.
+  //
+  // Visibility rule is a deliberate duplicate of getIncident's own
+  // differential-visibility computation just above (Section 21: a
+  // responder org assigned to one dimension must not see another
+  // dimension's sensitive events just because both share an incident),
+  // not refactored out of getIncident to avoid touching that already-
+  // tested procedure's exact behavior for an unrelated change.
+  getIncidentTimeline: protectedProcedure
+    .input(z.object({ incidentId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const [incident] = await db.select().from(incidents).where(eq(incidents.id, input.incidentId)).limit(1);
+      if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found." });
+
+      const subjects = await db.select().from(incidentSubjects).where(eq(incidentSubjects.incidentId, incident.id));
+      const subjectIds = subjects.map((s) => s.id);
+      const dimensions = subjectIds.length
+        ? await db.select().from(incidentDimensions).where(inArray(incidentDimensions.subjectId, subjectIds))
+        : [];
+
+      const isOwnerOrAdmin = incident.reportedByUserId === ctx.user.id || ctx.user.role === "admin";
+      const guardianSubjectIds = new Set(subjects.filter((s) => s.guardianUserId === ctx.user.id).map((s) => s.id));
+      const responderDimensionIds = new Set<number>();
+      const dimensionIds = dimensions.map((d) => d.id);
+      if (!isOwnerOrAdmin && dimensionIds.length) {
+        const myMemberships = await db
+          .select({ organizationId: organizationMemberships.organizationId })
+          .from(organizationMemberships)
+          .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")));
+        const myOrgIds = new Set(myMemberships.map((m) => m.organizationId));
+        if (myOrgIds.size) {
+          const myResponses = await db
+            .select({ dimensionId: responseActions.dimensionId, organizationId: responseActions.organizationId })
+            .from(responseActions)
+            .where(inArray(responseActions.dimensionId, dimensionIds));
+          for (const r of myResponses) {
+            if (myOrgIds.has(r.organizationId)) responderDimensionIds.add(r.dimensionId);
+          }
+        }
+      }
+
+      if (!isOwnerOrAdmin && guardianSubjectIds.size === 0 && responderDimensionIds.size === 0) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this incident." });
+      }
+
+      const visibleDimensions = isOwnerOrAdmin
+        ? dimensions
+        : dimensions.filter((d) => d.privacyClassification === "standard" || guardianSubjectIds.has(d.subjectId) || responderDimensionIds.has(d.id));
+      const visibleDimensionIds = visibleDimensions.map((d) => d.id);
+      const visibleSubjectIds = new Set(
+        isOwnerOrAdmin
+          ? subjectIds
+          : subjects.filter((s) => guardianSubjectIds.has(s.id) || visibleDimensions.some((d) => d.subjectId === s.id)).map((s) => s.id),
+      );
+
+      type TimelineEvent = {
+        timestamp: Date;
+        eventType: string;
+        label: string;
+        organizationName: string | null;
+        source: string;
+      };
+      const events: TimelineEvent[] = [];
+
+      // Incident-wide lifecycle -- visible to anyone with any access at all.
+      if (incident.createdAt) events.push({ timestamp: incident.createdAt, eventType: "incident_reported", label: "Incident reported", organizationName: null, source: "citizen_report" });
+      if (incident.acknowledgedAt) events.push({ timestamp: incident.acknowledgedAt, eventType: "incident_acknowledged", label: "Incident acknowledged", organizationName: null, source: "system" });
+      if (incident.resolvedAt) events.push({ timestamp: incident.resolvedAt, eventType: "incident_resolved", label: "Incident resolved", organizationName: null, source: "system" });
+      if (incident.closedAt) events.push({ timestamp: incident.closedAt, eventType: "incident_closed", label: "Incident closed", organizationName: null, source: "system" });
+
+      for (const s of subjects) {
+        if (!visibleSubjectIds.has(s.id)) continue;
+        if (s.createdAt) events.push({ timestamp: s.createdAt, eventType: "person_added", label: `Person added${s.displayLabel ? `: ${s.displayLabel}` : ""} (${s.subjectType})`, organizationName: null, source: "case_management" });
+      }
+
+      for (const d of visibleDimensions) {
+        if (d.openedAt) events.push({ timestamp: d.openedAt, eventType: "dimension_opened", label: "Case dimension opened", organizationName: null, source: "case_management" });
+        if (d.closedAt) events.push({ timestamp: d.closedAt, eventType: "dimension_closed", label: "Case dimension closed", organizationName: null, source: "case_management" });
+      }
+
+      if (visibleDimensionIds.length) {
+        const responses = await db.select().from(responseActions).where(inArray(responseActions.dimensionId, visibleDimensionIds));
+        const escalationRows = await db.select().from(escalations).where(inArray(escalations.dimensionId, visibleDimensionIds));
+        const reports = await db.select().from(institutionalReports).where(inArray(institutionalReports.dimensionId, visibleDimensionIds));
+        const reportIds = reports.map((r) => r.id);
+        const refs = reportIds.length ? await db.select().from(externalReferences).where(inArray(externalReferences.institutionalReportId, reportIds)) : await Promise.resolve([]);
+        const comms = await db.select().from(communications).where(
+          or(eq(communications.incidentId, incident.id), inArray(communications.dimensionId, visibleDimensionIds)),
+        );
+        // A comm row with a dimensionId NOT in the visible set (belongs to a
+        // sensitive dimension this viewer cannot see) must be excluded even
+        // though the OR above matched it via incidentId.
+        const visibleComms = comms.filter((c) => c.dimensionId === null || visibleDimensionIds.includes(c.dimensionId));
+
+        const orgIds = [...new Set([
+          ...responses.map((r) => r.organizationId),
+          ...escalationRows.map((e) => e.targetOrganizationId).filter((id): id is number => id !== null),
+          ...visibleComms.map((c) => c.recipientOrganizationId).filter((id): id is number => id !== null),
+        ])];
+        const orgRows = orgIds.length ? await db.select().from(organizations).where(inArray(organizations.id, orgIds)) : await Promise.resolve([]);
+        const orgNameById = new Map<number, string | null>(orgRows.map((o) => [o.id, o.canonicalName]));
+
+        for (const r of responses) {
+          const orgName = orgNameById.get(r.organizationId) ?? null;
+          if (r.assignedAt) events.push({ timestamp: r.assignedAt, eventType: "responder_assigned", label: "Responder assigned", organizationName: orgName, source: "dispatch" });
+          if (r.dispatchedAt) events.push({ timestamp: r.dispatchedAt, eventType: "responder_dispatched", label: "Responder dispatched", organizationName: orgName, source: "dispatch" });
+          if (r.onSceneAt) events.push({ timestamp: r.onSceneAt, eventType: "responder_arrived", label: "Responder arrived on scene", organizationName: orgName, source: "dispatch" });
+          if (r.completedAt) {
+            const verb = r.status === "cancelled" ? "cancelled" : r.status === "declined" ? "declined" : "completed";
+            events.push({ timestamp: r.completedAt, eventType: "response_" + verb, label: `Response ${verb}`, organizationName: orgName, source: "dispatch" });
+          }
+        }
+
+        for (const e of escalationRows) {
+          const orgName = e.targetOrganizationId ? orgNameById.get(e.targetOrganizationId) ?? null : null;
+          if (e.createdAt) events.push({ timestamp: e.createdAt, eventType: "escalation_raised", label: `Escalation raised (${e.trigger})`, organizationName: orgName, source: "escalation" });
+          if (e.authorizedAt) events.push({ timestamp: e.authorizedAt, eventType: "escalation_authorized", label: "Escalation authorized", organizationName: orgName, source: "escalation" });
+          if (e.acknowledgedAt) events.push({ timestamp: e.acknowledgedAt, eventType: "escalation_acknowledged", label: "Escalation acknowledged", organizationName: orgName, source: "escalation" });
+        }
+
+        for (const rep of reports) {
+          const label = (suffix: string) => `${rep.institutionType} report ${suffix}`;
+          if (rep.createdAt) events.push({ timestamp: rep.createdAt, eventType: "institutional_report_drafted", label: label("drafted"), organizationName: rep.targetInstitutionName, source: "institutional_reporting" });
+          if (rep.submittedAt) events.push({ timestamp: rep.submittedAt, eventType: "institutional_report_submitted", label: label("submitted"), organizationName: rep.targetInstitutionName, source: "institutional_reporting" });
+          if (rep.acknowledgedAt) events.push({ timestamp: rep.acknowledgedAt, eventType: "institutional_report_acknowledged", label: label("acknowledged"), organizationName: rep.targetInstitutionName, source: "institutional_reporting" });
+          if (rep.closedAt) events.push({ timestamp: rep.closedAt, eventType: "institutional_report_closed", label: label("closed"), organizationName: rep.targetInstitutionName, source: "institutional_reporting" });
+        }
+
+        const reportById = new Map<number, typeof reports[number]>(reports.map((r) => [r.id, r]));
+        for (const ref of refs) {
+          const rep = reportById.get(ref.institutionalReportId);
+          // isOfficial/environment stay visible in the label itself -- never
+          // let a simulated reference read as a real one just because it's
+          // sitting in a timeline (same discipline the reference row itself
+          // already enforces structurally).
+          const tag = ref.environment === "simulation" || !ref.isOfficial ? "SIMULATED: " : "";
+          if (ref.issuedAt) events.push({ timestamp: ref.issuedAt, eventType: "official_reference_issued", label: `${tag}${ref.referenceType} issued: ${ref.referenceValue}`, organizationName: rep?.targetInstitutionName ?? null, source: "institutional_reporting" });
+        }
+
+        for (const c of visibleComms) {
+          const orgName = c.recipientOrganizationId ? orgNameById.get(c.recipientOrganizationId) ?? null : null;
+          if (c.sentAt) events.push({ timestamp: c.sentAt, eventType: "communication_sent", label: `Message sent via ${c.channel}`, organizationName: orgName, source: "communication" });
+          if (c.deliveredAt) events.push({ timestamp: c.deliveredAt, eventType: "communication_delivered", label: `Message delivered via ${c.channel}`, organizationName: orgName, source: "communication" });
+          if (c.acknowledgedAt) events.push({ timestamp: c.acknowledgedAt, eventType: "communication_acknowledged", label: `Message acknowledged via ${c.channel}`, organizationName: orgName, source: "communication" });
+          if (c.failedAt) events.push({ timestamp: c.failedAt, eventType: "communication_failed", label: `Message failed via ${c.channel}${c.failureReason ? `: ${c.failureReason}` : ""}`, organizationName: orgName, source: "communication" });
+        }
+      }
+
+      events.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+      return { incidentId: incident.id, events };
+    }),
+
   listMyIncidents: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return [];
