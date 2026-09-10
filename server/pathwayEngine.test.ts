@@ -197,10 +197,13 @@ describe("Pathway / Protocol / Checklist layer (migration 0055) -- Design Gate p
       // medical_emergency's dimension type is "medical", not "missing_person"
       expect(searchEntry).toBeUndefined();
 
-      // An unconfigured scenario (its dimension type, "gbv", has no real
-      // pathway binding seeded) must return an empty preview, never a
-      // guessed/fabricated one.
-      const noPreview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "domestic_violence" });
+      // An unconfigured scenario key must return an empty preview, never a
+      // guessed/fabricated one. Previously used the real "domestic_violence"
+      // scenario as the unconfigured example (its dimension type, "gbv", had
+      // no pathway binding at all) -- migration 0086 gave it real content,
+      // so this now asserts against a scenario key that structurally cannot
+      // exist, which is the more durable form of the same guarantee.
+      const noPreview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "test-only-nonexistent-scenario-key" });
       expect(noPreview).toEqual([]);
     } finally {
       await db.delete(users).where(eq(users.id, user.id));
@@ -307,6 +310,83 @@ describe("Scenario-specific playbooks (migration 0085)", () => {
       const breathingQuestion = allQuestions.find((q: any) => q.key === "drowning_breathing_status");
       expect(breathingQuestion.answerType).toBe("choice");
       expect(breathingQuestion.choices).toEqual(["Breathing normally", "Breathing abnormally", "Not breathing"]);
+    } finally {
+      await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+});
+
+describe("Safety-critical scenario playbooks (migration 0086)", () => {
+  // gbv, mental_health, and child_protection had ZERO pathway content
+  // before this migration -- each of these scenarios is that dimension's
+  // ONLY pathway (not an additive layer on top of a generic fallback,
+  // unlike 0085's rescue/criminal_security scenarios).
+  const cases: Array<{ scenarioKey: string; expectedPathwayKey: string }> = [
+    { scenarioKey: "domestic_violence", expectedPathwayKey: "domestic_violence_response" },
+    { scenarioKey: "sexual_assault", expectedPathwayKey: "sexual_assault_response_pathway" },
+    { scenarioKey: "femicide", expectedPathwayKey: "femicide_response_pathway" },
+    { scenarioKey: "suicide_self_harm", expectedPathwayKey: "suicide_self_harm_response_pathway" },
+    { scenarioKey: "mental_health_crisis", expectedPathwayKey: "mental_health_crisis_response_pathway" },
+    { scenarioKey: "child_abuse", expectedPathwayKey: "child_abuse_response_pathway" },
+    { scenarioKey: "fgm", expectedPathwayKey: "fgm_response_pathway" },
+    { scenarioKey: "child_labour", expectedPathwayKey: "child_labour_response_pathway" },
+  ];
+
+  for (const { scenarioKey, expectedPathwayKey } of cases) {
+    it(`${scenarioKey}: activates its scenario-specific pathway`, async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const [reporter] = await db.insert(users).values({ openId: `test-only-pw-${scenarioKey}-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+      const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, scenarioKey)).limit(1);
+      if (!scenario) throw new Error(`${scenarioKey} scenario fixture unavailable`);
+      const { incident, dimension } = await caller.emergency.reportIncident({
+        scenarioId: scenario.id, description: `Test-only ${scenarioKey} pathway fixture -- should never persist`,
+      });
+
+      try {
+        const keys = await pathwayKeysForDimension(db, dimension.id);
+        expect(keys).toEqual([expectedPathwayKey]);
+      } finally {
+        await db.delete(incidents).where(eq(incidents.id, incident.id));
+        await db.delete(users).where(eq(users.id, reporter.id));
+      }
+    });
+  }
+
+  it("suicide_self_harm: the branch-point question is real and its choices are honest (no invented risk scale)", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [user] = await db.insert(users).values({ openId: `test-only-pw-suicide-q-${Date.now()}`, name: "Test-only User" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(user.id));
+
+    try {
+      const preview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "suicide_self_harm" });
+      const entry = preview.find((p: any) => p.pathway?.key === "suicide_self_harm_response_pathway");
+      expect(entry).toBeTruthy();
+      const triageStage = entry!.stages.find((s: any) => s.key === "assess_suicide_risk");
+      expect(triageStage?.question?.key).toBe("suicide_has_plan");
+      const supportStage = entry!.stages.find((s: any) => s.key === "suicide_crisis_support");
+      expect(supportStage?.protocol?.key).toBe("suicide_self_harm_response");
+      expect((supportStage!.protocol.stepsJson as any[]).length).toBeGreaterThan(0);
+    } finally {
+      await db.delete(users).where(eq(users.id, user.id));
+    }
+  });
+
+  it("fgm: the prevention-vs-aftercare branch question offers real, distinct choices", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const [user] = await db.insert(users).values({ openId: `test-only-pw-fgm-q-${Date.now()}`, name: "Test-only User" } as any).returning();
+    const caller = appRouter.createCaller(makeUserContext(user.id));
+
+    try {
+      const allQuestions = await caller.emergency.listQuestions();
+      const q = allQuestions.find((qq: any) => qq.key === "fgm_procedure_status");
+      expect(q).toBeTruthy();
+      expect(q.answerType).toBe("choice");
+      expect(q.choices).toEqual(["Trying to prevent it", "At immediate risk, has not happened yet", "Already happened"]);
     } finally {
       await db.delete(users).where(eq(users.id, user.id));
     }
