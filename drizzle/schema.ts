@@ -2802,6 +2802,35 @@ export const escalations = pgTable("escalations", {
 export type EscalationRow = typeof escalations.$inferSelect;
 export type InsertEscalation = typeof escalations.$inferInsert;
 
+// ─── Emergency Architecture — Handover (migration 0089) ─────────────────────
+// Transfer of responsibility from one organization to another, or to a
+// hospital/facility -- Section 9's own explicit requirement, previously
+// nowhere in this codebase. Dimension-scoped, same Architecture Decision
+// Gate pattern as escalations. Receiving party is deliberately dual
+// (toOrganizationId nullable + toDescription free text), same discipline
+// as escalations' targetOrganizationId/targetDescription: never fabricate
+// an organization row just to have something to point at.
+export const handovers = pgTable("handovers", {
+  id: serial("id").primaryKey(),
+  dimensionId: integer("dimensionId").notNull().references(() => incidentDimensions.id, { onDelete: "cascade" }),
+  fromOrganizationId: integer("fromOrganizationId").references(() => organizations.id, { onDelete: "set null" }),
+  fromResponseActionId: integer("fromResponseActionId").references(() => responseActions.id, { onDelete: "set null" }),
+  toOrganizationId: integer("toOrganizationId").references(() => organizations.id, { onDelete: "set null" }),
+  toDescription: text("toDescription"),
+  handoverType: text("handoverType").notNull().default("other"), // "responder_to_responder" | "responder_to_facility" | "responder_to_family" | "other"
+  initiatedByUserId: integer("initiatedByUserId").references(() => users.id, { onDelete: "set null" }),
+  initiatedAt: timestamp("initiatedAt").defaultNow().notNull(),
+  status: text("status").notNull().default("initiated"), // "initiated" | "acknowledged" | "disputed"
+  acknowledgedByUserId: integer("acknowledgedByUserId").references(() => users.id, { onDelete: "set null" }),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  notes: text("notes"),
+  schemaVersion: integer("schemaVersion").notNull().default(1),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type HandoverRow = typeof handovers.$inferSelect;
+export type InsertHandover = typeof handovers.$inferInsert;
+
 // ─── Emergency Architecture — Institutional Reporting & Reference Layer
 // (migration 0052) ───────────────────────────────────────────────────────
 // Belongs to a specific incidentDimension, never to the whole incident --

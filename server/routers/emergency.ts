@@ -12,6 +12,7 @@ import {
   incidentDimensions,
   responseActions,
   escalations,
+  handovers,
   publicAlerts,
   communications,
   missingPersonCases,
@@ -847,6 +848,87 @@ export const emergencyRouter = router({
       return updated;
     }),
 
+  // ── Handover (migration 0089, Emergency Architecture phase 5) ───────────
+  // Transfer of responsibility from one organization to another, or to a
+  // hospital/facility -- Section 9's own requirement, previously nowhere
+  // in this codebase. Same access pattern as escalateDimension: incident
+  // owner, admin, or an active responder on this incident. toOrganizationId
+  // is only set when the receiving party is a real canonical organization
+  // already in the directory; otherwise toDescription (free text) is used
+  // and never upgraded into a fabricated organization row.
+  initiateHandover: protectedProcedure
+    .input(z.object({
+      dimensionId: z.number().int(),
+      fromOrganizationId: z.number().int().optional(),
+      fromResponseActionId: z.number().int().optional(),
+      toOrganizationId: z.number().int().optional(),
+      toDescription: z.string().optional(),
+      handoverType: z.enum(["responder_to_responder", "responder_to_facility", "responder_to_family", "other"]).default("other"),
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency handover is temporarily unavailable" });
+
+      if (!input.toOrganizationId && !input.toDescription) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A handover must name who it is being transferred to, either a known organization or a description." });
+      }
+
+      const incidentId = await resolveIncidentIdForDimension(db, input.dimensionId);
+      await assertCanManageIncident(db, ctx.user.id, ctx.user.role, incidentId);
+
+      const [handover] = await db.insert(handovers).values({
+        dimensionId: input.dimensionId,
+        fromOrganizationId: input.fromOrganizationId,
+        fromResponseActionId: input.fromResponseActionId,
+        toOrganizationId: input.toOrganizationId,
+        toDescription: input.toDescription,
+        handoverType: input.handoverType,
+        initiatedByUserId: ctx.user.id,
+        notes: input.notes,
+      } as any).returning();
+
+      return handover;
+    }),
+
+  // Who may acknowledge: a member of the receiving organization, or an
+  // admin -- same pattern as acknowledgeEscalation. A handover with only a
+  // free-text toDescription (no canonical receiving organization) can only
+  // be acknowledged by an admin, for the same reason: there is no
+  // organization to check membership against.
+  acknowledgeHandover: protectedProcedure
+    .input(z.object({ handoverId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency handover is temporarily unavailable" });
+
+      const [handover] = await db.select().from(handovers).where(eq(handovers.id, input.handoverId)).limit(1);
+      if (!handover) throw new TRPCError({ code: "NOT_FOUND", message: "Handover not found." });
+
+      if (ctx.user.role !== "admin" && handover.toOrganizationId) {
+        await requireOrgAccess(db, ctx.user.id, handover.toOrganizationId, "viewer");
+      } else if (ctx.user.role !== "admin" && !handover.toOrganizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This handover has no canonical receiving organization -- only an admin can acknowledge it." });
+      }
+
+      const [updated] = await db
+        .update(handovers)
+        .set({ status: "acknowledged", acknowledgedByUserId: ctx.user.id, acknowledgedAt: new Date(), updatedAt: new Date() })
+        .where(eq(handovers.id, input.handoverId))
+        .returning();
+
+      return updated;
+    }),
+
+  listHandoversForDimension: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+      return db.select().from(handovers).where(eq(handovers.dimensionId, input.dimensionId)).orderBy(asc(handovers.initiatedAt));
+    }),
+
   // No public read of incident content -- owner or admin only. This is
   // the access-control gap the audit flagged for this table.
   //
@@ -1025,6 +1107,7 @@ export const emergencyRouter = router({
       if (visibleDimensionIds.length) {
         const responses = await db.select().from(responseActions).where(inArray(responseActions.dimensionId, visibleDimensionIds));
         const escalationRows = await db.select().from(escalations).where(inArray(escalations.dimensionId, visibleDimensionIds));
+        const handoverRows = await db.select().from(handovers).where(inArray(handovers.dimensionId, visibleDimensionIds));
         const reports = await db.select().from(institutionalReports).where(inArray(institutionalReports.dimensionId, visibleDimensionIds));
         const reportIds = reports.map((r) => r.id);
         const refs = reportIds.length ? await db.select().from(externalReferences).where(inArray(externalReferences.institutionalReportId, reportIds)) : await Promise.resolve([]);
@@ -1040,6 +1123,8 @@ export const emergencyRouter = router({
           ...responses.map((r) => r.organizationId),
           ...escalationRows.map((e) => e.targetOrganizationId).filter((id): id is number => id !== null),
           ...visibleComms.map((c) => c.recipientOrganizationId).filter((id): id is number => id !== null),
+          ...handoverRows.map((h) => h.fromOrganizationId).filter((id): id is number => id !== null),
+          ...handoverRows.map((h) => h.toOrganizationId).filter((id): id is number => id !== null),
         ])];
         const orgRows = orgIds.length ? await db.select().from(organizations).where(inArray(organizations.id, orgIds)) : await Promise.resolve([]);
         const orgNameById = new Map<number, string | null>(orgRows.map((o) => [o.id, o.canonicalName]));
@@ -1060,6 +1145,13 @@ export const emergencyRouter = router({
           if (e.createdAt) events.push({ timestamp: e.createdAt, eventType: "escalation_raised", label: `Escalation raised (${e.trigger})`, organizationName: orgName, source: "escalation" });
           if (e.authorizedAt) events.push({ timestamp: e.authorizedAt, eventType: "escalation_authorized", label: "Escalation authorized", organizationName: orgName, source: "escalation" });
           if (e.acknowledgedAt) events.push({ timestamp: e.acknowledgedAt, eventType: "escalation_acknowledged", label: "Escalation acknowledged", organizationName: orgName, source: "escalation" });
+        }
+
+        for (const h of handoverRows) {
+          const fromName = h.fromOrganizationId ? orgNameById.get(h.fromOrganizationId) ?? null : null;
+          const toName = h.toOrganizationId ? orgNameById.get(h.toOrganizationId) ?? null : h.toDescription;
+          if (h.initiatedAt) events.push({ timestamp: h.initiatedAt, eventType: "handover_initiated", label: `Handover initiated${fromName ? ` from ${fromName}` : ""}${toName ? ` to ${toName}` : ""}`, organizationName: toName, source: "handover" });
+          if (h.acknowledgedAt) events.push({ timestamp: h.acknowledgedAt, eventType: "handover_acknowledged", label: `Handover acknowledged${toName ? ` by ${toName}` : ""}`, organizationName: toName, source: "handover" });
         }
 
         for (const rep of reports) {
