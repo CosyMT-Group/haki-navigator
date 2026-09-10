@@ -477,6 +477,43 @@ describe("Medical and rescue scenario playbooks (migration 0087)", () => {
   });
 });
 
+describe("Criminal security scenario playbooks (migration 0088)", () => {
+  // Additive on top of the existing generic police_reporting binding
+  // (0055) -- same layering discipline as 0085's PROOF 3 (theft).
+  const cases: Array<{ scenarioKey: string; expectedPathwayKey: string }> = [
+    { scenarioKey: "abduction_kidnapping", expectedPathwayKey: "abduction_response_pathway" },
+    { scenarioKey: "enforced_disappearance", expectedPathwayKey: "enforced_disappearance_response_pathway" },
+    { scenarioKey: "extrajudicial_killing", expectedPathwayKey: "extrajudicial_killing_response_pathway" },
+    { scenarioKey: "human_trafficking", expectedPathwayKey: "human_trafficking_response_pathway" },
+    { scenarioKey: "physical_assault_or_threat", expectedPathwayKey: "physical_assault_response_pathway" },
+    { scenarioKey: "torture", expectedPathwayKey: "torture_response_pathway" },
+    { scenarioKey: "unlawful_arrest_detention", expectedPathwayKey: "unlawful_arrest_response_pathway" },
+  ];
+
+  for (const { scenarioKey, expectedPathwayKey } of cases) {
+    it(`${scenarioKey}: activates its scenario-specific pathway alongside the generic police_reporting pathway`, async () => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+      const [reporter] = await db.insert(users).values({ openId: `test-only-pw-${scenarioKey}-${Date.now()}`, name: "Test-only Reporter" } as any).returning();
+      const caller = appRouter.createCaller(makeUserContext(reporter.id));
+
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, scenarioKey)).limit(1);
+      if (!scenario) throw new Error(`${scenarioKey} scenario fixture unavailable`);
+      const { incident, dimension } = await caller.emergency.reportIncident({
+        scenarioId: scenario.id, description: `Test-only ${scenarioKey} pathway fixture -- should never persist`,
+      });
+
+      try {
+        const keys = await pathwayKeysForDimension(db, dimension.id);
+        expect(keys).toEqual([expectedPathwayKey, "police_reporting"].sort());
+      } finally {
+        await db.delete(incidents).where(eq(incidents.id, incident.id));
+        await db.delete(users).where(eq(users.id, reporter.id));
+      }
+    });
+  }
+});
+
 describe("Structured operational location (migration 0085)", () => {
   it("reportIncident persists structured location fields and stamps locationCapturedAt only when some location signal is present", async () => {
     const db = await getDb();
