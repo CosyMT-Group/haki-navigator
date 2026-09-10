@@ -51,6 +51,7 @@ import { routeToSimulatedStation } from "../institutionalReporting/simulatedPoli
 import { getPoliceReportGuidance } from "../institutionalReporting/eligibility";
 import type { StructuredReportPackage, InstitutionType } from "../institutionalReporting/types";
 import { activatePathwaysForDimension } from "../pathwayEngine/activation";
+import { ESCALATION_TRIGGER_RULES } from "../pathwayEngine/escalationRules";
 import type { OpsStatisticalReliability } from "../../shared/ops";
 
 // Response lifecycle states response_actions can never leave once reached
@@ -713,6 +714,52 @@ export const emergencyRouter = router({
       } as any).returning();
 
       return escalation;
+    }),
+
+  // ── Escalation recommendation (Emergency Architecture, phase 4) ─────────
+  // Reads this dimension's REAL answered critical questions and checks them
+  // against ESCALATION_TRIGGER_RULES (server/pathwayEngine/escalationRules.ts).
+  // Deliberately read-only and advisory: it never calls escalateDimension
+  // itself, never notifies an organization, never creates an escalation
+  // row. A human (citizen or responder) decides whether to act on the
+  // recommendation via the existing escalateDimension mutation, unchanged.
+  // This is the connection between the playbook layer and the escalation
+  // layer the architecture asks for -- a real signal surfaced for a human
+  // decision, never an autonomous action.
+  getEscalationRecommendation: protectedProcedure
+    .input(z.object({ dimensionId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { recommended: false, trigger: null, reasons: [] as string[] };
+      await assertCanAccessDimension(db, ctx.user.id, ctx.user.role, input.dimensionId);
+
+      const answers = await db.select().from(questionAnswers).where(eq(questionAnswers.dimensionId, input.dimensionId));
+      if (answers.length === 0) return { recommended: false, trigger: null, reasons: [] as string[] };
+
+      const questionIds = Array.from(new Set<number>(answers.map((a): number => a.questionId)));
+      const questionRows = await db.select().from(questions).where(inArray(questions.id, questionIds));
+      const keyById = new Map<number, string>(questionRows.map((q) => [q.id, q.key]));
+
+      // Most recent answer per question wins, matching answerQuestion's own
+      // append-only history (a later answer supersedes an earlier one for
+      // recommendation purposes, without deleting the audit trail). Sort
+      // ascending then overwrite -- the last write for each key is the
+      // latest one.
+      const latestValueByKey = new Map<string, string>();
+      const sortedAnswers = [...answers].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      for (const a of sortedAnswers) {
+        const key = keyById.get(a.questionId);
+        if (!key) continue;
+        latestValueByKey.set(key, a.answerValue);
+      }
+
+      const matched = ESCALATION_TRIGGER_RULES.filter((rule) => latestValueByKey.get(rule.questionKey) === rule.matchValue);
+
+      return {
+        recommended: matched.length > 0,
+        trigger: matched[0]?.trigger ?? null,
+        reasons: matched.map((m) => m.reason),
+      };
     }),
 
   // Who may acknowledge: a member of the target organization, or an
