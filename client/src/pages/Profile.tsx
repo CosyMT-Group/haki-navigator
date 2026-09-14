@@ -18,9 +18,17 @@ export default function Profile() {
   const { user, isAuthenticated, loading } = useAuth();
   const [, navigate] = useLocation();
 
+  const utils = trpc.useUtils();
   const profileQuery = trpc.profile.get.useQuery(undefined, { enabled: isAuthenticated });
   const updateMutation = trpc.profile.update.useMutation({
-    onSuccess: () => toast.success("Profile updated."),
+    onSuccess: () => {
+      toast.success("Profile updated.");
+      // auth.me backs the header avatar/name -- without this the header
+      // kept showing the stale name until an unrelated navigation happened
+      // to refetch it.
+      utils.auth.me.invalidate();
+      utils.profile.get.invalidate();
+    },
     onError: () => toast.error("Failed to update profile."),
   });
 

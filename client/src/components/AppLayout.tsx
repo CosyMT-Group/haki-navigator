@@ -627,8 +627,17 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                 <GlobalSearchTrigger />
               </div>
 
-              {/* Right Group: Heart/Bookmark, Bell Notification, Account Profile */}
+              {/* Right Group: Emergency, Heart/Bookmark, Bell Notification, Account Profile */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Button
+                  onClick={() => navigate("/emergency")}
+                  size="icon"
+                  className="bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-2xs h-8 w-8 flex-shrink-0 border border-red-500"
+                  aria-label="Access Emergency Services"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 text-white animate-pulse" />
+                </Button>
+
                 <Link href="/saved">
                   <Button
                     variant="ghost"
@@ -698,8 +707,21 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                   </SheetContent>
                 </Sheet>
 
-                {/* Right utility group: Search, Language Toggle, Account, Mobile menu toggle */}
+                {/* Right utility group: Emergency, Search, Language Toggle, Account, Mobile menu toggle.
+                    Emergency used to only be prominent on Home (a big red button in its own hero) --
+                    every other page fell back to a small plain-text footer link, a real visibility
+                    drop from what a first-time user's expectations are set to. This is the same
+                    action, just compact enough to live in the persistent header everywhere. */}
                 <div className="flex items-center gap-2 sm:gap-3">
+                  <Button
+                    onClick={() => navigate("/emergency")}
+                    size="icon"
+                    className="bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-2xs h-9 w-9 flex-shrink-0 border border-red-500"
+                    aria-label="Access Emergency Services"
+                  >
+                    <AlertTriangle className="h-4 w-4 text-white animate-pulse" />
+                  </Button>
+
                   <GlobalSearchTrigger />
 
                   {/* Full-word Language Toggle (English default / Swahili) translating entire app */}
