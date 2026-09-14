@@ -16,15 +16,10 @@ import {
   Compass,
   BookOpen,
   Users,
-  Zap,
   ChevronRight,
   MapPin,
-  Search,
   AlertTriangle,
-  Phone,
   Clock,
-  Star,
-  TrendingUp,
   PlayCircle,
   AlertCircle,
   Store,
@@ -398,282 +393,126 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Taxonomy Domain Directory Gateway ── */}
-      <section className="container py-12">
-        <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
+      {/* ── Browse: domain chips + featured journeys, one section ──
+          Previously two full-width sections (an 11-card "Taxonomy
+          Directory" grid, then a separate "Featured Journeys" grid below
+          it in its own muted band) that both funneled to the same /navigate
+          destination -- the exact repetition the redesign brief called
+          out. Domains are now a compact, horizontally-scrollable chip row
+          (DomainBadge, real taxonomy data, same component used everywhere
+          else in the app) rather than 11 oversized cards for what's really
+          just a filter choice; Journeys keeps the card grid since each one
+          genuinely carries more real information (estimated days,
+          description, provenance) that a chip can't hold. */}
+      <section className="container py-8">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">Browse by domain</h2>
+          <Link href="/navigate" className="text-xs font-semibold text-primary hover:underline shrink-0">View all</Link>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          <Link href="/directory" className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-400 transition-smooth">
+            <Store className="h-3 w-3" /> Business Directory
+          </Link>
+          <Link href="/accessibility" className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:border-amber-400 transition-smooth">
+            <ShieldCheck className="h-3 w-3" /> Accessibility
+          </Link>
+          {taxonomyQuery.isLoading
+            ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="shrink-0 h-6 w-24 rounded-full skeleton" />)
+            : taxonomyQuery.isError
+            ? (
+                <button onClick={() => taxonomyQuery.refetch()} className="shrink-0 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                  <RefreshCw className="h-3 w-3" /> Couldn't load domains — retry
+                </button>
+              )
+            : taxonomyDomains.map((cat: any) => (
+                <Link key={cat.slug} href={`/navigate?domain=${cat.journeyDomain}`} className="shrink-0 hover:opacity-80 transition-smooth">
+                  <DomainBadge domain={cat.journeyDomain} size="md" />
+                </Link>
+              ))}
+        </div>
+      </section>
+
+      <section className="container py-6 border-t border-border/60">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <div>
-            <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">
-              Institutional Taxonomy Directory
-            </span>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">
-              Navigate Any Area of Life
-            </h2>
-            <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-              Select a domain directory below to filter verified action plans and institutional workflows.
-            </p>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">Featured Institutional Journeys</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">Step-by-step, verified action plans for complex situations in Kenya.</p>
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5 text-xs font-bold" onClick={() => navigate("/navigate")}>
-            <span>View All Taxonomy Domains</span>
-            <ChevronRight className="h-3.5 w-3.5" />
+          <Button variant="outline" size="sm" className="gap-1.5 font-bold text-xs shrink-0" onClick={() => navigate("/navigate")}>
+            <span>Full library</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {/* Business Directory Entry */}
-          <Link href="/directory">
-            <Card className="hover:border-primary/40 hover:shadow-md transition-all cursor-pointer h-full group bg-card">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600 shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                  <Store className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0 space-y-0.5">
-                  <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors truncate">Verified Business Directory</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-1">Official service provider directory across Kenya</p>
-                  <p className="text-[11px] font-semibold text-primary flex items-center gap-1 pt-0.5">
-                    Explore Directory <ChevronRight className="h-3 w-3" />
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Accessibility Hub Entry */}
-          <Link href="/accessibility">
-            <Card className="hover:border-primary/40 hover:shadow-md transition-all cursor-pointer h-full group bg-card">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-all">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0 space-y-0.5">
-                  <h3 className="font-bold text-sm text-foreground group-hover:text-primary transition-colors truncate">Accessibility & Inclusion</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-1">Report barriers and customize your experience</p>
-                  <p className="text-[11px] font-semibold text-primary flex items-center gap-1 pt-0.5">
-                    Open Hub <ChevronRight className="h-3 w-3" />
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-          {taxonomyQuery.isLoading
-            ? Array.from({ length: 9 }).map((_, i) => (
-                <div key={i} className="h-24 rounded-2xl skeleton" />
-              ))
-            : taxonomyQuery.isError
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {templatesQuery.isLoading
+            ? [1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-36 rounded-2xl skeleton" />)
+            : templatesQuery.isError
             ? (
                 <div className="sm:col-span-2 lg:col-span-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
-                  <p className="text-sm text-muted-foreground">Couldn't load domain directories right now.</p>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => taxonomyQuery.refetch()}>
+                  <p className="text-sm text-muted-foreground">Couldn't load featured journeys right now.</p>
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => templatesQuery.refetch()}>
                     <RefreshCw className="h-3.5 w-3.5" />
                     Try again
                   </Button>
                 </div>
               )
-            : taxonomyDomains.slice(0, 9).map((cat: any) => (
+            : (templatesQuery.data ?? []).slice(0, 6).map((template: any) => (
                 <Link
-                  key={cat.slug}
-                  href={`/navigate?domain=${cat.journeyDomain}`}
-                  className="group text-left p-4 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
+                  key={template.id}
+                  href={`/journey/template/${template.id}`}
+                  className="group text-left p-4.5 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <DomainBadge domain={cat.journeyDomain} size="sm" />
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Gateway</span>
+                      <DomainBadge domain={template.domain as Domain} size="sm" />
+                      <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-primary" />
+                        ~{template.estimatedDays} days
+                      </span>
                     </div>
-                    <p className="font-bold text-foreground text-sm leading-snug">{cat.label}</p>
-                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{cat.description ?? "Verified Kenyan institutional framework guide."}</p>
+                    <h3 className="font-bold text-foreground text-sm leading-snug group-hover:text-primary transition-colors">
+                      {template.title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      {template.description}
+                    </p>
                   </div>
-                  <div className="pt-2 mt-2 border-t border-border/50 flex items-center justify-between text-xs text-primary font-semibold">
-                    <span>Explore Domain Router</span>
-                    <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between text-xs">
+                    <ProvenanceChip tier="official" sourceName="Verified Framework" compact />
+                    <span className="font-semibold text-primary flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      Launch Router <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
                   </div>
                 </Link>
               ))}
         </div>
       </section>
 
-      {/* ── Featured Action-Plan Journeys Gateway ── */}
-      <section className="bg-muted/30 border-y border-border/60 py-12">
-        <div className="container">
-          <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-            <div>
-              <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">
-                Step-by-Step Verified Action Plans
-              </span>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">Featured Institutional Journeys</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">High-value guides designed to resolve complex life situations in Kenya.</p>
-            </div>
-            <Button variant="outline" size="sm" className="gap-1.5 font-bold text-xs" onClick={() => navigate("/navigate")}>
-              <span>Explore Full Journey Library</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
+      {/* ── Trust strip ── was a full py-16 two-column section with a
+          hardcoded demo "Example Action Step" card -- compressed to one
+          slim band. The provenance-tier explanation is a genuine product
+          feature worth one line of disclosure; it didn't need a dedicated
+          illustrative example card duplicating what real journey/notice
+          content on this same page already demonstrates live. */}
+      <section className="border-t border-border/60 bg-muted/20 py-5">
+        <div className="container flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-5">
+          <div className="flex items-center gap-2 shrink-0">
+            <Shield className="h-4 w-4 text-primary" />
+            <p className="text-xs font-semibold text-foreground">Every step shows its source —</p>
           </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {templatesQuery.isLoading
-              ? [1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-36 rounded-2xl skeleton" />)
-              : templatesQuery.isError
-              ? (
-                  <div className="sm:col-span-2 lg:col-span-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
-                    <p className="text-sm text-muted-foreground">Couldn't load featured journeys right now.</p>
-                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => templatesQuery.refetch()}>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Try again
-                    </Button>
-                  </div>
-                )
-              : (templatesQuery.data ?? []).slice(0, 6).map((template: any) => (
-                  <Link
-                    key={template.id}
-                    href={`/journey/template/${template.id}`}
-                    className="group text-left p-4.5 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <DomainBadge domain={template.domain as Domain} size="sm" />
-                        <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-primary" />
-                          ~{template.estimatedDays} days
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-foreground text-sm leading-snug group-hover:text-primary transition-colors">
-                        {template.title}
-                      </h3>
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {template.description}
-                      </p>
-                      {/* Primary Outcome Statement */}
-                      <div className="p-2 rounded-xl bg-primary/5 border border-primary/10 text-[11px] font-medium text-foreground flex items-start gap-1.5">
-                        <Zap className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                        <span className="line-clamp-1"><strong>Outcome:</strong> Verified step-by-step institutional plan</span>
-                      </div>
-                    </div>
-                    <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between text-xs">
-                      <ProvenanceChip tier="official" sourceName="Verified Framework" compact />
-                      <span className="font-semibold text-primary flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                        Launch Router <ChevronRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </Link>
-                ))}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {[
+              { tier: "official" as const, desc: "Government portals & legislation" },
+              { tier: "verified" as const, desc: "Cross-checked by our policy team" },
+              { tier: "community" as const, desc: "Contributed by practitioners" },
+            ].map(({ tier, desc }) => (
+              <div key={tier} className="flex items-center gap-1.5">
+                <ProvenanceChip tier={tier} compact />
+                <span className="text-xs text-muted-foreground">{desc}</span>
+              </div>
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* ── Quick Access ── */}
-      <section className="container py-10">
-        <h2 className="font-display text-xl font-bold text-foreground mb-5 flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-primary" />
-          Most searched situations in Kenya
-        </h2>
-        <div className="grid sm:grid-cols-2 gap-2">
-          {[
-            { q: "I lost my national ID and need a replacement", domain: "government" as Domain, time: "3–5 days" },
-            { q: "My employer hasn't paid my salary for 2 months", domain: "employment" as Domain, time: "7–14 days" },
-            { q: "I need to register my business in Kenya", domain: "business" as Domain, time: "5–10 days", href: "/start-a-business" },
-            { q: "I want to apply for a HELB student loan", domain: "education" as Domain, time: "14–21 days" },
-            { q: "My landlord is refusing to return my deposit", domain: "legal" as Domain, time: "14–30 days" },
-            { q: "I need to register for SHA health insurance", domain: "healthcare" as Domain, time: "1–3 days" },
-          ].map(({ q, domain, time, href }) => (
-            <Link
-              key={q}
-              href={href ?? `/navigate?q=${encodeURIComponent(q)}`}
-              className="group flex items-center gap-3 p-3.5 rounded-xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-smooth text-left"
-            >
-              <DomainBadge domain={domain} size="sm" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground leading-tight truncate">{q}</p>
-                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <Clock className="h-3 w-3" />
-                  ~{time}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-smooth shrink-0" />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Provenance section ── */}
-      <section className="container py-16">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary mb-4">
-              <Shield className="h-3 w-3" />
-              Trust by design
-            </div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground mb-4">
-              Every step shows its source.
-              <br />
-              <span className="gradient-text">Not just instructions — evidence.</span>
-            </h2>
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              Every piece of guidance in Haki Navigator carries a Provenance Chip — a visible indicator of the source,
-              verification tier, and freshness date. You can always inspect where the information came from and when it was last verified.
-            </p>
-            <div className="space-y-3">
-              {[
-                { tier: "official" as const, label: "Official", desc: "Sourced directly from Kenyan government portals, legislation, and official publications." },
-                { tier: "verified" as const, label: "Verified", desc: "Cross-checked by our legal and policy team against primary sources." },
-                { tier: "community" as const, label: "Community", desc: "Contributed by practitioners and verified against known standards." },
-              ].map(({ tier, label, desc }) => (
-                <div key={tier} className="flex items-start gap-3">
-                  <ProvenanceChip tier={tier} compact />
-                  <p className="text-sm text-muted-foreground">{desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Example Action Step</p>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</span>
-                <h3 className="font-semibold text-foreground text-sm">Visit the Sub-County Civil Registration Office</h3>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed pl-8">
-                Visit the nearest Sub-County Civil Registration Office within 6 months of birth.
-                Bring both parents' National IDs and the hospital notification form.
-              </p>
-            </div>
-            <div className="pl-8 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Fee:</span> Free within 6 months · KES 50 after
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Where:</span> Huduma Centre or Sub-County Office
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Hours:</span> Mon–Fri, 8:00 AM – 5:00 PM
-              </div>
-            </div>
-            <div className="pl-8 pt-1">
-              <ProvenanceChip
-                tier="official"
-                sourceName="Civil Registration Department Kenya"
-                lastVerifiedAt="2024-11-01"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section className="bg-primary/5 border-t border-primary/10 py-16">
-        <div className="container text-center max-w-xl mx-auto space-y-4">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-foreground">
-            Your situation, your rights, your next step.
-          </h2>
-          <p className="text-muted-foreground">
-            Start by describing what's happening. Haki Navigator will match you to the right journey and guide you through every step.
-          </p>
-          <Button
-            size="lg"
-            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 mt-2"
-            onClick={() => navigate("/navigate")}
-          >
-            <Compass className="h-5 w-5" />
-            Start navigating
-          </Button>
         </div>
       </section>
     </>
