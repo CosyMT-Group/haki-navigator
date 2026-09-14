@@ -431,7 +431,7 @@ export default function BusinessDirectory() {
               leaves a lone orphaned tile on its own row on phones -- a
               horizontally swipeable strip below sm reads as one intentional
               row instead, snapping back to a full grid once there's room. */}
-          <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto p-4 sm:grid sm:grid-cols-5 sm:overflow-visible sm:p-5 bg-card rounded-2xl border border-border shadow-sm">
+          <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto p-4 sm:grid sm:grid-cols-6 sm:overflow-visible sm:p-5 bg-card rounded-2xl border border-border shadow-sm">
             <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
               <Building2 className="w-5 h-5 text-primary shrink-0" />
               <div>
@@ -487,6 +487,23 @@ export default function BusinessDirectory() {
                 <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                   Verified
                   {liveStats && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                </div>
+              </div>
+            </div>
+            {/* Counties Covered -- the one stat the old "Organization
+                Universe" section below had that wasn't already shown
+                somewhere else on this page (see that section's removal
+                comment). Sourced from the same real analytics query,
+                just surfaced here instead. */}
+            <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[8rem] sm:min-w-0 sm:shrink">
+              <MapPin className="w-5 h-5 text-primary shrink-0" />
+              <div>
+                <div className="text-lg font-black text-foreground leading-tight">
+                  {analytics ? Object.keys(analytics.countyCounts).length.toLocaleString() : "—"}
+                </div>
+                <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
+                  Counties
+                  {analytics && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 </div>
               </div>
             </div>
@@ -702,79 +719,20 @@ export default function BusinessDirectory() {
               </div>
             </section>
 
-            {/* ==========================================
-                6. ORGANIZATION UNIVERSE (Live Stats)
-               ========================================== */}
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                    ORGANIZATION UNIVERSE
-                  </h2>
-                  <p className="text-sm font-extrabold text-foreground">
-                    National Institutional & Business Coverage
-                  </p>
-                </div>
-                <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Data
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-emerald-600">{analytics ? analytics.totalOrganizations.toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Organizations Indexed</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? analytics.totalVerified.toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Verified Organizations</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Government & Public Administration"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Public Institutions</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.orgTypeCounts["Private"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Businesses</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-amber-600">{analytics ? (analytics.categoryCounts["Non-Governmental, Civil Society & Development"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">NGOs</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Healthcare & Social Services"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Healthcare Facilities</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary">{analytics ? (analytics.categoryCounts["Education & Training"] ?? 0).toLocaleString() : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Educational Institutions</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-1">
-                  <div className="text-xl sm:text-2xl font-black text-primary leading-tight">{analytics ? Object.keys(analytics.countyCounts).length : "—"}</div>
-                  <div className="text-xs font-bold text-foreground leading-tight">Counties Covered</div>
-                </div>
-              </div>
-
-              {/* Action Button to switch to full ecosystem analytics */}
-              <button
-                onClick={() => setActiveView("analytics")}
-                className="w-full py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
-              >
-                <span>Explore All Statistics</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </section>
-
           </div>
         )}
+        {/* "Organization Universe" (8 stat tiles + an "Explore All
+            Statistics" button) removed entirely -- it was pure repetition,
+            not a second source of information: Organizations Indexed and
+            Verified Organizations already duplicate the hero stats bar
+            above; Public Institutions, NGOs, Healthcare Facilities, and
+            Educational Institutions duplicate real counts already shown
+            (with icons and working links) on the Explore by Sector cards
+            directly above it. Its one non-duplicate figure, Counties
+            Covered, now lives in the hero stats bar instead. Its button
+            was a second, redundant path to the exact same Ecosystem
+            Analytics view the Gateway/Analytics toggle at the top of the
+            page already provides. */}
 	      </div>
 	  );
 }
