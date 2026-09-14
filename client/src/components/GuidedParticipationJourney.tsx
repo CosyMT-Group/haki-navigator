@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
+import { useUserPlatform } from "@/contexts/UserPlatformContext";
 
 interface GuidedParticipationJourneyProps {
   consultation: {
@@ -87,6 +88,7 @@ const GUIDED_RECOMMENDATIONS = [
 ];
 
 export function GuidedParticipationJourney({ consultation, onComplete }: GuidedParticipationJourneyProps) {
+  const { setAiDockOpen } = useUserPlatform();
   const [step, setStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [receiptCode, setReceiptCode] = useState("");
@@ -303,8 +305,11 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Need quick AI clarification before giving feedback?</span>
               </div>
-              <Badge className="bg-amber-600 text-white font-bold text-[10px] shrink-0 cursor-pointer">
-                Ask HAKI Tab
+              <Badge
+                onClick={() => setAiDockOpen(true)}
+                className="bg-amber-600 text-white font-bold text-[10px] shrink-0 cursor-pointer hover:bg-amber-700 transition-colors"
+              >
+                Ask HAKI
               </Badge>
             </div>
 
@@ -455,7 +460,15 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-300 rounded-lg flex items-center gap-2 mt-2">
                   <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
-                    You can ask HAKI AI to explain any clause in plain Swahili or English under the <strong>Ask HAKI AI</strong> tab!
+                    You can ask HAKI AI to explain any clause in plain Swahili or English — tap{" "}
+                    <button
+                      type="button"
+                      onClick={() => setAiDockOpen(true)}
+                      className="font-bold underline underline-offset-2 hover:text-amber-950 dark:hover:text-amber-100 cursor-pointer"
+                    >
+                      Ask HAKI Guide
+                    </button>{" "}
+                    to start.
                   </span>
                 </div>
               )}
