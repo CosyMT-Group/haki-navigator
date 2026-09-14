@@ -3,7 +3,7 @@ import {
   enqueueReport, markSubmitting, markSubmitted, markFailed, getRetryableReports,
   type QueuedReportPayload,
 } from "@/lib/emergencyOfflineQueue";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,7 @@ const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
   theft: "theft",
   robbery: "robbery",
   drowning: "drowning",
+  missing_person: "missing_person",
   // "crime" is the real, seeded production category (server/seeds/
   // emergencies.ts -- "Crime & Police Intervention", covering "Robbery,
   // assault, security threats, burglary" per its own description) --
@@ -71,6 +72,35 @@ const CATEGORY_TO_SCENARIO_KEY: Record<string, string> = {
   crime: "robbery",
 };
 
+// Broad category umbrellas that map to several genuinely distinct backend
+// scenarios rather than one -- the citizen picks which one applies before
+// anything backend-sourced can be shown (Section: "never guess which
+// scenario this is"). Confirmed via direct browser testing that
+// "Natural Disaster" previously had NO genericScenarioKey mapping at all
+// -- selecting it showed hotlines only, with no way to file a report.
+const SUB_SCENARIO_BRANCHES: Record<string, Array<{ key: string; label: string; description: string }>> = {
+  natural_disaster: [
+    { key: "earthquake", label: "Earthquake", description: "Ground shaking, structural damage, aftershocks." },
+    { key: "landslide", label: "Landslide", description: "Moving ground, mudslide, or a slope giving way." },
+    { key: "explosion", label: "Explosion", description: "A blast, from gas, fuel, chemicals, or another cause." },
+  ],
+  medical: [
+    { key: "cardiac_arrest", label: "Chest Pain / Heart Attack", description: "Severe chest pain, or a person collapsed and not breathing normally." },
+    { key: "stroke", label: "Stroke Symptoms", description: "Sudden face drooping, arm weakness, or slurred speech." },
+    { key: "unconscious_collapse", label: "Unconscious Person", description: "A person who won't wake up or respond." },
+    { key: "overdose", label: "Overdose", description: "Too much of a medication or drug taken." },
+    { key: "medical_emergency", label: "Other Medical Emergency", description: "Any other serious medical situation." },
+  ],
+  crime: [
+    { key: "robbery", label: "Robbery / Theft in Progress", description: "Someone is taking property by force or threat, right now or just happened." },
+    { key: "physical_assault_or_threat", label: "Assault or Threat", description: "Someone has been physically attacked or threatened." },
+    { key: "abduction_kidnapping", label: "Abduction / Kidnapping", description: "A person has been taken against their will." },
+    { key: "human_trafficking", label: "Human Trafficking", description: "You suspect someone is being trafficked or exploited." },
+    { key: "unlawful_arrest_detention", label: "Unlawful Arrest / Detention", description: "Someone has been arrested or is being held unlawfully." },
+    { key: "torture", label: "Torture", description: "Deliberate infliction of severe pain or suffering, by anyone." },
+  ],
+};
+
 // All five map to the same "missing_person" scenario -- what differs is
 // isMinor and the on-screen language, not the underlying case type.
 const MISSING_PERSON_CATEGORIES: Record<string, { isMinor: boolean; personLabel: string }> = {
@@ -79,6 +109,14 @@ const MISSING_PERSON_CATEGORIES: Record<string, { isMinor: boolean; personLabel:
   lost_person: { isMinor: false, personLabel: "person" },
   missing_elderly: { isMinor: false, personLabel: "elderly person" },
   missing_dementia: { isMinor: false, personLabel: "person with dementia" },
+  // "missing_person" is the real, live taxonomy id (server LEGACY_ID_MAP:
+  // "emergency-missing-person" -> "missing_person") -- confirmed via
+  // direct browser testing that without this entry, selecting "Missing
+  // Person" showed only the generic 4-tab hotline wizard with no way to
+  // actually file a report at all (no Step 5, no trackable case). Reuses
+  // the exact same MissingChildGuidedWorkflow, which already branches its
+  // hotline/wording correctly on isMinor/personLabel.
+  missing_person: { isMinor: false, personLabel: "person" },
 };
 
 type TrafficLevel = "low" | "moderate" | "high" | "unknown";
@@ -1093,6 +1131,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           </Button>
         </div>
       </div>
+      <FirstAidChecklist scenarioKey="missing_person" />
     </div>
   );
 }
@@ -1246,6 +1285,7 @@ function RoadAccidentGuidedWorkflow() {
           {preArrivalNotified ? "Copy Summary Again" : "Copy Pre-Arrival Summary to Read on Call"}
         </Button>
       </div>
+      <FirstAidChecklist scenarioKey="road_traffic_accident" />
     </div>
   );
 }
@@ -1286,11 +1326,89 @@ function CriticalQuestionToggle({ label, value, onChange }: { label: string; val
   );
 }
 
+// Real, backend-sourced (WHO Basic Emergency Care / mhGAP / structured
+// approach references, never invented here) first aid steps for a
+// scenario, rendered as an actual checklist a citizen can tick through --
+// not just prose. Pulls the same previewPathwaysForScenario data the
+// Step 3 "Guidance" tab already surfaces (server/routers/emergency.ts),
+// so this and the backend can never drift apart: one source of truth,
+// two presentations. Ticking a box is local-only (never sent anywhere) --
+// it's a personal aid, not incident data.
+function FirstAidChecklist({ scenarioKey }: { scenarioKey: string }) {
+  const { data: preview } = trpc.emergency.previewPathwaysForScenario.useQuery(
+    { scenarioKey }, { enabled: !!scenarioKey },
+  );
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [cachedPreview, setCachedPreview] = useState<any[] | null>(() => {
+    try {
+      if (!scenarioKey) return null;
+      const raw = window.localStorage.getItem(`haki_preview_pathways_${scenarioKey}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Persist successful online previews so citizens can still access
+  // critical protocol steps when offline or during connectivity loss.
+  useEffect(() => {
+    if (!scenarioKey || !preview || (Array.isArray(preview) && preview.length === 0)) return;
+    try {
+      window.localStorage.setItem(`haki_preview_pathways_${scenarioKey}`, JSON.stringify(preview));
+      setCachedPreview(preview);
+    } catch {
+      // ignore storage errors
+    }
+  }, [preview, scenarioKey]);
+
+  const effectivePreview = (() => {
+    if (preview && preview.length > 0) return preview;
+    // Use cached preview when offline or when preview is missing
+    if (cachedPreview && cachedPreview.length > 0) return cachedPreview;
+    return null;
+  })();
+
+  const protocolStages = (effectivePreview ?? []).flatMap((p: any) => p.stages).filter((s: any) => s.protocol);
+  if (protocolStages.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-3">
+      <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+        <ListChecks className="h-4 w-4 text-emerald-600" /> First Aid Checklist
+      </p>
+      {protocolStages.map((s: any, sIdx: number) => (
+        <div key={`${s.protocol.id}-${sIdx}`} className="space-y-1.5">
+          {protocolStages.length > 1 && <p className="text-[11px] font-semibold text-foreground">{s.protocol.label}</p>}
+          <ul className="space-y-1.5">
+            {(s.protocol.stepsJson as any[]).map((step: any) => {
+              const itemKey = `${s.protocol.id}-${step.order}`;
+              return (
+                <li key={itemKey}>
+                  <label className={cn("flex items-start gap-2 text-xs cursor-pointer", step.warning && "text-red-700 dark:text-red-400 font-semibold")}>
+                    <input
+                      type="checkbox"
+                      checked={!!checked[itemKey]}
+                      onChange={(e) => setChecked((c) => ({ ...c, [itemKey]: e.target.checked }))}
+                      className="mt-0.5 rounded border-input shrink-0"
+                    />
+                    <span className={checked[itemKey] ? "line-through opacity-60" : undefined}>{step.instruction}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {s.protocol.sourceName && <p className="text-[9px] text-muted-foreground pl-6">Source: {s.protocol.sourceName}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GuidedWorkflowShell({
-  icon, title, accentClass, danger, actions, callLabel, callNumber, children,
+  icon, title, accentClass, danger, actions, callLabel, callNumber, scenarioKey, children,
 }: {
   icon: React.ReactNode; title: string; accentClass: string; danger: { level: "critical" | "elevated" | "monitor"; message: string };
-  actions: string[]; callLabel: string; callNumber: string; children?: React.ReactNode;
+  actions: string[]; callLabel: string; callNumber: string; scenarioKey?: string; children?: React.ReactNode;
 }) {
   const dangerStyles = {
     critical: "bg-red-600 text-white border-red-600",
@@ -1325,6 +1443,8 @@ function GuidedWorkflowShell({
         </ol>
       </div>
 
+      {scenarioKey && <FirstAidChecklist scenarioKey={scenarioKey} />}
+
       <a href={`tel:${callNumber.replace(/\s+/g, "")}`} className="block">
         <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl gap-2">
           <Phone className="h-4 w-4" /> {callLabel}: {callNumber}
@@ -1355,6 +1475,7 @@ function FireGuidedWorkflow() {
       danger={danger}
       callLabel="Call Fire & Rescue"
       callNumber="999"
+      scenarioKey="structure_fire"
       actions={[
         "Get everyone out and stay low under smoke — do not use lifts.",
         "Do not re-enter the building for any reason, including belongings.",
@@ -1393,6 +1514,7 @@ function FloodGuidedWorkflow() {
       danger={danger}
       callLabel="Call Kenya Red Cross"
       callNumber="1199"
+      scenarioKey="flood"
       actions={[
         "Move to higher ground as early as possible.",
         "Never walk or drive through moving water, even if it looks shallow.",
@@ -1431,6 +1553,7 @@ function GasLeakGuidedWorkflow() {
       danger={danger}
       callLabel="Call Fire & Rescue"
       callNumber="999"
+      scenarioKey="gas_leak"
       actions={[
         "Do not switch any electrical switches, use a phone, or light a flame inside the building.",
         "If safe to do so, open doors and windows on your way out.",
@@ -1466,6 +1589,7 @@ function BuildingCollapseGuidedWorkflow() {
       danger={danger}
       callLabel="Call Kenya Red Cross (Search & Rescue)"
       callNumber="1199"
+      scenarioKey="building_collapse"
       actions={[
         "Keep everyone away from the collapse zone — further collapse is possible.",
         "Do not attempt to enter the structure or move debris yourself.",
@@ -1503,6 +1627,7 @@ function RobberyGuidedWorkflow() {
       danger={danger}
       callLabel="Call Police"
       callNumber="999"
+      scenarioKey="robbery"
       actions={[
         "Do not resist or confront an armed or threatening offender — your safety comes first.",
         "Move to a safe location as soon as you can do so without drawing attention.",
@@ -1540,6 +1665,7 @@ function DrowningGuidedWorkflow() {
       danger={danger}
       callLabel="Call Ambulance"
       callNumber="112"
+      scenarioKey="drowning"
       actions={[
         "If the person is still in the water and you are not a trained rescuer, throw a flotation object rather than entering the water.",
         "Once out of the water, check whether they are breathing normally.",
@@ -1570,6 +1696,357 @@ function DrowningGuidedWorkflow() {
             ))}
           </div>
         </div>
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+// ── The five widgets below close the gap a direct browser click-through
+// audit found: cardiac_arrest/stroke/poisoning/domestic_violence/
+// mental_health_crisis/suicide_self_harm all had real, tested backend
+// playbooks (migrations 0086/0087) but no bespoke frontend widget --
+// selecting them showed only the generic 4-tab wizard. Critical questions
+// below are copied verbatim from server/pathwayEngine's seeded question
+// labels so the two never drift silently out of sync.
+
+function CardiacArrestGuidedWorkflow() {
+  const [breathing, setBreathing] = useState<boolean | null>(null);
+  const [aedAvailable, setAedAvailable] = useState<boolean | null>(null);
+
+  const danger = breathing === false
+    ? { level: "critical" as const, message: "The person is not breathing normally. Begin CPR immediately — do not wait for an ambulance to arrive." }
+    : { level: "elevated" as const, message: "Call for help now and keep the person calm and still while you wait." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Heart className="h-5 w-5 text-rose-600" />}
+      title="Cardiac Arrest / Heart Attack Guided Protocol"
+      accentClass="border-rose-500/30 bg-rose-500/5"
+      danger={danger}
+      callLabel="Call Ambulance"
+      callNumber="999"
+      scenarioKey="cardiac_arrest"
+      actions={[
+        "Check responsiveness and breathing before starting anything.",
+        "Call for emergency help before beginning compressions.",
+        "If not breathing normally, push hard and fast in the centre of the chest, 100 to 120 compressions per minute.",
+        "If an AED is available, use it as soon as possible and follow its voice instructions.",
+        "Continue until professional help arrives or the person shows signs of life.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the person breathing normally?" value={breathing} onChange={setBreathing} />
+        <CriticalQuestionToggle label="Is an AED (automated defibrillator) available nearby?" value={aedAvailable} onChange={setAedAvailable} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function StrokeGuidedWorkflow() {
+  const [fastSigns, setFastSigns] = useState<boolean | null>(null);
+  const [onsetTime, setOnsetTime] = useState("");
+
+  const danger = fastSigns === true
+    ? { level: "critical" as const, message: "FAST signs present (face, arm, or speech). Call an ambulance now — every minute matters for stroke treatment." }
+    : { level: "elevated" as const, message: "Note the exact time symptoms started and call for help." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<Brain className="h-5 w-5 text-purple-600" />}
+      title="Stroke Response Guided Protocol"
+      accentClass="border-purple-500/30 bg-purple-500/5"
+      danger={danger}
+      callLabel="Call Ambulance"
+      callNumber="999"
+      scenarioKey="stroke"
+      actions={[
+        "Call 999 or 112 immediately.",
+        "Note the exact time symptoms started, or when the person was last seen normal — tell this to responders.",
+        "Do not give the person food, drink, or medication.",
+        "If the person is unconscious or vomiting, turn them onto their side.",
+        "Keep the person calm and reassured while you wait.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle
+          label="Sudden face drooping, arm weakness, or slurred speech (even if it has since improved)?"
+          value={fastSigns}
+          onChange={setFastSigns}
+        />
+        <div className="rounded-lg border border-border bg-card p-2.5 space-y-1.5">
+          <span className="text-xs font-medium text-foreground">What time did symptoms start, or when were they last seen normal?</span>
+          <Input type="text" value={onsetTime} onChange={(e) => setOnsetTime(e.target.value)} placeholder="e.g. 2:30pm, or 'about an hour ago'" className="text-xs" />
+        </div>
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+function PoisoningGuidedWorkflow() {
+  const [conscious, setConscious] = useState<boolean | null>(null);
+  const [substance, setSubstance] = useState("");
+
+  const danger = conscious === false
+    ? { level: "critical" as const, message: "The person is not conscious and breathing normally. Be ready to begin CPR and call an ambulance now." }
+    : { level: "elevated" as const, message: "Call the KNH Poison Information Centre or an ambulance — do not attempt to treat this yourself." };
+
+  return (
+    <GuidedWorkflowShell
+      icon={<AlertTriangle className="h-5 w-5 text-violet-600" />}
+      title="Poisoning Response Guided Protocol"
+      accentClass="border-violet-500/30 bg-violet-500/5"
+      danger={danger}
+      callLabel="Call Poison Control (KNH)"
+      callNumber="020 272 6300"
+      scenarioKey="poisoning"
+      actions={[
+        "Call 999 or 112, or the KNH Poison Information Centre: 020 272 6300.",
+        "Do not induce vomiting or give anything by mouth unless a professional instructs you to.",
+        "If possible, bring the container, packaging, or substance with you.",
+        "If the person is unconscious or not breathing normally, be ready to begin CPR.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the person conscious and breathing normally?" value={conscious} onChange={setConscious} />
+        <div className="rounded-lg border border-border bg-card p-2.5 space-y-1.5">
+          <span className="text-xs font-medium text-foreground">What was taken or what was the person exposed to, if known?</span>
+          <Input type="text" value={substance} onChange={(e) => setSubstance(e.target.value)} placeholder="e.g. paraffin, medication name, pesticide" className="text-xs" />
+        </div>
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+// Domestic Violence & GBV: one of the highest safety/legal-stakes
+// categories in the whole taxonomy, previously a dead generic wizard.
+// Branches locally (never guessing which situation applies) into the
+// three real backend scenarios migration 0086 built playbooks for.
+function DomesticViolenceGuidedWorkflow() {
+  // All hooks declared unconditionally at the top -- React's Rules of
+  // Hooks forbid calling useState inside an if/branch, since the set of
+  // hooks called must be identical on every render regardless of which
+  // "situation" is selected. Branching below only ever changes what's
+  // RENDERED, never which hooks run.
+  const [situation, setSituation] = useState<"domestic_violence" | "sexual_assault" | "femicide" | null>(null);
+  const [abuserPresent, setAbuserPresent] = useState<boolean | null>(null);
+  const [within72h, setWithin72h] = useState<boolean | null>(null);
+  const [othersInDanger, setOthersInDanger] = useState<boolean | null>(null);
+  const [suspectPresent, setSuspectPresent] = useState<boolean | null>(null);
+  const [abuserHasAccess, setAbuserHasAccess] = useState<boolean | null>(null);
+  const [needsMedicalCare, setNeedsMedicalCare] = useState<boolean | null>(null);
+  const [childrenAtRisk, setChildrenAtRisk] = useState<boolean | null>(null);
+
+  if (!situation) {
+    return (
+      <div className="rounded-2xl border border-pink-500/30 bg-pink-500/5 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2 font-bold text-base text-pink-700 dark:text-pink-400">
+          <Shield className="h-5 w-5" />
+          <span>Domestic Violence & GBV</span>
+        </div>
+        <p className="text-xs text-muted-foreground">What's happening, specifically? This changes the safety steps and who HAKI recommends you contact.</p>
+        <div className="space-y-2">
+          {([
+            { key: "domestic_violence" as const, label: "Domestic or gender-based violence", desc: "Ongoing violence or threat, at home or from a partner." },
+            { key: "sexual_assault" as const, label: "Sexual assault", desc: "A sexual assault has just happened or recently happened." },
+            { key: "femicide" as const, label: "Killing or life-threatening violence", desc: "Someone has been killed or is in mortal danger." },
+          ]).map((opt) => (
+            <button key={opt.key} onClick={() => setSituation(opt.key)} className="w-full text-left rounded-xl border border-border bg-card p-3 hover:border-pink-500 transition-all">
+              <span className="block text-sm font-semibold text-foreground">{opt.label}</span>
+              <span className="block text-[11px] text-muted-foreground">{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          GBV Hotline: <a href="tel:1195" className="font-bold text-primary underline">1195 (toll-free)</a> — confidential support, any time, whether or not you choose an option above.
+        </p>
+      </div>
+    );
+  }
+
+  if (situation === "sexual_assault") {
+    const danger = abuserPresent === true
+      ? { level: "critical" as const, message: "The person who did this may still be nearby. Get to a safe location first." }
+      : within72h === true
+        ? { level: "elevated" as const, message: "Seeking medical care soon matters: some treatments are most effective within 72 hours." }
+        : { level: "elevated" as const, message: "The GBV Hotline can guide you through medical care and reporting at your own pace." };
+    return (
+      <GuidedWorkflowShell
+        icon={<Shield className="h-5 w-5 text-pink-600" />}
+        title="Sexual Assault Response Guided Protocol"
+        accentClass="border-pink-500/30 bg-pink-500/5"
+        danger={danger}
+        callLabel="Call GBV Hotline"
+        callNumber="1195"
+        scenarioKey="sexual_assault"
+        actions={[
+          "Your safety comes first: get to a safe location.",
+          "Seek medical care as soon as possible — some treatments are most effective within 72 hours.",
+          "If possible, avoid washing, changing clothes, or cleaning up before a medical exam so evidence is preserved — your safety and wellbeing still come first.",
+          "Call the GBV Hotline: 1195 (toll-free) — a counsellor can guide you through medical care and reporting at your own pace.",
+        ]}
+      >
+        <div className="space-y-2">
+          <CriticalQuestionToggle label="Is the person who did this present or able to reach you right now?" value={abuserPresent} onChange={setAbuserPresent} />
+          <CriticalQuestionToggle label="Did this happen within the last 72 hours?" value={within72h} onChange={setWithin72h} />
+        </div>
+      </GuidedWorkflowShell>
+    );
+  }
+
+  if (situation === "femicide") {
+    const danger = othersInDanger === true
+      ? { level: "critical" as const, message: "Others, possibly including children, are in immediate danger. Get them to safety and call 999/112 now." }
+      : { level: "critical" as const, message: "Call 999 or 112 immediately for medical dispatch if the person may still be alive." };
+    return (
+      <GuidedWorkflowShell
+        icon={<AlertTriangle className="h-5 w-5 text-red-700" />}
+        title="Lethal Violence Response Guided Protocol"
+        accentClass="border-red-600/30 bg-red-600/5"
+        danger={danger}
+        callLabel="Call Police & Ambulance"
+        callNumber="999"
+        scenarioKey="femicide"
+        actions={[
+          "If the person may still be alive, call 999 or 112 immediately for medical dispatch.",
+          "If others, including children, are in danger, help them get to safety first.",
+          "Do not disturb the scene if a crime may have occurred.",
+          "Contact the nearest police station to obtain an Occurrence Book (OB) Number.",
+        ]}
+      >
+        <div className="space-y-2">
+          <CriticalQuestionToggle label="Are other people (such as children) in immediate danger right now?" value={othersInDanger} onChange={setOthersInDanger} />
+          <CriticalQuestionToggle label="Is the suspect still present or nearby?" value={suspectPresent} onChange={setSuspectPresent} />
+        </div>
+      </GuidedWorkflowShell>
+    );
+  }
+
+  // situation === "domestic_violence"
+  const danger = abuserHasAccess === true
+    ? { level: "critical" as const, message: "The person who harmed you may still be able to reach you. Get to a location they cannot access first." }
+    : childrenAtRisk === true
+      ? { level: "elevated" as const, message: "Children may also be at risk — prioritise their safety alongside your own." }
+      : { level: "elevated" as const, message: "Call the GBV Hotline for confidential support and safe-shelter referral." };
+  return (
+    <GuidedWorkflowShell
+      icon={<Home className="h-5 w-5 text-pink-600" />}
+      title="Domestic Violence Response Guided Protocol"
+      accentClass="border-pink-500/30 bg-pink-500/5"
+      danger={danger}
+      callLabel="Call GBV Hotline"
+      callNumber="1195"
+      scenarioKey="domestic_violence"
+      actions={[
+        "If it is safe to do so, move to a location the other person cannot access.",
+        "Call the GBV Hotline: 1195 (toll-free) for confidential support and safe-shelter referral.",
+        "Call 999 or 112 if there is an immediate physical threat.",
+        "Do not confront the person who harmed you.",
+        "Seek medical attention for any injury, even if it seems minor.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the person who harmed you present or able to reach you right now?" value={abuserHasAccess} onChange={setAbuserHasAccess} />
+        <CriticalQuestionToggle label="Do you need medical attention right now?" value={needsMedicalCare} onChange={setNeedsMedicalCare} />
+        <CriticalQuestionToggle label="Are there children in the home who may also be at risk?" value={childrenAtRisk} onChange={setChildrenAtRisk} />
+      </div>
+    </GuidedWorkflowShell>
+  );
+}
+
+// Mental Health Crisis: branches into general crisis vs. suicide/self-harm
+// risk, matching migration 0086's two distinct playbooks -- a suicide-risk
+// answer set (plan + means + prior self-harm) is the standard WHO mhGAP
+// crisis-triage question set, not this app's invention.
+function MentalHealthGuidedWorkflow() {
+  const [situation, setSituation] = useState<"crisis" | "suicide" | null>(null);
+  const [hasPlan, setHasPlan] = useState<boolean | null>(null);
+  const [hasMeans, setHasMeans] = useState<boolean | null>(null);
+  const [alreadyHarmed, setAlreadyHarmed] = useState<boolean | null>(null);
+  const [riskToOthers, setRiskToOthers] = useState<boolean | null>(null);
+  const [safeLocation, setSafeLocation] = useState<boolean | null>(null);
+
+  if (!situation) {
+    return (
+      <div className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2 font-bold text-base text-violet-700 dark:text-violet-400">
+          <Brain className="h-5 w-5" />
+          <span>Mental Health Crisis</span>
+        </div>
+        <p className="text-xs text-muted-foreground">Is there any risk the person might harm themselves?</p>
+        <div className="space-y-2">
+          <button onClick={() => setSituation("suicide")} className="w-full text-left rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/20 p-3 hover:border-red-500 transition-all">
+            <span className="block text-sm font-semibold text-red-700 dark:text-red-400">Yes, there's a risk of suicide or self-harm</span>
+            <span className="block text-[11px] text-muted-foreground">The person has talked about it, has a plan, or has already harmed themselves.</span>
+          </button>
+          <button onClick={() => setSituation("crisis")} className="w-full text-left rounded-xl border border-border bg-card p-3 hover:border-violet-500 transition-all">
+            <span className="block text-sm font-semibold text-foreground">No — this is a different kind of crisis</span>
+            <span className="block text-[11px] text-muted-foreground">Severe panic, confusion, agitation, or another acute crisis.</span>
+          </button>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Mental Health Helpline: <a href="tel:+254722178177" className="font-bold text-primary underline">0800 723 253 (toll-free)</a> — Befrienders Kenya, any time.
+        </p>
+      </div>
+    );
+  }
+
+  if (situation === "suicide") {
+    const danger = alreadyHarmed === true
+      ? { level: "critical" as const, message: "The person has already harmed themselves. Call 999 or 112 immediately." }
+      : (hasPlan === true && hasMeans === true)
+        ? { level: "critical" as const, message: "There is a specific plan and access to means — this is an emergency. Call 999 or 112 now and do not leave the person alone." }
+        : { level: "elevated" as const, message: "Stay with the person if it is safe to do so, and call the Mental Health Helpline for guidance." };
+    return (
+      <GuidedWorkflowShell
+        icon={<Heart className="h-5 w-5 text-red-600" />}
+        title="Suicide / Self-Harm Risk Guided Protocol"
+        accentClass="border-red-500/30 bg-red-500/5"
+        danger={danger}
+        callLabel="Call Ambulance"
+        callNumber="999"
+        scenarioKey="suicide_self_harm"
+        actions={[
+          "If there is immediate danger to life, call 999 or 112.",
+          "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support.",
+          "If it is safe to do so, remove access to the means of self-harm.",
+          "Do not leave the person alone if it is safe for you to stay with them.",
+          "Listen without judgment — you do not need to have the answers, just help them reach real support.",
+        ]}
+      >
+        <div className="space-y-2">
+          <CriticalQuestionToggle label="Does the person have a specific plan to end their life right now?" value={hasPlan} onChange={setHasPlan} />
+          <CriticalQuestionToggle label="Do they have access to the means (pills, a weapon, a height) right now?" value={hasMeans} onChange={setHasMeans} />
+          <CriticalQuestionToggle label="Has the person already harmed themselves?" value={alreadyHarmed} onChange={setAlreadyHarmed} />
+        </div>
+      </GuidedWorkflowShell>
+    );
+  }
+
+  // situation === "crisis"
+  const danger = riskToOthers === true
+    ? { level: "critical" as const, message: "There is a risk of harm to the person or someone else. Call 999 or 112 now." }
+    : safeLocation === false
+      ? { level: "critical" as const, message: "The person is not in a safe physical location — help them move away from roads, water, or heights if it is safe to do so." }
+      : { level: "elevated" as const, message: "Speak calmly and call the Mental Health Helpline for guidance." };
+  return (
+    <GuidedWorkflowShell
+      icon={<Brain className="h-5 w-5 text-violet-600" />}
+      title="Mental Health Crisis Guided Protocol"
+      accentClass="border-violet-500/30 bg-violet-500/5"
+      danger={danger}
+      callLabel="Call Mental Health Helpline"
+      callNumber="0800 723 253"
+      scenarioKey="mental_health_crisis"
+      actions={[
+        "Speak calmly and avoid arguing with or directly challenging what the person is experiencing.",
+        "If safe to do so, move away from immediate hazards such as roads, water, or heights.",
+        "Call the Mental Health Helpline: 0800 723 253 (toll-free) for guidance.",
+        "If there is danger to the person or others, call 999 or 112.",
+      ]}
+    >
+      <div className="space-y-2">
+        <CriticalQuestionToggle label="Is the person at risk of harming themselves or someone else right now?" value={riskToOthers} onChange={setRiskToOthers} />
+        <CriticalQuestionToggle label="Is the person in a safe physical location right now (not near a road, water, or height)?" value={safeLocation} onChange={setSafeLocation} />
       </div>
     </GuidedWorkflowShell>
   );
@@ -1693,6 +2170,18 @@ function FoundPersonGuidedWorkflow() {
 export default function Emergency() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<number>(1);
+  // Some categories (Natural Disaster, Medical Emergency, Crime & Security)
+  // are broad umbrellas over several genuinely distinct backend scenarios
+  // (earthquake vs. explosion vs. landslide; cardiac arrest vs. stroke vs.
+  // overdose; robbery vs. kidnapping vs. trafficking) -- confirmed via
+  // direct browser testing that without this, e.g. "Natural Disaster"
+  // showed nothing backend-sourced at all (no genericScenarioKey mapping
+  // exists or reasonably could, for one category id to one of several
+  // unrelated scenarios). This lets the citizen pick which one within the
+  // category, then everything downstream (bespoke widget if one exists,
+  // real pathway/protocol/checklist content, Report to HAKI) uses that
+  // real scenario key instead of nothing.
+  const [subScenario, setSubScenario] = useState<{ key: string; label: string } | null>(null);
 
   const humanNavigationContract = useHumanNavigationContract();
 
@@ -1752,7 +2241,41 @@ export default function Emergency() {
 
   const { isAuthenticated } = useAuth();
   const missingPersonMeta = MISSING_PERSON_CATEGORIES[guidanceKey];
-  const genericScenarioKey = CATEGORY_TO_SCENARIO_KEY[guidanceKey];
+  const genericScenarioKey = subScenario?.key || CATEGORY_TO_SCENARIO_KEY[guidanceKey];
+  const subBranches = SUB_SCENARIO_BRANCHES[guidanceKey];
+  const needsSubSelection = Boolean(subBranches && !subScenario);
+
+  // Consumes the "?scenario=" deep link server/routers/udre.ts's keyword
+  // fast-path already promises (e.g. typing "there is a fire" redirects
+  // to "/emergency?scenario=structure_fire", verified real and tested in
+  // server/emergencyKeywordScenarioReconciliation.test.ts) -- confirmed by
+  // direct browser testing that this page never read that param at all,
+  // so every one of those redirects silently landed on the generic hub
+  // instead of the matching category. Runs once categories have loaded,
+  // and only when nothing is already selected, so it never fights a
+  // citizen who has already started navigating manually.
+  const searchString = useSearch();
+  useEffect(() => {
+    if (isCatLoading || selectedCategory) return;
+    const scenarioParam = new URLSearchParams(searchString).get("scenario");
+    if (!scenarioParam) return;
+
+    const directEntry = Object.entries(CATEGORY_TO_SCENARIO_KEY).find(([, v]) => v === scenarioParam);
+    if (directEntry) {
+      setSelectedCategory(directEntry[0]);
+      setActiveStep(1);
+      return;
+    }
+    for (const [catId, branches] of Object.entries(SUB_SCENARIO_BRANCHES)) {
+      const match = branches.find((b) => b.key === scenarioParam);
+      if (match) {
+        setSelectedCategory(catId);
+        setSubScenario({ key: match.key, label: match.label });
+        setActiveStep(1);
+        return;
+      }
+    }
+  }, [searchString, isCatLoading, selectedCategory]);
   // Real, backend-sourced pathway/protocol/checklist preview for this
   // scenario (migration 0055's engine) -- shown alongside the static
   // CATEGORY_GUIDANCE content below, never replacing it: only 6 dimension
@@ -1792,7 +2315,7 @@ export default function Emergency() {
           <div className="flex items-center gap-3">
             {selectedCategory && (
               <button
-                onClick={() => { setSelectedCategory(null); setActiveStep(1); }}
+                onClick={() => { setSelectedCategory(null); setActiveStep(1); setSubScenario(null); }}
                 className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
                 aria-label="Back to emergency categories"
               >
@@ -1826,55 +2349,73 @@ export default function Emergency() {
 
         <PublicAlertsBanner />
 
-        {/* Guided Emergency Quick Select Chips */}
-        {!selectedCategory && (
-          <div className="p-4 rounded-2xl bg-red-500/5 border border-red-500/20 space-y-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400 block">
-              What emergency are you experiencing?
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: "Fire", id: "fire" },
-                { label: "Accident", id: "accident" },
-                { label: "Missing Child", id: "missing_child" },
-                { label: "Medical", id: "medical" },
-                { label: "Flood", id: "flood" },
-                { label: "Crime / Police", id: "crime" },
-                { label: "Gender Violence", id: "gbv" },
-                { label: "Legal Aid", id: "legal_aid" },
-              ].map((chip) => (
-                <button
-                  key={chip.id}
-                  onClick={() => {
-                    const match = categories.find(c => c.id === chip.id || c.slug.includes(chip.id) || c.label.toLowerCase().includes(chip.label.toLowerCase()));
-                    setSelectedCategory(match ? match.id : "accident");
-                    setActiveStep(1);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-red-200 dark:border-red-900/40 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-600 hover:text-white transition-all shadow-xs cursor-pointer"
-                >
-                  ⚡ {chip.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* The "quick select chips" row that used to live here (Fire/
+            Accident/Missing Child/Medical/Flood/Crime/Gender Violence/
+            Legal Aid) called the exact same setSelectedCategory(cat.id)
+            as the full grouped category grid below -- same handler, same
+            destinations, zero behavioral difference. On a page whose
+            whole point is "real hotline numbers and the situation
+            selector visible with as little scrolling as possible," an
+            entire duplicate entry point to the same 6-8 categories was
+            pure cost: it pushed the Hotlines strip further down for no
+            new capability. Removed; every one of those categories is
+            still one tap away in the grid below, with the same speed. */}
 
         {/* ── CATEGORY SELECTED VIEW ── */}
         {selectedCategory ? (
           <div className="space-y-5">
 
-            {/* Specialized interactive guided workflows for Missing/Found Persons & Road Accident */}
-            {missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
-            {guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
-            {(guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
-            {guidanceKey === "fire" && <FireGuidedWorkflow />}
-            {guidanceKey === "flood" && <FloodGuidedWorkflow />}
-            {guidanceKey === "gas_leak" && <GasLeakGuidedWorkflow />}
-            {guidanceKey === "building_collapse" && <BuildingCollapseGuidedWorkflow />}
-            {(guidanceKey === "robbery" || guidanceKey === "crime_in_progress" || guidanceKey === "crime") && <RobberyGuidedWorkflow />}
-            {guidanceKey === "drowning" && <DrowningGuidedWorkflow />}
+            {/* Broad-umbrella categories (Natural Disaster / Medical Emergency /
+                Crime & Security) ask which real situation this is before showing
+                anything backend-sourced -- confirmed by direct testing that
+                guessing (or showing nothing) was the previous behaviour. */}
+            {needsSubSelection && subBranches && (
+              <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 space-y-3">
+                <p className="text-sm font-bold text-foreground">What's happening, specifically?</p>
+                <p className="text-xs text-muted-foreground">
+                  This helps HAKI show the right critical questions, safety steps, and first aid for your exact situation.
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  {subBranches.map((b) => (
+                    <button
+                      key={b.key}
+                      onClick={() => setSubScenario({ key: b.key, label: b.label })}
+                      className="text-left rounded-xl border border-border bg-card p-3 hover:border-primary hover:shadow-sm transition-all flex items-center justify-between gap-2"
+                    >
+                      <span>
+                        <span className="block text-sm font-semibold text-foreground">{b.label}</span>
+                        <span className="block text-[11px] text-muted-foreground">{b.description}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Not sure, or none of these fit? Call the hotline above now — you don't need to answer this to get help.
+                </p>
+              </div>
+            )}
 
-            {/* Step navigation tabs */}
+            {/* Specialized interactive guided workflows for Missing/Found Persons & Road Accident */}
+            {!needsSubSelection && missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
+            {!needsSubSelection && guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
+            {!needsSubSelection && (guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
+            {!needsSubSelection && guidanceKey === "fire" && <FireGuidedWorkflow />}
+            {!needsSubSelection && guidanceKey === "flood" && <FloodGuidedWorkflow />}
+            {!needsSubSelection && guidanceKey === "gas_leak" && <GasLeakGuidedWorkflow />}
+            {!needsSubSelection && guidanceKey === "building_collapse" && <BuildingCollapseGuidedWorkflow />}
+            {!needsSubSelection && (guidanceKey === "robbery" || guidanceKey === "crime_in_progress" || genericScenarioKey === "robbery") && <RobberyGuidedWorkflow />}
+            {!needsSubSelection && guidanceKey === "drowning" && <DrowningGuidedWorkflow />}
+            {!needsSubSelection && genericScenarioKey === "cardiac_arrest" && <CardiacArrestGuidedWorkflow />}
+            {!needsSubSelection && genericScenarioKey === "stroke" && <StrokeGuidedWorkflow />}
+            {!needsSubSelection && genericScenarioKey === "poisoning" && <PoisoningGuidedWorkflow />}
+            {!needsSubSelection && genericScenarioKey === "domestic_violence" && <DomesticViolenceGuidedWorkflow />}
+            {!needsSubSelection && (genericScenarioKey === "mental_health_crisis" || genericScenarioKey === "suicide_self_harm") && <MentalHealthGuidedWorkflow />}
+
+            {/* Step navigation tabs -- still shown even before a sub-selection
+                is made above, using whatever generic content already applies
+                (e.g. robbery_response for "crime" by default); the branch
+                picker is a shortcut to more specific content, not a gate. */}
             <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
               {tabs.map(({ n, label }) => (
                 <button
@@ -2157,11 +2698,29 @@ export default function Emergency() {
                   <Siren className="h-4 w-4 text-red-600" />
                   What's Your Emergency?
                 </h2>
-                <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
-                  {categories.length} Emergency Categories
-                </span>
+                {!isCatLoading && (
+                  <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
+                    {categories.length} Emergency Categories
+                  </span>
+                )}
               </div>
 
+              {isCatLoading ? (
+                // Never fall through to the static ALL_EMERGENCY_CATEGORIES
+                // list while the real taxonomy is still loading -- that
+                // list includes categories with no backend scenario at all
+                // (Terror Incident, Public Disorder, Burns, Electrical
+                // Hazard) and splits Missing Person into ids the live
+                // taxonomy no longer uses. A citizen on a slow connection
+                // (this app's own target case) could tap one mid-load and
+                // land on a dead end. A skeleton is honest about "still
+                // loading"; the stale fallback is not.
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-label="Loading emergency categories">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="h-14 rounded-xl border border-border bg-muted/40 animate-pulse" />
+                  ))}
+                </div>
+              ) : (
               <div className="space-y-5">
                 {groups.map((group) => (
                   <div key={group} className="space-y-2">
@@ -2170,7 +2729,7 @@ export default function Emergency() {
                       {categories.filter((c) => c.group === group).map((cat) => (
                         <button
                           key={cat.id}
-                          onClick={() => { setSelectedCategory(cat.id); setActiveStep(1); }}
+                          onClick={() => { setSelectedCategory(cat.id); setActiveStep(1); setSubScenario(null); }}
                           className={cn(
                             "flex items-center gap-3 p-3 rounded-xl border text-left transition-all hover:shadow-md active:scale-[0.98]",
                             cat.color
@@ -2185,6 +2744,7 @@ export default function Emergency() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
           </div>

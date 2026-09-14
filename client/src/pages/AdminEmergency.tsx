@@ -721,6 +721,40 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
   );
 }
 
+// Incident-level lifecycle control (updateIncidentStatus, this pass) --
+// previously nothing anywhere could move an incident past "reported":
+// dimension status and this incident's own status/acknowledgedAt/
+// resolvedAt/closedAt were two entirely separate things, and only the
+// dimension one had a UI control. This is information/process tracking
+// only -- marking that a human here has acknowledged or progressed the
+// report -- never a claim that a hospital admitted anyone or that
+// dispatch happened automatically.
+function IncidentStatusControl({ incident }: { incident: any }) {
+  const utils = trpc.useUtils();
+  const mutation = trpc.emergency.updateIncidentStatus.useMutation({
+    onSuccess: () => { toast.success("Incident status updated."); utils.emergency.adminListIncidents.invalidate(); utils.emergency.getIncident.invalidate({ id: incident.id }); utils.emergency.getIncidentTimeline.invalidate({ incidentId: incident.id }); },
+    onError: (e) => toast.error(e.message),
+  });
+  const isClosed = incident.status === "resolved" || incident.status === "closed" || incident.status === "false_report";
+  if (isClosed) return null;
+  return (
+    <select
+      value=""
+      onChange={(e) => { if (e.target.value) mutation.mutate({ incidentId: incident.id, status: e.target.value as any }); }}
+      disabled={mutation.isPending}
+      onClick={(e) => e.stopPropagation()}
+      className="text-[10px] border rounded bg-background px-1 py-0.5"
+    >
+      <option value="">Set status…</option>
+      {incident.status !== "acknowledged" && <option value="acknowledged">Acknowledged</option>}
+      <option value="in_progress">In progress</option>
+      <option value="resolved">Resolved</option>
+      <option value="closed">Closed</option>
+      <option value="false_report">False report</option>
+    </select>
+  );
+}
+
 function IncidentsTab() {
   const { data: incidents, isLoading, isError, refetch } = trpc.emergency.adminListIncidents.useQuery();
   const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
@@ -743,6 +777,7 @@ function IncidentsTab() {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm text-foreground">{scenarioLabel(incident.scenarioId)}</span>
                 <StatusBadge status={incident.status} styles={INCIDENT_STATUS_STYLE} />
+                <IncidentStatusControl incident={incident} />
               </div>
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
                 <span className="font-mono">#{incident.id}</span>

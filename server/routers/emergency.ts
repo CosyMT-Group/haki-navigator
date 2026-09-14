@@ -686,6 +686,52 @@ export const emergencyRouter = router({
       return updated;
     }),
 
+  // ── Incident-level status/lifecycle ──────────────────────────────────────
+  // A real gap found by direct end-to-end testing: updateDimensionStatus
+  // (just below) already let a dimension move open -> in_progress ->
+  // resolved/closed, and escalations/institutionalReports/handovers/
+  // communications each stamp their OWN acknowledgedAt -- but nothing
+  // anywhere in this router ever set incidents.acknowledgedAt/resolvedAt/
+  // closedAt themselves. getIncidentTimeline and the citizen-facing
+  // "Acknowledged"/"Resolved" status polling (client/src/pages/Emergency.tsx
+  // ReportToHakiPanel) both read these fields -- they existed and were
+  // read, but nothing could ever write them, so a report could never
+  // actually progress past "reported" in the UI. This is information/
+  // process tracking only: marking that a human (an admin, or a
+  // responder actually assigned to this incident) has acknowledged or
+  // progressed the case -- it does not represent, and must never be
+  // presented as, an automated dispatch or a clinical/hospital admission
+  // decision.
+  updateIncidentStatus: protectedProcedure
+    .input(z.object({
+      incidentId: z.number().int(),
+      status: z.enum(["acknowledged", "in_progress", "resolved", "closed", "false_report"]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Emergency reporting is temporarily unavailable" });
+
+      const incident = await assertCanManageIncident(db, ctx.user.id, ctx.user.role, input.incidentId);
+
+      const now = new Date();
+      const [updated] = await db
+        .update(incidents)
+        .set({
+          status: input.status,
+          updatedAt: now,
+          // Never overwrite an earlier real timestamp with a later one --
+          // acknowledgedAt records the FIRST acknowledgment, not the most
+          // recent status change.
+          ...(input.status === "acknowledged" && !incident.acknowledgedAt ? { acknowledgedAt: now } : {}),
+          ...((input.status === "resolved" || input.status === "closed" || input.status === "false_report") && !incident.resolvedAt ? { resolvedAt: now } : {}),
+          ...((input.status === "closed" || input.status === "false_report") ? { closedAt: now } : {}),
+        })
+        .where(eq(incidents.id, input.incidentId))
+        .returning();
+
+      return updated;
+    }),
+
   updateDimensionStatus: protectedProcedure
     .input(z.object({
       dimensionId: z.number().int(),
