@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { analyticsEvents, reportSnapshots, activeJourneys, journeyTemplates } from "../../drizzle/schema";
 import { eq, desc, sql, gte, and } from "drizzle-orm";
@@ -9,7 +9,7 @@ export const analyticsRouter = router({
 
   // ── trackEvent ──────────────────────────────────────────────────────────────
   // Records a user interaction event. Called fire-and-forget from the client.
-  trackEvent: protectedProcedure
+  trackEvent: publicProcedure
     .input(z.object({
       eventType: z.enum([
         "page_view",
@@ -24,6 +24,8 @@ export const analyticsRouter = router({
         "barrier_report_filed",
         "ticket_created",
         "feedback_submitted",
+        "service_clicked",
+        "contact_clicked",
       ]),
       entityType: z.string().max(64).optional(),
       entityId: z.number().int().optional(),

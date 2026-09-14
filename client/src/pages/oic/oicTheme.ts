@@ -47,6 +47,26 @@ export function resolveOicTheme(colors: OicOrgColors) {
 
 export type OicTheme = ReturnType<typeof resolveOicTheme>;
 
+// Structural dark-surface tokens for the OIC shell (page background, card
+// background, borders, and text) -- deliberately NOT derived from the
+// organization's brand color. The mockup this redesign follows uses brand
+// color sparingly, as an accent against neutral dark surfaces, not as the
+// surface color itself (a light or near-black brand color would otherwise
+// make the whole page unreadable). These values are the exact dark-mode
+// values already defined for `.dark` in client/src/index.css
+// (--color-background/--color-card/--color-border/--color-foreground/
+// --color-muted-foreground) so the OIC's dark palette stays consistent with
+// the rest of the app's own dark theme, not a separately invented one. OIC
+// renders dark unconditionally (independent of the app-wide light/dark
+// preference), matching the reference mockup.
+const OIC_SURFACE = {
+  surface: "oklch(0.12 0.015 240)",
+  card: "oklch(0.16 0.015 240)",
+  border: "oklch(0.24 0.015 240)",
+  text: "oklch(0.94 0.005 240)",
+  textMuted: "oklch(0.62 0.015 240)",
+};
+
 // CSS custom properties consumed by every OIC screen's Tailwind arbitrary
 // values (e.g. bg-[var(--oic-primary)]) -- one computation point, applied on
 // the shell's root element so it cascades to every screen automatically.
@@ -57,5 +77,10 @@ export function oicThemeStyle(theme: OicTheme): React.CSSProperties {
     "--oic-accent": theme.accent,
     "--oic-on-primary": theme.onPrimary,
     "--oic-on-accent": theme.onAccent,
+    "--oic-surface": OIC_SURFACE.surface,
+    "--oic-card": OIC_SURFACE.card,
+    "--oic-border": OIC_SURFACE.border,
+    "--oic-text": OIC_SURFACE.text,
+    "--oic-text-muted": OIC_SURFACE.textMuted,
   } as React.CSSProperties;
 }

@@ -35,11 +35,11 @@ export function MetricProvenance({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button aria-label="Metric source and confidence" className="inline-flex text-slate-300 hover:text-slate-500 transition-colors">
+        <button aria-label="Metric source and confidence" className="inline-flex text-[var(--oic-text-muted)] hover:text-[var(--oic-text)] transition-colors">
           <Info className="h-3.5 w-3.5" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 text-xs space-y-2" side="top">
+      <PopoverContent className="w-72 text-xs space-y-2 bg-[var(--oic-card)] border-[var(--oic-border)] text-[var(--oic-text)]" side="top">
         <Row label="Type" value={KIND_LABEL[kind]} />
         <Row label="Source" value={source} />
         {period && <Row label="Period" value={period} />}
@@ -55,8 +55,8 @@ export function MetricProvenance({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-slate-400">{label}</span>
-      <span className="font-bold text-slate-800 text-right">{value}</span>
+      <span className="text-[var(--oic-text-muted)]">{label}</span>
+      <span className="font-bold text-[var(--oic-text)] text-right">{value}</span>
     </div>
   );
 }

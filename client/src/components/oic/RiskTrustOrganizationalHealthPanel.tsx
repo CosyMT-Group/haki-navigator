@@ -29,15 +29,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MetricProvenance } from "./MetricProvenance";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 
 function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.ElementType; title: string; children: React.ReactNode; provenance?: React.ReactNode }) {
   return (
-    <Card className="rounded-2xl border-slate-200 bg-white">
+    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
       <CardContent className="p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Icon className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900">{title}</h2>
+            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
           </div>
           {provenance}
         </div>
@@ -59,10 +60,26 @@ function riskTierFromSignals(signals: Signal[]): { tier: "low" | "medium" | "hig
   const recent = signals.filter((s) => s.createdAt && new Date(s.createdAt).getTime() >= thirtyDaysAgo);
   const hasCritical = recent.some((s) => s.severity === "critical" || s.severity === "emergency");
   const hasWarning = recent.some((s) => s.severity === "warning");
-  if (hasCritical) return { tier: "high", label: "High", tone: "bg-red-50 text-red-700 border-red-200" };
-  if (hasWarning) return { tier: "medium", label: "Medium", tone: "bg-amber-50 text-amber-700 border-amber-200" };
-  return { tier: "low", label: "Low", tone: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+  if (hasCritical) return { tier: "high", label: "High", tone: "bg-red-500/15 text-red-400 border-red-500/30" };
+  if (hasWarning) return { tier: "medium", label: "Medium", tone: "bg-amber-500/15 text-amber-400 border-amber-500/30" };
+  return { tier: "low", label: "Low", tone: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
 }
+
+// Same three-bucket severity grouping riskTierFromSignals already uses,
+// reapplied per-row for the severity x signalType grid below -- one
+// disclosed rule, two presentations, not a second taxonomy.
+function severityBucket(sev: string | null | undefined): "info" | "warning" | "high" {
+  if (sev === "critical" || sev === "emergency") return "high";
+  if (sev === "warning") return "warning";
+  return "info";
+}
+
+const EXPERIENCE_COLORS: Record<string, string> = {
+  positive: "#34d399",
+  neutral: "#94a3b8",
+  negative: "#f87171",
+  question: "#fbbf24",
+};
 
 export function RiskTrustOrganizationalHealthPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
   const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, { staleTime: 60_000 });
@@ -71,18 +88,18 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
   if (trust.isLoading || ops.isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--oic-text-muted)]" />
       </div>
     );
   }
 
   if (trust.isError || ops.isError) {
     return (
-      <Card className="rounded-2xl border-red-200 bg-white">
+      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-slate-700 font-medium">Couldn't load risk & trust intelligence right now.</p>
-          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load risk & trust intelligence right now.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { trust.refetch(); ops.refetch(); }}>
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
@@ -94,8 +111,8 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
   if (!trust.data || !ops.data) {
     return (
-      <Card className="rounded-2xl border-slate-200 bg-white">
-        <CardContent className="p-8"><p className="text-sm text-slate-500">Risk & trust intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
+      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Risk & trust intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
       </Card>
     );
   }
@@ -112,6 +129,22 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
   const negativeFeedback = serviceExperience.citizenFeedback.byExperienceType.negative ?? 0;
   const totalFeedback = serviceExperience.citizenFeedback.total;
+  const feedbackSlices = Object.entries(serviceExperience.citizenFeedback.byExperienceType)
+    .filter(([, count]) => (count as number) > 0)
+    .map(([type, count]) => ({ name: type, value: count as number, color: EXPERIENCE_COLORS[type] ?? "#94a3b8" }));
+
+  // signalType x severity grid -- built from the same recentSignals rows
+  // already rendered above, no new query.
+  const signalTypes: string[] = Array.from(new Set(recentSignals.map((s: any) => String(s.signalType ?? "unspecified"))));
+  const grid = signalTypes.map((type: string) => {
+    const rows = recentSignals.filter((s: any) => (s.signalType ?? "unspecified") === type);
+    return {
+      type,
+      info: rows.filter((s: any) => severityBucket(s.severity) === "info").length,
+      warning: rows.filter((s: any) => severityBucket(s.severity) === "warning").length,
+      high: rows.filter((s: any) => severityBucket(s.severity) === "high").length,
+    };
+  });
 
   return (
     <div className="space-y-4">
@@ -122,11 +155,11 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
           provenance={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}
         >
           {orgScore == null ? (
-            <p className="text-xs text-slate-400">No trust score has been computed for this organization yet.</p>
+            <p className="text-xs text-[var(--oic-text-muted)]">No trust score has been computed for this organization yet.</p>
           ) : (
             <div className="space-y-2">
-              <div className="text-3xl font-black text-slate-900">{orgScore.toFixed(0)}<span className="text-sm text-slate-400 font-bold"> / 100</span></div>
-              {vsSector && <p className="text-xs text-slate-500">{vsSector}{sectorAvg != null && ` (sector average: ${sectorAvg.toFixed(0)})`}</p>}
+              <div className="text-3xl font-black text-[var(--oic-text)]">{orgScore.toFixed(0)}<span className="text-sm text-[var(--oic-text-muted)] font-bold"> / 100</span></div>
+              {vsSector && <p className="text-xs text-[var(--oic-text-muted)]">{vsSector}{sectorAvg != null && ` (sector average: ${sectorAvg.toFixed(0)})`}</p>}
             </div>
           )}
         </SectionCard>
@@ -137,7 +170,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
           provenance={<MetricProvenance kind="calculated" source="ops_signals severity, trailing 30 days" period="Rule: any critical/emergency signal → High, warning-only → Medium, none → Low" />}
         >
           <Badge className={cn("text-xs font-black uppercase tracking-wider border px-3 py-1", risk.tone)}>{risk.label} risk</Badge>
-          <p className="text-xs text-slate-400 mt-2">
+          <p className="text-xs text-[var(--oic-text-muted)] mt-2">
             A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to
             compute a 0-100 risk number yet.
           </p>
@@ -146,34 +179,69 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
       <SectionCard icon={Bell} title="Recent Trust Signals (30 days)">
         {recentSignals.length === 0 ? (
-          <p className="text-xs text-slate-400">No trust signals have been reported for this organization in the last 30 days.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">No trust signals have been reported for this organization in the last 30 days.</p>
         ) : (
-          <div className="space-y-1.5 max-h-56 overflow-y-auto">
-            {recentSignals.map((s) => (
-              <div key={s.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
-                <div className="min-w-0">
-                  <span className="font-bold text-slate-800 truncate block">{s.title}</span>
-                  <span className="text-slate-400">{s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"} · {s.reviewStatus ?? "pending"} review</span>
+          <>
+            <div className="space-y-1.5 max-h-56 overflow-y-auto">
+              {recentSignals.map((s: any) => (
+                <div key={s.id} className="flex items-center justify-between text-xs border-b border-[var(--oic-border)] pb-1.5">
+                  <div className="min-w-0">
+                    <span className="font-bold text-[var(--oic-text)] truncate block">{s.title}</span>
+                    <span className="text-[var(--oic-text-muted)]">{s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"} · {s.reviewStatus ?? "pending"} review</span>
+                  </div>
+                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/15 text-red-400 border-red-500/30" : s.severity === "warning" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]")}>
+                    {s.severity}
+                  </Badge>
                 </div>
-                <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-50 text-red-700 border border-red-200" : s.severity === "warning" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-slate-100 text-slate-500 border border-slate-200")}>
-                  {s.severity}
-                </Badge>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+
+            {/* Real severity x signalType breakdown of the signals above --
+                a simple colored grid, not a recharts heatmap: current
+                signal volume is too low for a heatmap to be meaningful,
+                so a plain table is the honest presentation. */}
+            <div className="pt-3 border-t border-[var(--oic-border)] overflow-x-auto">
+              <table className="w-full text-[10px]">
+                <thead>
+                  <tr className="text-[var(--oic-text-muted)] uppercase tracking-wider">
+                    <th className="text-left font-bold pb-1.5">Signal type</th>
+                    <th className="text-center font-bold pb-1.5">Info</th>
+                    <th className="text-center font-bold pb-1.5">Warning</th>
+                    <th className="text-center font-bold pb-1.5">High</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grid.map((row) => (
+                    <tr key={row.type} className="border-t border-[var(--oic-border)]">
+                      <td className="py-1.5 font-semibold text-[var(--oic-text)] capitalize">{row.type.replace(/_/g, " ")}</td>
+                      <td className="py-1.5 text-center">
+                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.info > 0 ? "bg-[var(--oic-border)] text-[var(--oic-text)]" : "text-[var(--oic-text-muted)]")}>{row.info || "—"}</span>
+                      </td>
+                      <td className="py-1.5 text-center">
+                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.warning > 0 ? "bg-amber-500/20 text-amber-400" : "text-[var(--oic-text-muted)]")}>{row.warning || "—"}</span>
+                      </td>
+                      <td className="py-1.5 text-center">
+                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.high > 0 ? "bg-red-500/20 text-red-400" : "text-[var(--oic-text-muted)]")}>{row.high || "—"}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </SectionCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard icon={History} title="Status History">
           {statusHistory.length === 0 ? (
-            <p className="text-xs text-slate-400">No operational status changes are on file for this organization.</p>
+            <p className="text-xs text-[var(--oic-text-muted)]">No operational status changes are on file for this organization.</p>
           ) : (
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {statusHistory.map((h, i) => (
-                <div key={i} className="text-xs text-slate-600 border-b border-slate-100 pb-1.5">
-                  <span className="font-bold text-slate-800">{h.previousStatus ?? "—"} → {h.newStatus}</span>
-                  <div className="text-slate-400">{h.createdAt ? new Date(h.createdAt).toLocaleDateString() : "—"}{h.reason ? ` — ${h.reason}` : ""}</div>
+                <div key={i} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
+                  <span className="font-bold text-[var(--oic-text)]">{h.previousStatus ?? "—"} → {h.newStatus}</span>
+                  <div className="text-[var(--oic-text-muted)]">{h.createdAt ? new Date(h.createdAt).toLocaleDateString() : "—"}{h.reason ? ` — ${h.reason}` : ""}</div>
                 </div>
               ))}
             </div>
@@ -182,17 +250,37 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
         <SectionCard icon={MessageSquareWarning} title="Complaint & Feedback Analysis">
           {totalFeedback === 0 ? (
-            <p className="text-xs text-slate-400">No citizen feedback has been submitted for this organization yet.</p>
+            <p className="text-xs text-[var(--oic-text-muted)]">No citizen feedback has been submitted for this organization yet.</p>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Negative reports</span>
-                <span className="font-bold text-slate-900">{negativeFeedback} of {totalFeedback}</span>
+            <div className="grid grid-cols-2 gap-3 items-center">
+              <div className="h-32">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={feedbackSlices} dataKey="value" nameKey="name" innerRadius={28} outerRadius={48} paddingAngle={2}>
+                      {feedbackSlices.map((slice) => (
+                        <Cell key={slice.name} fill={slice.color} stroke="var(--oic-card)" strokeWidth={1} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip
+                      contentStyle={{ backgroundColor: "var(--oic-card)", border: "1px solid var(--oic-border)", borderRadius: 8, fontSize: 11, color: "var(--oic-text)" }}
+                      formatter={(value: number, name: string) => [value, name]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {Object.entries(serviceExperience.citizenFeedback.byExperienceType).filter(([, c]) => (c as number) > 0).map(([type, count]) => (
-                  <Badge key={type} variant="outline" className="text-[9px] border-slate-200 text-slate-500 capitalize">{type}: {count as number}</Badge>
-                ))}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[var(--oic-text-muted)]">Negative reports</span>
+                  <span className="font-bold text-[var(--oic-text)]">{negativeFeedback} of {totalFeedback}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {feedbackSlices.map((slice) => (
+                    <Badge key={slice.name} variant="outline" className="text-[9px] border-[var(--oic-border)] text-[var(--oic-text-muted)] capitalize gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ backgroundColor: slice.color }} />
+                      {slice.name}: {slice.value}
+                    </Badge>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -201,21 +289,21 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
       <SectionCard icon={Bell} title="Jurisdiction-Wide Change Intelligence">
         {changeIntelligence.length === 0 ? (
-          <p className="text-xs text-slate-400">No jurisdiction-wide regulatory or environmental changes recorded recently.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">No jurisdiction-wide regulatory or environmental changes recorded recently.</p>
         ) : (
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
             {changeIntelligence.map((c, i) => (
-              <div key={i} className="text-xs text-slate-600 border-b border-slate-100 pb-1.5">
+              <div key={i} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800">{c.changeType}</span>
-                  <Badge className={cn("text-[9px] shrink-0 ml-2", c.impact === "critical" ? "bg-red-50 text-red-700 border border-red-200" : "bg-amber-50 text-amber-700 border border-amber-200")}>{c.impact}</Badge>
+                  <span className="font-bold text-[var(--oic-text)]">{c.changeType}</span>
+                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", c.impact === "critical" ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30")}>{c.impact}</Badge>
                 </div>
-                <p className="text-slate-400">{c.description}</p>
+                <p className="text-[var(--oic-text-muted)]">{c.description}</p>
               </div>
             ))}
           </div>
         )}
-        <p className="text-[10px] text-slate-400 pt-2 border-t border-slate-100">
+        <p className="text-[10px] text-[var(--oic-text-muted)] pt-2 border-t border-[var(--oic-border)]">
           This feed is jurisdiction-wide (Kenya), not specific to this organization — HAKI's change-intelligence table has no per-organization linkage yet.
         </p>
       </SectionCard>

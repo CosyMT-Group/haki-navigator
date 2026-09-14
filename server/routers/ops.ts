@@ -21,7 +21,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { sql, eq, and, or, desc, gte } from "drizzle-orm";
+import { sql, eq, and, or, desc, gte, inArray } from "drizzle-orm";
 import {
   opsEntityStatus,
   opsStatusHistory,
@@ -1567,6 +1567,94 @@ export const opsRouter = router({
         byDay: byDay.map(r => ({ day: r.day, count: Number(r.count) })),
         byCounty: byCounty.map(r => ({ county: r.county, count: Number(r.count) })),
         topQueries: topQueriesRows.map(r => ({ query: r.query, count: Number(r.count) })),
+        generatedAt: new Date().toISOString(),
+      };
+    }),
+
+  // ── OIC Executive Command Center / Market & Customer Intelligence: real
+  // per-organization engagement ──────────────────────────────────────────────
+  // Companion to getOrganizationDemandIntelligence above, but org-specific
+  // rather than category-level: reads the same analytics_events table for
+  // the "business_viewed" / "service_clicked" / "contact_clicked" events now
+  // fired by getBusinessProfile (businesses.ts) and the profile page's
+  // service-card and contact-link click handlers. analytics_events has no
+  // organizationId column, so this scopes by entityType="business_profile" +
+  // entityId=<business_profiles.id>, the same convention already used
+  // elsewhere (e.g. ops.getOrganisationTrustProfile). Honest by construction:
+  // an organization with no recorded activity yet returns dataStatus
+  // "unavailable", never a zeroed chart pretending to be real.
+  getOrganizationEngagementIntelligence: protectedProcedure
+    .input(z.object({ organizationSlug: z.string().trim().min(1).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return null;
+
+      let org: { id: number; slug: string; name: string } | undefined;
+      if (input?.organizationSlug) {
+        const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
+        if (!target) return null;
+        org = { id: target.organizationId, slug: target.organizationSlug, name: target.organizationName };
+      } else {
+        const [profile] = await db
+          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+          .from(businessProfiles)
+          .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+          .limit(1);
+        org = profile;
+      }
+      if (!org) return null;
+
+      const engagementEventTypes = ["business_viewed", "service_clicked", "contact_clicked"] as const;
+      const entityFilter = and(
+        eq(analyticsEvents.entityType, "business_profile"),
+        eq(analyticsEvents.entityId, org.id),
+        inArray(analyticsEvents.eventType, engagementEventTypes),
+      );
+      const since90 = sql`NOW() - INTERVAL '90 days'`;
+
+      const [totalsRows, byDayRows] = await Promise.all([
+        db.select({
+          eventType: analyticsEvents.eventType,
+          count: sql<number>`COUNT(*)`,
+        }).from(analyticsEvents)
+          .where(and(entityFilter, gte(analyticsEvents.createdAt, since90)))
+          .groupBy(analyticsEvents.eventType),
+        db.select({
+          day: sql<string>`DATE(${analyticsEvents.createdAt})`,
+          eventType: analyticsEvents.eventType,
+          count: sql<number>`COUNT(*)`,
+        }).from(analyticsEvents)
+          .where(and(entityFilter, gte(analyticsEvents.createdAt, since90)))
+          .groupBy(sql`DATE(${analyticsEvents.createdAt})`, analyticsEvents.eventType)
+          .orderBy(sql`DATE(${analyticsEvents.createdAt})`),
+      ]);
+
+      const totals = { businessViewed: 0, serviceClicked: 0, contactClicked: 0 };
+      for (const row of totalsRows) {
+        const count = Number(row.count);
+        if (row.eventType === "business_viewed") totals.businessViewed = count;
+        else if (row.eventType === "service_clicked") totals.serviceClicked = count;
+        else if (row.eventType === "contact_clicked") totals.contactClicked = count;
+      }
+      const totalEvents = totals.businessViewed + totals.serviceClicked + totals.contactClicked;
+
+      const byDayMap = new Map<string, { day: string; businessViewed: number; serviceClicked: number; contactClicked: number; total: number }>();
+      for (const row of byDayRows) {
+        const entry = byDayMap.get(row.day) ?? { day: row.day, businessViewed: 0, serviceClicked: 0, contactClicked: 0, total: 0 };
+        const count = Number(row.count);
+        if (row.eventType === "business_viewed") entry.businessViewed = count;
+        else if (row.eventType === "service_clicked") entry.serviceClicked = count;
+        else if (row.eventType === "contact_clicked") entry.contactClicked = count;
+        entry.total += count;
+        byDayMap.set(row.day, entry);
+      }
+
+      return {
+        organization: org,
+        dataStatus: (totalEvents > 0 ? "observed" : "unavailable") as OicDataProvenance,
+        reason: totalEvents === 0 ? ("no_activity_recorded_yet" as const) : null,
+        totals: { ...totals, total: totalEvents },
+        byDay: Array.from(byDayMap.values()).sort((a, b) => a.day.localeCompare(b.day)),
         generatedAt: new Date().toISOString(),
       };
     }),

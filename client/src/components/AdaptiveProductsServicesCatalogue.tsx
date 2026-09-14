@@ -98,10 +98,24 @@ const readStringList = (value: unknown) => Array.isArray(value)
   : [];
 
 export function AdaptiveProductsServicesCatalogue({
+  profile,
   offerings = [],
   onTabTitleDetermined,
   onAskHaki,
 }: AdaptiveProductsServicesCatalogueProps) {
+  const businessProfileId = typeof profile?.id === "number" ? profile.id : undefined;
+  // Silent, best-effort activity signal for the Organization Intelligence
+  // Center -- a failed log must never interrupt someone browsing offerings.
+  const trackEventMutation = trpc.analytics.trackEvent.useMutation();
+  const trackServiceClick = (offeringId: CatalogueOffering["id"], offeringName: string) => {
+    if (!businessProfileId) return;
+    trackEventMutation.mutate({
+      eventType: "service_clicked",
+      entityType: "business_profile",
+      entityId: businessProfileId,
+      metadata: { offeringId, offeringName },
+    });
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<"all" | "product" | "service">("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -187,7 +201,7 @@ export function AdaptiveProductsServicesCatalogue({
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((offering) => (
-            <Card key={offering.id} className="rounded-2xl border-slate-200 shadow-sm">
+            <Card key={offering.id} className="rounded-2xl border-slate-200 shadow-sm" onClick={() => trackServiceClick(offering.id, offering.name)}>
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>

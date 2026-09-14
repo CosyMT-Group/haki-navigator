@@ -397,7 +397,7 @@ export const businessesRouter = router({
 
   getBusinessProfile: publicProcedure
     .input(z.object({ slug: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const db = await getDb();
       let profile: any = null;
       let offerings: any[] = [];
@@ -526,6 +526,22 @@ export const businessesRouter = router({
       }
 
       if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Business profile not found" });
+
+      // Real activity signal (OIC Executive Command Center / Market &
+      // Customer Intelligence): every genuine profile load is evidence this
+      // organization was actually viewed. Same analytics_events table and
+      // fire-and-forget philosophy as searchBusinesses' demand-signal
+      // capture above -- best-effort, never blocking, never turns a
+      // successful profile load into an error.
+      db.insert(analyticsEvents).values({
+        userId: ctx.user?.id ?? null,
+        eventType: "business_viewed",
+        entityType: "business_profile",
+        entityId: profile.id,
+        metadata: { slug: profile.slug },
+      }).catch((err: Error) => {
+        console.warn("[getBusinessProfile] view logging failed:", err.message);
+      });
 
       // Section 7.3 — operating jurisdictions are deliberately NOT a new
       // column/table: they are the distinct set of real business_locations

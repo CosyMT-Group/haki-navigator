@@ -12,7 +12,11 @@
  * an explicit "not yet recorded" disclosure where it doesn't. No section
  * fabricates a number, chart, or trend to fill space — per the OIC
  * directive's data-honesty rule, a truncated intelligence chain is
- * correct, a simulated one is not.
+ * correct, a simulated one is not. The Service Performance radar below is
+ * built only from real ops_service_performance columns of the latest
+ * recorded period -- this table is expected to be empty for most
+ * organizations right now, so the honest-empty state is the common case,
+ * not a bug.
  */
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +38,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 
 function SectionCard({
   icon: Icon,
@@ -47,19 +52,19 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="rounded-2xl border-slate-200 bg-white">
+    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
       <CardContent className="p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Icon className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900">{title}</h2>
+            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
           </div>
           <Badge
             className={cn(
               "text-[10px] font-bold uppercase tracking-wider shrink-0",
               provenance.tone === "live"
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                : "bg-slate-100 text-slate-500 border border-slate-200"
+                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)]"
             )}
           >
             {provenance.label}
@@ -72,7 +77,23 @@ function SectionCard({
 }
 
 function EmptyNote({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs text-slate-400 leading-relaxed">{children}</p>;
+  return <p className="text-xs text-[var(--oic-text-muted)] leading-relaxed">{children}</p>;
+}
+
+// Only real, named numeric dimensions from ops_service_performance -- no
+// invented "reliability"/"timeliness" labels beyond what these columns
+// already mean. Falls back to uptimePct when operationalStabilityPct is
+// absent, since either is a legitimate real stability signal.
+function buildRadarData(period: any): Array<{ axis: string; value: number }> {
+  const stability = period.operationalStabilityPct ?? period.uptimePct;
+  const rows: Array<{ axis: string; value: number | null | undefined }> = [
+    { axis: "SLA compliance", value: period.slaCompliancePct },
+    { axis: "Resolution quality", value: period.resolutionQualityScore },
+    { axis: "Stability", value: stability },
+    { axis: "Completion rate", value: period.completionRatePct },
+    { axis: "Citizen effort", value: period.citizenEffortScore },
+  ];
+  return rows.filter((r) => r.value != null).map((r) => ({ axis: r.axis, value: Number(r.value) }));
 }
 
 export function OperationsServiceIntelligencePanel({ organizationSlug }: { organizationSlug?: string } = {}) {
@@ -86,18 +107,18 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--oic-text-muted)]" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <Card className="rounded-2xl border-red-200 bg-white">
+      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
           <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-slate-700 font-medium">Couldn't load Operations & Service intelligence right now.</p>
-          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load Operations & Service intelligence right now.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
@@ -109,9 +130,9 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
 
   if (!data) {
     return (
-      <Card className="rounded-2xl border-slate-200 bg-white">
+      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-8">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[var(--oic-text-muted)]">
             Operations & Service intelligence isn't available right now — this organization couldn't be resolved.
           </p>
         </CardContent>
@@ -120,11 +141,13 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
   }
 
   const { offeringLandscape, geographicOperations, operationalStatus, servicePerformance, trend, serviceExperience, bottlenecks, insights } = data;
+  const latestPeriod = servicePerformance.periods?.[0];
+  const radarData = latestPeriod ? buildRadarData(latestPeriod) : [];
 
   return (
     <div className="space-y-4">
       {/* I: Operational Insights — summary first, evidence below */}
-      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 6%, white)" }}>
+      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
         <CardContent className="p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Lightbulb className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
@@ -135,7 +158,7 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
           ) : (
             <ul className="space-y-1.5">
               {insights.map((insight, i) => (
-                <li key={i} className="text-sm text-slate-700 leading-relaxed flex gap-2">
+                <li key={i} className="text-sm text-[var(--oic-text)] leading-relaxed flex gap-2">
                   <span style={{ color: "var(--oic-primary)" }}>•</span>
                   <span>{insight}</span>
                 </li>
@@ -154,19 +177,19 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
             <>
               <div className="flex gap-4 text-center">
                 <div className="flex-1">
-                  <div className="text-2xl font-black text-slate-900">{offeringLandscape.byType.service}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Services</div>
+                  <div className="text-2xl font-black text-[var(--oic-text)]">{offeringLandscape.byType.service}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">Services</div>
                 </div>
                 <div className="flex-1">
-                  <div className="text-2xl font-black text-slate-900">{offeringLandscape.byType.product}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Products</div>
+                  <div className="text-2xl font-black text-[var(--oic-text)]">{offeringLandscape.byType.product}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">Products</div>
                 </div>
               </div>
               <div className="space-y-1.5 max-h-40 overflow-y-auto">
                 {offeringLandscape.list.slice(0, 8).map((o: any) => (
-                  <div key={o.id} className="text-xs text-slate-600 flex items-center justify-between border-b border-slate-100 pb-1.5">
+                  <div key={o.id} className="text-xs text-[var(--oic-text-muted)] flex items-center justify-between border-b border-[var(--oic-border)] pb-1.5">
                     <span className="truncate">{o.offeringName}</span>
-                    <Badge variant="outline" className="text-[9px] border-slate-200 text-slate-400 shrink-0 ml-2">{o.offeringType}</Badge>
+                    <Badge variant="outline" className="text-[9px] border-[var(--oic-border)] text-[var(--oic-text-muted)] shrink-0 ml-2">{o.offeringType}</Badge>
                   </div>
                 ))}
               </div>
@@ -181,12 +204,12 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
           ) : (
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {geographicOperations.list.map((l: any) => (
-                <div key={l.id} className="text-xs text-slate-600 border-b border-slate-100 pb-1.5">
+                <div key={l.id} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold truncate text-slate-800">{l.locationName}</span>
-                    <Badge variant="outline" className="text-[9px] border-slate-200 text-slate-400 shrink-0 ml-2">{l.locationType}</Badge>
+                    <span className="font-bold truncate text-[var(--oic-text)]">{l.locationName}</span>
+                    <Badge variant="outline" className="text-[9px] border-[var(--oic-border)] text-[var(--oic-text-muted)] shrink-0 ml-2">{l.locationType}</Badge>
                   </div>
-                  {(l.town || l.county) && <div className="text-slate-400">{[l.town, l.county].filter(Boolean).join(", ")}</div>}
+                  {(l.town || l.county) && <div className="text-[var(--oic-text-muted)] opacity-80">{[l.town, l.county].filter(Boolean).join(", ")}</div>}
                 </div>
               ))}
             </div>
@@ -202,21 +225,21 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
               organization yet.
             </EmptyNote>
           ) : (
-            <div className="space-y-2 text-xs text-slate-600">
+            <div className="space-y-2 text-xs text-[var(--oic-text-muted)]">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Status</span>
-                <span className="font-bold text-slate-900">{operationalStatus.status.operationalStatus}</span>
+                <span className="text-[var(--oic-text-muted)]">Status</span>
+                <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalStatus}</span>
               </div>
               {operationalStatus.status.availabilityPct != null && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Availability</span>
-                  <span className="font-bold text-slate-900">{operationalStatus.status.availabilityPct}%</span>
+                  <span className="text-[var(--oic-text-muted)]">Availability</span>
+                  <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.availabilityPct}%</span>
                 </div>
               )}
               {operationalStatus.status.operationalConfidence != null && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Confidence</span>
-                  <span className="font-bold text-slate-900">{operationalStatus.status.operationalConfidence}%</span>
+                  <span className="text-[var(--oic-text-muted)]">Confidence</span>
+                  <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalConfidence}%</span>
                 </div>
               )}
             </div>
@@ -231,17 +254,32 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
               are not yet available for this organization.
             </EmptyNote>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
+              {radarData.length >= 3 ? (
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart data={radarData}>
+                      <PolarGrid stroke="var(--oic-border)" />
+                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 10, fill: "var(--oic-text-muted)" }} />
+                      <PolarRadiusAxis tick={{ fontSize: 9, fill: "var(--oic-text-muted)" }} axisLine={false} />
+                      <Tooltip contentStyle={{ background: "var(--oic-card)", border: "1px solid var(--oic-border)", borderRadius: 8, fontSize: 11, color: "var(--oic-text)" }} />
+                      <Radar dataKey="value" stroke="var(--oic-primary)" fill="var(--oic-primary)" fillOpacity={0.25} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <EmptyNote>The latest recorded period doesn't have enough scored dimensions yet for a performance radar.</EmptyNote>
+              )}
               {servicePerformance.periods.slice(0, 3).map((p: any, i: number) => (
                 <div key={i} className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">{p.periodStart ? new Date(p.periodStart).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}</span>
-                  <span className="font-bold text-slate-900">{p.completionRatePct != null ? `${Number(p.completionRatePct).toFixed(0)}% completion` : "—"}</span>
+                  <span className="text-[var(--oic-text-muted)]">{p.periodStart ? new Date(p.periodStart).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}</span>
+                  <span className="font-bold text-[var(--oic-text)]">{p.completionRatePct != null ? `${Number(p.completionRatePct).toFixed(0)}% completion` : "—"}</span>
                 </div>
               ))}
-              <div className="flex items-center gap-1.5 pt-1 text-[10px] text-slate-400">
+              <div className="flex items-center gap-1.5 pt-1 text-[10px] text-[var(--oic-text-muted)]">
                 {trend.direction === "improving" && <TrendingUp className="w-3 h-3 text-emerald-500" />}
                 {trend.direction === "declining" && <TrendingDown className="w-3 h-3 text-red-500" />}
-                {trend.direction === "stable" && <Minus className="w-3 h-3 text-slate-400" />}
+                {trend.direction === "stable" && <Minus className="w-3 h-3 text-[var(--oic-text-muted)]" />}
                 <span className="capitalize">{trend.direction.replace("_", " ")}</span>
               </div>
             </div>
@@ -256,18 +294,18 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-500" />
-                <span className="text-lg font-black text-slate-900">{serviceExperience.citizenFeedback.avgRating}</span>
-                <span className="text-xs text-slate-400">/ 5 across {serviceExperience.citizenFeedback.total} report(s)</span>
+                <span className="text-lg font-black text-[var(--oic-text)]">{serviceExperience.citizenFeedback.avgRating}</span>
+                <span className="text-xs text-[var(--oic-text-muted)]">/ 5 across {serviceExperience.citizenFeedback.total} report(s)</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(serviceExperience.citizenFeedback.byExperienceType).filter(([, c]) => (c as number) > 0).map(([type, count]) => (
-                  <Badge key={type} variant="outline" className="text-[9px] border-slate-200 text-slate-500 capitalize">{type}: {count as number}</Badge>
+                  <Badge key={type} variant="outline" className="text-[9px] border-[var(--oic-border)] text-[var(--oic-text-muted)] capitalize">{type}: {count as number}</Badge>
                 ))}
               </div>
             </div>
           )}
           {serviceExperience.operationalTelemetry.dataStatus === "unavailable" && (
-            <p className="text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+            <p className="text-[10px] text-[var(--oic-text-muted)] opacity-80 pt-1 border-t border-[var(--oic-border)]">
               Platform-wide operational telemetry (ops_citizen_experiences) has no records for this organization yet.
             </p>
           )}
@@ -280,10 +318,10 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
           ) : (
             <div className="space-y-1.5 max-h-40 overflow-y-auto">
               {bottlenecks.list.map((s: any) => (
-                <div key={s.id} className="text-xs text-slate-600 border-b border-slate-100 pb-1.5">
+                <div key={s.id} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold truncate text-slate-800">{s.title}</span>
-                    <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-50 text-red-700 border border-red-200" : "bg-amber-50 text-amber-700 border border-amber-200")}>
+                    <span className="font-bold truncate text-[var(--oic-text)]">{s.title}</span>
+                    <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/10 text-red-400 border border-red-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30")}>
                       {s.severity}
                     </Badge>
                   </div>
@@ -294,7 +332,7 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
         </SectionCard>
       </div>
 
-      <p className="text-[11px] text-slate-400 text-center">
+      <p className="text-[11px] text-[var(--oic-text-muted)] opacity-80 text-center">
         No simulated data is shown here. Every figure above is either the organization's own on-file catalogue,
         real citizen feedback, or real operational telemetry — sections without recorded data say so explicitly.
       </p>

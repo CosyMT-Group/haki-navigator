@@ -29,6 +29,13 @@ import { Loader2, ArrowRight, CheckCircle2, Eye, Lightbulb, Compass, AlertTriang
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
+// The shell themes via inline `--oic-*` custom properties on a wrapper div,
+// not a `.dark` class toggle -- so shadcn's `bg-background`/`text-foreground`
+// tokens (which Dialog/Input/Textarea use by default) do NOT pick up the
+// dark palette automatically here. Every Dialog/Input/Textarea usage below
+// gets an explicit `--oic-*` className override.
+const DARK_FIELD = "bg-[var(--oic-surface)] border-[var(--oic-border)] text-[var(--oic-text)] placeholder:text-[var(--oic-text-muted)]";
+
 function Layer({ icon: Icon, label, tone }: { icon: React.ElementType; label: string; tone: string }) {
   return (
     <Badge className={`text-[10px] font-bold uppercase tracking-wider border gap-1 ${tone}`}>
@@ -45,18 +52,18 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
   if (ops.isLoading || trust.isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--oic-text-muted)]" />
       </div>
     );
   }
 
   if (ops.isError || trust.isError) {
     return (
-      <Card className="rounded-2xl border-red-200 bg-white">
+      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-slate-700 font-medium">Couldn't load intelligence right now.</p>
-          <p className="text-xs text-slate-400">This is a connection problem, not a sign there's nothing to show.</p>
+          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load intelligence right now.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); }}>
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
@@ -68,8 +75,8 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
 
   if (!ops.data || !trust.data) {
     return (
-      <Card className="rounded-2xl border-slate-200 bg-white">
-        <CardContent className="p-8"><p className="text-sm text-slate-500">Intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
+      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
       </Card>
     );
   }
@@ -126,15 +133,15 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
 
   return (
     <div className="space-y-4">
-      <Card className="rounded-2xl border-slate-200 bg-white">
+      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Layer icon={Eye} label="Observed" tone="bg-slate-100 text-slate-600 border-slate-200" />
-            <Layer icon={Lightbulb} label="Derived" tone="bg-blue-50 text-blue-700 border-blue-200" />
-            <Layer icon={Compass} label="Recommended" tone="bg-emerald-50 text-emerald-700 border-emerald-200" />
+            <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
+            <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-400 border-blue-500/30" />
+            <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-400 border-emerald-500/30" />
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            <span className="font-bold text-slate-500">Predicted</span> is not shown for this organization. Forecasting requires real historical
+          <p className="text-xs text-[var(--oic-text-muted)] leading-relaxed">
+            <span className="font-bold text-[var(--oic-text)]">Predicted</span> is not shown for this organization. Forecasting requires real historical
             depth this platform doesn't have yet for any organization (no populated time-series snapshots exist) — showing a number here would be
             fabricated, not intelligence. Everything below is a mechanical, traceable translation of real evidence into next actions.
           </p>
@@ -142,31 +149,31 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
       </Card>
 
       {actions.length === 0 ? (
-        <Card className="rounded-2xl border-slate-200 bg-white">
+        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
           <CardContent className="p-8 flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-            <p className="text-sm text-slate-700">No evidence-backed action items right now — nothing flagged across operations or trust.</p>
+            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            <p className="text-sm text-[var(--oic-text)]">No evidence-backed action items right now — nothing flagged across operations or trust.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {actions.map((a, i) => (
-            <Card key={i} className="rounded-2xl border-slate-200 bg-white">
+            <Card key={i} className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start gap-2">
-                  <Layer icon={Eye} label="Observed" tone="bg-slate-100 text-slate-600 border-slate-200" />
-                  <p className="text-xs text-slate-600 flex-1">{a.observed}</p>
+                  <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
+                  <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.observed}</p>
                 </div>
                 {a.derived && (
                   <div className="flex items-start gap-2">
-                    <Layer icon={Lightbulb} label="Derived" tone="bg-blue-50 text-blue-700 border-blue-200" />
-                    <p className="text-xs text-slate-600 flex-1">{a.derived}</p>
+                    <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-400 border-blue-500/30" />
+                    <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.derived}</p>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-4 pt-1">
                   <div className="flex items-start gap-2 min-w-0">
-                    <Layer icon={Compass} label="Recommended" tone="bg-emerald-50 text-emerald-700 border-emerald-200" />
-                    <p className="text-sm font-bold text-slate-900 flex-1">{a.recommendation}</p>
+                    <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-400 border-emerald-500/30" />
+                    <p className="text-sm font-bold text-[var(--oic-text)] flex-1">{a.recommendation}</p>
                   </div>
                   <Link href={a.href} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
                     {a.cta}<ArrowRight className="h-3.5 w-3.5" />
@@ -218,18 +225,18 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
   if (decisionsQuery.isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--oic-text-muted)]" />
       </div>
     );
   }
 
   if (decisionsQuery.isError) {
     return (
-      <Card className="rounded-2xl border-red-200 bg-white">
+      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-slate-700 font-medium">Couldn't load the decision journal right now.</p>
-          <p className="text-xs text-slate-400">This is a connection problem — your past decisions are still there.</p>
+          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load the decision journal right now.</p>
+          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem — your past decisions are still there.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => decisionsQuery.refetch()}>
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
@@ -243,11 +250,11 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
 
   return (
     <div className="space-y-4">
-      <Card className="rounded-2xl border-slate-200 bg-white">
+      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6 flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-black text-slate-900">Decision journal</h2>
-            <p className="text-xs text-slate-400 mt-1">Record what was decided, why, and — once known — what actually happened. Future intelligence can reference this when a similar pattern recurs.</p>
+            <h2 className="text-sm font-black text-[var(--oic-text)]">Decision journal</h2>
+            <p className="text-xs text-[var(--oic-text-muted)] mt-1">Record what was decided, why, and — once known — what actually happened. Future intelligence can reference this when a similar pattern recurs.</p>
           </div>
           <Button onClick={() => setCreateOpen(true)} className="shrink-0" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
             <Plus className="mr-1.5 h-4 w-4" />Log a decision
@@ -256,34 +263,34 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
       </Card>
 
       {decisions.length === 0 ? (
-        <Card className="rounded-2xl border-slate-200 bg-white">
+        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
           <CardContent className="p-8 flex items-center gap-3">
-            <Archive className="h-5 w-5 text-slate-300" />
-            <p className="text-sm text-slate-500">No decisions have been logged yet. This journal starts empty and grows only from what your organization actually records here.</p>
+            <Archive className="h-5 w-5 text-[var(--oic-text-muted)]" />
+            <p className="text-sm text-[var(--oic-text-muted)]">No decisions have been logged yet. This journal starts empty and grows only from what your organization actually records here.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {decisions.map((d: any) => (
-            <Card key={d.id} className="rounded-2xl border-slate-200 bg-white">
+            <Card key={d.id} className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">{d.title}</h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">{new Date(d.decidedAt).toLocaleDateString()}</p>
+                    <h3 className="text-sm font-black text-[var(--oic-text)]">{d.title}</h3>
+                    <p className="text-[10px] text-[var(--oic-text-muted)] mt-0.5">{new Date(d.decidedAt).toLocaleDateString()}</p>
                   </div>
-                  <Badge className={d.status === "outcome_recorded" ? "bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]" : "bg-amber-50 text-amber-700 border border-amber-200 text-[10px]"}>
+                  <Badge className={d.status === "outcome_recorded" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]" : "bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px]"}>
                     {d.status === "outcome_recorded" ? <CheckCircle2 className="mr-1 h-3 w-3" /> : <Clock3 className="mr-1 h-3 w-3" />}
                     {d.status === "outcome_recorded" ? "Outcome recorded" : "Open"}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-600"><span className="font-bold text-slate-500">Reason: </span>{d.reason}</p>
-                {d.actionTaken && <p className="text-xs text-slate-600"><span className="font-bold text-slate-500">Action taken: </span>{d.actionTaken}</p>}
-                {d.expectedOutcome && <p className="text-xs text-slate-600"><span className="font-bold text-slate-500">Expected outcome: </span>{d.expectedOutcome}</p>}
+                <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Reason: </span>{d.reason}</p>
+                {d.actionTaken && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Action taken: </span>{d.actionTaken}</p>}
+                {d.expectedOutcome && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Expected outcome: </span>{d.expectedOutcome}</p>}
                 {d.status === "outcome_recorded" ? (
                   <>
-                    <p className="text-xs text-slate-600"><span className="font-bold text-slate-500">Actual outcome: </span>{d.actualOutcome}</p>
-                    {d.lessons && <p className="text-xs text-slate-600"><span className="font-bold text-slate-500">Lessons: </span>{d.lessons}</p>}
+                    <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Actual outcome: </span>{d.actualOutcome}</p>
+                    {d.lessons && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Lessons: </span>{d.lessons}</p>}
                   </>
                 ) : (
                   <Button variant="outline" size="sm" className="text-xs" onClick={() => setOutcomeFor(d.id)}>Record outcome</Button>
@@ -295,17 +302,17 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
       )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className={`rounded-2xl ${DARK_FIELD}`}>
           <DialogHeader>
-            <DialogTitle>Log a decision</DialogTitle>
-            <DialogDescription>What was decided, and why. This becomes part of this organization's permanent record on HAKI.</DialogDescription>
+            <DialogTitle className="text-[var(--oic-text)]">Log a decision</DialogTitle>
+            <DialogDescription className="text-[var(--oic-text-muted)]">What was decided, and why. This becomes part of this organization's permanent record on HAKI.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); createMutation.mutate({ organizationSlug, ...form }); }} className="space-y-3">
-            <Input required placeholder="Decision title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <Textarea required placeholder="Reason — why this decision was made" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-            <Textarea placeholder="Supporting evidence (optional) — what intelligence informed this" value={form.supportingEvidence} onChange={(e) => setForm({ ...form, supportingEvidence: e.target.value })} />
-            <Textarea placeholder="Action taken (optional)" value={form.actionTaken} onChange={(e) => setForm({ ...form, actionTaken: e.target.value })} />
-            <Textarea placeholder="Expected outcome (optional)" value={form.expectedOutcome} onChange={(e) => setForm({ ...form, expectedOutcome: e.target.value })} />
+            <Input required placeholder="Decision title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={DARK_FIELD} />
+            <Textarea required placeholder="Reason — why this decision was made" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className={DARK_FIELD} />
+            <Textarea placeholder="Supporting evidence (optional) — what intelligence informed this" value={form.supportingEvidence} onChange={(e) => setForm({ ...form, supportingEvidence: e.target.value })} className={DARK_FIELD} />
+            <Textarea placeholder="Action taken (optional)" value={form.actionTaken} onChange={(e) => setForm({ ...form, actionTaken: e.target.value })} className={DARK_FIELD} />
+            <Textarea placeholder="Expected outcome (optional)" value={form.expectedOutcome} onChange={(e) => setForm({ ...form, expectedOutcome: e.target.value })} className={DARK_FIELD} />
             <Button type="submit" disabled={createMutation.isPending} className="w-full" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
               {createMutation.isPending ? "Saving…" : "Save decision"}
             </Button>
@@ -314,14 +321,14 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
       </Dialog>
 
       <Dialog open={outcomeFor !== null} onOpenChange={(open) => !open && setOutcomeFor(null)}>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className={`rounded-2xl ${DARK_FIELD}`}>
           <DialogHeader>
-            <DialogTitle>Record the outcome</DialogTitle>
-            <DialogDescription>What actually happened, and what was learned.</DialogDescription>
+            <DialogTitle className="text-[var(--oic-text)]">Record the outcome</DialogTitle>
+            <DialogDescription className="text-[var(--oic-text-muted)]">What actually happened, and what was learned.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); if (outcomeFor != null) outcomeMutation.mutate({ organizationSlug, decisionId: outcomeFor, ...outcomeForm }); }} className="space-y-3">
-            <Textarea required placeholder="Actual outcome" value={outcomeForm.actualOutcome} onChange={(e) => setOutcomeForm({ ...outcomeForm, actualOutcome: e.target.value })} />
-            <Textarea placeholder="Lessons (optional)" value={outcomeForm.lessons} onChange={(e) => setOutcomeForm({ ...outcomeForm, lessons: e.target.value })} />
+            <Textarea required placeholder="Actual outcome" value={outcomeForm.actualOutcome} onChange={(e) => setOutcomeForm({ ...outcomeForm, actualOutcome: e.target.value })} className={DARK_FIELD} />
+            <Textarea placeholder="Lessons (optional)" value={outcomeForm.lessons} onChange={(e) => setOutcomeForm({ ...outcomeForm, lessons: e.target.value })} className={DARK_FIELD} />
             <Button type="submit" disabled={outcomeMutation.isPending} className="w-full" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
               {outcomeMutation.isPending ? "Saving…" : "Save outcome"}
             </Button>
