@@ -16,6 +16,12 @@ import {
   Briefcase,
   Banknote,
   Award,
+  HeartHandshake,
+  BookOpen,
+  UserCheck,
+  Wrench,
+  Calendar,
+  MapPin,
   Search,
   Clock,
   ExternalLink,
@@ -29,7 +35,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type OpportunityType = "grant" | "scholarship" | "tender" | "loan" | "fellowship" | "award";
+type OpportunityType = "grant" | "scholarship" | "tender" | "loan" | "fellowship" | "award" | "volunteer" | "training" | "job" | "service" | "event";
 
 const TYPE_CONFIG: Record<OpportunityType, { label: string; icon: React.ComponentType<{ className?: string }>; className: string }> = {
   grant: { label: "Grant", icon: Gift, className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
@@ -38,6 +44,11 @@ const TYPE_CONFIG: Record<OpportunityType, { label: string; icon: React.Componen
   loan: { label: "Loan", icon: Banknote, className: "bg-amber-50 text-amber-700 border-amber-200" },
   fellowship: { label: "Fellowship", icon: Award, className: "bg-pink-50 text-pink-700 border-pink-200" },
   award: { label: "Award", icon: Award, className: "bg-orange-50 text-orange-700 border-orange-200" },
+  volunteer: { label: "Volunteer", icon: HeartHandshake, className: "bg-rose-50 text-rose-700 border-rose-200" },
+  training: { label: "Training", icon: BookOpen, className: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  job: { label: "Job", icon: UserCheck, className: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  service: { label: "Service", icon: Wrench, className: "bg-teal-50 text-teal-700 border-teal-200" },
+  event: { label: "Event", icon: Calendar, className: "bg-violet-50 text-violet-700 border-violet-200" },
 };
 
 const FILTER_TYPES: Array<{ value: OpportunityType | "all"; label: string }> = [
@@ -47,7 +58,24 @@ const FILTER_TYPES: Array<{ value: OpportunityType | "all"; label: string }> = [
   { value: "tender", label: "Tenders" },
   { value: "loan", label: "Loans" },
   { value: "fellowship", label: "Fellowships" },
+  { value: "award", label: "Awards" },
+  { value: "volunteer", label: "Volunteer" },
+  { value: "training", label: "Training" },
+  { value: "job", label: "Jobs" },
+  { value: "service", label: "Services" },
+  { value: "event", label: "Events" },
 ];
+
+// Same-day events collapse to one date; multi-day events show a range.
+function formatEventDate(start: string | Date, end?: string | Date | null): string {
+  const s = new Date(start);
+  const sStr = s.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+  if (!end) return sStr;
+  const e = new Date(end);
+  if (s.toDateString() === e.toDateString()) return sStr;
+  const eStr = e.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+  return `${sStr} – ${eStr}`;
+}
 
 function readParam(qs: string, key: string): string {
   return new URLSearchParams(qs).get(key) ?? "";
@@ -80,12 +108,32 @@ export default function Opportunities() {
     navigate(`/opportunities${qs ? `?${qs}` : ""}`, { replace: true });
   }
 
+  // "event" isn't a real opportunities.type -- events live in their own
+  // table/router (organization-submitted + moderated, unlike the seeded
+  // opportunities). Skip this query entirely in that filter state rather
+  // than asking the server to filter opportunities by a type it doesn't have.
   const opportunitiesQuery = trpc.opportunity.list.useQuery({
-    type: typeFilter === "all" ? undefined : typeFilter,
+    type: typeFilter === "all" || typeFilter === "event" ? undefined : (typeFilter as Exclude<OpportunityType, "event">),
     limit: 50,
-  }, { placeholderData: keepPreviousData });
+  }, { placeholderData: keepPreviousData, enabled: typeFilter !== "event" });
 
-  const rawItems = opportunitiesQuery.data?.items ?? [];
+  const eventsQuery = trpc.businessEvents.list.useQuery({
+    county: countyFilter === "all" ? undefined : countyFilter,
+    limit: 50,
+  }, { placeholderData: keepPreviousData, enabled: typeFilter === "all" || typeFilter === "event" });
+
+  const rawOpportunityItems = typeFilter === "event" ? [] : (opportunitiesQuery.data?.items ?? []);
+  const rawEventItems = (typeFilter === "all" || typeFilter === "event") ? (eventsQuery.data?.items ?? []) : [];
+
+  const rawItems = useMemo(() => [
+    ...rawOpportunityItems.map((i: any) => ({ ...i, kind: "opportunity" as const })),
+    ...rawEventItems.map((i: any) => ({ ...i, kind: "event" as const, type: "event" as const })),
+  ], [rawOpportunityItems, rawEventItems]);
+
+  const isLoading = (typeFilter !== "event" && opportunitiesQuery.isLoading) || ((typeFilter === "all" || typeFilter === "event") && eventsQuery.isLoading);
+  const isError = (typeFilter !== "event" && opportunitiesQuery.isError) || ((typeFilter === "all" || typeFilter === "event") && eventsQuery.isError);
+  const refetchAll = () => { opportunitiesQuery.refetch(); eventsQuery.refetch(); };
+
   const dynamicCounties = useMemo(() => {
     const set = new Set<string>();
     rawItems.forEach((item: any) => {
@@ -96,7 +144,9 @@ export default function Opportunities() {
   }, [rawItems]);
 
   const items = rawItems.filter((item: any) => {
-    if (countyFilter !== "all") {
+    if (countyFilter !== "all" && item.kind !== "event") {
+      // Events are already county-filtered server-side above; re-filtering
+      // opportunities client-side here matches the pre-existing behavior.
       const itemCounty = (item.county ?? item.location ?? "").toLowerCase();
       if (!itemCounty.includes(countyFilter.toLowerCase())) return false;
     }
@@ -105,7 +155,8 @@ export default function Opportunities() {
     return (
       item.title?.toLowerCase().includes(q) ||
       item.description?.toLowerCase().includes(q) ||
-      item.provider?.toLowerCase().includes(q)
+      item.provider?.toLowerCase().includes(q) ||
+      item.organizationName?.toLowerCase().includes(q)
     );
   });
 
@@ -115,7 +166,7 @@ export default function Opportunities() {
         <div className="mb-8">
           <h1 className="font-display text-2xl font-semibold text-foreground">Opportunities</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Grants, scholarships, tenders, loans, and fellowships available in Kenya.
+            Grants, scholarships, tenders, jobs, training, events, and more available in Kenya.
           </p>
         </div>
 
@@ -171,30 +222,38 @@ export default function Opportunities() {
         </div>
 
         {/* Results */}
-        {opportunitiesQuery.isLoading ? (
+        {isLoading ? (
           <div className="grid sm:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-48 rounded-2xl skeleton" />
             ))}
           </div>
-        ) : opportunitiesQuery.isError ? (
+        ) : isError ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-16 text-center px-4">
             <AlertTriangle className="w-6 h-6 text-destructive" />
             <div>
               <p className="text-sm font-medium text-foreground">Couldn't load opportunities right now.</p>
               <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => opportunitiesQuery.refetch()} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={refetchAll} className="gap-1.5">
               <RefreshCw className="w-3.5 h-3.5" />
               Try again
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <EmptyStateCard
-            icon={Gift}
-            title="No opportunities found"
-            description={search ? "Try a different search term." : "Check back soon — we're adding new opportunities regularly."}
-          />
+          typeFilter === "event" ? (
+            <EmptyStateCard
+              icon={Calendar}
+              title="No events yet"
+              description={search ? "Try a different search term." : "Verified organizations haven't submitted any upcoming events yet — check back soon."}
+            />
+          ) : (
+            <EmptyStateCard
+              icon={Gift}
+              title="No opportunities found"
+              description={search ? "Try a different search term." : "Check back soon — we're adding new opportunities regularly."}
+            />
+          )
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
             {items.map((item: any) => {
@@ -212,7 +271,7 @@ export default function Opportunities() {
                           <Icon className="h-3 w-3" />
                           {typeConfig?.label ?? item.type}
                         </span>
-                        {item.isOpenNow && (
+                        {item.kind === "opportunity" && item.isOpenNow && (
                           <Badge variant="outline" className="text-xs text-emerald-700 border-emerald-200 bg-emerald-50">
                             Open
                           </Badge>
@@ -222,7 +281,7 @@ export default function Opportunities() {
 
                     <div>
                       <h3 className="font-semibold text-foreground text-sm leading-tight">{item.title}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.provider}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{item.kind === "event" ? item.organizationName : item.provider}</p>
                     </div>
 
                     <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
@@ -230,21 +289,42 @@ export default function Opportunities() {
                     </p>
 
                     <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-                      {item.deadline && (
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          Deadline: {item.deadline}
-                        </span>
-                      )}
-                      {item.amount && (
-                        <span className="font-semibold text-foreground">
-                          {item.amount}
-                        </span>
+                      {item.kind === "event" ? (
+                        <>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {formatEventDate(item.scheduledStart, item.scheduledEnd)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {item.isVirtual ? "Virtual" : (item.venueName || item.county || "Venue TBA")}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          {item.deadline && (
+                            <span className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              Deadline: {item.deadline}
+                            </span>
+                          )}
+                          {item.amount && (
+                            <span className="font-semibold text-foreground">
+                              {item.amount}
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      {item.verificationStatus === "verified" || item.sourceName ? (
+                      {item.kind === "event" ? (
+                        <ProvenanceChip
+                          tier="verified"
+                          sourceName={`Submitted by ${item.organizationName} · HAKI-reviewed`}
+                          compact
+                        />
+                      ) : item.verificationStatus === "verified" || item.sourceName ? (
                         <ProvenanceChip
                           tier="verified"
                           sourceName={item.sourceName ?? "Official Gazette / Public Portal"}
@@ -255,19 +335,19 @@ export default function Opportunities() {
                       )}
                       <div className="flex items-center gap-2">
                         {(() => {
-                          const saveId = `opportunity-${item.id}`;
+                          const saveId = item.kind === "event" ? `event-${item.id}` : `opportunity-${item.id}`;
                           const saved = isItemSaved(saveId);
                           return (
                             <button
                               onClick={() => {
-                                // No standalone opportunity detail route exists yet,
-                                // so a saved entry returns to the list rather than a
-                                // dead/fabricated link.
-                                toggleSaveItem({ id: saveId, title: item.title, url: "/opportunities", type: "opportunity" });
+                                // No standalone opportunity/event detail route exists
+                                // yet, so a saved entry returns to the list rather
+                                // than a dead/fabricated link.
+                                toggleSaveItem({ id: saveId, title: item.title, url: "/opportunities", type: item.kind });
                                 toast.success(saved ? "Removed from saved searches." : "Saved — find it anytime in Saved Searches.");
                               }}
                               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-smooth"
-                              title={saved ? "Remove from saved" : "Save this opportunity"}
+                              title={saved ? "Remove from saved" : "Save this listing"}
                               aria-pressed={saved}
                             >
                               {saved ? <BookmarkCheck className="h-3 w-3 text-primary" /> : <Bookmark className="h-3 w-3" />}
@@ -277,9 +357,11 @@ export default function Opportunities() {
                         })()}
                         <button
                           onClick={() => {
-                            const text = `${item.title} — ${item.provider ?? ""}${item.deadline ? ` (Deadline: ${item.deadline})` : ""}${item.applicationUrl ? `\nApply: ${item.applicationUrl}` : ""}\nvia Haki Navigator`;
+                            const text = item.kind === "event"
+                              ? `${item.title} — ${item.organizationName ?? ""}\n${formatEventDate(item.scheduledStart, item.scheduledEnd)}${item.isVirtual ? " (Virtual)" : item.venueName ? ` at ${item.venueName}` : ""}${item.registrationUrl ? `\nRegister: ${item.registrationUrl}` : ""}\nvia Haki Navigator`
+                              : `${item.title} — ${item.provider ?? ""}${item.deadline ? ` (Deadline: ${item.deadline})` : ""}${item.applicationUrl ? `\nApply: ${item.applicationUrl}` : ""}\nvia Haki Navigator`;
                             navigator.clipboard.writeText(text);
-                            toast.success("Opportunity details copied to clipboard!");
+                            toast.success(item.kind === "event" ? "Event details copied to clipboard!" : "Opportunity details copied to clipboard!");
                           }}
                           className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-smooth"
                           title="Copy to share"
@@ -287,16 +369,30 @@ export default function Opportunities() {
                           <Share2 className="h-3 w-3" />
                           Share
                         </button>
-                        {item.applicationUrl && (
-                          <a
-                            href={item.applicationUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-smooth"
-                          >
-                            Apply
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+                        {item.kind === "event" ? (
+                          item.registrationUrl && (
+                            <a
+                              href={item.registrationUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-smooth"
+                            >
+                              Register
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )
+                        ) : (
+                          item.applicationUrl && (
+                            <a
+                              href={item.applicationUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-smooth"
+                            >
+                              Apply
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )
                         )}
                       </div>
                     </div>

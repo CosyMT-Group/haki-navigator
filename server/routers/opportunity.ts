@@ -7,7 +7,7 @@ import { eq, and, like, or } from "drizzle-orm";
 export const opportunityRouter = router({
   list: publicProcedure
     .input(z.object({
-      type: z.enum(["grant", "scholarship", "tender", "loan", "fellowship", "award"]).optional(),
+      type: z.enum(["grant", "scholarship", "tender", "loan", "fellowship", "award", "volunteer", "training", "job", "service"]).optional(),
       search: z.string().optional(),
       domain: z.string().optional(),
       limit: z.number().default(20),

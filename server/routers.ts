@@ -8,6 +8,7 @@ import { situationRouter } from "./routers/situation";
 import { profileRouter } from "./routers/profile";
 import { householdRouter } from "./routers/household";
 import { opportunityRouter } from "./routers/opportunity";
+import { businessEventsRouter } from "./routers/businessEvents";
 import { feedbackRouter } from "./routers/feedback";
 import { emergencyRouter } from "./routers/emergency";
 import { capabilitiesRouter } from "./routers/capabilities";
@@ -87,6 +88,7 @@ export const appRouter = router({
   profile: profileRouter,
   household: householdRouter,
   opportunity: opportunityRouter,
+  businessEvents: businessEventsRouter,
   feedback: feedbackRouter,
   emergency: emergencyRouter,
   capabilities: capabilitiesRouter,

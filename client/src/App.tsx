@@ -109,6 +109,7 @@ const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminFeedback = lazy(() => import("./pages/AdminFeedback"));
 const AdminAdvertisements = lazy(() => import("./pages/AdminAdvertisements"));
 const AdminAdvertisementReview = lazy(() => import("./pages/AdminAdvertisementReview"));
+const AdminEvents = lazy(() => import("./pages/AdminEvents"));
 const PulseInbox = lazy(() => import("./pages/PulseInbox"));
 const PulseDetail = lazy(() => import("./pages/PulseDetail"));
 const VideoPreview = lazy(() => import("./pages/VideoPreview"));
@@ -331,6 +332,7 @@ function Router() {
             /admin/advertisements/review below. */}
         <Route path="/admin/advertisements" component={AdminAdvertisements} />
         <Route path="/admin/advertisements/review">{() => <RequireAdmin><AdminAdvertisementReview /></RequireAdmin>}</Route>
+        <Route path="/admin/events">{() => <RequireAdmin><AdminEvents /></RequireAdmin>}</Route>
         <Route path="/admin/accessibility">{() => <RequireAdmin><AdminAccessibility /></RequireAdmin>}</Route>
         <Route path="/admin/analytics">{() => <RequireAdmin><AdminAnalytics /></RequireAdmin>}</Route>
         <Route path="/pulse" component={PulseInbox} />

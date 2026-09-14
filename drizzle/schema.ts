@@ -3710,6 +3710,50 @@ export const businessFeedback = pgTable("business_feedback", {
   moderationStatus: text("moderationStatus").notNull().default("approved"), // "pending" | "approved" | "rejected"
   submittedAt: timestamp("submittedAt").defaultNow(),
 });
+export type BusinessFeedbackRow = typeof businessFeedback.$inferSelect;
+
+// Organization-submitted real events (summits, exhibitions, trade fairs) for
+// the Opportunities section. Modeled on civicHearings' date/venue/
+// registration shape, stripped of hearing-only fields (oral-submission
+// slots, minutes/transcript machinery) that don't apply to a business
+// event. Unlike businessAnnouncements (auto-published) or businessFeedback
+// (approved-by-default), this uses real pre-publish moderation --
+// moderationStatus defaults to "pending" since an event is a structured
+// public listing, not a low-risk text blurb -- so a submitted event is
+// invisible to the public until an admin approves it.
+export const businessEvents = pgTable("business_events", {
+  id: serial("id").primaryKey(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  submittedByUserId: integer("submittedByUserId").notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  description: text("description"),
+  eventType: varchar("eventType", { length: 32 }).notNull().default("summit"), // summit | exhibition | conference | trade_fair | workshop | other
+  scheduledStart: timestamp("scheduledStart").notNull(),
+  scheduledEnd: timestamp("scheduledEnd"),
+  venueName: varchar("venueName", { length: 255 }),
+  venueAddress: text("venueAddress"),
+  county: varchar("county", { length: 128 }),
+  isVirtual: boolean("isVirtual").notNull().default(false),
+  virtualLink: varchar("virtualLink", { length: 512 }),
+  registrationUrl: varchar("registrationUrl", { length: 512 }),
+  registrationOpensAt: timestamp("registrationOpensAt"),
+  registrationClosesAt: timestamp("registrationClosesAt"),
+  contactEmail: varchar("contactEmail", { length: 255 }),
+  contactPhone: varchar("contactPhone", { length: 64 }),
+  // upcoming -> ongoing -> completed | cancelled
+  status: varchar("status", { length: 32 }).notNull().default("upcoming"),
+  // "pending" | "approved" | "rejected" -- separate from `status` above:
+  // this is the review workflow, `status` is the event's own real-world
+  // lifecycle.
+  moderationStatus: text("moderationStatus").notNull().default("pending"),
+  moderatedByUserId: integer("moderatedByUserId"),
+  moderationNotes: text("moderationNotes"),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type BusinessEvent = typeof businessEvents.$inferSelect;
+export type InsertBusinessEvent = typeof businessEvents.$inferInsert;
 
 export const businessInquiries = pgTable("business_inquiries", {
   id: serial("id").primaryKey(),

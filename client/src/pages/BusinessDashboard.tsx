@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
@@ -23,6 +24,7 @@ import {
   ScrollText,
   Trash2,
   RefreshCw,
+  CalendarClock,
 } from "lucide-react";
 import { Link } from "wouter";
 import { ECOSYSTEMS, normalizeEcosystemKey } from "@/lib/ecosystemIntelligence";
@@ -136,6 +138,37 @@ export default function BusinessDashboard() {
     },
     onError: (err) => {
       toast({ title: "Could not send response", description: err.message, variant: "destructive" });
+    },
+  });
+
+  // Events are declared here (unconditionally, before the loading/error/
+  // no-data early returns below) for the same reason every other hook in
+  // this file is -- `enabled` gates the query itself rather than skipping
+  // the hook call, since the real profile.id doesn't exist until `data`
+  // resolves. Submitted events start invisible everywhere (moderationStatus
+  // "pending") until an admin approves them on /admin/events -- this list
+  // is how a submitter can see that real status instead of wondering
+  // whether their submission went anywhere.
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const emptyEventForm = {
+    title: "", description: "", eventType: "summit", scheduledStart: "", scheduledEnd: "",
+    venueName: "", venueAddress: "", county: "", isVirtual: false, virtualLink: "",
+    registrationUrl: "", contactEmail: "", contactPhone: "",
+  };
+  const [eventForm, setEventForm] = useState(emptyEventForm);
+  const myEventsQuery = trpc.businessEvents.listMySubmissions.useQuery(
+    { businessProfileId: data?.profile?.id ?? -1 },
+    { enabled: !!data?.profile?.id }
+  );
+  const submitEventMutation = trpc.businessEvents.submit.useMutation({
+    onSuccess: () => {
+      toast({ title: "Event submitted for review", description: "It will appear publicly once an admin approves it." });
+      setEventForm(emptyEventForm);
+      setEventDialogOpen(false);
+      utils.businessEvents.listMySubmissions.invalidate({ businessProfileId: data?.profile?.id ?? -1 });
+    },
+    onError: (err) => {
+      toast({ title: "Could not submit event", description: err.message, variant: "destructive" });
     },
   });
 
@@ -610,6 +643,184 @@ export default function BusinessDashboard() {
                     <Badge variant="outline" className="text-[10px] uppercase">{o.priceRangeLabel ? `${(profile as any).currency ?? "KES"} ${o.priceRangeLabel}` : 'Quote'}</Badge>
                   </div>
                 ))}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-black uppercase tracking-tight">Your Events</h2>
+                <Dialog open={eventDialogOpen} onOpenChange={setEventDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full bg-muted" aria-label="Submit an event">
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[85vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Submit an event</DialogTitle>
+                      <DialogDescription>
+                        Real summits, exhibitions, and other events your organization is hosting. Submitted events aren't public yet — the HAKI team reviews each one before it appears under Opportunities.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3">
+                      <Input
+                        placeholder="Event title"
+                        value={eventForm.title}
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, title: e.target.value }))}
+                        className="text-xs"
+                      />
+                      <Textarea
+                        placeholder="Description (optional)"
+                        value={eventForm.description}
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, description: e.target.value }))}
+                        className="text-xs min-h-16"
+                      />
+                      <Select value={eventForm.eventType} onValueChange={(value) => setEventForm((prev) => ({ ...prev, eventType: value }))}>
+                        <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="summit">Summit</SelectItem>
+                          <SelectItem value="exhibition">Exhibition</SelectItem>
+                          <SelectItem value="conference">Conference</SelectItem>
+                          <SelectItem value="trade_fair">Trade fair</SelectItem>
+                          <SelectItem value="workshop">Workshop</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">Starts</label>
+                          <Input
+                            type="datetime-local"
+                            value={eventForm.scheduledStart}
+                            onChange={(e) => setEventForm((prev) => ({ ...prev, scheduledStart: e.target.value }))}
+                            className="text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">Ends (optional)</label>
+                          <Input
+                            type="datetime-local"
+                            value={eventForm.scheduledEnd}
+                            onChange={(e) => setEventForm((prev) => ({ ...prev, scheduledEnd: e.target.value }))}
+                            className="text-xs"
+                          />
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={eventForm.isVirtual}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, isVirtual: e.target.checked }))}
+                        />
+                        This is a virtual/online event
+                      </label>
+                      {eventForm.isVirtual ? (
+                        <Input
+                          placeholder="Virtual link (https://...)"
+                          value={eventForm.virtualLink}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, virtualLink: e.target.value }))}
+                          className="text-xs"
+                        />
+                      ) : (
+                        <>
+                          <Input
+                            placeholder="Venue name"
+                            value={eventForm.venueName}
+                            onChange={(e) => setEventForm((prev) => ({ ...prev, venueName: e.target.value }))}
+                            className="text-xs"
+                          />
+                          <Input
+                            placeholder="Venue address"
+                            value={eventForm.venueAddress}
+                            onChange={(e) => setEventForm((prev) => ({ ...prev, venueAddress: e.target.value }))}
+                            className="text-xs"
+                          />
+                        </>
+                      )}
+                      <Input
+                        placeholder="County"
+                        value={eventForm.county}
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, county: e.target.value }))}
+                        className="text-xs"
+                      />
+                      <Input
+                        placeholder="Registration URL (optional)"
+                        value={eventForm.registrationUrl}
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, registrationUrl: e.target.value }))}
+                        className="text-xs"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          placeholder="Contact email (optional)"
+                          value={eventForm.contactEmail}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
+                          className="text-xs"
+                        />
+                        <Input
+                          placeholder="Contact phone (optional)"
+                          value={eventForm.contactPhone}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
+                          className="text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          disabled={!eventForm.title.trim() || !eventForm.scheduledStart || submitEventMutation.isPending}
+                          onClick={() => submitEventMutation.mutate({
+                            businessProfileId: profile.id,
+                            title: eventForm.title.trim(),
+                            description: eventForm.description.trim() || undefined,
+                            eventType: eventForm.eventType as any,
+                            scheduledStart: new Date(eventForm.scheduledStart),
+                            scheduledEnd: eventForm.scheduledEnd ? new Date(eventForm.scheduledEnd) : undefined,
+                            venueName: eventForm.isVirtual ? undefined : (eventForm.venueName.trim() || undefined),
+                            venueAddress: eventForm.isVirtual ? undefined : (eventForm.venueAddress.trim() || undefined),
+                            county: eventForm.county.trim() || undefined,
+                            isVirtual: eventForm.isVirtual,
+                            virtualLink: eventForm.isVirtual ? (eventForm.virtualLink.trim() || undefined) : undefined,
+                            registrationUrl: eventForm.registrationUrl.trim() || undefined,
+                            contactEmail: eventForm.contactEmail.trim() || undefined,
+                            contactPhone: eventForm.contactPhone.trim() || undefined,
+                          })}
+                          className="font-black uppercase text-[10px] tracking-widest"
+                        >
+                          {submitEventMutation.isPending ? "Submitting…" : "Submit for review"}
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+              <div className="space-y-2">
+                {(myEventsQuery.data ?? []).length === 0 ? (
+                  <div className="p-6 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
+                    No events submitted yet
+                  </div>
+                ) : (
+                  (myEventsQuery.data ?? []).map((ev: any) => (
+                    <div key={ev.id} className="p-3 bg-card border border-border rounded-xl space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold truncate">{ev.title}</span>
+                        <Badge className={cn(
+                          "text-[9px] uppercase shrink-0",
+                          ev.moderationStatus === "approved" ? "bg-emerald-100 text-emerald-700" :
+                          ev.moderationStatus === "rejected" ? "bg-rose-100 text-rose-700" :
+                          "bg-amber-100 text-amber-700"
+                        )}>
+                          {ev.moderationStatus === "approved" ? "Live" : ev.moderationStatus === "rejected" ? "Rejected" : "Awaiting review"}
+                        </Badge>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <CalendarClock className="w-3 h-3" />
+                        {new Date(ev.scheduledStart).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}
+                      </p>
+                      {ev.moderationStatus === "rejected" && ev.moderationNotes && (
+                        <p className="text-[10px] text-rose-700 bg-rose-50 rounded-lg px-2 py-1">{ev.moderationNotes}</p>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
             </section>
 
