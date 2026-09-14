@@ -55,7 +55,7 @@ export default function PollsHub() {
 
   return (
 
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         {/* Header Banner */}
         <header className="space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 dark:bg-blue-950 px-3.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-widest border border-blue-200/60 dark:border-blue-800">
@@ -84,67 +84,66 @@ export default function PollsHub() {
           </div>
         </header>
 
-        {/* Top Impact Metric Cards -- real numbers only, computed from real
-            (isDemo=false) civic_polls rows via polls.getHubStats. Previously
-            these were four hardcoded literals with no query behind any of
-            them; "Informed Rating" had no backing field anywhere in the
-            schema and isn't reproduced -- Active Polls replaces it. */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="border-border shadow-sm">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center font-bold">
-                <Clock className="w-5 h-5" />
-              </div>
+        {/* Consolidated stat bar (same pattern as Home/BusinessDirectory/
+            CipeHub this session) replacing 4 separate dashboard-tile cards.
+            All four numbers are real, computed from real (isDemo=false)
+            civic_polls rows via polls.getHubStats -- deliberately excluding
+            demo/preview content so a number presented as live can never be
+            inflated by it (see that procedure's own comment).
+
+            Root-cause fix: this bar's "Verified Live Polls" used to be
+            labeled just "Active Polls" and showed hubStats.activeCount
+            (0, since every current civic_polls row is isDemo=true and this
+            stat correctly excludes them) directly above the "Active
+            Intelligent Polls (8)" tab label below, which counts from
+            listPolls -- a separate query that does NOT exclude demo rows,
+            since demo content is still real, clickable, take-a-poll content
+            for a pre-launch demo. Both numbers were individually correct;
+            showing "0" and "8" for what read as the same concept is what
+            broke. Relabeled to make the two scopes explicit instead of
+            silently disagreeing. */}
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 divide-x divide-border">
+            <div className="flex items-center gap-2.5 pl-0">
+              <Clock className="w-4 h-4 text-blue-600 shrink-0" />
               <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Est. Time to Vote</span>
-                <span className="text-lg font-black text-foreground">
+                <span className="block text-base font-black text-foreground">
                   {hubStats?.avgEstimatedSeconds != null ? `~${hubStats.avgEstimatedSeconds}s` : "—"}
                 </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Est. time to vote</span>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border shadow-sm">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center font-bold">
-                <Users className="w-5 h-5" />
-              </div>
+            </div>
+            <div className="flex items-center gap-2.5 pl-4">
+              <Users className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Total Participants</span>
-                <span className="text-lg font-black text-foreground">
-                  {hubStats ? (hubStats.totalParticipants > 0 ? hubStats.totalParticipants.toLocaleString() : "No votes yet") : "—"}
+                <span className="block text-base font-black text-foreground">
+                  {hubStats ? (hubStats.totalParticipants > 0 ? hubStats.totalParticipants.toLocaleString() : "0") : "—"}
                 </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Verified participants</span>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border shadow-sm">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950 text-purple-600 flex items-center justify-center font-bold">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
+            </div>
+            <div className="flex items-center gap-2.5 pl-4">
+              <ShieldCheck className="w-4 h-4 text-purple-600 shrink-0" />
               <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Verified Issuers</span>
-                <span className="text-lg font-black text-foreground">
-                  {hubStats?.verifiedIssuerPct != null ? `${hubStats.verifiedIssuerPct}% Official` : "—"}
+                <span className="block text-base font-black text-foreground">
+                  {hubStats?.verifiedIssuerPct != null ? `${hubStats.verifiedIssuerPct}%` : "—"}
                 </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Official issuers</span>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border shadow-sm">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center font-bold">
-                <Vote className="w-5 h-5" />
-              </div>
+            </div>
+            <div className="flex items-center gap-2.5 pl-4">
+              <Vote className="w-4 h-4 text-amber-600 shrink-0" />
               <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase block">Active Polls</span>
-                <span className="text-lg font-black text-foreground">
+                <span className="block text-base font-black text-foreground">
                   {hubStats ? hubStats.activeCount : "—"}
                 </span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Verified live polls</span>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground mt-3 pt-3 border-t border-border">
+            These figures count verified, non-preview activity only. The list below also includes preview/demo polls you can still take -- that's why its own count may be higher.
+          </p>
         </div>
 
         {/* Modal / Active Poll View when selected */}
@@ -249,7 +248,7 @@ export default function PollsHub() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {polls.map((p) => (
                   <Card key={p.id} className="border-border shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
                     <CardHeader className="space-y-3 pb-3">
