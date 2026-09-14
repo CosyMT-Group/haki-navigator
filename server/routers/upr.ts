@@ -16,7 +16,7 @@ import {
   uprInstance,
 } from "../../shared/upr";
 import { generateUprPlatformImpactReport } from "../../shared/uprPir";
-import { publicProcedure, router } from "../_core/trpc";
+import { publicProcedure, adminProcedure, router } from "../_core/trpc";
 
 export const uprRouter = router({
   /**
@@ -83,7 +83,12 @@ export const uprRouter = router({
   /**
    * Register a new canonical object into UPR
    */
-  registerObject: publicProcedure
+  // adminProcedure -- found as publicProcedure with zero auth check during
+  // a production-readiness audit. This mutates the shared in-memory
+  // platform registry (uprInstance) for every user; letting an anonymous
+  // caller flip any registered object's lifecycleStatus to DEPRECATED, or
+  // register arbitrary objects, is a live, unauthenticated sabotage vector.
+  registerObject: adminProcedure
     .input(
       z.object({
         registryId: z.string(),
@@ -161,7 +166,7 @@ export const uprRouter = router({
   /**
    * Update metadata of an existing entry
    */
-  updateMetadata: publicProcedure
+  updateMetadata: adminProcedure
     .input(
       z.object({
         slug: z.string(),

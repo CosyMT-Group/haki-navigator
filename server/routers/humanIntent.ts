@@ -20,7 +20,7 @@ import {
   type IntentMatchResult,
   type IntentResolutionResult,
 } from "../../shared/humanIntent";
-import { publicProcedure, router } from "../_core/trpc";
+import { publicProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 
 const targetTypeInput = z.enum(HUMAN_INTENT_TARGET_TYPES);
@@ -388,7 +388,13 @@ export const humanIntentRouter = router({
       return { intent, targets, unavailable: false };
     }),
 
-  createIntent: publicProcedure
+  // adminProcedure -- these 4 mutations write directly into the intent
+  // catalogue that drives HAKI's core search/situation-matching. Found
+  // during a production-readiness audit as publicProcedure with zero
+  // auth check at all -- an unauthenticated write hole into the
+  // platform's primary discovery mechanism. Never trust frontend
+  // authorization; this is real content-management, admin-only by nature.
+  createIntent: adminProcedure
     .input(
       z.object({
         slug: z.string().min(1),
@@ -467,7 +473,7 @@ export const humanIntentRouter = router({
       return inserted;
     }),
 
-  updateIntent: publicProcedure
+  updateIntent: adminProcedure
     .input(
       z.object({
         id: z.number(),
@@ -510,7 +516,7 @@ export const humanIntentRouter = router({
       return updated;
     }),
 
-  archiveIntent: publicProcedure
+  archiveIntent: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
@@ -525,7 +531,7 @@ export const humanIntentRouter = router({
       return { success: true, archived: updated };
     }),
 
-  bulkImportIntents: publicProcedure
+  bulkImportIntents: adminProcedure
     .input(
       z.object({
         intents: z.array(

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+import { publicProcedure, protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   journeyTemplates,
@@ -631,8 +631,13 @@ export const journeyRouter = router({
       };
     }),
 
-  // Automated Fee Synchronization procedure with provenance, conflict detection, and stale fallback
-  syncPassportFees: publicProcedure
+  // Automated Fee Synchronization procedure with provenance, conflict detection, and stale fallback.
+  // adminProcedure -- was publicProcedure with no auth, letting anyone spam
+  // fee_synchronization_logs indefinitely. This should ultimately be a real
+  // fetch from officialSourceUrl rather than hardcoded data (flagged
+  // separately, not fixed here) -- restricting to admin/cron at least stops
+  // unauthenticated log spam in the meantime.
+  syncPassportFees: adminProcedure
     .mutation(async () => {
       const officialSourceUrl = "https://immigration.go.ke/type-and-fees/";
       const officialSourceName = "Directorate of Immigration Services Charter & Types and Fees";
