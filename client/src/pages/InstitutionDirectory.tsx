@@ -97,7 +97,7 @@ export default function InstitutionDirectory() {
                   <CardContent className="p-4 flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0 overflow-hidden">
                       {inst.logoUrl ? (
-                        <img src={inst.logoUrl} alt="" className="h-full w-full object-contain" />
+                        <img src={inst.logoUrl} alt="" className="h-full w-full object-contain" loading="lazy" />
                       ) : (
                         <Building2 className="h-5 w-5" />
                       )}

@@ -45,7 +45,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center font-black text-base shrink-0 shadow-2xs overflow-hidden">
               {business.logoUrl ? (
-                <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
+                <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" loading="lazy" />
               ) : (
                 business.initials || "ORG"
               )}
@@ -160,7 +160,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           <div className="flex items-start justify-between gap-3">
             <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
               {business.logoUrl ? (
-                <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
+                <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" loading="lazy" />
               ) : (
                 <Store className="w-7 h-7 text-slate-400" />
               )}

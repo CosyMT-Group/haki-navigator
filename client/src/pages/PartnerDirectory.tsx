@@ -200,7 +200,7 @@ function PartnerCard({ item }: { item: any }) {
         <div className="flex justify-between items-start">
           <div className="w-12 h-12 rounded-xl bg-muted border border-border flex items-center justify-center overflow-hidden">
             {partner.logoUrl ? (
-              <img src={partner.logoUrl} alt={partner.name} className="w-full h-full object-cover" />
+              <img src={partner.logoUrl} alt={partner.name} className="w-full h-full object-cover" loading="lazy" />
             ) : (
               <Building2 className="w-6 h-6 text-muted-foreground" />
             )}
