@@ -3,6 +3,7 @@ dotenv.config({ override: true });
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import rateLimit from "express-rate-limit";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
@@ -58,6 +59,33 @@ async function startServer() {
   registerNotificationStream(app);
   registerRealtimeFeedStream(app);
   registerUssdGateway(app);
+
+  // Rate limiting -- found missing entirely during a production-readiness
+  // audit (no protection anywhere on login/register/password-reset or any
+  // other public mutation). tRPC batches multiple procedure calls into one
+  // HTTP request (httpBatchLink client-side), so a batched request's path
+  // is a comma-joined list of every procedure name it contains (e.g.
+  // "/api/trpc/localAuth.login,someOther.query") -- matching on whether
+  // that path *contains* an auth procedure name, rather than an exact
+  // match, is what correctly catches auth calls regardless of what else
+  // happens to be batched alongside them.
+  const AUTH_PATH_FRAGMENTS = ["auth.login", "auth.register", "auth.requestPasswordReset", "auth.resetPassword"];
+  const authRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => !AUTH_PATH_FRAGMENTS.some((f) => req.path.includes(f)),
+    message: { error: { message: "Too many attempts. Please wait a few minutes and try again.", code: -32029 } },
+  });
+  const generalApiRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: { message: "Too many requests. Please slow down and try again shortly.", code: -32029 } },
+  });
+  app.use("/api/trpc", authRateLimiter, generalApiRateLimiter);
 
   // tRPC API
   app.use(
