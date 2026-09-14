@@ -124,44 +124,22 @@ export default function CipeHub() {
           </div>
         </header>
 
-        {/* Top Impact Stats Grid -- Stage 3 civic-integrity fix: these were
-            fabricated literals ("14,250+", "342", "28,900", "84.5%")
-            unconditionally shown regardless of real platform activity.
-            Now sourced from cipe.getCivicAnalytics's real aggregates. Two
-            metrics (Ask HAKI queries, reading completion) have no counting
-            infrastructure wired yet -- shown as an honest "Not yet tracked"
-            state rather than a fabricated or misleadingly-zero number. */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <StatCard
-            icon={<BookOpen className="w-5 h-5 text-blue-600" />}
-            label="Active Consultations"
-            value={(analytics?.overallStats.activeConsultations ?? consultations?.length ?? 0).toString()}
-            subtext="Open for participation"
-          />
-          <StatCard
-            icon={<Users className="w-5 h-5 text-emerald-600" />}
-            label="Citizen Participants"
-            value={(analytics?.overallStats.totalParticipants ?? 0).toLocaleString()}
-            subtext="Recorded responses"
-          />
-          <StatCard
-            icon={<FileText className="w-5 h-5 text-purple-600" />}
-            label="Formal Memoranda"
-            value={(analytics?.overallStats.totalMemoranda ?? 0).toLocaleString()}
-            subtext="Institutional submissions"
-          />
-          <StatCard
-            icon={<Sparkles className="w-5 h-5 text-amber-600" />}
-            label="Ask HAKI Queries"
-            value="Not yet tracked"
-            subtext="Pre-participation AI guidance"
-          />
-          <StatCard
-            icon={<ShieldCheck className="w-5 h-5 text-teal-600" />}
-            label="Knowledge Completion"
-            value="Not yet tracked"
-            subtext="Informed participation rate"
-          />
+        {/* Impact stat bar -- Stage 3 civic-integrity fix already made these
+            real (sourced from cipe.getCivicAnalytics, "Not yet tracked"
+            where no counting infrastructure exists rather than a fabricated
+            number). Consolidated from 5 separate dashboard-tile Cards (each
+            with its own icon-in-a-box, its own border, its own shadow) into
+            one bar with 5 inline groups -- the same stat-bar pattern
+            BusinessDirectory.tsx and Home.tsx already established this
+            session, rather than a sixth different "stats grid" style in
+            this one app. Horizontally swipeable below sm, a real grid from
+            sm up, matching that same established responsive behavior. */}
+        <div className="no-scrollbar flex snap-x gap-5 overflow-x-auto p-4 sm:grid sm:grid-cols-5 sm:overflow-visible bg-card rounded-2xl border border-border shadow-sm">
+          <StatGroup icon={<BookOpen className="w-5 h-5 text-blue-600" />} value={(analytics?.overallStats.activeConsultations ?? consultations?.length ?? 0).toString()} label="Active Consultations" />
+          <StatGroup icon={<Users className="w-5 h-5 text-emerald-600" />} value={(analytics?.overallStats.totalParticipants ?? 0).toLocaleString()} label="Citizen Participants" />
+          <StatGroup icon={<FileText className="w-5 h-5 text-purple-600" />} value={(analytics?.overallStats.totalMemoranda ?? 0).toLocaleString()} label="Formal Memoranda" />
+          <StatGroup icon={<Sparkles className="w-5 h-5 text-amber-600" />} value="Not yet tracked" label="Ask HAKI Queries" small />
+          <StatGroup icon={<ShieldCheck className="w-5 h-5 text-teal-600" />} value="Not yet tracked" label="Knowledge Completion" small />
         </div>
 
         {/* Main Navigation Tabs */}
@@ -545,22 +523,15 @@ export default function CipeHub() {
   );
 }
 
-function StatCard({ icon, label, value, subtext }: { icon: React.ReactNode, label: string, value: string, subtext: string }) {
+function StatGroup({ icon, value, label, small }: { icon: React.ReactNode; value: string; label: string; small?: boolean }) {
   return (
-    <Card className="border-border shadow-none">
-      <CardContent className="p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{label}</span>
-          <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
-            {icon}
-          </div>
-        </div>
-        <div>
-          <p className="text-xl font-black text-foreground">{value}</p>
-          <p className="text-[10px] text-muted-foreground">{subtext}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex shrink-0 snap-start items-center gap-2.5 min-w-[9rem] sm:min-w-0 sm:shrink">
+      {icon}
+      <div className="min-w-0">
+        <div className={small ? "text-xs font-black text-foreground leading-tight truncate" : "text-lg font-black text-foreground leading-tight"}>{value}</div>
+        <div className="text-[10px] text-muted-foreground font-semibold">{label}</div>
+      </div>
+    </div>
   );
 }
 

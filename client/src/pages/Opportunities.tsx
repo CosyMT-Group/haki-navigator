@@ -161,9 +161,12 @@ export default function Opportunities() {
   });
 
   return (
-      <div className="container py-8 max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
+      <div className="container py-6 max-w-6xl mx-auto">
+        {/* Header -- tightened from py-8/mb-8 to match the density level
+            set by this session's other redesigned pages (Home, Directory,
+            business profile); this page's own list/filter UI was already
+            reasonably built, the header/spacing was the outlier. */}
+        <div className="mb-5">
           <h1 className="font-display text-2xl font-semibold text-foreground">Opportunities</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Grants, scholarships, tenders, jobs, training, events, and more available in Kenya.
@@ -171,7 +174,7 @@ export default function Opportunities() {
         </div>
 
         {/* Search + filter */}
-        <div className="flex flex-col gap-3 mb-6">
+        <div className="flex flex-col gap-2.5 mb-5">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -199,6 +202,10 @@ export default function Opportunities() {
               ))}
             </select>
           </div>
+          {/* 11 pills: px-2.5/py-1 (down from px-3/py-1.5) keeps this row
+              from eating 3+ lines of vertical space on a narrow screen
+              before any results are visible -- still comfortably tappable,
+              just less padding-heavy than the rest of this page's controls. */}
           <div className="flex gap-1.5 flex-wrap">
             {FILTER_TYPES.map((f) => (
               <button
@@ -209,7 +216,7 @@ export default function Opportunities() {
                 }}
                 aria-pressed={typeFilter === f.value}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-smooth border",
+                  "px-2.5 py-1 rounded-lg text-xs font-medium transition-smooth border",
                   typeFilter === f.value
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/30"
@@ -221,10 +228,13 @@ export default function Opportunities() {
           </div>
         </div>
 
-        {/* Results */}
+        {/* Results -- 3 columns at xl instead of capping at 2 forever.
+            The previous max-w-4xl container left real desktop width
+            (1280px+) genuinely unused; max-w-6xl + xl:grid-cols-3 uses it
+            for more visible listings per screen instead of empty margin. */}
         {isLoading ? (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((i) => (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="h-48 rounded-2xl skeleton" />
             ))}
           </div>
@@ -255,7 +265,7 @@ export default function Opportunities() {
             />
           )
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {items.map((item: any) => {
               const typeConfig = TYPE_CONFIG[item.type as OpportunityType];
               const { icon: Icon } = typeConfig ?? { icon: Gift, className: "" };

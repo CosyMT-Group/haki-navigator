@@ -322,7 +322,7 @@ export default function NoticeInbox() {
                   <div
                     key={item.id}
                     className={cn(
-                      "p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative group",
+                      "p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative group",
                       !item.isRead
                         ? item.category === "business"
                           ? "bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900 shadow-xs"
@@ -455,17 +455,25 @@ export default function NoticeInbox() {
         {/* Tab 3: Official Statutory Gazette Notices */}
         {activeTab === "statutory" && (
           <div className="space-y-4">
-            {/* Category Pills & Institution Filter Row */}
-            <div className="p-1.5 bg-muted rounded-xl flex items-center gap-1.5 overflow-x-auto">
+            {/* Category pills & institution filter -- a nested filter WITHIN
+                the Gazette tab, not a second peer-level tab bar. It used to
+                share the exact same bg-muted/rounded-xl/pill-container look
+                as the General/Business/Analytics/Gazette tabs immediately
+                above it, so the two rows read as one confusing double
+                filter system. Now a plain, lighter row (bottom-border
+                underline for the active pill instead of a card-shadow pill)
+                so the visual weight correctly signals "secondary, scoped to
+                this tab" rather than "another primary navigation level". */}
+            <div className="flex items-center gap-3 overflow-x-auto border-b border-border pb-0.5">
               {gazetteCategories.map((chip) => (
                 <button
                   key={chip.label}
                   onClick={() => { setStatutoryCategory(chip.value); setPage(1); }}
                   className={cn(
-                    "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap uppercase tracking-wider shrink-0",
+                    "px-1 py-1.5 text-xs transition-all cursor-pointer whitespace-nowrap tracking-wide shrink-0 border-b-2 -mb-px",
                     statutoryCategory === chip.value
-                      ? "bg-card text-foreground shadow-2xs font-black"
-                      : "text-muted-foreground hover:text-foreground font-bold"
+                      ? "border-foreground text-foreground font-bold"
+                      : "border-transparent text-muted-foreground hover:text-foreground font-semibold"
                   )}
                 >
                   {chip.label}
@@ -473,7 +481,7 @@ export default function NoticeInbox() {
               ))}
 
               {/* Institution Filter Select right after COUNTY */}
-              <div className="flex items-center gap-1 bg-card border border-border rounded-lg px-2 py-0.5 shadow-2xs shrink-0 min-w-[150px]">
+              <div className="flex items-center gap-1 ml-auto shrink-0 min-w-[150px]">
                 <Filter className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <Select value={sourceId} onValueChange={(val) => { setSourceId(val); setPage(1); }}>
                   <SelectTrigger className="border-0 bg-transparent shadow-none focus:ring-0 text-xs font-bold text-foreground h-7 px-1 gap-1 w-full">

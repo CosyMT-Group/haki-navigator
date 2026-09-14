@@ -91,7 +91,7 @@ export function NoticeCard({ notice, onToggleSave }: NoticeCardProps) {
 
   return (
     <div className={cn(
-      "relative bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition-all flex items-center justify-between gap-4 group overflow-hidden",
+      "relative bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-3.5 shadow-2xs hover:shadow-md transition-all flex items-center justify-between gap-4 group overflow-hidden",
       theme.leftEdge
     )}>
       {/* Unread indicator dot */}
