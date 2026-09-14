@@ -677,9 +677,15 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
                       <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
                     </div>
+                    {/* Subtitle used to need xl: (1280px) on top of the
+                        parent's own sm: (640px) gate -- title-with-no-
+                        subtitle for the entire 640-1279px range (every
+                        tablet and most laptops). It's one line of small
+                        text, not something that needs its own breakpoint;
+                        now it just inherits the parent's visibility. */}
                     <div className="hidden sm:block leading-tight">
                       <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
-                      <span className="hidden xl:block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
+                      <span className="block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
                     </div>
                   </Link>
 
@@ -766,14 +772,30 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                 </div>
               </div>
 
-              {/* Dedicated full-width navigation band (non-wrapping horizontal row, responsive sizing for mobile).
+              {/* Dedicated full-width navigation band. hidden below md: this
+                  row previously rendered at every width with no breakpoint
+                  gate at all, including true mobile -- where the bottom tab
+                  bar (also md:hidden, i.e. mobile-only) AND the hamburger
+                  menu (2xl:hidden) were ALSO both visible at the same time,
+                  three overlapping navigation surfaces on one phone screen.
+                  This band's own non-wrapping/overflow-x-auto/no-scrollbar
+                  styling is exactly "shrink the desktop row and hide the
+                  scrollbar" rather than a real mobile pattern -- on a real
+                  narrow screen it read as a squeezed, only-some-items-visible
+                  row with no visual hint that the rest are reachable by
+                  scrolling sideways. Below md, the bottom tab bar (4 core
+                  destinations, always visible, never scrolls) and the
+                  hamburger sheet (the complete nav, deliberately built for a
+                  narrow screen) are the two real mobile-appropriate surfaces
+                  this app already has; this band is genuinely redundant with
+                  both of them below that breakpoint, not just visually busy.
                   No padding of its own -- .container below already carries
                   the page's standard responsive padding (px-4 sm:px-6 lg:px-8),
                   and that's what stacks up as you scroll (it's on the scrolled
                   child, not the scroll viewport), so this band's left/right
                   edges land exactly where every other section's content does,
                   at every breakpoint, instead of double-inset relative to it. */}
-              <nav className="w-full border-t border-border/40 bg-muted/30 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
+              <nav className="hidden md:block w-full border-t border-border/40 bg-muted/30 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
                 <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
                   {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
