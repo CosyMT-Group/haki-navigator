@@ -46,7 +46,6 @@ import {
   MessageSquare,
   Phone,
   Play,
-  Send,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -186,7 +185,6 @@ export default function BusinessProfile() {
   const industry = profileData.industry || profileData.category || "Organization";
   const website = safeUrl(profileData.websiteUrl || profileData.website);
   const phone = profileData.contactPhone || profileData.phone;
-  const email = profileData.contactEmail || profileData.email;
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
   // An organization's own primaryColor is a real, deliberate branding
@@ -441,16 +439,13 @@ export default function BusinessProfile() {
     </section>
   );
 
-  const interactionGrid = (
-    <section className="border-y border-border bg-card px-1 py-4">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1.05fr_1.15fr_1.15fr_1.8fr]">
-        <article className="rounded-xl border border-border bg-gradient-to-br from-card to-muted p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Landmark className="mr-1.5 inline h-3.5 w-3.5" />{industryModule.offeringsLabel}</p><p className="mt-3 text-xs font-semibold text-foreground">What this organization offers</p><div className="mt-3 space-y-3">{productItems.length ? productItems.map((item) => <button key={item} onClick={() => setActiveTab("services")} className="block text-left text-xs font-semibold text-foreground hover:underline" style={{ textDecorationColor: companyColor }}><ChevronRight className="mr-1 inline h-3.5 w-3.5 text-muted-foreground" />{item}</button>) : <p className="text-xs text-muted-foreground">No verified products are published.</p>}</div><button onClick={() => setActiveTab("services")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>Explore all products <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
-        <article className="rounded-xl border border-border bg-card p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><MapPin className="mr-1.5 inline h-3.5 w-3.5" />{industryModule.locationsLabel}</p><p className="mt-3 text-xs font-semibold text-foreground">{industryModule.locationsDescription}</p><div className="mt-3 space-y-3">{branchItems.length ? branchItems.map((item) => <button key={String(item)} onClick={() => setActiveTab("locations")} className="block text-left text-xs font-semibold text-foreground hover:underline" style={{ textDecorationColor: companyColor }}><MapPin className="mr-2 inline h-3 w-3 text-muted-foreground" />{String(item)}</button>) : <p className="text-xs text-muted-foreground">No verified access points are published.</p>}</div><button onClick={() => setActiveTab("locations")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View {industryModule.locationsLabel.toLowerCase()} <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
-        <article className="rounded-xl border border-border bg-card p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><FileText className="mr-1.5 inline h-3.5 w-3.5" />Requirements & help</p><p className="mt-3 text-xs font-semibold text-foreground">What to prepare before you apply</p><div className="mt-3 space-y-3">{requirementItems.length ? requirementItems.map((item) => <p key={String(item)} className="text-xs leading-5 text-foreground"><CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-emerald-600" />{String(item)}</p>) : <p className="text-xs text-muted-foreground">No verified requirements are published. Use official channels for service eligibility.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements <ChevronRight className="inline h-3.5 w-3.5" /></button></article>
-        <article className="rounded-xl border border-border bg-card p-4"><p className="text-[11px] font-black uppercase tracking-[0.08em]" style={{ color: companyColor }}><Bell className="mr-1.5 inline h-3.5 w-3.5" />Company updates</p>{featuredCommunication ? <div className="mt-3"><div className="flex items-start gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" /><div><p className="text-sm font-bold text-foreground">{featuredCommunication.title}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{featuredCommunication.summary || "Official organization information."}</p></div></div><div className="mt-4 flex gap-5"><button onClick={() => setActiveTab("notices")} className="rounded-md px-3 py-2 text-xs font-bold text-white" style={{ backgroundColor: companyColor }}>Read update</button><button onClick={() => setCommunicationMode("announcements")} className="text-xs font-bold" style={{ color: companyColor }}>View all updates</button></div></div> : <div className="mt-3 rounded-lg border border-dashed border-border bg-card p-4 text-xs leading-5 text-muted-foreground">No verified company updates are currently published. Event and advert content appears here when supplied by this organization.</div>}</article>
-      </div>
-    </section>
-  );
+  // interactionGrid (a 4-card teaser row: offerings/locations/requirements/
+  // updates) was removed here -- it sat directly above the tab navigation
+  // and every one of its cards duplicated either the Overview tab
+  // immediately below it or communicationCard beside it. Nothing it linked
+  // to is lost; the same destinations are one tab-click away, without
+  // showing the same offerings/requirements/updates three times on first
+  // load (interactionGrid, Overview tab, and the dedicated tab itself).
 
   const lowerNavigation = (
     <>
@@ -471,10 +466,13 @@ export default function BusinessProfile() {
           ))}
         </TabsList>
       </Tabs>
-      {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-3">
+      {/* Overview tab, 2 cards not 3 -- a third "Official support channels"
+          card used to repeat the exact same phone/website already shown as
+          prominent Call/Website/Directions buttons in organizationCard at
+          the top of this page; that's the header's job, not this tab's. */}
+      {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-2">
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-foreground">Core products & services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">{service.name}</span><span className="block text-[11px] leading-4 text-muted-foreground">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></button>) : <p className="text-xs text-muted-foreground">No verified services are available.</p>}</div></CardContent></Card>
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-foreground">Service guidance</h3><div className="mt-4 space-y-3">{requirementItems.length ? requirementItems.map((item) => <div key={String(item)} className="flex w-full items-start gap-2 text-left text-xs text-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{String(item)}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></div>) : <p className="text-xs leading-5 text-muted-foreground">Use the official channels in this profile to confirm eligibility, documents and service requirements.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements</button></CardContent></Card>
-        <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-foreground">Official support channels</h3><div className="mt-4 space-y-4">{website ? <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")} className="flex items-start gap-3 text-xs"><Globe2 className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-foreground">Official website</span><span style={{ color: companyColor }}>{website.replace(/^https?:\/\//, "")}</span></span><ExternalLink className="ml-auto h-4 w-4 text-muted-foreground" /></a> : <p className="text-xs text-muted-foreground">Official website not published.</p>}{phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="flex items-start gap-3 text-xs"><Phone className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-foreground">Customer support</span><span style={{ color: companyColor }}>{phone}</span></span><ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></a>}{email && <a href={`mailto:${email}`} onClick={() => trackContactClick("email")} className="flex items-start gap-3 text-xs"><Send className="mt-0.5 h-4 w-4" style={{ color: companyColor }} /><span><span className="block font-bold text-foreground">Official email</span><span style={{ color: companyColor }}>{email}</span></span></a>}</div></CardContent></Card>
       </div>}
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
@@ -687,7 +685,6 @@ export default function BusinessProfile() {
           </div>
           <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_270px]">
             <div className="min-w-0">
-              {interactionGrid}
               {lowerNavigation}
             </div>
             <aside className="space-y-6 xl:mt-[91px] xl:self-start">
