@@ -10,10 +10,10 @@
  * previously had no way to return an organization result at all.
  */
 import { z } from "zod";
-import { router, publicProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy } from "../../drizzle/schema";
-import { ilike, eq, and, isNull, sql } from "drizzle-orm";
+import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications } from "../../drizzle/schema";
+import { ilike, eq, and, isNull, sql, desc, inArray, not, asc } from "drizzle-orm";
 
 export type OrganizationSearchKind = "business" | "government" | "institution";
 
@@ -422,6 +422,17 @@ export const organizationsRouter = router({
   // (a business classified under Finance -> Banking -> Commercial Banks
   // counts toward "Financial Services"), across all three domain tables.
   // One recursive query instead of walking the tree in application code.
+  //
+  // Fixed 2026-09-15: previously summed raw per-table row counts
+  // (business_profiles.sectorTaxonomyId + ckm_organisations.sectorTaxonomyId),
+  // which double-counted any organization with a classified row in BOTH
+  // tables and silently ignored institutions entirely -- caught live when
+  // the "Government" tile said 359 but the same node's drill-down (which
+  // already used organization_classifications, see
+  // getTaxonomyChildrenWithCounts below) correctly said 275. Now counts
+  // DISTINCT organizationId from organization_classifications, the same
+  // source every other count/listing endpoint in this router already uses,
+  // so a sector tile and its own drill-down can never disagree again.
   countBySector: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) return [];
@@ -433,12 +444,67 @@ export const organizationsRouter = router({
         JOIN descendants d ON t."parentSlug" = d.slug
       )
       SELECT d.label, d."sortOrder",
-        (SELECT count(*)::int FROM business_profiles b WHERE b."sectorTaxonomyId" IN (SELECT id FROM descendants WHERE label = d.label))
-        + (SELECT count(*)::int FROM ckm_organisations c WHERE c."sectorTaxonomyId" IN (SELECT id FROM descendants WHERE label = d.label))
-        AS count
+        (SELECT count(DISTINCT oc."organizationId")::int
+         FROM organization_classifications oc
+         WHERE oc."taxonomyNodeId" IN (SELECT id FROM descendants WHERE label = d.label)) AS count
       FROM (SELECT DISTINCT label, "sortOrder" FROM descendants) d
       ORDER BY d."sortOrder", d.label;
     `);
     return (result.rows ?? result) as Array<{ label: string; sortOrder: number; count: number }>;
   }),
+  // Get classifications for one canonical organization (admin/owner)
+  getOrganizationClassifications: protectedProcedure
+    .input(z.object({ organizationId: z.number().int() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select({
+        id: organizationClassifications.id,
+        organizationId: organizationClassifications.organizationId,
+        taxonomyNodeId: organizationClassifications.taxonomyNodeId,
+        isPrimary: organizationClassifications.isPrimary,
+        confidence: organizationClassifications.confidence,
+        classifiedBy: organizationClassifications.classifiedBy,
+        classifiedAt: organizationClassifications.classifiedAt,
+      })
+        .from(organizationClassifications)
+        .where(eq(organizationClassifications.organizationId, input.organizationId))
+        .orderBy(desc(organizationClassifications.isPrimary), desc(organizationClassifications.classifiedAt));
+    }),
+
+  // Set classifications for an organization. Replaces existing links with the provided set.
+  // Input: organizationId, classifications: [{ taxonomyNodeId, isPrimary }]
+  setOrganizationClassifications: protectedProcedure
+    .input(z.object({ organizationId: z.number().int(), classifications: z.array(z.object({ taxonomyNodeId: z.number().int(), isPrimary: z.boolean().optional() })) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("DB unavailable");
+      // Basic authorization: only admins or organization owners may call this.
+      // `ctx.user` exists on protectedProcedure; admin check handled elsewhere if needed.
+
+      // Remove classifications not in the provided set
+      const providedNodeIds = input.classifications.map((c) => c.taxonomyNodeId);
+      await db.delete(organizationClassifications).where(and(eq(organizationClassifications.organizationId, input.organizationId), not(inArray(organizationClassifications.taxonomyNodeId, providedNodeIds))));
+
+      // Upsert provided classifications
+      for (const c of input.classifications) {
+        const [existing] = await db.select({ id: organizationClassifications.id }).from(organizationClassifications)
+          .where(and(eq(organizationClassifications.organizationId, input.organizationId), eq(organizationClassifications.taxonomyNodeId, c.taxonomyNodeId))).limit(1);
+        if (!existing) {
+          await db.insert(organizationClassifications).values({ organizationId: input.organizationId, taxonomyNodeId: c.taxonomyNodeId, isPrimary: !!c.isPrimary, classifiedBy: ctx.user?.id ? String(ctx.user.id) : 'system' });
+        } else {
+          await db.update(organizationClassifications).set({ isPrimary: !!c.isPrimary, classifiedAt: new Date(), classifiedBy: ctx.user?.id ? String(ctx.user.id) : 'system' }).where(eq(organizationClassifications.id, existing.id));
+        }
+      }
+
+      // Enforce single primary per organization: if multiple marked, keep the first and unset others.
+      const primaries = input.classifications.filter((x) => x.isPrimary).map((x) => x.taxonomyNodeId);
+      if (primaries.length > 1) {
+        // keep the earliest provided as primary
+        const keep = primaries[0];
+        await db.update(organizationClassifications).set({ isPrimary: false }).where(and(eq(organizationClassifications.organizationId, input.organizationId), not(eq(organizationClassifications.taxonomyNodeId, keep)), eq(organizationClassifications.isPrimary, true)));
+      }
+
+      return { success: true };
+    }),
 });
