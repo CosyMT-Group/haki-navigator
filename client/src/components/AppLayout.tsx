@@ -418,10 +418,14 @@ function isHideHeaderRoute(location: string): boolean {
   if (["/login", "/register", "/forgot-password", "/reset-password"].includes(location)) return true;
   if (location.startsWith("/business/intelligence")) return true;
   // /directory/:slug (a single organization's profile) hides the header, but
-  // the two directory *tools* -- /directory/explore and /directory/search --
-  // are a different route (Focus Mode's compact header, not hidden) and
-  // /directory itself is the list page (full standard header).
-  if (/^\/directory\/(?!explore$|search$)[^/?]+/.test(location)) return true;
+  // the directory *tools* -- /directory/explore, /directory/search and
+  // /directory/analytics -- are different routes (Focus Mode's compact
+  // header, or the analytics dashboard's own header) and /directory itself
+  // is the list page (full standard header). Real bug found and fixed: this
+  // regex's exclusion list previously omitted "analytics", so navigating to
+  // /directory/analytics was silently treated as if "analytics" were an
+  // organization profile slug -- suppressing the header incorrectly.
+  if (/^\/directory\/(?!explore$|search$|analytics$)[^/?]+/.test(location)) return true;
   return false;
 }
 
