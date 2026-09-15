@@ -2157,14 +2157,20 @@ export const businessesRouter = router({
   // ecosystem/subcategory count badges and hero summary row, all of which
   // previously read fabricated static strings (e.g. "42 Banks") baked into
   // client/src/lib/ecosystemIntelligence.ts regardless of what the database
-  // actually held. Grouped by the canonical organization_sector_taxonomy
-  // row every business_profiles record was backfilled against
-  // (server/scripts/backfillOrganizationSectorTaxonomy.ts -- 100% of
-  // categories and subcategories matched live), not raw free text -- so a
-  // future taxonomy curation pass (merging real near-duplicate fragments)
-  // updates these counts without touching business_profiles again. Every
-  // number is a live COUNT(*) against the same FULL JOIN + isActive/orgType
-  // filter as searchBusinesses/countBusinesses, never a stored/cached value.
+  // actually held.
+  //
+  // Fixed 2026-09-15: this previously grouped by the LEGACY
+  // business_profiles.sectorCategoryId/sectorSubcategoryId/sectorTaxonomyId
+  // columns, a parallel classification mechanism that the 28-ecosystem
+  // migration and its follow-up corrections never touched -- so this
+  // procedure's counts (and the subcategory filter dropdown it backs on
+  // BusinessDirectorySearch.tsx) silently drifted from organization_
+  // classifications, the single source of truth every other count/browse/
+  // search endpoint on this platform already uses (countBySector,
+  // getTaxonomyChildrenWithCounts, browseOrganizations, getEcosystemAnalytics).
+  // Caught live: a sector's own drill-down badge showed "232" for a node
+  // with 1 real organization on record. Now sourced from
+  // organization_classifications exclusively, same as everywhere else.
   getSectorTaxonomy: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) return { taxonomy: [] };
@@ -2173,42 +2179,29 @@ export const businessesRouter = router({
 
     const joined = await db
       .select({
-        id: businessProfiles.id,
-        sectorCategoryId: businessProfiles.sectorCategoryId,
-        sectorSubcategoryId: businessProfiles.sectorSubcategoryId,
-        sectorTaxonomyId: businessProfiles.sectorTaxonomyId,
+        businessProfileId: businessProfiles.id,
+        taxonomyNodeId: organizationClassifications.taxonomyNodeId,
         county: businessProfiles.county,
         verificationStatus: businessProfiles.verificationStatus,
       })
-      .from(organizations)
-      .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
-      .where(and(
-        or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
-        or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
-      ));
+      .from(organizationClassifications)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationClassifications.organizationId))
+      .where(eq(businessProfiles.isActive, true));
 
     type Stats = { total: number; verified: number; counties: Set<string> };
     const statsByTaxonomyId = new Map<number, Stats>();
     const profileToTaxonomyIds = new Map<number, number[]>();
 
     for (const row of joined) {
-      // sectorTaxonomyId (the new canonical field, pointing at the deepest
-      // classified node) takes precedence over the legacy pair when present
-      // -- counting both would double-count this row once directly and
-      // again via the new rollup below whenever sectorTaxonomyId is a
-      // descendant of the legacy sectorCategoryId, which is common since
-      // both were populated from overlapping free-text category data.
-      const ids = row.sectorTaxonomyId
-        ? [row.sectorTaxonomyId]
-        : [row.sectorCategoryId, row.sectorSubcategoryId].filter((x): x is number => !!x);
-      for (const id of ids) {
-        const s = statsByTaxonomyId.get(id) ?? { total: 0, verified: 0, counties: new Set<string>() };
-        s.total++;
-        if (row.verificationStatus === "verified") s.verified++;
-        if (row.county) s.counties.add(row.county);
-        statsByTaxonomyId.set(id, s);
-      }
-      if (row.id !== null && ids.length > 0) profileToTaxonomyIds.set(row.id, ids);
+      const s = statsByTaxonomyId.get(row.taxonomyNodeId) ?? { total: 0, verified: 0, counties: new Set<string>() };
+      s.total++;
+      if (row.verificationStatus === "verified") s.verified++;
+      if (row.county) s.counties.add(row.county);
+      statsByTaxonomyId.set(row.taxonomyNodeId, s);
+
+      const existingIds = profileToTaxonomyIds.get(row.businessProfileId) ?? [];
+      existingIds.push(row.taxonomyNodeId);
+      profileToTaxonomyIds.set(row.businessProfileId, existingIds);
     }
 
     const servicesByTaxonomyId = new Map<number, number>();
