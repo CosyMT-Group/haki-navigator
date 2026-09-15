@@ -130,6 +130,33 @@ export const ckmRouter = router({
       return items.slice(input.offset, input.offset + input.limit);
     }),
 
+  // Government Services hub: real ministries/departments/agencies that have
+  // at least one real, published service on record, each with a live
+  // COUNT(*) of its services -- never a hardcoded ministry list. Backs the
+  // "Government Services" landing page so a citizen sees which real
+  // institution to go to before drilling into any one service, instead of
+  // being dropped straight into open-ended chat.
+  listOrganisationsWithServiceCounts: publicProcedure
+    .input(z.object({ jurisdictionCode: z.string().default("KE"), search: z.string().optional() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const searchClause = input.search?.trim()
+        ? sql`AND (o.name ILIKE ${`%${input.search.trim()}%`} OR o.description ILIKE ${`%${input.search.trim()}%`})`
+        : sql``;
+      const result = await db.execute(sql`
+        SELECT o.id, o.slug, o.name, o.acronym, o."orgType", o.description,
+          count(DISTINCT s.id)::int AS "serviceCount"
+        FROM ckm_organisations o
+        INNER JOIN ckm_services s ON s."organisationId" = o.id AND s."isActive" = true
+        WHERE o."jurisdictionCode" = ${input.jurisdictionCode} AND o."isActive" = true
+          ${searchClause}
+        GROUP BY o.id, o.slug, o.name, o.acronym, o."orgType", o.description
+        ORDER BY "serviceCount" DESC, o.name ASC
+      `);
+      return (result.rows ?? result) as Array<{ id: number; slug: string; name: string; acronym: string | null; orgType: string; description: string | null; serviceCount: number }>;
+    }),
+
   getOrganisation: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
@@ -485,6 +512,14 @@ export const ckmRouter = router({
       return items.slice(input.offset, input.offset + input.limit);
     }),
 
+  // Government Services A-Z orchestration fix: this previously returned only
+  // the workflow row + its steps -- no institution, no office location, no
+  // phone contact, no map/directions, even though ckm_organisations/
+  // ckm_locations/ckm_contacts already carry all of that real data. A
+  // workflow is discovered via the ckmService that points at it
+  // (ckmServices.workflowId), which in turn carries the real
+  // organisationId -- resolved here so the frontend can render a genuine
+  // institution/location/contact panel instead of a bare step list.
   getWorkflow: publicProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
@@ -501,7 +536,26 @@ export const ckmRouter = router({
               .from(ckmWorkflowSteps)
               .where(eq(ckmWorkflowSteps.workflowId, workflow.id))
               .orderBy(asc(ckmWorkflowSteps.stepOrder));
-            return { ...workflow, steps };
+
+            const [service] = await db.select().from(ckmServices).where(eq(ckmServices.workflowId, workflow.id)).limit(1);
+
+            let organisation: typeof ckmOrganisations.$inferSelect | null = null;
+            let locations: (typeof ckmLocations.$inferSelect)[] = [];
+            let contacts: (typeof ckmContacts.$inferSelect)[] = [];
+            let alternativeServices: Array<{ id: number; slug: string; name: string }> = [];
+            if (service?.organisationId) {
+              const [org] = await db.select().from(ckmOrganisations).where(eq(ckmOrganisations.id, service.organisationId)).limit(1);
+              organisation = org ?? null;
+              locations = await db.select().from(ckmLocations).where(and(eq(ckmLocations.organisationId, service.organisationId), eq(ckmLocations.isActive, true)));
+              contacts = await db.select().from(ckmContacts).where(and(eq(ckmContacts.organisationId, service.organisationId), eq(ckmContacts.isActive, true)));
+            }
+            const altIds = ((service?.alternativeServiceIds as string[] | null) ?? []).map(Number).filter((n) => !Number.isNaN(n));
+            if (altIds.length > 0) {
+              const rows = await db.select({ id: ckmServices.id, slug: ckmServices.slug, name: ckmServices.name }).from(ckmServices).where(sql`${ckmServices.id} IN (${sql.join(altIds, sql`, `)})`);
+              alternativeServices = rows;
+            }
+
+            return { ...workflow, steps, service: service ?? null, organisation, locations, contacts, alternativeServices };
           }
         }
       } catch (err: any) {
@@ -518,7 +572,8 @@ export const ckmRouter = router({
             { id: 102, workflowId: 1, stepOrder: 2, title: "Step 2: Document Upload & Information Verification", description: "Upload scanned copy of ID, passport photo, and supporting statutory forms.", actionType: "upload", timeEstimate: "30 mins", isMandatory: true },
             { id: 103, workflowId: 1, stepOrder: 3, title: "Step 3: Fee Payment via M-Pesa / Bank Slip", description: "Pay official government statutory fee via M-Pesa Paybill or Bank Cash Deposit.", actionType: "pay", timeEstimate: "5 mins", isMandatory: true },
             { id: 104, workflowId: 1, stepOrder: 4, title: "Step 4: Biometric Enrollment & Final Dispatch", description: "Visit Huduma Centre or agency office for fingerprint capture and physical pickup.", actionType: "attend", timeEstimate: "2-3 days", isMandatory: true },
-          ]
+          ],
+          service: null, organisation: null, locations: [], contacts: [], alternativeServices: [],
         };
       }
       throw new Error(`Workflow not found: ${input.slug}`);
@@ -543,6 +598,17 @@ export const ckmRouter = router({
       donts: z.array(z.string()).optional(),
       faqs: z.array(z.object({ question: z.string(), answer: z.string() })).optional(),
       sourceReferences: z.array(z.string()).optional(),
+      // Added for the Government Services A-Z orchestration fix -- these
+      // schema columns already existed but upsertWorkflow never accepted
+      // them, so admin edits could never populate expected outcomes,
+      // citizen obligations, workflow-level fees, or risk/success signals.
+      expectedOutputs: z.array(z.string()).optional(),
+      citizenRights: z.string().optional(),
+      citizenObligations: z.string().optional(),
+      completionCriteria: z.string().optional(),
+      officialFeesJson: z.array(z.object({ label: z.string(), amountKes: z.number().optional(), amountDescription: z.string().optional(), paymentMethods: z.array(z.string()).optional() })).optional(),
+      riskIndicators: z.array(z.string()).optional(),
+      successIndicators: z.array(z.string()).optional(),
       metadata: z.record(z.string(), z.unknown()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
