@@ -96,7 +96,14 @@ export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; labe
     { href: "/notices", label: "Latest notices", description: "See verified public updates" },
   ],
   "/navigate": [
-    { href: "/navigate?domain=government", label: "Government services", description: "Access rights, documents, and services" },
+    // Fixed: this used to point at /navigate?domain=government, a query
+    // param Navigate.tsx (a pure chat interface) never actually read --
+    // "Government services" silently always meant "the same open-ended
+    // chat, with no memory of which domain you came from." Now routes to
+    // the real Government Services hub (ministries/agencies -> their real
+    // services -> full A-Z journey), with chat available from there as a
+    // support layer, not the destination.
+    { href: "/government-services", label: "Government services", description: "Browse real ministries, agencies, and their services" },
     { href: "/navigate?domain=legal", label: "Legal guidance", description: "Find verified legal next steps" },
   ],
   "/directory": [

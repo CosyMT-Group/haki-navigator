@@ -23,7 +23,7 @@ export default function OrganisationDetail() {
   );
 
   const requestedTab = new URLSearchParams(window.location.search).get("tab");
-  const initialTab = requestedTab === "trust" || requestedTab === "locations" ? requestedTab : "contacts";
+  const initialTab = requestedTab === "trust" || requestedTab === "locations" || requestedTab === "services" ? requestedTab : "services";
 
   if (isLoading) {
     return (
@@ -92,9 +92,6 @@ export default function OrganisationDetail() {
       <OrganisationProfile
         org={org as any}
         initialTab={initialTab}
-        onStartWorkflow={() =>
-          navigate(`/navigate?situation=${encodeURIComponent(`I need help with ${org.name}`)}`)
-        }
       />
     </div>
   );

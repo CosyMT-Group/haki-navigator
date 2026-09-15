@@ -39,6 +39,8 @@ const MyEmergencyReports = lazy(() => import("./pages/MyEmergencyReports"));
 const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
 const WorkflowDetail = lazy(() => import("./pages/WorkflowDetail"));
 const OrganisationDetail = lazy(() => import("./pages/OrganisationDetail"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const GovernmentServices = lazy(() => import("./pages/GovernmentServices"));
 const UniversalSearch = lazy(() => import("./pages/UniversalSearch"));
 const AdminCKM = lazy(() => import("./pages/AdminCKM"));
 const OfflinePacks = lazy(() => import("./pages/OfflinePacks"));
@@ -201,6 +203,8 @@ function Router() {
       <Route path="/knowledge/identity" component={IdentityDomain} />
       <Route path="/knowledge/workflows/:slug" component={WorkflowDetail} />
       <Route path="/knowledge/organisations/:slug" component={OrganisationDetail} />
+      <Route path="/knowledge/services/:slug" component={ServiceDetail} />
+      <Route path="/government-services" component={GovernmentServices} />
       <Route path="/trust/organisations/:slug/dashboard" component={TrustIntelligenceDashboardPage} />
       <Route path="/directory/analytics" component={SectorAnalyticsDashboard} />
       <Route path="/phase5/intelligence" component={Phase5IntelligenceDashboard} />

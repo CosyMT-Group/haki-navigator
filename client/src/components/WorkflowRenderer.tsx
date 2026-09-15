@@ -188,6 +188,12 @@ export interface WorkflowRendererProps {
   currentStepId?: string | number;
   onMarkStepComplete?: (stepId: string | number) => void;
   showFull?: boolean;
+  /** Suppresses the title/situation header and the Purpose/Eligibility
+   * cards -- for callers (e.g. ServiceDetail.tsx) that already render an
+   * equivalent hero + overview themselves and would otherwise show the
+   * same information twice, sometimes under a subtly different title
+   * (the workflow's own title vs. the service's real name). */
+  hideHeader?: boolean;
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -197,6 +203,7 @@ export function WorkflowRenderer({
   currentStepId,
   onMarkStepComplete,
   showFull = true,
+  hideHeader = false,
 }: WorkflowRendererProps) {
   const completedSet = new Set(completedStepIds.map(String));
   const totalSteps = workflow.steps.length;
@@ -211,15 +218,17 @@ export function WorkflowRenderer({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">{workflow.title}</h2>
-          <p className="text-sm text-gray-500 mt-1">{workflow.situation}</p>
+      {!hideHeader && (
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">{workflow.title}</h2>
+            <p className="text-sm text-gray-500 mt-1">{workflow.situation}</p>
+          </div>
+          <button onClick={handleShare} className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0">
+            <Share2 className="w-4 h-4" />
+          </button>
         </div>
-        <button onClick={handleShare} className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0">
-          <Share2 className="w-4 h-4" />
-        </button>
-      </div>
+      )}
 
       {/* Meta Chips */}
       <div className="flex flex-wrap gap-2">
@@ -266,7 +275,7 @@ export function WorkflowRenderer({
       )}
 
       {/* Purpose & Eligibility */}
-      {showFull && (
+      {showFull && !hideHeader && (
         <div className="grid sm:grid-cols-2 gap-4">
           {workflow.purpose && (
             <Card className="bg-blue-50 border-blue-200">
@@ -288,7 +297,7 @@ export function WorkflowRenderer({
       )}
 
       {/* Steps */}
-      <div>
+      <div id="workflow-steps" className="scroll-mt-20">
         <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">
           Steps ({totalSteps})
         </h3>

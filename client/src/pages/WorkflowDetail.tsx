@@ -12,17 +12,16 @@ import {
 } from "lucide-react";
 import { trpc } from "../lib/trpc";
 import { CKMBreadcrumb } from "../components/CKMBreadcrumb";
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
 import { WorkflowRenderer } from "../components/WorkflowRenderer";
+import { ServiceAskHakiDialog } from "../components/ServiceAskHakiDialog";
 import { toast } from "sonner";
 
 export default function WorkflowDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [, navigate] = useLocation();
-  const { isAuthenticated } = useAuth();
 
   const { data: workflow, isLoading, isError, refetch, isFetching } = trpc.ckm.getWorkflow.useQuery(
     { slug: slug! },
@@ -36,13 +35,15 @@ export default function WorkflowDetail() {
       .catch(() => toast.error("Couldn't copy the link. Please copy it from the address bar."));
   }
 
+  // Fixed: this used to navigate straight to the open-ended chat
+  // (/navigate?situation=...) -- the exact "clicking a government service
+  // leads directly to chat instead of a complete journey" problem. The
+  // full step-by-step checklist is already rendered right below on this
+  // same page (WorkflowRenderer); "starting" it means scrolling to and
+  // expanding step 1, not leaving the page. Chat (Ask HAKI) stays
+  // available as a support option, never the default destination.
   function handleStartJourney() {
-    if (!isAuthenticated) {
-      navigate("/navigate");
-      return;
-    }
-    // Route to the AI intake with the workflow title pre-filled
-    navigate(`/navigate?situation=${encodeURIComponent(workflow?.situation ?? workflow?.title ?? "")}`);
+    document.getElementById("workflow-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // The workflow-updates notify toggle was removed here: notificationsOn
@@ -117,8 +118,9 @@ export default function WorkflowDetail() {
       <div className="flex items-center gap-2 flex-wrap">
         <Button onClick={handleStartJourney} className="gap-1.5">
           <Play className="w-4 h-4" />
-          Start This Process
+          View Steps
         </Button>
+        <ServiceAskHakiDialog serviceName={workflow.title} />
         <Button variant="outline" size="sm" onClick={handleShare} className="gap-1.5">
           <Share2 className="w-4 h-4" />
           Share

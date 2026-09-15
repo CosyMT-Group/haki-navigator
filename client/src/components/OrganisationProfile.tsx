@@ -7,9 +7,10 @@ import { useState } from "react";
 import {
   Building2, MapPin, Phone, Globe, Mail, MessageSquare,
   Clock, CheckCircle, AlertCircle, ExternalLink, ChevronRight,
-  ShieldCheck, Users, Wifi, WifiOff,
+  ShieldCheck, Users, Wifi, WifiOff, ClipboardList, Banknote,
 } from "lucide-react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
+import { trpc } from "@/lib/trpc";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -18,6 +19,7 @@ import type { CKMOrganisationRow, CKMLocationRow, CKMContactRow } from "../../..
 import { JourneyFrictionAlert } from "./citizen/JourneyFrictionAlert";
 import { CitizenChoiceMatrix } from "./citizen/CitizenChoiceMatrix";
 import { OrganisationTrustProfile } from "./OrganisationTrustProfile";
+import { buildDirectionLinks } from "@/lib/directions";
 
 // ─── Contact Icon Map ─────────────────────────────────────────────────────────
 const CONTACT_ICONS: Record<string, React.ElementType> = {
@@ -87,7 +89,7 @@ function AccessibilityChips({ acc }: { acc: Record<string, boolean | string> }) 
 }
 
 // ─── Location Card ────────────────────────────────────────────────────────────
-function LocationCard({ loc }: { loc: CKMLocationRow }) {
+export function LocationCard({ loc }: { loc: CKMLocationRow }) {
   const hours = loc.openingHoursJson as Record<string, string> | null;
   const acc = loc.accessibilityJson as Record<string, boolean | string> | null;
   const insights = loc.operationalInsightsJson as Record<string, string | number> | null;
@@ -129,19 +131,22 @@ function LocationCard({ loc }: { loc: CKMLocationRow }) {
         )}
         {hours && <OpeningHours hours={hours} />}
         {acc && <AccessibilityChips acc={acc} />}
-        <div className="flex gap-2">
-          {loc.googleMapsUrl && (
-            <Button size="sm" variant="outline" asChild className="flex-1">
-              <a href={loc.googleMapsUrl} target="_blank" rel="noopener noreferrer">
+        {/* Real, multi-mode directions -- built from this location's own
+            lat/lng, never a single generic "Directions" link pretending to
+            cover every way a citizen might actually travel there. */}
+        <div className="flex gap-1.5 flex-wrap">
+          {buildDirectionLinks({ lat: loc.lat, lng: loc.lng, googleMapsUrl: loc.googleMapsUrl, name: loc.name }).map((link) => (
+            <Button key={link.mode} size="sm" variant="outline" asChild className="flex-1 min-w-[72px]">
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
                 <MapPin className="w-3 h-3 mr-1" />
-                Directions
+                {link.label}
               </a>
             </Button>
-          )}
+          ))}
           {loc.offlineDirections && (
-            <Button size="sm" variant="outline" className="flex-1">
+            <Button size="sm" variant="outline" className="flex-1 min-w-[72px]" title={loc.offlineDirections}>
               <WifiOff className="w-3 h-3 mr-1" />
-              Offline Map
+              Offline
             </Button>
           )}
         </div>
@@ -151,7 +156,7 @@ function LocationCard({ loc }: { loc: CKMLocationRow }) {
 }
 
 // ─── Contact Row ──────────────────────────────────────────────────────────────
-function ContactRow({ contact }: { contact: CKMContactRow }) {
+export function ContactRow({ contact }: { contact: CKMContactRow }) {
   const Icon = CONTACT_ICONS[contact.contactType] ?? Phone;
   const label = CONTACT_LABELS[contact.contactType] ?? contact.contactType;
 
@@ -199,15 +204,24 @@ export interface OrganisationProfileProps {
     locations: CKMLocationRow[];
     contacts: CKMContactRow[];
   };
-  onStartWorkflow?: (orgSlug: string) => void;
   /** Lets a caller (e.g. a redirect from the old standalone /trust/organisations/:slug
-   * route) open the profile with the Trust tab already selected. */
-  initialTab?: "contacts" | "locations" | "trust";
+   * route, or the Government Services hub linking straight to an
+   * institution's real service list) open the profile with a specific tab
+   * already selected. */
+  initialTab?: "contacts" | "locations" | "trust" | "services";
 }
 
-export function OrganisationProfile({ org, onStartWorkflow, initialTab = "contacts" }: OrganisationProfileProps) {
+export function OrganisationProfile({ org, initialTab = "contacts" }: OrganisationProfileProps) {
   const [, navigate] = useLocation();
-  const [activeTab, setActiveTab] = useState<"contacts" | "locations" | "trust">(initialTab);
+  const [activeTab, setActiveTab] = useState<"contacts" | "locations" | "trust" | "services">(initialTab);
+  // Government Services A-Z orchestration fix: this profile previously had
+  // no way to see WHICH real services this institution actually offers --
+  // only its contacts/locations/trust score. Sourced live, never a
+  // hardcoded per-institution service list.
+  const { data: services } = trpc.ckm.listServices.useQuery(
+    { organisationId: (org as any).id, limit: 100 },
+    { enabled: !!(org as any).id }
+  );
   const ORG_TYPE_LABELS: Record<string, string> = {
     government: "Government",
     private: "Private",
@@ -259,11 +273,15 @@ export function OrganisationProfile({ org, onStartWorkflow, initialTab = "contac
         <p className="text-sm text-gray-700 leading-relaxed">{org.description}</p>
       )}
 
-      {/* Quick Actions */}
+      {/* Quick Actions -- fixed: this used to always navigate to open-ended
+          chat regardless of which real service the citizen actually
+          wanted. Now jumps to this institution's own real Services tab
+          (added alongside this fix), where every real service on record
+          leads to its own full A-Z journey page. */}
       <div className="flex gap-2 flex-wrap">
-        {onStartWorkflow && (
-          <Button size="sm" onClick={() => onStartWorkflow(org.slug)} className="flex-1">
-            Start a Process
+        {services && services.length > 0 && (
+          <Button size="sm" onClick={() => setActiveTab("services")} className="flex-1">
+            View Real Services ({services.length})
             <ChevronRight className="w-3 h-3 ml-1" />
           </Button>
         )}
@@ -319,9 +337,13 @@ export function OrganisationProfile({ org, onStartWorkflow, initialTab = "contac
         </CardContent>
       </Card>
 
-      {/* Tabs: Contacts / Locations / Trust */}
+      {/* Tabs: Services / Contacts / Locations / Trust */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="w-full">
+          <TabsTrigger value="services" className="flex-1">
+            <ClipboardList className="w-3.5 h-3.5 mr-1" />
+            Services ({services?.length ?? 0})
+          </TabsTrigger>
           <TabsTrigger value="contacts" className="flex-1">
             <Phone className="w-3.5 h-3.5 mr-1" />
             Contacts ({org.contacts.length})
@@ -335,6 +357,33 @@ export function OrganisationProfile({ org, onStartWorkflow, initialTab = "contac
             Trust
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="services" className="mt-4 space-y-2">
+          {!services || services.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-6">No services listed for {org.name} yet.</p>
+          ) : (
+            services.map((s: any) => (
+              <Link key={s.id} href={`/knowledge/services/${s.slug}`}>
+                <button className="w-full flex items-center gap-3 p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors text-left">
+                  <div className="p-2 bg-indigo-100 rounded-lg flex-shrink-0">
+                    <ClipboardList className="w-4 h-4 text-indigo-700" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{s.name}</p>
+                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+                      {Number(s.baseFeeAmount) > 0 && (
+                        <span className="flex items-center gap-0.5"><Banknote className="w-3 h-3" /> KES {Number(s.baseFeeAmount).toLocaleString()}</span>
+                      )}
+                      {s.estProcessingDays != null && <span>~{s.estProcessingDays} day{s.estProcessingDays === 1 ? "" : "s"}</span>}
+                      {s.isFullyDigital && <span className="text-blue-600">Fully online</span>}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                </button>
+              </Link>
+            ))
+          )}
+        </TabsContent>
 
         <TabsContent value="contacts" className="mt-4 space-y-2">
           {org.contacts.length === 0 ? (

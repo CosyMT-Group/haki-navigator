@@ -623,6 +623,50 @@ export const ckmRouter = router({
     }),
 
   // ─── Services ──────────────────────────────────────────────────────────────
+  // Government Services A-Z orchestration fix: this endpoint didn't exist
+  // at all, even though humanIntent.resolve already generates
+  // `/knowledge/services/:slug` links for its "service" target type -- a
+  // real dead link. Resolves the full A-Z picture in one call: the
+  // service itself, its workflow+steps (if one is linked), its real
+  // organisation, that organisation's locations and contacts, and its
+  // alternative/escalation services -- the same resolution getWorkflow
+  // does, entered from the service side instead of the workflow side.
+  getService: publicProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Service not found: " + input.slug);
+      const [service] = await db.select().from(ckmServices).where(and(eq(ckmServices.slug, input.slug), eq(ckmServices.isActive, true))).limit(1);
+      if (!service) throw new Error(`Service not found: ${input.slug}`);
+
+      let workflow: (typeof ckmWorkflows.$inferSelect & { steps: (typeof ckmWorkflowSteps.$inferSelect)[] }) | null = null;
+      if (service.workflowId) {
+        const [wf] = await db.select().from(ckmWorkflows).where(eq(ckmWorkflows.id, service.workflowId)).limit(1);
+        if (wf) {
+          const steps = await db.select().from(ckmWorkflowSteps).where(eq(ckmWorkflowSteps.workflowId, wf.id)).orderBy(asc(ckmWorkflowSteps.stepOrder));
+          workflow = { ...wf, steps };
+        }
+      }
+
+      let organisation: typeof ckmOrganisations.$inferSelect | null = null;
+      let locations: (typeof ckmLocations.$inferSelect)[] = [];
+      let contacts: (typeof ckmContacts.$inferSelect)[] = [];
+      if (service.organisationId) {
+        const [org] = await db.select().from(ckmOrganisations).where(eq(ckmOrganisations.id, service.organisationId)).limit(1);
+        organisation = org ?? null;
+        locations = await db.select().from(ckmLocations).where(and(eq(ckmLocations.organisationId, service.organisationId), eq(ckmLocations.isActive, true)));
+        contacts = await db.select().from(ckmContacts).where(and(eq(ckmContacts.organisationId, service.organisationId), eq(ckmContacts.isActive, true)));
+      }
+
+      let alternativeServices: Array<{ id: number; slug: string; name: string }> = [];
+      const altIds = ((service.alternativeServiceIds as string[] | null) ?? []).map(Number).filter((n) => !Number.isNaN(n));
+      if (altIds.length > 0) {
+        alternativeServices = await db.select({ id: ckmServices.id, slug: ckmServices.slug, name: ckmServices.name }).from(ckmServices).where(sql`${ckmServices.id} IN (${sql.join(altIds, sql`, `)})`);
+      }
+
+      return { ...service, workflow, organisation, locations, contacts, alternativeServices };
+    }),
+
   listServices: publicProcedure
     .input(baseFilters.extend({
       serviceType: z.string().optional(),
