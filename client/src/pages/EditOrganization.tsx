@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle } from "lucide-react";
 import { TaxonomyCascadeSelect } from "@/components/TaxonomyCascadeSelect";
+import { OrganizationClassificationEditor } from "@/components/OrganizationClassificationEditor";
 
 type FormState = {
   acronym: string;
@@ -291,6 +292,11 @@ export default function EditOrganization() {
                       <option key={t.code} value={t.label}>{t.label}</option>
                     ))}
                   </select>
+                </Field>
+              )}
+              {dashboard.data?.profile && (dashboard.data.profile as any).organizationId && (
+                <Field label="Secondary ecosystems (optional)" hint="Real, additional ecosystems this organization genuinely operates in — e.g. a bank that also finances agriculture.">
+                  <OrganizationClassificationEditor organizationId={(dashboard.data.profile as any).organizationId} />
                 </Field>
               )}
               <Field label="Industry (optional, free text)">
