@@ -43,8 +43,11 @@ export const DEFAULT_INDUSTRY_MODULE: OrganizationIndustryModule = {
   ],
 };
 
+// Keys match ECOSYSTEMS[].key in ecosystemIntelligence.ts exactly (the real
+// organization_sector_taxonomy top-level slug for each ecosystem) -- kept in
+// sync manually since this stays a plain config object, not schema.
 export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
-  finance: {
+  "finance-banking-insurance-capital": {
     offeringsLabel: "Financial products",
     locationsLabel: "Branches & access points",
     locationsDescription: "Branches, ATMs, agents and digital access",
@@ -54,7 +57,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "Where is the nearest branch or ATM?",
     ],
   },
-  healthcare: {
+  "healthcare-pharmaceuticals-life-sciences": {
     offeringsLabel: "Clinical services",
     locationsLabel: "Facilities & specialties",
     locationsDescription: "Hospitals, clinics and specialist facilities",
@@ -64,7 +67,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "Which insurance plans are accepted?",
     ],
   },
-  education: {
+  "education-training-research-skills": {
     offeringsLabel: "Programs & faculties",
     locationsLabel: "Campuses",
     locationsDescription: "Campuses and learning centres",
@@ -74,7 +77,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "Where are the campuses located?",
     ],
   },
-  construction: {
+  "construction-engineering-built-environment": {
     offeringsLabel: "Products & operations",
     locationsLabel: "Depots & project sites",
     locationsDescription: "Depots, yards and active project sites",
@@ -84,7 +87,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "How do I request a quote?",
     ],
   },
-  agriculture: {
+  "agriculture-livestock-fisheries-food-systems": {
     offeringsLabel: "Products & agricultural services",
     locationsLabel: "Operations & collection points",
     locationsDescription: "Farms, processing sites and collection points",
@@ -94,7 +97,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "How can I engage or supply to this organization?",
     ],
   },
-  mining: {
+  "mining-minerals-forestry-natural-resources": {
     offeringsLabel: "Products & operations",
     locationsLabel: "Mine sites & operations",
     locationsDescription: "Mine sites, processing facilities and offices",
@@ -104,7 +107,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "What permits and licenses does it hold?",
     ],
   },
-  environment: {
+  "environment-climate-conservation": {
     offeringsLabel: "Waste & environmental services",
     locationsLabel: "Facilities & service areas",
     locationsDescription: "Collection points, facilities and service coverage areas",
@@ -114,7 +117,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "How do I arrange collection or service?",
     ],
   },
-  manufacturing: {
+  "manufacturing-industrial-economy": {
     offeringsLabel: "Products",
     locationsLabel: "Plants & facilities",
     locationsDescription: "Manufacturing plants and distribution facilities",
@@ -124,7 +127,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "How do I place a bulk or supplier order?",
     ],
   },
-  technology: {
+  "technology-ict-digital-economy": {
     offeringsLabel: "Products & solutions",
     locationsLabel: "Offices & coverage",
     locationsDescription: "Offices and service coverage",
@@ -134,7 +137,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "Where are its offices located?",
     ],
   },
-  legal: {
+  "legal-justice-security-emergency-services": {
     offeringsLabel: "Practice areas",
     locationsLabel: "Offices",
     locationsDescription: "Practice offices",
@@ -144,7 +147,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "Where are its offices located?",
     ],
   },
-  ngos: {
+  "ngos-civil-society-humanitarian-development": {
     offeringsLabel: "Programs & services",
     locationsLabel: "Program areas & offices",
     locationsDescription: "Program locations and offices",
@@ -154,7 +157,7 @@ export const INDUSTRY_MODULES: Record<string, OrganizationIndustryModule> = {
       "How can I get involved or request support?",
     ],
   },
-  government: {
+  "government-public-administration-institutions": {
     offeringsLabel: "Services",
     locationsLabel: "Offices & service centres",
     locationsDescription: "Offices and citizen service centres",

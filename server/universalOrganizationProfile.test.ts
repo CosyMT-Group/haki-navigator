@@ -39,12 +39,12 @@ describe("Universal Organization Profile — KCB proving case", () => {
     const profile: any = result.profile;
 
     const ecosystemKey = normalizeEcosystemKey(profile.category) || normalizeEcosystemKey(profile.subcategory) || normalizeEcosystemKey(profile.industry);
-    expect(ecosystemKey).toBe("finance");
+    expect(ecosystemKey).toBe("finance-banking-insurance-capital");
     const ecosystem = getEcosystem(ecosystemKey ?? undefined);
-    expect(ecosystem?.name).toBe("Financial Services");
+    expect(ecosystem?.name).toBe("Finance, Banking, Insurance & Capital");
 
     const breadcrumbs = buildEcosystemBreadcrumbs({ ecosystemKey: ecosystem?.key, subcategory: "Commercial Banks", orgName: profile.tradingName || profile.name });
-    expect(breadcrumbs.map((b) => b.label)).toEqual(["Home", "Organization Intelligence", "Financial Services", "Commercial Banks", profile.tradingName || profile.name]);
+    expect(breadcrumbs.map((b) => b.label)).toEqual(["Home", "Organization Intelligence", "Finance, Banking, Insurance & Capital", "Commercial Banks", profile.tradingName || profile.name]);
   });
 
   it("3. Direct /directory/kcb-bank-kenya (slug lookup) works without any referrer/query-param context", async () => {
@@ -112,13 +112,18 @@ describe("Universal Organization Profile — KCB proving case", () => {
     expect(source).toContain("No verified access points are published");
   });
 
-  it("10. Existing directory search remains functional — ECOSYSTEMS additions are additive, not replacing existing entries", () => {
+  it("10. Existing directory search remains functional — every real ecosystem the 28-ecosystem taxonomy defines is still present", () => {
+    // Updated for the MASTER KENYA ORGANIZATION & ECOSYSTEM CLASSIFICATION
+    // taxonomy migration: ECOSYSTEMS[].key now uses the real
+    // organization_sector_taxonomy top-level slug directly (rather than a
+    // hand-picked short mnemonic) so it can never silently drift from the
+    // database the way the previous short-key scheme did twice before.
     const source = projectFile("client", "src", "lib", "ecosystemIntelligence.ts");
-    expect(source).toContain('key: "finance"');
-    expect(source).toContain('key: "healthcare"');
-    expect(source).toContain('key: "government"');
-    expect(source).toContain('key: "mining"');
-    expect(source).toContain('key: "environment"');
+    expect(source).toContain('key: "finance-banking-insurance-capital"');
+    expect(source).toContain('key: "healthcare-pharmaceuticals-life-sciences"');
+    expect(source).toContain('key: "government-public-administration-institutions"');
+    expect(source).toContain('key: "mining-minerals-forestry-natural-resources"');
+    expect(source).toContain('key: "environment-climate-conservation"');
   });
 });
 
@@ -127,12 +132,12 @@ describe("Universal Organization Profile — KCB proving case", () => {
 // of the same classification path BusinessProfile.tsx uses at render time.
 describe("Universal Organization Profile — cross-industry validation (real seeded records)", () => {
   const cases: Array<{ slug: string; expectEcosystemKey: string; expectOfferingsLabel: string }> = [
-    { slug: "kcb-bank-kenya", expectEcosystemKey: "finance", expectOfferingsLabel: "Financial products" },
-    { slug: "aar-hospital", expectEcosystemKey: "healthcare", expectOfferingsLabel: "Clinical services" },
-    { slug: "strathmore-university", expectEcosystemKey: "education", expectOfferingsLabel: "Programs & faculties" },
-    { slug: "crown-paints-kenya", expectEcosystemKey: "manufacturing", expectOfferingsLabel: "Products" },
-    { slug: "safaricom-plc", expectEcosystemKey: "technology", expectOfferingsLabel: "Products & solutions" },
-    { slug: "ntsa-kenya", expectEcosystemKey: "government", expectOfferingsLabel: "Services" },
+    { slug: "kcb-bank-kenya", expectEcosystemKey: "finance-banking-insurance-capital", expectOfferingsLabel: "Financial products" },
+    { slug: "aar-hospital", expectEcosystemKey: "healthcare-pharmaceuticals-life-sciences", expectOfferingsLabel: "Clinical services" },
+    { slug: "strathmore-university", expectEcosystemKey: "education-training-research-skills", expectOfferingsLabel: "Programs & faculties" },
+    { slug: "crown-paints-kenya", expectEcosystemKey: "manufacturing-industrial-economy", expectOfferingsLabel: "Products" },
+    { slug: "safaricom-plc", expectEcosystemKey: "technology-ict-digital-economy", expectOfferingsLabel: "Products & solutions" },
+    { slug: "ntsa-kenya", expectEcosystemKey: "government-public-administration-institutions", expectOfferingsLabel: "Services" },
   ];
 
   for (const testCase of cases) {
@@ -156,10 +161,10 @@ describe("Universal Organization Profile — cross-industry validation (real see
   // rows — inserted, exercised through the real getBusinessProfile
   // procedure, and deleted — never left in the database.
   const isolatedCases: Array<{ name: string; category: string; subcategory: string; industry: string; expectEcosystemKey: string; expectLocationsLabel: string }> = [
-    { name: "Test Mining Validation Co", category: "Mining", subcategory: "Mineral Extraction", industry: "Mining & Mineral Resources", expectEcosystemKey: "mining", expectLocationsLabel: "Mine sites & operations" },
-    { name: "Test Waste Validation Services", category: "Environment", subcategory: "Waste Management", industry: "Waste & Environmental Services", expectEcosystemKey: "environment", expectLocationsLabel: "Facilities & service areas" },
-    { name: "Test Agriculture Validation Co-op", category: "Agriculture", subcategory: "Agricultural Cooperatives", industry: "Agriculture & Food Systems", expectEcosystemKey: "agriculture", expectLocationsLabel: "Operations & collection points" },
-    { name: "Test NGO Validation Trust", category: "NGOs", subcategory: "International NGOs", industry: "Humanitarian & Development", expectEcosystemKey: "ngos", expectLocationsLabel: "Program areas & offices" },
+    { name: "Test Mining Validation Co", category: "Mining", subcategory: "Mineral Extraction", industry: "Mining & Mineral Resources", expectEcosystemKey: "mining-minerals-forestry-natural-resources", expectLocationsLabel: "Mine sites & operations" },
+    { name: "Test Waste Validation Services", category: "Environment", subcategory: "Waste Management", industry: "Waste & Environmental Services", expectEcosystemKey: "environment-climate-conservation", expectLocationsLabel: "Facilities & service areas" },
+    { name: "Test Agriculture Validation Co-op", category: "Agriculture", subcategory: "Agricultural Cooperatives", industry: "Agriculture & Food Systems", expectEcosystemKey: "agriculture-livestock-fisheries-food-systems", expectLocationsLabel: "Operations & collection points" },
+    { name: "Test NGO Validation Trust", category: "NGOs", subcategory: "International NGOs", industry: "Humanitarian & Development", expectEcosystemKey: "ngos-civil-society-humanitarian-development", expectLocationsLabel: "Program areas & offices" },
   ];
 
   for (const testCase of isolatedCases) {

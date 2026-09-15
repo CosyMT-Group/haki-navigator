@@ -23,21 +23,9 @@ import {
   PieChart,
   Activity,
   TrendingUp,
-  Landmark,
-  HeartPulse,
-  GraduationCap,
-  HardHat,
-  Cpu,
-  Leaf,
-  Scale,
-  Factory,
-  Bed,
-  ShoppingCart,
-  Users,
   Award,
   Compass,
   Plus,
-  Truck,
   MoreHorizontal
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -46,36 +34,22 @@ import { useNotifications } from "@/contexts/NotificationContext";
 import { Bell } from "lucide-react";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
+import { ECOSYSTEMS, ECOSYSTEM_SECTIONS } from "@/lib/ecosystemIntelligence";
 import directoryHeroImage from "@/assets/directory-hero.jpg";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-// Presentational metadata (icon/color/short display name/ecosystem-explore
-// key) for the 12 real, database-backed canonical sectors
-// (organization_sector_taxonomy, level 0). This is NOT the source of truth
-// for which sectors exist -- that's the live organizations.countBySector
-// query below -- purely how each real sector is displayed. Keyed by the
-// sector's real label so a renamed/added sector in the database degrades
-// gracefully (falls back to a generic icon) rather than silently vanishing.
-const SECTOR_DISPLAY: Record<string, { name: string; key: string; icon: typeof Landmark; color: string }> = {
-  "Government & Public Administration": { name: "Government", key: "government", icon: Landmark, color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900 dark:hover:bg-indigo-950/70" },
-  "Financial Services": { name: "Finance", key: "finance", icon: Building2, color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900 dark:hover:bg-emerald-950/70" },
-  "Healthcare & Social Services": { name: "Healthcare", key: "healthcare", icon: HeartPulse, color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/70" },
-  "Education & Training": { name: "Education", key: "education", icon: GraduationCap, color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900 dark:hover:bg-amber-950/70" },
-  "Construction & Built Environment": { name: "Construction", key: "construction", icon: HardHat, color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900 dark:hover:bg-orange-950/70" },
-  "Technology & Digital": { name: "Technology", key: "technology", icon: Cpu, color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900 dark:hover:bg-purple-950/70" },
-  "Agriculture, Food & Natural Resources": { name: "Agriculture", key: "agriculture", icon: Leaf, color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-400 dark:border-green-900 dark:hover:bg-green-950/70" },
-  "Legal, Professional & Business Services": { name: "Legal & Professional", key: "legal", icon: Scale, color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900 dark:hover:bg-blue-950/70" },
-  "Manufacturing & Industrial": { name: "Manufacturing", key: "manufacturing", icon: Factory, color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-900 dark:hover:bg-sky-950/70" },
-  // Reuses the existing "hospitality" ecosystem (Tourism & Hospitality) as
-  // this consolidated sector's representative entry point, rather than
-  // authoring a third parallel ecosystem entry for the same underlying
-  // categoryName -- "hospitality" and "retail" both already map to "Other
-  // Commercial & Consumer Services" and remain independently reachable.
-  "Other Commercial & Consumer Services": { name: "Commercial & Consumer", key: "hospitality", icon: Bed, color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100 dark:bg-pink-950/40 dark:text-pink-400 dark:border-pink-900 dark:hover:bg-pink-950/70" },
-  "Transport, Logistics & Mobility": { name: "Transport & Logistics", key: "transport", icon: Truck, color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-900 dark:hover:bg-teal-950/70" },
-  "Non-Governmental, Civil Society & Development": { name: "NGOs & Civil Society", key: "ngos", icon: Users, color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-400 dark:border-violet-900 dark:hover:bg-violet-950/70" },
-};
+// Presentational metadata (icon/color/short display name/explore key) for
+// each real ecosystem now comes from the shared ECOSYSTEMS definitions in
+// ecosystemIntelligence.ts (keyed by categoryName, which matches the real
+// organization_sector_taxonomy top-level label exactly), rather than a
+// second, independently-maintained map -- the previous per-page copy is
+// exactly what went stale against the database twice before. This is NOT
+// the source of truth for which ecosystems exist -- that's the live
+// organizations.countBySector query below -- purely how each real ecosystem
+// is displayed. A renamed/added ecosystem in the database with no matching
+// ECOSYSTEMS entry degrades gracefully to a generic icon.
+const ECOSYSTEM_BY_LABEL = new Map(ECOSYSTEMS.map((eco) => [eco.categoryName, eco]));
 const FALLBACK_SECTOR_DISPLAY = { icon: Building2, color: "bg-muted text-muted-foreground border-border hover:bg-muted/80" };
 
 // Each card's href carries a real filter/sort param BusinessDirectorySearch.tsx
@@ -599,71 +573,126 @@ export default function BusinessDirectory() {
           <div className="space-y-8">
 
             {/* ==========================================
-                4. EXPLORE BY SECTOR
+                4. EXPLORE BY ECOSYSTEM
                ========================================== */}
-            <section className="space-y-4">
+            <section className="space-y-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                    EXPLORE BY SECTOR
+                    EXPLORE BY ECOSYSTEM
                   </h2>
                   <p className="text-sm font-extrabold text-foreground">
-                    Navigate Kenya's Core Economic & Institutional Pillars
+                    Navigate Kenya's 28 Organization Ecosystems
                   </p>
                 </div>
                 <Link
                   href="/directory/explore"
                   className="flex items-center gap-1 self-start text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80 cursor-pointer sm:self-auto"
                 >
-                  Explore All Categories
+                  Explore All Ecosystems
                   <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
 
-              {/* Touch-friendly Category Cards Grid -- the 12 real,
-                  database-backed canonical sectors (organization_sector_taxonomy,
-                  via organizations.countBySector), each tile's count is the
-                  real, live, descendant-inclusive number of organizations
-                  under that sector, not a decorative placeholder. Hidden
-                  while the query is still loading rather than flashing a
-                  fake "0". */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {(sectorCounts ?? []).map((sector) => {
-                  const display = SECTOR_DISPLAY[sector.label] ?? FALLBACK_SECTOR_DISPLAY;
-                  const Icon = display.icon;
-                  const isSelected = selectedCategory === sector.label;
-                  const ecosystemKey = "key" in display ? display.key : sector.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+              {/* Ecosystem cards, grouped into the 6 real UI sections from
+                  the MASTER KENYA ORGANIZATION & ECOSYSTEM CLASSIFICATION
+                  spec. The 28 ecosystems themselves come from ECOSYSTEMS
+                  (ecosystemIntelligence.ts); each tile's count is the real,
+                  live, descendant-inclusive number of organizations under
+                  that ecosystem's real top-level taxonomy node
+                  (organizations.countBySector), never a decorative
+                  placeholder. Hidden while the query is still loading
+                  rather than flashing a fake "0". An ecosystem with zero
+                  organizations still renders (an honest zero), it just
+                  isn't hidden or fabricated. */}
+              {ECOSYSTEM_SECTIONS.map((section) => {
+                const ecosInSection = ECOSYSTEMS.filter((eco) => eco.section === section);
+                return (
+                  <div key={section} className="space-y-2.5">
+                    <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
+                      {section}
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                      {ecosInSection.map((eco) => {
+                        const sector = (sectorCounts ?? []).find((s) => s.label === eco.categoryName);
+                        if (!sectorCounts) return null;
+                        const Icon = eco.icon;
+                        const isSelected = selectedCategory === eco.categoryName;
+                        const count = sector?.count ?? 0;
 
-                  return (
-                    <Link
-                      key={sector.label}
-                      href={`/directory/explore?ecosystem=${ecosystemKey}`}
-                      className={cn(
-                        "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
-                        isSelected
-                          ? "bg-primary text-primary-foreground border-primary shadow-md ring-2 ring-primary/20"
-                          : "bg-card border-border text-foreground hover:border-primary/30 shadow-sm"
-                      )}
-                    >
-                      <div className={cn(
-                        "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110",
-                        isSelected ? "bg-primary-foreground/10 text-primary-foreground" : display.color
-                      )}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="text-xs font-extrabold tracking-tight line-clamp-2">
-                        {"name" in display ? display.name : sector.label}
-                      </span>
-                      <span className={cn(
-                        "text-[10px] font-bold tracking-tight",
-                        isSelected ? "text-primary-foreground/70" : "text-muted-foreground"
-                      )}>
-                        {sector.count.toLocaleString()} {sector.count === 1 ? "organization" : "organizations"}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+                        return (
+                          <Link
+                            key={eco.key}
+                            href={`/directory/explore?ecosystem=${eco.key}`}
+                            className={cn(
+                              "p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02]",
+                              isSelected
+                                ? "bg-primary text-primary-foreground border-primary shadow-md ring-2 ring-primary/20"
+                                : "bg-card border-border text-foreground hover:border-primary/30 shadow-sm"
+                            )}
+                          >
+                            <div className={cn(
+                              "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110",
+                              isSelected ? "bg-primary-foreground/10 text-primary-foreground" : eco.color
+                            )}>
+                              <Icon className="w-6 h-6" />
+                            </div>
+                            <span className="text-xs font-extrabold tracking-tight line-clamp-2">
+                              {eco.name}
+                            </span>
+                            <span className={cn(
+                              "text-[10px] font-bold tracking-tight",
+                              isSelected ? "text-primary-foreground/70" : "text-muted-foreground"
+                            )}>
+                              {count.toLocaleString()} {count === 1 ? "organization" : "organizations"}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Defensive fallback: any real top-level ecosystem the
+                  database returns that doesn't match one of the 28 known
+                  ECOSYSTEMS entries (e.g. a future ecosystem renamed/added
+                  in the taxonomy before this file is updated to match)
+                  still renders here with a generic icon, rather than
+                  silently vanishing from the page -- the exact "counted but
+                  not visible" bug class this project has hit before. */}
+              {(() => {
+                const unmapped = (sectorCounts ?? []).filter((s) => !ECOSYSTEM_BY_LABEL.has(s.label));
+                if (unmapped.length === 0) return null;
+                return (
+                  <div className="space-y-2.5">
+                    <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
+                      Other
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                      {unmapped.map((sector) => {
+                        const Icon = FALLBACK_SECTOR_DISPLAY.icon;
+                        const ecosystemKey = sector.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                        return (
+                          <Link
+                            key={sector.label}
+                            href={`/directory/explore?ecosystem=${ecosystemKey}`}
+                            className="p-4 rounded-2xl border text-center flex flex-col items-center justify-center gap-2.5 transition-all cursor-pointer group hover:scale-[1.02] bg-card border-border text-foreground hover:border-primary/30 shadow-sm"
+                          >
+                            <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", FALLBACK_SECTOR_DISPLAY.color)}>
+                              <Icon className="w-6 h-6" />
+                            </div>
+                            <span className="text-xs font-extrabold tracking-tight line-clamp-2">{sector.label}</span>
+                            <span className="text-[10px] font-bold tracking-tight text-muted-foreground">
+                              {sector.count.toLocaleString()} {sector.count === 1 ? "organization" : "organizations"}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
 
             {/* ==========================================

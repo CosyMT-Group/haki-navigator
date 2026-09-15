@@ -34,10 +34,19 @@ export interface CategoryFilterDefinition {
   filters: CategoryFilterConfig[];
 }
 
+// Keys match ECOSYSTEMS[].key in ecosystemIntelligence.ts (the real
+// organization_sector_taxonomy top-level slug) exactly -- only 12 of the 28
+// real ecosystems have a hand-authored domain filter set so far (carried
+// over from the earlier 12-sector system). The other 16 (Defence, Labour,
+// Sports, Religious, Land/Real Estate, etc.) deliberately have none yet
+// rather than guessed/fabricated regulatory terminology -- see
+// getCategoryFilterDefinition's fallback below, which returns a genuine
+// empty filter set for them instead of silently borrowing an unrelated
+// ecosystem's specific filters.
 export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> = {
-  government: {
-    categoryKey: "government",
-    categoryName: "Government & Public Institutions",
+  "government-public-administration-institutions": {
+    categoryKey: "government-public-administration-institutions",
+    categoryName: "Government, Public Administration & Public Institutions",
     description: "Ministries, state corporations, county governments & constitutional agencies",
     filters: [
       {
@@ -79,9 +88,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  agriculture: {
-    categoryKey: "agriculture",
-    categoryName: "Agriculture & Agribusiness",
+  "agriculture-livestock-fisheries-food-systems": {
+    categoryKey: "agriculture-livestock-fisheries-food-systems",
+    categoryName: "Agriculture, Livestock, Fisheries & Food Systems",
     description: "Value chains, farming systems, commodities & agro-processors",
     filters: [
       {
@@ -123,9 +132,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  healthcare: {
-    categoryKey: "healthcare",
-    categoryName: "Healthcare & Life Sciences",
+  "healthcare-pharmaceuticals-life-sciences": {
+    categoryKey: "healthcare-pharmaceuticals-life-sciences",
+    categoryName: "Healthcare, Pharmaceuticals & Life Sciences",
     description: "Hospitals, medical centers, pharmacies & diagnostic labs",
     filters: [
       {
@@ -167,9 +176,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  education: {
-    categoryKey: "education",
-    categoryName: "Education & Research",
+  "education-training-research-skills": {
+    categoryKey: "education-training-research-skills",
+    categoryName: "Education, Training, Research & Skills",
     description: "Universities, TVET colleges, schools & academic boards",
     filters: [
       {
@@ -211,9 +220,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  finance: {
-    categoryKey: "finance",
-    categoryName: "Financial Services",
+  "finance-banking-insurance-capital": {
+    categoryKey: "finance-banking-insurance-capital",
+    categoryName: "Finance, Banking, Insurance & Capital",
     description: "Banks, SACCOs, microfinance, insurance & fintechs",
     filters: [
       {
@@ -255,9 +264,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  construction: {
-    categoryKey: "construction",
-    categoryName: "Construction & Real Estate",
+  "construction-engineering-built-environment": {
+    categoryKey: "construction-engineering-built-environment",
+    categoryName: "Construction, Engineering & Built Environment",
     description: "Contractors, architects, material suppliers & civil engineering",
     filters: [
       {
@@ -299,9 +308,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  ngos: {
-    categoryKey: "ngos",
-    categoryName: "NGOs & Civil Society",
+  "ngos-civil-society-humanitarian-development": {
+    categoryKey: "ngos-civil-society-humanitarian-development",
+    categoryName: "NGOs, Civil Society, Humanitarian & Development",
     description: "Humanitarian organizations, trusts, CBOs & foundations",
     filters: [
       {
@@ -337,9 +346,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  manufacturing: {
-    categoryKey: "manufacturing",
-    categoryName: "Manufacturing & Industrial",
+  "manufacturing-industrial-economy": {
+    categoryKey: "manufacturing-industrial-economy",
+    categoryName: "Manufacturing & Industrial Economy",
     description: "Factories, chemical processing, packaging & industrial goods",
     filters: [
       {
@@ -375,9 +384,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  technology: {
-    categoryKey: "technology",
-    categoryName: "Technology & Telecoms",
+  "technology-ict-digital-economy": {
+    categoryKey: "technology-ict-digital-economy",
+    categoryName: "Technology, ICT & Digital Economy",
     description: "Software engineering, mobile networks, cloud & GovTech",
     filters: [
       {
@@ -407,9 +416,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  retail: {
-    categoryKey: "retail",
-    categoryName: "Retail, Wholesale & FMCG",
+  "trade-commerce-retail-distribution": {
+    categoryKey: "trade-commerce-retail-distribution",
+    categoryName: "Trade, Commerce, Retail & Distribution",
     description: "Supermarkets, distributors, consumer brands & e-commerce",
     filters: [
       {
@@ -433,9 +442,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  legal: {
-    categoryKey: "legal",
-    categoryName: "Legal & Professional Services",
+  "legal-justice-security-emergency-services": {
+    categoryKey: "legal-justice-security-emergency-services",
+    categoryName: "Legal, Justice, Security & Emergency Services",
     description: "Law firms, audit practices, consultancy & corporate advisory",
     filters: [
       {
@@ -459,9 +468,9 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  transport: {
-    categoryKey: "transport",
-    categoryName: "Transport & Logistics",
+  "transport-logistics-mobility": {
+    categoryKey: "transport-logistics-mobility",
+    categoryName: "Transport, Logistics & Mobility",
     description: "Courier, haulage, public transport, shipping & warehousing",
     filters: [
       {
@@ -486,46 +495,30 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
   }
 };
 
+// Returned for any real ecosystem that doesn't have a hand-authored
+// domain filter set yet (16 of the 28) -- an honest "nothing extra here",
+// never another ecosystem's specific filters borrowed via fuzzy matching
+// (the previous version's substring fallback, e.g. `includes("estate")`,
+// silently applied Construction's NCA/contractor filters to the Land,
+// Housing, Real Estate & Property ecosystem -- a real cross-contamination
+// bug, not just a staleness gap).
+function emptyCategoryFilterDefinition(categoryKey: string, categoryName: string): CategoryFilterDefinition {
+  return { categoryKey, categoryName, description: "", filters: [] };
+}
+
 /**
- * Returns category filter definition or a default government fallback
+ * Returns the category filter definition for a real ecosystem key (matches
+ * ECOSYSTEMS[].key exactly). Falls back to an empty (not borrowed) filter
+ * set for the 16 ecosystems with no authored domain filters yet.
  */
 export function getCategoryFilterDefinition(categoryKeyOrName: string): CategoryFilterDefinition {
   if (!categoryKeyOrName || categoryKeyOrName === "All") {
-    return CATEGORY_FILTER_REGISTRY.government;
+    return CATEGORY_FILTER_REGISTRY["government-public-administration-institutions"];
   }
 
-  const normalized = categoryKeyOrName.toLowerCase().trim();
-
-  // Try direct match
-  if (CATEGORY_FILTER_REGISTRY[normalized]) {
-    return CATEGORY_FILTER_REGISTRY[normalized];
+  if (CATEGORY_FILTER_REGISTRY[categoryKeyOrName]) {
+    return CATEGORY_FILTER_REGISTRY[categoryKeyOrName];
   }
 
-  // Try partial or name match
-  for (const key of Object.keys(CATEGORY_FILTER_REGISTRY)) {
-    const item = CATEGORY_FILTER_REGISTRY[key];
-    if (
-      item.categoryName.toLowerCase().includes(normalized) ||
-      normalized.includes(item.categoryKey) ||
-      item.categoryKey.includes(normalized)
-    ) {
-      return item;
-    }
-  }
-
-  // Domain mapped fallbacks
-  if (normalized.includes("health") || normalized.includes("med") || normalized.includes("hosp")) return CATEGORY_FILTER_REGISTRY.healthcare;
-  if (normalized.includes("educat") || normalized.includes("univ") || normalized.includes("school")) return CATEGORY_FILTER_REGISTRY.education;
-  if (normalized.includes("finan") || normalized.includes("bank") || normalized.includes("sacco") || normalized.includes("insur")) return CATEGORY_FILTER_REGISTRY.finance;
-  if (normalized.includes("agri") || normalized.includes("farm") || normalized.includes("crop")) return CATEGORY_FILTER_REGISTRY.agriculture;
-  if (normalized.includes("gov") || normalized.includes("public") || normalized.includes("ministr")) return CATEGORY_FILTER_REGISTRY.government;
-  if (normalized.includes("build") || normalized.includes("construct") || normalized.includes("estate")) return CATEGORY_FILTER_REGISTRY.construction;
-  if (normalized.includes("ngo") || normalized.includes("civil") || normalized.includes("charity")) return CATEGORY_FILTER_REGISTRY.ngos;
-  if (normalized.includes("manu") || normalized.includes("indus") || normalized.includes("paint") || normalized.includes("cement")) return CATEGORY_FILTER_REGISTRY.manufacturing;
-  if (normalized.includes("tech") || normalized.includes("soft") || normalized.includes("telecom")) return CATEGORY_FILTER_REGISTRY.technology;
-  if (normalized.includes("shop") || normalized.includes("retail") || normalized.includes("store")) return CATEGORY_FILTER_REGISTRY.retail;
-  if (normalized.includes("law") || normalized.includes("legal") || normalized.includes("audit")) return CATEGORY_FILTER_REGISTRY.legal;
-  if (normalized.includes("trans") || normalized.includes("logis") || normalized.includes("courier")) return CATEGORY_FILTER_REGISTRY.transport;
-
-  return CATEGORY_FILTER_REGISTRY.government;
+  return emptyCategoryFilterDefinition(categoryKeyOrName, categoryKeyOrName);
 }

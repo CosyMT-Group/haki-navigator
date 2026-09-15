@@ -1,49 +1,24 @@
 import React from "react";
-import { 
-  getCategoryFilterDefinition, 
-  CATEGORY_FILTER_REGISTRY,
-  CategoryFilterDefinition 
+import {
+  getCategoryFilterDefinition,
+  CategoryFilterDefinition
 } from "@/lib/categoryFilterMetadata";
+import { ECOSYSTEMS } from "@/lib/ecosystemIntelligence";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Filter, 
-  RotateCcw, 
-  CheckCircle2, 
-  ChevronDown, 
-  Building2, 
-  Landmark, 
-  HeartPulse, 
-  GraduationCap, 
-  Leaf, 
-  HardHat, 
-  Users, 
-  Factory, 
-  Cpu, 
-  ShoppingCart, 
-  Scale, 
-  Truck,
+import {
+  Filter,
+  RotateCcw,
+  CheckCircle2,
+  ChevronDown,
+  Building2,
+  Landmark,
   Layers,
   MapPin,
   Sparkles,
   Search
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const SECTOR_ICON_MAP: Record<string, React.ElementType> = {
-  government: Landmark,
-  agriculture: Leaf,
-  healthcare: HeartPulse,
-  education: GraduationCap,
-  finance: Building2,
-  construction: HardHat,
-  ngos: Users,
-  manufacturing: Factory,
-  technology: Cpu,
-  retail: ShoppingCart,
-  legal: Scale,
-  transport: Truck
-};
 
 export interface ActiveFiltersState {
   categoryKey: string;
@@ -72,7 +47,13 @@ export function CategoryFilterBar({
   className
 }: CategoryFilterBarProps) {
   const currentDef: CategoryFilterDefinition = getCategoryFilterDefinition(activeCategoryKey);
-  const ActiveSectorIcon = SECTOR_ICON_MAP[currentDef.categoryKey] || Landmark;
+  const activeEco = ECOSYSTEMS.find((eco) => eco.key === activeCategoryKey);
+  const ActiveSectorIcon = activeEco?.icon || Landmark;
+  // The real ecosystem name (from filtersState, sourced from the shared
+  // ECOSYSTEMS definitions) always displays correctly -- currentDef's own
+  // categoryName is only meaningful for the 12 ecosystems with an authored
+  // filter set; for the other 16 it would otherwise show a raw slug.
+  const displayName = filtersState.categoryName || currentDef.categoryName;
 
   // Calculate active filters count
   const activeCount = 
@@ -108,22 +89,23 @@ export function CategoryFilterBar({
         <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100/80 text-indigo-950 font-black shrink-0 text-[11px]">
             <ActiveSectorIcon className="w-3 h-3 text-indigo-700 shrink-0" />
-            <span className="truncate">{currentDef.categoryName}</span>
+            <span className="truncate">{displayName}</span>
           </div>
 
           <span className="text-slate-300 hidden sm:inline">•</span>
 
-          {/* Primary Sector Dropdown Switcher */}
+          {/* Primary Ecosystem Dropdown Switcher -- all 28 real ecosystems,
+              not just the 12 with an authored domain filter set below. */}
           <div className="flex items-center gap-1 shrink-0">
-            <span className="text-slate-500 font-bold text-[10px] hidden md:inline">Sector:</span>
+            <span className="text-slate-500 font-bold text-[10px] hidden md:inline">Ecosystem:</span>
             <select
-              value={currentDef.categoryKey}
+              value={activeCategoryKey}
               onChange={(e) => onCategoryChange(e.target.value)}
               className="h-6 px-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-md text-[10px] font-extrabold text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-3xs"
             >
-              {Object.values(CATEGORY_FILTER_REGISTRY).map((cat) => (
-                <option key={cat.categoryKey} value={cat.categoryKey}>
-                  {cat.categoryName}
+              {ECOSYSTEMS.map((eco) => (
+                <option key={eco.key} value={eco.key}>
+                  {eco.name}
                 </option>
               ))}
             </select>
