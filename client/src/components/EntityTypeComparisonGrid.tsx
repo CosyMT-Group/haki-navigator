@@ -3,12 +3,10 @@ import { Building2, ArrowRight, ShieldQuestion } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
-import type { BusinessEntityType } from "../../../shared/businessEntityTypes";
-
-type EntityWithJourney = BusinessEntityType & { hasJourney: boolean };
+import type { BusinessEntityType } from "../../../shared/businessFormation";
 
 interface EntityTypeComparisonGridProps {
-  entities: EntityWithJourney[];
+  entities: BusinessEntityType[];
   className?: string;
 }
 

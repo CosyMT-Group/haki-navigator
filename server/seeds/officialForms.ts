@@ -39,14 +39,14 @@ const FORMS: SeedForm[] = [
   },
   {
     formCode: "CR2",
-    title: "Notice of Registered Office Address",
+    title: "Model Memorandum for a Company with Share Capital",
     purpose:
-      "Notifies the Registrar of Companies of the physical registered office address of a company being incorporated.",
+      "Model memorandum for a company with share capital.",
     applicableEntityTypes: ["private-limited-company", "public-limited-company"],
     applicableJourneySlugs: ["business-registration-ke"],
     officialUrl: "https://brs.ecitizen.go.ke",
-    sourceUrl: "https://brs.go.ke",
-    sourceName: "Business Registration Service / Registrar of Companies",
+    sourceUrl: "https://brs.go.ke/forms/",
+    sourceName: "Business Registration Service",
   },
   {
     formCode: "CR8",

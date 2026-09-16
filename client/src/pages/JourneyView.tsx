@@ -47,6 +47,7 @@ import { InstitutionCard } from "@/components/InstitutionCard";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
 import { OfficialFormCard } from "@/components/OfficialFormCard";
 import { OfficialServiceHandoffCard } from "@/components/OfficialServiceHandoffCard";
+import { ReadinessChecklist } from "@/components/ReadinessChecklist";
 import { JourneyFrictionAlert } from "@/components/citizen/JourneyFrictionAlert";
 import { useHumanNavigationContract } from "@/hooks/useHumanNavigationContract";
 import { useHumanNavigationDisclosureTelemetry } from "@/hooks/useHumanNavigationDisclosureTelemetry";
@@ -177,6 +178,10 @@ export default function JourneyView() {
   const completedCount = completedNodeIds.length;
   const totalCount = nodes.length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  const requiredDocuments = Array.from(
+    new Set(nodes.flatMap((n: any) => (Array.isArray(n.requiredDocuments) ? n.requiredDocuments : [])))
+  ) as string[];
 
   const handleCompleteAction = async (nodeId: number) => {
     setPendingNodeId(nodeId);
@@ -472,6 +477,11 @@ export default function JourneyView() {
         </div>
 
         <Separator />
+
+        {/* Readiness checklist — everything required across all steps, at a glance */}
+        {requiredDocuments.length > 0 && (
+          <ReadinessChecklist title="What you'll need" items={requiredDocuments} />
+        )}
 
         {/* Action steps */}
         <div className="space-y-3">

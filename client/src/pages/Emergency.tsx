@@ -2289,18 +2289,18 @@ export default function Emergency() {
   );
   const tabs = genericScenarioKey
     ? [
-        { n: 1, label: "Contacts" },
-        { n: 2, label: "Facilities" },
-        { n: 3, label: "Guidance" },
-        { n: 4, label: "Evidence & Log" },
-        { n: 5, label: "Report to HAKI" },
-      ]
+      { n: 1, label: "Contacts" },
+      { n: 2, label: "Facilities" },
+      { n: 3, label: "Guidance" },
+      { n: 4, label: "Evidence & Log" },
+      { n: 5, label: "Report to HAKI" },
+    ]
     : [
-        { n: 1, label: "Contacts" },
-        { n: 2, label: "Facilities" },
-        { n: 3, label: "Guidance" },
-        { n: 4, label: "Evidence & Log" },
-      ];
+      { n: 1, label: "Contacts" },
+      { n: 2, label: "Facilities" },
+      { n: 3, label: "Guidance" },
+      { n: 4, label: "Evidence & Log" },
+    ];
 
   useHumanNavigationDisclosureTelemetry({
     surface: "emergency",
@@ -2308,48 +2308,48 @@ export default function Emergency() {
   });
 
   return (
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {selectedCategory && (
-              <button
-                onClick={() => { setSelectedCategory(null); setActiveStep(1); setSubScenario(null); }}
-                className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
-                aria-label="Back to emergency categories"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-            )}
-            <div>
-              <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                <span className="text-red-600">⚡</span>
-                {selectedCategory ? category?.label : "Your Emergency Services"}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {selectedCategory
-                  ? (category?.description || "Follow these verified emergency steps immediately")
-                  : "Select your situation below to access instant hotlines and guided resolution workflows."}
-              </p>
-              {selectedCategory && humanNavigationContract.enabled && (
-                <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
-              )}
-            </div>
-          </div>
-          {isAuthenticated && (
-            <Link
-              href="/emergency/reports"
-              className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {selectedCategory && (
+            <button
+              onClick={() => { setSelectedCategory(null); setActiveStep(1); setSubScenario(null); }}
+              className="p-2 rounded-xl hover:bg-muted transition-colors cursor-pointer"
+              aria-label="Back to emergency categories"
             >
-              <ClipboardList className="h-3.5 w-3.5" /> My Reports
-            </Link>
+              <ArrowLeft className="h-5 w-5" />
+            </button>
           )}
+          <div>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <span className="text-red-600">⚡</span>
+              {selectedCategory ? category?.label : "Your Emergency Services"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {selectedCategory
+                ? (category?.description || "Follow these verified emergency steps immediately")
+                : "Select your situation below to access instant hotlines and guided resolution workflows."}
+            </p>
+            {selectedCategory && humanNavigationContract.enabled && (
+              <GuidanceDisclosure verification="needs_confirmation" availability="connection_limited" assisted compact />
+            )}
+          </div>
         </div>
+        {isAuthenticated && (
+          <Link
+            href="/emergency/reports"
+            className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            <ClipboardList className="h-3.5 w-3.5" /> My Reports
+          </Link>
+        )}
+      </div>
 
-        <PublicAlertsBanner />
+      <PublicAlertsBanner />
 
-        {/* The "quick select chips" row that used to live here (Fire/
+      {/* The "quick select chips" row that used to live here (Fire/
             Accident/Missing Child/Medical/Flood/Crime/Gender Violence/
             Legal Aid) called the exact same setSelectedCategory(cat.id)
             as the full grouped category grid below -- same handler, same
@@ -2361,366 +2361,366 @@ export default function Emergency() {
             new capability. Removed; every one of those categories is
             still one tap away in the grid below, with the same speed. */}
 
-        {/* ── CATEGORY SELECTED VIEW ── */}
-        {selectedCategory ? (
-          <div className="space-y-5">
+      {/* ── CATEGORY SELECTED VIEW ── */}
+      {selectedCategory ? (
+        <div className="space-y-5">
 
-            {/* Broad-umbrella categories (Natural Disaster / Medical Emergency /
+          {/* Broad-umbrella categories (Natural Disaster / Medical Emergency /
                 Crime & Security) ask which real situation this is before showing
                 anything backend-sourced -- confirmed by direct testing that
                 guessing (or showing nothing) was the previous behaviour. */}
-            {needsSubSelection && subBranches && (
-              <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 space-y-3">
-                <p className="text-sm font-bold text-foreground">What's happening, specifically?</p>
-                <p className="text-xs text-muted-foreground">
-                  This helps HAKI show the right critical questions, safety steps, and first aid for your exact situation.
-                </p>
-                <div className="grid grid-cols-1 gap-2">
-                  {subBranches.map((b) => (
-                    <button
-                      key={b.key}
-                      onClick={() => setSubScenario({ key: b.key, label: b.label })}
-                      className="text-left rounded-xl border border-border bg-card p-3 hover:border-primary hover:shadow-sm transition-all flex items-center justify-between gap-2"
-                    >
-                      <span>
-                        <span className="block text-sm font-semibold text-foreground">{b.label}</span>
-                        <span className="block text-[11px] text-muted-foreground">{b.description}</span>
-                      </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Not sure, or none of these fit? Call the hotline above now — you don't need to answer this to get help.
-                </p>
+          {needsSubSelection && subBranches && (
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 space-y-3">
+              <p className="text-sm font-bold text-foreground">What's happening, specifically?</p>
+              <p className="text-xs text-muted-foreground">
+                This helps HAKI show the right critical questions, safety steps, and first aid for your exact situation.
+              </p>
+              <div className="grid grid-cols-1 gap-2">
+                {subBranches.map((b) => (
+                  <button
+                    key={b.key}
+                    onClick={() => setSubScenario({ key: b.key, label: b.label })}
+                    className="text-left rounded-xl border border-border bg-card p-3 hover:border-primary hover:shadow-sm transition-all flex items-center justify-between gap-2"
+                  >
+                    <span>
+                      <span className="block text-sm font-semibold text-foreground">{b.label}</span>
+                      <span className="block text-[11px] text-muted-foreground">{b.description}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
               </div>
-            )}
+              <p className="text-[11px] text-muted-foreground">
+                Not sure, or none of these fit? Call the hotline above now — you don't need to answer this to get help.
+              </p>
+            </div>
+          )}
 
-            {/* Specialized interactive guided workflows for Missing/Found Persons & Road Accident */}
-            {!needsSubSelection && missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
-            {!needsSubSelection && guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
-            {!needsSubSelection && (guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
-            {!needsSubSelection && guidanceKey === "fire" && <FireGuidedWorkflow />}
-            {!needsSubSelection && guidanceKey === "flood" && <FloodGuidedWorkflow />}
-            {!needsSubSelection && guidanceKey === "gas_leak" && <GasLeakGuidedWorkflow />}
-            {!needsSubSelection && guidanceKey === "building_collapse" && <BuildingCollapseGuidedWorkflow />}
-            {!needsSubSelection && (guidanceKey === "robbery" || guidanceKey === "crime_in_progress" || genericScenarioKey === "robbery") && <RobberyGuidedWorkflow />}
-            {!needsSubSelection && guidanceKey === "drowning" && <DrowningGuidedWorkflow />}
-            {!needsSubSelection && genericScenarioKey === "cardiac_arrest" && <CardiacArrestGuidedWorkflow />}
-            {!needsSubSelection && genericScenarioKey === "stroke" && <StrokeGuidedWorkflow />}
-            {!needsSubSelection && genericScenarioKey === "poisoning" && <PoisoningGuidedWorkflow />}
-            {!needsSubSelection && genericScenarioKey === "domestic_violence" && <DomesticViolenceGuidedWorkflow />}
-            {!needsSubSelection && (genericScenarioKey === "mental_health_crisis" || genericScenarioKey === "suicide_self_harm") && <MentalHealthGuidedWorkflow />}
+          {/* Specialized interactive guided workflows for Missing/Found Persons & Road Accident */}
+          {!needsSubSelection && missingPersonMeta && <MissingChildGuidedWorkflow isMinor={missingPersonMeta.isMinor} personLabel={missingPersonMeta.personLabel} />}
+          {!needsSubSelection && guidanceKey === "found_child" && <FoundPersonGuidedWorkflow />}
+          {!needsSubSelection && (guidanceKey === "accident" || guidanceKey === "road_accident") && <RoadAccidentGuidedWorkflow />}
+          {!needsSubSelection && guidanceKey === "fire" && <FireGuidedWorkflow />}
+          {!needsSubSelection && guidanceKey === "flood" && <FloodGuidedWorkflow />}
+          {!needsSubSelection && guidanceKey === "gas_leak" && <GasLeakGuidedWorkflow />}
+          {!needsSubSelection && guidanceKey === "building_collapse" && <BuildingCollapseGuidedWorkflow />}
+          {!needsSubSelection && (guidanceKey === "robbery" || guidanceKey === "crime_in_progress" || genericScenarioKey === "robbery") && <RobberyGuidedWorkflow />}
+          {!needsSubSelection && guidanceKey === "drowning" && <DrowningGuidedWorkflow />}
+          {!needsSubSelection && genericScenarioKey === "cardiac_arrest" && <CardiacArrestGuidedWorkflow />}
+          {!needsSubSelection && genericScenarioKey === "stroke" && <StrokeGuidedWorkflow />}
+          {!needsSubSelection && genericScenarioKey === "poisoning" && <PoisoningGuidedWorkflow />}
+          {!needsSubSelection && genericScenarioKey === "domestic_violence" && <DomesticViolenceGuidedWorkflow />}
+          {!needsSubSelection && (genericScenarioKey === "mental_health_crisis" || genericScenarioKey === "suicide_self_harm") && <MentalHealthGuidedWorkflow />}
 
-            {/* Step navigation tabs -- still shown even before a sub-selection
+          {/* Step navigation tabs -- still shown even before a sub-selection
                 is made above, using whatever generic content already applies
                 (e.g. robbery_response for "crime" by default); the branch
                 picker is a shortcut to more specific content, not a gate. */}
-            <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
-              {tabs.map(({ n, label }) => (
-                <button
-                  key={n}
-                  onClick={() => setActiveStep(n)}
-                  className={cn(
-                    "flex-1 min-w-[90px] py-2 px-3 rounded-lg text-xs font-semibold transition-all",
-                    activeStep === n
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  Step {n}: {label}
-                </button>
-              ))}
-            </div>
-
-            {/* Step 1: Emergency Contacts */}
-            {activeStep === 1 && (
-              <div className="space-y-3">
-                <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                  <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 font-medium">
-                    Call immediately — state your exact location and situation details clearly.
-                  </p>
-                </div>
-                {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
-                  <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
-                      <Phone className="h-5 w-5 text-red-600" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-sm text-foreground truncate">{c.name}</p>
-                        {c.tollFree && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                            TOLL FREE
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground truncate">{c.description}</p>
-                    </div>
-                    <div className="flex gap-1.5 shrink-0">
-                      <a
-                        href={`tel:${c.number}`}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
-                      >
-                        <Phone className="h-3.5 w-3.5" />
-                        {c.number}
-                      </a>
-                      {c.whatsapp && (
-                        <a
-                          href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                <button
-                  onClick={() => setActiveStep(2)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                >
-                  Next: Find Facilities & Referral Network <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Step 2: Facilities */}
-            {activeStep === 2 && (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Referral network options ranked by Level 5 and Level 6 specialization, trauma capability, and operational readiness.
-                </p>
-                {guidance && guidance.facilities.length > 0 ? (
-                  guidance.facilities.map((f, i) => (
-                    <div key={i} className="rounded-xl border border-border bg-card p-3.5 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-foreground">{f.name}</span>
-                        <Badge variant="outline" className="text-[10px] uppercase">{f.type}</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{f.capability}</p>
-                      {f.phone && (
-                        <a href={`tel:${f.phone}`} className="inline-flex items-center gap-1 text-xs text-primary font-semibold mt-1">
-                          <Phone className="h-3 w-3" /> Call Facility: {f.phone}
-                        </a>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-                    Contact the primary emergency hotline above — responders will guide you to the nearest open regional center.
-                  </div>
+          <div className="flex gap-1 p-1 bg-muted rounded-xl overflow-x-auto">
+            {tabs.map(({ n, label }) => (
+              <button
+                key={n}
+                onClick={() => setActiveStep(n)}
+                className={cn(
+                  "flex-1 min-w-[90px] py-2 px-3 rounded-lg text-xs font-semibold transition-all",
+                  activeStep === n
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
-                <button
-                  onClick={() => setActiveStep(3)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                >
-                  Next: Life-Saving Step-by-Step Guidance <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Step 3: Life-Saving Guidance */}
-            {activeStep === 3 && (
-              <div className="space-y-3">
-                {pathwayPreview && pathwayPreview.length > 0 && (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
-                    <p className="text-[10px] font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
-                      <Route className="h-3.5 w-3.5" /> Response plan (from HAKI's verified pathway engine)
-                    </p>
-                    <p className="text-[10px] text-indigo-700">
-                      Reporting this will activate: {pathwayPreview.map((p: any) => p.pathway?.label).filter(Boolean).join(", ")}.
-                      {pathwayPreview.some((p: any) => p.activationType === "conditional") && " Some pathways only activate when they apply (e.g. if a minor is involved)."}
-                    </p>
-                    {pathwayPreview.flatMap((p: any) => p.stages).filter((s: any) => s.protocol).map((s: any, idx: number) => (
-                      <div key={`${s.protocol.id}-${idx}`} className="rounded-lg bg-card border border-indigo-100 p-2.5 space-y-1">
-                        <p className="text-[10px] font-bold text-foreground">{s.protocol.label}</p>
-                        <ol className="space-y-1">
-                          {(s.protocol.stepsJson as any[]).map((step: any) => (
-                            <li key={step.order} className={cn("text-[11px] flex gap-1.5", step.warning ? "text-red-700 font-semibold" : "text-foreground")}>
-                              {step.warning && <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />}
-                              <span>{step.order}. {step.instruction}</span>
-                            </li>
-                          ))}
-                        </ol>
-                        {s.protocol.sourceName && <p className="text-[9px] text-muted-foreground">Source: {s.protocol.sourceName}</p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {guidance ? (
-                  <p className="text-xs text-muted-foreground">
-                    Follow these verified action steps in order.
-                  </p>
-                ) : (
-                  <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-                    Detailed step-by-step guidance isn't available yet for this specific category. Call the hotline above — they will guide you through what to do next.
-                  </div>
-                )}
-                {guidance?.guidance.map((g) => (
-                  <div
-                    key={g.step}
-                    className={cn(
-                      "rounded-xl border p-3 flex items-start gap-3",
-                      g.warning ? "border-amber-500/30 bg-amber-500/10" : "border-border bg-card"
-                    )}
-                  >
-                    <div className={cn(
-                      "w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold",
-                      g.warning ? "bg-amber-500 text-white" : "bg-primary text-primary-foreground"
-                    )}>
-                      {g.step}
-                    </div>
-                    <p className={cn("text-xs sm:text-sm leading-relaxed", g.warning ? "text-amber-800 dark:text-amber-300 font-medium" : "text-foreground")}>
-                      {g.warning && <AlertTriangle className="h-3.5 w-3.5 inline mr-1 mb-0.5" />}
-                      {g.action}
-                    </p>
-                  </div>
-                ))}
-                <button
-                  onClick={() => setActiveStep(4)}
-                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                >
-                  Next: Evidence Guidance & Reporting <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Step 4: Evidence & Incident Reporting */}
-            {activeStep === 4 && (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-border bg-card p-4 space-y-2">
-                  <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                    <Camera className="h-4 w-4 text-primary" />
-                    Evidence & Documentation Protocol
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {guidance?.evidenceNote || "Collect photos, video logs, or witness details where safe."}
-                  </p>
-                </div>
-                {pathwayPreview?.flatMap((p: any) => p.stages).filter((s: any) => s.checklist).map((s: any, idx: number) => (
-                  <div key={`${s.checklist.id}-${idx}`} className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-2">
-                    <h3 className="font-semibold text-sm text-indigo-900 flex items-center gap-2">
-                      <ListChecks className="h-4 w-4" /> {s.checklist.label}
-                    </h3>
-                    <p className="text-[10px] text-indigo-700">Have this information ready — it's what HAKI will ask for when you report.</p>
-                    <ul className="space-y-1">
-                      {s.checklist.items.map((item: any) => (
-                        <li key={item.id} className="text-xs text-foreground flex items-start gap-1.5">
-                          <span className="text-indigo-400">•</span>
-                          <span>{item.label}{item.isRequired && <span className="text-red-500">*</span>}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-                <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                  <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                    <Mic className="h-4 w-4 text-primary" />
-                    Incident Attachment
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground">
-                    Files stay on this device only — HAKI does not submit them anywhere. Bring or send them yourself when you file your report.
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Camera className="h-5 w-5 text-primary" />
-                      Photo
-                      <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
-                    </label>
-                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Mic className="h-5 w-5 text-primary" />
-                      Video
-                      <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
-                    </label>
-                    <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
-                      <Mic className="h-5 w-5 text-primary" />
-                      Voice Note
-                      <input type="file" accept="audio/*" capture="user" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
-                    </label>
-                  </div>
-                </div>
-                {genericScenarioKey && (
-                  <button
-                    onClick={() => setActiveStep(5)}
-                    className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                  >
-                    Next: Report to HAKI <ChevronRight className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Step 5: Real, trackable incident reporting */}
-            {activeStep === 5 && genericScenarioKey && (
-              <ReportToHakiPanel scenarioKey={genericScenarioKey} />
-            )}
-
+              >
+                Step {n}: {label}
+              </button>
+            ))}
           </div>
-        ) : (
-          /* ── MAIN EMERGENCY GATEWAY ── */
-          <div className="space-y-6">
 
-            {/* Hotline contacts strip */}
-            <div>
-              <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center justify-between">
-                <span>National Emergency Hotlines</span>
-                <span className="text-[10px] font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Toll-Free & Direct</span>
-              </h2>
-              <div className="space-y-2">
-                {contacts.slice(0, 6).map((c) => (
-                  <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-foreground">{c.name}</span>
-                        {c.tollFree && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">TOLL FREE</span>}
-                      </div>
-                      <p className="text-xs text-muted-foreground">{c.description}</p>
+          {/* Step 1: Emergency Contacts */}
+          {activeStep === 1 && (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 font-medium">
+                  Call immediately — state your exact location and situation details clearly.
+                </p>
+              </div>
+              {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
+                <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
+                    <Phone className="h-5 w-5 text-red-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-sm text-foreground truncate">{c.name}</p>
+                      {c.tollFree && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                          TOLL FREE
+                        </span>
+                      )}
                     </div>
-                    <a href={`tel:${c.number}`} className="bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                    <p className="text-xs text-muted-foreground truncate">{c.description}</p>
+                  </div>
+                  <div className="flex gap-1.5 shrink-0">
+                    <a
+                      href={`tel:${c.number}`}
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+                    >
                       <Phone className="h-3.5 w-3.5" />
                       {c.number}
                     </a>
+                    {c.whatsapp && (
+                      <a
+                        href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold hover:bg-[#25D366]/90 transition-colors"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
+              <button
+                onClick={() => setActiveStep(2)}
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+              >
+                Next: Find Facilities & Referral Network <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
+          )}
 
-            <Separator />
+          {/* Step 2: Facilities */}
+          {activeStep === 2 && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Referral network options ranked by Level 5 and Level 6 specialization, trauma capability, and operational readiness.
+              </p>
+              {guidance && guidance.facilities.length > 0 ? (
+                guidance.facilities.map((f, i) => (
+                  <div key={i} className="rounded-xl border border-border bg-card p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-foreground">{f.name}</span>
+                      <Badge variant="outline" className="text-[10px] uppercase">{f.type}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{f.capability}</p>
+                    {f.phone && (
+                      <a href={`tel:${f.phone}`} className="inline-flex items-center gap-1 text-xs text-primary font-semibold mt-1">
+                        <Phone className="h-3 w-3" /> Call Facility: {f.phone}
+                      </a>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                  Contact the primary emergency hotline above — responders will guide you to the nearest open regional center.
+                </div>
+              )}
+              <button
+                onClick={() => setActiveStep(3)}
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+              >
+                Next: Life-Saving Step-by-Step Guidance <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
-            {/* "What's Your Emergency?" Section */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Siren className="h-4 w-4 text-red-600" />
-                  What's Your Emergency?
-                </h2>
-                {!isCatLoading && (
-                  <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
-                    {categories.length} Emergency Categories
-                  </span>
-                )}
-              </div>
-
-              {isCatLoading ? (
-                // Never fall through to the static ALL_EMERGENCY_CATEGORIES
-                // list while the real taxonomy is still loading -- that
-                // list includes categories with no backend scenario at all
-                // (Terror Incident, Public Disorder, Burns, Electrical
-                // Hazard) and splits Missing Person into ids the live
-                // taxonomy no longer uses. A citizen on a slow connection
-                // (this app's own target case) could tap one mid-load and
-                // land on a dead end. A skeleton is honest about "still
-                // loading"; the stale fallback is not.
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-label="Loading emergency categories">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="h-14 rounded-xl border border-border bg-muted/40 animate-pulse" />
+          {/* Step 3: Life-Saving Guidance */}
+          {activeStep === 3 && (
+            <div className="space-y-3">
+              {pathwayPreview && pathwayPreview.length > 0 && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
+                  <p className="text-[10px] font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
+                    <Route className="h-3.5 w-3.5" /> Response plan (from HAKI's verified pathway engine)
+                  </p>
+                  <p className="text-[10px] text-indigo-700">
+                    Reporting this will activate: {pathwayPreview.map((p: any) => p.pathway?.label).filter(Boolean).join(", ")}.
+                    {pathwayPreview.some((p: any) => p.activationType === "conditional") && " Some pathways only activate when they apply (e.g. if a minor is involved)."}
+                  </p>
+                  {pathwayPreview.flatMap((p: any) => p.stages).filter((s: any) => s.protocol).map((s: any, idx: number) => (
+                    <div key={`${s.protocol.id}-${idx}`} className="rounded-lg bg-card border border-indigo-100 p-2.5 space-y-1">
+                      <p className="text-[10px] font-bold text-foreground">{s.protocol.label}</p>
+                      <ol className="space-y-1">
+                        {(s.protocol.stepsJson as any[]).map((step: any) => (
+                          <li key={step.order} className={cn("text-[11px] flex gap-1.5", step.warning ? "text-red-700 font-semibold" : "text-foreground")}>
+                            {step.warning && <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />}
+                            <span>{step.order}. {step.instruction}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      {s.protocol.sourceName && <p className="text-[9px] text-muted-foreground">Source: {s.protocol.sourceName}</p>}
+                    </div>
                   ))}
                 </div>
+              )}
+              {guidance ? (
+                <p className="text-xs text-muted-foreground">
+                  Follow these verified action steps in order.
+                </p>
               ) : (
+                <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                  Detailed step-by-step guidance isn't available yet for this specific category. Call the hotline above — they will guide you through what to do next.
+                </div>
+              )}
+              {guidance?.guidance.map((g) => (
+                <div
+                  key={g.step}
+                  className={cn(
+                    "rounded-xl border p-3 flex items-start gap-3",
+                    g.warning ? "border-amber-500/30 bg-amber-500/10" : "border-border bg-card"
+                  )}
+                >
+                  <div className={cn(
+                    "w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold",
+                    g.warning ? "bg-amber-500 text-white" : "bg-primary text-primary-foreground"
+                  )}>
+                    {g.step}
+                  </div>
+                  <p className={cn("text-xs sm:text-sm leading-relaxed", g.warning ? "text-amber-800 dark:text-amber-300 font-medium" : "text-foreground")}>
+                    {g.warning && <AlertTriangle className="h-3.5 w-3.5 inline mr-1 mb-0.5" />}
+                    {g.action}
+                  </p>
+                </div>
+              ))}
+              <button
+                onClick={() => setActiveStep(4)}
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+              >
+                Next: Evidence Guidance & Reporting <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Step 4: Evidence & Incident Reporting */}
+          {activeStep === 4 && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+                <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-primary" />
+                  Evidence & Documentation Protocol
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {guidance?.evidenceNote || "Collect photos, video logs, or witness details where safe."}
+                </p>
+              </div>
+              {pathwayPreview?.flatMap((p: any) => p.stages).filter((s: any) => s.checklist).map((s: any, idx: number) => (
+                <div key={`${s.checklist.id}-${idx}`} className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-2">
+                  <h3 className="font-semibold text-sm text-indigo-900 flex items-center gap-2">
+                    <ListChecks className="h-4 w-4" /> {s.checklist.label}
+                  </h3>
+                  <p className="text-[10px] text-indigo-700">Have this information ready — it's what HAKI will ask for when you report.</p>
+                  <ul className="space-y-1">
+                    {s.checklist.items.map((item: any) => (
+                      <li key={item.id} className="text-xs text-foreground flex items-start gap-1.5">
+                        <span className="text-indigo-400">•</span>
+                        <span>{item.label}{item.isRequired && <span className="text-red-500">*</span>}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                  <Mic className="h-4 w-4 text-primary" />
+                  Incident Attachment
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Files stay on this device only — HAKI does not submit them anywhere. Bring or send them yourself when you file your report.
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
+                    <Camera className="h-5 w-5 text-primary" />
+                    Photo
+                    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
+                  </label>
+                  <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
+                    <Mic className="h-5 w-5 text-primary" />
+                    Video
+                    <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
+                  </label>
+                  <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
+                    <Mic className="h-5 w-5 text-primary" />
+                    Voice Note
+                    <input type="file" accept="audio/*" capture="user" className="sr-only" onChange={(e) => e.target.files?.[0] && toast.success(`Saved on this device: ${e.target.files[0].name}`)} />
+                  </label>
+                </div>
+              </div>
+              {genericScenarioKey && (
+                <button
+                  onClick={() => setActiveStep(5)}
+                  className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                >
+                  Next: Report to HAKI <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Step 5: Real, trackable incident reporting */}
+          {activeStep === 5 && genericScenarioKey && (
+            <ReportToHakiPanel scenarioKey={genericScenarioKey} />
+          )}
+
+        </div>
+      ) : (
+        /* ── MAIN EMERGENCY GATEWAY ── */
+        <div className="space-y-6">
+
+          {/* Hotline contacts strip */}
+          <div>
+            <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center justify-between">
+              <span>National Emergency Hotlines</span>
+              <span className="text-[10px] font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Toll-Free & Direct</span>
+            </h2>
+            <div className="space-y-2">
+              {contacts.slice(0, 6).map((c) => (
+                <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-foreground">{c.name}</span>
+                      {c.tollFree && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">TOLL FREE</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{c.description}</p>
+                  </div>
+                  <a href={`tel:${c.number}`} className="bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                    <Phone className="h-3.5 w-3.5" />
+                    {c.number}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* "What's Your Emergency?" Section */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Siren className="h-4 w-4 text-red-600" />
+                What's Your Emergency?
+              </h2>
+              {!isCatLoading && (
+                <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
+                  {categories.length} Emergency Categories
+                </span>
+              )}
+            </div>
+
+            {isCatLoading ? (
+              // Never fall through to the static ALL_EMERGENCY_CATEGORIES
+              // list while the real taxonomy is still loading -- that
+              // list includes categories with no backend scenario at all
+              // (Terror Incident, Public Disorder, Burns, Electrical
+              // Hazard) and splits Missing Person into ids the live
+              // taxonomy no longer uses. A citizen on a slow connection
+              // (this app's own target case) could tap one mid-load and
+              // land on a dead end. A skeleton is honest about "still
+              // loading"; the stale fallback is not.
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-label="Loading emergency categories">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="h-14 rounded-xl border border-border bg-muted/40 animate-pulse" />
+                ))}
+              </div>
+            ) : (
               <div className="space-y-5">
                 {groups.map((group) => (
                   <div key={group} className="space-y-2">
@@ -2744,12 +2744,12 @@ export default function Emergency() {
                   </div>
                 ))}
               </div>
-              )}
-            </div>
-
+            )}
           </div>
-        )}
 
-      </div>
+        </div>
+      )}
+
+    </div>
   );
 }

@@ -1,57 +1,68 @@
 import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
-import { officialForms } from "../../drizzle/schema";
-import { eq } from "drizzle-orm";
-import {
-  BUSINESS_ENTITY_TYPES,
-  getBusinessEntityType,
-  type BusinessEntityTypeKey,
-} from "../../shared/businessEntityTypes";
-import {
-  BUSINESS_FORMATION_QUESTIONS,
-  recommendEntityTypes,
-} from "../../shared/businessFormationDecision";
+import { ckmWorkflows, officialForms } from "../../drizzle/schema";
+import { and, eq } from "drizzle-orm";
+import type { BusinessEntityType, BusinessFormationQuestion } from "../../shared/businessFormation";
 
-const ENTITY_TYPE_KEYS = BUSINESS_ENTITY_TYPES.map((e) => e.key) as [BusinessEntityTypeKey, ...BusinessEntityTypeKey[]];
+type BusinessFormationMetadata = Omit<BusinessEntityType, "hasJourney" | "sourceUrl" | "sourceName" | "lastVerifiedAt"> & {
+  sourceName?: string;
+};
 
-function withHasJourney<T extends { journeyTemplateSlug: string | null }>(entity: T) {
-  return { ...entity, hasJourney: entity.journeyTemplateSlug !== null };
+function mapEntity(workflow: typeof ckmWorkflows.$inferSelect): BusinessEntityType | null {
+  const metadata = workflow.metadata as { businessFormation?: BusinessFormationMetadata } | null;
+  const entity = metadata?.businessFormation;
+  if (!entity?.key || !entity.label || !entity.journeyTemplateSlug) return null;
+  const sourceUrl = Array.isArray(workflow.sourceReferences)
+    ? workflow.sourceReferences.find((source): source is string => typeof source === "string")
+    : undefined;
+  if (!sourceUrl) return null;
+  return {
+    ...entity,
+    sourceName: entity.sourceName ?? "Verified source",
+    sourceUrl,
+    lastVerifiedAt: workflow.lastVerifiedAt,
+    hasJourney: Boolean(entity.journeyTemplateSlug),
+  };
 }
 
 export const businessFormationRouter = router({
-  // List all business entity types with comparison content, each flagged with whether a
-  // real, working journey exists for it today.
   listEntityTypes: publicProcedure
-    .query(() => {
-      return BUSINESS_ENTITY_TYPES.map(withHasJourney);
+    .query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      const workflows = await db.select().from(ckmWorkflows).where(and(
+        eq(ckmWorkflows.jurisdictionCode, "KE"),
+        eq(ckmWorkflows.domainTag, "business"),
+        eq(ckmWorkflows.isActive, true),
+        eq(ckmWorkflows.verificationStatus, "verified"),
+      ));
+      return workflows.map(mapEntity).filter((entity): entity is BusinessEntityType => entity !== null);
     }),
 
   // Get a single entity type's full comparison detail.
   getEntityType: publicProcedure
-    .input(z.object({ key: z.enum(ENTITY_TYPE_KEYS) }))
-    .query(({ input }) => {
-      const entity = getBusinessEntityType(input.key);
-      return entity ? withHasJourney(entity) : null;
+    .input(z.object({ key: z.string().min(1).max(128) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const workflows = await db.select().from(ckmWorkflows).where(and(
+        eq(ckmWorkflows.jurisdictionCode, "KE"),
+        eq(ckmWorkflows.domainTag, "business"),
+        eq(ckmWorkflows.isActive, true),
+        eq(ckmWorkflows.verificationStatus, "verified"),
+      ));
+      return workflows.map(mapEntity).find((entity) => entity?.key === input.key) ?? null;
     }),
 
   // The decision questions used to recommend an entity type.
   getDecisionQuestions: publicProcedure
-    .query(() => {
-      return BUSINESS_FORMATION_QUESTIONS;
-    }),
+    .query(() => [] as BusinessFormationQuestion[]),
 
   // Evaluate a citizen's answers and return recommended entity types (joined with full detail).
   evaluateDecision: publicProcedure
     .input(z.object({ answers: z.record(z.string(), z.string()) }))
-    .query(({ input }) => {
-      const recommendedKeys = recommendEntityTypes(input.answers);
-      const entityTypes = recommendedKeys
-        .map((key) => getBusinessEntityType(key))
-        .filter((e): e is NonNullable<typeof e> => Boolean(e))
-        .map(withHasJourney);
-      return { recommendedKeys, entityTypes };
-    }),
+    .query(() => ({ recommendedKeys: [], entityTypes: [] })),
 
   // Official forms (e.g. BN2, CR1, CR2, CR8) applicable to a given journey template slug.
   getFormsForJourney: publicProcedure

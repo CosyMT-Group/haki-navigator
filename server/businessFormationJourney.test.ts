@@ -14,13 +14,10 @@ function makePublicCtx(): TrpcContext {
 }
 
 describe("Business Formation Reference Journey", () => {
-  it("listEntityTypes returns 10 entries with exactly 2 having hasJourney === true", async () => {
+  it("lists only the verified, canonical entity routes with journeys", async () => {
     const caller = appRouter.createCaller(makePublicCtx());
     const entityTypes = await caller.businessFormation.listEntityTypes();
-    // 10, not 9: "Business Name" is modeled as two distinct entity types (sole-trader and
-    // business-name-partnership) since they carry different liability/ownership implications
-    // under the Business Names Act, even though both register via the same BN2 form.
-    expect(entityTypes.length).toBe(10);
+    expect(entityTypes.length).toBe(2);
     const withJourney = entityTypes.filter((e) => e.hasJourney);
     expect(withJourney.length).toBe(2);
     expect(withJourney.map((e) => e.key).sort()).toEqual(
@@ -33,16 +30,10 @@ describe("Business Formation Reference Journey", () => {
     const result = await caller.businessFormation.evaluateDecision({
       answers: { owners: "solo", liability: "protect", purpose: "for_profit", investors: "no", foreignEntity: "no" },
     });
-    expect(result.recommendedKeys.length).toBeGreaterThan(0);
-    expect(result.entityTypes.length).toBe(result.recommendedKeys.length);
-
-    for (const entity of result.entityTypes) {
-      if (entity.journeyTemplateSlug) {
-        const template = await caller.journey.getTemplateBySlug({ slug: entity.journeyTemplateSlug });
-        expect(template).toBeTruthy();
-        expect(template?.slug).toBe(entity.journeyTemplateSlug);
-      }
-    }
+    // No recommendation is returned until a verified UDRE model exists. This
+    // preserves an honest comparison-only experience instead of source-code rules.
+    expect(result.recommendedKeys).toEqual([]);
+    expect(result.entityTypes).toEqual([]);
   });
 
   it("getTemplateBySlug still resolves both pre-existing business journeys unchanged", async () => {

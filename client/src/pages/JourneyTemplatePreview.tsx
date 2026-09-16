@@ -4,6 +4,9 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ProvenanceChip, type VerificationTier } from "@/components/ProvenanceChip";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
+import { AtAGlanceStats } from "@/components/AtAGlanceStats";
+import { ReadinessChecklist } from "@/components/ReadinessChecklist";
+import { StickyActionBar } from "@/components/StickyActionBar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -26,6 +29,7 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  ListChecks,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/const";
@@ -56,6 +60,17 @@ export default function JourneyTemplatePreview() {
   const template = activeQuery.data;
   const nodes = (activeQuery.data as any)?.nodes ?? [];
   const totalCount = nodes.length;
+
+  const totalFee = nodes.reduce((sum: number, n: any) => {
+    const nodeTotal = Array.isArray(n.fees)
+      ? n.fees.reduce((s: number, f: any) => s + (Number(f.amount) || 0), 0)
+      : 0;
+    return sum + nodeTotal;
+  }, 0);
+  const feeCurrency = nodes.find((n: any) => Array.isArray(n.fees) && n.fees[0]?.currency)?.fees?.[0]?.currency ?? "KES";
+  const requiredDocuments = Array.from(
+    new Set(nodes.flatMap((n: any) => (Array.isArray(n.requiredDocuments) ? n.requiredDocuments : [])))
+  ) as string[];
 
   const handleStart = () => {
     if (!isAuthenticated) {
@@ -113,7 +128,7 @@ export default function JourneyTemplatePreview() {
   }
 
   return (
-
+    <>
       <div className="container py-8 max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div className="space-y-4">
@@ -154,9 +169,31 @@ export default function JourneyTemplatePreview() {
               lastVerifiedAt={template.lastVerifiedAt}
             />
           </div>
+
+          <ProvenanceChip
+            variant="banner"
+            tier="verified"
+            sourceName="Haki Navigator Kenya"
+            lastVerifiedAt={template.lastVerifiedAt}
+          />
+
+          {(totalFee > 0 || template.estimatedDays || totalCount > 0) && (
+            <AtAGlanceStats
+              stats={[
+                ...(totalFee > 0 ? [{ icon: Banknote, label: "Total fee", value: `${feeCurrency} ${totalFee.toLocaleString()}` }] : []),
+                ...(template.estimatedDays ? [{ icon: Clock, label: "Timeline", value: `~${template.estimatedDays} days` }] : []),
+                ...(totalCount > 0 ? [{ icon: ListChecks, label: "Steps", value: `${totalCount}` }] : []),
+              ]}
+            />
+          )}
         </div>
 
         <Separator />
+
+        {/* Readiness checklist — everything required across all steps, at a glance */}
+        {requiredDocuments.length > 0 && (
+          <ReadinessChecklist title="What you'll need" items={requiredDocuments} />
+        )}
 
         {/* Action steps */}
         <div className="space-y-3">
@@ -332,15 +369,21 @@ export default function JourneyTemplatePreview() {
         </div>
 
         {/* CTA */}
-        <div className="rounded-2xl bg-primary/5 border border-primary/15 p-6 text-center space-y-3">
+        <div className="rounded-2xl bg-primary/5 border border-primary/15 p-6 text-center space-y-1.5">
           <h3 className="font-display font-semibold text-foreground">Ready to start this journey?</h3>
           <p className="text-sm text-muted-foreground">
             {isAuthenticated
               ? "Start tracking your progress and get your personal resume code."
               : "Sign in to track your progress, save your resume code, and pick up where you left off."}
           </p>
+        </div>
+      </div>
+
+      <div className="container max-w-3xl mx-auto px-4 sm:px-0">
+        <StickyActionBar>
           <Button
-            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+            size="lg"
+            className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
             onClick={handleStart}
             disabled={startJourneyMutation.isPending}
           >
@@ -351,8 +394,8 @@ export default function JourneyTemplatePreview() {
             )}
             {isAuthenticated ? "Start this journey" : "Sign in to start"}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
-
+    </>
   );
 }

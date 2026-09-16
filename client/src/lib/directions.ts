@@ -9,6 +9,9 @@ export interface DirectionTargetLocation {
   lng?: string | number | null;
   googleMapsUrl?: string | null;
   name: string;
+  /** Street/city/county, used only to build a Maps *search* link (not a
+   * coordinate pin) when nothing more precise is on record. */
+  address?: string | null;
 }
 
 export interface DirectionLink {
@@ -27,7 +30,18 @@ export function buildDirectionLinks(loc: DirectionTargetLocation): DirectionLink
     // stored, an honest single "Directions" option rather than fabricated
     // walking/transit/driving variants we can't actually back with real
     // coordinates.
-    return loc.googleMapsUrl ? [{ mode: "driving", label: "Directions", href: loc.googleMapsUrl }] : [];
+    if (loc.googleMapsUrl) {
+      return [{ mode: "driving", label: "Directions", href: loc.googleMapsUrl }];
+    }
+    // No stored map link either -- a Maps *search* built from the real name
+    // and address is still honest (it's the same query a citizen would type
+    // themselves) even though we can't offer mode-specific routing without
+    // real coordinates.
+    const query = [loc.name, loc.address].filter(Boolean).join(", ");
+    if (query) {
+      return [{ mode: "driving", label: "Find on Map", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` }];
+    }
+    return [];
   }
 
   const dest = `${lat},${lng}`;

@@ -41,25 +41,50 @@ const CONTACT_LABELS: Record<string, string> = {
 };
 
 // ─── Opening Hours ────────────────────────────────────────────────────────────
+const DAY_ABBR: Record<string, string> = {
+  monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu",
+  friday: "Fri", saturday: "Sat", sunday: "Sun",
+};
+
+/** Collapses consecutive days sharing the same hours into one range (e.g.
+ * "Mon–Fri 8:00–17:00") instead of printing all seven days every time --
+ * the single biggest source of wasted vertical space in a location panel.
+ * Some records store Monday-Friday as one "weekdays" shorthand key rather
+ * than five individual day keys -- expand that first so it isn't silently
+ * dropped (it doesn't match any of the seven per-day keys below). */
 function OpeningHours({ hours }: { hours: Record<string, string> }) {
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const expanded: Record<string, string> = { ...hours };
+  if (hours.weekdays) {
+    for (const d of ["monday", "tuesday", "wednesday", "thursday", "friday"]) {
+      if (!expanded[d]) expanded[d] = hours.weekdays;
+    }
+  }
   const today = new Date().toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
 
+  const ranges: { label: string; value: string; includesToday: boolean }[] = [];
+  let i = 0;
+  while (i < days.length) {
+    const value = expanded[days[i]];
+    if (!value) { i++; continue; }
+    let j = i;
+    while (j + 1 < days.length && expanded[days[j + 1]] === value) j++;
+    const includesToday = days.slice(i, j + 1).includes(today);
+    const label = j > i ? `${DAY_ABBR[days[i]]}–${DAY_ABBR[days[j]]}` : DAY_ABBR[days[i]];
+    ranges.push({ label, value, includesToday });
+    i = j + 1;
+  }
+
   return (
-    <div className="space-y-1">
-      {days.map(day => {
-        const value = hours[day];
-        if (!value) return null;
-        const isToday = day === today;
-        return (
-          <div key={day} className={`flex justify-between text-xs ${isToday ? "font-semibold text-blue-700" : "text-gray-600"}`}>
-            <span className="capitalize">{day}</span>
-            <span>{value}</span>
-          </div>
-        );
-      })}
+    <div className="space-y-0.5">
+      {ranges.map((r) => (
+        <div key={r.label} className={`flex justify-between text-xs ${r.includesToday ? "font-semibold text-blue-700" : "text-gray-600"}`}>
+          <span>{r.label}</span>
+          <span>{r.value}</span>
+        </div>
+      ))}
       {hours.notes && (
-        <p className="text-xs text-gray-400 mt-2 italic">{hours.notes}</p>
+        <p className="text-xs text-gray-400 mt-1 italic">{hours.notes}</p>
       )}
     </div>
   );
@@ -96,10 +121,10 @@ export function LocationCard({ loc }: { loc: CKMLocationRow }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="pb-3">
-        <div className="flex items-start gap-3">
-          <div className="p-2 bg-green-100 rounded-lg flex-shrink-0">
-            <MapPin className="w-4 h-4 text-green-700" />
+      <CardHeader className="pb-2 pt-3 px-3">
+        <div className="flex items-start gap-2.5">
+          <div className="p-1.5 bg-green-100 rounded-lg flex-shrink-0">
+            <MapPin className="w-3.5 h-3.5 text-green-700" />
           </div>
           <div className="flex-1 min-w-0">
             <CardTitle className="text-sm">{loc.name}</CardTitle>
@@ -114,19 +139,11 @@ export function LocationCard({ loc }: { loc: CKMLocationRow }) {
           )}
         </div>
       </CardHeader>
-      <CardContent className="pt-0 space-y-3">
-        {insights && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            {insights.bestTimeToVisit && (
-              <p className="text-xs text-blue-800">
-                <span className="font-semibold">Best time:</span> {insights.bestTimeToVisit as string}
-              </p>
-            )}
-            {insights.averageWaitMinutes && (
-              <p className="text-xs text-blue-800 mt-1">
-                <span className="font-semibold">Avg wait:</span> {insights.averageWaitMinutes} min
-              </p>
-            )}
+      <CardContent className="pt-0 px-3 pb-3 space-y-2">
+        {insights && (insights.bestTimeToVisit || insights.averageWaitMinutes) && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 flex flex-wrap gap-x-3 text-xs text-blue-800">
+            {insights.bestTimeToVisit && <span><span className="font-semibold">Best time:</span> {insights.bestTimeToVisit as string}</span>}
+            {insights.averageWaitMinutes && <span><span className="font-semibold">Avg wait:</span> {insights.averageWaitMinutes} min</span>}
           </div>
         )}
         {hours && <OpeningHours hours={hours} />}
@@ -135,7 +152,13 @@ export function LocationCard({ loc }: { loc: CKMLocationRow }) {
             lat/lng, never a single generic "Directions" link pretending to
             cover every way a citizen might actually travel there. */}
         <div className="flex gap-1.5 flex-wrap">
-          {buildDirectionLinks({ lat: loc.lat, lng: loc.lng, googleMapsUrl: loc.googleMapsUrl, name: loc.name }).map((link) => (
+          {buildDirectionLinks({
+            lat: loc.lat,
+            lng: loc.lng,
+            googleMapsUrl: loc.googleMapsUrl,
+            name: loc.name,
+            address: [loc.addressStreet, loc.addressCity, loc.addressCounty].filter(Boolean).join(", "),
+          }).map((link) => (
             <Button key={link.mode} size="sm" variant="outline" asChild className="flex-1 min-w-[72px]">
               <a href={link.href} target="_blank" rel="noopener noreferrer">
                 <MapPin className="w-3 h-3 mr-1" />
@@ -173,10 +196,10 @@ export function ContactRow({ contact }: { contact: CKMContactRow }) {
   return (
     <button
       onClick={handleContact}
-      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors text-left"
+      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border bg-white hover:bg-gray-50 transition-colors text-left"
     >
-      <div className={`p-2 rounded-lg flex-shrink-0 ${contact.isEmergency ? "bg-red-100" : "bg-teal-100"}`}>
-        <Icon className={`w-4 h-4 ${contact.isEmergency ? "text-red-700" : "text-teal-700"}`} />
+      <div className={`p-1.5 rounded-lg flex-shrink-0 ${contact.isEmergency ? "bg-red-100" : "bg-teal-100"}`}>
+        <Icon className={`w-3.5 h-3.5 ${contact.isEmergency ? "text-red-700" : "text-teal-700"}`} />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-gray-900 truncate">{contact.label ?? contact.value}</p>

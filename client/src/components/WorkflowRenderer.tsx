@@ -8,13 +8,14 @@ import {
   CheckCircle, Clock, AlertTriangle, ChevronDown, ChevronUp,
   FileText, CreditCard, MapPin, Download, Upload, Phone,
   Globe, Users, Scale, ShieldCheck, ThumbsUp, ThumbsDown,
-  HelpCircle, ExternalLink, Wifi, WifiOff, Share2,
+  HelpCircle, ExternalLink, Wifi, WifiOff, Share2, ClipboardList,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
+import { ReadinessChecklist } from "./ReadinessChecklist";
 import { toast } from "sonner";
 import type { CKMWorkflow, CKMWorkflowStep } from "@shared/ckm";
 
@@ -106,7 +107,7 @@ const StepCard = React.memo(function StepCard({
 
       {/* Step Body */}
       {expanded && (
-        <div className="px-4 pb-4 space-y-4 border-t border-gray-100 pt-4">
+        <div className="px-4 pb-3.5 space-y-3 border-t border-gray-100 pt-3.5">
           <p className="text-sm text-gray-700 leading-relaxed">{step.description}</p>
 
           {/* Required Documents */}
@@ -215,8 +216,28 @@ export function WorkflowRenderer({
     navigator.clipboard.writeText(text).then(() => toast.success("Workflow details copied"));
   }
 
+  // PREPARE: everything required across every step, deduped -- so a citizen
+  // can see the full gather-before-you-go list in one place instead of
+  // piecing it together step by step.
+  const allRequiredDocuments = Array.from(
+    new Set(
+      workflow.steps.flatMap((s) =>
+        (s.requiredDocuments ?? []).map((d) => (typeof d === "string" ? d : (d as any).name ?? String(d)))
+      )
+    )
+  );
+
+  const hasMoreDetails = Boolean(
+    (workflow.dos && workflow.dos.length > 0) ||
+    (workflow.donts && workflow.donts.length > 0) ||
+    (workflow.warnings && workflow.warnings.length > 0) ||
+    workflow.citizenRights ||
+    (workflow.faqs && workflow.faqs.length > 0) ||
+    (workflow.sourceReferences && workflow.sourceReferences.length > 0)
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       {!hideHeader && (
         <div className="flex items-start justify-between gap-3">
@@ -230,8 +251,8 @@ export function WorkflowRenderer({
         </div>
       )}
 
-      {/* Meta Chips */}
-      <div className="flex flex-wrap gap-2">
+      {/* Meta chips + progress share one compact row */}
+      <div className="flex flex-wrap items-center gap-2">
         {workflow.estimatedDays && (
           <Badge variant="outline" className="text-xs">
             <Clock className="w-3 h-3 mr-1" />
@@ -256,52 +277,48 @@ export function WorkflowRenderer({
             Needs review
           </Badge>
         )}
+        {completedCount > 0 && (
+          <span className="text-xs text-gray-500 ml-auto">{completedCount}/{totalSteps} done · {progressPct}%</span>
+        )}
       </div>
-
-      {/* Progress Bar */}
       {completedCount > 0 && (
-        <div>
-          <div className="flex justify-between text-xs text-gray-500 mb-1">
-            <span>{completedCount} of {totalSteps} steps done</span>
-            <span>{progressPct}%</span>
-          </div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-green-500 rounded-full transition-all duration-500"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
+        <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden -mt-2">
+          <div
+            className="h-full bg-green-500 rounded-full transition-all duration-500"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
       )}
 
-      {/* Purpose & Eligibility */}
-      {showFull && !hideHeader && (
-        <div className="grid sm:grid-cols-2 gap-4">
+      {/* Purpose & Eligibility -- compact inline rows, not full cards */}
+      {showFull && !hideHeader && (workflow.purpose || workflow.eligibility) && (
+        <div className="rounded-lg border border-gray-200 divide-y text-sm overflow-hidden">
           {workflow.purpose && (
-            <Card className="bg-blue-50 border-blue-200">
-              <CardContent className="pt-4 pb-4">
-                <p className="text-xs font-semibold text-blue-700 mb-1 uppercase tracking-wide">Purpose</p>
-                <p className="text-sm text-blue-900">{workflow.purpose}</p>
-              </CardContent>
-            </Card>
+            <div className="flex gap-2 px-3 py-2 bg-blue-50/50">
+              <span className="text-xs font-semibold text-blue-700 uppercase tracking-wide shrink-0 w-20">Purpose</span>
+              <span className="text-blue-900">{workflow.purpose}</span>
+            </div>
           )}
           {workflow.eligibility && (
-            <Card className="bg-purple-50 border-purple-200">
-              <CardContent className="pt-4 pb-4">
-                <p className="text-xs font-semibold text-purple-700 mb-1 uppercase tracking-wide">Who This Is For</p>
-                <p className="text-sm text-purple-900">{workflow.eligibility}</p>
-              </CardContent>
-            </Card>
+            <div className="flex gap-2 px-3 py-2 bg-purple-50/50">
+              <span className="text-xs font-semibold text-purple-700 uppercase tracking-wide shrink-0 w-20">For</span>
+              <span className="text-purple-900">{workflow.eligibility}</span>
+            </div>
           )}
         </div>
+      )}
+
+      {/* Prepare -- what to gather before starting, aggregated across all steps */}
+      {showFull && allRequiredDocuments.length > 0 && (
+        <ReadinessChecklist title="Before you start" items={allRequiredDocuments} />
       )}
 
       {/* Steps */}
       <div id="workflow-steps" className="scroll-mt-20">
-        <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">
+        <h3 className="text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wide">
           Steps ({totalSteps})
         </h3>
-        <div className="space-y-3">
+        <div className="space-y-2">
           {workflow.steps.map((step, i) => (
             <StepCard
               key={step.id}
@@ -315,87 +332,103 @@ export function WorkflowRenderer({
         </div>
       </div>
 
-      {/* Dos & Don'ts */}
-      {showFull && ((workflow.dos && workflow.dos.length > 0) || (workflow.donts && workflow.donts.length > 0)) && (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {workflow.dos && workflow.dos.length > 0 && (
-            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-              <p className="text-xs font-semibold text-green-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
-                <ThumbsUp className="w-3 h-3" /> Do
-              </p>
-              <ul className="space-y-1">
-                {workflow.dos.map((d, i) => <li key={i} className="text-xs text-green-800">✓ {d}</li>)}
-              </ul>
-            </div>
+      {/* Everything else -- Do/Don't, warnings, rights, FAQs, sources -- is
+          real and useful but secondary to the steps above; collapsed by
+          default keeps the page from dumping all of it at once while
+          leaving it one tap away. */}
+      {showFull && hasMoreDetails && (
+        <Accordion type="multiple" className="space-y-1.5">
+          {((workflow.dos && workflow.dos.length > 0) || (workflow.donts && workflow.donts.length > 0)) && (
+            <AccordionItem value="do-dont" className="border rounded-lg px-3">
+              <AccordionTrigger className="text-sm font-medium text-left py-2.5">Do &amp; Don't</AccordionTrigger>
+              <AccordionContent className="pb-3">
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {workflow.dos && workflow.dos.length > 0 && (
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-2.5">
+                      <p className="text-xs font-semibold text-green-700 mb-1 flex items-center gap-1 uppercase tracking-wide">
+                        <ThumbsUp className="w-3 h-3" /> Do
+                      </p>
+                      <ul className="space-y-0.5">
+                        {workflow.dos.map((d, i) => <li key={i} className="text-xs text-green-800">✓ {d}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {workflow.donts && workflow.donts.length > 0 && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-2.5">
+                      <p className="text-xs font-semibold text-red-700 mb-1 flex items-center gap-1 uppercase tracking-wide">
+                        <ThumbsDown className="w-3 h-3" /> Don't
+                      </p>
+                      <ul className="space-y-0.5">
+                        {workflow.donts.map((d, i) => <li key={i} className="text-xs text-red-800">✗ {d}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           )}
-          {workflow.donts && workflow.donts.length > 0 && (
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-              <p className="text-xs font-semibold text-red-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
-                <ThumbsDown className="w-3 h-3" /> Don't
-              </p>
-              <ul className="space-y-1">
-                {workflow.donts.map((d, i) => <li key={i} className="text-xs text-red-800">✗ {d}</li>)}
-              </ul>
-            </div>
+
+          {workflow.warnings && workflow.warnings.length > 0 && (
+            <AccordionItem value="warnings" className="border rounded-lg px-3">
+              <AccordionTrigger className="text-sm font-medium text-left py-2.5 text-amber-700">
+                <span className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Important Warnings</span>
+              </AccordionTrigger>
+              <AccordionContent className="pb-3">
+                <ul className="space-y-1">
+                  {workflow.warnings.map((w, i) => <li key={i} className="text-xs text-amber-800">⚠ {w}</li>)}
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
           )}
-        </div>
-      )}
 
-      {/* Warnings */}
-      {showFull && workflow.warnings && workflow.warnings.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-          <p className="text-xs font-semibold text-amber-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
-            <AlertTriangle className="w-3 h-3" /> Important Warnings
-          </p>
-          <ul className="space-y-1">
-            {workflow.warnings.map((w, i) => <li key={i} className="text-xs text-amber-800">⚠ {w}</li>)}
-          </ul>
-        </div>
-      )}
+          {workflow.citizenRights && (
+            <AccordionItem value="rights" className="border rounded-lg px-3">
+              <AccordionTrigger className="text-sm font-medium text-left py-2.5 text-indigo-700">
+                <span className="flex items-center gap-1.5"><Scale className="w-3.5 h-3.5" /> Your Rights</span>
+              </AccordionTrigger>
+              <AccordionContent className="pb-3">
+                <p className="text-sm text-indigo-900">{workflow.citizenRights}</p>
+              </AccordionContent>
+            </AccordionItem>
+          )}
 
-      {/* Citizen Rights */}
-      {showFull && workflow.citizenRights && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
-          <p className="text-xs font-semibold text-indigo-700 mb-2 flex items-center gap-1 uppercase tracking-wide">
-            <Scale className="w-3 h-3" /> Your Rights
-          </p>
-          <p className="text-sm text-indigo-900">{workflow.citizenRights}</p>
-        </div>
-      )}
+          {workflow.faqs && workflow.faqs.length > 0 && (
+            <AccordionItem value="faqs" className="border rounded-lg px-3">
+              <AccordionTrigger className="text-sm font-medium text-left py-2.5">
+                <span className="flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5" /> Frequently Asked Questions</span>
+              </AccordionTrigger>
+              <AccordionContent className="pb-3">
+                <div className="space-y-2.5">
+                  {workflow.faqs.map((faq, i) => (
+                    <div key={i}>
+                      <p className="text-sm font-medium text-gray-900">{faq.question}</p>
+                      <p className="text-sm text-gray-600">{faq.answer}</p>
+                    </div>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          )}
 
-      {/* FAQs */}
-      {showFull && workflow.faqs && workflow.faqs.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide flex items-center gap-1">
-            <HelpCircle className="w-4 h-4" /> Frequently Asked Questions
-          </h3>
-          <Accordion type="multiple" className="space-y-2">
-            {workflow.faqs.map((faq, i) => (
-              <AccordionItem key={i} value={`faq-${i}`} className="border rounded-lg px-4">
-                <AccordionTrigger className="text-sm font-medium text-left py-3">{faq.question}</AccordionTrigger>
-                <AccordionContent className="text-sm text-gray-700 pb-3">{faq.answer}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
-      )}
-
-      {/* Source References */}
-      {showFull && workflow.sourceReferences && workflow.sourceReferences.length > 0 && (
-        <div className="border-t pt-4">
-          <p className="text-xs text-gray-400 mb-2 uppercase tracking-wide">Sources</p>
-          <ul className="space-y-1">
-            {workflow.sourceReferences.map((ref, i) => (
-              <li key={i} className="text-xs text-gray-500">
-                {ref.startsWith("http") ? (
-                  <a href={ref} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center gap-1">
-                    <ExternalLink className="w-3 h-3" /> {ref}
-                  </a>
-                ) : ref}
-              </li>
-            ))}
-          </ul>
-        </div>
+          {workflow.sourceReferences && workflow.sourceReferences.length > 0 && (
+            <AccordionItem value="sources" className="border rounded-lg px-3">
+              <AccordionTrigger className="text-sm font-medium text-left py-2.5 text-gray-500">Sources</AccordionTrigger>
+              <AccordionContent className="pb-3">
+                <ul className="space-y-1">
+                  {workflow.sourceReferences.map((ref, i) => (
+                    <li key={i} className="text-xs text-gray-500">
+                      {ref.startsWith("http") ? (
+                        <a href={ref} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center gap-1">
+                          <ExternalLink className="w-3 h-3" /> {ref}
+                        </a>
+                      ) : ref}
+                    </li>
+                  ))}
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
+          )}
+        </Accordion>
       )}
     </div>
   );

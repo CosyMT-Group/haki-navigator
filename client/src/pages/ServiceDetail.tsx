@@ -14,6 +14,7 @@
  * reachable from this page, never the destination itself.
  */
 import { useParams, useLocation, Link } from "wouter";
+import { useState, useEffect } from "react";
 import { AlertTriangle, RefreshCw, Banknote, Building2, MapPin, CheckCircle2, ScrollText, ArrowRight, Globe, Clock } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,10 @@ import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { WorkflowRenderer } from "@/components/WorkflowRenderer";
+import { StickyActionBar } from "@/components/StickyActionBar";
 import { LocationCard, ContactRow } from "@/components/OrganisationProfile";
 import { ServiceAskHakiDialog } from "@/components/ServiceAskHakiDialog";
+import { ReportServiceIssueDialog } from "@/components/ReportServiceIssueDialog";
 
 export default function ServiceDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -35,6 +38,28 @@ export default function ServiceDetail() {
     { slug: slug! },
     { enabled: !!slug }
   );
+
+  // Step-completion tracking, local to this device -- mirrors the pattern
+  // already proven in OrchestratorPage.tsx. No DB schema change: this is a
+  // lightweight "did I do this" checklist, not authoritative journey state.
+  const storageKey = `haki_service_progress_${slug}`;
+  const [completedStepIds, setCompletedStepIds] = useState<(string | number)[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? (JSON.parse(saved) as (string | number)[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(completedStepIds));
+    } catch {}
+  }, [completedStepIds, storageKey]);
+  const workflowSteps: { id: string | number }[] = (service as any)?.workflow?.steps ?? [];
+  const currentStepId = workflowSteps.find((s) => !completedStepIds.map(String).includes(String(s.id)))?.id;
+  const handleMarkStepComplete = (stepId: string | number) =>
+    setCompletedStepIds((prev) => (prev.map(String).includes(String(stepId)) ? prev : [...prev, stepId]));
 
   if (isLoading) {
     return (
@@ -82,7 +107,8 @@ export default function ServiceDetail() {
   const hasBaseFee = Number(svc.baseFeeAmount) > 0;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <>
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
       <ContextualBackButton fallbackHref="/government-services" label="Back" />
 
       <CKMBreadcrumb items={[
@@ -92,113 +118,109 @@ export default function ServiceDetail() {
       ]} />
 
       {/* Hero */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {organisation && <Badge variant="outline" className="text-xs gap-1"><Building2 className="w-3 h-3" />{organisation.acronym ?? organisation.name}</Badge>}
           {svc.verificationStatus === "verified" && <Badge variant="outline" className="text-xs text-green-600 border-green-200">Verified</Badge>}
           {svc.isFullyDigital && <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 gap-1"><Globe className="w-3 h-3" />Fully online</Badge>}
         </div>
         <h1 className="text-xl font-bold text-foreground leading-snug">{svc.name}</h1>
         {workflow?.situation && <p className="text-sm text-muted-foreground">{workflow.situation}</p>}
-        <div className="flex items-center gap-2">
-          <ServiceAskHakiDialog serviceName={svc.name} organisationName={organisation?.name} />
-        </div>
       </div>
 
-      {/* Expected outcome -- the one overview field WorkflowRenderer doesn't
-          cover itself (Purpose/Eligibility are shown there, once, not
-          duplicated here). */}
-      {workflow?.expectedOutputs?.length > 0 && (
-        <Card className="bg-green-50 border-green-200">
-          <CardContent className="pt-4 pb-4">
-            <p className="text-xs font-semibold text-green-700 uppercase tracking-wide mb-1 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> What you'll come away with
-            </p>
-            <ul className="space-y-0.5">
-              {workflow.expectedOutputs.map((o: string, i: number) => <li key={i} className="text-sm text-green-900">✓ {o}</li>)}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Fees & Payment */}
-      {(fees.length > 0 || hasBaseFee || svc.estProcessingDays != null) && (
-        <Card>
-          <CardContent className="pt-4 pb-4 space-y-3">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
-              <Banknote className="w-3.5 h-3.5" /> Fees, Payment & Timeline
-            </p>
-            <div className="flex flex-wrap gap-3 text-sm">
-              {hasBaseFee && (
-                <span className="font-semibold text-foreground">KES {Number(svc.baseFeeAmount).toLocaleString()}</span>
-              )}
-              {svc.estProcessingDays != null && (
-                <span className="text-muted-foreground flex items-center gap-1"><Clock className="w-3.5 h-3.5" />~{svc.estProcessingDays} day{svc.estProcessingDays === 1 ? "" : "s"} processing</span>
-              )}
-              {svc.digitalChannelUrl && (
-                <a href={svc.digitalChannelUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                  <Globe className="w-3.5 h-3.5" /> Apply online
-                </a>
-              )}
+      {/* At a glance: outcome + fee + timeline + online channel, one dense
+          panel instead of three separate cards each with their own border,
+          header row and padding. */}
+      {(workflow?.expectedOutputs?.length > 0 || fees.length > 0 || hasBaseFee || svc.estProcessingDays != null) && (
+        <div className="rounded-xl border border-border overflow-hidden text-sm">
+          {workflow?.expectedOutputs?.length > 0 && (
+            <div className="bg-green-50 px-3 py-2 border-b border-green-100">
+              <p className="text-[11px] font-semibold text-green-700 uppercase tracking-wide mb-1 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" /> What you'll come away with
+              </p>
+              <ul className="space-y-0.5">
+                {workflow.expectedOutputs.map((o: string, i: number) => <li key={i} className="text-green-900 text-sm">✓ {o}</li>)}
+              </ul>
             </div>
-            {fees.length > 0 && (
-              <div className="space-y-1 border-t pt-3">
-                {fees.map((fee, i) => (
-                  <div key={i} className="flex items-center justify-between text-sm">
-                    <span className="text-foreground">{fee.label}</span>
-                    <span className="text-right">
-                      {fee.amountKes != null && <span className="font-semibold">KES {fee.amountKes.toLocaleString()}</span>}
-                      {fee.amountDescription && <span className="text-muted-foreground ml-1">{fee.amountDescription}</span>}
-                    </span>
-                  </div>
-                ))}
-                {fees.some((f) => f.paymentMethods?.length) && (
-                  <p className="text-xs text-muted-foreground pt-1">
-                    Payment methods: {[...new Set(fees.flatMap((f) => f.paymentMethods ?? []))].join(", ")}
-                  </p>
+          )}
+          {(fees.length > 0 || hasBaseFee || svc.estProcessingDays != null) && (
+            <div className="px-3 py-2 space-y-2 bg-card">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {hasBaseFee && (
+                  <span className="font-semibold text-foreground flex items-center gap-1"><Banknote className="w-3.5 h-3.5 text-muted-foreground" />KES {Number(svc.baseFeeAmount).toLocaleString()}</span>
+                )}
+                {svc.estProcessingDays != null && (
+                  <span className="text-muted-foreground flex items-center gap-1"><Clock className="w-3.5 h-3.5" />~{svc.estProcessingDays} day{svc.estProcessingDays === 1 ? "" : "s"} processing</span>
+                )}
+                {svc.digitalChannelUrl && (
+                  <a href={svc.digitalChannelUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1 ml-auto">
+                    <Globe className="w-3.5 h-3.5" /> Apply online
+                  </a>
                 )}
               </div>
-            )}
-          </CardContent>
-        </Card>
+              {fees.length > 0 && (
+                <div className="space-y-1 border-t pt-2">
+                  {fees.map((fee, i) => (
+                    <div key={i} className="flex items-center justify-between">
+                      <span className="text-foreground">{fee.label}</span>
+                      <span className="text-right">
+                        {fee.amountKes != null && <span className="font-semibold">KES {fee.amountKes.toLocaleString()}</span>}
+                        {fee.amountDescription && <span className="text-muted-foreground ml-1">{fee.amountDescription}</span>}
+                      </span>
+                    </div>
+                  ))}
+                  {fees.some((f) => f.paymentMethods?.length) && (
+                    <p className="text-xs text-muted-foreground pt-0.5">
+                      Payment: {[...new Set(fees.flatMap((f) => f.paymentMethods ?? []))].join(", ")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Institution & Location */}
       {organisation && (
-        <Card>
-          <CardContent className="pt-4 pb-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5" /> Handled by
-              </p>
-              <Link href={`/knowledge/organisations/${organisation.slug}`} className="text-xs text-primary hover:underline flex items-center gap-1">
-                Full profile <ArrowRight className="w-3 h-3" />
-              </Link>
+        <div className="rounded-xl border border-border p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
+              <Building2 className="w-3.5 h-3.5" /> Handled by {organisation.name}
+            </p>
+            <Link href={`/knowledge/organisations/${organisation.slug}`} className="text-xs text-primary hover:underline flex items-center gap-1 shrink-0">
+              Full profile <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          {svc.contacts?.length > 0 && (
+            <div className="space-y-1.5">
+              {svc.contacts.slice(0, 3).map((c: any) => <ContactRow key={c.id} contact={c} />)}
             </div>
-            <p className="text-sm font-medium text-foreground">{organisation.name}</p>
-            {svc.contacts?.length > 0 && (
-              <div className="space-y-1.5">
-                {svc.contacts.slice(0, 3).map((c: any) => <ContactRow key={c.id} contact={c} />)}
-              </div>
-            )}
-            {svc.locations?.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> Where to go
-                </p>
-                {svc.locations.slice(0, 2).map((l: any) => <LocationCard key={l.id} loc={l} />)}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          )}
+          {svc.locations?.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" /> Where to go
+              </p>
+              {svc.locations.slice(0, 2).map((l: any) => <LocationCard key={l.id} loc={l} />)}
+            </div>
+          )}
+        </div>
       )}
 
-      {/* Steps / dos/don'ts / warnings / rights / FAQs / sources -- all via
-          the existing, already-solid WorkflowRenderer, when a workflow is
-          linked. Fields it doesn't cover (obligations, dependencies) are
-          added right after it. */}
+      {/* Steps / prepare checklist / dos/don'ts / warnings / rights / FAQs /
+          sources -- all via the existing, already-solid WorkflowRenderer,
+          when a workflow is linked. Step completion tracked locally above.
+          Fields it doesn't cover (obligations) are added right after it. */}
       {workflow ? (
-        <WorkflowRenderer workflow={workflow} showFull={true} hideHeader={true} />
+        <WorkflowRenderer
+          workflow={workflow}
+          showFull={true}
+          hideHeader={true}
+          completedStepIds={completedStepIds}
+          currentStepId={currentStepId}
+          onMarkStepComplete={handleMarkStepComplete}
+        />
       ) : (
         <Card>
           <CardContent className="pt-4 pb-4 text-center">
@@ -212,8 +234,8 @@ export default function ServiceDetail() {
       {/* Your Obligations (workflow has citizenRights already via
           WorkflowRenderer; obligations is the missing counterpart) */}
       {workflow?.citizenObligations && (
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-semibold text-slate-700 mb-2 uppercase tracking-wide">Your Obligations</p>
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <p className="text-[11px] font-semibold text-slate-700 mb-1 uppercase tracking-wide">Your Obligations</p>
           <p className="text-sm text-slate-800">{workflow.citizenObligations}</p>
         </div>
       )}
@@ -221,8 +243,8 @@ export default function ServiceDetail() {
       {/* Escalation / related services -- what to do next if this doesn't
           resolve things, or what commonly comes after it. */}
       {svc.alternativeServices?.length > 0 && (
-        <div className="border-t pt-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Related & Escalation Options</p>
+        <div className="border-t pt-3">
+          <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Related &amp; Escalation Options</p>
           <div className="flex flex-wrap gap-2">
             {svc.alternativeServices.map((alt: any) => (
               <Link key={alt.id} href={`/knowledge/services/${alt.slug}`}>
@@ -234,6 +256,19 @@ export default function ServiceDetail() {
           </div>
         </div>
       )}
+
+      {/* Bottom padding so content never sits directly under the sticky bar */}
+      <div className="h-1" />
     </div>
+
+    {/* Sticky, always-reachable contextual action -- Ask HAKI stays a support
+        option, never the destination (per this page's own design intent). */}
+    <div className="max-w-3xl mx-auto px-4">
+      <StickyActionBar className="justify-end gap-2">
+        <ReportServiceIssueDialog serviceName={svc.name} serviceSlug={svc.slug} />
+        <ServiceAskHakiDialog serviceName={svc.name} organisationName={organisation?.name} />
+      </StickyActionBar>
+    </div>
+    </>
   );
 }

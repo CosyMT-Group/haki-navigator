@@ -9,8 +9,8 @@ import { DecisionQuestionFlow } from "@/components/DecisionQuestionFlow";
 import { EntityTypeComparisonGrid } from "@/components/EntityTypeComparisonGrid";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProvenanceChip } from "@/components/ProvenanceChip";
 import { AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
-import type { BusinessEntityTypeKey } from "../../../shared/businessEntityTypes";
 
 export default function ChooseBusinessEntity() {
   // Business entity types are near-static reference data (Kenya's legal
@@ -19,7 +19,7 @@ export default function ChooseBusinessEntity() {
   const entityTypesQuery = trpc.businessFormation.listEntityTypes.useQuery(undefined, {
     staleTime: 30 * 60_000,
   });
-  const [recommendedKeys, setRecommendedKeys] = useState<BusinessEntityTypeKey[] | null>(null);
+  const [recommendedKeys, setRecommendedKeys] = useState<string[] | null>(null);
 
   const allEntities = entityTypesQuery.data ?? [];
   const recommendedEntities = recommendedKeys
@@ -42,6 +42,12 @@ export default function ChooseBusinessEntity() {
           </p>
         </div>
 
+        <ProvenanceChip
+          variant="banner"
+          tier="verified"
+          sourceName="Business Registration Service (BRS) and verified HAKI sources"
+        />
+
         {entityTypesQuery.isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
@@ -57,7 +63,9 @@ export default function ChooseBusinessEntity() {
           </div>
         ) : (
           <>
-            <DecisionQuestionFlow onResult={({ recommendedKeys }) => setRecommendedKeys(recommendedKeys)} />
+            {entityTypesQuery.data && entityTypesQuery.data.length > 0 && (
+              <DecisionQuestionFlow onResult={({ recommendedKeys }) => setRecommendedKeys(recommendedKeys)} />
+            )}
 
             {recommendedKeys && (
               <div className="space-y-3">
@@ -73,7 +81,7 @@ export default function ChooseBusinessEntity() {
 
             <div className="space-y-3 pt-2 border-t border-border">
               <h2 className="font-display font-semibold text-foreground text-sm pt-4">
-                Or compare every structure
+                Compare verified structures
               </h2>
               <EntityTypeComparisonGrid entities={allEntities} />
             </div>

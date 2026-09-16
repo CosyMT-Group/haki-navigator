@@ -11,6 +11,10 @@ interface ProvenanceChipProps {
   lastVerifiedAt?: Date | string;
   className?: string;
   compact?: boolean;
+  /** "chip" (default) is the small inline pill. "banner" is a full-width card for
+   *  the one or two moments per page where provenance should be unmissable, not
+   *  just discoverable on hover. */
+  variant?: "chip" | "banner";
 }
 
 const TIER_CONFIG: Record<VerificationTier, {
@@ -75,9 +79,44 @@ export function ProvenanceChip({
   lastVerifiedAt,
   className,
   compact = false,
+  variant = "chip",
 }: ProvenanceChipProps) {
   const config = TIER_CONFIG[tier];
   const { Icon } = config;
+
+  if (variant === "banner") {
+    return (
+      <div className={cn("rounded-xl border p-3.5 flex items-start gap-3", config.className, className)}>
+        <Icon className="h-4 w-4 shrink-0 mt-0.5" />
+        <div className="space-y-0.5 min-w-0">
+          <p className="text-sm font-display font-semibold">{config.label} Information</p>
+          <p className="text-xs opacity-90 leading-relaxed">
+            {sourceName ? (
+              <>
+                Source:{" "}
+                {sourceUrl ? (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 font-medium hover:underline"
+                  >
+                    {sourceName}
+                    <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                ) : (
+                  <span className="font-medium">{sourceName}</span>
+                )}
+              </>
+            ) : (
+              config.description
+            )}
+            {lastVerifiedAt && <> · Last verified: {formatDate(lastVerifiedAt)}</>}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const chipContent = (
     <div

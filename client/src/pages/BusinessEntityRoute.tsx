@@ -10,17 +10,24 @@ import { useParams, useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { OfficialFormCard } from "@/components/OfficialFormCard";
-import { ArrowLeft, ArrowRight, ShieldQuestion, Users, Scale, Building2, AlertTriangle, RefreshCw } from "lucide-react";
-import type { BusinessEntityTypeKey } from "../../../shared/businessEntityTypes";
+import { ProvenanceChip, type VerificationTier } from "@/components/ProvenanceChip";
+import { AtAGlanceStats } from "@/components/AtAGlanceStats";
+import { ReadinessChecklist } from "@/components/ReadinessChecklist";
+import { StickyActionBar } from "@/components/StickyActionBar";
+import {
+  ArrowLeft, ArrowRight, ShieldQuestion, Users, Scale, Building2, AlertTriangle, RefreshCw,
+  Banknote, Clock, ListChecks, CheckCircle2, Circle,
+} from "lucide-react";
 
 export default function BusinessEntityRoute() {
   const { key } = useParams<{ key: string }>();
   const [, navigate] = useLocation();
 
   const entityQuery = trpc.businessFormation.getEntityType.useQuery(
-    { key: key as BusinessEntityTypeKey },
+    { key: key ?? "" },
     { enabled: Boolean(key) }
   );
   const entity = entityQuery.data;
@@ -29,6 +36,36 @@ export default function BusinessEntityRoute() {
     { journeySlug: entity?.journeyTemplateSlug ?? "" },
     { enabled: Boolean(entity?.journeyTemplateSlug) }
   );
+
+  // Fetch the underlying journey template so we can show real, sourced
+  // fee/timeline/document facts -- never invented ones -- before the founder
+  // commits to starting it.
+  const templateQuery = trpc.journey.getTemplateBySlug.useQuery(
+    { slug: entity?.journeyTemplateSlug ?? "" },
+    { enabled: Boolean(entity?.hasJourney && entity?.journeyTemplateSlug) }
+  );
+  const template = templateQuery.data as
+    | { estimatedDays?: number | null; complexity?: string | null; nodes?: any[] }
+    | null
+    | undefined;
+  const nodes = template?.nodes ?? [];
+
+  const totalFee = nodes.reduce((sum: number, n: any) => {
+    const nodeTotal = Array.isArray(n.fees)
+      ? n.fees.reduce((s: number, f: any) => s + (Number(f.amount) || 0), 0)
+      : 0;
+    return sum + nodeTotal;
+  }, 0);
+  const feeCurrency = nodes.find((n: any) => Array.isArray(n.fees) && n.fees[0]?.currency)?.fees?.[0]?.currency ?? "KES";
+
+  const requiredDocuments = Array.from(
+    new Set(nodes.flatMap((n: any) => (Array.isArray(n.requiredDocuments) ? n.requiredDocuments : [])))
+  ) as string[];
+
+  // Not every canonical entity record carries this optional guidance yet --
+  // render nothing rather than crash or fabricate content when it's absent.
+  const whoItSuits: string[] = Array.isArray((entity as any)?.whoItSuits) ? (entity as any).whoItSuits : [];
+  const whoItMayNotSuit: string[] = Array.isArray((entity as any)?.whoItMayNotSuit) ? (entity as any).whoItMayNotSuit : [];
 
   if (entityQuery.isLoading) {
     return (
@@ -77,7 +114,7 @@ export default function BusinessEntityRoute() {
   }
 
   return (
-
+    <>
       <div className="container max-w-3xl mx-auto py-10 space-y-6">
         <Link
           href="/start-a-business/choose"
@@ -88,9 +125,37 @@ export default function BusinessEntityRoute() {
         </Link>
 
         <div className="space-y-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge variant="outline" className="text-[11px] border-primary/20 text-primary bg-primary/5">
+              Business Formation
+            </Badge>
+            {template?.complexity && (
+              <Badge variant="outline" className="text-[11px] capitalize border-amber-200 text-amber-700 bg-amber-50">
+                {template.complexity} complexity
+              </Badge>
+            )}
+          </div>
           <h1 className="font-display text-2xl font-bold text-foreground">{entity.label}</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">{entity.summary}</p>
         </div>
+
+        <ProvenanceChip
+          variant="banner"
+          tier="verified"
+          sourceName={entity.sourceName}
+          sourceUrl={entity.sourceUrl}
+          lastVerifiedAt={entity.lastVerifiedAt ?? undefined}
+        />
+
+        {entity.hasJourney && (totalFee > 0 || template?.estimatedDays || nodes.length > 0) && (
+          <AtAGlanceStats
+            stats={[
+              ...(totalFee > 0 ? [{ icon: Banknote, label: "Total fee", value: `${feeCurrency} ${totalFee.toLocaleString()}` }] : []),
+              ...(template?.estimatedDays ? [{ icon: Clock, label: "Timeline", value: `~${template.estimatedDays} days` }] : []),
+              ...(nodes.length > 0 ? [{ icon: ListChecks, label: "Steps", value: `${nodes.length}` }] : []),
+            ]}
+          />
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Card>
@@ -125,30 +190,40 @@ export default function BusinessEntityRoute() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-foreground">Who this suits</p>
-            <ul className="space-y-1">
-              {entity.whoItSuits.map((w) => (
-                <li key={w} className="text-xs text-muted-foreground flex items-start gap-2">
-                  <span className="shrink-0 mt-1 h-1.5 w-1.5 rounded-full bg-primary/60" />
-                  {w}
-                </li>
-              ))}
-            </ul>
+        {(whoItSuits.length > 0 || whoItMayNotSuit.length > 0) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {whoItSuits.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">Who this suits</p>
+                <ul className="space-y-1">
+                  {whoItSuits.map((w) => (
+                    <li key={w} className="text-xs text-muted-foreground flex items-start gap-2">
+                      <CheckCircle2 className="shrink-0 mt-0.5 h-3.5 w-3.5 text-emerald-500" />
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {whoItMayNotSuit.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">May not suit</p>
+                <ul className="space-y-1">
+                  {whoItMayNotSuit.map((w) => (
+                    <li key={w} className="text-xs text-muted-foreground flex items-start gap-2">
+                      <Circle className="shrink-0 mt-0.5 h-3.5 w-3.5 text-muted-foreground/50" />
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-foreground">May not suit</p>
-            <ul className="space-y-1">
-              {entity.whoItMayNotSuit.map((w) => (
-                <li key={w} className="text-xs text-muted-foreground flex items-start gap-2">
-                  <span className="shrink-0 mt-1 h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
-                  {w}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        )}
+
+        {entity.hasJourney && requiredDocuments.length > 0 && (
+          <ReadinessChecklist title="Before you start — what you'll need" items={requiredDocuments} />
+        )}
 
         {entity.hasJourney && formsQuery.data && formsQuery.data.length > 0 && (
           <div className="space-y-2">
@@ -161,16 +236,7 @@ export default function BusinessEntityRoute() {
           </div>
         )}
 
-        {entity.hasJourney ? (
-          <Button
-            size="lg"
-            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => navigate(`/journey/template/slug/${entity.journeyTemplateSlug}`)}
-          >
-            See the complete journey
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        ) : (
+        {!entity.hasJourney && (
           <EmptyStateCard
             icon={ShieldQuestion}
             title="Detailed guidance not yet available"
@@ -179,5 +245,20 @@ export default function BusinessEntityRoute() {
         )}
       </div>
 
+      {entity.hasJourney && (
+        <div className="container max-w-3xl mx-auto px-4 sm:px-0">
+          <StickyActionBar>
+            <Button
+              size="lg"
+              className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
+              onClick={() => navigate(`/journey/template/slug/${entity.journeyTemplateSlug}`)}
+            >
+              See the complete journey
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </StickyActionBar>
+        </div>
+      )}
+    </>
   );
 }

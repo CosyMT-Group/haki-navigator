@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { BusinessEntityTypeKey } from "../../../shared/businessEntityTypes";
 
 interface DecisionQuestionFlowProps {
-  onResult: (result: { recommendedKeys: BusinessEntityTypeKey[] }) => void;
+  onResult: (result: { recommendedKeys: string[] }) => void;
   className?: string;
 }
 
@@ -38,6 +37,10 @@ export function DecisionQuestionFlow({ onResult, className }: DecisionQuestionFl
               <div key={i} className="h-16 rounded-lg skeleton" />
             ))}
           </div>
+        ) : questions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            A verified recommendation model is not available yet. You can still compare the verified structures below.
+          </p>
         ) : (
           <div className="space-y-5">
             {questions.map((q) => (
