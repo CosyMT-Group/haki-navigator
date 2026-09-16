@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Compass, SearchX, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Banknote, ChevronRight, ClipboardList, Clock, Compass, MessageCircleQuestion, SearchX, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +7,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { buildBrowseHierarchy, getBrowseAncestors, type BrowseCategory } from "@shared/browseHierarchy";
 import { resolveBrowseDestination } from "@shared/browseDestination";
+import { findMatchingServices } from "@shared/browseServiceMatch";
 import { useMemo } from "react";
+
+/** A real, verified service that matches this category -- the primary CTA
+ * whenever one exists, since it leads straight to the actual A-Z workflow
+ * instead of a conversation about it. */
+function MatchedServiceCard({ service }: { service: { slug: string; name: string; baseFeeAmount?: string | null; estProcessingDays?: number | null } }) {
+  return (
+    <Link
+      href={`/knowledge/services/${service.slug}`}
+      className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary/50 hover:bg-primary/10"
+    >
+      <div className="rounded-lg bg-primary/15 p-2 text-primary shrink-0">
+        <ClipboardList className="h-4 w-4" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-foreground">{service.name}</p>
+        <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
+          {Number(service.baseFeeAmount) > 0 && (
+            <span className="flex items-center gap-1"><Banknote className="h-3 w-3" /> KES {Number(service.baseFeeAmount).toLocaleString()}</span>
+          )}
+          {service.estProcessingDays != null && (
+            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> ~{service.estProcessingDays} day{service.estProcessingDays === 1 ? "" : "s"}</span>
+          )}
+        </div>
+      </div>
+      <ArrowRight className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
 
 function CategoryTile({ category, childCount }: { category: BrowseCategory; childCount: number }) {
   return (
@@ -58,6 +87,16 @@ export default function BrowseExplorer() {
   const children = category ? hierarchy.childrenByParent[category.slug] ?? [] : hierarchy.roots;
   const siblings = category?.parentSlug ? hierarchy.childrenByParent[category.parentSlug] ?? [] : hierarchy.roots;
   const destination = category ? resolveBrowseDestination(category) : null;
+
+  // Bridge to the real CKM services: a category whose label confidently
+  // matches a real, verified service should lead straight to that service's
+  // A-Z workflow, not into open-ended chat. Ask Haki stays available as
+  // accompanying support, never the only destination for something real.
+  const { data: allServices } = trpc.ckm.listServices.useQuery({}, { staleTime: 5 * 60 * 1000 });
+  const matchedServices = useMemo(
+    () => (category ? findMatchingServices(category.label, allServices ?? []) : []),
+    [category, allServices]
+  );
 
   if (isLoading) return <BrowseSkeleton />;
 
@@ -130,20 +169,43 @@ export default function BrowseExplorer() {
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             {category?.description ?? "Choose a verified life-navigation area. You can move through its existing hierarchy before starting guidance."}
           </p>
-          {destination?.kind === "guidance" && (
+          {/* Real services take priority: a category label that confidently
+              matches a verified service goes straight to its A-Z workflow.
+              "Start guidance" only appears here, as the primary action, when
+              no real workflow exists yet. */}
+          {matchedServices.length === 0 && destination?.kind === "guidance" && (
             <Button className="mt-5" onClick={() => navigate(destination.href)}>
               <Sparkles className="mr-2 h-4 w-4" /> Start guidance for this area
             </Button>
           )}
         </section>
 
+        {matchedServices.length > 0 && (
+          <section className="mt-8 max-w-3xl" aria-labelledby="browse-real-services-heading">
+            <h2 id="browse-real-services-heading" className="font-display text-lg sm:text-xl font-semibold">
+              {matchedServices.length === 1 ? "Real service for this" : "Real services for this"}
+            </h2>
+            <div className="mt-4 space-y-2.5">
+              {matchedServices.map((svc) => <MatchedServiceCard key={svc.slug} service={svc} />)}
+            </div>
+          </section>
+        )}
+
         <section className="mt-9" aria-labelledby="browse-children-heading">
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="browse-children-heading" className="font-display text-lg sm:text-xl font-semibold">
-                {category ? (children.length ? "Explore within this area" : "No further published subcategories") : "All published categories"}
+                {category
+                  ? children.length
+                    ? "Explore within this area"
+                    : matchedServices.length > 0
+                      ? "No further subcategories"
+                      : "No further published subcategories"
+                  : "All published categories"}
               </h2>
-              {category && children.length === 0 && <p className="mt-1 text-sm text-muted-foreground">Guidance appears above only when this category has an existing published query.</p>}
+              {category && children.length === 0 && matchedServices.length === 0 && (
+                <p className="mt-1 text-sm text-muted-foreground">Guidance appears above only when this category has an existing published query.</p>
+              )}
             </div>
             {category && <Link href="/browse" className="text-sm font-semibold text-primary hover:underline">All categories</Link>}
           </div>
@@ -153,6 +215,18 @@ export default function BrowseExplorer() {
             </div>
           )}
         </section>
+
+        {/* Ask Haki stays reachable as accompanying support, never the
+            destination itself -- demoted below the real content once any
+            exists (matched services or subcategories), primary only when
+            this category has neither. */}
+        {destination?.kind === "guidance" && (matchedServices.length > 0 || children.length > 0) && (
+          <section className="mt-8 max-w-3xl">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate(destination.href)}>
+              <MessageCircleQuestion className="h-3.5 w-3.5" /> Not finding it? Ask Haki about this situation
+            </Button>
+          </section>
+        )}
 
         {category && siblings.length > 1 && (
           <section className="mt-10 border-t pt-7" aria-labelledby="browse-siblings-heading">
