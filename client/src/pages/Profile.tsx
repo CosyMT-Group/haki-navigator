@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useLocalServiceProgress } from "@/hooks/useLocalServiceProgress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,10 +10,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { User, MapPin, Phone, Globe, Save, Loader2, ArrowRight, AlertTriangle } from "lucide-react";
+import { User, MapPin, Phone, Globe, Save, Loader2, ArrowRight, AlertTriangle, BookOpen } from "lucide-react";
 import { getLoginUrl } from "@/const";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { KENYA_COUNTIES } from "@/lib/kenyaCounties";
+
+// Small teaser connecting Profile to real local Track state (see
+// useLocalServiceProgress) -- so a guest's Profile reflects something real
+// instead of only ever being a sign-in wall.
+function LocalProgressTeaser() {
+  const { progress } = useLocalServiceProgress();
+  if (progress.length === 0) return null;
+  return (
+    <Link href="/my-journeys" className="block">
+      <div className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm hover:border-primary/30 transition-smooth">
+        <BookOpen className="h-4 w-4 text-primary shrink-0" />
+        <span className="text-foreground">
+          {progress.length} service{progress.length === 1 ? "" : "s"} in progress on this device
+        </span>
+        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground ml-auto shrink-0" />
+      </div>
+    </Link>
+  );
+}
 
 export default function Profile() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -81,6 +101,9 @@ export default function Profile() {
             Sign in
             <ArrowRight className="h-4 w-4" />
           </Button>
+          <div className="pt-2 text-left">
+            <LocalProgressTeaser />
+          </div>
         </div>
     );
   }

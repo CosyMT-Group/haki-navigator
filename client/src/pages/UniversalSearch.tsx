@@ -72,6 +72,17 @@ function getEntityHref(entityType: string, slug: string | null): string {
   if (!slug) return "#";
   switch (entityType) {
     case "workflow":          return `/knowledge/workflows/${slug}`;
+    // The real per-service journey page (compact panels: Requirements/
+    // Steps/Office/Directions/Track) -- ckm.universalSearch includes
+    // "service" results by default, and this used to fall through to the
+    // default case below (a bogus /knowledge/:slug "section" route) since
+    // nothing mapped it explicitly.
+    case "service":           return `/knowledge/services/${slug}`;
+    case "organisation":      return `/knowledge/organisations/${slug}`;
+    // No per-location detail route or URL-driven modal exists yet -- land
+    // on the real Offices tab (searchable/filterable) rather than a dead
+    // link or a query param nothing reads.
+    case "location":          return `/knowledge/locations`;
     case "life_event":        return `/knowledge?category=${slug}`;
     // Articles are viewed via a modal on the listing page, not a separate
     // detail route (unlike workflows/organisations) -- ?article= is read
@@ -85,6 +96,8 @@ function getEntityHref(entityType: string, slug: string | null): string {
 function getEntityLabel(entityType: string): string {
   switch (entityType) {
     case "workflow":          return "Process";
+    case "service":           return "Service";
+    case "location":          return "Office";
     case "life_event":        return "Life Event";
     case "knowledge_article": return "Article";
     case "taxonomy":          return "Category";
@@ -96,6 +109,8 @@ function getEntityLabel(entityType: string): string {
 function getEntityColor(entityType: string): string {
   switch (entityType) {
     case "workflow":          return "bg-blue-100 text-blue-700";
+    case "service":           return "bg-teal-100 text-teal-700";
+    case "location":          return "bg-orange-100 text-orange-700";
     case "life_event":        return "bg-green-100 text-green-700";
     case "knowledge_article": return "bg-amber-100 text-amber-700";
     case "taxonomy":          return "bg-purple-100 text-purple-700";

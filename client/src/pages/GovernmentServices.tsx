@@ -51,7 +51,15 @@ export default function GovernmentServices() {
       <ContextualBackButton fallbackHref="/" label="Back" />
 
       <div className="space-y-2">
-        <h1 className="text-2xl font-black text-foreground tracking-tight">Government Services</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-black text-foreground tracking-tight">Government Services</h1>
+          <Link
+            href="/knowledge/locations"
+            className="shrink-0 text-xs font-semibold text-primary hover:underline flex items-center gap-1 mt-1.5"
+          >
+            Browse offices directly
+          </Link>
+        </div>
         <p className="text-sm text-muted-foreground">
           Real ministries, departments and agencies, and the real services each one offers — requirements, fees, offices, and step-by-step guidance, not just a chat window.
         </p>

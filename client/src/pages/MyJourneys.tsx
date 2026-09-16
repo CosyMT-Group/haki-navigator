@@ -1,7 +1,8 @@
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { useLocalServiceProgress } from "@/hooks/useLocalServiceProgress";
 import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { JourneyStateChip } from "@/components/JourneyStateChip";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,43 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+// Real, signed-in-free "in progress" list -- a guest has no DB-backed
+// journey record, but ServiceDetail.tsx's Track panel already writes real
+// per-service step completion to this device (see useLocalServiceProgress).
+// Surfacing it here is what actually connects Government Services and My
+// Journeys into one system for a guest, instead of this page being a
+// permanent dead end until sign-in.
+function LocalProgressSection() {
+  const { progress } = useLocalServiceProgress();
+  if (progress.length === 0) return null;
+
+  return (
+    <div className="mt-8 text-left">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+        In progress on this device
+      </p>
+      <div className="space-y-2.5">
+        {progress.map((p) => (
+          <Link key={p.slug} href={`/knowledge/services/${p.slug}`}>
+            <Card className="border-border hover:border-primary/30 hover:shadow-sm transition-smooth cursor-pointer">
+              <CardContent className="p-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">{p.completedCount}/{p.totalSteps} steps done</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2.5">
+        Tracked on this device only. Sign in to keep this synced across devices.
+      </p>
+    </div>
+  );
+}
 
 export default function MyJourneys() {
   const { isAuthenticated, loading } = useAuth();
@@ -70,6 +108,7 @@ export default function MyJourneys() {
             Sign in to continue
             <ArrowRight className="h-4 w-4" />
           </Button>
+          <LocalProgressSection />
         </div>
 
     );

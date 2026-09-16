@@ -114,10 +114,21 @@ function AccessibilityChips({ acc }: { acc: Record<string, boolean | string> }) 
 }
 
 // ─── Location Card ────────────────────────────────────────────────────────────
-export function LocationCard({ loc }: { loc: CKMLocationRow }) {
+export function LocationCard({
+  loc,
+  showDirections = true,
+}: {
+  loc: CKMLocationRow;
+  /** Suppresses the routing/offline-directions block -- for callers (e.g.
+   * ServiceDetail.tsx's Office panel) that render a dedicated Directions
+   * panel elsewhere and would otherwise show the same routing buttons
+   * twice, once per panel. */
+  showDirections?: boolean;
+}) {
   const hours = loc.openingHoursJson as Record<string, string> | null;
   const acc = loc.accessibilityJson as Record<string, boolean | string> | null;
   const insights = loc.operationalInsightsJson as Record<string, string | number> | null;
+  const [showOffline, setShowOffline] = useState(false);
 
   return (
     <Card className="overflow-hidden">
@@ -151,6 +162,7 @@ export function LocationCard({ loc }: { loc: CKMLocationRow }) {
         {/* Real, multi-mode directions -- built from this location's own
             lat/lng, never a single generic "Directions" link pretending to
             cover every way a citizen might actually travel there. */}
+        {showDirections && (
         <div className="flex gap-1.5 flex-wrap">
           {buildDirectionLinks({
             lat: loc.lat,
@@ -167,12 +179,27 @@ export function LocationCard({ loc }: { loc: CKMLocationRow }) {
             </Button>
           ))}
           {loc.offlineDirections && (
-            <Button size="sm" variant="outline" className="flex-1 min-w-[72px]" title={loc.offlineDirections}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1 min-w-[72px]"
+              onClick={() => setShowOffline((v) => !v)}
+              aria-expanded={showOffline}
+            >
               <WifiOff className="w-3 h-3 mr-1" />
-              Offline
+              {showOffline ? "Hide" : "Offline"}
             </Button>
           )}
         </div>
+        )}
+        {showOffline && loc.offlineDirections && (
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+            <p className="text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
+              <WifiOff className="w-3 h-3" /> Directions without data
+            </p>
+            <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-line">{loc.offlineDirections}</p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
