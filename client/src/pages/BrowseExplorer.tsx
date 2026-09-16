@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { AlertTriangle, ArrowLeft, ArrowRight, Banknote, ChevronRight, ClipboardList, Clock, Compass, MessageCircleQuestion, SearchX, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Banknote, ChevronRight, ClipboardList, Clock, Compass, Globe, MessageCircleQuestion, SearchX, Sparkles, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,30 +10,81 @@ import { resolveBrowseDestination } from "@shared/browseDestination";
 import { findMatchingServices } from "@shared/browseServiceMatch";
 import { useMemo } from "react";
 
-/** A real, verified service that matches this category -- the primary CTA
- * whenever one exists, since it leads straight to the actual A-Z workflow
- * instead of a conversation about it. */
-function MatchedServiceCard({ service }: { service: { slug: string; name: string; baseFeeAmount?: string | null; estProcessingDays?: number | null } }) {
+type MatchedService = {
+  slug: string;
+  name: string;
+  baseFeeAmount?: string | null;
+  estProcessingDays?: number | null;
+  isFullyDigital?: boolean | null;
+};
+
+/** The hero action: a category whose label confidently matches a real,
+ * verified service leads straight here -- one unmistakable button-sized
+ * card per match, sized and worded to get tapped immediately, not read
+ * like a description. Row-oriented (not a vertical list) so 2-3 matches
+ * for the same category sit side by side as alternatives, not a stack the
+ * eye has to sort through. */
+function ServiceHero({ service, solo }: { service: MatchedService; solo: boolean }) {
   return (
     <Link
       href={`/knowledge/services/${service.slug}`}
-      className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary/50 hover:bg-primary/10"
+      className={
+        "group flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-primary/[0.06] p-4 transition-all hover:border-primary hover:bg-primary/10 sm:gap-4 sm:p-5 " +
+        (solo ? "" : "min-w-[15rem] shrink-0 sm:min-w-[18rem]")
+      }
     >
-      <div className="rounded-lg bg-primary/15 p-2 text-primary shrink-0">
-        <ClipboardList className="h-4 w-4" aria-hidden="true" />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground sm:h-12 sm:w-12">
+        <Zap className="h-5 w-5" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">{service.name}</p>
-        <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
-          {Number(service.baseFeeAmount) > 0 && (
+        <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Verified service &middot; start now</p>
+        <p className="mt-0.5 text-sm font-bold leading-snug text-foreground sm:text-base">{service.name}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {Number(service.baseFeeAmount) > 0 ? (
             <span className="flex items-center gap-1"><Banknote className="h-3 w-3" /> KES {Number(service.baseFeeAmount).toLocaleString()}</span>
+          ) : (
+            <span className="flex items-center gap-1 text-primary/80"><Banknote className="h-3 w-3" /> No fee</span>
           )}
           {service.estProcessingDays != null && (
             <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> ~{service.estProcessingDays} day{service.estProcessingDays === 1 ? "" : "s"}</span>
           )}
+          {service.isFullyDigital && (
+            <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" /> Online</span>
+          )}
         </div>
       </div>
-      <ArrowRight className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+      <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** The signature element: a horizontal, scannable strip of the real
+ * workflow's steps, so the "flow" is visible before committing to a click
+ * -- not just a promise that one exists behind a link. Only rendered when
+ * exactly one service matched (so it's unambiguous which journey is being
+ * previewed) and its steps have loaded. */
+function FlowPreview({ steps, serviceSlug }: { steps: { id: number | string; title: string }[]; serviceSlug: string }) {
+  if (steps.length === 0) return null;
+  const shown = steps.slice(0, 6);
+  const remaining = steps.length - shown.length;
+  return (
+    <Link
+      href={`/knowledge/services/${serviceSlug}`}
+      className="mt-3 block rounded-xl border border-border/70 bg-card/60 p-3.5 transition-colors hover:border-primary/30 sm:p-4"
+    >
+      <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">The steps, at a glance</p>
+      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        {shown.map((step, i) => (
+          <div key={step.id} className="flex shrink-0 items-center gap-1.5">
+            <div className="flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">{i + 1}</span>
+              <span className="whitespace-nowrap text-xs font-medium text-foreground">{step.title}</span>
+            </div>
+            {i < shown.length - 1 && <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground/40" aria-hidden="true" />}
+          </div>
+        ))}
+        {remaining > 0 && <span className="ml-1 shrink-0 text-xs font-medium text-muted-foreground">+{remaining} more</span>}
+      </div>
     </Link>
   );
 }
@@ -98,6 +149,16 @@ export default function BrowseExplorer() {
     [category, allServices]
   );
 
+  // The step-by-step "flow" preview only makes sense when there's exactly
+  // one unambiguous match -- otherwise it'd be unclear which journey the
+  // steps belong to. Cheap to fetch: one extra query, only when it applies.
+  const soloMatchSlug = matchedServices.length === 1 ? matchedServices[0].slug : undefined;
+  const { data: soloService } = trpc.ckm.getService.useQuery(
+    { slug: soloMatchSlug! },
+    { enabled: !!soloMatchSlug, staleTime: 5 * 60 * 1000 }
+  );
+  const flowSteps = (soloService as any)?.workflow?.steps ?? [];
+
   if (isLoading) return <BrowseSkeleton />;
 
   // A real fetch failure previously looked identical to "zero categories
@@ -144,99 +205,108 @@ export default function BrowseExplorer() {
           </p>
         )}
 
-        <nav aria-label="Browse hierarchy" className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-          <Link href="/browse" className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Browse</Link>
-          {ancestors.map((ancestor) => (
-            <span key={ancestor.slug} className="flex items-center gap-1.5">
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <Link href={`/browse/${encodeURIComponent(ancestor.slug)}`} className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">{ancestor.label}</Link>
-            </span>
-          ))}
-          {category && <span className="flex items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /><span className="font-medium text-foreground">{category.label}</span></span>}
-        </nav>
-
-        {category?.parentSlug && (
-          <Button variant="ghost" size="sm" className="mb-4 -ml-2" onClick={() => navigate(`/browse/${category.parentSlug}`)}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to {ancestors.at(-1)?.label ?? "Browse"}
-          </Button>
-        )}
+        {/* One compact line: back + full breadcrumb trail. The old layout
+            gave "Back" its own full-width row above an already-equivalent
+            breadcrumb -- two ways to say the same thing before the user
+            reaches anything useful. */}
+        <div className="mb-5 flex items-center gap-2">
+          {category?.parentSlug && (
+            <button
+              onClick={() => navigate(`/browse/${category.parentSlug}`)}
+              aria-label={`Back to ${ancestors.at(-1)?.label ?? "Browse"}`}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          <nav aria-label="Browse hierarchy" className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <Link href="/browse" className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Browse</Link>
+            {ancestors.map((ancestor) => (
+              <span key={ancestor.slug} className="flex items-center gap-1.5">
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <Link href={`/browse/${encodeURIComponent(ancestor.slug)}`} className="rounded px-1 py-0.5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">{ancestor.label}</Link>
+              </span>
+            ))}
+            {category && <span className="flex items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /><span className="font-medium text-foreground">{category.label}</span></span>}
+          </nav>
+        </div>
 
         <section className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{category ? "Category" : "Universal Browse"}</p>
           <h1 className="mt-2 font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
             {category?.label ?? "Explore life situations"}
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {category?.description ?? "Choose a verified life-navigation area. You can move through its existing hierarchy before starting guidance."}
           </p>
-          {/* Real services take priority: a category label that confidently
-              matches a verified service goes straight to its A-Z workflow.
-              "Start guidance" only appears here, as the primary action, when
-              no real workflow exists yet. */}
-          {matchedServices.length === 0 && destination?.kind === "guidance" && (
-            <Button className="mt-5" onClick={() => navigate(destination.href)}>
+        </section>
+
+        {/* The hero: a category whose label confidently matches a real,
+            verified service leads straight here. This is the dominant
+            element on the page whenever it applies -- not a card buried
+            below scaffolding -- because it's the fastest path to actually
+            finishing the task. Multiple matches sit side by side in a
+            horizontal row (alternatives to choose between), not stacked. */}
+        {matchedServices.length > 0 && (
+          <section className="mt-5 max-w-3xl">
+            <div className={matchedServices.length === 1 ? "" : "no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0"}>
+              {matchedServices.map((svc) => (
+                <ServiceHero key={svc.slug} service={svc} solo={matchedServices.length === 1} />
+              ))}
+            </div>
+            {soloMatchSlug && <FlowPreview steps={flowSteps} serviceSlug={soloMatchSlug} />}
+          </section>
+        )}
+
+        {/* No real workflow exists yet for this category -- Ask Haki chat
+            is the only option, so it's the primary action here (and only
+            here: the moment a real service exists, chat is demoted below). */}
+        {matchedServices.length === 0 && destination?.kind === "guidance" && (
+          <div className="mt-5 max-w-3xl">
+            <Button onClick={() => navigate(destination.href)}>
               <Sparkles className="mr-2 h-4 w-4" /> Start guidance for this area
             </Button>
-          )}
-        </section>
-
-        {matchedServices.length > 0 && (
-          <section className="mt-8 max-w-3xl" aria-labelledby="browse-real-services-heading">
-            <h2 id="browse-real-services-heading" className="font-display text-lg sm:text-xl font-semibold">
-              {matchedServices.length === 1 ? "Real service for this" : "Real services for this"}
-            </h2>
-            <div className="mt-4 space-y-2.5">
-              {matchedServices.map((svc) => <MatchedServiceCard key={svc.slug} service={svc} />)}
-            </div>
-          </section>
+          </div>
         )}
 
-        <section className="mt-9" aria-labelledby="browse-children-heading">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 id="browse-children-heading" className="font-display text-lg sm:text-xl font-semibold">
-                {category
-                  ? children.length
-                    ? "Explore within this area"
-                    : matchedServices.length > 0
-                      ? "No further subcategories"
-                      : "No further published subcategories"
-                  : "All published categories"}
-              </h2>
-              {category && children.length === 0 && matchedServices.length === 0 && (
-                <p className="mt-1 text-sm text-muted-foreground">Guidance appears above only when this category has an existing published query.</p>
-              )}
-            </div>
-            {category && <Link href="/browse" className="text-sm font-semibold text-primary hover:underline">All categories</Link>}
-          </div>
-          {children.length > 0 && (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {children.length > 0 && (
+          <section className="mt-8" aria-labelledby="browse-children-heading">
+            <h2 id="browse-children-heading" className="font-display text-lg sm:text-xl font-semibold">
+              {category ? "Explore within this area" : "All published categories"}
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {children.map((child) => <CategoryTile key={child.slug} category={child} childCount={(hierarchy.childrenByParent[child.slug] ?? []).length} />)}
             </div>
-          )}
-        </section>
-
-        {/* Ask Haki stays reachable as accompanying support, never the
-            destination itself -- demoted below the real content once any
-            exists (matched services or subcategories), primary only when
-            this category has neither. */}
-        {destination?.kind === "guidance" && (matchedServices.length > 0 || children.length > 0) && (
-          <section className="mt-8 max-w-3xl">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate(destination.href)}>
-              <MessageCircleQuestion className="h-3.5 w-3.5" /> Not finding it? Ask Haki about this situation
-            </Button>
           </section>
         )}
 
-        {category && siblings.length > 1 && (
-          <section className="mt-10 border-t pt-7" aria-labelledby="browse-siblings-heading">
-            <h2 id="browse-siblings-heading" className="font-display text-xl font-semibold">Related categories</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
+        {category && children.length === 0 && matchedServices.length === 0 && (
+          <p className="mt-5 max-w-2xl text-sm text-muted-foreground">
+            No real, verified guide exists for this yet -- ask Haki below, or try a related task.
+          </p>
+        )}
+
+        {/* One horizontal rail for every lateral move: sibling categories
+            plus (when it isn't already the primary action above) Ask Haki
+            as a small trailing option -- accompanying support, never the
+            destination for something real. */}
+        {category && (siblings.length > 1 || (destination?.kind === "guidance" && matchedServices.length > 0)) && (
+          <section className="mt-8 border-t pt-6" aria-labelledby="browse-siblings-heading">
+            <h2 id="browse-siblings-heading" className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Related tasks</h2>
+            <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-1">
               {siblings.filter((sibling) => sibling.slug !== category.slug).map((sibling) => (
-                <Link key={sibling.slug} href={`/browse/${encodeURIComponent(sibling.slug)}`} className="rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <Link key={sibling.slug} href={`/browse/${encodeURIComponent(sibling.slug)}`} className="shrink-0 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   {sibling.label}
                 </Link>
               ))}
+              {destination?.kind === "guidance" && matchedServices.length > 0 && (
+                <button
+                  onClick={() => navigate(destination.href)}
+                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
+                >
+                  <MessageCircleQuestion className="h-3.5 w-3.5" /> Not finding it? Ask Haki
+                </button>
+              )}
             </div>
           </section>
         )}
