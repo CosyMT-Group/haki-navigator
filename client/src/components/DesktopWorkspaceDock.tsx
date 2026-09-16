@@ -135,13 +135,18 @@ function AskHakiDockContent() {
     return {
       title: "What would you like to do today?",
       subtitle: "Select a guided journey or search verified procedures",
+      // These used to route straight into open-ended chat even though real,
+      // verified workflows already exist for every one of them (ke-svc-national-id-
+      // replacement, ke-svc-passport-application, ke-svc-business-name-registration)
+      // -- the exact dead-end the Browse and Life Events fixes addressed elsewhere.
+      // Linking directly here since this list is static, not data-driven.
       actions: [
-        { label: "Replace Lost ID / Passport", href: "/navigate?q=I%20lost%20my%20ID" },
-        { label: "Register a Business in Kenya", href: "/navigate?q=Start%20a%20business" },
+        { label: "Replace a Lost ID Card", href: "/knowledge/services/ke-svc-national-id-replacement" },
+        { label: "Apply for or Renew a Passport", href: "/knowledge/services/ke-svc-passport-application" },
+        { label: "Register a Business Name", href: "/knowledge/services/ke-svc-business-name-registration" },
         { label: "Report an Emergency", href: "/emergency" },
         { label: "Public Participation (CIPE)", href: "/cipe" },
         { label: "Search Official Gazette Notices", href: "/notices" },
-        { label: "Learn Land & Housing Rights", href: "/knowledge" },
       ],
     };
   };

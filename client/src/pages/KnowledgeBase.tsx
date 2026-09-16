@@ -482,16 +482,26 @@ function LifeEventsTab({ jurisdiction }: { jurisdiction: string }) {
   ) : (
     <div className="space-y-4">
       <EntityList
-        items={(data ?? []).map((le: any) => ({
-          entityType: "life_event" as CKMEntityType,
-          id: le.id,
-          slug: le.slug,
-          title: le.name,
-          description: le.description ?? undefined,
-          badge: le.urgency ? le.urgency.replace("_", " ") : undefined,
-          actionLabel: "See What To Do",
-          onAction: () => navigate(`/navigate?situation=${encodeURIComponent(le.name)}`),
-        }))}
+        items={(data ?? []).map((le: any) => {
+          // relatedWorkflows is a governed link (ckm_life_events.relatedWorkflowIds
+          // resolved server-side), not a guess -- when it's populated, this life
+          // event has a real, verified guide and should lead straight there
+          // instead of into open-ended chat about something we already know.
+          const relatedWorkflows: { slug: string; title: string }[] = le.relatedWorkflows ?? [];
+          const primary = relatedWorkflows[0];
+          return {
+            entityType: "life_event" as CKMEntityType,
+            id: le.id,
+            slug: le.slug,
+            title: le.name,
+            description: le.description ?? undefined,
+            badge: le.urgency ? le.urgency.replace("_", " ") : undefined,
+            actionLabel: primary
+              ? relatedWorkflows.length > 1 ? `See guides (${relatedWorkflows.length})` : "See the guide"
+              : "See What To Do",
+            onAction: () => navigate(primary ? `/knowledge/workflows/${primary.slug}` : `/navigate?situation=${encodeURIComponent(le.name)}`),
+          };
+        })}
         emptyMessage="No life events found."
       />
       <LoadMoreButton visibleCount={data?.length ?? 0} limit={limit} onClick={() => setLimit(l => l + PAGE_SIZE)} loading={isFetching} />

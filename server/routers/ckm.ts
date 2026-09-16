@@ -750,7 +750,30 @@ export const ckmRouter = router({
             .limit(input.limit)
             .offset(input.offset);
 
-          if (res && res.length > 0) return res;
+          if (res && res.length > 0) {
+            // relatedWorkflowIds is a governed, explicit link (not a text
+            // guess) to the real workflows for this life event -- resolve
+            // it to slugs here so a life event with a known answer can lead
+            // straight to it, instead of every life event dumping into
+            // open-ended chat regardless of whether real guidance exists.
+            const allWorkflowIds: number[] = [...new Set<number>(
+              res.flatMap((le) => ((le.relatedWorkflowIds as number[] | null) ?? []))
+            )];
+            let workflowsById = new Map<number, { slug: string; title: string }>();
+            if (allWorkflowIds.length > 0) {
+              const wfRows = await db
+                .select({ id: ckmWorkflows.id, slug: ckmWorkflows.slug, title: ckmWorkflows.title })
+                .from(ckmWorkflows)
+                .where(sql`${ckmWorkflows.id} IN (${sql.join(allWorkflowIds, sql`, `)})`);
+              workflowsById = new Map(wfRows.map((w) => [w.id, { slug: w.slug, title: w.title }]));
+            }
+            return res.map((le) => ({
+              ...le,
+              relatedWorkflows: ((le.relatedWorkflowIds as number[] | null) ?? [])
+                .map((id) => workflowsById.get(id))
+                .filter((w): w is { slug: string; title: string } => !!w),
+            }));
+          }
         }
       } catch (err: any) {
         console.warn("[ckm.listLifeEvents] DB error:", err.message);
@@ -764,7 +787,7 @@ export const ckmRouter = router({
           l => l.name.toLowerCase().includes(q) || (l.description && l.description.toLowerCase().includes(q))
         );
       }
-      return items.slice(input.offset, input.offset + input.limit);
+      return items.slice(input.offset, input.offset + input.limit).map((l) => ({ ...l, relatedWorkflows: [] as { slug: string; title: string }[] }));
     }),
 
   // ─── Knowledge Articles ────────────────────────────────────────────────────
