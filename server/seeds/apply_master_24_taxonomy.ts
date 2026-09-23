@@ -1,6 +1,6 @@
 import { getDb } from "../db";
 import { organizationSectorTaxonomy } from "../../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 
 async function main() {
     const db = await getDb();
@@ -49,7 +49,7 @@ async function main() {
 
     // Deactivate other existing top-level nodes not in desired list
     const desiredSlugs = desired.map((d) => d.slug);
-    const others = await db.select().from(organizationSectorTaxonomy).where(eq(organizationSectorTaxonomy.parentSlug, null)).then((r: any[]) => r);
+    const others = await db.select().from(organizationSectorTaxonomy).where(isNull(organizationSectorTaxonomy.parentSlug)).then((r: any[]) => r);
     for (const o of others) {
         if (!desiredSlugs.includes(o.slug)) {
             await db.update(organizationSectorTaxonomy).set({ isActive: false }).where(eq(organizationSectorTaxonomy.id, o.id));

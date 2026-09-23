@@ -128,6 +128,22 @@ function BrowseSkeleton() {
   );
 }
 
+// Business formation (Business Name / Private Limited Company) is real,
+// sourced, verified content -- but it lives in the separate journey-
+// template engine (server/routers/businessFormation.ts), not a ckm_service,
+// so findMatchingServices() can never see it. Rather than duplicating that
+// already-complete content into a second ckm_workflow record (which would
+// start with zero real steps -- the same "verified but empty" bug this
+// whole effort exists to eliminate), these categories link straight to the
+// existing, tested /start-a-business flow. Deliberately a short, exact map
+// (not fuzzy matching) since there are only two real entity types today.
+const BUSINESS_FORMATION_ROUTES: Record<string, string> = {
+  "biz-name-search": "/start-a-business/route/sole-trader",
+  "biz-company-ltd": "/start-a-business/route/private-limited-company",
+  "biz-brs-limited-co": "/start-a-business/route/private-limited-company",
+  "biz-register": "/start-a-business/choose",
+};
+
 export default function BrowseExplorer() {
   const [location, navigate] = useLocation();
   const slug = location.startsWith("/browse/") ? decodeURIComponent(location.slice("/browse/".length).split("/")[0] ?? "") : null;
@@ -138,6 +154,7 @@ export default function BrowseExplorer() {
   const children = category ? hierarchy.childrenByParent[category.slug] ?? [] : hierarchy.roots;
   const siblings = category?.parentSlug ? hierarchy.childrenByParent[category.parentSlug] ?? [] : hierarchy.roots;
   const destination = category ? resolveBrowseDestination(category) : null;
+  const businessFormationHref = category ? BUSINESS_FORMATION_ROUTES[category.slug] : undefined;
 
   // Bridge to the real CKM services: a category whose label confidently
   // matches a real, verified service should lead straight to that service's
@@ -247,7 +264,25 @@ export default function BrowseExplorer() {
             below scaffolding -- because it's the fastest path to actually
             finishing the task. Multiple matches sit side by side in a
             horizontal row (alternatives to choose between), not stacked. */}
-        {matchedServices.length > 0 && (
+        {businessFormationHref && (
+          <section className="mt-5 max-w-3xl">
+            <Link
+              href={businessFormationHref}
+              className="group flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-primary/[0.06] p-4 transition-all hover:border-primary hover:bg-primary/10 sm:gap-4 sm:p-5"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground sm:h-12 sm:w-12">
+                <Zap className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Verified · Business Registration Service</p>
+                <p className="mt-0.5 text-sm font-bold leading-snug text-foreground sm:text-base">Start business registration</p>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+
+        {!businessFormationHref && matchedServices.length > 0 && (
           <section className="mt-5 max-w-3xl">
             <div className={matchedServices.length === 1 ? "" : "no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0"}>
               {matchedServices.map((svc) => (
@@ -261,7 +296,7 @@ export default function BrowseExplorer() {
         {/* No real workflow exists yet for this category -- Ask Haki chat
             is the only option, so it's the primary action here (and only
             here: the moment a real service exists, chat is demoted below). */}
-        {matchedServices.length === 0 && destination?.kind === "guidance" && (
+        {!businessFormationHref && matchedServices.length === 0 && destination?.kind === "guidance" && (
           <div className="mt-5 max-w-3xl">
             <Button onClick={() => navigate(destination.href)}>
               <Sparkles className="mr-2 h-4 w-4" /> Start guidance for this area
@@ -280,7 +315,7 @@ export default function BrowseExplorer() {
           </section>
         )}
 
-        {category && children.length === 0 && matchedServices.length === 0 && (
+        {category && !businessFormationHref && children.length === 0 && matchedServices.length === 0 && (
           <p className="mt-5 max-w-2xl text-sm text-muted-foreground">
             No real, verified guide exists for this yet -- ask Haki below, or try a related task.
           </p>
