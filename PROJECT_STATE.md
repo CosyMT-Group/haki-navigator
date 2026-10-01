@@ -15,6 +15,121 @@ never `git add -A`.
 
 ---
 
+# HAKI AI DEVELOPMENT OPERATING PROTOCOL
+
+**Added 2026-10-01.** Governs how any Claude Code session — this one or a
+future one — does product-improvement work on HAKI. It does not replace the
+Database-First rule in `AGENTS.md` (that rule constrains *what data a page
+may show*; this protocol constrains *how a change gets made*). The six
+product roles (Product Director / Requirements Analyst / System Architect /
+UI-UX Designer / Developer / QA) are sequential lenses one session applies in
+order, not six persistent subagents — do not create six subagents for this;
+it is unnecessary complexity for this repository.
+
+## Development lifecycle
+
+| Stage | Purpose | Claude MAY | Claude MUST NOT | Artifact produced | Exit condition |
+|---|---|---|---|---|---|
+| EXPLORE | Understand current reality before anything else | Read code/DB/docs/memory, run read-only queries | Write code, write DB rows, assume staleness without checking | Findings summary (what exists, verified vs. assumed) | Owner has enough shared understanding to state a problem |
+| CLARIFY | Separate product intent from UX from requirements from implementation | Ask focused questions, restate the problem back | Jump to a solution, over-interrogate | Restated problem statement | Owner confirms "yes, that's the problem" |
+| REFINE | Turn the confirmed problem into a precise spec | Draft objective/current-vs-desired behavior/flows/states/rules/edge cases, label each CONFIRMED / INFERRED / UNRESOLVED | Write implementation code, guess at UNRESOLVED items | Spec with explicit CONFIRMED/INFERRED/UNRESOLVED labels | Owner resolves or accepts every UNRESOLVED item |
+| FREEZE | Lock the spec so later stages can't quietly drift from it | Record the frozen spec | Change the spec unilaterally once frozen | Timestamped frozen spec | Owner has seen and accepted it |
+| ARCHITECT | Decide EXISTING / REUSE / MODIFY / CREATE / DEPRECATE against the real repo | Inspect schema/routers/components, default to REUSE/MODIFY | Default to CREATE; start a parallel system/table/page when one already exists | Architecture decision list (one line per affected system) | Owner accepts the architecture (or it's obviously low-risk/mechanical) |
+| DESIGN | Decide the real UX against HAKI's existing design system | Evaluate hierarchy/spacing/states/consistency; propose reusing existing tokens/components | Invent a new visual language for one page | Design decision (reuse pattern X, or a specific deviation + reason) | Owner accepts the design direction |
+| BUILD | Implement exactly the frozen spec + accepted architecture/design | Write real code against real DB/API, connect frontend to backend | Use fake data/fake APIs/fake success/mock fallbacks; silently expand scope | Working code + clean `tsc` | Code does what the frozen spec says, nothing more |
+| TEST | Independently verify, not re-describe | Spawn a **fresh-context** QA pass (Agent tool) that exercises the real feature; run relevant tests | Mark something done because it compiles or renders once | QA report: what was actually exercised, what broke | QA pass reports no unresolved blocking issue |
+| REWORK | Fix what QA found | Fix the specific gap QA identified | Reopen the frozen spec/architecture/design without flagging it as a scope change | Updated code + re-run QA | QA passes clean |
+| APPROVE | Owner sign-off | Summarize what changed, what's now true, what's still open | Mark a capability "production-ready" unilaterally | Completion note in Active Development | Owner says so |
+
+Any stage may discover a genuine conflict with an earlier stage's decision
+(e.g. BUILD finds the frozen spec technically impossible as written). When
+that happens: **stop at that decision point and surface it to the Owner —
+never silently resolve it by redefining the earlier stage.**
+
+## Source of truth hierarchy
+
+```
+PRODUCT INTENT → REQUIREMENTS → ARCHITECTURE → DESIGN → IMPLEMENTATION → QA
+```
+
+Each stage's output is binding on every stage after it. A later stage
+finding a problem with an earlier one is a **stop-and-surface** event, never
+a silent override — this is what the FREEZE stage exists to protect.
+
+## Repository safety rule
+
+Before modifying anything in this repo:
+1. Run `git status` and read it.
+2. Identify every uncommitted/untracked file.
+3. Judge whether it looks related to the task at hand or to a different
+   (possibly concurrent) thread of work.
+
+Never, unless the Owner explicitly instructs it in that exact moment: `git
+reset`, `git checkout` to discard changes, discard uncommitted work,
+overwrite another session's edits, or revert a file for being unfamiliar.
+Unfamiliar uncommitted work is **potentially valuable**, not noise — this
+repo has a documented history of concurrent sessions (see "Session
+convention" above).
+
+## Maturity evaluation model
+
+Never summarize HAKI's state as one percentage. Score every capability
+independently across six dimensions:
+
+- **Functional completeness** — does the logic exist and handle its real cases?
+- **Data completeness** — is the data behind it real, and how much exists?
+- **Integration completeness** — are frontend, backend and DB actually wired end-to-end?
+- **Design quality** — does it match HAKI's design system and feel coherent?
+- **Test coverage** — is there a real, passing test exercising this?
+- **Production readiness** — see the ladder below.
+
+A capability can be strong on some axes and weak on others at the same time
+— that combination is the actual finding, never a single blended score.
+
+## Production readiness ladder
+
+```
+CODE EXISTS → FUNCTION WORKS → USER FLOW VERIFIED → DATA VERIFIED →
+INTEGRATION VERIFIED → QA PASSED → PRODUCTION READY
+```
+
+"TypeScript compiles" only proves the first rung. "The page renders" only
+proves the second. Nothing is called production-ready without climbing
+every rung, with evidence at each one.
+
+## HAKI Product Recovery Model (apply per capability, going forward)
+
+```
+CURRENT STATE → WHAT IS WRONG → DESIRED STATE → REQUIREMENTS →
+ARCHITECTURE → DESIGN → IMPLEMENTATION → QA → PRODUCTION VERIFICATION
+```
+
+The objective is never to rebuild HAKI. It is to move one real existing
+capability at a time from its current state to the Owner's actual intended
+state.
+
+## UI/UX evaluation checklist (per capability, not the whole platform at once)
+
+Shell · navigation · spacing · typography · hierarchy · density ·
+interaction patterns · responsive behavior · visual consistency ·
+empty/loading/error states · unnecessary visual noise · action clarity ·
+page composition · cross-page consistency. Always evaluate against HAKI's
+**existing** token system (`index.css` oklch tokens, forest-green primary /
+amber accent) and the `frontend-design` skill — never invent a new visual
+language for one page.
+
+## QA principle
+
+For non-trivial work, QA runs in a **fresh context** — an agent call with no
+memory of how the feature was built — and must independently: navigate the
+feature, exercise its real actions, inspect for console/runtime errors,
+verify backend behavior, verify database state, verify permissions, test
+meaningful edge cases, and check against the frozen spec's acceptance
+criteria. QA restating the developer's own explanation back does not count
+as QA.
+
+---
+
 ## What HAKI Navigator is
 
 Kenya-first "life navigation" platform — explains, compares, and routes
@@ -185,6 +300,68 @@ assuming something is missing — check first, it may already be built.
   the normal way — every schema change since has been applied by hand via
   `db.execute(sql...)` scripts instead. Worth a dedicated fix at some point,
   out of scope for any single feature session.
+
+## ACTIVE DEVELOPMENT
+
+*Control panel for whatever capability is currently in motion. One entry per
+active capability — move it into "Active threads" below as a dated log entry
+once APPROVED. Updated 2026-10-01; verify against current `git status`
+before trusting this as still-current.*
+
+**FEATURE / CAPABILITY**: CIPE cross-domain engagement index integration —
+`HomeCipePanel.tsx` reading `civic_engagement_index` instead of
+keyword-classifying raw consultation/poll rows.
+
+**PRODUCT INTENT**: Replace `HomeCipePanel.tsx`'s `classifyConsultation()`
+keyword matcher with the real shared `civic_engagement_index` table, so the
+homepage Public Participation panel reflects actual per-domain lifecycle
+state instead of guessing a domain from title/category text. This was a
+previously-logged open item (see "CIPE Six-Domain Architecture" section
+below, 2026-09-05/06: *"`HomeCipePanel.tsx` still classifies via
+keyword-matching... nothing reads from [`civic_engagement_index`] yet on the
+frontend"*).
+
+**CURRENT STAGE**: BUILD — uncommitted, not yet reached TEST.
+
+**REQUIREMENTS STATUS**: INFERRED from the pre-existing logged open item
+above; not freshly reconfirmed with the Owner this pass. Should go through
+CLARIFY/REFINE/FREEZE against this protocol before being treated as
+continuable, rather than assuming the inferred intent is correct.
+
+**ARCHITECTURE STATUS**: REUSE — the existing `civic_engagement_index` table
+and `engagementIndex.discover` procedure (both already existed from the
+Six-Domain build) are being read from; no new table created.
+
+**DESIGN STATUS**: Not evaluated this pass.
+
+**IMPLEMENTATION STATUS**: `HomeCipePanel.tsx` rewritten to call
+`engagementIndex.discover` instead of the old `cipe.listConsultations` +
+`polls.listPolls` pair; `server/_core/civicEngagementSync.ts` (new) adds
+`upsertEngagementIndex` / `syncAllCivicRecordsToIndex`; `participation.ts`
+and `polls.ts` are also modified (diff intent not independently re-verified
+this pass — predates this session, written by whichever thread last touched
+this).
+
+**QA STATUS**: Not run. `server/cipeEngagementIndexIntegration.test.ts`
+exists (untracked) but has not been executed/verified this pass.
+
+**BLOCKERS**: None technical. Process blocker: this work was never taken
+through CLARIFY/REFINE/FREEZE with the Owner before BUILD started.
+
+**FILES AFFECTED**: `client/src/components/HomeCipePanel.tsx` (modified),
+`server/routers/participation.ts` (modified), `server/routers/polls.ts`
+(modified), `server/_core/civicEngagementSync.ts` (new, untracked),
+`server/cipeEngagementIndexIntegration.test.ts` (new, untracked).
+
+**DATABASE AFFECTED**: Reads/writes `civic_engagement_index` only; no schema
+change.
+
+**LAST VERIFIED**: Not verified. `git status` confirms these files are still
+uncommitted as of 2026-10-01 — do not assume this compiles or passes tests
+without checking first.
+
+*(Separately untracked, unrelated to this capability, left untouched:
+`Kenya Service Ecosystem Research(HAKI)/` and `media/hakiapp.mp4`.)*
 
 ## Active threads (update when you start/finish something large)
 
