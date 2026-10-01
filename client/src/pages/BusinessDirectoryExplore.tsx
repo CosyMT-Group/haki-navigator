@@ -379,6 +379,16 @@ export default function BusinessDirectoryExplore() {
                     const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
                     const IconComponent = visuals.icon;
                     const numericCount = sub.count.toLocaleString();
+                    // A real, populated category invites the click (colored
+                    // icon, primary badge, bold "View All/Browse ->"). A
+                    // category with zero classified organizations is shown
+                    // honestly, not hidden -- but must not look identically
+                    // inviting, or a user can't tell "leads somewhere" from
+                    // "doesn't yet" until after the click. Reuses the same
+                    // muted treatment this file already uses for the
+                    // uncategorized-organizations row below, rather than
+                    // introducing a new visual language.
+                    const isEmpty = sub.count === 0;
 
                     return (
                       <InteractiveRow
@@ -387,7 +397,9 @@ export default function BusinessDirectoryExplore() {
                           // A leaf node has nothing further to drill into --
                           // go straight to the real organization listing.
                           // Anything else drills one level deeper within
-                          // Explore, updating the breadcrumb trail.
+                          // Explore, updating the breadcrumb trail. Still
+                          // reachable when empty -- an honest "0 results"
+                          // page, never a disabled dead click.
                           if (sub.isLeaf) navigateToListing(sub.slug);
                           else navigateToNode(sub.slug);
                         }}
@@ -395,29 +407,46 @@ export default function BusinessDirectoryExplore() {
                       >
                         {/* Left Group: Icon + Title & Subtitle */}
                         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                          <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
+                          <div className={cn(
+                            "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform",
+                            isEmpty ? "bg-muted text-muted-foreground border-border" : visuals.color
+                          )}>
                             <IconComponent className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
+                            <h3 className={cn(
+                              "text-sm sm:text-base font-black transition-colors truncate",
+                              isEmpty ? "text-muted-foreground" : "text-foreground group-hover:text-primary"
+                            )}>
                               {sub.label}
                             </h3>
                             <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
-                              {sub.isLeaf ? "Organizations" : "Further categories inside"}
+                              {isEmpty ? "No organizations classified yet" : sub.isLeaf ? "Organizations" : "Further categories inside"}
                             </p>
                           </div>
                         </div>
 
                         {/* Right Group: Count Badge + View All Link */}
                         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                          <Badge className="bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                          <Badge className={cn(
+                            "font-extrabold text-xs px-2.5 py-0.5 rounded-full border",
+                            isEmpty
+                              ? "bg-muted text-muted-foreground border-border"
+                              : "bg-primary/10 hover:bg-primary/15 text-primary border-primary/20"
+                          )}>
                             {numericCount}
                           </Badge>
 
-                          <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                            <span>{sub.isLeaf ? "View All" : "Browse"}</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
+                          {isEmpty ? (
+                            <span className="text-muted-foreground font-bold text-xs sm:text-sm whitespace-nowrap">
+                              Not yet available
+                            </span>
+                          ) : (
+                            <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
+                              <span>{sub.isLeaf ? "View All" : "Browse"}</span>
+                              <ArrowRight className="w-4 h-4" />
+                            </span>
+                          )}
                         </div>
                       </InteractiveRow>
                     );
