@@ -219,12 +219,25 @@ assuming something is missing — check first, it may already be built.
   "All Sectors" facet set vs. forcing a sector choice) before fixing —
   flagged, not fixed, to avoid a shallow patch on a page already mid-way
   through the taxonomy migration (see next item).
-- [ ] **KRA exists as 2 separate canonical organizations**
-  (business_profiles + ckm_organisations, both `kenya-revenue-authority`
-  slug) and **Davis & Shirtliff Kenya** is a probable near-duplicate of
-  business_profiles org 577. Both flagged since 2026-08-30, not merged —
-  needs explicit go-ahead (identity merges are never done unilaterally on
-  this project).
+- [x] **2026-10-02**: **KRA duplicate — re-checked, already resolved,
+  this note was stale.** `business_profiles` id 3 and `ckm_organisations`
+  id 23 both already point to the same canonical `organizationId` (3); the
+  two duplicate organizations rows (626, 635) were already merged into org
+  3 via `organization_merge_map` back on 2026-08-30 (entries 25/26). Nothing
+  left to merge — the original 2026-08-30 note describing this as unresolved
+  was simply never updated after that earlier fix.
+- [x] **2026-10-02**: **Davis & Shirtliff Kenya merged** (Owner go-ahead
+  given) — org 658 ("Davis & Shirtliff Kenya") was a bare orphan
+  organizations row (no business_profiles, no ckm_organisations, no
+  classifications, just one institution-type tag) duplicating org 577
+  ("Davis & Shirtliff", the fully-verified canonical record: founded 1946,
+  real website, verified description). Merged 658 → 577 via
+  `organization_merge_map`; retired name added as an alias; its
+  `private_company` institution-type tag carried over to 577 (which had
+  none). **Not touched**: org 1336 "Davis & Shirtliff Regulated
+  Non-WDTSacco" — confirmed to be a genuinely distinct real entity (the
+  staff SACCO/credit union, a separate legal entity under SASRA, not the
+  company itself), correctly excluded from this merge.
 - [ ] **`consultations.isDemo` schema-drift bug** — re-verified 2026-09-05,
   **column exists live now**, this is CLOSED. (Was open as of 2026-08-27;
   fixed by the participation-content seeding work in commit `e5275be`.)
