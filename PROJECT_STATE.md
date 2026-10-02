@@ -254,15 +254,45 @@ assuming something is missing — check first, it may already be built.
   fixed by the participation-content seeding work in commit `e5275be`.)
 
 ### P1 — real, scoped gaps (engineering-only, no product decision needed)
-- Cascading Sector→Industry→Sub-industry filter UI on
-  `BusinessDirectoryExplore.tsx`/`BusinessDirectorySearch.tsx`/
-  `RegisterOrganization.tsx` still uses the older 2-level `getSectorTaxonomy`
-  + hardcoded `ecosystemIntelligence.ts` `ECOSYSTEMS` array in most places
-  (only `RegisterOrganization.tsx`'s `TaxonomyCascadeSelect` uses the real
-  N-level cascade). `categoryFilterMetadata.ts`'s `CATEGORY_FILTER_REGISTRY`
-  is a third, independently-hardcoded sector list (source of the
-  "Government & Public Institutions" label above, which doesn't match
-  either the old OR new canonical taxonomy strings).
+- [x] **2026-10-02**: **Re-investigated — this note was substantially
+  stale, not a live bug.** Checked all three "independently-hardcoded"
+  systems named above against the real 28 top-level
+  `organization_sector_taxonomy` nodes:
+  - `getSectorTaxonomy` (the backend procedure behind Search's "Subcategory"
+    dropdown) was already fixed 2026-09-15 (its own code comment documents
+    this) to source from `organizationSectorTaxonomy` +
+    `organizationClassifications` — the same canonical table/join every
+    other count/browse/search endpoint uses — not a parallel stale system.
+  - `BusinessDirectoryExplore.tsx` already uses the real N-level cascade
+    (`getTaxonomyChildrenWithCounts`/`getTaxonomyTree`) as its primary data
+    source, not the old 2-level endpoint (likely migrated during the
+    Explore-by-Ecosystem capability, 2026-10-01, without this note being
+    updated to match).
+  - `BusinessDirectorySearch.tsx` already treats Explore's real N-level
+    cascade (`taxonomyNode` param → `browseOrganizations`, descendant-
+    inclusive, all three org types) as the primary path, with the
+    ecosystem/subcategory path kept as a **documented, intentional
+    fallback** for entry points not yet using the cascade — not an
+    accidental duplicate, and its data is the same real canonical source
+    per the point above.
+  - `ecosystemIntelligence.ts`'s `ECOSYSTEMS` array: all 28 `key` values
+    checked programmatically against the real 28 top-level taxonomy
+    slugs — **zero drift**, exact 1:1 match. This is legitimate
+    display-metadata (icons/colors/descriptions the raw taxonomy table
+    doesn't carry), not a duplicate naming list.
+  - `categoryFilterMetadata.ts`'s `CATEGORY_FILTER_REGISTRY`: all 12
+    authored keys checked against the real 28 — **zero orphaned/stale
+    keys**. This is hand-authored, sector-specific facet-field metadata
+    (e.g. Government's "Parent Ministry" dropdown) by design, not a
+    competing sector-naming list — confirmed legitimately different in
+    *purpose* from the taxonomy itself, not drifted from it.
+  - **Conclusion**: no further engineering needed here. What this note
+    described as live fragmentation in 2026-09-05 was resolved by
+    subsequent, separate work (the 2026-09-15 `getSectorTaxonomy` fix and
+    the 2026-10-01 Explore-by-Ecosystem capability) without this P1 entry
+    being updated to reflect it. Closing it now rather than doing
+    speculative unification work on a system that's already correctly
+    synced.
 - Institution-type/government-level filters exist as real backend endpoints
   (`getInstitutionTypesByCategory`, `getGovernmentLevels`) but aren't wired
   into Explore/Search as selectable chips — only the "Parent Ministry"/
