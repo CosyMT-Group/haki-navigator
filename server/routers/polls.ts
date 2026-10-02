@@ -322,52 +322,8 @@ function jsonValue<T>(value: unknown, fallback: T): T {
 // open/schedule mutation upserts one row into civic_engagement_index --
 // the single shared, denormalized read-side pointer used for cross-domain
 // discovery/search/homepage ribbons. This is intentionally the ONLY thing
-// POLL and the other five domains ever write to the same table; the real
-// participation data always stays in the domain's own tables. Exported so
-// SURVEY/CONSULTATION/PETITION/HEARING routers (built in later phases)
-// call the exact same helper rather than reimplementing the upsert.
-export async function upsertEngagementIndex(
-  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
-  entry: {
-    domainType: "poll" | "survey" | "consultation" | "hearing" | "petition" | "research";
-    domainEntityId: number;
-    organizationId: number | null;
-    title: string;
-    slug: string;
-    status: string;
-    county?: string | null;
-    jurisdiction?: string | null;
-    category?: string | null;
-    participationClosesAt?: Date | null;
-  },
-) {
-  await db.insert(civicEngagementIndex)
-    .values({
-      domainType: entry.domainType,
-      domainEntityId: entry.domainEntityId,
-      organizationId: entry.organizationId,
-      title: entry.title,
-      slug: entry.slug,
-      status: entry.status,
-      county: entry.county ?? null,
-      jurisdiction: entry.jurisdiction ?? null,
-      category: entry.category ?? null,
-      participationClosesAt: entry.participationClosesAt ?? null,
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [civicEngagementIndex.domainType, civicEngagementIndex.domainEntityId],
-      set: {
-        title: entry.title,
-        status: entry.status,
-        county: entry.county ?? null,
-        jurisdiction: entry.jurisdiction ?? null,
-        category: entry.category ?? null,
-        participationClosesAt: entry.participationClosesAt ?? null,
-        updatedAt: new Date(),
-      },
-    });
-}
+import { upsertEngagementIndex } from "../_core/civicEngagementSync";
+export { upsertEngagementIndex, type EngagementIndexEntry } from "../_core/civicEngagementSync";
 
 function toDemoPoll(poll: IntelligentPoll): IntelligentPoll {
   return {
@@ -1338,6 +1294,16 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
         researchProjectId: project.id, actorUserId: ctx.user.id, actorRole: access.role, eventType: "published", metadata: {},
       });
       const [updated] = await db.select().from(civicResearchProjects).where(eq(civicResearchProjects.id, project.id)).limit(1);
+      await upsertEngagementIndex(db, {
+        domainType: "research",
+        domainEntityId: updated.id,
+        organizationId: updated.organizationId,
+        title: updated.title,
+        slug: `${updated.topicSlug}-${updated.id}`,
+        status: "published",
+        jurisdiction: "KE",
+        category: "Civic Research",
+      });
       return updated;
     }),
 

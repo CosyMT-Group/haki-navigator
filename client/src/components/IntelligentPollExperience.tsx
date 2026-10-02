@@ -20,12 +20,12 @@ import { toast } from "sonner";
 import { Link } from "wouter";
 
 interface IntelligentPollExperienceProps {
-  pollSlug?: string;
+  pollSlug: string;
   onCompleted?: () => void;
   standalone?: boolean;
 }
 
-export default function IntelligentPollExperience({ pollSlug = "finance-bill-2026-digital-tax", onCompleted, standalone = false }: IntelligentPollExperienceProps) {
+export default function IntelligentPollExperience({ pollSlug, onCompleted, standalone = false }: IntelligentPollExperienceProps) {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [showFullBackground, setShowFullBackground] = useState(false);
   const [showAskHaki, setShowAskHaki] = useState(false);

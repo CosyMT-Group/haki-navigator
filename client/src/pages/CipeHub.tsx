@@ -3,7 +3,6 @@ import CipeDecisionIntelligence from "@/components/CipeDecisionIntelligence";
 import IntelligentPollExperience from "@/components/IntelligentPollExperience";
 import SurveyEngine from "@/components/engagement/SurveyEngine";
 import PetitionEngine from "@/components/engagement/PetitionEngine";
-import HearingEngine from "@/components/engagement/HearingEngine";
 import { trpc } from "@/lib/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,7 +15,7 @@ import {
   Users, MessageSquare, ShieldCheck, ArrowRight, BarChart3, Clock, Search,
   BookOpen, Building2, FileText, CheckCircle2, AlertTriangle, Sparkles,
   HelpCircle, Filter, ChevronRight, Globe2, PlusCircle, Vote,
-  RefreshCw, ClipboardCheck, Gavel, Calendar, Users2
+  RefreshCw, ClipboardCheck, Users2
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -82,16 +81,18 @@ export default function CipeHub() {
 
   const { data: analytics } = trpc.cipe.getCivicAnalytics.useQuery();
 
-  // Real backend, real (currently small/zero) data -- SURVEY/HEARING/
-  // PETITION are new CIPE domains (2026-09-06) with working tRPC APIs but
-  // no dedicated frontend yet. These tabs are the honest placeholder: real
-  // queries, real empty states, never fabricated content.
+  // Real backend, real data -- Surveys and Petitions are real CIPE domains
+  // with working tRPC APIs. Honest empty states where nothing's published
+  // yet, never fabricated content. Hearings/Research remain real domains in
+  // the backend (never deleted) but are intentionally not surfaced here --
+  // HAKI's public participation surface is scoped to Polls, Surveys,
+  // Consultations and Petitions.
   const { data: surveys } = trpc.surveys.listSurveys.useQuery();
-  const { data: hearings } = trpc.hearings.listHearings.useQuery();
   const { data: petitions } = trpc.petitions.listPetitions.useQuery();
+  const { data: polls } = trpc.polls.listPolls.useQuery({});
   const [selectedSurveySlug, setSelectedSurveySlug] = useState<string | null>(null);
-  const [selectedHearingSlug, setSelectedHearingSlug] = useState<string | null>(null);
   const [selectedPetitionSlug, setSelectedPetitionSlug] = useState<string | null>(null);
+  const [selectedPollSlug, setSelectedPollSlug] = useState<string | null>(null);
 
   return (
 
@@ -156,10 +157,6 @@ export default function CipeHub() {
             <TabsTrigger value="surveys" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
               <ClipboardCheck className="w-4 h-4 shrink-0 text-purple-600" />
               <span className="truncate">Surveys ({surveys?.length || 0})</span>
-            </TabsTrigger>
-            <TabsTrigger value="hearings" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <Gavel className="w-4 h-4 shrink-0 text-teal-600" />
-              <span className="truncate">Hearings ({hearings?.length || 0})</span>
             </TabsTrigger>
             <TabsTrigger value="petitions" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
               <FileText className="w-4 h-4 shrink-0 text-rose-600" />
@@ -308,25 +305,63 @@ export default function CipeHub() {
             )}
           </TabsContent>
 
-          {/* TAB: INTELLIGENT POLL EXPERIENCE */}
+          {/* TAB: INTELLIGENT POLL EXPERIENCE -- real backend
+              (server/routers/polls.ts civic_polls) via the same
+              trpc.polls.listPolls query PollsHub.tsx uses. Previously this
+              tab hardcoded pollSlug="finance-bill-2026-digital-tax", a slug
+              that never existed in civic_polls, so getPollBySlug always
+              threw NOT_FOUND here. Fixed to list the real active polls and
+              let the citizen pick one, same select-then-take pattern as
+              Surveys/Petitions below. */}
           <TabsContent value="polls" className="space-y-6">
-            <div className="flex items-center justify-between p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900">
-              <div className="flex items-center gap-3">
-                <Vote className="w-6 h-6 text-blue-600" />
-                <div>
-                  <h3 className="font-bold text-sm text-blue-950 dark:text-blue-100">Intelligent Poll Experience</h3>
-                  <p className="text-xs text-blue-800 dark:text-blue-300">Fast, informed public opinion gathering. Essential verified background provided before voting.</p>
-                </div>
+            {selectedPollSlug ? (
+              <div className="space-y-3">
+                <Button variant="outline" size="sm" onClick={() => setSelectedPollSlug(null)} className="text-xs font-bold">← Back to Polls</Button>
+                <IntelligentPollExperience pollSlug={selectedPollSlug} />
               </div>
-              <Link href="/polls">
-                <Button size="sm" variant="outline" className="text-xs font-bold gap-1 bg-card">
-                  <span>Explore All Polls Hub</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Button>
-              </Link>
-            </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900">
+                  <div className="flex items-center gap-3">
+                    <Vote className="w-6 h-6 text-blue-600" />
+                    <div>
+                      <h3 className="font-bold text-sm text-blue-950 dark:text-blue-100">Intelligent Poll Experience</h3>
+                      <p className="text-xs text-blue-800 dark:text-blue-300">Fast, informed public opinion gathering. Essential verified background provided before voting.</p>
+                    </div>
+                  </div>
+                  <Link href="/polls">
+                    <Button size="sm" variant="outline" className="text-xs font-bold gap-1 bg-card">
+                      <span>Explore All Polls Hub</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
+                </div>
 
-            <IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />
+                {!polls || polls.length === 0 ? (
+                  <Card className="border-dashed border-2 py-16 text-center">
+                    <CardContent className="space-y-2">
+                      <Vote className="w-12 h-12 text-muted-foreground mx-auto" />
+                      <h3 className="text-lg font-bold text-foreground">No polls published yet</h3>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">Verified issuers can publish Intelligent Polls through their CIPE workspace. None have gone live yet.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {polls.map((p: any) => (
+                      <Card key={p.id} onClick={() => setSelectedPollSlug(p.slug)} className="hover:border-blue-400 transition-colors cursor-pointer">
+                        <CardContent className="p-4 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-sm text-foreground truncate">{p.title}</h4>
+                            <p className="text-xs text-muted-foreground">{p.totalResponses.toLocaleString()} response(s) &middot; {p.organization?.name}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </TabsContent>
 
           {/* TAB: SURVEYS -- real backend (server/routers/surveys.ts) with a
@@ -363,52 +398,6 @@ export default function CipeHub() {
                           <div className="min-w-0">
                             <h4 className="font-bold text-sm text-foreground truncate">{s.title}</h4>
                             <p className="text-xs text-muted-foreground">{s.totalResponses} response(s) &middot; {s.status}</p>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </TabsContent>
-
-          {/* TAB: HEARINGS -- real backend (server/routers/hearings.ts) with
-              a real registration/minutes flow (HearingEngine). Scheduling/
-              registration/minutes, not a vote -- see the count rendered as
-              slots, not responses. */}
-          <TabsContent value="hearings" className="space-y-4">
-            {selectedHearingSlug ? (
-              <div className="space-y-3">
-                <Button variant="outline" size="sm" onClick={() => setSelectedHearingSlug(null)} className="text-xs font-bold">← Back to Hearings</Button>
-                <HearingEngine hearingSlug={selectedHearingSlug} />
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 p-4 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900">
-                  <Gavel className="w-6 h-6 text-teal-600 shrink-0" />
-                  <div>
-                    <h3 className="font-bold text-sm text-teal-950 dark:text-teal-100">Public Hearings</h3>
-                    <p className="text-xs text-teal-800 dark:text-teal-300">Scheduled events with limited oral-submission slots. Outcome is published minutes, not a percentage.</p>
-                  </div>
-                </div>
-                {!hearings || hearings.length === 0 ? (
-                  <Card className="border-dashed border-2 py-16 text-center">
-                    <CardContent className="space-y-2">
-                      <Calendar className="w-12 h-12 text-muted-foreground mx-auto" />
-                      <h3 className="text-lg font-bold text-foreground">No hearings scheduled yet</h3>
-                      <p className="text-sm text-muted-foreground max-w-md mx-auto">Convening bodies can schedule public hearings with registration slots through their CIPE workspace.</p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {hearings.map((h: any) => (
-                      <Card key={h.id} onClick={() => setSelectedHearingSlug(h.slug)} className="hover:border-teal-400 transition-colors cursor-pointer">
-                        <CardContent className="p-4 flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-sm text-foreground truncate">{h.title}</h4>
-                            <p className="text-xs text-muted-foreground">{new Date(h.scheduledStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} &middot; {h.status}</p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                         </CardContent>

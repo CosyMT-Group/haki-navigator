@@ -9,6 +9,7 @@ import crypto from "crypto";
 import { publishCivicNotification } from "../_core/civicNotifications";
 import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
 import { requireOrgAccess, type OrgRole } from "../_core/orgAccess";
+import { upsertEngagementIndex } from "../_core/civicEngagementSync";
 
 const HASH_SALT = "HAKI_NAVIGATOR_CIPE_SALT_2026_KE";
 function generateSha256(val: string): string {
@@ -431,6 +432,18 @@ export const participationRouter = router({
         eventType: "open_official_consultation"
       } as any);
 
+      await upsertEngagementIndex(db, {
+        domainType: "consultation",
+        domainEntityId: consultation.id,
+        organizationId: consultation.organizationId,
+        title: consultation.title,
+        slug: consultation.slug,
+        status: "open",
+        jurisdiction: consultation.jurisdiction,
+        category: consultation.category,
+        participationClosesAt: consultation.collectionWindowEnd,
+      });
+
       return { success: true };
     }),
 
@@ -508,6 +521,19 @@ export const participationRouter = router({
         actorId: ctx.user.id,
         eventType: "close_official_consultation"
       } as any);
+
+      await upsertEngagementIndex(db, {
+        domainType: "consultation",
+        domainEntityId: consultation.id,
+        organizationId: consultation.organizationId,
+        title: consultation.title,
+        slug: consultation.slug,
+        status: "closed",
+        jurisdiction: consultation.jurisdiction,
+        category: consultation.category,
+        participationClosesAt: new Date(),
+      });
+
       return { success: true };
     }),
 

@@ -113,7 +113,7 @@ export const EXPLORE_HAKI_QUICK_LINKS: Record<string, Array<{ href: string; labe
   ],
   "/cipe": [
     { href: "/cipe?type=consultation", label: "Consultations", description: "Share input on current consultations" },
-    { href: "/cipe?type=hearing", label: "Public hearings", description: "Find upcoming hearings and participation routes" },
+    { href: "/cipe?tab=petitions", label: "Petitions", description: "Sign or start a citizen petition" },
   ],
   "/my-journeys": [
     { href: "/workspace", label: "My workspace", description: "Return to your personal starting point" },
@@ -825,7 +825,6 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                         { tab: "consultations", label: "Consultations", description: "Government-mandated public participation on bills, budgets, and regulatory reviews", hoverClass: "hover:bg-blue-50 dark:hover:bg-blue-950/40 group-hover:text-blue-600", badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" },
                         { tab: "polls", label: "Polls", description: "Quick, informed public opinion in under 30 seconds", hoverClass: "hover:bg-purple-50 dark:hover:bg-purple-950/40 group-hover:text-purple-600", badgeClass: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", count: participationCounts?.polls },
                         { tab: "surveys", label: "Surveys", description: "Multi-question instruments -- one submission covers every question", hoverClass: "hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/40 group-hover:text-fuchsia-600", badgeClass: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300" },
-                        { tab: "hearings", label: "Hearings", description: "Scheduled events with limited oral-submission slots and published minutes", hoverClass: "hover:bg-teal-50 dark:hover:bg-teal-950/40 group-hover:text-teal-600", badgeClass: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300" },
                         { tab: "petitions", label: "Petitions", description: "Citizen-started, not organization-created -- signatures toward a public threshold", hoverClass: "hover:bg-rose-50 dark:hover:bg-rose-950/40 group-hover:text-rose-600", badgeClass: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
                       ];
                       const participationCount = participationCounts?.polls;

@@ -305,60 +305,117 @@ assuming something is missing — check first, it may already be built.
 
 *Control panel for whatever capability is currently in motion. One entry per
 active capability — move it into "Active threads" below as a dated log entry
-once APPROVED. Updated 2026-10-01; verify against current `git status`
+once APPROVED. Updated 2026-10-02; verify against current `git status`
 before trusting this as still-current.*
 
-**FEATURE / CAPABILITY**: CIPE cross-domain engagement index integration —
-`HomeCipePanel.tsx` reading `civic_engagement_index` instead of
-keyword-classifying raw consultation/poll rows.
+**FEATURE / CAPABILITY**: CIPE scoped to four citizen-facing domains (Polls,
+Surveys, Consultations, Petitions) — Hearings/Research hidden from
+navigation, not deleted — plus the engagement-index integration this
+capability builds on top of.
 
-**PRODUCT INTENT**: Replace `HomeCipePanel.tsx`'s `classifyConsultation()`
-keyword matcher with the real shared `civic_engagement_index` table, so the
-homepage Public Participation panel reflects actual per-domain lifecycle
-state instead of guessing a domain from title/category text. This was a
-previously-logged open item (see "CIPE Six-Domain Architecture" section
-below, 2026-09-05/06: *"`HomeCipePanel.tsx` still classifies via
-keyword-matching... nothing reads from [`civic_engagement_index`] yet on the
-frontend"*).
+**PRODUCT INTENT** (Owner's own words, 2026-10-01): *"on cipe we need only
+polls, survey, participate eg for bills eg 2024 finance bill and any other
+public participation that can be deem necessary and finally petitions. makes
+sure they are working end to end remove the rest, make sure even the
+counter are wrking and mail sunmisison is working use hakinavigator@gmail to
+test recipient... working on this section completely and well designed."*
+Clarified via AskUserQuestion: "remove" means hide from navigation while
+keeping the underlying data (Hearings/Research stay real domains in the
+backend); email delivery uses Gmail SMTP with an app password; the real
+Finance Bill 2024 content should be researched and added for real, not
+stubbed.
 
-**CURRENT STAGE**: BUILD — uncommitted, not yet reached TEST.
+This absorbs the previously-logged, never-CLARIFYed engagement-index
+integration (`HomeCipePanel.tsx` reading `civic_engagement_index` instead of
+keyword-classifying raw rows) — that work is now confirmed aligned with this
+capability's intent rather than a separate violation, since the same file is
+the one being scoped down to 4 domains.
 
-**REQUIREMENTS STATUS**: INFERRED from the pre-existing logged open item
-above; not freshly reconfirmed with the Owner this pass. Should go through
-CLARIFY/REFINE/FREEZE against this protocol before being treated as
-continuable, rather than assuming the inferred intent is correct.
+**CURRENT STAGE**: BUILD — scoping + counters verified; email/mailer not yet
+built (blocked on Owner-supplied Gmail App Password).
 
-**ARCHITECTURE STATUS**: REUSE — the existing `civic_engagement_index` table
-and `engagementIndex.discover` procedure (both already existed from the
-Six-Domain build) are being read from; no new table created.
+**REQUIREMENTS STATUS**: FROZEN against the Owner's verbatim request above
+plus the three AskUserQuestion answers (hide-not-delete; Gmail SMTP; research
+Finance Bill 2024 for real).
 
-**DESIGN STATUS**: Not evaluated this pass.
+**ARCHITECTURE STATUS**: REUSE only. No new tables. `civic_engagement_index`,
+`engagementIndex.discover`, and all 4 domains' existing routers/tables are
+unchanged in shape. Hearings/Research remain fully real in the backend
+(`civic_hearings`, `civic_research_projects`, `HearingEngine.tsx`) — hidden
+only from `AppLayout.tsx` nav and `CipeHub.tsx` tabs/`HomeCipePanel.tsx`
+ribbon. A petition-recipient-email column and a mailer utility are the only
+architecture additions still to come.
 
-**IMPLEMENTATION STATUS**: `HomeCipePanel.tsx` rewritten to call
-`engagementIndex.discover` instead of the old `cipe.listConsultations` +
-`polls.listPolls` pair; `server/_core/civicEngagementSync.ts` (new) adds
-`upsertEngagementIndex` / `syncAllCivicRecordsToIndex`; `participation.ts`
-and `polls.ts` are also modified (diff intent not independently re-verified
-this pass — predates this session, written by whichever thread last touched
-this).
+**DESIGN STATUS**: No new UI surfaces designed; existing Surveys/Petitions
+select-then-take card pattern reused for Polls (see IMPLEMENTATION below) for
+visual/interaction consistency across all 4 tabs.
 
-**QA STATUS**: Not run. `server/cipeEngagementIndexIntegration.test.ts`
-exists (untracked) but has not been executed/verified this pass.
+**IMPLEMENTATION STATUS**:
+- `client/src/components/HomeCipePanel.tsx` — reads `engagementIndex.discover`
+  (pre-existing uncommitted work); ribbon/filter/domain maps narrowed to
+  poll/survey/consultation/petition only (today's addition on the same file).
+- `client/src/components/AppLayout.tsx` — Public Participation dropdown and
+  `/cipe` quick-links no longer surface a Hearings entry; added a Petitions
+  quick-link in its place.
+- `client/src/pages/CipeHub.tsx` — Hearings tab (trigger + content block +
+  `HearingEngine` import + related state) removed from the UI. Research had
+  no UI surface already (confirmed via repo-wide grep, zero references).
+- **Real bug found and fixed this pass**: the Polls tab hardcoded
+  `<IntelligentPollExperience pollSlug="finance-bill-2026-digital-tax" />` —
+  a slug that never existed in `civic_polls` (confirmed via direct DB query),
+  so `getPollBySlug` threw `NOT_FOUND` on every load of that tab, and the 6
+  real active polls (Leadership Priority 2027, Taxation Impact, Household
+  Financial Pressure, Food & Fuel Prices, Employment & Income, Government
+  Economic Priority) were unreachable from CIPE Hub. Fixed by replacing the
+  hardcoded slug with a real `polls.listPolls` list + select-then-take flow,
+  matching the pattern Surveys/Petitions already used correctly.
+  `IntelligentPollExperience`'s `pollSlug` prop also had that same fabricated
+  string as its default value — removed; the prop is now required so no
+  future caller can silently fall back to it.
+- Real 2024 Finance Bill consultation (id 13, slug `finance-bill-2024`)
+  created via `participation.adminCreateOfficialConsultation` using real,
+  independently-verified facts (dates, 604 total memoranda = 203 stakeholder +
+  401 online, official PDF URL, National Assembly Standing Order 127(3)
+  mandate) — not a stub.
+- Counters verified real/correct by direct code read for all 4 kept domains:
+  Petitions (`totalSignatures + 1` on real signature), Surveys
+  (`totalResponses + 1` on real response), Consultations (`count()` computed
+  live from `participationResponses`), Polls (`totalResponses + 1` via SQL on
+  real submission — confirmed separately from the SEED_POLLS illustrative
+  fallback array, which only activates if `civic_polls` is unreachable/empty,
+  not in the current always-populated state).
+- `npm run check` (tsc --noEmit) clean after all edits.
+- Browser-verified via Playwright: CIPE Hub Polls tab lists all 6 real polls
+  with real response counts/issuers, no fabricated content, clicking through
+  loads the real voting flow, zero console errors.
 
-**BLOCKERS**: None technical. Process blocker: this work was never taken
-through CLARIFY/REFINE/FREEZE with the Owner before BUILD started.
+**QA STATUS**: `server/cipeEngagementIndexIntegration.test.ts` (7 tests) and
+`server/ckmListServicesHonesty.test.ts` (2 tests) both run and pass this
+pass. No fresh-context QA agent pass yet for the scoping+Polls-fix work
+specifically — recommended before final APPROVE given this touches 4 files
+across nav/hub/panel/component layers.
 
-**FILES AFFECTED**: `client/src/components/HomeCipePanel.tsx` (modified),
-`server/routers/participation.ts` (modified), `server/routers/polls.ts`
-(modified), `server/_core/civicEngagementSync.ts` (new, untracked),
-`server/cipeEngagementIndexIntegration.test.ts` (new, untracked).
+**BLOCKERS**: Gmail App Password for `hakinavigator@gmail.com` not yet
+supplied by Owner — blocks building the mailer utility and the petition
+recipient-email schema/trigger work. Everything else in this capability is
+unblocked.
 
-**DATABASE AFFECTED**: Reads/writes `civic_engagement_index` only; no schema
-change.
+**FILES AFFECTED**: `client/src/components/HomeCipePanel.tsx`,
+`client/src/components/AppLayout.tsx`, `client/src/pages/CipeHub.tsx`,
+`client/src/components/IntelligentPollExperience.tsx`,
+`server/routers/participation.ts`, `server/routers/polls.ts` (all modified);
+`server/_core/civicEngagementSync.ts`,
+`server/cipeEngagementIndexIntegration.test.ts` (new, untracked, both now
+test-verified). Not yet created: a mailer utility and a petition
+recipient-email migration.
 
-**LAST VERIFIED**: Not verified. `git status` confirms these files are still
-uncommitted as of 2026-10-01 — do not assume this compiles or passes tests
-without checking first.
+**DATABASE AFFECTED**: Reads/writes `civic_engagement_index`; one new
+`consultations` row (Finance Bill 2024, id 13) and its `civic_engagement_index`
+mirror row — both real, sourced data, no schema change. No Hearings/Research
+rows touched or deleted.
+
+**LAST VERIFIED**: 2026-10-02 — `npm run check` clean; both test files pass;
+Playwright confirms the Polls tab fix live against the running dev server.
 
 *(Separately untracked, unrelated to this capability, left untouched:
 `Kenya Service Ecosystem Research(HAKI)/` and `media/hakiapp.mp4`.)*

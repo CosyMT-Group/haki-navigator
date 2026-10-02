@@ -1,16 +1,79 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
-import { Users, ArrowRight, Clock, ChevronRight, Vote, CheckCircle2, List, BarChart3, ClipboardList, MessageCircle, Gavel, BookOpen } from "lucide-react";
+import { Users, ArrowRight, Clock, ChevronRight, Vote, CheckCircle2, List, BarChart3, ClipboardList, MessageCircle, type LucideIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { CivicCategoryRibbon } from "./CivicCategoryRibbon";
+
+/**
+ * Domain-type → display href routing.
+ * Each CIPE domain has its own canonical page/route.
+ */
+function domainHref(domainType: string, slug: string): string {
+  switch (domainType) {
+    case "poll": return `/polls/${slug}`;
+    case "consultation": return `/cipe/${slug}`;
+    case "survey": return `/cipe/surveys/${slug}`;
+    case "petition": return `/cipe/petitions/${slug}`;
+    default: return `/cipe/${slug}`;
+  }
+}
+
+/**
+ * Map domainType string to a user-facing label for category ribbons.
+ */
+const DOMAIN_LABELS: Record<string, string> = {
+  poll: "Polls",
+  survey: "Surveys",
+  consultation: "Consultations",
+  petition: "Petitions",
+};
+
+/**
+ * Map domain type to a ribbon icon.
+ */
+const DOMAIN_ICONS: Record<string, LucideIcon> = {
+  poll: BarChart3,
+  survey: ClipboardList,
+  consultation: MessageCircle,
+  petition: ClipboardList,
+};
+
+/**
+ * Determine participation status from the index row status and closing date.
+ * The engagement index status field carries the canonical lifecycle status
+ * from each domain (active, open, collecting, scheduled, etc.).
+ */
+function getParticipationStatus(item: { status: string; participationClosesAt: string | Date | null }): "active" | "upcoming" | "inactive" {
+  const closedStatuses = ["closed", "inactive", "archived", "complete", "completed", "held", "minutes_published", "responded"];
+  if (closedStatuses.includes(item.status.toLowerCase())) return "inactive";
+  if (item.status === "scheduled") return "upcoming";
+  if (item.participationClosesAt && new Date(item.participationClosesAt).getTime() < Date.now()) return "inactive";
+  return "active";
+}
 
 export function HomeCipePanel() {
   const [, navigate] = useLocation();
   const [activeCategory, setActiveCategory] = useState("all");
-  const { data: consultations, isLoading: consultationsLoading } = trpc.cipe.listConsultations.useQuery({});
-  const { data: polls, isLoading: pollsLoading } = trpc.polls.listPolls.useQuery({});
-  const isLoading = consultationsLoading || pollsLoading;
+
+  // Single canonical query: civic_engagement_index via engagementIndex.discover.
+  // This replaces the prior dual-query (cipe.listConsultations + polls.listPolls)
+  // and eliminates the client-side classifyConsultation() keyword matcher.
+  const domainFilter = activeCategory === "all" ? undefined : activeCategory;
+  const { data, isLoading, isError } = trpc.engagementIndex.discover.useQuery({
+    domainType: domainFilter as any,
+    limit: 24,
+    sort: "recently_opened",
+  });
+
+  // HAKI's Public Participation surface is scoped to Polls, Surveys,
+  // Consultations and Petitions -- Hearings/Research stay real in the
+  // backend (never deleted) but are not presented to citizens here.
+  // Filtered client-side rather than server-side because
+  // engagementIndex.discover only accepts a single domainType, and "all"
+  // must mean "all four shown domains," not literally every stored domain.
+  const SHOWN_DOMAINS = new Set(["poll", "survey", "consultation", "petition"]);
+  const items = (data?.items ?? []).filter((item) => SHOWN_DOMAINS.has(item.domainType));
 
   if (isLoading) {
     return (
@@ -25,54 +88,41 @@ export function HomeCipePanel() {
     );
   }
 
-  const classifyConsultation = (consultation: any) => {
-    const text = `${consultation.category || ""} ${consultation.title || ""}`.toLowerCase();
-    if (text.includes("survey")) return "surveys";
-    if (text.includes("hearing") || text.includes("memorandum")) return "hearings";
-    if (text.includes("petition")) return "petitions";
-    if (text.includes("research") || text.includes("study")) return "research";
-    return "consultations";
-  };
-  const getParticipationStatus = (item: any) => {
-    const now = Date.now();
-    const start = item.collectionWindowStart || item.startDate;
-    const end = item.collectionWindowEnd || item.closingDate;
-    if (start && new Date(start).getTime() > now) return "upcoming";
-    if (["closed", "inactive", "archived", "complete", "completed"].includes(String(item.status || "").toLowerCase())) return "inactive";
-    if (end && new Date(end).getTime() < now) return "inactive";
-    return "active";
-  };
-  const participationItems = [
-    ...(consultations || []).map((item: any) => ({
-      ...item,
-      ribbonCategory: classifyConsultation(item),
-      href: `/cipe/${item.slug}`,
-      issuer: item.verifiedIssuerName || "Issuer not specified",
-      endDate: item.collectionWindowEnd,
-      itemType: "consultation",
-    })),
-    ...(polls || []).map((item: any) => ({
-      ...item,
-      ribbonCategory: "polls",
-      href: `/polls/${item.slug}`,
-      issuer: item.organization?.name || "Issuer not specified",
-      endDate: item.closingDate,
-      itemType: "poll",
-    })),
-  ];
+  if (isError) {
+    return (
+      <div className="rounded-2xl border border-red-500/20 bg-card p-4 space-y-2 h-full">
+        <div className="flex items-center gap-2">
+          <Users className="w-4 h-4 text-red-500" />
+          <span className="text-xs font-semibold text-red-600">Unable to load public participation items</span>
+        </div>
+        <p className="text-[10px] text-muted-foreground">Please try again later.</p>
+      </div>
+    );
+  }
+
+  // Build domain facet counts from the full (unfiltered) set for the ribbon.
+  // When a category filter is active, only the filtered items are shown,
+  // but we still display accurate "all" counts from whatever we have.
+  const domainCounts: Record<string, number> = {};
+  for (const item of items) {
+    domainCounts[item.domainType] = (domainCounts[item.domainType] || 0) + 1;
+  }
+
+  const totalCount = items.length;
+
+  // Build category ribbon items from the six canonical domains.
+  const domainTypes = ["poll", "survey", "consultation", "petition"] as const;
   const categoryItems = [
-    { id: "all", label: "All", count: participationItems.length, icon: List },
-    { id: "polls", label: "Polls", count: participationItems.filter((item) => item.ribbonCategory === "polls").length, icon: BarChart3 },
-    { id: "surveys", label: "Surveys", count: participationItems.filter((item) => item.ribbonCategory === "surveys").length, icon: ClipboardList },
-    { id: "consultations", label: "Consultations", count: participationItems.filter((item) => item.ribbonCategory === "consultations").length, icon: MessageCircle },
-    { id: "hearings", label: "Hearings", count: participationItems.filter((item) => item.ribbonCategory === "hearings").length, icon: Gavel },
-    { id: "petitions", label: "Petitions", count: participationItems.filter((item) => item.ribbonCategory === "petitions").length, icon: ClipboardList },
-    { id: "research", label: "Research", count: participationItems.filter((item) => item.ribbonCategory === "research").length, icon: BookOpen },
+    { id: "all", label: "All", count: totalCount, icon: List },
+    ...domainTypes.map((dt) => ({
+      id: dt,
+      label: DOMAIN_LABELS[dt] || dt,
+      count: domainCounts[dt] || 0,
+      icon: DOMAIN_ICONS[dt] || List,
+    })),
   ];
-  const filteredItems = participationItems
-    .filter((item) => activeCategory === "all" || item.ribbonCategory === activeCategory)
-    .slice(0, 3);
-  const totalCount = participationItems.length;
+
+  const displayItems = items.slice(0, 3);
 
   return (
     <div className="space-y-2.5 flex flex-col h-full">
@@ -87,7 +137,7 @@ export function HomeCipePanel() {
               PUBLIC PARTICIPATION
             </h2>
             <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 truncate">
-              Constitution Arts. 10, 118 & 196 Public Participation Engine
+              Constitution Arts. 10, 118 &amp; 196 Public Participation Engine
             </p>
           </div>
         </div>
@@ -110,15 +160,17 @@ export function HomeCipePanel() {
         <div>
           <CivicCategoryRibbon items={categoryItems} activeId={activeCategory} onSelect={setActiveCategory} tone="emerald" />
           <div className="divide-y divide-emerald-500/10 mt-2">
-            {filteredItems.length === 0 ? (
+            {displayItems.length === 0 ? (
               <div className="p-5 text-center text-xs text-muted-foreground">No items in this category.</div>
-            ) : filteredItems.map((item: any) => {
+            ) : displayItems.map((item) => {
               const itemStatus = getParticipationStatus(item);
               const inactive = itemStatus === "inactive";
+              const href = domainHref(item.domainType, item.slug);
+              const domainLabel = DOMAIN_LABELS[item.domainType] || item.domainType;
               return (
                 <button
-                  key={`${item.itemType}-${item.id}`}
-                  onClick={() => navigate(item.href)}
+                  key={`${item.domainType}-${item.domainEntityId}`}
+                  onClick={() => navigate(href)}
                   className="w-full text-left py-3 px-1.5 flex items-center justify-between gap-3 group hover:bg-emerald-500/10 dark:hover:bg-emerald-900/30 rounded-xl transition-all"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
@@ -129,11 +181,11 @@ export function HomeCipePanel() {
                         {inactive && <Badge variant="outline" className="text-[9px] font-bold border-slate-300 text-slate-500 shrink-0">Inactive</Badge>}
                       </div>
                       <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                        <span className="font-medium text-emerald-800 dark:text-emerald-300 truncate">{item.issuer}</span>
+                        <span className="font-medium text-emerald-800 dark:text-emerald-300 truncate">{domainLabel}</span>
                         <span>·</span>
                         <span className="flex items-center gap-0.5 shrink-0">
                           <Clock className="w-3 h-3 text-emerald-600" />
-                          {itemStatus === "upcoming" ? "Opens" : itemStatus === "inactive" ? "Closed" : "Closes"} {item.endDate ? new Date(item.endDate).toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : "date pending"}
+                          {itemStatus === "upcoming" ? "Opens" : itemStatus === "inactive" ? "Closed" : "Closes"} {item.participationClosesAt ? new Date(item.participationClosesAt).toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : "date pending"}
                         </span>
                       </div>
                     </div>
@@ -158,5 +210,5 @@ export function HomeCipePanel() {
         </Link>
       </div>
     </div>
-);
+  );
 }
