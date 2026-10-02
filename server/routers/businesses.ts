@@ -1248,7 +1248,12 @@ export const businessesRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "You don't manage an organization on HAKI yet." });
       }
 
-      const amountKsh = input.plan === "monthly" ? 5000 : 50000;
+      // Aligned 2026-10-02 to the Organization Intelligence tier's published
+      // price in the HAKI commercial packages document (KSh 14,999/month,
+      // KSh 149,990/year) -- was 5,000/50,000, an earlier placeholder.
+      // Existing pending_payment rows created at the old price are
+      // untouched (they record what was actually requested at the time).
+      const amountKsh = input.plan === "monthly" ? 14999 : 149990;
       const [row] = await db.insert(organizationSubscriptions).values({
         organizationId: profile.organizationId,
         plan: input.plan,

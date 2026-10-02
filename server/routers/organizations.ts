@@ -12,7 +12,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications } from "../../drizzle/schema";
+import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications, organizationPlans } from "../../drizzle/schema";
 import { ilike, eq, and, isNull, sql, desc, inArray, not, asc } from "drizzle-orm";
 
 export type OrganizationSearchKind = "business" | "government" | "institution";
@@ -541,4 +541,17 @@ export const organizationsRouter = router({
 
       return { success: true };
     }),
+
+  // Public plan catalog for the /pricing page -- a real, admin-editable
+  // table (organization_plans), not copy hardcoded into the page component,
+  // since prices are a business decision that changes over time. Each
+  // row's `features` is that tier's OWN bullets (not cumulative); the page
+  // renders "Everything in [previous tier], plus:" from sortOrder.
+  getPlans: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(organizationPlans)
+      .where(eq(organizationPlans.isActive, true))
+      .orderBy(asc(organizationPlans.sortOrder));
+  }),
 });

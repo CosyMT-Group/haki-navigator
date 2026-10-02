@@ -537,7 +537,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
 
   const { t } = useLanguage();
   const strictHeaderNavLinks = [
-    { href: "/", label: t("nav.home") },
+    { href: "/emergency", label: t("nav.emergency") },
     { href: "/cipe", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
     { href: "/directory", label: t("nav.directory") },
@@ -917,12 +917,16 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       );
                     }
 
+                    const isEmergency = href === "/emergency";
                     return (
                       <Link key={href} href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)}>
                         <span className={cn(
-                          "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs shrink-0",
-                          isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
+                          "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] shadow-2xs shrink-0",
+                          isEmergency
+                            ? "bg-red-600 text-white border border-red-500 hover:bg-red-700"
+                            : cn("bg-background border border-border/60", isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted")
                         )} title={label}>
+                          {isEmergency && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
                           <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
                           {count > 0 && (
                             <span className={cn(
@@ -1060,6 +1064,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               <Link href="/opportunities" className="hover:text-foreground transition-colors">Opportunities</Link>
               <Link href="/my-journeys" className="hover:text-foreground transition-colors">My Journeys</Link>
               <Link href="/knowledge" className="hover:text-foreground transition-colors">Knowledge</Link>
+              <Link href="/pricing" className="hover:text-foreground transition-colors">Organization Pricing</Link>
             </nav>
 
             {/* Emergency kept visually distinct from ordinary footer nav links

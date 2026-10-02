@@ -71,6 +71,7 @@ const PartnerDetail = lazy(() => import("./pages/PartnerDetail"));
 const ResourceHub = lazy(() => import("./pages/ResourceHub"));
 const ResourceDetail = lazy(() => import("./pages/ResourceDetail"));
 const SupportCenter = lazy(() => import("./pages/SupportCenter"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
@@ -277,6 +278,7 @@ function Router() {
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/support" component={SupportCenter} />
+        <Route path="/pricing" component={Pricing} />
         <Route path="/support/tickets/:id" component={TicketDetail} />
         <Route path="/institution/dashboard" component={InstitutionDashboard} />
         <Route path="/admin/institutions">{() => <RequireAdmin><AdminInstitutions /></RequireAdmin>}</Route>

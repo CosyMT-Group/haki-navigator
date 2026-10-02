@@ -2567,6 +2567,45 @@ export const organizationSubscriptions = pgTable("organization_subscriptions", {
 export type OrganizationSubscriptionRow = typeof organizationSubscriptions.$inferSelect;
 export type InsertOrganizationSubscription = typeof organizationSubscriptions.$inferInsert;
 
+// ─── HAKI commercial packages (2026-10-02) ──────────────────────────────────
+// The public-facing plan catalog backing the /pricing page -- deliberately a
+// real, admin-editable table (same reasoning as advertisementPlans: prices
+// are business decisions that change over time and must not require a code
+// deploy to update) rather than hardcoded copy in the page component.
+// Deliberately NOT yet wired to feature enforcement anywhere (no
+// canAccess()-style entitlement service exists yet) -- this table is the
+// plan catalog/display layer only. The real, working paid gates today are
+// organization_subscriptions (Organization Intelligence tier) and
+// advertisementPlans (Sponsored Placement); this table is additive, not a
+// replacement for either.
+export const organizationPlans = pgTable("organization_plans", {
+  id: serial("id").primaryKey(),
+  // "starter" | "professional" | "organization_intelligence" | "enterprise" | "haki_intelligence"
+  slug: varchar("slug", { length: 32 }).notNull().unique(),
+  name: varchar("name", { length: 64 }).notNull(),
+  tagline: text("tagline").notNull(),
+  // null = free (Starter) or not applicable (custom-priced tiers)
+  priceKesMonthly: integer("priceKesMonthly"),
+  priceKesAnnual: integer("priceKesAnnual"),
+  // Overrides the computed "KSh X / month" display -- used for "Free
+  // Forever", "From KSh 49,999 / month", and "Custom".
+  priceLabel: varchar("priceLabel", { length: 64 }).notNull(),
+  // This tier's OWN feature bullets (not cumulative) -- the page renders
+  // "Everything in [previous tier], plus:" from sortOrder, then these.
+  features: json("features").$type<string[]>().notNull(),
+  ctaLabel: varchar("ctaLabel", { length: 64 }).notNull(),
+  // "register" | "oic" | "support" -- resolved to a real route client-side,
+  // never a raw URL stored here (keeps routing changes out of plan data).
+  ctaType: varchar("ctaType", { length: 16 }).notNull(),
+  isPopular: boolean("isPopular").notNull().default(false),
+  sortOrder: integer("sortOrder").notNull(),
+  isActive: boolean("isActive").notNull().default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type OrganizationPlanRow = typeof organizationPlans.$inferSelect;
+export type InsertOrganizationPlan = typeof organizationPlans.$inferInsert;
+
 // ─── Emergency Architecture Phase 2 — Capability Model (migration 0034) ─────
 // Structured, queryable capability model. Additive; connects to the
 // canonical organizations table above -- no second organization graph.

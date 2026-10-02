@@ -503,6 +503,84 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-02**: **Public `/pricing` page + `organization_plans` table —
+  Phase 1 of the Owner's new HAKI commercial packages document** (a 49-
+  section master spec: 5-tier staircase Starter → Professional →
+  Organization Intelligence → Enterprise → HAKI Intelligence, plus a much
+  larger future intelligence/entitlement/data-provenance architecture).
+  Explicitly scoped to category-and-pricing display only, per the Owner's
+  own build order (section 46: commercial profiles/billing/entitlements is
+  Phase 2, the full Organization Intelligence engine is Phase 3) — NOT the
+  full entitlement engine, NOT feature-limit enforcement, NOT the
+  intelligence/signals/AI layers described in the rest of the document.
+  - **Audited existing commercial infrastructure first** (via a research
+    agent) before building anything, since real paid flows already exist:
+    the OIC (Organization Intelligence Center) has a genuine working
+    trial → pending-payment → admin-activates flow
+    (`organization_subscriptions` table,
+    `businesses.{getMySubscription,startFreeTrial,requestPaidSubscription,
+    adminActivateSubscription}`), and Sponsored Placement ads have a
+    separate, more mature M-Pesa/Stripe-backed flow
+    (`advertisementPlans`/`advertisementPayments`). Confirmed: no
+    `plan`/`tier` column exists anywhere, no `canAccess()`-style
+    entitlement service exists, no public pricing page existed at all.
+  - **Owner decision (AskUserQuestion)**: update the live OIC subscription
+    price from its old placeholder (KSh 5,000/month, 50,000/year) to the
+    new document's real Organization Intelligence tier price (KSh
+    14,999/month, 149,990/year) — done in both
+    `server/routers/businesses.ts` (`requestPaidSubscription`'s hardcoded
+    `amountKsh`) and `client/src/pages/oic/OicShell.tsx`'s plan-selection
+    card labels. Existing `pending_payment` rows at the old price are
+    untouched (they correctly record what was actually requested at the
+    time).
+  - **New table, `organization_plans`** (`drizzle/schema.ts`): the real,
+    admin-editable plan catalog backing the page (slug, name, tagline,
+    `priceKesMonthly`/`priceKesAnnual`/`priceLabel`, `features` as that
+    tier's own JSON bullet list — not cumulative, `ctaLabel`/`ctaType`,
+    `isPopular`, `sortOrder`) — same reasoning as `advertisementPlans`:
+    prices are a business decision, not a deploy. Seeded with the real 5
+    tiers verbatim from the document's section 33 (table created/seeded by
+    hand via a temporary script, per this project's documented
+    `drizzle-kit generate` collision workaround — not a real migration
+    file). New public procedure `organizations.getPlans`.
+  - **New page**, `client/src/pages/Pricing.tsx` at `/pricing` (public
+    route, alongside `/login`/`/register`/`/support`), linked from the
+    global footer ("Organization Pricing"). Honest about what has a real
+    flow today: Starter's CTA registers for real
+    (`/organizations/register`); Organization Intelligence's CTA links to
+    the real OIC trial/subscribe flow; Professional/Enterprise/HAKI
+    Intelligence (no self-serve checkout exists for any of them yet) route
+    to the real `/support` ticket system rather than faking a purchase
+    flow — consistent with the Honest Data Principle used everywhere else
+    in HAKI. Also states the document's own anti-pay-to-rank and
+    verification-is-never-purchased principles directly on the page.
+  - **Found and fixed a bug in my own new page before shipping it**: the
+    shared `Button` component's base style forces `whitespace-nowrap`,
+    which caused CTA labels longer than one line ("Unlock Organization
+    Intelligence", "Claim Your Organization — Free") to overflow and
+    visually clip past the button edge on the narrower 5-column card
+    layout. Fixed by allowing the button to wrap onto two lines for this
+    page specifically.
+  - **Explicitly deferred, not attempted here** (flagged, not hidden): a
+    centralized `canAccess()` entitlement service; feature-limit
+    enforcement anywhere (Professional's "10 categories"/"5 locations" etc.
+    are copy on the pricing page only — nothing currently stops a Starter
+    org from having more); a real self-serve checkout for
+    Professional/Enterprise/HAKI Intelligence; an admin UI for editing
+    `organization_plans` (editable via direct DB access only, same
+    bootstrapping state `advertisementPlans` was apparently in before its
+    own dedicated admin pages were built); the verification-tier rework
+    (HAKI/Official-Source/Domain/Service/Location Verified) described in
+    the document's section 6 — `organization_verifications` already
+    supports multiple typed records per org architecturally, but its
+    existing `verificationType` enum doesn't yet have these 5 specific
+    values; all of the intelligence/signals/AI-analyst/provenance-model
+    sections (9-44) are future-phase work per the document's own build
+    order.
+  - 35 existing tests across 3 files pass unchanged; `npm run check`
+    clean; verified live (all 5 real prices render, CTA routing confirmed
+    correct for Starter → register).
+
 - **2026-10-02**: **Authenticated organization-pages review, requested by the
   Owner** ("review user pages for the organization before calling it done").
   Logged in as a real verified organization owner (also an admin account:

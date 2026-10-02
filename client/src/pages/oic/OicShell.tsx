@@ -551,7 +551,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Card className="border-[var(--oic-border)] bg-[var(--oic-card)] rounded-2xl p-6 space-y-3 text-left">
             <span className="text-xs font-black uppercase tracking-wider text-[var(--oic-text-muted)]">1 Month</span>
-            <div className="text-2xl font-black text-[var(--oic-text)]">KSh 5,000</div>
+            <div className="text-2xl font-black text-[var(--oic-text)]">KSh 14,999</div>
             <Button
               className="w-full font-bold border-[var(--oic-border)]"
               style={{ color: "var(--oic-text)" }}
@@ -564,7 +564,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
           </Card>
           <Card className="rounded-2xl p-6 space-y-3 text-left" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
             <span className="text-xs font-black uppercase tracking-wider" style={{ color: "var(--oic-primary)" }}>1 Year</span>
-            <div className="text-2xl font-black text-[var(--oic-text)]">KSh 50,000</div>
+            <div className="text-2xl font-black text-[var(--oic-text)]">KSh 149,990</div>
             <Button
               className="w-full font-bold"
               disabled={requestMutation.isPending}
