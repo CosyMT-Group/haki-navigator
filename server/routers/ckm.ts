@@ -701,10 +701,17 @@ export const ckmRouter = router({
             .limit(input.limit)
             .offset(input.offset);
 
-          if (res && res.length > 0) return res;
+          // A specific organisation's own services list is never allowed to
+          // fall back to the generic seed catalogue below -- an honest zero
+          // ("this organisation has no services on record yet") is a real,
+          // correct answer, not a signal to substitute unrelated services
+          // from other organisations. The fallback below is for the
+          // unfiltered browse-all-services page only.
+          if (res && (res.length > 0 || input.organisationId)) return res;
         }
       } catch (err: any) {
         console.warn("[ckm.listServices] DB error:", err.message);
+        if (input.organisationId) return [];
       }
 
       let items = VERIFIED_SERVICES.map((s, i) => ({ id: i + 1, ...s }));

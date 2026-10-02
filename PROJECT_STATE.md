@@ -376,10 +376,13 @@ canonical organizations → taxonomy → relationships → search/filter-ready
 data — per the Owner's Phase 1 research directive and the "HAKI Kenya
 Government Master Map" (1 Oct 2026) the Owner supplied mid-engagement.
 
-**CURRENT STAGE**: TEST — in progress, not complete. A reachability bug was
-found and fixed (new organizations had no profile-page row). A second, more
-serious bug was found live-testing and is **not yet fixed**, pending
-CLARIFY below.
+**CURRENT STAGE**: TEST/REWORK — a reachability bug was found and fixed (new
+organizations had no profile-page row). A second, more serious bug
+(`ckm.listServices` fabricated-service fallback) was found live-testing,
+CLARIFIED with the Owner (honest empty state), and fixed + covered by a
+permanent regression test (`server/ckmListServicesHonesty.test.ts`),
+confirmed live in-browser. Still short of APPROVE pending a genuine
+fresh-context QA pass (see Blockers).
 
 **REQUIREMENTS STATUS**: CONFIRMED for the institutional-reconciliation
 scope itself — Phase 1 (institutional universe research) approved, Phase 2
@@ -422,22 +425,21 @@ capability; one should happen before APPROVE, not be skipped because the
 earlier spot-checks looked clean.
 
 **BLOCKERS**:
-1. **CLARIFY needed before any REWORK**: `server/routers/ckm.ts`'s
-   `listServices` procedure falls back to `VERIFIED_SERVICES` (a hardcoded
-   constant imported from `server/seeds/ckm.ts` — seed data, never meant as
-   a live API fallback) whenever a specific organization's real services
-   query correctly returns zero rows. Confirmed live: "Parliament of Kenya"
-   and "State Department for Medical Services" both show the identical
-   5-item fabricated list (Passport Renewal, Driving License, Tax
-   Compliance Certificate, SHA Enrollment, Ardhisasa Land Title Search) —
-   services that belong to entirely different agencies. This affects **any**
-   organization platform-wide with zero real services, not only the ones
-   created this phase. Needs an Owner decision on desired behavior (honest
-   "no services listed yet" empty state is the default assumption, but this
-   is a product call, not mine to make silently) before it's fixed.
-2. Per the QA Principle, this capability should get one real fresh-context
-   QA pass before APPROVE — the bug above was found by the first person to
-   actually click through, which is a signal there may be more.
+1. ~~`ckm.listServices` fabricated-service fallback~~ — **RESOLVED
+   2026-10-02**. Root cause: falling back to `VERIFIED_SERVICES` (hardcoded
+   seed data from `server/seeds/ckm.ts`) whenever a specific
+   `organisationId`-filtered query correctly returned zero rows. Owner
+   chose honest empty state. Fixed: an `organisationId`-scoped query now
+   returns its real (possibly empty) result directly; the fallback is
+   preserved only for the unfiltered browse-all-services page. Covered by
+   `server/ckmListServicesHonesty.test.ts` (2 tests, both passing).
+   Confirmed live: Parliament of Kenya's profile now shows "Services (0)" /
+   "No services listed for Parliament of Kenya yet." instead of the 5
+   fabricated entries.
+2. Per the QA Principle, this capability should still get one real
+   fresh-context QA pass before APPROVE — two real bugs have now been found
+   by direct testing (reachability, then fabricated services), which is a
+   signal there may be more.
 3. Carried over from Phase 2, still unresolved: the Executive Order No. 1 of
    2025 full gazetted text, the FY2026/27 State Corporations Annex, and the
    Government-Owned Enterprises Act 2025's current (post-litigation)
