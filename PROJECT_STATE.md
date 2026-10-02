@@ -363,7 +363,110 @@ without checking first.
 *(Separately untracked, unrelated to this capability, left untouched:
 `Kenya Service Ecosystem Research(HAKI)/` and `media/hakiapp.mp4`.)*
 
+---
+
+**FEATURE / CAPABILITY**: Government Institutional Universe (Phases 1-3) —
+authoritative Government institutional model: canonical organization
+reconciliation, taxonomy/classification corrections, relationships, 53 new
+canonical organizations.
+
+**PRODUCT INTENT**: Build the Government ecosystem as a real, source-backed
+institutional graph — authoritative sources → institutional universe →
+canonical organizations → taxonomy → relationships → search/filter-ready
+data — per the Owner's Phase 1 research directive and the "HAKI Kenya
+Government Master Map" (1 Oct 2026) the Owner supplied mid-engagement.
+
+**CURRENT STAGE**: TEST — in progress, not complete. A reachability bug was
+found and fixed (new organizations had no profile-page row). A second, more
+serious bug was found live-testing and is **not yet fixed**, pending
+CLARIFY below.
+
+**REQUIREMENTS STATUS**: CONFIRMED for the institutional-reconciliation
+scope itself — Phase 1 (institutional universe research) approved, Phase 2
+(taxonomy + reconciliation) approved, Phase 3 (execution) explicitly
+authorized by the Owner ("do not wait for further approval... execute all
+changes supported by authoritative evidence now"). **UNRESOLVED**: desired
+behavior for an organization profile page when the organization has zero
+real services — the CLARIFY question this entry is currently blocked on.
+
+**ARCHITECTURE STATUS**: REUSE throughout, zero new tables, zero schema
+migrations — `organization_relationships`, `organization_institution_types`
+/ `_links`, `organization_government_levels` / `_links`,
+`organization_classifications`, `organization_merge_map`,
+`organization_sources`, `organization_dedup_review`, `ckm_organisations`.
+
+**DESIGN STATUS**: Not applicable — no new UI; the existing organization
+profile page template is reused as-is for every new entity.
+
+**IMPLEMENTATION STATUS**: 53 new canonical organizations created (44 State
+Departments, Office of the Deputy President, State House, 3 oversight
+bodies, and a "Parliament of Kenya" umbrella entity that hadn't existed
+before), each with a real `ckm_organisations` profile row (added during this
+verification pass, after discovering none were reachable without one); 67
+`organization_relationships` rows (Ministry→State Department,
+Parliament→chambers, Judiciary→courts — `organization_relationships` was 3
+rows platform-wide before this work); the KNCHR duplicate merged (org
+122→13 via `organization_merge_map`); ~84 institution-type corrections from
+the earlier taxonomy-reconciliation pass; 10 items logged to
+`organization_dedup_review` rather than guessed at (ministry-naming
+collisions, Kenya Pipeline Company's post-IPO ownership status, the whole
+State-Corporations-vs-Government-Owned-Enterprises-Act-2025 category
+question).
+
+**QA STATUS**: Partial, and **not compliant with this protocol's own QA
+Principle** — verification so far (browser click-throughs, direct tRPC
+endpoint checks) was done by me directly, not a fresh-context agent. It
+already found one real, cross-cutting bug on first real-world use — see
+Blockers. A genuine fresh-context QA pass has not yet been run on this
+capability; one should happen before APPROVE, not be skipped because the
+earlier spot-checks looked clean.
+
+**BLOCKERS**:
+1. **CLARIFY needed before any REWORK**: `server/routers/ckm.ts`'s
+   `listServices` procedure falls back to `VERIFIED_SERVICES` (a hardcoded
+   constant imported from `server/seeds/ckm.ts` — seed data, never meant as
+   a live API fallback) whenever a specific organization's real services
+   query correctly returns zero rows. Confirmed live: "Parliament of Kenya"
+   and "State Department for Medical Services" both show the identical
+   5-item fabricated list (Passport Renewal, Driving License, Tax
+   Compliance Certificate, SHA Enrollment, Ardhisasa Land Title Search) —
+   services that belong to entirely different agencies. This affects **any**
+   organization platform-wide with zero real services, not only the ones
+   created this phase. Needs an Owner decision on desired behavior (honest
+   "no services listed yet" empty state is the default assumption, but this
+   is a product call, not mine to make silently) before it's fixed.
+2. Per the QA Principle, this capability should get one real fresh-context
+   QA pass before APPROVE — the bug above was found by the first person to
+   actually click through, which is a signal there may be more.
+3. Carried over from Phase 2, still unresolved: the Executive Order No. 1 of
+   2025 full gazetted text, the FY2026/27 State Corporations Annex, and the
+   Government-Owned Enterprises Act 2025's current (post-litigation)
+   implementation status were never independently verified — the 49
+   Ministry→State-Department relationships rest on the Owner-supplied Master
+   Map, not a primary document I read myself.
+
+**FILES AFFECTED**: None — this entire capability has been pure database
+work; no application code has been changed.
+
+**DATABASE AFFECTED**: `organizations`, `organization_names`,
+`organization_classifications`, `organization_institution_type_links`,
+`organization_government_level_links`, `organization_relationships`,
+`organization_sources`, `organization_merge_map`,
+`organization_dedup_review`, `ckm_organisations`.
+
+**LAST VERIFIED**: 2026-10-02, live browser click-through + direct tRPC
+endpoint checks. 330 active Government-ecosystem organizations confirmed via
+the Explore by Ecosystem UI (up from 275 at the start of this work).
+
 ## Active threads (update when you start/finish something large)
+
+- **2026-10-01/02**: **Organization Discovery — Explore by Ecosystem** taken
+  through the full EXPLORE→APPROVE lifecycle and **APPROVED**, committed
+  `4e3817a` (frontend) + a live-DB taxonomy reconciliation (34 duplicate
+  nodes deactivated, 12 wrongly-hidden Government nodes reactivated, one
+  residual duplicate found by independent QA and fixed in REWORK). See the
+  session record for the full requirements/architecture/QA trail if this
+  needs revisiting — not reproduced here to keep this index short.
 
 - **2026-09-05, this session**: full-repo audit (mostly reading existing
   memory/notes rather than re-deriving), live browser walkthrough (new —
