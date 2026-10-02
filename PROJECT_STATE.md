@@ -422,6 +422,75 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-02**: **Kenya Pipeline Company / state corporations
+  reconciliation against the Government-Owned Enterprises Act, 2025** —
+  completed, going well beyond the "confirm scope only" deferral logged in
+  the dedup review queue item earlier the same day. Located and read the
+  actual enacted Bill's primary text (Kenya Gazette Supplement No. 143,
+  National Assembly Bills No. 40, 16 July 2025 — First Schedule: 66
+  already-incorporated GOE companies; Second Schedule: 18 GOEs established
+  by other Acts, now converting to Companies Act vehicles; Third Schedule:
+  repeals; critically, Third Schedule item 29 amends the State Corporations
+  Act's own definition to make GOEs an explicit sub-category of "state
+  corporation," not something outside it — so HAKI's `state_corporation`
+  institution type remains legally accurate for GOE entities too, no type
+  change needed for them). Cross-referenced all 66+18 named entities against
+  HAKI's then-71 `state_corporation`-tagged organizations:
+  - **18 confirmed real GOE-Schedule matches** documented with primary-source
+    provenance via `organization_sources` (Agricultural Finance Corporation,
+    Consolidated Bank, Development Bank, Kenya Airports Authority, Kenya
+    Broadcasting Corporation, KenGen, Kenya Meat Commission, Kenya Ports
+    Authority, Posta Kenya, Kenya Post Office Savings Bank, Kenya Power,
+    Kenya Railways, Kenya Seed Company, National Cereals and Produce Board,
+    National Housing Corporation, National Oil Corporation, New KCC,
+    Pyrethrum Processing Company).
+  - **Kenya Pipeline Company's specific legislative history found**: it was
+    originally First Schedule item 9 ("Kenya Pipeline Corporation Limited")
+    in the Bill as introduced, then explicitly REMOVED during Committee of
+    the Whole House because it was "already undergoing privatisation" —
+    confirming directly (not just inferring from its 2026 IPO) that it is
+    NOT a Government-Owned Enterprise under the enacted Act. Institution
+    type stays `state_corporation` (no better existing fit for a
+    35%-state/65%-public NSE-listed company) but its dedup review item now
+    carries this precise history instead of a general ownership summary.
+  - **3 real, confirmed GOE entities found already in HAKI with NO
+    institution type at all** (a genuine gap, not an ambiguity) — Rivatex
+    East Africa, Kenya National Trading Corporation, Kenyatta International
+    Convention Centre — tagged `state_corporation`.
+  - **A dedup review error corrected**: review item 21 had concluded
+    "Postal Corporation of Kenya has no existing organizations row," which
+    was wrong — it exists under its common trading name, "Posta Kenya" (org
+    56), which already had its own CKM profile. The review subject's CKM
+    profile (ckm#164) was a duplicate of that existing profile and has been
+    deactivated; the review item's notes were corrected to explain the
+    original error.
+  - **5 foreign (non-Kenyan) water utilities found wrongly tagged
+    `state_corporation`** (DAWASCO Tanzania, National Water and Sewerage
+    Corporation Uganda, Rand Water South Africa, Rwanda Water and
+    Sanitation Corporation, Umgeni Water South Africa) — none has any other
+    HAKI data attached (no CKM profile); tag removed since they are not
+    Kenya Government entities.
+  - **NEMA retagged** from `state_corporation` to `regulatory_authority` —
+    it is Kenya's environmental regulator, does not appear in the GOE
+    Act's schedules, and regulatory_authority is the more precise existing
+    fit.
+  - Net result: 71 → 68 `state_corporation`-tagged organizations (-5
+    foreign removed, +3 real gaps filled, -1 NEMA moved to
+    regulatory_authority).
+  - **Explicitly NOT attempted**: a full audit of HAKI's ~68 remaining
+    `state_corporation` entries against the Act's complete 66+18-name
+    Schedule list one-by-one for entries NOT already found above (most of
+    HAKI's 68 are regulators/service bodies that legitimately sit outside
+    the GOE Schedules and don't need checking against them) — this pass
+    found and fixed everything with a positive match or a clear data error;
+    it did not exhaustively re-verify every non-match. Also not
+    attempted: HAKI only has 68 of Kenya's real ~271 state corporations
+    (per Treasury's own cited review) — expanding HAKI's coverage to the
+    full universe is separate, much larger scope than reconciling what's
+    already there.
+  - `npm run check` clean throughout; pure database reconciliation via
+    temporary scripts (deleted after use), no source files changed.
+
 - **2026-10-02**: **`organization_dedup_review` queue cleared — all 50
   pending items resolved.** This was the backlog left by the Government
   Institutional Universe build (39 ckm_organisations fuzzy-match ambiguities
