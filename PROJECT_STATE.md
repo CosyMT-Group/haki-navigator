@@ -304,13 +304,40 @@ assuming something is missing — check first, it may already be built.
   lower than the sector tile's descendant-inclusive count (161) — both are
   honest, just measuring different things: real real-time classification
   coverage is genuinely partial).
-- Phase 4 duplicate-org reconciliation tools are built, tested, and safe,
-  but never actually run against production: ~17 business↔ckm pairs, ~43
-  institutions↔business pairs (many look like a deliberate `-bp` slug-suffix
-  seed pattern, not real duplicates — check before bulk-linking), 1
-  partner↔ckm pair, 2 ckm-internal duplicate groups. Needs an authenticated
-  admin to click through `AdminBusinesses.tsx`'s "Duplicate Identities" tab
-  (or equivalent API calls) — zero new code needed.
+- [x] **2026-10-02**: **Phase 4 duplicate-org reconciliation tools run
+  against production.** Re-checked all 6 detector categories with current
+  data before touching anything (per the note's own "-bp slug-suffix seed
+  pattern, check before bulk-linking" caution):
+  - Business↔ckm overlaps and institutions↔business overlaps: **already 0
+    candidates** — fully resolved as an incidental side effect of the
+    volume of organization reconciliation done across this session (the
+    original ~17/~43 counts were stale).
+  - Partner↔ckm: 1 real candidate ("Haki Navigator Secretariat") — linked.
+  - Ckm-internal duplicates: **13 found, not 2** — every one an
+    orgId=null stub created 2026-08-30 (pre-Government-Institutional-
+    Universe, abbreviated slug) duplicating a properly-linked row created
+    2026-10-02 (full descriptive slug) during the Government Institutional
+    Universe Phase 3 build. One (Kenya Law Reform Commission) was already
+    fixed earlier the same day via the dedup review queue; the other 12
+    deactivated the same way (`isActive=false`, documented, not deleted).
+  - Business_profiles-internal duplicates: **5 found**, a different and
+    more serious pattern than ckm's — in every case the *organizations*
+    level had already been correctly merged on 2026-08-30 (real
+    `organization_merge_map` entries exist for all 5), but the losing
+    side's `business_profiles.organizationId` was never repointed to the
+    canonical survivor, so it kept displaying as a live duplicate listing
+    (confirmed: no business-facing query filters on `organizations.status`,
+    so a profile pointing at a "merged" org is not already hidden).
+    `business_profiles.organizationId` turned out to carry its own
+    unique-per-organization constraint (missed on first pass — only
+    `contype='u'` constraints were checked, this is a unique index), so the
+    orphan's FK couldn't be repointed onto the already-claimed canonical
+    org; deactivated the orphan directly instead (harmless once inactive,
+    and the already-correct merge_map entry is the record of truth).
+  - Verified after: zero duplicate groups remain in either internal-
+    duplicate detector, scoped to active rows. `npm run check` clean; pure
+    database reconciliation via temporary scripts (deleted after use), no
+    source files changed.
 - `service_partners` is 0% linked to canonical `organizations` in
   production (5 rows) — same "tool exists, nobody clicked it yet" gap.
 - `getLoginUrl(next)` return-path threading is only on ~30 of ~90 pages.
