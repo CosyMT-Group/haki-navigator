@@ -422,6 +422,48 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-02**: **`organization_dedup_review` queue cleared — all 50
+  pending items resolved.** This was the backlog left by the Government
+  Institutional Universe build (39 ckm_organisations fuzzy-match ambiguities
+  logged 2026-08-30, 7 structural ministry-naming ambiguities + Kenya
+  Pipeline/GOE-Act questions, 4 institution-type gaps, logged 2026-10-02).
+  Worked item-by-item with direct DB lookups plus WebSearch-verified current
+  facts (2026 Kenya cabinet list, Government-Owned Enterprises Act 2025 text
+  and scope, Kenya Pipeline Company's completed IPO). Outcomes: 12
+  ckm_organisations rows linked to their real canonical organization (mostly
+  embassy/high-commission naming variants — one, the British High
+  Commission, was a same-entity match the original fuzzy matcher missed
+  entirely due to "British" vs "United Kingdom" naming, found via direct
+  search); 2 duplicate CKM profiles deactivated (`isActive=false`, soft, not
+  deleted) where the DB's own unique-per-organization constraint on
+  `ckm_organisations.organizationId` revealed the "candidate" was already
+  claimed by another CKM row describing the same real org; 2 stale
+  pre-2025-reorg ministries (`Ministry of Lands & Physical Planning`,
+  `Ministry of Health & Social Health Authority`) merged into their current
+  correct successors via `organization_merge_map`, each with its sole CKM
+  profile relinked/renamed and the retired name preserved as an alias; 24
+  items closed as confirmed non-matches (parent/ministry vs sub-state-department
+  confusion, or pure fuzzy-text false positives like Austria/Australia,
+  Iraq/Iran, Sudan/South Sudan); 2 institution-type retags using existing
+  vocabulary (Kenya Revenue Authority and Witness Protection Agency →
+  `state_corporation`, the general-purpose bucket already used for dozens of
+  similar agencies); 1 new controlled-vocabulary value added
+  (`executive_office`, via AskUserQuestion — Owner chose this over reusing
+  `state_corporation` or leaving untyped) and applied to Office of the Deputy
+  President and State House; 3 items (one ministry split, one ministry with
+  no confident successor, the GOE-Act-vs-115-state-corporations
+  whole-category reclassification) documented with now-confirmed real-world
+  facts but deliberately NOT force-resolved, since forcing them would have
+  meant guessing — consistent with the standing "do not mass-reclassify
+  uncertain entities" instruction from the original Government Institutional
+  Universe brief. The GOE Act whole-category reclassification (~115
+  `state_corporation`-tagged entities, confirmed only ~65 are in scope as
+  commercial GOEs) is flagged as its own separate future-scoped capability,
+  not attempted here. `npm run check` clean throughout (no source files
+  touched — this was 100% database reconciliation via temporary scripts,
+  all deleted after use). No new capability lifecycle needed for this — it
+  was closing out an existing backlog, not building something new.
+
 - **2026-10-02**: **Government Institutional Universe (Phases 1-3)** taken
   through the full lifecycle and **APPROVED**. 53 new canonical
   organizations (44 State Departments, Office of the Deputy President, State
