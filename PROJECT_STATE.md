@@ -503,6 +503,60 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-02**: **Authenticated organization-pages review, requested by the
+  Owner** ("review user pages for the organization before calling it done").
+  Logged in as a real verified organization owner (also an admin account:
+  `agrihq.africa@gmail.com`, owns "AgriHQ Africa", `business_profiles` id
+  3323, organizationId 3388) and walked the actual owner journey: public
+  profile, Edit Organization, the OIC (Organization Intelligence Center)
+  dashboard, Register Organization, the Directory hub, and the account
+  identity menu. Found and fixed two real bugs:
+  1. **OIC subscription paywall's "1 Month" Subscribe button was
+     effectively invisible.** `OicShell.tsx` (a custom dark theme using its
+     own `--oic-*` CSS variables, not the app's standard light/dark
+     toggle) used the shared `Button` component's `outline` variant for
+     this one button -- that variant has no explicit text-color class at
+     all (relies on inherited color, which works fine on normal
+     light-background pages but resolves to a near-black default on
+     `OicShell`'s near-black background). The adjacent "1 Year" button used
+     the default (solid) variant instead, so it wasn't affected -- this is
+     why only one of the two buttons was unreadable, not both. A sibling
+     outline button elsewhere in the same file already had this fixed
+     locally (`text-slate-200`); this one spot was missed. Added an
+     explicit `style={{ color: "var(--oic-text)" }}` plus
+     `border-[var(--oic-border)]` to match. Verified: "Subscribe" is now
+     clearly legible, matching the other plan's contrast.
+  2. **`/organizations/register` let an owner who already has an
+     organization fill out the entire 13-field form before failing.**
+     `businesses.registerOrganization` already correctly rejects a second
+     registration server-side (one organization per account), but nothing
+     on the page surfaced that until the `CONFLICT` error arrived on
+     submit -- a real, wasted-effort dead end for exactly this test
+     account. Added an upfront check (`getMyBusinessDashboard`, same query
+     the Edit page already uses) with its own loading/owned-organization
+     gate, consistent with the existing `authLoading`/`!isAuthenticated`
+     gate pattern on the same page -- shows "You already manage an
+     organization" with a direct link to Edit Organization instead of the
+     form. Verified live: no form shown, correct organization name
+     displayed, "Go to Edit Organization" navigates correctly.
+  - Everything else reviewed was healthy: the public profile page's honest
+    empty states, Edit Organization's form (including today's earlier
+    institution-type pre-fill fix, confirmed showing "Not specified"
+    correctly for this org), the account identity menu's full item set
+    (Organization workspace, View Organization Intelligence, Public
+    organization profile, Personal profile, Household, Administration,
+    Sign out) -- all four non-trivial hrefs (`/business/dashboard`,
+    `/profile`, `/household`, `/admin`) confirmed as real registered
+    routes, not dead links.
+  - Encountered the same dev-server cold-compile-on-first-hit artifact
+    already documented earlier this session (a route's first hit in a
+    fresh test run can show "0"/stuck-loading briefly) on 4 separate pages
+    during this review -- each confirmed as a false positive via warm
+    reload before being treated as a finding, consistent with established
+    practice.
+  - 24 existing tests (`organizationSelfRegistration.test.ts`,
+    `oicPhase2Shell.test.ts`) pass unchanged; `npm run check` clean.
+
 - **2026-10-02**: **Institution Type / Government Level filter chips wired
   into Explore and Search, plus a real data-integrity bug found and fixed
   along the way.** Owner's request covered three things:

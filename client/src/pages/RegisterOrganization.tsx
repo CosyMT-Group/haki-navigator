@@ -105,6 +105,13 @@ export default function RegisterOrganization() {
   const { data: institutionTypes } = trpc.organizations.getInstitutionTypes.useQuery();
   const { data: counties } = trpc.organizations.getCounties.useQuery();
 
+  // businesses.registerOrganization already rejects a second registration
+  // server-side (one organization per user) -- this check surfaces that
+  // upfront instead of letting someone fill out the full 13-field form only
+  // to hit a CONFLICT error on submit. enabled only once authenticated, so
+  // this never fires for the signed-out gate below.
+  const myDashboard = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, { enabled: isAuthenticated });
+
   const registerMutation = trpc.businesses.registerOrganization.useMutation({
     onSuccess: (data) => {
       // AccountIdentityMenu (the header) queries getMyBusinessDashboard as
@@ -171,6 +178,31 @@ export default function RegisterOrganization() {
         </div>
         <Button onClick={() => (window.location.href = getLoginUrl("/organizations/register"))} className="h-12 px-8 font-black uppercase tracking-wider">
           Sign in
+        </Button>
+      </div>
+    );
+  }
+
+  if (myDashboard.isLoading) {
+    return <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" /></div>;
+  }
+
+  if (myDashboard.data?.profile) {
+    const owned = myDashboard.data.profile as any;
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
+        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto">
+          <Building2 className="w-8 h-8 text-muted-foreground" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-black uppercase tracking-tight">You already manage an organization</h1>
+          <p className="text-muted-foreground text-sm">
+            HAKI supports one organization per account. <span className="font-bold text-foreground">{owned.name}</span> is
+            already registered under yours — contact HAKI support if you need to register an additional one.
+          </p>
+        </div>
+        <Button onClick={() => navigate("/organizations/edit")} className="h-12 px-8 font-black uppercase tracking-wider">
+          Go to Edit Organization
         </Button>
       </div>
     );

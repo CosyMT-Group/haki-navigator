@@ -553,7 +553,8 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
             <span className="text-xs font-black uppercase tracking-wider text-[var(--oic-text-muted)]">1 Month</span>
             <div className="text-2xl font-black text-[var(--oic-text)]">KSh 5,000</div>
             <Button
-              className="w-full font-bold"
+              className="w-full font-bold border-[var(--oic-border)]"
+              style={{ color: "var(--oic-text)" }}
               variant="outline"
               disabled={requestMutation.isPending}
               onClick={() => requestMutation.mutate({ plan: "monthly" })}
