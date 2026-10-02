@@ -363,104 +363,33 @@ without checking first.
 *(Separately untracked, unrelated to this capability, left untouched:
 `Kenya Service Ecosystem Research(HAKI)/` and `media/hakiapp.mp4`.)*
 
----
-
-**FEATURE / CAPABILITY**: Government Institutional Universe (Phases 1-3) —
-authoritative Government institutional model: canonical organization
-reconciliation, taxonomy/classification corrections, relationships, 53 new
-canonical organizations.
-
-**PRODUCT INTENT**: Build the Government ecosystem as a real, source-backed
-institutional graph — authoritative sources → institutional universe →
-canonical organizations → taxonomy → relationships → search/filter-ready
-data — per the Owner's Phase 1 research directive and the "HAKI Kenya
-Government Master Map" (1 Oct 2026) the Owner supplied mid-engagement.
-
-**CURRENT STAGE**: TEST/REWORK — a reachability bug was found and fixed (new
-organizations had no profile-page row). A second, more serious bug
-(`ckm.listServices` fabricated-service fallback) was found live-testing,
-CLARIFIED with the Owner (honest empty state), and fixed + covered by a
-permanent regression test (`server/ckmListServicesHonesty.test.ts`),
-confirmed live in-browser. Still short of APPROVE pending a genuine
-fresh-context QA pass (see Blockers).
-
-**REQUIREMENTS STATUS**: CONFIRMED for the institutional-reconciliation
-scope itself — Phase 1 (institutional universe research) approved, Phase 2
-(taxonomy + reconciliation) approved, Phase 3 (execution) explicitly
-authorized by the Owner ("do not wait for further approval... execute all
-changes supported by authoritative evidence now"). **UNRESOLVED**: desired
-behavior for an organization profile page when the organization has zero
-real services — the CLARIFY question this entry is currently blocked on.
-
-**ARCHITECTURE STATUS**: REUSE throughout, zero new tables, zero schema
-migrations — `organization_relationships`, `organization_institution_types`
-/ `_links`, `organization_government_levels` / `_links`,
-`organization_classifications`, `organization_merge_map`,
-`organization_sources`, `organization_dedup_review`, `ckm_organisations`.
-
-**DESIGN STATUS**: Not applicable — no new UI; the existing organization
-profile page template is reused as-is for every new entity.
-
-**IMPLEMENTATION STATUS**: 53 new canonical organizations created (44 State
-Departments, Office of the Deputy President, State House, 3 oversight
-bodies, and a "Parliament of Kenya" umbrella entity that hadn't existed
-before), each with a real `ckm_organisations` profile row (added during this
-verification pass, after discovering none were reachable without one); 67
-`organization_relationships` rows (Ministry→State Department,
-Parliament→chambers, Judiciary→courts — `organization_relationships` was 3
-rows platform-wide before this work); the KNCHR duplicate merged (org
-122→13 via `organization_merge_map`); ~84 institution-type corrections from
-the earlier taxonomy-reconciliation pass; 10 items logged to
-`organization_dedup_review` rather than guessed at (ministry-naming
-collisions, Kenya Pipeline Company's post-IPO ownership status, the whole
-State-Corporations-vs-Government-Owned-Enterprises-Act-2025 category
-question).
-
-**QA STATUS**: Partial, and **not compliant with this protocol's own QA
-Principle** — verification so far (browser click-throughs, direct tRPC
-endpoint checks) was done by me directly, not a fresh-context agent. It
-already found one real, cross-cutting bug on first real-world use — see
-Blockers. A genuine fresh-context QA pass has not yet been run on this
-capability; one should happen before APPROVE, not be skipped because the
-earlier spot-checks looked clean.
-
-**BLOCKERS**:
-1. ~~`ckm.listServices` fabricated-service fallback~~ — **RESOLVED
-   2026-10-02**. Root cause: falling back to `VERIFIED_SERVICES` (hardcoded
-   seed data from `server/seeds/ckm.ts`) whenever a specific
-   `organisationId`-filtered query correctly returned zero rows. Owner
-   chose honest empty state. Fixed: an `organisationId`-scoped query now
-   returns its real (possibly empty) result directly; the fallback is
-   preserved only for the unfiltered browse-all-services page. Covered by
-   `server/ckmListServicesHonesty.test.ts` (2 tests, both passing).
-   Confirmed live: Parliament of Kenya's profile now shows "Services (0)" /
-   "No services listed for Parliament of Kenya yet." instead of the 5
-   fabricated entries.
-2. Per the QA Principle, this capability should still get one real
-   fresh-context QA pass before APPROVE — two real bugs have now been found
-   by direct testing (reachability, then fabricated services), which is a
-   signal there may be more.
-3. Carried over from Phase 2, still unresolved: the Executive Order No. 1 of
-   2025 full gazetted text, the FY2026/27 State Corporations Annex, and the
-   Government-Owned Enterprises Act 2025's current (post-litigation)
-   implementation status were never independently verified — the 49
-   Ministry→State-Department relationships rest on the Owner-supplied Master
-   Map, not a primary document I read myself.
-
-**FILES AFFECTED**: None — this entire capability has been pure database
-work; no application code has been changed.
-
-**DATABASE AFFECTED**: `organizations`, `organization_names`,
-`organization_classifications`, `organization_institution_type_links`,
-`organization_government_level_links`, `organization_relationships`,
-`organization_sources`, `organization_merge_map`,
-`organization_dedup_review`, `ckm_organisations`.
-
-**LAST VERIFIED**: 2026-10-02, live browser click-through + direct tRPC
-endpoint checks. 330 active Government-ecosystem organizations confirmed via
-the Explore by Ecosystem UI (up from 275 at the start of this work).
-
 ## Active threads (update when you start/finish something large)
+
+- **2026-10-02**: **Government Institutional Universe (Phases 1-3)** taken
+  through the full lifecycle and **APPROVED**. 53 new canonical
+  organizations (44 State Departments, Office of the Deputy President, State
+  House, 3 oversight bodies, a "Parliament of Kenya" umbrella entity), each
+  with a real `ckm_organisations` profile row; 67 `organization_relationships`
+  rows (Ministry→State Department, Parliament→chambers, Judiciary→courts,
+  up from 3 platform-wide); the KNCHR duplicate merged (org 122→13); ~84
+  institution-type corrections; a real cross-cutting bug found and fixed
+  (`ckm.listServices` was fabricating unrelated services for any
+  organization with zero real ones, `server/routers/ckm.ts` +
+  `server/ckmListServicesHonesty.test.ts`). A fresh-context QA pass (9/10
+  PASS) found one contained REWORK item — 2 new orgs missing an
+  institution-type disclosure, 1 wrongly tagged `ministry` — fixed by
+  leaving all 3 honestly untyped with a logged reason, matching this
+  project's "don't force classification where evidence is insufficient"
+  convention; also flagged (not fixed) a pre-existing Kenya Revenue
+  Authority mistagging found along the way. 50 items now sit in
+  `organization_dedup_review` (pending), including ministry-naming
+  ambiguities, Kenya Pipeline Company's post-IPO ownership status, and the
+  State-Corporations-vs-Government-Owned-Enterprises-Act-2025 question —
+  explicitly deferred, not guessed at. Still genuinely unverified: the
+  Executive Order No. 1 of 2025 full text, the FY2026/27 State Corporations
+  Annex, and the GOE Act's post-litigation implementation status — the 49
+  Ministry→State-Department relationships rest on Owner-supplied research,
+  not a primary document read directly.
 
 - **2026-10-01/02**: **Organization Discovery — Explore by Ecosystem** taken
   through the full EXPLORE→APPROVE lifecycle and **APPROVED**, committed
