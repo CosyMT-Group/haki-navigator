@@ -204,21 +204,32 @@ assuming something is missing — check first, it may already be built.
   extra 32px `margin-left`, pushing the box 32px past the viewport's right
   edge instead of the intended left gutter. Fixed to `xl:pl-8 xl:pr-0`
   (padding, stays inside the box). Verified live (0px overflow after fix).
-- [ ] **`BusinessDirectorySearch.tsx`'s default landing state** (no URL
-  params) shows a "Government & Public Institutions" sector chip/facet-set
-  (Level of Government, Parent Ministry, Regulatory Authority dropdowns) as
-  if that's the active browsing context, but the real result set is NOT
-  filtered to government orgs at all (confirmed: Absa Bank, AccessKenya
-  Group appear in the default list). The "N Active" badge itself is honest
-  (it only counts county/verified/dynamic-filter selections, unrelated to
-  the sector chip) — the actual bug is just a confusing default: nothing
-  in the query is scoped to "Government", but the facet panel implies it
-  is. Root cause: `activeEcosystem?.name || "Government"` hardcoded display
-  fallback (`BusinessDirectorySearch.tsx` lines ~451/458). Needs a product
-  decision on what "no sector selected" should really show (a genuine
-  "All Sectors" facet set vs. forcing a sector choice) before fixing —
-  flagged, not fixed, to avoid a shallow patch on a page already mid-way
-  through the taxonomy migration (see next item).
+- [x] **2026-10-02**: **`BusinessDirectorySearch.tsx`'s default landing
+  state fixed** — turned out not to need a product decision after all: the
+  shared `categoryFilterMetadata.ts` helper already had a documented design
+  principle ("never silently borrow an unrelated ecosystem's filters,
+  return a genuine empty set instead," used for the 16 ecosystems with no
+  authored filters) that its own `getCategoryFilterDefinition()` fallback
+  violated for the "no category selected" case, defaulting to Government's
+  filter set instead of the genuine empty one already built and proven
+  elsewhere. Fixed `getCategoryFilterDefinition("All"/falsy)` to return
+  `emptyCategoryFilterDefinition("all", "All Sectors")`; fixed
+  `BusinessDirectorySearch.tsx`'s matching `|| "government"`/`|| "Government"`
+  fallbacks (lines ~451/457-458) to `"all"`/`"All Sectors"`. Verified live:
+  the default landing state now shows an honest "All Sectors" badge with no
+  Level-of-Government/Parent-Ministry/Regulatory-Authority dropdowns, `tsc`
+  clean, zero console errors. **Residual minor cosmetic quirk, not fixed**:
+  the adjacent "Ecosystem:" `<select>` switcher (in `CategoryFilterBar.tsx`)
+  has no `value="all"` option, so the native `<select>` visually falls back
+  to showing its first listed ecosystem (Government) even though nothing is
+  actually selected — the "All Sectors" badge next to it is the accurate
+  state indicator; this dropdown's own job is "jump to a specific
+  ecosystem," not "reflect current state." Fixing it properly would mean
+  touching `BusinessDirectoryExplore.tsx`'s own separate (and likely
+  intentional, since Explore is inherently a single-ecosystem drill-down
+  page) "defaults to Government when no ecosystem specified" behavior —
+  out of scope for this fix, left as a smaller separate item if ever worth
+  doing.
 - [x] **2026-10-02**: **KRA duplicate — re-checked, already resolved,
   this note was stale.** `business_profiles` id 3 and `ckm_organisations`
   id 23 both already point to the same canonical `organizationId` (3); the

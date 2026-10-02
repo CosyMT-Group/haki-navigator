@@ -509,11 +509,15 @@ function emptyCategoryFilterDefinition(categoryKey: string, categoryName: string
 /**
  * Returns the category filter definition for a real ecosystem key (matches
  * ECOSYSTEMS[].key exactly). Falls back to an empty (not borrowed) filter
- * set for the 16 ecosystems with no authored domain filters yet.
+ * set for the 16 ecosystems with no authored domain filters yet, and for
+ * "no sector selected" -- the real result set in that state isn't scoped to
+ * any one ecosystem, so the filter bar must not imply one either (it used
+ * to silently borrow Government's filter set here, which looked like an
+ * active Government scope on an actually-unfiltered "All" view).
  */
 export function getCategoryFilterDefinition(categoryKeyOrName: string): CategoryFilterDefinition {
   if (!categoryKeyOrName || categoryKeyOrName === "All") {
-    return CATEGORY_FILTER_REGISTRY["government-public-administration-institutions"];
+    return emptyCategoryFilterDefinition("all", "All Sectors");
   }
 
   if (CATEGORY_FILTER_REGISTRY[categoryKeyOrName]) {

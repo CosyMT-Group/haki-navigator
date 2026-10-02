@@ -448,14 +448,14 @@ export default function BusinessDirectorySearch() {
             (Thin Form - Appears BEFORE Heading 2)
            ========================================== */}
         <CategoryFilterBar
-          activeCategoryKey={activeEcosystem?.key || "government"}
+          activeCategoryKey={activeEcosystem?.key || "all"}
           onCategoryChange={(newCategory) => {
             setDynamicFilters({});
             setLocation(`/directory/explore?ecosystem=${newCategory}`);
           }}
           filtersState={{
-            categoryKey: activeEcosystem?.key || "government",
-            categoryName: activeEcosystem?.name || "Government",
+            categoryKey: activeEcosystem?.key || "all",
+            categoryName: activeEcosystem?.name || "All Sectors",
             county: selectedCounty,
             verifiedOnly: showOnlyVerified,
             dynamicValues: dynamicFilters,
