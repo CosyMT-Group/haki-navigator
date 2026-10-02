@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications, analyticsEvents } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -1023,6 +1023,14 @@ export const businessesRouter = router({
     // county dropdown can be pre-populated with what's actually on record.
     let taxonomyNodeSlug: string | null = null;
     let countyCode: string | null = null;
+    // Same reasoning as taxonomyNodeSlug above: EditOrganization.tsx must
+    // pre-fill from the real organization_institution_type_links table, not
+    // the legacy business_profiles.institutionType free-text column, which
+    // can drift out of sync whenever the real table is corrected directly
+    // (e.g. an admin/data-reconciliation fix) without the legacy mirror
+    // column being touched -- confirmed live: 299 active organizations had
+    // a stale/disagreeing legacy column as of 2026-10-02.
+    let institutionTypeLabel: string | null = null;
     if (profile.organizationId) {
       const [classification] = await db.select({ slug: organizationSectorTaxonomy.slug })
         .from(organizationClassifications)
@@ -1037,9 +1045,16 @@ export const businessesRouter = router({
         WHERE l."organizationId" = ${profile.organizationId} AND l."isPrimary" = true LIMIT 1;
       `);
       countyCode = ((countyRow.rows ?? countyRow)[0] as { code: string } | undefined)?.code ?? null;
+
+      const [institutionType] = await db.select({ label: organizationInstitutionTypes.label })
+        .from(organizationInstitutionTypeLinks)
+        .innerJoin(organizationInstitutionTypes, eq(organizationInstitutionTypes.id, organizationInstitutionTypeLinks.institutionTypeId))
+        .where(and(eq(organizationInstitutionTypeLinks.organizationId, profile.organizationId), eq(organizationInstitutionTypeLinks.isPrimary, true)))
+        .limit(1);
+      institutionTypeLabel = institutionType?.label ?? null;
     }
 
-    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode };
+    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode, institutionTypeLabel };
   }),
 
   // OIC (Organization Intelligence Center) authorization boundary.

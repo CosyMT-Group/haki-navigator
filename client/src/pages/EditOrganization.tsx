@@ -102,7 +102,7 @@ export default function EditOrganization() {
     setForm({
       acronym: p.acronym ?? "",
       taxonomyNodeSlug: dashboard.data.taxonomyNodeSlug ?? null,
-      institutionType: p.institutionType ?? "",
+      institutionType: dashboard.data.institutionTypeLabel ?? "",
       industry: p.industry ?? "",
       registrationNumber: p.registrationNumber ?? "",
       contactEmail: p.contactEmail ?? "",

@@ -503,6 +503,113 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-02**: **Institution Type / Government Level filter chips wired
+  into Explore and Search, plus a real data-integrity bug found and fixed
+  along the way.** Owner's request covered three things:
+  1. **Wire the chips.** Replaced `BusinessDirectorySearch.tsx`'s old
+     Institution Type `<select>` (sourced from
+     `businesses.getInstitutionTypesByCategory`, which filtered against
+     `business_profiles.institutionType` — see bug below) with real,
+     scoped chip rows for both Institution Type and (new) Government
+     Level, sourced from `organizations.getInstitutionTypes`/
+     `getGovernmentLevels` (the real controlled-vocabulary tables). Both
+     procedures gained an optional `sectorSlug` input (same recursive
+     descendant-inclusive pattern as `browseOrganizations`) so counts can
+     be scoped to the active ecosystem/taxonomy node instead of only ever
+     being platform-wide — backward compatible, since
+     `RegisterOrganization.tsx`/`EditOrganization.tsx` keep calling them
+     with no argument for their existing unscoped dropdown. Selecting a
+     chip switches the page into the same real `browseOrganizations`
+     cascade that `taxonomyNode` already used (precise by construction,
+     covers all three org types), rather than inventing a second filtering
+     mechanism — same "real cascade supersedes the legacy text-matching
+     path" precedence already established for taxonomy drilling.
+     `BusinessDirectoryExplore.tsx` got a parallel "Browse by Institution
+     Type" / "Browse by Government Level" chip strip (scoped to whatever
+     node is currently being viewed) that hands off to Search with the
+     filter pre-applied — Explore stays focused on hierarchy browsing,
+     Search does the actual filtering, consistent with the existing
+     division of labor between the two pages.
+  2. **Found and fixed a real write/read-path bug while tracing the data
+     flow.** `business_profiles.institutionType` is a legacy free-text
+     mirror column that `registerOrganization`/`updateMyOrganization` keep
+     in sync with the real `organization_institution_type_links` table
+     *only at submission time* — any later admin/reconciliation script
+     that corrects the real table directly (this session did exactly that
+     repeatedly: KRA, Witness Protection Agency, NEMA, State
+     House/ODP's new `executive_office` type) leaves the legacy mirror
+     stale. Confirmed live: **299 active organizations** had a
+     disagreeing legacy column, including KRA itself (legacy: null, real:
+     "State Corporation"). Backfilled all 299 from the real table
+     (one-time catch-up, not a recurring code issue — the registration/
+     edit forms were already correct). Separately, `EditOrganization.tsx`
+     pre-filled its Institution Type dropdown from this same stale legacy
+     column while its sibling field (`taxonomyNodeSlug`) already correctly
+     resolved from the real table — `getMyBusinessDashboard` now resolves
+     `institutionTypeLabel` from `organization_institution_type_links` the
+     same way, so the edit form can't silently show a wrong pre-filled
+     value again regardless of future direct-table reconciliation work.
+     5 organizations have two legitimate institution-type links with
+     neither marked primary (e.g. PPRA is both "State Corporation" and
+     "Regulatory Authority") — left alone as genuinely ambiguous metadata,
+     not a bug to force a choice on.
+  3. **Documented the click-to-table data flow** (what follows) per the
+     Owner's request to understand which tables back which user actions
+     before moving to the next task.
+  - `npm run check` clean; verified live in browser (chip counts match DB
+    directly, clicking a chip from both Search and Explore produces real,
+    correctly-filtered results with the right URL params, zero console
+    errors). Pre-existing, unrelated observation (not touched): most of
+    Explore's "Structure" breakdown rows below the new chips show "0 / Not
+    yet available" for a current ecosystem — a separate taxonomy-display
+    quirk, out of scope for this task.
+
+  **Click-to-table data flow (Organization Intelligence surface):**
+  - **Registering/editing an organization** (`RegisterOrganization.tsx` /
+    `EditOrganization.tsx` → `businesses.registerOrganization` /
+    `updateMyOrganization`, both calling the shared
+    `server/lib/organizationOrchestration.ts`): writes `organizations`
+    (the canonical spine row), `business_profiles` (the specialization
+    row + its own legacy mirror columns), `organization_names`,
+    `organization_classifications`, `organization_locations`,
+    `organization_contacts`, `organization_institution_type_links`, and
+    (create-only) `organization_verifications`/`organization_sources`.
+    One transaction; all-or-nothing.
+  - **Explore's taxonomy tree + counts**: `organization_sector_taxonomy`
+    (the tree itself) + `organization_classifications` (descendant-
+    inclusive counts per node) via `getTaxonomyTree`/
+    `getTaxonomyChildrenWithCounts`. The new Institution
+    Type/Government Level chips read `organization_institution_types`/
+    `organization_institution_type_links` and
+    `organization_government_levels`/`organization_government_level_links`
+    via `getInstitutionTypes`/`getGovernmentLevels`.
+  - **Search's results**: two parallel paths. (a) The real cascade
+    (`organizations.browseOrganizations`) — active whenever a taxonomy
+    node, institution type, or government level is selected — reads
+    `organizations` joined against `business_profiles`/`ckm_organisations`/
+    `institutions` (whichever specialization table the org actually has)
+    via `organizationId`, filtered through
+    `organization_classifications`/`organization_institution_type_links`/
+    `organization_government_level_links` subqueries. (b) The legacy
+    ecosystem/subcategory path (`businesses.searchBusinesses` +
+    `organizations.browseBySector`) — active otherwise — reads
+    `business_profiles`' own `category`/`subcategory`/`county` columns
+    directly, plus `ckm_organisations` by sector label match.
+  - **An individual organization's profile page**: two separate routes,
+    two separate tables, confirmed during live browser testing earlier
+    today. `/directory/:slug` (`BusinessProfile.tsx`) reads
+    `business_profiles` directly. `/knowledge/organisations/:slug`
+    (`OrganisationDetail.tsx` → `ckm.getOrganisation`) reads
+    `ckm_organisations` — whose own `orgType` column (a separate, coarser
+    11-value field, not the 24-value `organization_institution_types`
+    vocabulary) drives that page's headline type badge. Both tables share
+    the same canonical `organizationId` back to the `organizations` spine,
+    but a fix to one does not change what the other table's own columns
+    display — the institution-type reconciliation work this session has
+    been doing operates on `organization_institution_type_links`, which
+    feeds classification/filtering (Search's chips, admin forms), not
+    either profile page's own headline badge.
+
 - **2026-10-02**: **Kenya Pipeline Company / state corporations
   reconciliation against the Government-Owned Enterprises Act, 2025** —
   completed, going well beyond the "confirm scope only" deferral logged in

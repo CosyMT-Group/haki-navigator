@@ -300,30 +300,64 @@ export const organizationsRouter = router({
     return (result.rows ?? result) as Array<{ id: number; code: string; name: string; count: number }>;
   }),
 
-  getInstitutionTypes: publicProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    const result = await db.execute(sql`
-      SELECT t.id, t.code, t.label,
-        (SELECT count(*)::int FROM organization_institution_type_links k WHERE k."institutionTypeId" = t.id) AS count
-      FROM organization_institution_types t
-      WHERE t."isActive" = true
-      ORDER BY t."sortOrder";
-    `);
-    return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
-  }),
+  // sectorSlug optionally scopes counts to one taxonomy subtree (descendant-
+  // inclusive, same recursive pattern as browseOrganizations/
+  // getTaxonomyChildrenWithCounts) -- lets Explore show "how many Ministries
+  // within Government" rather than only "how many Ministries platform-wide",
+  // while RegisterOrganization.tsx/EditOrganization.tsx keep calling this
+  // with no argument for the unscoped, all-sectors dropdown they've always
+  // had (sectorSlug omitted is 100% backward compatible: same query as
+  // before, scoping condition simply doesn't apply).
+  getInstitutionTypes: publicProcedure
+    .input(z.object({ sectorSlug: z.string().optional() }).optional())
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const sectorSlug = input?.sectorSlug;
+      const scopeCondition = sectorSlug
+        ? sql`AND k."organizationId" IN (
+            WITH RECURSIVE d AS (
+              SELECT id, slug FROM organization_sector_taxonomy WHERE slug = ${sectorSlug}
+              UNION ALL
+              SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+            )
+            SELECT "organizationId" FROM organization_classifications WHERE "taxonomyNodeId" IN (SELECT id FROM d)
+          )`
+        : sql``;
+      const result = await db.execute(sql`
+        SELECT t.id, t.code, t.label,
+          (SELECT count(*)::int FROM organization_institution_type_links k WHERE k."institutionTypeId" = t.id ${scopeCondition}) AS count
+        FROM organization_institution_types t
+        WHERE t."isActive" = true
+        ORDER BY t."sortOrder";
+      `);
+      return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
+    }),
 
-  getGovernmentLevels: publicProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    const result = await db.execute(sql`
-      SELECT l.id, l.code, l.label,
-        (SELECT count(*)::int FROM organization_government_level_links k WHERE k."governmentLevelId" = l.id) AS count
-      FROM organization_government_levels l
-      ORDER BY l."sortOrder";
-    `);
-    return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
-  }),
+  getGovernmentLevels: publicProcedure
+    .input(z.object({ sectorSlug: z.string().optional() }).optional())
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const sectorSlug = input?.sectorSlug;
+      const scopeCondition = sectorSlug
+        ? sql`AND k."organizationId" IN (
+            WITH RECURSIVE d AS (
+              SELECT id, slug FROM organization_sector_taxonomy WHERE slug = ${sectorSlug}
+              UNION ALL
+              SELECT t2.id, t2.slug FROM organization_sector_taxonomy t2 JOIN d ON t2."parentSlug" = d.slug
+            )
+            SELECT "organizationId" FROM organization_classifications WHERE "taxonomyNodeId" IN (SELECT id FROM d)
+          )`
+        : sql``;
+      const result = await db.execute(sql`
+        SELECT l.id, l.code, l.label,
+          (SELECT count(*)::int FROM organization_government_level_links k WHERE k."governmentLevelId" = l.id ${scopeCondition}) AS count
+        FROM organization_government_levels l
+        ORDER BY l."sortOrder";
+      `);
+      return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
+    }),
 
   // The unified cascade browse endpoint: every filter (sector node at any
   // depth, institution type, government level, county, free-text query) is

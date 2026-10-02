@@ -84,6 +84,14 @@ export default function BusinessDirectorySearch() {
   // inclusive real classification across all three org types) rather than
   // matching category text.
   const taxonomyNodeParam = searchParams.get("taxonomyNode") || "";
+  // Real institution-type/government-level codes (organization_institution_
+  // types.code / organization_government_levels.code) -- like taxonomyNode,
+  // these drive the real browseOrganizations cascade (all three org types,
+  // precise by construction) rather than the legacy ecosystem/subcategory
+  // text-matching path, since neither dimension has ever been backed by
+  // business_profiles string columns the way category/subcategory are.
+  const institutionTypeParam = searchParams.get("institutionType") || "";
+  const governmentLevelParam = searchParams.get("governmentLevel") || "";
 
   // Derive active ecosystem definition
   const activeEcosystem = useMemo(() => {
@@ -107,22 +115,45 @@ export default function BusinessDirectorySearch() {
       .sort((a, b) => b.total - a.total);
   }, [taxonomy, activeEcosystem]);
 
-  // Real institution types on record for the active sector (e.g. Government
-  // -> Ministry/Regulatory Authority/State Corporation; Finance -> SACCO/
-  // Insurance/Capital Markets) -- a real dimension distinct from
-  // subcategory, not one generic filter set reused across every sector. A
-  // sector with no real institutionType data simply has no options and the
-  // filter doesn't render, rather than offering choices that return nothing.
-  const { data: institutionTypeData } = trpc.businesses.getInstitutionTypesByCategory.useQuery();
-  const institutionTypeOptions = useMemo(() => {
-    if (!activeEcosystem) return [];
-    return institutionTypeData?.byCategory[activeEcosystem.categoryName] ?? [];
-  }, [institutionTypeData, activeEcosystem]);
+  // Real institution-type and government-level chips -- sourced from the
+  // controlled vocabulary (organization_institution_types/
+  // organization_government_levels), scoped to whatever sector context is
+  // active (the current taxonomy node if drilled that deep, else the
+  // current ecosystem, else platform-wide) via the same recursive
+  // descendant-inclusive counting browseOrganizations itself uses. Replaces
+  // the old businesses.getInstitutionTypesByCategory dropdown, which
+  // filtered against business_profiles.institutionType -- a free-text
+  // mirror column that can drift from the real table (confirmed 299 stale
+  // rows platform-wide, 2026-10-02) and only ever covered business_profiles,
+  // never government/institution records.
+  const institutionTypeScopeSlug = taxonomyNodeParam || activeEcosystem?.key || undefined;
+  const { data: institutionTypeChips } = trpc.organizations.getInstitutionTypes.useQuery({ sectorSlug: institutionTypeScopeSlug });
+  const institutionTypeOptions = useMemo(() => (institutionTypeChips ?? []).filter(t => t.count > 0), [institutionTypeChips]);
+
+  const { data: governmentLevelChips } = trpc.organizations.getGovernmentLevels.useQuery({ sectorSlug: institutionTypeScopeSlug });
+  const governmentLevelOptions = useMemo(() => (governmentLevelChips ?? []).filter(l => l.count > 0), [governmentLevelChips]);
 
   // Local State
   const [search, setSearch] = useState(queryParam);
   const [selectedSubcategory, setSelectedSubcategory] = useState(subcategoryParam || "All");
-  const [selectedInstitutionType, setSelectedInstitutionType] = useState("All");
+  const [selectedInstitutionTypeCode, setSelectedInstitutionTypeCode] = useState(institutionTypeParam);
+  const [selectedGovernmentLevelCode, setSelectedGovernmentLevelCode] = useState(governmentLevelParam);
+
+  // Keeps the URL shareable/bookmarkable, same as the subcategory dropdown's
+  // own setLocation call -- only this one param changes per call, the rest
+  // of the current query string (ecosystem, search, etc.) is preserved.
+  function setInstitutionTypeCode(code: string) {
+    setSelectedInstitutionTypeCode(code);
+    const params = new URLSearchParams(window.location.search);
+    if (code) params.set("institutionType", code); else params.delete("institutionType");
+    setLocation(`/directory/search?${params.toString()}`);
+  }
+  function setGovernmentLevelCode(code: string) {
+    setSelectedGovernmentLevelCode(code);
+    const params = new URLSearchParams(window.location.search);
+    if (code) params.set("governmentLevel", code); else params.delete("governmentLevel");
+    setLocation(`/directory/search?${params.toString()}`);
+  }
   const [selectedCounty, setSelectedCounty] = useState(countyParam || "All");
   const [showOnlyVerified, setShowOnlyVerified] = useState(verifiedParam === "false" ? false : true);
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
@@ -149,14 +180,17 @@ export default function BusinessDirectorySearch() {
   // reached.
   useEffect(() => {
     setResultLimit(50);
-  }, [debouncedSearch, activeEcosystem, selectedSubcategory, selectedInstitutionType, selectedCounty, showOnlyVerified, dynamicFilters]);
+  }, [debouncedSearch, activeEcosystem, selectedSubcategory, selectedInstitutionTypeCode, selectedGovernmentLevelCode, selectedCounty, showOnlyVerified, dynamicFilters]);
 
-  // TRPC Query
+  // TRPC Query -- institution type/government level are deliberately not
+  // passed here: they're real controlled-vocabulary codes, not
+  // business_profiles.institutionType label strings, and when either is
+  // selected the real browseOrganizations cascade below takes over as the
+  // result source entirely (same precedence as taxonomyNodeParam).
   const { data: serverBusinesses, isLoading, isFetching, isError, refetch } = trpc.businesses.searchBusinesses.useQuery({
     query: debouncedSearch || undefined,
     category: activeEcosystem ? activeEcosystem.categoryName : (categoryParam !== "All" ? categoryParam : undefined),
     subcategory: selectedSubcategory !== "All" ? selectedSubcategory : undefined,
-    institutionType: selectedInstitutionType !== "All" ? selectedInstitutionType : undefined,
     county: selectedCounty !== "All" ? selectedCounty : undefined,
     verificationStatus: showOnlyVerified ? "verified" : undefined,
     limit: resultLimit
@@ -176,12 +210,21 @@ export default function BusinessDirectorySearch() {
   // Explore's real cascade (any taxonomy depth, all three org types,
   // descendant-inclusive) -- precise by construction, so when present this
   // replaces the ecosystem/subcategory text-matching path entirely rather
-  // than being merged alongside it.
+  // than being merged alongside it. Institution-type/government-level chip
+  // selection triggers the same real cascade (sectorSlug still applies when
+  // present, scoping "all State Corporations" to the active ecosystem/node
+  // rather than the whole platform, same as the chip counts themselves).
+  const useRealCascade = !!taxonomyNodeParam || !!selectedInstitutionTypeCode || !!selectedGovernmentLevelCode;
   const { data: taxonomyNodeResults } = trpc.organizations.browseOrganizations.useQuery(
-    { sectorSlug: taxonomyNodeParam, limit: resultLimit },
-    { enabled: !!taxonomyNodeParam }
+    {
+      sectorSlug: institutionTypeScopeSlug,
+      institutionTypeCode: selectedInstitutionTypeCode || undefined,
+      governmentLevelCode: selectedGovernmentLevelCode || undefined,
+      limit: resultLimit,
+    },
+    { enabled: useRealCascade }
   );
-  const { data: fullTaxonomyTree } = trpc.organizations.getTaxonomyTree.useQuery(undefined, { enabled: !!taxonomyNodeParam });
+  const { data: fullTaxonomyTree } = trpc.organizations.getTaxonomyTree.useQuery(undefined, { enabled: useRealCascade });
   // Real, live-counted 47-county list -- replaces a hardcoded 10-of-47
   // array whose dropdown label claimed "All 47 Counties" while offering
   // only 10, exactly the misleading-count problem this fixes.
@@ -272,7 +315,7 @@ export default function BusinessDirectorySearch() {
     // county/dynamic-filter block below entirely (those are meaningless
     // against a result set that's already precisely scoped server-side).
     let filtered: any[];
-    if (taxonomyNodeParam) {
+    if (useRealCascade) {
       filtered = (taxonomyNodeResults?.items ?? [])
         .filter((it: any) => {
           if (!search) return true;
@@ -382,7 +425,7 @@ export default function BusinessDirectorySearch() {
     }
 
     return filtered;
-  }, [serverBusinesses, ckmOrgResults, taxonomyNodeParam, taxonomyNodeResults, currentTaxonomyLabel, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, showOnlyVerified, sortBy]);
+  }, [serverBusinesses, ckmOrgResults, useRealCascade, taxonomyNodeResults, currentTaxonomyLabel, activeEcosystem, realSubcategoryOptions, search, selectedSubcategory, selectedCounty, dynamicFilters, showOnlyVerified, sortBy]);
 
   // Real counts derived from what's actually displayed — never a fabricated
   // multiplier/offset formula (MASTER/10 production integrity: no
@@ -406,7 +449,8 @@ export default function BusinessDirectorySearch() {
 
   const resetAllFilters = () => {
     setSelectedSubcategory("All");
-    setSelectedInstitutionType("All");
+    setSelectedInstitutionTypeCode("");
+    setSelectedGovernmentLevelCode("");
     setSelectedCounty("All");
     setShowOnlyVerified(true);
     setDynamicFilters({});
@@ -558,10 +602,19 @@ export default function BusinessDirectorySearch() {
               </Badge>
             )}
 
-            {selectedInstitutionType && selectedInstitutionType !== "All" && (
+            {selectedInstitutionTypeCode && (
               <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
-                <span>{selectedInstitutionType}</span>
-                <button onClick={() => setSelectedInstitutionType("All")} className="hover:text-primary">
+                <span>{institutionTypeOptions.find(t => t.code === selectedInstitutionTypeCode)?.label ?? selectedInstitutionTypeCode}</span>
+                <button onClick={() => setInstitutionTypeCode("")} className="hover:text-primary">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+
+            {selectedGovernmentLevelCode && (
+              <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
+                <span>{governmentLevelOptions.find(l => l.code === selectedGovernmentLevelCode)?.label ?? selectedGovernmentLevelCode}</span>
+                <button onClick={() => setGovernmentLevelCode("")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
               </Badge>
@@ -690,26 +743,69 @@ export default function BusinessDirectorySearch() {
               )}
 
               {/* Institution / Organization Type -- a real, distinct
-                  dimension from Subcategory (e.g. Government's Ministry vs.
-                  Regulatory Authority vs. State Corporation; Finance's SACCO
-                  vs. Insurance vs. Capital Markets). Only rendered when the
-                  active sector actually has real data for it -- Construction
-                  or Healthcare simply won't show this control if they have
-                  none on record, rather than reusing Government's or
-                  Finance's filter set. */}
-              {activeEcosystem && institutionTypeOptions.length > 0 && (
+                  dimension from Subcategory/taxonomy (e.g. Government's
+                  Ministry vs. Regulatory Authority vs. State Corporation).
+                  Real chips sourced from organization_institution_types,
+                  scoped to the active ecosystem/node (or platform-wide if
+                  neither is set) -- only types with a real, non-zero count
+                  in that scope render, so Construction/Healthcare simply
+                  show no chips here rather than reusing Government's set.
+                  Clicking a chip switches into the real browseOrganizations
+                  cascade (same as drilling a taxonomy node from Explore). */}
+              {institutionTypeOptions.length > 0 && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-foreground block">Institution / Organization Type</label>
-                  <select
-                    value={selectedInstitutionType}
-                    onChange={(e) => setSelectedInstitutionType(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
-                  >
-                    <option value="All">All {activeEcosystem.name} Institution Types</option>
-                    {institutionTypeOptions.map((o) => (
-                      <option key={o.value} value={o.value}>{o.value} ({o.count})</option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap gap-1.5">
+                    {institutionTypeOptions.map((t) => {
+                      const isActive = selectedInstitutionTypeCode === t.code;
+                      return (
+                        <button
+                          key={t.code}
+                          type="button"
+                          onClick={() => setInstitutionTypeCode(isActive ? "" : t.code)}
+                          className={cn(
+                            "h-8 px-3 rounded-full text-xs font-bold border transition-colors",
+                            isActive
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted text-foreground border-border hover:border-primary/40"
+                          )}
+                        >
+                          {t.label} ({t.count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Government Level -- National vs. County, a real, distinct
+                  dimension from institution type (a State Corporation and a
+                  County Government department are both real institution
+                  types that can each be National or County level). Same
+                  real-chip, scoped-count, zero-if-irrelevant pattern. */}
+              {governmentLevelOptions.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground block">Government Level</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {governmentLevelOptions.map((l) => {
+                      const isActive = selectedGovernmentLevelCode === l.code;
+                      return (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onClick={() => setGovernmentLevelCode(isActive ? "" : l.code)}
+                          className={cn(
+                            "h-8 px-3 rounded-full text-xs font-bold border transition-colors",
+                            isActive
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted text-foreground border-border hover:border-primary/40"
+                          )}
+                        >
+                          {l.label} ({l.count})
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 

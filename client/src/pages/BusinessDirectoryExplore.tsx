@@ -157,6 +157,39 @@ export default function BusinessDirectoryExplore() {
   );
   const currentNodeStats = siblingsWithCounts?.find(s => s.slug === currentNodeSlug);
 
+  // Institution type / government level -- a real, distinct dimension from
+  // the taxonomy tree itself (e.g. Government's Ministry vs. State
+  // Corporation vs. Regulatory Authority), scoped to whatever node is
+  // currently being viewed. Explore surfaces these as a second lens into
+  // the same scope and hands off to Search (which does the actual
+  // filtering, same as clicking "View all" on a structure row already
+  // does) rather than re-implementing filtering here.
+  const { data: institutionTypeChips } = trpc.organizations.getInstitutionTypes.useQuery(
+    { sectorSlug: currentNodeSlug ?? undefined },
+    { enabled: !!currentNodeSlug }
+  );
+  const institutionTypeOptions = useMemo(() => (institutionTypeChips ?? []).filter(t => t.count > 0), [institutionTypeChips]);
+  const { data: governmentLevelChips } = trpc.organizations.getGovernmentLevels.useQuery(
+    { sectorSlug: currentNodeSlug ?? undefined },
+    { enabled: !!currentNodeSlug }
+  );
+  const governmentLevelOptions = useMemo(() => (governmentLevelChips ?? []).filter(l => l.count > 0), [governmentLevelChips]);
+
+  function navigateToInstitutionType(code: string) {
+    const params = new URLSearchParams();
+    if (activeEcosystem?.key) params.set("ecosystem", activeEcosystem.key);
+    if (currentNodeSlug && currentNodeSlug !== ecoTopNode?.slug) params.set("taxonomyNode", currentNodeSlug);
+    params.set("institutionType", code);
+    setLocation(`/directory/search?${params.toString()}`);
+  }
+  function navigateToGovernmentLevel(code: string) {
+    const params = new URLSearchParams();
+    if (activeEcosystem?.key) params.set("ecosystem", activeEcosystem.key);
+    if (currentNodeSlug && currentNodeSlug !== ecoTopNode?.slug) params.set("taxonomyNode", currentNodeSlug);
+    params.set("governmentLevel", code);
+    setLocation(`/directory/search?${params.toString()}`);
+  }
+
   // Real children of the current node, each with a real descendant-inclusive
   // count -- this IS the structure row list, no hand-authored list involved.
   const { data: childrenWithCounts, isLoading: isChildrenLoading, isError: isChildrenError, refetch: refetchChildren } = trpc.organizations.getTaxonomyChildrenWithCounts.useQuery(
@@ -334,6 +367,50 @@ export default function BusinessDirectoryExplore() {
                 </div>
               </div>
             </div>
+
+            {/* Institution Type / Government Level -- real chips, scoped to
+                whatever node is currently being viewed, that hand off to
+                Search with the filter pre-applied (same pattern as clicking
+                a structure row below). Only renders when the current scope
+                has real, non-zero data for either dimension. */}
+            {(institutionTypeOptions.length > 0 || governmentLevelOptions.length > 0) && (
+              <div className="space-y-3">
+                {institutionTypeOptions.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Browse by Institution Type</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {institutionTypeOptions.map((t) => (
+                        <button
+                          key={t.code}
+                          type="button"
+                          onClick={() => navigateToInstitutionType(t.code)}
+                          className="h-8 px-3 rounded-full text-xs font-bold border border-border bg-card hover:border-primary/40 hover:text-primary transition-colors"
+                        >
+                          {t.label} ({t.count})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {governmentLevelOptions.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Browse by Government Level</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {governmentLevelOptions.map((l) => (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onClick={() => navigateToGovernmentLevel(l.code)}
+                          className="h-8 px-3 rounded-full text-xs font-bold border border-border bg-card hover:border-primary/40 hover:text-primary transition-colors"
+                        >
+                          {l.label} ({l.count})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* ==========================================
                 SECTION 2: ECOSYSTEM STRUCTURE CONTAINER
