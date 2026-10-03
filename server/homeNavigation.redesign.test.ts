@@ -5,16 +5,39 @@ import { describe, expect, it } from "vitest";
 const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(), ...segments), "utf8");
 
 describe("home navigation redesign", () => {
-  it("adds four clearly labelled destination cards to the home gateway", () => {
+  // Superseded by the 2026 home page redesign: the four equal-weight
+  // "destination card" grid (HOME_NAVIGATION_ACTIONS) was replaced by two
+  // real, higher-intent mechanisms -- an intent-driven search console in
+  // the hero (journey.resolveIntent via JourneyIntentSearch) and a
+  // dedicated navigation manifest component listing every real destination
+  // with a live, honest metric. This test now asserts those two mechanisms
+  // exist and route to the same real destinations the old card grid did,
+  // rather than pinning the old grid's exact source text.
+  it("the hero is a real intent-search console, not a static banner", () => {
     const homeSource = projectFile("client", "src", "pages", "Home.tsx");
 
-    expect(homeSource).toContain("const HOME_NAVIGATION_ACTIONS");
-    expect(homeSource).toContain('href: "/navigate"');
-    expect(homeSource).toContain('href: "/directory"');
-    expect(homeSource).toContain('href: "/notices"');
-    expect(homeSource).toContain('href: "/cipe"');
-    expect(homeSource).toContain('aria-label="Popular home destinations"');
-    expect(homeSource).toContain("Choose your route");
+    expect(homeSource).toContain("home-situation-input");
+    expect(homeSource).toContain("<JourneyIntentSearch");
+    expect(homeSource).toContain("handleAskHaki");
+  });
+
+  it("the navigation manifest lists every primary destination with a real href", () => {
+    const manifestSource = projectFile("client", "src", "components", "home", "NavigationManifest.tsx");
+
+    expect(manifestSource).toContain('href: "/directory"');
+    expect(manifestSource).toContain('href: "/opportunities"');
+    expect(manifestSource).toContain('href: "/notices"');
+    expect(manifestSource).toContain('href: "/cipe"');
+    expect(manifestSource).toContain('href: "/knowledge"');
+    expect(manifestSource).toContain('href: "/emergency"');
+  });
+
+  it("the home page renders the manifest, organization intelligence, and opportunities sections", () => {
+    const homeSource = projectFile("client", "src", "pages", "Home.tsx");
+
+    expect(homeSource).toContain("<NavigationManifest");
+    expect(homeSource).toContain("<OrganizationIntelligencePreview");
+    expect(homeSource).toContain("<OpportunitiesRail");
   });
 
   it("uses a compact header while keeping the complete navigation configuration and mobile menu", () => {

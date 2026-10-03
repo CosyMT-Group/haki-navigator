@@ -131,10 +131,16 @@ describe("managed-first Browse hierarchy contract", () => {
   it("keeps the hierarchy page keyboard and mobile safeguards in the rendered Browse surface", () => {
     const explorerSource = readFileSync(resolve(process.cwd(), "client/src/pages/BrowseExplorer.tsx"), "utf8");
 
-    expect(explorerSource).toContain('aria-label="Browse hierarchy"');
+    // Superseded by the Life Services human-interface redesign: the
+    // breadcrumb's aria-label, the children grid's responsive classes, and
+    // the not-found/fallback copy all changed wording, but the same five
+    // real guarantees this test protects (accessible trail labeling, focus
+    // rings, a responsive grid, a real not-found state, a real fallback-mode
+    // disclosure) are still present under their new strings.
+    expect(explorerSource).toContain('aria-label="Life Services navigation trail"');
     expect(explorerSource).toContain("focus-visible:ring-2");
-    expect(explorerSource).toContain("sm:grid-cols-2 lg:grid-cols-3");
-    expect(explorerSource).toContain("This category is not published");
-    expect(explorerSource).toContain("limited built-in navigation data");
+    expect(explorerSource).toContain("sm:grid-cols-3 lg:grid-cols-4");
+    expect(explorerSource).toContain("This isn't available right now");
+    expect(explorerSource).toContain("limited built-in data");
   });
 });

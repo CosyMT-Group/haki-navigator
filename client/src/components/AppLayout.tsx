@@ -538,10 +538,12 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   const { t } = useLanguage();
   const strictHeaderNavLinks = [
     { href: "/emergency", label: t("nav.emergency") },
+    { href: "/browse", label: t("nav.lifeServices") },
     { href: "/cipe", label: t("nav.participation"), hasParticipationDropdown: true },
     { href: "/notices", label: t("nav.notices") },
     { href: "/directory", label: t("nav.directory") },
     { href: "/opportunities", label: t("nav.opportunities"), hasDropdown: true },
+    { href: "/pricing", label: t("nav.pricing") },
   ];
   const isHomeRoute = location === "/";
   const visibleHeaderNavLinks = strictHeaderNavLinks;

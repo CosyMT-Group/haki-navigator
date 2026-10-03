@@ -11,9 +11,9 @@ const projectFile = (...segments: string[]) => readFileSync(resolve(process.cwd(
 // codebase — no user could ever discover it. Added to the highest-traffic
 // page (Home.tsx) instead of leaving it undiscoverable.
 describe("Preventive guidance discoverability", () => {
-  it("is linked from the home page's navigation actions", () => {
+  it("is linked from the home page's featured journeys section", () => {
     const source = projectFile("client", "src", "pages", "Home.tsx");
-    expect(source).toContain('href: "/preventive"');
+    expect(source).toContain('href="/preventive"');
   });
 
   it("the linked route actually renders the real PreventiveGuidance page", () => {

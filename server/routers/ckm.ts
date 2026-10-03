@@ -4,7 +4,7 @@
  * No hardcoded categories, organisations, laws, or workflows.
  */
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   ckmJurisdictions,
@@ -1035,4 +1035,146 @@ export const ckmRouter = router({
 
       return results.slice(0, input.limit);
     }),
+
+  // ─── Admin content pipeline ──────────────────────────────────────────────
+  // Three entity-by-entity service batches (2026-10) each had to write a
+  // narrowly-scoped one-off script directly against the DB, because this
+  // router had no mutation path at all for ckm_workflows/ckm_workflow_steps/
+  // ckm_services -- every real service added to Life Services required a
+  // throwaway script. This mirrors the taxonomy.ts admin pipeline added in
+  // the same effort: narrowly-targeted, admin-gated, never a blanket reseed.
+
+  // One call creates the workflow, its steps, and the service row that
+  // points at it -- the exact three-insert sequence every one-off script
+  // in this effort repeated by hand.
+  createServiceWithWorkflow: adminProcedure
+    .input(z.object({
+      service: z.object({
+        slug: z.string().min(1),
+        name: z.string().min(1),
+        description: z.string().optional(),
+        serviceType: z.string().default("administrative"),
+        organisationId: z.number().optional(),
+        digitalChannelUrl: z.string().optional(),
+        isFullyDigital: z.boolean().default(false),
+      }),
+      workflow: z.object({
+        slug: z.string().min(1),
+        title: z.string().min(1),
+        situation: z.string().min(1),
+        purpose: z.string().min(1),
+        eligibility: z.string().optional(),
+        estimatedDays: z.number().optional(),
+      }),
+      steps: z.array(z.object({
+        title: z.string().min(1),
+        description: z.string().min(1),
+        stepOrder: z.number(),
+        actionType: z.enum(["submit", "pay", "attend", "wait", "download", "upload", "call", "online"]).default("submit"),
+        institution: z.string().optional(),
+        timeEstimate: z.string().optional(),
+        feesJson: z.array(z.object({ label: z.string(), amount: z.string(), currency: z.string() })).optional(),
+      })).min(1),
+      // Every row this pipeline writes defaults to "unverified" -- a human
+      // reviewer must explicitly promote it, this endpoint never claims
+      // verification on its own say-so.
+      verificationStatus: z.enum(["unverified", "verified", "stale", "critical"]).default("unverified"),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const [existingService] = await db.select({ id: ckmServices.id }).from(ckmServices).where(eq(ckmServices.slug, input.service.slug)).limit(1);
+      if (existingService) throw new Error(`A service with slug "${input.service.slug}" already exists`);
+      const [existingWorkflow] = await db.select({ id: ckmWorkflows.id }).from(ckmWorkflows).where(eq(ckmWorkflows.slug, input.workflow.slug)).limit(1);
+      if (existingWorkflow) throw new Error(`A workflow with slug "${input.workflow.slug}" already exists`);
+
+      const [workflowRow] = await db.insert(ckmWorkflows).values({
+        slug: input.workflow.slug,
+        title: input.workflow.title,
+        situation: input.workflow.situation,
+        purpose: input.workflow.purpose,
+        eligibility: input.workflow.eligibility,
+        estimatedDays: input.workflow.estimatedDays,
+        verificationStatus: input.verificationStatus,
+      }).returning({ id: ckmWorkflows.id });
+
+      for (const step of input.steps) {
+        await db.insert(ckmWorkflowSteps).values({
+          workflowId: workflowRow.id,
+          title: step.title,
+          description: step.description,
+          stepOrder: step.stepOrder,
+          actionType: step.actionType,
+          institution: step.institution,
+          timeEstimate: step.timeEstimate,
+          feesJson: step.feesJson,
+        });
+      }
+
+      const [serviceRow] = await db.insert(ckmServices).values({
+        slug: input.service.slug,
+        name: input.service.name,
+        description: input.service.description,
+        serviceType: input.service.serviceType,
+        organisationId: input.service.organisationId,
+        workflowId: workflowRow.id,
+        digitalChannelUrl: input.service.digitalChannelUrl,
+        isFullyDigital: input.service.isFullyDigital,
+        verificationStatus: input.verificationStatus,
+      }).returning();
+
+      return { service: serviceRow, workflowId: workflowRow.id };
+    }),
+
+  // Links (or re-links) an existing service to an existing ckm_organisations
+  // row. Does not create a new organisation -- that must already exist,
+  // same discipline as every entity-by-entity batch (verify, then link,
+  // never guess an id).
+  linkServiceOrganisation: adminProcedure
+    .input(z.object({ serviceSlug: z.string().min(1), organisationId: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const [org] = await db.select({ id: ckmOrganisations.id }).from(ckmOrganisations).where(eq(ckmOrganisations.id, input.organisationId)).limit(1);
+      if (!org) throw new Error(`No ckm_organisations row with id ${input.organisationId} -- create or find it first, never guess an id`);
+
+      const [updated] = await db.update(ckmServices).set({ organisationId: input.organisationId, updatedAt: new Date() }).where(eq(ckmServices.slug, input.serviceSlug)).returning();
+      if (!updated) throw new Error(`No service found with slug "${input.serviceSlug}"`);
+      return updated;
+    }),
+
+  // Updates a workflow's verification status -- e.g. a human reviewer
+  // promoting a drafted-but-unverified workflow to "verified" after
+  // checking it against an authoritative source, or flagging a previously
+  // "verified" one as "stale"/"critical" if it's found to be wrong. Never
+  // flips to "verified" automatically as a side effect of any other write.
+  setWorkflowVerificationStatus: adminProcedure
+    .input(z.object({ workflowSlug: z.string().min(1), verificationStatus: z.enum(["unverified", "verified", "stale", "critical"]) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const [updated] = await db.update(ckmWorkflows).set({ verificationStatus: input.verificationStatus, lastVerifiedAt: input.verificationStatus === "verified" ? new Date() : undefined, updatedAt: new Date() }).where(eq(ckmWorkflows.slug, input.workflowSlug)).returning();
+      if (!updated) throw new Error(`No workflow found with slug "${input.workflowSlug}"`);
+      return updated;
+    }),
+
+  // Audit query: surfaces the exact bug class found and fixed in this
+  // effort (ke-svc-kra-pin-registration, ke-svc-tax-compliance-cert were
+  // both marked "verified" with zero real steps behind them) so it can be
+  // caught by a reviewer going forward instead of by manual spot-checking.
+  auditServicesWithoutSteps: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return [];
+
+    const services = await db.select().from(ckmServices).where(eq(ckmServices.isActive, true));
+    const stepCounts = await db.select({ workflowId: ckmWorkflowSteps.workflowId, count: sql<number>`count(*)` }).from(ckmWorkflowSteps).groupBy(ckmWorkflowSteps.workflowId);
+    const stepCountByWorkflow = new Map(stepCounts.map((row: any) => [row.workflowId, Number(row.count)]));
+
+    return services
+      .filter((svc: any) => !svc.workflowId || (stepCountByWorkflow.get(svc.workflowId) ?? 0) === 0)
+      .map((svc: any) => ({ slug: svc.slug, name: svc.name, verificationStatus: svc.verificationStatus, hasWorkflow: !!svc.workflowId }));
+  }),
 });

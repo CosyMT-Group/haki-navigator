@@ -61,7 +61,12 @@ export const StepCard = React.memo(function StepCard({
   isCurrent?: boolean;
   onMarkComplete?: (stepId: string | number) => void;
 }) {
-  const [expanded, setExpanded] = useState(isCurrent);
+  // Every step starts open -- a guided journey should read like a
+  // continuous scroll (title, description, tips, all visible at once),
+  // not a row of boxes each needing its own tap to find out what's
+  // actually inside. Still collapsible per-step for anyone who wants to
+  // tidy up a step they've already read.
+  const [expanded, setExpanded] = useState(true);
   const ActionIcon = ACTION_ICONS[step.actionType] ?? FileText;
 
   return (

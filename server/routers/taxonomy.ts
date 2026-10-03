@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { eq, and, like, or, isNull, asc, desc } from "drizzle-orm";
-import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+import { publicProcedure, protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   taxonomyCategories,
@@ -397,4 +397,121 @@ export const taxonomyRouter = router({
       .map((s: any) => categories.find((c: any) => c.slug === s))
       .filter(Boolean);
   }),
+
+  // ─── Admin content pipeline ──────────────────────────────────────────────
+  // taxonomy_categories previously had zero write path -- every one of its
+  // 189 rows (the entire Life Services / Browse hierarchy) could only grow
+  // through a code change and a deploy. human_intents already has exactly
+  // this pattern (createIntent/updateIntent/bulkImportIntents, admin-gated);
+  // this mirrors it for taxonomy so Life Services content can scale toward
+  // real coverage without becoming a frontend engineering task every time.
+  // Deliberately narrow: update touches only named fields on one existing
+  // row (never a blanket upsert-everything reseed), and create/bulkUpsert
+  // never overwrite isActive, sortOrder, or anything not explicitly passed.
+  createCategory: adminProcedure
+    .input(
+      z.object({
+        slug: z.string().min(1),
+        parentSlug: z.string().nullable(),
+        jurisdiction: z.string().default("KE"),
+        label: z.string().min(1),
+        description: z.string().optional(),
+        icon: z.string().default("compass"),
+        colorToken: z.string().default("blue"),
+        sortOrder: z.number().default(0),
+        isPinned: z.boolean().default(false),
+        exampleQuery: z.string().optional(),
+        journeyDomain: z.string().optional(),
+        synonyms: z.array(z.string()).optional(),
+        aliases: z.array(z.string()).optional(),
+        searchKeywords: z.array(z.string()).optional(),
+        navigationMetadata: z.record(z.string(), z.unknown()).optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const [existing] = await db.select({ id: taxonomyCategories.id }).from(taxonomyCategories).where(eq(taxonomyCategories.slug, input.slug)).limit(1);
+      if (existing) throw new Error(`A category with slug "${input.slug}" already exists`);
+
+      const [inserted] = await db.insert(taxonomyCategories).values(input).returning();
+      return inserted;
+    }),
+
+  // Field-level update of one existing row by slug. Only the fields
+  // actually passed are touched -- the same "targeted UPDATE, not a
+  // reseed" discipline applied everywhere else in this codebase's content
+  // tables.
+  updateCategory: adminProcedure
+    .input(
+      z.object({
+        slug: z.string().min(1),
+        label: z.string().optional(),
+        description: z.string().optional(),
+        exampleQuery: z.string().optional(),
+        synonyms: z.array(z.string()).optional(),
+        aliases: z.array(z.string()).optional(),
+        searchKeywords: z.array(z.string()).optional(),
+        navigationMetadata: z.record(z.string(), z.unknown()).optional(),
+        isActive: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const { slug, ...fields } = input;
+      const updates: Record<string, unknown> = { updatedAt: new Date() };
+      for (const [key, value] of Object.entries(fields)) {
+        if (value !== undefined) updates[key] = value;
+      }
+
+      const [updated] = await db.update(taxonomyCategories).set(updates).where(eq(taxonomyCategories.slug, slug)).returning();
+      if (!updated) throw new Error(`No category found with slug "${slug}"`);
+      return updated;
+    }),
+
+  // Bulk variant of updateCategory for content-authoring workflows (CSV/JSON
+  // import of verified situations). Each item updates only its own named
+  // fields on its own existing row; never inserts, never touches a row
+  // whose slug isn't listed.
+  bulkUpsertExampleQueries: adminProcedure
+    .input(
+      z.object({
+        items: z.array(
+          z.object({
+            slug: z.string().min(1),
+            exampleQuery: z.string().min(1),
+            navigationMetadata: z.record(z.string(), z.unknown()).optional(),
+          })
+        ).max(500),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      let updatedCount = 0;
+      const notFound: string[] = [];
+      for (const item of input.items) {
+        const updates: Record<string, unknown> = { exampleQuery: item.exampleQuery, updatedAt: new Date() };
+        if (item.navigationMetadata !== undefined) updates.navigationMetadata = item.navigationMetadata;
+        const [row] = await db.update(taxonomyCategories).set(updates).where(eq(taxonomyCategories.slug, item.slug)).returning({ id: taxonomyCategories.id });
+        if (row) updatedCount++;
+        else notFound.push(item.slug);
+      }
+      return { updatedCount, notFound };
+    }),
+
+  archiveCategory: adminProcedure
+    .input(z.object({ slug: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable");
+
+      const [updated] = await db.update(taxonomyCategories).set({ isActive: false, updatedAt: new Date() }).where(eq(taxonomyCategories.slug, input.slug)).returning();
+      if (!updated) throw new Error(`No category found with slug "${input.slug}"`);
+      return updated;
+    }),
 });

@@ -8,20 +8,19 @@
  * government service, sourced entirely from ckm.getService (never
  * hardcoded per-service copy).
  *
- * Compact by design: a single dense "at a glance" line (fee / timeline /
- * online-or-office / location) up top, then a row of panel pills --
- * Requirements | Steps | Office | Directions | Track -- that only appear
- * when this service actually has that kind of data, each opening exactly
- * one compact panel inline rather than dumping every section on screen at
- * once. Do/Don't, warnings, rights, FAQs and sources stay as their own
- * secondary, collapsed-by-default detail (WorkflowSecondaryDetails)
- * beneath the panels -- real and useful, but not what a first glance needs.
+ * One continuous scroll, not a tab switcher: the hero, at-a-glance strip,
+ * readiness checklist, full step-by-step guide and office locations are
+ * all visible the moment the page loads -- no panel has to be opened to
+ * find out what's in it. Only the genuinely secondary detail (Do/Don't,
+ * warnings, rights, FAQs, sources -- WorkflowSecondaryDetails) stays
+ * collapsed, and even that opens independently per section rather than as
+ * mutually-exclusive tabs.
  */
 import { useParams, useLocation, Link } from "wouter";
 import { useState, useEffect } from "react";
 import {
   AlertTriangle, RefreshCw, Banknote, Building2, MapPin, CheckCircle2, ScrollText,
-  ArrowRight, Globe, Clock, ListChecks, Navigation, ChevronDown,
+  ArrowRight, Globe, Clock, ShieldCheck, ShieldAlert, FileText, ClipboardCheck, AlertOctagon,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -33,16 +32,12 @@ import { CKMBreadcrumb } from "@/components/CKMBreadcrumb";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { ReadinessChecklist } from "@/components/ReadinessChecklist";
 import {
-  StepList, WorkflowProgressSummary, WorkflowSecondaryDetails, getAllRequiredDocuments,
+  StepList, WorkflowSecondaryDetails, getAllRequiredDocuments,
 } from "@/components/WorkflowRenderer";
 import { StickyActionBar } from "@/components/StickyActionBar";
-import { LocationCard } from "@/components/OrganisationProfile";
-import { DirectionsPanel } from "@/components/DirectionsPanel";
+import { LocationCard, ContactRow } from "@/components/OrganisationProfile";
 import { ServiceAskHakiDialog } from "@/components/ServiceAskHakiDialog";
 import { ReportServiceIssueDialog } from "@/components/ReportServiceIssueDialog";
-import { cn } from "@/lib/utils";
-
-type PanelKey = "requirements" | "steps" | "office" | "directions" | "track";
 
 export default function ServiceDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -74,11 +69,6 @@ export default function ServiceDetail() {
   const currentStepId = workflowSteps.find((s) => !completedStepIds.map(String).includes(String(s.id)))?.id;
   const handleMarkStepComplete = (stepId: string | number) =>
     setCompletedStepIds((prev) => (prev.map(String).includes(String(stepId)) ? prev : [...prev, stepId]));
-
-  // Single-open panel launcher -- only one of Requirements/Steps/Office/
-  // Directions/Track is expanded at a time, so the page never shows every
-  // section simultaneously.
-  const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
 
   if (isLoading) {
     return (
@@ -123,6 +113,7 @@ export default function ServiceDetail() {
   const workflow = svc.workflow;
   const organisation = svc.organisation;
   const locations = svc.locations ?? [];
+  const contacts = svc.contacts ?? [];
   const fees: Array<{ label: string; amountKes?: number; amountDescription?: string; paymentMethods?: string[] }> = workflow?.officialFeesJson ?? [];
   const hasBaseFee = Number(svc.baseFeeAmount) > 0;
   const allRequiredDocuments = workflow ? getAllRequiredDocuments(workflow.steps) : [];
@@ -130,17 +121,16 @@ export default function ServiceDetail() {
     ? [locations[0].addressCity, locations[0].addressCounty].filter(Boolean).join(", ")
     : null;
 
-  const panels: { key: PanelKey; label: string; icon: typeof ListChecks }[] = [
-    ...(allRequiredDocuments.length > 0 ? [{ key: "requirements" as const, label: "Requirements", icon: ListChecks }] : []),
-    ...(workflow?.steps?.length > 0 ? [{ key: "steps" as const, label: "Steps", icon: ScrollText }] : []),
-    ...(locations.length > 0 ? [{ key: "office" as const, label: "Office", icon: Building2 }] : []),
-    ...(locations.length > 0 ? [{ key: "directions" as const, label: "Directions", icon: Navigation }] : []),
-    ...(workflow?.steps?.length > 0 ? [{ key: "track" as const, label: "Track", icon: CheckCircle2 }] : []),
-  ];
+  // Real data this page fetches but, without a dedicated office location on
+  // record, previously showed nowhere: the organisation handling this
+  // service (already fetched alongside it) often still has a real website
+  // and/or real phone contacts on file.
+  const hasLocations = locations.length > 0;
+  const hasOrgFallbackContact = !hasLocations && (!!organisation?.website || contacts.length > 0);
 
   return (
     <>
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       <ContextualBackButton fallbackHref="/government-services" label="Back" />
 
       <CKMBreadcrumb items={[
@@ -152,13 +142,50 @@ export default function ServiceDetail() {
       {/* Hero */}
       <div className="space-y-2">
         <div className="flex items-center gap-1.5 flex-wrap">
+          {svc.serviceType && (
+            <Badge className="text-xs capitalize bg-primary/10 text-primary border-primary/20 hover:bg-primary/10">{svc.serviceType}</Badge>
+          )}
           {organisation && <Badge variant="outline" className="text-xs gap-1"><Building2 className="w-3 h-3" />{organisation.acronym ?? organisation.name}</Badge>}
-          {svc.verificationStatus === "verified" && <Badge variant="outline" className="text-xs text-green-600 border-green-200">Verified</Badge>}
           {svc.isFullyDigital && <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 gap-1"><Globe className="w-3 h-3" />Fully online</Badge>}
         </div>
         <h1 className="text-xl font-bold text-foreground leading-snug">{svc.name}</h1>
         {workflow?.situation && <p className="text-sm text-muted-foreground">{workflow.situation}</p>}
       </div>
+
+      {/* Verified Information -- an honest trust signal, not a decoration.
+          Green only when the workflow has actually been checked against a
+          source (verificationStatus === "verified"); every other service
+          (most of them, today) gets the same prominence but told straight:
+          drafted from real process knowledge, not yet independently
+          confirmed. Never silently omitted -- trust is exactly the thing
+          this banner should never be vague about. */}
+      {workflow && (
+        workflow.verificationStatus === "verified" ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm">
+            <p className="flex items-center gap-1.5 font-semibold text-emerald-800">
+              <ShieldCheck className="w-4 h-4 shrink-0" /> Verified information
+            </p>
+            <p className="mt-1 text-emerald-900">
+              Source: {organisation?.name ?? svc.name}
+              {workflow.sourceReferences?.[0] && workflow.sourceReferences[0].startsWith("http") && (
+                <> — <a href={workflow.sourceReferences[0]} target="_blank" rel="noopener noreferrer" className="underline">{workflow.sourceReferences[0]}</a></>
+              )}
+            </p>
+            {workflow.lastVerifiedAt && (
+              <p className="mt-0.5 text-xs text-emerald-700">Last verified: {new Date(workflow.lastVerifiedAt).toLocaleDateString("en-KE", { month: "long", year: "numeric" })}</p>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm">
+            <p className="flex items-center gap-1.5 font-semibold text-amber-800">
+              <ShieldAlert className="w-4 h-4 shrink-0" /> Not yet independently verified
+            </p>
+            <p className="mt-1 text-amber-900">
+              This process has been drafted from real, publicly known procedure, but hasn't been checked against an official source yet. Confirm details with {organisation?.name ?? "the responsible office"} before relying on it.
+            </p>
+          </div>
+        )
+      )}
 
       {/* At a glance: outcome + fee + timeline + online channel, one dense
           panel instead of three separate cards each with their own border,
@@ -218,8 +245,9 @@ export default function ServiceDetail() {
         </div>
       )}
 
-      {/* Organisation byline -- compact, one line, never the full contact/
-          location dump (that lives behind Office/Directions below). */}
+      {/* Organisation byline -- compact, one line. Full contact/location
+          detail lives in the Office Locations section further down, never
+          hidden behind a click to get here. */}
       {organisation && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground flex items-center gap-1.5">
@@ -231,84 +259,105 @@ export default function ServiceDetail() {
         </div>
       )}
 
-      {/* Panel launcher -- Requirements | Steps | Office | Directions |
-          Track. Only pills with real data render; tapping one opens exactly
-          that panel inline, closing any other, so the page never shows
-          every section at once. */}
-      {panels.length > 0 ? (
-        <div className="space-y-2.5">
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            {panels.map(({ key, label, icon: Icon }) => {
-              const active = openPanel === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setOpenPanel((prev) => (prev === key ? null : key))}
-                  aria-expanded={active}
-                  className={cn(
-                    "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-card text-foreground border-border hover:bg-muted"
-                  )}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {label}
-                  <ChevronDown className={cn("w-3 h-3 transition-transform", active && "rotate-180")} />
-                </button>
-              );
-            })}
-          </div>
+      {/* Process Summary & Eligibility -- workflow.purpose and
+          workflow.eligibility are real, curated fields this page fetched
+          but never actually showed; the hero's one-line "situation" is not
+          a substitute for either. Always visible, plain paragraphs, no
+          click needed. */}
+      {workflow?.purpose && (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground mb-1.5">
+            <FileText className="w-4 h-4 text-primary" /> Process summary
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">{workflow.purpose}</p>
+        </div>
+      )}
+      {workflow?.eligibility && (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground mb-1.5">
+            <ClipboardCheck className="w-4 h-4 text-primary" /> Eligibility
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">{workflow.eligibility}</p>
+        </div>
+      )}
 
-          {openPanel && (
-            <div className="rounded-xl border border-border p-3">
-              {openPanel === "requirements" && (
-                <ReadinessChecklist items={allRequiredDocuments} title="Before you start" />
-              )}
-              {openPanel === "steps" && workflow && (
-                <StepList
-                  steps={workflow.steps}
-                  completedStepIds={completedStepIds}
-                  currentStepId={currentStepId}
-                  onMarkStepComplete={handleMarkStepComplete}
-                />
-              )}
-              {openPanel === "office" && (
-                <div className="space-y-2.5">
-                  {locations.map((l: any) => <LocationCard key={l.id} loc={l} showDirections={false} />)}
-                </div>
-              )}
-              {openPanel === "directions" && (
-                <DirectionsPanel locations={locations} contacts={svc.contacts} />
-              )}
-              {openPanel === "track" && workflow && (
-                <div className="space-y-3">
-                  <WorkflowProgressSummary workflow={workflow} completedStepIds={completedStepIds} alwaysShowProgress />
-                  {currentStepId != null && (
-                    <Button size="sm" className="w-full" onClick={() => handleMarkStepComplete(currentStepId)}>
-                      <CheckCircle2 className="w-4 h-4 mr-1" /> Mark next step complete
-                    </Button>
-                  )}
-                  {currentStepId == null && workflow.steps.length > 0 && (
-                    <p className="text-xs text-muted-foreground text-center">All steps completed on this device.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+      {/* Before you start -- real required documents, aggregated across
+          every step, with a live readiness percentage. Always visible. */}
+      {allRequiredDocuments.length > 0 && (
+        <ReadinessChecklist items={allRequiredDocuments} title="Before you start" />
+      )}
+
+      {/* Common mistakes -- a short, always-visible preview of the real
+          warnings this workflow carries (the same data WorkflowSecondaryDetails
+          shows in full further down under "Important Warnings"). Worth
+          surfacing before someone starts, not just available if they think
+          to go looking for it. */}
+      {workflow?.warnings?.length > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800 mb-2">
+            <AlertOctagon className="w-4 h-4" /> Common mistakes to avoid
+          </p>
+          <ul className="space-y-1">
+            {workflow.warnings.slice(0, 3).map((w: string, i: number) => (
+              <li key={i} className="text-sm text-amber-900 flex items-start gap-1.5">
+                <span className="shrink-0">⚠</span> {w}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* The step-by-step guide -- the core of the page. Always visible,
+          every step open, nothing to click to find out what's inside. */}
+      {workflow?.steps?.length > 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <StepList
+            steps={workflow.steps}
+            completedStepIds={completedStepIds}
+            currentStepId={currentStepId}
+            onMarkStepComplete={handleMarkStepComplete}
+          />
         </div>
       ) : !workflow ? (
         <Card>
           <CardContent className="pt-4 pb-4 text-center">
             <ScrollText className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
             <p className="text-sm text-muted-foreground">A detailed step-by-step guide for this service hasn't been added yet.</p>
-            <p className="text-xs text-muted-foreground mt-1">Use the contact above, or ask HAKI for what's currently known.</p>
+            <p className="text-xs text-muted-foreground mt-1">Use the contact below, or ask HAKI for what's currently known.</p>
           </CardContent>
         </Card>
       ) : null}
 
+      {/* Office Locations -- real address, hours, phone, and directions in
+          one place per location, always visible. Falls back to the
+          organisation's real website/contacts when no dedicated office is
+          on record, rather than showing nothing. */}
+      {(hasLocations || hasOrgFallbackContact) && (
+        <div className="space-y-2.5">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <MapPin className="w-4 h-4 text-primary" /> {hasLocations ? "Office Locations" : "Contact"}
+          </h2>
+          {hasLocations ? (
+            locations.map((l: any) => <LocationCard key={l.id} loc={l} />)
+          ) : (
+            <div className="space-y-2">
+              {organisation?.website && (
+                <Button variant="outline" asChild className="w-full justify-start gap-2">
+                  <a href={organisation.website} target="_blank" rel="noopener noreferrer">
+                    <Globe className="w-4 h-4 text-muted-foreground" />
+                    Open {organisation.name}'s website
+                  </a>
+                </Button>
+              )}
+              {contacts.map((c: any) => <ContactRow key={c.id} contact={c} />)}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Do/Don't, warnings, your rights, FAQs, sources -- real and useful,
-          but secondary to the panels above; collapsed by default. */}
+          but secondary to the guide above; each opens independently, never
+          as a mutually-exclusive tab. */}
       {workflow && <WorkflowSecondaryDetails workflow={workflow} />}
 
       {/* Your Obligations (workflow has citizenRights already via

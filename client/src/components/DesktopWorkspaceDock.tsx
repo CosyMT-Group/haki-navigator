@@ -132,6 +132,26 @@ function AskHakiDockContent() {
         ],
       };
     }
+    // Life Services (the /browse hub) and its guided journey pages
+    // (/knowledge/services/:slug) are a deliberately self-contained
+    // experience -- Public Participation (CIPE) must never surface here,
+    // even as a passing suggestion, since it's a different system with a
+    // different purpose (civic consultations/petitions, not personal
+    // government services). This branch exists specifically so these
+    // routes never fall through to the generic default below, which does
+    // list CIPE.
+    if (location.startsWith("/browse") || location.startsWith("/knowledge/services")) {
+      return {
+        title: "Life Services Guide",
+        subtitle: "Find the real, step-by-step process for your situation",
+        actions: [
+          { label: "Browse Life Services", href: "/browse" },
+          { label: "Replace a Lost ID Card", href: "/knowledge/services/ke-svc-national-id-replacement" },
+          { label: "Apply for or Renew a Passport", href: "/knowledge/services/ke-svc-passport-application" },
+          { label: "Report an Emergency", href: "/emergency" },
+        ],
+      };
+    }
     return {
       title: "What would you like to do today?",
       subtitle: "Select a guided journey or search verified procedures",

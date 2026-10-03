@@ -10,11 +10,13 @@ interface LanguageContextType {
 
 const translations: Record<Language, Record<string, string>> = {
   en: {
-    "nav.home": "Home",
+    "nav.emergency": "Emergency",
+    "nav.lifeServices": "Life Services",
     "nav.participation": "Public Participation",
     "nav.notices": "Notices",
     "nav.directory": "Organizations",
     "nav.opportunities": "Opportunities",
+    "nav.pricing": "Pricing",
     "nav.browse": "Browse",
     "search.placeholder": "Search HAKI…",
     "hero.title": "Navigate life's situations with clarity.",
@@ -36,11 +38,13 @@ const translations: Record<Language, Record<string, string>> = {
     "home.exampleSituations": "Example situations:",
   },
   sw: {
-    "nav.home": "Nyumbani",
+    "nav.emergency": "Dharura",
+    "nav.lifeServices": "Huduma za Maisha",
     "nav.participation": "Ushirikiano wa Umma",
     "nav.notices": "Matangazo",
     "nav.directory": "Mashirika",
     "nav.opportunities": "Fursa",
+    "nav.pricing": "Bei",
     "nav.browse": "Vinjari",
     "search.placeholder": "Tafuta HAKI…",
     "hero.title": "Naviri maisha kwa uwazi na uhakika.",
