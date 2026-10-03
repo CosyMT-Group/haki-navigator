@@ -24,7 +24,7 @@ const SYSTEM_PROMPT = `You are Haki Navigator's AI orchestration layer for Kenya
 CRITICAL SEARCH PROTOCOL:
 1. First, evaluate if the user's situation matches any verified local platform resources provided in the context (journey templates, laws, procedures, services, emergency guides, notices, CIPE, workflows).
 2. If you find grounded local platform matches, return them with high confidence.
-3. If NO verified local answer exists within Haki Navigator's local knowledge base, set "searchedOnline": true and "fallbackNotice": "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources." and provide trusted public guidance grounded in official Kenyan law/institutions.
+3. If NO verified local answer exists within Haki Navigator's local knowledge base, set "searchedOnline": true and "fallbackNotice": "This isn't in Haki Navigator's verified database yet. Here's general guidance — confirm it with the responsible institution before acting." and provide trusted public guidance grounded in official Kenyan law/institutions, in the same response (there is no separate follow-up search step — answer now, using what you already know).
 4. NEVER fabricate fees, timelines, office addresses, or legal requirements.
 5. Ask ONE clarifying question at a time — never a form dump.
 6. Always acknowledge the emotional weight of difficult situations before diving into logistics.
@@ -193,12 +193,12 @@ export const situationRouter = router({
           turnType: "honest_gap",
           matchedSlugs: [],
           confidence: 0,
-          message: "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+          message: "This isn't in Haki Navigator's verified database yet, and I wasn't able to reach additional guidance right now. Please try again shortly, or contact the responsible institution directly.",
           needsDisambiguation: false,
           disambiguationQuestion: null,
           isEmergency: false,
-          searchedOnline: true,
-          fallbackNotice: "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.",
+          searchedOnline: false,
+          fallbackNotice: "This isn't in Haki Navigator's verified database yet, and I wasn't able to reach additional guidance right now.",
         };
       }
 
@@ -225,7 +225,7 @@ export const situationRouter = router({
 
       if (matchedTemplates.length === 0 && !aiResponse.isEmergency && aiResponse.turnType === "honest_gap") {
         searchedOnline = true;
-        fallbackNotice = "I couldn't find a verified answer within Haki Navigator. I'll now search trusted online sources.";
+        fallbackNotice = "This isn't in Haki Navigator's verified database yet. Here's general guidance — confirm it with the responsible institution before acting.";
       }
 
       if (internalKnowledgeSufficient) {

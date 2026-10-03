@@ -271,6 +271,11 @@ const normalizeResponseFormat = ({
 const RETRY_MAX_RETRIES = 4;
 const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
+// Without this, an unreachable or stalled upstream (e.g. forge.manus.im
+// unreachable from a local/offline dev environment) left `fetch` hanging
+// forever: no error ever threw, so callers' try/catch fallbacks never ran
+// and the request sat "pending" indefinitely in the UI.
+const REQUEST_TIMEOUT_MS = 20_000;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -306,8 +311,11 @@ const fetchWithBackoff = async (
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(url, init);
+      const response = await fetch(url, { ...init, signal: timeoutController.signal });
+      clearTimeout(timeoutId);
       if (response.ok || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
@@ -325,6 +333,7 @@ const fetchWithBackoff = async (
       );
       await sleep(computeBackoffDelay(attempt, retryAfterMs));
     } catch (error) {
+      clearTimeout(timeoutId);
       lastError = error;
       if (attempt === RETRY_MAX_RETRIES) throw error;
       console.warn(
