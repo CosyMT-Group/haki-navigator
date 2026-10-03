@@ -549,3 +549,63 @@ describe("Structured operational location (migration 0085)", () => {
     }
   });
 });
+
+// Emergency redesign (2026-10-03): closes the citizen-facing widget-coverage
+// gap this session found -- the backend playbooks above (0086/0088) were
+// already proven to activate post-report (via reportIncident), but nothing
+// proved the PRE-report preview path (previewPathwaysForScenario) -- what
+// CriminalSecurityGuidedWorkflow/ChildProtectionGuidedWorkflow actually call
+// -- surfaces the same real content before a citizen has reported anything.
+describe("Pre-report scenario preview for the newly-widget-covered scenarios", () => {
+  const scenarioKeys = [
+    "physical_assault_or_threat", "abduction_kidnapping", "human_trafficking",
+    "unlawful_arrest_detention", "torture", "enforced_disappearance", "extrajudicial_killing",
+    "child_abuse", "fgm", "child_labour",
+  ];
+
+  for (const scenarioKey of scenarioKeys) {
+    it(`${scenarioKey}: previewPathwaysForScenario returns real, non-empty pathway content`, async () => {
+      const caller = appRouter.createCaller(makeUserContext(1));
+      const preview = await caller.emergency.previewPathwaysForScenario({ scenarioKey });
+      expect(preview.length).toBeGreaterThan(0);
+      const stages = preview.flatMap((p: any) => p.stages);
+      // Real content means at least one stage carries a protocol, checklist,
+      // or question -- an activation with zero of these would be a pathway
+      // that exists but says nothing, indistinguishable from the generic
+      // fallback the widget would otherwise show.
+      const hasRealContent = stages.some((s: any) => s.protocol || s.checklist || s.question);
+      expect(hasRealContent).toBe(true);
+    });
+  }
+
+  it("a scenario with no real pathway content honestly returns an empty array, never a guessed one", async () => {
+    const caller = appRouter.createCaller(makeUserContext(1));
+    const preview = await caller.emergency.previewPathwaysForScenario({ scenarioKey: "not-a-real-scenario-key" });
+    expect(preview).toEqual([]);
+  });
+});
+
+describe("previewRespondersForScenario -- real Facilities data (replaces the hardcoded hospital lists this session removed)", () => {
+  it("a scenario whose dimension type matches a real pilot organization's capability returns that organization, never a fabricated one", async () => {
+    const caller = appRouter.createCaller(makeUserContext(1));
+    const responders = await caller.emergency.previewRespondersForScenario({ scenarioKey: "structure_fire" });
+    expect(responders.length).toBeGreaterThan(0);
+    for (const r of responders) {
+      expect(r.canonicalName).toBeTruthy();
+      expect(r.capabilityKey).toBeTruthy();
+      expect(r.verificationStatus).toBeTruthy();
+    }
+  });
+
+  it("a scenario with no real capability-matched organization honestly returns an empty array (true for most criminal_security scenarios today -- no governance-onboarded org claims a criminal_security-domain capability yet)", async () => {
+    const caller = appRouter.createCaller(makeUserContext(1));
+    const responders = await caller.emergency.previewRespondersForScenario({ scenarioKey: "torture" });
+    expect(responders).toEqual([]);
+  });
+
+  it("an unknown scenario key honestly returns an empty array, never throws or guesses", async () => {
+    const caller = appRouter.createCaller(makeUserContext(1));
+    const responders = await caller.emergency.previewRespondersForScenario({ scenarioKey: "not-a-real-scenario-key" });
+    expect(responders).toEqual([]);
+  });
+});

@@ -6,6 +6,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { DimensionPathwaysPanel } from "@/components/DimensionPathwaysPanel";
+import { HandoverPanel } from "@/components/HandoverPanel";
 import {
   ArrowRight, ClipboardList, ChevronDown, ChevronUp, MapPin, Clock3,
   UserSearch, ShieldAlert, Loader2, FlaskConical, Send, AlertTriangle,
@@ -168,6 +169,7 @@ function IncidentDetail({ incidentId }: { incidentId: number }) {
                     </div>
                     <DimensionInstitutionalReports dimensionId={d.id} scenarioKey={scenarioKey} />
                     <DimensionPathwaysPanel dimensionId={d.id} />
+                    <HandoverPanel dimensionId={d.id} />
                   </div>
                 ))}
               </div>

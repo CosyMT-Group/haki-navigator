@@ -7,6 +7,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { DimensionPathwaysPanel } from "@/components/DimensionPathwaysPanel";
+import { HandoverPanel } from "@/components/HandoverPanel";
 import {
   ShieldCheck, ArrowLeft, Loader2, AlertTriangle, Megaphone, UserSearch,
   ChevronDown, ChevronUp, CheckCircle2, XCircle, Clock3, MessageSquare, RotateCcw,
@@ -356,6 +357,7 @@ function DimensionRow({ incidentId, dimension, label }: { incidentId: number; di
       </div>
       <ResponseActionsPanel dimensionId={dimension.id} />
       <DimensionPathwaysPanel dimensionId={dimension.id} canAdvance />
+      <HandoverPanel dimensionId={dimension.id} canInitiate />
       {showResponders && <AssignResponderPanel dimensionId={dimension.id} />}
       {showEscalateForm && <EscalateForm dimensionId={dimension.id} onDone={() => { setEscalated(true); setShowEscalateForm(false); }} />}
       {showAlertForm && (

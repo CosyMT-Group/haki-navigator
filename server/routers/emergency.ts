@@ -210,6 +210,7 @@ const LEGACY_ID_MAP: Record<string, string> = {
   "emergency-poisoning": "poisoning",
   "emergency-civil-unrest": "civil_unrest",
   "emergency-other": "other",
+  "emergency-child-protection": "child_protection",
 };
 
 const DISPLAY_GROUP_MAP: Record<string, string> = {
@@ -229,6 +230,7 @@ const DISPLAY_GROUP_MAP: Record<string, string> = {
   "civil_unrest": "Violence & Crime",
   "missing_child": "Child & Family",
   "missing_person": "Child & Family",
+  "child_protection": "Child & Family",
   "mental_health": "Mental Health",
   "utility": "Utilities",
   "water": "Utilities",
@@ -2784,6 +2786,69 @@ export const emergencyRouter = router({
             question: s.questionId ? questionById.get(s.questionId) ?? null : null,
           })),
       }));
+    }),
+
+  // Pre-report facility/responder preview -- the Facilities tab's real-data
+  // replacement for the hardcoded hospital lists this fixes. Deliberately
+  // mirrors previewPathwaysForScenario immediately above (public,
+  // scenarioKey-only, no incident/dimension required) rather than
+  // rankRespondersForDimension below: that procedure is protectedProcedure
+  // and gated by assertCanManageIncident on a real owned incident, both
+  // structurally impossible before a citizen has reported anything. Its
+  // actual matching logic only ever needs dimensionType.key -- never a
+  // persisted dimension row -- so this reimplements just that core match
+  // (capabilities.domainGroup = dimensionType.key -> organizationCapabilities
+  // -> organizations/businessProfiles), without distance/jurisdiction/
+  // operational-status, which all require a real incident's location and
+  // which rankRespondersForDimension already owns post-report. No fake
+  // "status: available" or invented distance -- an honestly empty array
+  // when no real organization holds the needed capability, which is the
+  // correct answer for most scenarios today given the 8-organization
+  // capability pilot (server/seeds/emergencyCapabilityPilot.ts).
+  previewRespondersForScenario: publicProcedure
+    .input(z.object({ scenarioKey: z.string() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const [scenario] = await db.select().from(emergencyScenarios).where(eq(emergencyScenarios.key, input.scenarioKey)).limit(1);
+      if (!scenario) return [];
+
+      const [dimensionType] = await db.select().from(emergencyDimensionTypes).where(eq(emergencyDimensionTypes.id, scenario.dimensionTypeId)).limit(1);
+      if (!dimensionType) return [];
+
+      const neededCapabilities = await db.select().from(capabilities).where(and(eq(capabilities.domainGroup, dimensionType.key), eq(capabilities.isActive, true)));
+      if (neededCapabilities.length === 0) return [];
+      const capabilityIds = neededCapabilities.map((c) => c.id);
+      const capabilityByid = new Map(neededCapabilities.map((c) => [c.id, c.key]));
+
+      const claims = await db
+        .select({ organizationId: organizationCapabilities.organizationId, capabilityId: organizationCapabilities.capabilityId, verificationStatus: organizationCapabilities.verificationStatus })
+        .from(organizationCapabilities)
+        .where(and(inArray(organizationCapabilities.capabilityId, capabilityIds), eq(organizationCapabilities.isActive, true)));
+      if (claims.length === 0) return [];
+      const orgIds: number[] = Array.from(new Set(claims.map((c) => c.organizationId)));
+
+      const orgRows = await db.select().from(organizations).where(inArray(organizations.id, orgIds));
+      const orgById = new Map<number, (typeof orgRows)[number]>(orgRows.map((o) => [o.id, o]));
+
+      // Real contact info only, never invented when absent -- same
+      // businessProfiles bridge rankRespondersForDimension uses for location.
+      const profiles = await db.select().from(businessProfiles).where(inArray(businessProfiles.organizationId, orgIds));
+      const profileByOrgId = new Map<number | null, (typeof profiles)[number]>(profiles.map((p) => [p.organizationId, p]));
+
+      return claims.map((claim) => {
+        const org = orgById.get(claim.organizationId);
+        const profile = profileByOrgId.get(claim.organizationId);
+        return {
+          organizationId: claim.organizationId,
+          canonicalName: org?.canonicalName ?? null,
+          capabilityKey: capabilityByid.get(claim.capabilityId) ?? null,
+          verificationStatus: claim.verificationStatus,
+          contactPhone: profile?.contactPhone ?? null,
+          contactEmail: profile?.contactEmail ?? null,
+          profileSlug: profile?.slug ?? null,
+        };
+      });
     }),
 
   // Dimension-scoped runtime read -- reuses the exact authorization boundary

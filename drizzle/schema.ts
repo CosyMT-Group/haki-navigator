@@ -3084,6 +3084,14 @@ export const pathwayBindings = pgTable("pathway_bindings", {
 export type PathwayBindingRow = typeof pathwayBindings.$inferSelect;
 export type InsertPathwayBinding = typeof pathwayBindings.$inferInsert;
 
+// DEPRECATED, unused: `grep -r escalationPolicies server/` returns zero
+// results. The real, in-use escalation-trigger mechanism is the code-level
+// ESCALATION_TRIGGER_RULES (server/pathwayEngine/escalationRules.ts, 29
+// rules mapping critical-question answers to an EscalationTrigger via
+// getEscalationRecommendation) -- built instead of this table, which was
+// never cleaned up. Left in place rather than dropped: it's inert and
+// harmless, and dropping a production table is a bigger, riskier change
+// than this comment warrants.
 export const escalationPolicies = pgTable("escalation_policies", {
   id: serial("id").primaryKey(),
   trigger: text("trigger").notNull().unique(), // matches escalations.trigger's own documented enum
