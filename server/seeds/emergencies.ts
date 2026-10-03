@@ -200,6 +200,22 @@ export async function seedEmergencies(overrideDb?: any) {
       isActive: true,
     },
     {
+      // SHA 922 Lifeline / National Ambulance Dispatch Centre -- launched
+      // by President Ruto 2026-08-05 (confirmed via news coverage:
+      // the-star.co.ke, dawan.africa, radio47.fm, nairobiwire.com,
+      // switchtv.ke). Free on every network including with no airtime; a
+      // dispatcher takes location + urgency, stays on the line, and sends
+      // the nearest of 600+ accredited ambulances -- covers evacuation and
+      // the first 24h of treatment regardless of SHA registration.
+      name: "922 Ambulance Lifeline",
+      phone: "922",
+      altPhone: null,
+      category: "medical",
+      county: "All Counties",
+      description: "National Ambulance Dispatch Centre -- free on every network, dispatches the nearest of 600+ accredited ambulances nationwide.",
+      isActive: true,
+    },
+    {
       name: "Kenya Red Cross Emergency Hotline",
       phone: "1199",
       altPhone: "+254 703 037 000",

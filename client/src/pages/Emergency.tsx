@@ -18,8 +18,8 @@ import {
   Shield, Heart, Flame, Droplets, UserX,
   Baby, Home, Brain, Zap, Building2, Cloud, Car, Wrench,
   Waves, HelpCircle, Users, MapPin,
-  Camera, Mic, ArrowLeft, Radio, AlertCircle,
-  Stethoscope, Send, Share2, Upload, Siren, Hospital, Clock,
+  Camera, Mic, ArrowLeft, Radio,
+  Send, Share2, Upload, Siren, Hospital, Clock,
   CheckCircle2, Loader2, ClipboardList, LogIn, Route, ListChecks
 } from "lucide-react";
 import { GuidanceDisclosure } from "@/components/GuidanceDisclosure";
@@ -157,6 +157,16 @@ interface GuidanceStep {
 
 const STATIC_CONTACTS: EmergencyContact[] = [
   { name: "Police Emergency", number: "999", tollFree: true, description: "National police emergency line", traffic: "moderate", category: "police" },
+  // SHA 922 Lifeline / National Ambulance Dispatch Centre -- launched by
+  // President Ruto 2026-08-05, confirmed via news coverage (the-star.co.ke,
+  // dawan.africa, radio47.fm, nairobiwire.com, switchtv.ke). Free on every
+  // network including with no airtime; a dispatcher takes your location and
+  // the emergency's urgency, stays on the line, and sends the nearest of
+  // 600+ accredited public/private ambulances nationwide -- covers
+  // evacuation and the first 24h of treatment regardless of SHA
+  // registration. The real, purpose-built number for "I need an ambulance,"
+  // listed first since that is the single most common emergency reason.
+  { name: "922 Ambulance Lifeline", number: "922", tollFree: true, description: "National Ambulance Dispatch Centre â€” free, dispatches the nearest of 600+ ambulances", traffic: "low", category: "medical" },
   { name: "Ambulance / Emergency", number: "112", tollFree: true, description: "Multi-agency emergency response", traffic: "low", category: "medical" },
   { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & ambulance rescue", traffic: "low", category: "rescue" },
   { name: "NLAS Legal Aid", number: "0800 720 640", tollFree: true, description: "Free legal assistance", traffic: "low", category: "legal" },
@@ -518,12 +528,20 @@ function PublicAlertsBanner() {
 // procedure's own precedent). Anonymous reporters get a reference number
 // to save; logged-in reporters get it saved to "My Emergency Reports"
 // automatically since reportIncident sets reportedByUserId from ctx.user.
-function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
+function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: string; initialDescription?: string }) {
   const { isAuthenticated } = useAuth();
   const { data: scenarios } = trpc.emergency.listScenarios.useQuery();
   const scenario = scenarios?.find((s) => s.key === scenarioKey);
 
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(initialDescription ?? "");
+  // Real automation, not a claim: the critical questions a citizen already
+  // answered above (EmergencyCaseFlow) auto-draft this description instead
+  // of asking them to retype what they just said. Stops syncing the moment
+  // they edit it themselves -- their words always win over the draft.
+  const [descriptionEdited, setDescriptionEdited] = useState(false);
+  useEffect(() => {
+    if (!descriptionEdited && initialDescription !== undefined) setDescription(initialDescription);
+  }, [initialDescription, descriptionEdited]);
   const [locationDescription, setLocationDescription] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
@@ -721,11 +739,14 @@ function ReportToHakiPanel({ scenarioKey }: { scenarioKey: string }) {
       )}
       <textarea
         value={description}
-        onChange={(e) => setDescription(e.target.value)}
+        onChange={(e) => { setDescription(e.target.value); setDescriptionEdited(true); }}
         placeholder="Briefly describe what's happening"
         rows={3}
         className="w-full text-xs p-2.5 rounded-lg border bg-background outline-none focus:border-primary resize-none"
       />
+      {!descriptionEdited && initialDescription && (
+        <p className="text-[10px] text-muted-foreground -mt-1">Drafted from your answers above — edit freely.</p>
+      )}
       <div className="flex flex-col sm:flex-row gap-2">
         <Input
           type="text"
@@ -1108,160 +1129,98 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
 
 // â”€â”€ Specialized Interactive Guided Workflow Component: Road Accident â”€â”€
 function RoadAccidentGuidedWorkflow() {
-  const [triage, setTriage] = useState<"red" | "yellow" | "green">("red");
-  const [injuryType, setInjuryType] = useState<"trauma" | "burns" | "cardiac" | "pediatric">("trauma");
-  const [preArrivalNotified, setPreArrivalNotified] = useState(false);
+  const [triage, setTriage] = useState<"red" | "yellow" | "green" | null>(null);
+  const [injuryType, setInjuryType] = useState<"trauma" | "burns" | "cardiac" | "pediatric" | null>(null);
   const [victimsCount, setVictimsCount] = useState("1");
+  const [summaryCopied, setSummaryCopied] = useState(false);
 
-  // Real, capability-matched organizations -- this used to be a second,
-  // independently-hardcoded hospital list duplicating (and able to drift
-  // from) CATEGORY_GUIDANCE.accident.facilities, which has since been
-  // removed entirely in favor of this one real, shared data source.
-  const { data: hospitalOptions } = trpc.emergency.previewRespondersForScenario.useQuery({ scenarioKey: "road_traffic_accident" });
+  const danger = triage === "red"
+    ? { level: "critical" as const, message: "Critical or unconscious casualty. Call 922 now â€” the dispatcher will send the nearest available ambulance." }
+    : { level: "elevated" as const, message: "Call 922 for ambulance dispatch, and keep casualties still until help arrives." };
+
+  const triageLabel: Record<"red" | "yellow" | "green", string> = {
+    red: "Critical / Unconscious", yellow: "Moderate / Bleeding", green: "Minor / Walking",
+  };
+  const injuryLabel: Record<"trauma" | "burns" | "cardiac" | "pediatric", string> = {
+    trauma: "Trauma / Fracture", burns: "Burn Unit", cardiac: "Cardiac Care", pediatric: "Pediatric ER",
+  };
+
+  const copySummary = async () => {
+    const summary = `PRE-ARRIVAL: ${victimsCount} casualty(ies). Triage: ${triage ? triageLabel[triage] : "not assessed"}. Injury type: ${injuryType ? injuryLabel[injuryType] : "not specified"}.`;
+    setSummaryCopied(true);
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(summary);
+        toast.success("Summary copied â€” read this out when you call.");
+        return;
+      } catch {
+        // Clipboard unavailable -- the toast below still shows the summary text.
+      }
+    }
+    toast.success(`Summary ready â€” read this out when you call: "${summary}"`);
+  };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5">
-      <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold text-base">
-        <Car className="h-5 w-5 text-red-600" />
-        <span>Road Accident & Trauma Triage Guided Protocol</span>
-      </div>
-
-      {/* Triage & Severity Rating */}
-      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
-        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-          <AlertCircle className="h-4 w-4 text-red-600" />
-          Step 1: Injury Assessment & Severity Rating
-        </p>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            onClick={() => setTriage("red")}
-            className={cn(
-              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
-              triage === "red" ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200"
-            )}
-          >
-            ðŸ”´ Critical / Unconscious
-          </button>
-          <button
-            onClick={() => setTriage("yellow")}
-            className={cn(
-              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
-              triage === "yellow" ? "bg-amber-500 text-white border-amber-500" : "bg-amber-50 text-amber-700 border-amber-200"
-            )}
-          >
-            ðŸŸ¡ Moderate / Bleeding
-          </button>
-          <button
-            onClick={() => setTriage("green")}
-            className={cn(
-              "py-2 px-2 text-center rounded-lg text-xs font-bold border transition-all",
-              triage === "green" ? "bg-emerald-600 text-white border-emerald-600" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-            )}
-          >
-            ðŸŸ¢ Minor / Walking
-          </button>
-        </div>
-      </div>
-
-      {/* Specialized Unit Classification */}
-      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
-        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-          <Stethoscope className="h-4 w-4 text-primary" />
-          Step 2: Specialized Care Unit Triage
-        </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {(["trauma", "burns", "cardiac", "pediatric"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setInjuryType(t)}
-              className={cn(
-                "py-2 px-2 text-center rounded-lg text-xs font-semibold border capitalize transition-all",
-                injuryType === t
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-muted/40 border-border text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t === "trauma" && "Trauma / Fracture"}
-              {t === "burns" && "Burn Unit"}
-              {t === "cardiac" && "Cardiac Care"}
-              {t === "pediatric" && "Pediatric ER"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Pre-arrival Receiving Hospital Notification. HAKI has no
-          integration with any hospital's ER system â€” there is no channel
-          to "transmit" a notification through. The real, working action
-          here is calling the ER directly (below) and, optionally, copying
-          a spoken summary to read out on that call. */}
-      <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <Hospital className="h-4 w-4 text-blue-600" />
-            Step 3: Call the Receiving ER Directly
+    <EmergencyCaseFlow
+      title="Road Accident & Trauma Triage"
+      accentClass="border-red-500/30 bg-red-500/5"
+      danger={danger}
+      callActions={[{ label: "Call Ambulance Dispatch", number: "922" }]}
+      scenarioKey="road_traffic_accident"
+      draftDescription={buildDraftDescription("Road accident", [
+        ["Casualties", victimsCount], ["Triage", triage ? triageLabel[triage] : null], ["Injury type", injuryType ? injuryLabel[injuryType] : null],
+      ])}
+      actions={[
+        "Call 922 â€” free ambulance dispatch to the nearest of 600+ accredited vehicles, regardless of SHA registration.",
+        "Do not move injured persons unless there is an immediate threat (fire, further collision).",
+        "Keep the casualty still and warm while waiting for the ambulance.",
+        "Share your triage assessment and casualty count with the 922 dispatcher.",
+      ]}
+    >
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <span className="text-xs font-medium text-foreground">Injury severity</span>
+          <div className="grid grid-cols-3 gap-2">
+            {(["red", "yellow", "green"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTriage(t)}
+                className={cn("py-2 px-2 text-center rounded-lg text-[11px] font-bold border transition-all",
+                  triage === t
+                    ? (t === "red" ? "bg-red-600 text-white border-red-600" : t === "yellow" ? "bg-amber-500 text-white border-amber-500" : "bg-emerald-600 text-white border-emerald-600")
+                    : "bg-muted/40 text-muted-foreground border-border")}
+              >
+                {triageLabel[t]}
+              </button>
+            ))}
           </div>
-          <Badge className="bg-blue-600 text-white text-[10px]">Level 5/6 Network</Badge>
         </div>
-        <p className="text-[11px] text-muted-foreground">
-          HAKI is not connected to hospital systems â€” pre-arrival notice only reaches the ER if you call them directly.
-        </p>
-
+        <div className="space-y-1.5">
+          <span className="text-xs font-medium text-foreground">Specialized care needed</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {(["trauma", "burns", "cardiac", "pediatric"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setInjuryType(t)}
+                className={cn("py-2 px-2 text-center rounded-lg text-[11px] font-semibold border transition-all",
+                  injuryType === t ? "bg-primary text-primary-foreground border-primary" : "bg-muted/40 border-border text-muted-foreground")}
+              >
+                {injuryLabel[t]}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted-foreground shrink-0">Number of Casualties:</label>
-          <Input
-            type="number"
-            min="1"
-            max="50"
-            value={victimsCount}
-            onChange={(e) => setVictimsCount(e.target.value)}
-            className="w-16 text-xs p-1.5 rounded border text-center font-bold"
-          />
+          <label className="text-xs text-muted-foreground shrink-0">Number of casualties:</label>
+          <Input type="number" min="1" max="50" value={victimsCount} onChange={(e) => setVictimsCount(e.target.value)} className="w-16 text-xs p-1.5 rounded border text-center font-bold" />
         </div>
-
-        <div className="space-y-2">
-          {hospitalOptions && hospitalOptions.length > 0 ? (
-            hospitalOptions.map((h) => (
-              <div key={`${h.organizationId}-${h.capabilityKey}`} className="flex items-center justify-between p-2.5 rounded-lg border bg-muted/20 text-xs">
-                <div>
-                  <p className="font-bold text-foreground">{h.canonicalName ?? "Unnamed organization"}</p>
-                  {h.capabilityKey && <p className="text-[11px] text-muted-foreground capitalize">{h.capabilityKey.replace(/_/g, " ")} &middot; {h.verificationStatus}</p>}
-                </div>
-                {h.contactPhone && (
-                  <a href={`tel:${h.contactPhone}`} className="shrink-0 bg-primary text-primary-foreground px-2.5 py-1 rounded text-[11px] font-bold">
-                    Call ER
-                  </a>
-                )}
-              </div>
-            ))
-          ) : (
-            <p className="text-[11px] text-muted-foreground">No specific receiving hospital is confirmed yet — call 999 or 112 and responders will direct you.</p>
-          )}
-        </div>
-
-        <Button
-          onClick={async () => {
-            const summary = `PRE-ARRIVAL: ${victimsCount} casualty(ies). Triage: ${triage.toUpperCase()}. Injury type: ${injuryType}.`;
-            setPreArrivalNotified(true);
-            if (typeof navigator !== "undefined" && navigator.clipboard) {
-              try {
-                await navigator.clipboard.writeText(summary);
-                toast.success("Summary copied â€” read this out when you call the ER above.");
-                return;
-              } catch {
-                // Clipboard unavailable â€” the summary text stays visible on the button below.
-              }
-            }
-            toast.success(`Summary ready â€” read this out when you call: "${summary}"`);
-          }}
-          className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl gap-2"
-        >
-          <Send className="h-4 w-4" />
-          {preArrivalNotified ? "Copy Summary Again" : "Copy Pre-Arrival Summary to Read on Call"}
+        <Button type="button" variant="outline" onClick={copySummary} className="w-full text-xs gap-2">
+          <Send className="h-3.5 w-3.5" /> {summaryCopied ? "Copy Summary Again" : "Copy Summary to Read on Call"}
         </Button>
       </div>
-      <FirstAidChecklist scenarioKey="road_traffic_accident" />
-    </div>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1379,6 +1338,105 @@ function FirstAidChecklist({ scenarioKey }: { scenarioKey: string }) {
   );
 }
 
+// Real automation mechanism, not a claim: turns the critical questions a
+// citizen already answered into the Report to HAKI description, instead of
+// asking them to type the same thing again from scratch. Only answered
+// questions (value !== null) appear -- an unasked/unanswered question is
+// never guessed into the report.
+function buildDraftDescription(scenarioLabel: string, answers: Array<[label: string, value: string | null]>): string {
+  const parts = [`${scenarioLabel} reported.`];
+  for (const [label, value] of answers) {
+    if (value !== null) parts.push(`${label}: ${value}.`);
+  }
+  return parts.join(" ");
+}
+
+// Replaces GuidedWorkflowShell for migrated scenarios: one Call Now action
+// (not duplicated against the old Contacts tab), one real protocol render
+// (FirstAidChecklist, not duplicated against the old Guidance tab), one
+// real Facilities render (previewRespondersForScenario, not duplicated
+// against the old Facilities tab or a widget's own hardcoded list), and
+// Report to HAKI pre-drafted from whatever critical questions the caller
+// passes via `answers` -- a single adaptive flow per case instead of a
+// bespoke widget bolted on top of a generic 5-tab template underneath it.
+function EmergencyCaseFlow({
+  title, accentClass, danger, actions, callActions, scenarioKey, draftDescription, children,
+}: {
+  title: string;
+  accentClass: string;
+  danger: { level: "critical" | "elevated" | "monitor"; message: string };
+  actions: string[];
+  callActions: Array<{ label: string; number: string }>;
+  scenarioKey: string;
+  draftDescription: string;
+  children?: React.ReactNode;
+}) {
+  const dangerStyles = {
+    critical: "bg-red-600 text-white border-red-600",
+    elevated: "bg-amber-500 text-white border-amber-500",
+    monitor: "bg-emerald-600 text-white border-emerald-600",
+  } as const;
+
+  const { data: respondersPreview } = trpc.emergency.previewRespondersForScenario.useQuery({ scenarioKey }, { enabled: !!scenarioKey });
+
+  return (
+    <div className={cn("space-y-4 rounded-2xl border p-4 sm:p-5", accentClass)}>
+      <p className="font-bold text-base">{title}</p>
+
+      {/* Call Now -- always first, no click required; real automation of
+          "which number applies here" instead of a generic hotline list the
+          citizen has to scan themselves. */}
+      <div className="space-y-2">
+        {callActions.map((c) => (
+          <a key={c.number} href={`tel:${c.number.replace(/\s+/g, "")}`} className="block">
+            <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl gap-2">
+              <Phone className="h-4 w-4" /> {c.label}: {c.number}
+            </Button>
+          </a>
+        ))}
+      </div>
+
+      <div className={cn("rounded-xl border p-3 flex items-start gap-2", dangerStyles[danger.level])}>
+        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <p className="text-xs sm:text-sm font-semibold">{danger.message}</p>
+      </div>
+
+      {children}
+
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-1.5">
+        <p className="text-xs font-semibold text-foreground">What to do now</p>
+        <ol className="space-y-1">
+          {actions.map((a, i) => (
+            <li key={i} className="text-xs text-muted-foreground flex gap-1.5">
+              <span className="font-bold text-foreground shrink-0">{i + 1}.</span>
+              <span>{a}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <FirstAidChecklist scenarioKey={scenarioKey} />
+
+      {respondersPreview && respondersPreview.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+          <p className="text-xs font-semibold text-foreground">Nearby help</p>
+          {respondersPreview.map((r) => (
+            <div key={`${r.organizationId}-${r.capabilityKey}`} className="flex items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground truncate">{r.canonicalName ?? "Unnamed organization"}</p>
+                {r.capabilityKey && <p className="text-muted-foreground capitalize">{r.capabilityKey.replace(/_/g, " ")} &middot; {r.verificationStatus}</p>}
+              </div>
+              {r.contactPhone && <a href={`tel:${r.contactPhone}`} className="shrink-0 text-primary font-semibold">Call</a>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ReportToHakiPanel scenarioKey={scenarioKey} initialDescription={draftDescription} />
+    </div>
+  );
+}
+
 function GuidedWorkflowShell({
   icon, title, accentClass, danger, actions, callLabel, callNumber, scenarioKey, children,
 }: {
@@ -1442,15 +1500,18 @@ function FireGuidedWorkflow() {
         ? { level: "elevated" as const, message: "A gas cylinder or fuel source is involved â€” keep everyone at a safe distance in case of explosion." }
         : { level: "elevated" as const, message: "Evacuate and stay clear until the fire service confirms it is safe." };
 
+  const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
+
   return (
-    <GuidedWorkflowShell
-      icon={<Flame className="h-5 w-5 text-orange-600" />}
-      title="Fire Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Fire Response"
       accentClass="border-orange-500/30 bg-orange-500/5"
       danger={danger}
-      callLabel="Call Fire & Rescue"
-      callNumber="999"
+      callActions={[{ label: "Call Fire & Rescue", number: "999" }]}
       scenarioKey="structure_fire"
+      draftDescription={buildDraftDescription("Fire", [
+        ["Trapped", yn(trapped)], ["Spreading", yn(spreading)], ["Gas/fuel involved", yn(fuelInvolved)],
+      ])}
       actions={[
         "Get everyone out and stay low under smoke â€” do not use lifts.",
         "Do not re-enter the building for any reason, including belongings.",
@@ -1464,7 +1525,7 @@ function FireGuidedWorkflow() {
         <CriticalQuestionToggle label="Is the fire spreading?" value={spreading} onChange={setSpreading} />
         <CriticalQuestionToggle label="Is a gas cylinder or fuel involved?" value={fuelInvolved} onChange={setFuelInvolved} />
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1481,15 +1542,21 @@ function FloodGuidedWorkflow() {
         ? { level: "elevated" as const, message: "Children or other vulnerable people are affected â€” prioritise moving them to safety first." }
         : { level: "elevated" as const, message: "Stay away from moving water and keep monitoring the water level." };
 
+  const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
+
   return (
-    <GuidedWorkflowShell
-      icon={<Waves className="h-5 w-5 text-blue-600" />}
-      title="Flood Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Flood Response"
       accentClass="border-blue-500/30 bg-blue-500/5"
       danger={danger}
-      callLabel="Call Kenya Red Cross"
-      callNumber="1199"
+      callActions={[
+        { label: "Call Kenya Red Cross", number: "1199" },
+        { label: "Call Ambulance Dispatch", number: "922" },
+      ]}
       scenarioKey="flood"
+      draftDescription={buildDraftDescription("Flood", [
+        ["Water rising", yn(rising)], ["Trapped", yn(trapped)], ["Vulnerable people affected", yn(vulnerable)],
+      ])}
       actions={[
         "Move to higher ground as early as possible.",
         "Never walk or drive through moving water, even if it looks shallow.",
@@ -1503,7 +1570,7 @@ function FloodGuidedWorkflow() {
         <CriticalQuestionToggle label="Is anyone trapped?" value={trapped} onChange={setTrapped} />
         <CriticalQuestionToggle label="Are children or other vulnerable people affected?" value={vulnerable} onChange={setVulnerable} />
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1520,15 +1587,18 @@ function GasLeakGuidedWorkflow() {
         ? { level: "elevated" as const, message: "The building is occupied â€” make sure everyone has evacuated before anything else." }
         : { level: "elevated" as const, message: "Stay outside and away from the building until the fire service or utility provider confirms it is safe." };
 
+  const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
+
   return (
-    <GuidedWorkflowShell
-      icon={<Zap className="h-5 w-5 text-amber-600" />}
-      title="Gas Leak Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Gas Leak Response"
       accentClass="border-amber-500/30 bg-amber-500/5"
       danger={danger}
-      callLabel="Call Fire & Rescue"
-      callNumber="999"
+      callActions={[{ label: "Call Fire & Rescue", number: "999" }]}
       scenarioKey="gas_leak"
+      draftDescription={buildDraftDescription("Gas leak", [
+        ["Leak active", yn(active)], ["Symptoms present", yn(symptoms)], ["Building occupied", yn(occupied)],
+      ])}
       actions={[
         "Do not switch any electrical switches, use a phone, or light a flame inside the building.",
         "If safe to do so, open doors and windows on your way out.",
@@ -1542,7 +1612,7 @@ function GasLeakGuidedWorkflow() {
         <CriticalQuestionToggle label="Is anyone experiencing symptoms (dizziness, headache, nausea)?" value={symptoms} onChange={setSymptoms} />
         <CriticalQuestionToggle label="Is the building currently occupied?" value={occupied} onChange={setOccupied} />
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1556,15 +1626,21 @@ function BuildingCollapseGuidedWorkflow() {
       ? { level: "critical" as const, message: "The structure is still unstable â€” keep everyone clear of the collapse zone; further collapse is possible." }
       : { level: "elevated" as const, message: "Keep a safe distance from the structure until rescue teams assess it." };
 
+  const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
+
   return (
-    <GuidedWorkflowShell
-      icon={<Building2 className="h-5 w-5 text-stone-600" />}
-      title="Building Collapse Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Building Collapse Response"
       accentClass="border-stone-500/30 bg-stone-500/5"
       danger={danger}
-      callLabel="Call Kenya Red Cross (Search & Rescue)"
-      callNumber="1199"
+      callActions={[
+        { label: "Call Kenya Red Cross (Search & Rescue)", number: "1199" },
+        { label: "Call Ambulance Dispatch", number: "922" },
+      ]}
       scenarioKey="building_collapse"
+      draftDescription={buildDraftDescription("Building collapse", [
+        ["People trapped", yn(peopleTrapped)], ["Structure still unstable", yn(unstable)],
+      ])}
       actions={[
         "Keep everyone away from the collapse zone â€” further collapse is possible.",
         "Do not attempt to enter the structure or move debris yourself.",
@@ -1577,7 +1653,7 @@ function BuildingCollapseGuidedWorkflow() {
         <CriticalQuestionToggle label="Are people trapped in the structure?" value={peopleTrapped} onChange={setPeopleTrapped} />
         <CriticalQuestionToggle label="Is the structure still unstable?" value={unstable} onChange={setUnstable} />
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1638,15 +1714,19 @@ function DrowningGuidedWorkflow() {
         ? { level: "critical" as const, message: "Breathing is abnormal â€” stay with the person, keep them warm, and get medical help urgently." }
         : { level: "elevated" as const, message: "Keep the person warm and monitor their breathing closely until help arrives." };
 
+  const breathingLabel: Record<"normal" | "abnormal" | "none", string> = { normal: "Normal", abnormal: "Abnormal", none: "Not breathing" };
+
   return (
-    <GuidedWorkflowShell
-      icon={<Waves className="h-5 w-5 text-cyan-600" />}
-      title="Drowning Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Drowning Response"
       accentClass="border-cyan-500/30 bg-cyan-500/5"
       danger={danger}
-      callLabel="Call Ambulance"
-      callNumber="112"
+      callActions={[{ label: "Call Ambulance Dispatch", number: "922" }]}
       scenarioKey="drowning"
+      draftDescription={buildDraftDescription("Drowning", [
+        ["Pulled from water", pulledFromWater === null ? null : pulledFromWater ? "Yes" : "No"],
+        ["Breathing", breathing ? breathingLabel[breathing] : null],
+      ])}
       actions={[
         "If the person is still in the water and you are not a trained rescuer, throw a flotation object rather than entering the water.",
         "Once out of the water, check whether they are breathing normally.",
@@ -1678,7 +1758,7 @@ function DrowningGuidedWorkflow() {
           </div>
         </div>
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1699,14 +1779,16 @@ function CardiacArrestGuidedWorkflow() {
     : { level: "elevated" as const, message: "Call for help now and keep the person calm and still while you wait." };
 
   return (
-    <GuidedWorkflowShell
-      icon={<Heart className="h-5 w-5 text-rose-600" />}
-      title="Cardiac Arrest / Heart Attack Guided Protocol"
+    <EmergencyCaseFlow
+      title="Cardiac Arrest / Heart Attack Response"
       accentClass="border-rose-500/30 bg-rose-500/5"
       danger={danger}
-      callLabel="Call Ambulance"
-      callNumber="999"
+      callActions={[{ label: "Call Ambulance Dispatch", number: "922" }]}
       scenarioKey="cardiac_arrest"
+      draftDescription={buildDraftDescription("Cardiac arrest", [
+        ["Breathing normally", breathing === null ? null : breathing ? "Yes" : "No"],
+        ["AED available", aedAvailable === null ? null : aedAvailable ? "Yes" : "No"],
+      ])}
       actions={[
         "Check responsiveness and breathing before starting anything.",
         "Call for emergency help before beginning compressions.",
@@ -1719,7 +1801,7 @@ function CardiacArrestGuidedWorkflow() {
         <CriticalQuestionToggle label="Is the person breathing normally?" value={breathing} onChange={setBreathing} />
         <CriticalQuestionToggle label="Is an AED (automated defibrillator) available nearby?" value={aedAvailable} onChange={setAedAvailable} />
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1732,16 +1814,18 @@ function StrokeGuidedWorkflow() {
     : { level: "elevated" as const, message: "Note the exact time symptoms started and call for help." };
 
   return (
-    <GuidedWorkflowShell
-      icon={<Brain className="h-5 w-5 text-purple-600" />}
-      title="Stroke Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Stroke Response"
       accentClass="border-purple-500/30 bg-purple-500/5"
       danger={danger}
-      callLabel="Call Ambulance"
-      callNumber="999"
+      callActions={[{ label: "Call Ambulance Dispatch", number: "922" }]}
       scenarioKey="stroke"
+      draftDescription={buildDraftDescription("Stroke", [
+        ["FAST signs present", fastSigns === null ? null : fastSigns ? "Yes" : "No"],
+        ["Onset time", onsetTime.trim() || null],
+      ])}
       actions={[
-        "Call 999 or 112 immediately.",
+        "Call 922 for ambulance dispatch immediately.",
         "Note the exact time symptoms started, or when the person was last seen normal â€” tell this to responders.",
         "Do not give the person food, drink, or medication.",
         "If the person is unconscious or vomiting, turn them onto their side.",
@@ -1759,7 +1843,7 @@ function StrokeGuidedWorkflow() {
           <Input type="text" value={onsetTime} onChange={(e) => setOnsetTime(e.target.value)} placeholder="e.g. 2:30pm, or 'about an hour ago'" className="text-xs" />
         </div>
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -1772,16 +1856,21 @@ function PoisoningGuidedWorkflow() {
     : { level: "elevated" as const, message: "Call the KNH Poison Information Centre or an ambulance â€” do not attempt to treat this yourself." };
 
   return (
-    <GuidedWorkflowShell
-      icon={<AlertTriangle className="h-5 w-5 text-violet-600" />}
-      title="Poisoning Response Guided Protocol"
+    <EmergencyCaseFlow
+      title="Poisoning Response"
       accentClass="border-violet-500/30 bg-violet-500/5"
       danger={danger}
-      callLabel="Call Poison Control (KNH)"
-      callNumber="020 272 6300"
+      callActions={[
+        { label: "Call Ambulance Dispatch", number: "922" },
+        { label: "Call Poison Control (KNH)", number: "020 272 6300" },
+      ]}
       scenarioKey="poisoning"
+      draftDescription={buildDraftDescription("Poisoning", [
+        ["Conscious and breathing normally", conscious === null ? null : conscious ? "Yes" : "No"],
+        ["Substance", substance.trim() || null],
+      ])}
       actions={[
-        "Call 999 or 112, or the KNH Poison Information Centre: 020 272 6300.",
+        "Call 922 for ambulance dispatch, or the KNH Poison Information Centre: 020 272 6300.",
         "Do not induce vomiting or give anything by mouth unless a professional instructs you to.",
         "If possible, bring the container, packaging, or substance with you.",
         "If the person is unconscious or not breathing normally, be ready to begin CPR.",
@@ -1794,7 +1883,7 @@ function PoisoningGuidedWorkflow() {
           <Input type="text" value={substance} onChange={(e) => setSubstance(e.target.value)} placeholder="e.g. paraffin, medication name, pesticide" className="text-xs" />
         </div>
       </div>
-    </GuidedWorkflowShell>
+    </EmergencyCaseFlow>
   );
 }
 
@@ -2536,18 +2625,23 @@ export default function Emergency() {
   }, [dbCategoriesData]);
 
   const contacts: EmergencyContact[] = useMemo(() => {
-    if (dbContactsData && dbContactsData.length > 0) {
-      return dbContactsData.map((c) => ({
+    const list = dbContactsData && dbContactsData.length > 0
+      ? dbContactsData.map((c) => ({
         name: c.name,
         number: c.phone,
-        tollFree: c.phone.startsWith("0800") || ["999", "112", "1199", "116", "1195"].includes(c.phone),
+        tollFree: c.phone.startsWith("0800") || ["999", "112", "1199", "116", "1195", "922"].includes(c.phone),
         whatsapp: c.altPhone?.includes("+") ? c.altPhone : undefined,
         description: c.description || "Emergency hotline",
-        traffic: "low",
+        traffic: "low" as const,
         category: c.category,
-      }));
-    }
-    return STATIC_CONTACTS;
+      }))
+      : STATIC_CONTACTS;
+    // 922 (the real national ambulance dispatch line) is the single most
+    // universally relevant number -- most emergencies need medical
+    // transport -- but emergency_contacts has no sortOrder column, so the
+    // DB's own row order isn't guaranteed. Pin it first explicitly rather
+    // than hope for the right insertion order.
+    return [...list].sort((a, b) => (a.number === "922" ? -1 : b.number === "922" ? 1 : 0));
   }, [dbContactsData]);
 
   const category = categories.find((c) => c.id === selectedCategory || c.slug === selectedCategory);
@@ -2571,6 +2665,17 @@ export default function Emergency() {
   const genericScenarioKey = subScenario?.key || CATEGORY_TO_SCENARIO_KEY[guidanceKey];
   const subBranches = SUB_SCENARIO_BRANCHES[guidanceKey];
   const needsSubSelection = Boolean(subBranches && !subScenario);
+  // These 9 scenarios now render through EmergencyCaseFlow, which already
+  // contains everything the old Step 1-5 tab bar below shows (contacts,
+  // facilities, guidance, report) -- rendering both would recreate the
+  // exact duplication this redesign removed. Narrows as more widgets
+  // migrate onto the same shell; the remaining categories still use the
+  // tab bar until their own migration pass.
+  const hasUnifiedFlow = !needsSubSelection && (
+    guidanceKey === "fire" || guidanceKey === "flood" || guidanceKey === "gas_leak" || guidanceKey === "building_collapse" ||
+    guidanceKey === "accident" || guidanceKey === "road_accident" || guidanceKey === "drowning" ||
+    genericScenarioKey === "cardiac_arrest" || genericScenarioKey === "stroke" || genericScenarioKey === "poisoning"
+  );
 
   // Consumes the "?scenario=" deep link server/routers/udre.ts's keyword
   // fast-path already promises (e.g. typing "there is a fire" redirects
@@ -2764,6 +2869,13 @@ export default function Emergency() {
               guidanceKey (the category itself) instead. */}
           {!needsSubSelection && guidanceKey === "child_protection" && <ChildProtectionGuidedWorkflow />}
 
+          {/* The old generic Step 1-5 tab bar below is now skipped entirely
+              for scenarios EmergencyCaseFlow already handles in full
+              (hasUnifiedFlow) -- rendering both recreated the exact
+              duplication (two call buttons, two protocol checklists, two
+              facilities lists) this redesign exists to remove. */}
+          {!hasUnifiedFlow && (
+          <>
           {/* Step navigation tabs -- still shown even before a sub-selection
                 is made above, using whatever generic content already applies
                 (e.g. robbery_response for "crime" by default); the branch
@@ -2796,9 +2908,6 @@ export default function Emergency() {
               </div>
               {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
                 <div key={c.number + c.name} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
-                    <Phone className="h-5 w-5 text-red-600" />
-                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-semibold text-sm text-foreground truncate">{c.name}</p>
@@ -3014,6 +3123,8 @@ export default function Emergency() {
           {/* Step 5: Real, trackable incident reporting */}
           {activeStep === 5 && genericScenarioKey && (
             <ReportToHakiPanel scenarioKey={genericScenarioKey} />
+          )}
+          </>
           )}
 
         </div>
