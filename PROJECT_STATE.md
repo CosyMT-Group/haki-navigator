@@ -503,6 +503,62 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-03**: **Emergency: real Facilities data, 10 new case-specific
+  guided workflows, Handover UI** (commit `ee52f75`). A deep, case-by-case
+  audit (two research forks + direct code reads) of the Emergency feature's
+  citizen experience against its own real backend — a config-driven
+  Pathway/Protocol/Checklist/Question engine seeded for all 33 real
+  scenarios across migrations 0085-0088, built over several earlier
+  sessions (see `archives/reports/EMERGENCY_ARCHITECTURE_DESIGN_GATE.md`
+  for the original 43-section gate audit) — found the backend had, per its
+  own code comments, likely never processed a real citizen-reported
+  emergency in production, and several real gaps between what the backend
+  could do and what the citizen UI actually surfaced:
+  - **Facilities tab (Step 2) was fully fake**: hardcoded hospital names
+    with an invented `status: "available"` and a second, independently-
+    hardcoded hospital list inside `RoadAccidentGuidedWorkflow` that could
+    drift from the first. Fixed with a new `previewRespondersForScenario`
+    procedure (mirrors the existing `previewPathwaysForScenario` pattern —
+    public, scenario-keyed, no incident/dimension required) returning real
+    capability-matched organizations, honestly empty when none exist (the
+    common case today given the 8-org capability pilot has no real
+    coordinates and thin domain coverage).
+  - **10 scenarios had real backend playbook content but no bespoke
+    citizen widget**: `human_trafficking`, `abduction_kidnapping`,
+    `unlawful_arrest_detention`, `physical_assault_or_threat`, `torture`,
+    `enforced_disappearance`, `extrajudicial_killing` (new
+    `CriminalSecurityGuidedWorkflow`) and `child_abuse`/`fgm`/
+    `child_labour` (new `ChildProtectionGuidedWorkflow`) — both follow the
+    exact `GuidedWorkflowShell`/`DomesticViolenceGuidedWorkflow` branch-
+    picker pattern already proven for 13 other categories.
+    `enforced_disappearance`/`extrajudicial_killing` had **no citizen entry
+    point at all** before this (not a category, not a branch).
+  - **"Child Protection" wasn't a live category at all** — confirmed via
+    direct query that it existed only in a hardcoded client-side fallback
+    array that never renders (the real DB-backed category list isn't
+    empty, so the fallback is dead code). Inserted one real
+    `taxonomy_categories` row (done with the Owner's explicit go-ahead,
+    live DB write) — no schema change, matching the shape of every other
+    real emergency category.
+  - Fixed `theft`'s exclusion from its own already-covered
+    `robbery_response` playbook (a trigger-condition oversight, not a
+    missing backend) and a real number/label mismatch on the Mental Health
+    Helpline's call button (dialed a different number than it displayed).
+  - Wired the already-complete, already-tested Handover backend (migration
+    0089) to a UI for the first time — new `HandoverPanel`, zero backend
+    changes needed.
+  - 14 new tests (`server/pathwayEngine.test.ts`): real-vs-honestly-empty
+    `previewRespondersForScenario`, and all 10 newly-covered scenarios
+    resolve real pre-report pathway content.
+  - **Explicitly left as-is, with reasoning**: the 6 hotline-only
+    categories (`electrical_hazard`, `burns`, `animal_attack`,
+    `terror_incident`, `public_disorder`, `disaster_response`) — this
+    codebase has a standing principle against inventing clinical/dispatch
+    guidance where wrong specifics could cause harm; the 8-org capability
+    pilot's thinness is a governance/onboarding problem, not a code gap;
+    `escalation_policies` (dead table, superseded by code-level
+    `ESCALATION_TRIGGER_RULES`) got a deprecation comment, not a drop.
+
 - **2026-10-03**: **Entitlements, gated analytics, and a real enquiry flow —
   Phase 2 of the HAKI commercial packages document** (continuing from Phase
   1 below). Scoped down from the document's full feature list after 3
