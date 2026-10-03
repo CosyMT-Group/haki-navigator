@@ -166,13 +166,13 @@ const STATIC_CONTACTS: EmergencyContact[] = [
   // evacuation and the first 24h of treatment regardless of SHA
   // registration. The real, purpose-built number for "I need an ambulance,"
   // listed first since that is the single most common emergency reason.
-  { name: "922 Ambulance Lifeline", number: "922", tollFree: true, description: "National Ambulance Dispatch Centre â€” free, dispatches the nearest of 600+ ambulances", traffic: "low", category: "medical" },
+  { name: "922 Ambulance Lifeline", number: "922", tollFree: true, description: "National Ambulance Dispatch Centre — free, dispatches the nearest of 600+ ambulances", traffic: "low", category: "medical" },
   { name: "Ambulance / Emergency", number: "112", tollFree: true, description: "Multi-agency emergency response", traffic: "low", category: "medical" },
   { name: "Kenya Red Cross", number: "1199", tollFree: true, whatsapp: "+254703037000", description: "Disaster response & ambulance rescue", traffic: "low", category: "rescue" },
   { name: "NLAS Legal Aid", number: "0800 720 640", tollFree: true, description: "Free legal assistance", traffic: "low", category: "legal" },
   { name: "Childline Kenya", number: "116", tollFree: true, description: "Child protection & missing child hotline", traffic: "low", category: "child" },
   { name: "GBV Hotline", number: "1195", tollFree: true, whatsapp: "+254719638006", description: "Gender-based violence support", traffic: "moderate", category: "gbv" },
-  { name: "Mental Health Helpline", number: "0800 723 253", tollFree: true, description: "Befrienders Kenya â€” crisis support", traffic: "low", category: "mental" },
+  { name: "Mental Health Helpline", number: "0800 723 253", tollFree: true, description: "Befrienders Kenya — crisis support", traffic: "low", category: "mental" },
   { name: "Fire Brigade Nairobi", number: "020 222 2181", tollFree: false, description: "Nairobi City County fire services", traffic: "unknown", category: "fire" },
   { name: "NTSA Road Rescue", number: "0800 723 723", tollFree: true, description: "Road traffic accident response", traffic: "low", category: "road" },
   { name: "Poison Control (KNH)", number: "020 272 6300", tollFree: false, description: "KNH Poison Information Centre", traffic: "unknown", category: "medical" },
@@ -218,7 +218,7 @@ function getCategoryIcon(iconName: string) {
   }
 }
 
-// â”€â”€ Complete list of 29 Emergency Categories with grouped hierarchy â”€â”€
+// ─── Complete list of 29 Emergency Categories with grouped hierarchy ───
 const ALL_EMERGENCY_CATEGORIES: EmergencyCategoryItem[] = [
   // Fire & Disaster
   { id: "fire", slug: "emergency-fire", label: "Fire", icon: <Flame className="h-5 w-5" />, iconName: "flame", color: "bg-orange-100 text-orange-700 border-orange-200", group: "Fire & Disaster" },
@@ -268,7 +268,7 @@ const CATEGORY_GUIDANCE: Record<string, {
   accident: {
     contacts: ["police", "medical", "road"],
     guidance: [
-      { step: 1, action: "Call 999 or 112 immediately â€” state your location and number of injured victims." },
+      { step: 1, action: "Call 999 or 112 immediately — state your location and number of injured victims." },
       { step: 2, action: "Do NOT move injured persons unless there is an immediate threat of fire or explosion.", warning: true },
       { step: 3, action: "Assess injuries: Check for responsiveness, airway, severe bleeding, and fractures." },
       { step: 4, action: "Apply direct pressure to heavy bleeding wounds using clean cloth." },
@@ -293,7 +293,7 @@ const CATEGORY_GUIDANCE: Record<string, {
     contacts: ["fire", "police"],
     guidance: [
       { step: 1, action: "Call 020 222 2181 or 999 immediately. State fire type (chemical, structural, electrical)." },
-      { step: 2, action: "Evacuate immediately â€” crawl low under smoke.", warning: true },
+      { step: 2, action: "Evacuate immediately — crawl low under smoke.", warning: true },
       { step: 3, action: "Do NOT use lifts or re-enter burning buildings.", warning: true },
       { step: 4, action: "For electrical fires, cut off main breaker if safe to reach." },
     ],
@@ -312,66 +312,66 @@ const CATEGORY_GUIDANCE: Record<string, {
   domestic_violence: {
     contacts: ["gbv", "domestic_violence", "police"],
     guidance: [
-      { step: 1, action: "If you are in immediate danger, get to a safe location first â€” a neighbour, relative, or public place." },
+      { step: 1, action: "If you are in immediate danger, get to a safe location first — a neighbour, relative, or public place." },
       { step: 2, action: "Call the GBV Hotline: 1195 (toll-free) for confidential support and safe-shelter referral." },
       { step: 3, action: "Call 999 or 112 if there is an immediate physical threat.", warning: true },
-      { step: 4, action: "If safe to do so, keep any evidence (messages, injuries, damaged property) â€” do not confront the person yourself.", warning: true },
+      { step: 4, action: "If safe to do so, keep any evidence (messages, injuries, damaged property) — do not confront the person yourself.", warning: true },
       { step: 5, action: "Seek medical attention for any injuries, even if they seem minor." },
     ],
-    evidenceNote: "Photos of injuries or damage, and saved messages, can support a protection order â€” only collect these if it is safe to do so.",
+    evidenceNote: "Photos of injuries or damage, and saved messages, can support a protection order — only collect these if it is safe to do so.",
   },
   sexual_violence: {
     contacts: ["gbv", "domestic_violence", "police", "medical"],
     guidance: [
       { step: 1, action: "Get to a safe location first." },
       { step: 2, action: "Call the GBV Hotline: 1195 (toll-free) for confidential support and guidance on next steps." },
-      { step: 3, action: "Seek medical care as soon as possible â€” timing matters for both health and evidence.", warning: true },
-      { step: 4, action: "If possible, avoid washing, changing clothes, or cleaning up before a medical exam, so evidence is preserved â€” your safety and wellbeing still come first.", warning: true },
+      { step: 3, action: "Seek medical care as soon as possible — timing matters for both health and evidence.", warning: true },
+      { step: 4, action: "If possible, avoid washing, changing clothes, or cleaning up before a medical exam, so evidence is preserved — your safety and wellbeing still come first.", warning: true },
       { step: 5, action: "Report to the nearest police station when you are ready; a GBV Hotline counsellor can help you through this." },
     ],
-    evidenceNote: "A medical exam soon after the incident can both treat you and preserve evidence â€” the GBV Hotline (1195) can guide you to a facility equipped for this.",
+    evidenceNote: "A medical exam soon after the incident can both treat you and preserve evidence — the GBV Hotline (1195) can guide you to a facility equipped for this.",
   },
   mental_health: {
     contacts: ["mental", "mental_health"],
     guidance: [
       { step: 1, action: "If there is immediate danger to life, call 999 or 112.", warning: true },
-      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) â€” Befrienders Kenya crisis support." },
+      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support." },
       { step: 3, action: "Stay with the person if it is safe to do so, and speak calmly." },
       { step: 4, action: "Remove access to anything that could be used for immediate self-harm, if you can do so safely." },
-      { step: 5, action: "Encourage â€” don't force â€” professional follow-up care after the immediate crisis passes." },
+      { step: 5, action: "Encourage — don't force — professional follow-up care after the immediate crisis passes." },
     ],
-    evidenceNote: "No evidence collection applies here â€” focus on the person's immediate safety and getting them connected to support.",
+    evidenceNote: "No evidence collection applies here — focus on the person's immediate safety and getting them connected to support.",
   },
   suicide_intervention: {
     contacts: ["mental", "mental_health"],
     guidance: [
       { step: 1, action: "If there is immediate danger to life, call 999 or 112.", warning: true },
-      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) â€” Befrienders Kenya crisis support, immediately." },
+      { step: 2, action: "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support, immediately." },
       { step: 3, action: "Do not leave the person alone if you can safely stay with them.", warning: true },
       { step: 4, action: "Remove access to means of self-harm if you can do so safely." },
-      { step: 5, action: "Listen without judgment â€” you do not need to have the answers, just help them reach real support." },
+      { step: 5, action: "Listen without judgment — you do not need to have the answers, just help them reach real support." },
     ],
-    evidenceNote: "No evidence collection applies here â€” focus on the person's immediate safety and getting them connected to support.",
+    evidenceNote: "No evidence collection applies here — focus on the person's immediate safety and getting them connected to support.",
   },
   human_trafficking: {
     contacts: ["crime", "police"],
     guidance: [
-      { step: 1, action: "Do not confront suspected traffickers directly â€” this can endanger the victim and yourself.", warning: true },
+      { step: 1, action: "Do not confront suspected traffickers directly — this can endanger the victim and yourself.", warning: true },
       { step: 2, action: "Call the DCI Hotline: 0800 722 203 (toll-free) to report what you've seen." },
-      { step: 3, action: "Note identifying details safely if possible: location, vehicle, description â€” only if it does not put you at risk." },
+      { step: 3, action: "Note identifying details safely if possible: location, vehicle, description — only if it does not put you at risk." },
       { step: 4, action: "If a victim is in immediate danger, call 999 or 112.", warning: true },
     ],
-    evidenceNote: "Details you note safely (time, place, descriptions) help investigators â€” never attempt to intervene directly.",
+    evidenceNote: "Details you note safely (time, place, descriptions) help investigators — never attempt to intervene directly.",
   },
   child_protection: {
     contacts: ["child", "missing_child", "police"],
     guidance: [
       { step: 1, action: "If a child is in immediate danger, call 999 or 112.", warning: true },
       { step: 2, action: "Call Childline Kenya: 116 (toll-free) to report concerns about a child's safety." },
-      { step: 3, action: "Do not confront a suspected abuser directly â€” report to the police or Childline instead.", warning: true },
+      { step: 3, action: "Do not confront a suspected abuser directly — report to the police or Childline instead.", warning: true },
       { step: 4, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
     ],
-    evidenceNote: "Note dates, locations, and what was observed as soon as possible â€” Childline (116) can advise on next steps.",
+    evidenceNote: "Note dates, locations, and what was observed as soon as possible — Childline (116) can advise on next steps.",
   },
   // Added alongside the specialized guided-workflow widgets above (Fire/
   // Flood/Gas Leak/Building Collapse/Robbery/Drowning) so these categories
@@ -387,7 +387,7 @@ const CATEGORY_GUIDANCE: Record<string, {
       { step: 4, action: "Avoid contact with electrical equipment if standing in or near water.", warning: true },
       { step: 5, action: "If someone is in fast water, throw them something that floats rather than entering the water yourself." },
     ],
-    evidenceNote: "Photos of water levels and access routes help responders plan â€” only take them from a safe, dry position.",
+    evidenceNote: "Photos of water levels and access routes help responders plan — only take them from a safe, dry position.",
   },
   gas_leak: {
     contacts: ["fire", "rescue"],
@@ -396,15 +396,15 @@ const CATEGORY_GUIDANCE: Record<string, {
       { step: 2, action: "Do not switch any electrical switches, use a phone, or light a flame inside the building.", warning: true },
       { step: 3, action: "Evacuate the building and move well away from it.", warning: true },
       { step: 4, action: "Only shut off a gas valve yourself if you know how and it is safe to reach." },
-      { step: 5, action: "Wait outside for the fire service or utility provider â€” do not go back in.", warning: true },
+      { step: 5, action: "Wait outside for the fire service or utility provider — do not go back in.", warning: true },
     ],
-    evidenceNote: "Note the suspected source of the leak if known â€” this helps the utility provider and fire service respond faster.",
+    evidenceNote: "Note the suspected source of the leak if known — this helps the utility provider and fire service respond faster.",
   },
   building_collapse: {
     contacts: ["rescue", "disaster"],
     guidance: [
       { step: 1, action: "Call Kenya Red Cross: 1199 (toll-free) for search and rescue." },
-      { step: 2, action: "Keep everyone away from the collapse zone â€” further collapse is possible.", warning: true },
+      { step: 2, action: "Keep everyone away from the collapse zone — further collapse is possible.", warning: true },
       { step: 3, action: "Do not attempt to enter the structure or move debris yourself.", warning: true },
       { step: 4, action: "If you can safely hear or see a trapped person, note their approximate location for responders." },
       { step: 5, action: "Watch for nearby hazards: gas, electrical lines, or leaning structures." },
@@ -420,9 +420,9 @@ const CATEGORY_GUIDANCE: Record<string, {
     contacts: ["crime", "police"],
     guidance: [
       { step: 1, action: "Call 999 or 112 immediately." },
-      { step: 2, action: "Do not resist or confront an armed or threatening offender â€” your safety comes first.", warning: true },
+      { step: 2, action: "Do not resist or confront an armed or threatening offender — your safety comes first.", warning: true },
       { step: 3, action: "Move to a safe location as soon as you can do so without drawing attention." },
-      { step: 4, action: "If it is not safe to speak, stay on the line â€” the operator can still dispatch help.", warning: true },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
       { step: 5, action: "Once safe, avoid touching or moving anything at the scene until police arrive." },
       { step: 6, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
     ],
@@ -432,9 +432,9 @@ const CATEGORY_GUIDANCE: Record<string, {
     contacts: ["crime", "police"],
     guidance: [
       { step: 1, action: "Call 999 or 112 immediately." },
-      { step: 2, action: "Do not resist or confront an armed or threatening offender â€” your safety comes first.", warning: true },
+      { step: 2, action: "Do not resist or confront an armed or threatening offender — your safety comes first.", warning: true },
       { step: 3, action: "Move to a safe location as soon as you can do so without drawing attention." },
-      { step: 4, action: "If it is not safe to speak, stay on the line â€” the operator can still dispatch help.", warning: true },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
       { step: 5, action: "Once safe, avoid touching or moving anything at the scene until police arrive." },
       { step: 6, action: "Report to the nearest police station to obtain an Occurrence Book (OB) Number." },
     ],
@@ -444,11 +444,11 @@ const CATEGORY_GUIDANCE: Record<string, {
     contacts: ["crime", "police"],
     guidance: [
       { step: 1, action: "Call 999 or 112 immediately." },
-      { step: 2, action: "Do not intervene directly â€” your safety comes first.", warning: true },
+      { step: 2, action: "Do not intervene directly — your safety comes first.", warning: true },
       { step: 3, action: "Move to a safe location if you are at risk." },
-      { step: 4, action: "If it is not safe to speak, stay on the line â€” the operator can still dispatch help.", warning: true },
+      { step: 4, action: "If it is not safe to speak, stay on the line — the operator can still dispatch help.", warning: true },
     ],
-    evidenceNote: "Note what you saw only if it is safe to do so â€” location, time, and description help responders and investigators.",
+    evidenceNote: "Note what you saw only if it is safe to do so — location, time, and description help responders and investigators.",
   },
   drowning: {
     contacts: ["rescue", "medical"],
@@ -459,7 +459,7 @@ const CATEGORY_GUIDANCE: Record<string, {
       { step: 4, action: "If not breathing normally, begin CPR immediately and continue until help arrives.", warning: true },
       { step: 5, action: "Remove wet clothing if possible and keep the person warm." },
     ],
-    evidenceNote: "Get medical attention even if the person seems to recover â€” complications can appear hours later.",
+    evidenceNote: "Get medical attention even if the person seems to recover — complications can appear hours later.",
   },
 };
 
@@ -493,7 +493,7 @@ const CATEGORY_CONTACT_HINTS: Record<string, string[]> = {
   public_disorder: ["crime", "police"],
 };
 
-// â”€â”€ Real, admin-approved public alerts (draftPublicAlert -> approvePublicAlert,
+// ─── Real, admin-approved public alerts (draftPublicAlert -> approvePublicAlert,
 // server/routers/emergency.ts) had no citizen-facing surface at all -- the
 // entire broadcast half of the public-alerts feature was invisible. This
 // is the missing display side: real, currently-published, non-expired
@@ -522,7 +522,7 @@ function PublicAlertsBanner() {
   );
 }
 
-// â”€â”€ Real incident reporting: creates an actual, trackable incident via
+// ─── Real incident reporting: creates an actual, trackable incident via
 // server/routers/emergency.ts's reportIncident (publicProcedure -- GBV and
 // child-safety scenarios need a non-forced-login path, matching that
 // procedure's own precedent). Anonymous reporters get a reference number
@@ -623,7 +623,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
       },
       () => {
         setLocating(false);
-        toast.error("Couldn't get your location â€” you can still describe it below.");
+        toast.error("Couldn't get your location — you can still describe it below.");
       },
       { timeout: 10000 },
     );
@@ -631,7 +631,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
 
   const submit = async () => {
     if (!scenario) {
-      toast.error("This category isn't connected to structured reporting yet â€” please use the hotlines above.");
+      toast.error("This category isn't connected to structured reporting yet — please use the hotlines above.");
       return;
     }
     const hasDescribedLocation = Boolean(landmark.trim() || road.trim() || county.trim());
@@ -667,13 +667,13 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
         const existing: number[] = raw ? JSON.parse(raw) : [];
         window.localStorage.setItem("haki_emergency_report_refs", JSON.stringify([...existing, result.incident.id]));
       } catch {
-        // localStorage unavailable â€” the on-screen reference is still shown below.
+        // localStorage unavailable — the on-screen reference is still shown below.
       }
-      toast.success(`Reported to HAKI â€” reference #${result.incident.id}`);
+      toast.success(`Reported to HAKI — reference #${result.incident.id}`);
     } catch (e: any) {
       markFailed(entry.localId, e?.message || "Could not reach the server");
       setPendingState("retry_failed");
-      toast.error("Saved on this device â€” we'll keep trying to send it automatically. You can also use the hotlines above right now.");
+      toast.error("Saved on this device — we'll keep trying to send it automatically. You can also use the hotlines above right now.");
     }
   };
 
@@ -698,7 +698,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
           Reported to HAKI
         </div>
         <p className="text-sm text-foreground">
-          Your reference number is <span className="font-mono font-bold">#{submitted.incidentId}</span>. Save it â€” you'll need it if you contact HAKI or a responder about this report.
+          Your reference number is <span className="font-mono font-bold">#{submitted.incidentId}</span>. Save it — you'll need it if you contact HAKI or a responder about this report.
         </p>
         {isAuthenticated && (
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30">
@@ -711,7 +711,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
           </Link>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Signed out â€” this reference is saved on this device only.{" "}
+            Signed out — this reference is saved on this device only.{" "}
             <button onClick={() => { window.location.href = getLoginUrl(window.location.pathname + window.location.search); }} className="text-primary font-semibold underline">
               Sign in
             </button>{" "}
@@ -729,12 +729,12 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
         Report This to HAKI
       </div>
       <p className="text-xs text-muted-foreground leading-relaxed">
-        This creates a real, trackable incident record â€” separate from calling the hotlines above. Use both: call for immediate response, and report here so it can be tracked and escalated.
+        This creates a real, trackable incident record — separate from calling the hotlines above. Use both: call for immediate response, and report here so it can be tracked and escalated.
       </p>
       {pendingState === "retry_failed" && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
           <Loader2 className="h-3.5 w-3.5 shrink-0 mt-0.5 animate-spin" />
-          <span>Saved on this device â€” couldn't reach the server yet. We'll keep trying automatically as soon as you have a connection. Use the hotlines above for immediate help.</span>
+          <span>Saved on this device — couldn't reach the server yet. We'll keep trying automatically as soon as you have a connection. Use the hotlines above for immediate help.</span>
         </div>
       )}
       <textarea
@@ -805,7 +805,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
         className="w-full font-semibold text-xs sm:text-sm py-2.5 rounded-xl gap-2"
       >
         {(reportMutation.isPending || pendingState === "waiting") ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        {pendingState === "retry_failed" ? "Saved locally â€” retrying automatically" : "Submit Report to HAKI"}
+        {pendingState === "retry_failed" ? "Saved locally — retrying automatically" : "Submit Report to HAKI"}
       </Button>
       {!isAuthenticated && (
         <p className="text-[11px] text-muted-foreground">
@@ -816,7 +816,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
   );
 }
 
-// â”€â”€ Specialized Interactive Guided Workflow Component: Missing Person â”€â”€
+// ─── Specialized Interactive Guided Workflow Component: Missing Person ───
 function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: { isMinor?: boolean; personLabel?: string }) {
   const [childName, setChildName] = useState("");
   const [childAge, setChildAge] = useState("");
@@ -851,7 +851,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
   // a case this sensitive should be attributable, not anonymous.
   const submitTrackableCase = async () => {
     if (!missingPersonScenario) {
-      toast.error("Structured reporting isn't available right now â€” use the alert and OB steps below.");
+      toast.error("Structured reporting isn't available right now — use the alert and OB steps below.");
       return;
     }
     try {
@@ -869,14 +869,14 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
         isMinor,
       });
       setCaseReference({ incidentId: subject.incidentId, caseId: record.id });
-      toast.success(`Filed with HAKI â€” case reference #${record.id}`);
+      toast.success(`Filed with HAKI — case reference #${record.id}`);
     } catch (e: any) {
       toast.error(e?.message || "Could not file this report. Please continue with the alert and OB steps below.");
     }
   };
 
   // HAKI does not operate a community alert broadcast, volunteer, or area-
-  // administrator network â€” no such system exists to dispatch to. Instead
+  // administrator network — no such system exists to dispatch to. Instead
   // of fabricating a "broadcast", this composes a real alert message the
   // parent/guardian sends themselves via their own phone's share sheet,
   // WhatsApp, or SMS to their actual contacts (MASTER/10 production
@@ -901,24 +901,24 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title: `Missing ${personLabel} Alert`, text: alertMessage });
-        toast.success("Alert message ready to share â€” send it to your contacts and local groups now.");
+        toast.success("Alert message ready to share — send it to your contacts and local groups now.");
         return;
       } catch {
-        // User cancelled or share unsupported â€” fall through to clipboard.
+        // User cancelled or share unsupported — fall through to clipboard.
       }
     }
 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(alertMessage);
-        toast.success("Alert message copied to your clipboard â€” paste and send it via WhatsApp, SMS, or social media now.");
+        toast.success("Alert message copied to your clipboard — paste and send it via WhatsApp, SMS, or social media now.");
         return;
       } catch {
-        // Clipboard unavailable â€” leave the composed message visible in the dossier below.
+        // Clipboard unavailable — leave the composed message visible in the dossier below.
       }
     }
 
-    toast.success("Alert message composed below â€” copy it and send it via WhatsApp, SMS, or social media now.");
+    toast.success("Alert message composed below — copy it and send it via WhatsApp, SMS, or social media now.");
   };
 
   return (
@@ -991,7 +991,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           <span className="text-xs font-medium text-foreground">
             {photoUploaded ? `Saved: ${photoName}` : "Upload Recent Clear Photograph"}
           </span>
-          <span className="text-[10px] text-muted-foreground mt-0.5">Saved on this device only â€” attach it yourself to your alert message and police report</span>
+          <span className="text-[10px] text-muted-foreground mt-0.5">Saved on this device only — attach it yourself to your alert message and police report</span>
           <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
         </label>
       </div>
@@ -1006,7 +1006,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
         {caseReference ? (
           <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4" /> Filed â€” case reference #{caseReference.caseId}
+              <CheckCircle2 className="h-4 w-4" /> Filed — case reference #{caseReference.caseId}
             </p>
             <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
               <ClipboardList className="h-3.5 w-3.5" /> Track this case in My Emergency Reports
@@ -1037,7 +1037,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
       </div>
 
       {/* Step 4: Compose & Share Alert Message. HAKI has no community
-          broadcast network â€” this composes a message the parent/guardian
+          broadcast network — this composes a message the parent/guardian
           sends themselves via their own phone. */}
       <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
         <div className="text-xs font-semibold text-foreground flex items-center justify-between">
@@ -1088,7 +1088,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
         </Button>
       </div>
 
-      {/* Step 5: Police OB Number â€” a personal note, not a police-linked
+      {/* Step 5: Police OB Number — a personal note, not a police-linked
           system. HAKI has no integration with police occurrence-book
           records; this only saves the number for the reporter's own
           reference on this device. */}
@@ -1098,7 +1098,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
           Step 5: Note Your Police OB Number
         </div>
         <p className="text-[11px] text-muted-foreground">
-          This saves the number here for your own reference only â€” it is not submitted to or synced with police records.
+          This saves the number here for your own reference only — it is not submitted to or synced with police records.
         </p>
         <div className="flex gap-2">
           <Input
@@ -1127,7 +1127,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
   );
 }
 
-// â”€â”€ Specialized Interactive Guided Workflow Component: Road Accident â”€â”€
+// ─── Specialized Interactive Guided Workflow Component: Road Accident ───
 function RoadAccidentGuidedWorkflow() {
   const [triage, setTriage] = useState<"red" | "yellow" | "green" | null>(null);
   const [injuryType, setInjuryType] = useState<"trauma" | "burns" | "cardiac" | "pediatric" | null>(null);
@@ -1135,7 +1135,7 @@ function RoadAccidentGuidedWorkflow() {
   const [summaryCopied, setSummaryCopied] = useState(false);
 
   const danger = triage === "red"
-    ? { level: "critical" as const, message: "Critical or unconscious casualty. Call 922 now â€” the dispatcher will send the nearest available ambulance." }
+    ? { level: "critical" as const, message: "Critical or unconscious casualty. Call 922 now — the dispatcher will send the nearest available ambulance." }
     : { level: "elevated" as const, message: "Call 922 for ambulance dispatch, and keep casualties still until help arrives." };
 
   const triageLabel: Record<"red" | "yellow" | "green", string> = {
@@ -1151,13 +1151,13 @@ function RoadAccidentGuidedWorkflow() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(summary);
-        toast.success("Summary copied â€” read this out when you call.");
+        toast.success("Summary copied — read this out when you call.");
         return;
       } catch {
         // Clipboard unavailable -- the toast below still shows the summary text.
       }
     }
-    toast.success(`Summary ready â€” read this out when you call: "${summary}"`);
+    toast.success(`Summary ready — read this out when you call: "${summary}"`);
   };
 
   return (
@@ -1171,7 +1171,7 @@ function RoadAccidentGuidedWorkflow() {
         ["Casualties", victimsCount], ["Triage", triage ? triageLabel[triage] : null], ["Injury type", injuryType ? injuryLabel[injuryType] : null],
       ])}
       actions={[
-        "Call 922 â€” free ambulance dispatch to the nearest of 600+ accredited vehicles, regardless of SHA registration.",
+        "Call 922 — free ambulance dispatch to the nearest of 600+ accredited vehicles, regardless of SHA registration.",
         "Do not move injured persons unless there is an immediate threat (fire, further collision).",
         "Keep the casualty still and warm while waiting for the ambulance.",
         "Share your triage assessment and casualty count with the 922 dispatcher.",
@@ -1224,7 +1224,7 @@ function RoadAccidentGuidedWorkflow() {
   );
 }
 
-// â”€â”€ Shared shell for the critical-questions guided workflows below. Every
+// ─── Shared shell for the critical-questions guided workflows below. Every
 // emergency type asks a SMALL set of type-specific critical questions
 // (server/routers/emergency.ts's questions table has the same content,
 // keyed identically -- e.g. "fire_anyone_trapped" -- so a later pass can
@@ -1493,11 +1493,11 @@ function FireGuidedWorkflow() {
   const [fuelInvolved, setFuelInvolved] = useState<boolean | null>(null);
 
   const danger = trapped === true
-    ? { level: "critical" as const, message: "Someone is trapped inside. Do not attempt to re-enter â€” tell arriving responders immediately." }
+    ? { level: "critical" as const, message: "Someone is trapped inside. Do not attempt to re-enter — tell arriving responders immediately." }
     : spreading === true
       ? { level: "critical" as const, message: "The fire is spreading. Evacuate everyone now and keep clear of the building." }
       : fuelInvolved === true
-        ? { level: "elevated" as const, message: "A gas cylinder or fuel source is involved â€” keep everyone at a safe distance in case of explosion." }
+        ? { level: "elevated" as const, message: "A gas cylinder or fuel source is involved — keep everyone at a safe distance in case of explosion." }
         : { level: "elevated" as const, message: "Evacuate and stay clear until the fire service confirms it is safe." };
 
   const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
@@ -1513,7 +1513,7 @@ function FireGuidedWorkflow() {
         ["Trapped", yn(trapped)], ["Spreading", yn(spreading)], ["Gas/fuel involved", yn(fuelInvolved)],
       ])}
       actions={[
-        "Get everyone out and stay low under smoke â€” do not use lifts.",
+        "Get everyone out and stay low under smoke — do not use lifts.",
         "Do not re-enter the building for any reason, including belongings.",
         "Close doors behind you as you leave to slow the fire's spread.",
         "Move to the agreed assembly point, away from the building and any parked fuel/gas sources.",
@@ -1539,7 +1539,7 @@ function FloodGuidedWorkflow() {
     : rising === true
       ? { level: "critical" as const, message: "Water is still rising. Move to higher ground now, before access routes are cut off." }
       : vulnerable === true
-        ? { level: "elevated" as const, message: "Children or other vulnerable people are affected â€” prioritise moving them to safety first." }
+        ? { level: "elevated" as const, message: "Children or other vulnerable people are affected — prioritise moving them to safety first." }
         : { level: "elevated" as const, message: "Stay away from moving water and keep monitoring the water level." };
 
   const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
@@ -1582,9 +1582,9 @@ function GasLeakGuidedWorkflow() {
   const danger = symptoms === true
     ? { level: "critical" as const, message: "Someone is showing symptoms (dizziness, headache, nausea). Get everyone outside into fresh air now." }
     : active === true
-      ? { level: "critical" as const, message: "The leak is still active. Do not use switches, flames, or phones inside â€” evacuate immediately." }
+      ? { level: "critical" as const, message: "The leak is still active. Do not use switches, flames, or phones inside — evacuate immediately." }
       : occupied === true
-        ? { level: "elevated" as const, message: "The building is occupied â€” make sure everyone has evacuated before anything else." }
+        ? { level: "elevated" as const, message: "The building is occupied — make sure everyone has evacuated before anything else." }
         : { level: "elevated" as const, message: "Stay outside and away from the building until the fire service or utility provider confirms it is safe." };
 
   const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
@@ -1603,7 +1603,7 @@ function GasLeakGuidedWorkflow() {
         "Do not switch any electrical switches, use a phone, or light a flame inside the building.",
         "If safe to do so, open doors and windows on your way out.",
         "Leave the building and move well away from it.",
-        "Only shut off a gas valve yourself if you know how and it is safe to reach â€” otherwise wait for professionals.",
+        "Only shut off a gas valve yourself if you know how and it is safe to reach — otherwise wait for professionals.",
         "Do not go back in for any reason until the fire service or utility provider confirms it is safe.",
       ]}
     >
@@ -1623,7 +1623,7 @@ function BuildingCollapseGuidedWorkflow() {
   const danger = peopleTrapped === true
     ? { level: "critical" as const, message: "People are trapped in the structure. Keep everyone else back and wait for trained rescue teams." }
     : unstable === true
-      ? { level: "critical" as const, message: "The structure is still unstable â€” keep everyone clear of the collapse zone; further collapse is possible." }
+      ? { level: "critical" as const, message: "The structure is still unstable — keep everyone clear of the collapse zone; further collapse is possible." }
       : { level: "elevated" as const, message: "Keep a safe distance from the structure until rescue teams assess it." };
 
   const yn = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
@@ -1642,9 +1642,9 @@ function BuildingCollapseGuidedWorkflow() {
         ["People trapped", yn(peopleTrapped)], ["Structure still unstable", yn(unstable)],
       ])}
       actions={[
-        "Keep everyone away from the collapse zone â€” further collapse is possible.",
+        "Keep everyone away from the collapse zone — further collapse is possible.",
         "Do not attempt to enter the structure or move debris yourself.",
-        "If you can safely hear or see a trapped person, note their approximate location for responders â€” do not approach.",
+        "If you can safely hear or see a trapped person, note their approximate location for responders — do not approach.",
         "Watch for hazards nearby: gas, electrical lines, or leaning structures.",
         "Wait for trained search-and-rescue teams before anyone approaches the site.",
       ]}
@@ -1669,11 +1669,11 @@ function RobberyGuidedWorkflow({ scenarioKey = "robbery", title = "Robbery / Cri
   const [safeToSpeak, setSafeToSpeak] = useState<boolean | null>(null);
 
   const danger = offenderPresent === true && weaponsVisible === true
-    ? { level: "critical" as const, message: "The offender is present and weapons are visible. Do not resist or confront â€” prioritise your safety." }
+    ? { level: "critical" as const, message: "The offender is present and weapons are visible. Do not resist or confront — prioritise your safety." }
     : offenderPresent === true
       ? { level: "critical" as const, message: "The offender may still be nearby. Move to a safe location before doing anything else." }
       : safeToSpeak === false
-        ? { level: "elevated" as const, message: "If it isn't safe to speak, stay on the line silently â€” the operator can still act on your call." }
+        ? { level: "elevated" as const, message: "If it isn't safe to speak, stay on the line silently — the operator can still act on your call." }
         : { level: "elevated" as const, message: "Once safe, report what happened and preserve any evidence at the scene." };
 
   return (
@@ -1686,9 +1686,9 @@ function RobberyGuidedWorkflow({ scenarioKey = "robbery", title = "Robbery / Cri
       callNumber="999"
       scenarioKey={scenarioKey}
       actions={[
-        "Do not resist or confront an armed or threatening offender â€” your safety comes first.",
+        "Do not resist or confront an armed or threatening offender — your safety comes first.",
         "Move to a safe location as soon as you can do so without drawing attention.",
-        "If it is not safe to speak, stay on the line â€” the operator can still dispatch help.",
+        "If it is not safe to speak, stay on the line — the operator can still dispatch help.",
         "Once safe, avoid touching or moving anything at the scene until police arrive.",
         "Note details only if it is safe to do so: description, direction of flight, vehicle.",
       ]}
@@ -1707,11 +1707,11 @@ function DrowningGuidedWorkflow() {
   const [breathing, setBreathing] = useState<"normal" | "abnormal" | "none" | null>(null);
 
   const danger = pulledFromWater === false
-    ? { level: "critical" as const, message: "Do not enter the water yourself unless trained â€” throw a flotation object instead and call for a trained rescuer." }
+    ? { level: "critical" as const, message: "Do not enter the water yourself unless trained — throw a flotation object instead and call for a trained rescuer." }
     : breathing === "none"
       ? { level: "critical" as const, message: "The person is not breathing. Begin CPR immediately and continue until help arrives." }
       : breathing === "abnormal"
-        ? { level: "critical" as const, message: "Breathing is abnormal â€” stay with the person, keep them warm, and get medical help urgently." }
+        ? { level: "critical" as const, message: "Breathing is abnormal — stay with the person, keep them warm, and get medical help urgently." }
         : { level: "elevated" as const, message: "Keep the person warm and monitor their breathing closely until help arrives." };
 
   const breathingLabel: Record<"normal" | "abnormal" | "none", string> = { normal: "Normal", abnormal: "Abnormal", none: "Not breathing" };
@@ -1731,7 +1731,7 @@ function DrowningGuidedWorkflow() {
         "If the person is still in the water and you are not a trained rescuer, throw a flotation object rather than entering the water.",
         "Once out of the water, check whether they are breathing normally.",
         "If not breathing normally, begin CPR immediately and continue until help arrives.",
-        "Remove wet clothing if possible and keep the person warm â€” cold-water drowning carries a hypothermia risk.",
+        "Remove wet clothing if possible and keep the person warm — cold-water drowning carries a hypothermia risk.",
         "Get medical attention even if the person seems to recover: complications can appear hours later.",
       ]}
     >
@@ -1762,7 +1762,7 @@ function DrowningGuidedWorkflow() {
   );
 }
 
-// â”€â”€ The five widgets below close the gap a direct browser click-through
+// ─── The five widgets below close the gap a direct browser click-through
 // audit found: cardiac_arrest/stroke/poisoning/domestic_violence/
 // mental_health_crisis/suicide_self_harm all had real, tested backend
 // playbooks (migrations 0086/0087) but no bespoke frontend widget --
@@ -1775,7 +1775,7 @@ function CardiacArrestGuidedWorkflow() {
   const [aedAvailable, setAedAvailable] = useState<boolean | null>(null);
 
   const danger = breathing === false
-    ? { level: "critical" as const, message: "The person is not breathing normally. Begin CPR immediately â€” do not wait for an ambulance to arrive." }
+    ? { level: "critical" as const, message: "The person is not breathing normally. Begin CPR immediately — do not wait for an ambulance to arrive." }
     : { level: "elevated" as const, message: "Call for help now and keep the person calm and still while you wait." };
 
   return (
@@ -1810,7 +1810,7 @@ function StrokeGuidedWorkflow() {
   const [onsetTime, setOnsetTime] = useState("");
 
   const danger = fastSigns === true
-    ? { level: "critical" as const, message: "FAST signs present (face, arm, or speech). Call an ambulance now â€” every minute matters for stroke treatment." }
+    ? { level: "critical" as const, message: "FAST signs present (face, arm, or speech). Call an ambulance now — every minute matters for stroke treatment." }
     : { level: "elevated" as const, message: "Note the exact time symptoms started and call for help." };
 
   return (
@@ -1826,7 +1826,7 @@ function StrokeGuidedWorkflow() {
       ])}
       actions={[
         "Call 922 for ambulance dispatch immediately.",
-        "Note the exact time symptoms started, or when the person was last seen normal â€” tell this to responders.",
+        "Note the exact time symptoms started, or when the person was last seen normal — tell this to responders.",
         "Do not give the person food, drink, or medication.",
         "If the person is unconscious or vomiting, turn them onto their side.",
         "Keep the person calm and reassured while you wait.",
@@ -1853,7 +1853,7 @@ function PoisoningGuidedWorkflow() {
 
   const danger = conscious === false
     ? { level: "critical" as const, message: "The person is not conscious and breathing normally. Be ready to begin CPR and call an ambulance now." }
-    : { level: "elevated" as const, message: "Call the KNH Poison Information Centre or an ambulance â€” do not attempt to treat this yourself." };
+    : { level: "elevated" as const, message: "Call the KNH Poison Information Centre or an ambulance — do not attempt to treat this yourself." };
 
   return (
     <EmergencyCaseFlow
@@ -1927,7 +1927,7 @@ function DomesticViolenceGuidedWorkflow() {
           ))}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          GBV Hotline: <a href="tel:1195" className="font-bold text-primary underline">1195 (toll-free)</a> â€” confidential support, any time, whether or not you choose an option above.
+          GBV Hotline: <a href="tel:1195" className="font-bold text-primary underline">1195 (toll-free)</a> — confidential support, any time, whether or not you choose an option above.
         </p>
       </div>
     );
@@ -1950,9 +1950,9 @@ function DomesticViolenceGuidedWorkflow() {
         scenarioKey="sexual_assault"
         actions={[
           "Your safety comes first: get to a safe location.",
-          "Seek medical care as soon as possible â€” some treatments are most effective within 72 hours.",
-          "If possible, avoid washing, changing clothes, or cleaning up before a medical exam so evidence is preserved â€” your safety and wellbeing still come first.",
-          "Call the GBV Hotline: 1195 (toll-free) â€” a counsellor can guide you through medical care and reporting at your own pace.",
+          "Seek medical care as soon as possible — some treatments are most effective within 72 hours.",
+          "If possible, avoid washing, changing clothes, or cleaning up before a medical exam so evidence is preserved — your safety and wellbeing still come first.",
+          "Call the GBV Hotline: 1195 (toll-free) — a counsellor can guide you through medical care and reporting at your own pace.",
         ]}
       >
         <div className="space-y-2">
@@ -1995,7 +1995,7 @@ function DomesticViolenceGuidedWorkflow() {
   const danger = abuserHasAccess === true
     ? { level: "critical" as const, message: "The person who harmed you may still be able to reach you. Get to a location they cannot access first." }
     : childrenAtRisk === true
-      ? { level: "elevated" as const, message: "Children may also be at risk â€” prioritise their safety alongside your own." }
+      ? { level: "elevated" as const, message: "Children may also be at risk — prioritise their safety alongside your own." }
       : { level: "elevated" as const, message: "Call the GBV Hotline for confidential support and safe-shelter referral." };
   return (
     <GuidedWorkflowShell
@@ -2049,7 +2049,7 @@ function MentalHealthGuidedWorkflow() {
             <span className="block text-[11px] text-muted-foreground">The person has talked about it, has a plan, or has already harmed themselves.</span>
           </button>
           <button onClick={() => setSituation("crisis")} className="w-full text-left rounded-xl border border-border bg-card p-3 hover:border-violet-500 transition-all">
-            <span className="block text-sm font-semibold text-foreground">No â€” this is a different kind of crisis</span>
+            <span className="block text-sm font-semibold text-foreground">No — this is a different kind of crisis</span>
             <span className="block text-[11px] text-muted-foreground">Severe panic, confusion, agitation, or another acute crisis.</span>
           </button>
         </div>
@@ -2061,7 +2061,7 @@ function MentalHealthGuidedWorkflow() {
               consistently everywhere else in this app (STATIC_CONTACTS,
               both GuidedWorkflowShell call buttons below), so this link now
               matches it rather than silently disagreeing with itself. */}
-          Mental Health Helpline: <a href="tel:0800723253" className="font-bold text-primary underline">0800 723 253 (toll-free)</a> â€” Befrienders Kenya, any time.
+          Mental Health Helpline: <a href="tel:0800723253" className="font-bold text-primary underline">0800 723 253 (toll-free)</a> — Befrienders Kenya, any time.
         </p>
       </div>
     );
@@ -2071,7 +2071,7 @@ function MentalHealthGuidedWorkflow() {
     const danger = alreadyHarmed === true
       ? { level: "critical" as const, message: "The person has already harmed themselves. Call 999 or 112 immediately." }
       : (hasPlan === true && hasMeans === true)
-        ? { level: "critical" as const, message: "There is a specific plan and access to means â€” this is an emergency. Call 999 or 112 now and do not leave the person alone." }
+        ? { level: "critical" as const, message: "There is a specific plan and access to means — this is an emergency. Call 999 or 112 now and do not leave the person alone." }
         : { level: "elevated" as const, message: "Stay with the person if it is safe to do so, and call the Mental Health Helpline for guidance." };
     return (
       <GuidedWorkflowShell
@@ -2084,10 +2084,10 @@ function MentalHealthGuidedWorkflow() {
         scenarioKey="suicide_self_harm"
         actions={[
           "If there is immediate danger to life, call 999 or 112.",
-          "Call the Mental Health Helpline: 0800 723 253 (toll-free) â€” Befrienders Kenya crisis support.",
+          "Call the Mental Health Helpline: 0800 723 253 (toll-free) — Befrienders Kenya crisis support.",
           "If it is safe to do so, remove access to the means of self-harm.",
           "Do not leave the person alone if it is safe for you to stay with them.",
-          "Listen without judgment â€” you do not need to have the answers, just help them reach real support.",
+          "Listen without judgment — you do not need to have the answers, just help them reach real support.",
         ]}
       >
         <div className="space-y-2">
@@ -2103,7 +2103,7 @@ function MentalHealthGuidedWorkflow() {
   const danger = riskToOthers === true
     ? { level: "critical" as const, message: "There is a risk of harm to the person or someone else. Call 999 or 112 now." }
     : safeLocation === false
-      ? { level: "critical" as const, message: "The person is not in a safe physical location â€” help them move away from roads, water, or heights if it is safe to do so." }
+      ? { level: "critical" as const, message: "The person is not in a safe physical location — help them move away from roads, water, or heights if it is safe to do so." }
       : { level: "elevated" as const, message: "Speak calmly and call the Mental Health Helpline for guidance." };
   return (
     <GuidedWorkflowShell
@@ -2129,7 +2129,7 @@ function MentalHealthGuidedWorkflow() {
   );
 }
 
-// â”€â”€ Criminal Security: the 7 "crime" branches that previously fell through
+// ─── Criminal Security: the 7 "crime" branches that previously fell through
 // to generic treatment despite each having a real, scenario-specific
 // critical question and protocol/checklist seeded in migration 0088 --
 // abduction_kidnapping, enforced_disappearance, extrajudicial_killing,
@@ -2175,7 +2175,7 @@ function CriminalSecurityGuidedWorkflow({ initialBranch }: { initialBranch?: str
           ))}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          DCI Hotline: <a href="tel:0800722203" className="font-bold text-primary underline">0800 722 203 (toll-free)</a> â€” whether or not you choose an option above.
+          DCI Hotline: <a href="tel:0800722203" className="font-bold text-primary underline">0800 722 203 (toll-free)</a> — whether or not you choose an option above.
         </p>
       </div>
     );
@@ -2324,7 +2324,7 @@ function CriminalSecurityGuidedWorkflow({ initialBranch }: { initialBranch?: str
   ));
 }
 
-// â”€â”€ Child Protection: the 3 real scenarios (child_abuse, fgm, child_labour)
+// ─── Child Protection: the 3 real scenarios (child_abuse, fgm, child_labour)
 // behind the "Child Protection" category, which previously hardcoded
 // straight to child_abuse with no branch picker -- fgm and child_labour
 // (real playbooks, migration 0086) were unreachable despite the category
@@ -2360,7 +2360,7 @@ function ChildProtectionGuidedWorkflow() {
           </button>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Childline Kenya: <a href="tel:116" className="font-bold text-primary underline">116 (toll-free)</a> â€” confidential, any time, whether or not you choose an option above.
+          Childline Kenya: <a href="tel:116" className="font-bold text-primary underline">116 (toll-free)</a> — confidential, any time, whether or not you choose an option above.
         </p>
       </div>
     );
@@ -2468,7 +2468,7 @@ function ChildProtectionGuidedWorkflow() {
   );
 }
 
-// â”€â”€ Found Person: the symmetric counterpart to the missing-person
+// ─── Found Person: the symmetric counterpart to the missing-person
 // workflow above, and previously entirely unbuilt -- "found_child" has
 // existed as a category since this file's original category list with no
 // UI at all. reportFoundPerson requires standing on the incident it
@@ -2491,7 +2491,7 @@ function FoundPersonGuidedWorkflow() {
 
   const submit = async () => {
     if (!missingPersonScenario) {
-      toast.error("Structured reporting isn't available right now â€” call the hotlines above instead.");
+      toast.error("Structured reporting isn't available right now — call the hotlines above instead.");
       return;
     }
     try {
@@ -2508,7 +2508,7 @@ function FoundPersonGuidedWorkflow() {
         isMinor,
       });
       setCaseReference({ caseId: record.id });
-      toast.success(`Filed with HAKI â€” case reference #${record.id}`);
+      toast.success(`Filed with HAKI — case reference #${record.id}`);
     } catch (e: any) {
       toast.error(e?.message || "Could not file this report. Please call the hotlines above.");
     }
@@ -2534,7 +2534,7 @@ function FoundPersonGuidedWorkflow() {
       {caseReference ? (
         <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
           <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4" /> Filed â€” case reference #{caseReference.caseId}
+            <CheckCircle2 className="h-4 w-4" /> Filed — case reference #{caseReference.caseId}
           </p>
           {isAuthenticated && (
             <Link href="/emergency/reports" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
@@ -2767,7 +2767,7 @@ export default function Emergency() {
           )}
           <div>
             <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <span className="text-red-600">âš¡</span>
+              <span className="text-red-600">⚡</span>
               {selectedCategory ? category?.label : "Your Emergency Services"}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -2804,7 +2804,7 @@ export default function Emergency() {
             new capability. Removed; every one of those categories is
             still one tap away in the grid below, with the same speed. */}
 
-      {/* â”€â”€ CATEGORY SELECTED VIEW â”€â”€ */}
+      {/* ─── CATEGORY SELECTED VIEW ─── */}
       {selectedCategory ? (
         <div className="space-y-5">
 
@@ -2834,7 +2834,7 @@ export default function Emergency() {
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Not sure, or none of these fit? Call the hotline above now â€” you don't need to answer this to get help.
+                Not sure, or none of these fit? Call the hotline above now — you don't need to answer this to get help.
               </p>
             </div>
           )}
@@ -2903,7 +2903,7 @@ export default function Emergency() {
               <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
                 <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 font-medium">
-                  Call immediately â€” state your exact location and situation details clearly.
+                  Call immediately — state your exact location and situation details clearly.
                 </p>
               </div>
               {(relevantContacts.length > 0 ? relevantContacts : contacts.slice(0, 5)).map((c) => (
@@ -2977,7 +2977,7 @@ export default function Emergency() {
                 ))
               ) : (
                 <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-                  No specific organization is confirmed for this situation yet â€” contact the primary emergency hotline above; responders will direct you to the right facility.
+                  No specific organization is confirmed for this situation yet — contact the primary emergency hotline above; responders will direct you to the right facility.
                 </div>
               )}
               <button
@@ -3023,7 +3023,7 @@ export default function Emergency() {
                 </p>
               ) : (
                 <div className="rounded-xl border border-border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
-                  Detailed step-by-step guidance isn't available yet for this specific category. Call the hotline above â€” they will guide you through what to do next.
+                  Detailed step-by-step guidance isn't available yet for this specific category. Call the hotline above — they will guide you through what to do next.
                 </div>
               )}
               {guidance?.guidance.map((g) => (
@@ -3072,11 +3072,11 @@ export default function Emergency() {
                   <h3 className="font-semibold text-sm text-indigo-900 flex items-center gap-2">
                     <ListChecks className="h-4 w-4" /> {s.checklist.label}
                   </h3>
-                  <p className="text-[10px] text-indigo-700">Have this information ready â€” it's what HAKI will ask for when you report.</p>
+                  <p className="text-[10px] text-indigo-700">Have this information ready — it's what HAKI will ask for when you report.</p>
                   <ul className="space-y-1">
                     {s.checklist.items.map((item: any) => (
                       <li key={item.id} className="text-xs text-foreground flex items-start gap-1.5">
-                        <span className="text-indigo-400">â€¢</span>
+                        <span className="text-indigo-400">•</span>
                         <span>{item.label}{item.isRequired && <span className="text-red-500">*</span>}</span>
                       </li>
                     ))}
@@ -3089,7 +3089,7 @@ export default function Emergency() {
                   Incident Attachment
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Files stay on this device only â€” HAKI does not submit them anywhere. Bring or send them yourself when you file your report.
+                  Files stay on this device only — HAKI does not submit them anywhere. Bring or send them yourself when you file your report.
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   <label className="flex flex-col items-center gap-1.5 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted transition-colors text-xs font-medium text-muted-foreground cursor-pointer">
@@ -3129,7 +3129,7 @@ export default function Emergency() {
 
         </div>
       ) : (
-        /* â”€â”€ MAIN EMERGENCY GATEWAY â”€â”€ */
+        /* ─── MAIN EMERGENCY GATEWAY ─── */
         <div className="space-y-6">
 
           {/* Hotline contacts strip */}
