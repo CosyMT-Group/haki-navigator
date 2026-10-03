@@ -503,6 +503,69 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-03**: **Emergency: unified adaptive flow, real automation, 922
+  ambulance lifeline** (commit `d8aa732`, follows directly from the
+  case-by-case redesign below). The Owner asked for full creative control
+  over the frontend: change the static "button steps," cut unnecessary
+  visual chrome, make it genuinely interactive per case, add Kenya's new
+  real national ambulance number, and prove intelligent automation rather
+  than claim it. Two research forks found the actual root cause before any
+  redesign: every "bespoke" guided-workflow widget was rendered ON TOP of
+  an always-present, identical 5-tab generic structure, not instead of it
+  — each widget's own call button duplicated the Contacts tab for the same
+  number, `FirstAidChecklist` inside every widget queried the exact same
+  `previewPathwaysForScenario` the Guidance tab also queried, and
+  `RoadAccidentGuidedWorkflow` independently re-queried
+  `previewRespondersForScenario`, duplicating the Facilities tab. Worse:
+  every critical-question answer a citizen gave was local `useState`,
+  structurally invisible to the final report — citizens re-typed a
+  description from scratch after already answering the real questions
+  that should have written it.
+  - **New `EmergencyCaseFlow` shell** replaces `GuidedWorkflowShell` + the
+    external tab bar for the 9 migrated medical/rescue scenarios (Fire,
+    Flood, Gas Leak, Building Collapse, Road Accident, Drowning, Cardiac
+    Arrest, Stroke, Poisoning): one call action, one protocol render, one
+    facilities render, real automation via `buildDraftDescription` —
+    answered critical questions auto-draft the Report to HAKI description
+    (e.g. "Fire reported. Trapped: Yes. Spreading: No."), editable, never
+    locked. The old tab bar is now skipped entirely (`hasUnifiedFlow`) for
+    these scenarios rather than rendering duplicated underneath.
+  - **922 — confirmed real via web search** against 5 independent Kenyan
+    news sources: the SHA 922 Lifeline / National Ambulance Dispatch
+    Centre, launched by President Ruto 2026-08-05. Free on every network
+    including with no airtime; a dispatcher takes location + urgency,
+    stays on the line, sends the nearest of 600+ accredited ambulances;
+    covers evacuation + first 24h of treatment regardless of SHA
+    registration. Added as a real `emergency_contacts` row (live DB
+    insert, Owner's go-ahead), the `STATIC_CONTACTS` fallback, pinned
+    first in the national hotline strip (the DB has no sortOrder column,
+    so this is explicit client-side sorting, not hopeful row order), and
+    the primary ambulance-dispatch action across all 9 migrated scenarios
+    — replacing a generic 999/112 "Call Ambulance" button that predated
+    922's existence, added *alongside* Red Cross/Poison Control where
+    those serve a genuinely different real purpose (never silently
+    replacing a number without a sourced reason to).
+  - Cut the repeated decorative icon-in-colored-box pattern from contact
+    cards — icons now stay only where they convey real state.
+  - Road Accident's triage/injury-type/casualty-count UI (its only
+    genuinely unique content) migrated onto the new shell; its previously-
+    duplicate hospital list and checklist renders removed.
+  - **Explicitly not migrated this pass** (confirmed unchanged and working
+    live): Robbery/Theft, Domestic Violence, Mental Health, Criminal
+    Security, Child Protection, Missing/Found Person, and categories with
+    no bespoke widget — still use the old tab bar until their own
+    migration pass.
+  - Verification: `npm run check` clean throughout; live Playwright
+    click-through on every migrated scenario confirmed single-render
+    behavior, working automation (danger banner + draft description both
+    update live from toggles), and 922 appearing correctly everywhere;
+    existing Emergency test suite re-verified (17/24 files briefly showed
+    first-test-timeout flakiness under full concurrent load — isolated
+    re-runs of the specific failing files confirmed 100% pass, matching
+    this project's own documented cold-start-seeding pattern, not a
+    regression — nothing in this pass touched `server/routers/emergency.ts`
+    at all, only the client page and a content-only seed addition).
+
 - **2026-10-03**: **Emergency: real Facilities data, 10 new case-specific
   guided workflows, Handover UI** (commit `ee52f75`). A deep, case-by-case
   audit (two research forks + direct code reads) of the Emergency feature's
