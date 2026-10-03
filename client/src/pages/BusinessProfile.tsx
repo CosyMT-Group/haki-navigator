@@ -20,6 +20,7 @@ import { OrganisationTrustProfile } from "@/components/OrganisationTrustProfile"
 import { EmptyStateCard } from "@/components/EmptyStateCard";
 import EmergencyModal from "@/components/EmergencyModal";
 import StructuredFeedbackModal from "@/components/StructuredFeedbackModal";
+import SendEnquiryModal from "@/components/SendEnquiryModal";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { normalizeEcosystemKey, getEcosystem, buildEcosystemBreadcrumbs } from "@/lib/ecosystemIntelligence";
 import { resolveIndustryModule } from "@/lib/organizationIndustryModules";
@@ -109,6 +110,7 @@ export default function BusinessProfile() {
   const { toggleSaveItem, isItemSaved } = useUserPlatform();
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   // This page's route auto-hides AppLayout's standard header (see
   // isHideHeaderRoute in AppLayout.tsx) to show per-organization branding --
   // a deliberate feature, not an oversight. But that means it also opts out
@@ -408,6 +410,7 @@ export default function BusinessProfile() {
           </div>
           <div className="flex flex-wrap gap-3 pt-1">
             {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-10 rounded-md px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
+            <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-md bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
             {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
             <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
@@ -697,6 +700,7 @@ export default function BusinessProfile() {
       <Dialog open={claimOpen} onOpenChange={setClaimOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Claim {displayName}</DialogTitle><DialogDescription>Provide official representation details to request management access for this organization profile.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) claimMutation.mutate({ businessProfileId: profileData.id, claimDescription: claimDetails }); }} className="space-y-4"><Textarea value={claimDetails} onChange={(event) => setClaimDetails(event.target.value)} required placeholder="Designation, work email, and organization document reference" /><Button type="submit" disabled={!profileData.id || claimMutation.isPending} className="w-full">{claimMutation.isPending ? "Submitting…" : "Submit verification request"}</Button></form></DialogContent></Dialog>
       <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Publish an announcement for {displayName}</DialogTitle><DialogDescription>Organization members are notified through the platform's notification center when this is published.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) announceMutation.mutate({ businessProfileId: profileData.id, title: announceTitle, summary: announceSummary, content: announceContent }); }} className="space-y-3"><Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" /><Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" /><Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" /><Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">{announceMutation.isPending ? "Publishing…" : "Publish announcement"}</Button></form></DialogContent></Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
+      <SendEnquiryModal open={enquiryOpen} onOpenChange={setEnquiryOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
     </>
   );

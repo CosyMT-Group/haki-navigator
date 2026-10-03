@@ -25,6 +25,11 @@ import {
   Trash2,
   RefreshCw,
   CalendarClock,
+  TrendingUp,
+  Eye,
+  MousePointerClick,
+  Lock,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "wouter";
 import { ECOSYSTEMS, normalizeEcosystemKey } from "@/lib/ecosystemIntelligence";
@@ -51,6 +56,7 @@ export default function BusinessDashboard() {
   const utils = trpc.useUtils();
   const { data, isLoading, isError, refetch } = trpc.businesses.getMyBusinessDashboard.useQuery();
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
+  const [inquiryReplyDrafts, setInquiryReplyDrafts] = useState<Record<number, string>>({});
   const [provenanceForm, setProvenanceForm] = useState<{ contentType: ProvenanceContentType; contentId: string; sourceName: string; sourceUrl: string; notes: string }>({
     contentType: "profile",
     contentId: "",
@@ -140,6 +146,25 @@ export default function BusinessDashboard() {
       toast({ title: "Could not send response", description: err.message, variant: "destructive" });
     },
   });
+
+  const respondToInquiryMutation = trpc.businesses.respondToInquiry.useMutation({
+    onSuccess: (_result, variables) => {
+      toast({ title: "Reply sent", description: "The customer can see your response." });
+      setInquiryReplyDrafts((prev) => {
+        const next = { ...prev };
+        delete next[variables.inquiryId];
+        return next;
+      });
+      utils.businesses.getMyBusinessDashboard.invalidate();
+    },
+    onError: (err) => {
+      toast({ title: "Could not send reply", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const entitlementsQuery = trpc.organizations.getMyEntitlements.useQuery();
+  const engagementQuery = trpc.ops.getOrganizationEngagementIntelligence.useQuery();
+  const demandQuery = trpc.ops.getOrganizationDemandIntelligence.useQuery();
 
   // Events are declared here (unconditionally, before the loading/error/
   // no-data early returns below) for the same reason every other hook in
@@ -424,11 +449,82 @@ export default function BusinessDashboard() {
                           <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{inq.senderEmail}</span>
                           {inq.senderPhone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{inq.senderPhone}</span>}
                         </div>
+                        {inq.response ? (
+                          <div className="pt-3 border-t border-border">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600">Your reply{inq.respondedAt ? ` · ${new Date(inq.respondedAt).toLocaleDateString()}` : ""}</p>
+                            <p className="mt-1 text-sm text-foreground">{inq.response}</p>
+                          </div>
+                        ) : (
+                          <div className="pt-3 border-t border-border space-y-2">
+                            <Textarea
+                              placeholder="Write a reply…"
+                              value={inquiryReplyDrafts[inq.id] ?? ""}
+                              onChange={(e) => setInquiryReplyDrafts((prev) => ({ ...prev, [inq.id]: e.target.value }))}
+                              className="text-xs min-h-16"
+                            />
+                            <div className="flex justify-end">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={!inquiryReplyDrafts[inq.id]?.trim() || respondToInquiryMutation.isPending}
+                                onClick={() => respondToInquiryMutation.mutate({ inquiryId: inq.id, response: inquiryReplyDrafts[inq.id]!.trim() })}
+                                className="font-black uppercase text-[10px] tracking-widest"
+                              >
+                                <Send className="w-3 h-3 mr-2" /> {respondToInquiryMutation.isPending ? "Sending…" : "Respond"}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   ))
                 )}
               </div>
+            </section>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-black uppercase tracking-tight">Performance</h2>
+                <Badge variant="outline" className="font-black uppercase">Private</Badge>
+              </div>
+              {engagementQuery.data?.dataStatus === "unavailable" && demandQuery.data?.dataStatus === "unavailable" ? (
+                <div className="p-8 text-center bg-muted rounded-2xl border border-dashed border-border text-muted-foreground font-bold uppercase text-xs">
+                  No activity recorded yet
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Card className="border-border shadow-none">
+                    <CardContent className="p-5 space-y-1">
+                      <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground"><Eye className="w-3.5 h-3.5" />Profile Views</span>
+                      <div className="text-2xl font-black">{engagementQuery.data?.totals?.businessViewed ?? 0}</div>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-border shadow-none">
+                    <CardContent className="p-5 space-y-1">
+                      <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground"><MousePointerClick className="w-3.5 h-3.5" />Contact Clicks</span>
+                      <div className="text-2xl font-black">{engagementQuery.data?.totals?.contactClicked ?? 0}</div>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-border shadow-none">
+                    <CardContent className="p-5 space-y-1">
+                      <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground"><TrendingUp className="w-3.5 h-3.5" />Category Searches (90d)</span>
+                      <div className="text-2xl font-black">{demandQuery.data?.totalSearches ?? 0}</div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+              {entitlementsQuery.data?.effectivePlanSlug === "starter" && (
+                <div className="flex items-center gap-2 p-4 rounded-xl border border-dashed border-border bg-muted/50 text-xs text-muted-foreground">
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span>Daily trends, county breakdown, and top search queries are available on <span className="font-bold text-foreground">Professional</span> and above. <Link href="/pricing" className="font-black text-primary underline">View plans</Link></span>
+                </div>
+              )}
+              {(engagementQuery.data?.detailLevel === "full" || demandQuery.data?.detailLevel === "full") && (
+                <div className="flex items-center gap-2 p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-800">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Full analytics unlocked — top search queries: {demandQuery.data?.topQueries?.length ? demandQuery.data.topQueries.slice(0, 3).map((q: any) => q.query).join(", ") : "none recorded yet"}.</span>
+                </div>
+              )}
             </section>
 
             <section className="space-y-4">

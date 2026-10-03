@@ -8,11 +8,14 @@
  * since prices are a business decision, not a deploy.
  *
  * Honest about what actually has a working flow today: Starter registers
- * for real; Organization Intelligence links to the real OIC trial/subscribe
- * flow (server/routers/businesses.ts: startFreeTrial/requestPaidSubscription).
- * Professional/Enterprise/HAKI Intelligence have no self-serve checkout yet
- * -- their CTAs route to Support rather than pretending a purchase flow
- * exists, consistent with the Honest Data Principle used throughout HAKI.
+ * for real; Professional and Organization Intelligence both request through
+ * the same real "pending -> admin activates" flow (server/routers/
+ * businesses.ts: requestPaidSubscription/startFreeTrial) -- no payment
+ * gateway is integrated, so neither ever fabricates a successful charge.
+ * Enterprise/HAKI Intelligence are sales-led per the commercial packages
+ * document and still route to Support rather than pretending a self-serve
+ * checkout exists, consistent with the Honest Data Principle used
+ * throughout HAKI.
  */
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -22,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Sparkles, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 function ctaHref(ctaType: string): string {
   switch (ctaType) {
@@ -35,7 +39,36 @@ function ctaHref(ctaType: string): string {
 export default function Pricing() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
+  const { toast } = useToast();
   const { data: plans, isLoading, isError } = trpc.organizations.getPlans.useQuery();
+
+  // HAKI commercial packages Phase 2: Professional requests through the
+  // same real "pending -> admin activates" flow the OIC paywall already
+  // used -- no payment gateway, never a fabricated successful charge.
+  const subscribeMutation = trpc.businesses.requestPaidSubscription.useMutation({
+    onSuccess: () => {
+      toast({
+        title: "Request received",
+        description: "Your Professional subscription request is pending manual payment confirmation. HAKI will activate it once payment is received.",
+      });
+    },
+    onError: (err) => {
+      toast({
+        title: "Couldn't submit your request",
+        description: err.message || "Please try again, or contact support.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCta = (plan: any) => {
+    if (plan.ctaType === "subscribe") {
+      if (!isAuthenticated) { navigate("/login"); return; }
+      subscribeMutation.mutate({ planSlug: plan.slug, plan: "monthly" });
+      return;
+    }
+    navigate(ctaHref(plan.ctaType));
+  };
 
   if (isLoading) {
     return (
@@ -99,9 +132,10 @@ export default function Pricing() {
               <Button
                 className="w-full h-auto min-h-9 py-2 whitespace-normal font-bold text-[11px] uppercase tracking-wide leading-tight"
                 variant={plan.isPopular ? "default" : "outline"}
-                onClick={() => navigate(ctaHref(plan.ctaType))}
+                disabled={plan.ctaType === "subscribe" && subscribeMutation.isPending}
+                onClick={() => handleCta(plan)}
               >
-                {plan.ctaLabel}
+                {plan.ctaType === "subscribe" && subscribeMutation.isPending ? "Submitting…" : plan.ctaLabel}
               </Button>
 
               <div className="space-y-2 pt-2 border-t border-border flex-1">

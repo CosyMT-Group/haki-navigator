@@ -44,6 +44,7 @@ import {
   analyticsEvents,
 } from "../../drizzle/schema";
 import { resolveOicViewTarget } from "../_core/orgAccess";
+import { canAccess } from "../lib/entitlements";
 
 // OIC Phase 3 data-provenance taxonomy — extends (does not replace) HAKI's
 // existing dataStatus convention (cipe.ts/pel.ts/polls.ts's "recorded" |
@@ -1505,19 +1506,27 @@ export const opsRouter = router({
       if (!db) return null;
 
       let org: { id: number; slug: string; name: string; category: string | null; county: string | null } | undefined;
+      // The canonical organizations.id -- organization_subscriptions
+      // (and canAccess()) key off this, NOT business_profiles.id, which is
+      // what `org.id` above actually is throughout this file (it's what
+      // analyticsEvents.entityId needs). Resolved separately so the
+      // entitlement check queries the right id space.
+      let canonicalOrganizationId: number | null = null;
       if (input?.organizationSlug) {
         const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
         if (!target) return null;
-        const [profile] = await db.select({ category: businessProfiles.category, county: businessProfiles.county })
+        const [profile] = await db.select({ category: businessProfiles.category, county: businessProfiles.county, organizationId: businessProfiles.organizationId })
           .from(businessProfiles).where(eq(businessProfiles.id, target.organizationId)).limit(1);
         org = { id: target.organizationId, slug: target.organizationSlug, name: target.organizationName, category: profile?.category ?? null, county: profile?.county ?? null };
+        canonicalOrganizationId = profile?.organizationId ?? null;
       } else {
         const [profile] = await db
-          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, category: businessProfiles.category, county: businessProfiles.county })
+          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, category: businessProfiles.category, county: businessProfiles.county, organizationId: businessProfiles.organizationId })
           .from(businessProfiles)
           .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
           .limit(1);
         org = profile;
+        canonicalOrganizationId = profile?.organizationId ?? null;
       }
       if (!org) return null;
 
@@ -1534,27 +1543,34 @@ export const opsRouter = router({
       const categoryFilter = sql`${analyticsEvents.metadata}->>'category' = ${org.category}`;
       const since90 = sql`NOW() - INTERVAL '90 days'`;
 
+      // HAKI commercial packages Phase 2: Starter sees totals only ("Basic
+      // profile views" in the document); the daily trend, county split, and
+      // top-query breakdown are Professional+ ("Advanced analytics" /
+      // "Search-demand intelligence"). Enforced here, server-side, not just
+      // hidden in the UI -- the detail queries aren't even run for Starter.
+      const canSeeDetail = canonicalOrganizationId ? await canAccess(db, canonicalOrganizationId, "professional") : false;
+
       const [totalRow, byDay, byCounty, topQueriesRows] = await Promise.all([
         db.select({ total: sql<number>`COUNT(*)` }).from(analyticsEvents)
           .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90))),
-        db.select({
+        canSeeDetail ? db.select({
           day: sql<string>`DATE(${analyticsEvents.createdAt})`,
           count: sql<number>`COUNT(*)`,
         }).from(analyticsEvents)
           .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90)))
-          .groupBy(sql`DATE(${analyticsEvents.createdAt})`).orderBy(sql`DATE(${analyticsEvents.createdAt})`),
-        db.select({
+          .groupBy(sql`DATE(${analyticsEvents.createdAt})`).orderBy(sql`DATE(${analyticsEvents.createdAt})`) : Promise.resolve([]),
+        canSeeDetail ? db.select({
           county: sql<string>`${analyticsEvents.metadata}->>'county'`,
           count: sql<number>`COUNT(*)`,
         }).from(analyticsEvents)
           .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90), sql`${analyticsEvents.metadata}->>'county' IS NOT NULL`))
-          .groupBy(sql`${analyticsEvents.metadata}->>'county'`).orderBy(desc(sql`COUNT(*)`)).limit(10),
-        db.select({
+          .groupBy(sql`${analyticsEvents.metadata}->>'county'`).orderBy(desc(sql`COUNT(*)`)).limit(10) : Promise.resolve([]),
+        canSeeDetail ? db.select({
           query: sql<string>`${analyticsEvents.metadata}->>'query'`,
           count: sql<number>`COUNT(*)`,
         }).from(analyticsEvents)
           .where(and(eq(analyticsEvents.eventType, "search"), categoryFilter, gte(analyticsEvents.createdAt, since90), sql`${analyticsEvents.metadata}->>'query' IS NOT NULL`))
-          .groupBy(sql`${analyticsEvents.metadata}->>'query'`).orderBy(desc(sql`COUNT(*)`)).limit(10),
+          .groupBy(sql`${analyticsEvents.metadata}->>'query'`).orderBy(desc(sql`COUNT(*)`)).limit(10) : Promise.resolve([]),
       ]);
 
       const totalSearches = Number(totalRow[0]?.total ?? 0);
@@ -1564,9 +1580,10 @@ export const opsRouter = router({
         dataStatus: (totalSearches > 0 ? "observed" : "unavailable") as OicDataProvenance,
         reason: totalSearches === 0 ? ("no_searches_recorded_yet" as const) : null,
         totalSearches,
-        byDay: byDay.map(r => ({ day: r.day, count: Number(r.count) })),
-        byCounty: byCounty.map(r => ({ county: r.county, count: Number(r.count) })),
-        topQueries: topQueriesRows.map(r => ({ query: r.query, count: Number(r.count) })),
+        detailLevel: (canSeeDetail ? "full" : "totals_only") as "full" | "totals_only",
+        byDay: byDay.map((r: any) => ({ day: r.day, count: Number(r.count) })),
+        byCounty: byCounty.map((r: any) => ({ county: r.county, count: Number(r.count) })),
+        topQueries: topQueriesRows.map((r: any) => ({ query: r.query, count: Number(r.count) })),
         generatedAt: new Date().toISOString(),
       };
     }),
@@ -1590,17 +1607,25 @@ export const opsRouter = router({
       if (!db) return null;
 
       let org: { id: number; slug: string; name: string } | undefined;
+      // See the matching comment in getOrganizationDemandIntelligence above
+      // -- canAccess() needs the canonical organizations.id, not org.id
+      // (business_profiles.id).
+      let canonicalOrganizationId: number | null = null;
       if (input?.organizationSlug) {
         const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
         if (!target) return null;
         org = { id: target.organizationId, slug: target.organizationSlug, name: target.organizationName };
+        const [profileForOrgId] = await db.select({ organizationId: businessProfiles.organizationId })
+          .from(businessProfiles).where(eq(businessProfiles.id, target.organizationId)).limit(1);
+        canonicalOrganizationId = profileForOrgId?.organizationId ?? null;
       } else {
         const [profile] = await db
-          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name })
+          .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, organizationId: businessProfiles.organizationId })
           .from(businessProfiles)
           .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
           .limit(1);
         org = profile;
+        canonicalOrganizationId = profile?.organizationId ?? null;
       }
       if (!org) return null;
 
@@ -1612,6 +1637,10 @@ export const opsRouter = router({
       );
       const since90 = sql`NOW() - INTERVAL '90 days'`;
 
+      // Starter sees totals only; the daily trend is Professional+ -- see
+      // the matching comment in getOrganizationDemandIntelligence above.
+      const canSeeDetail = canonicalOrganizationId ? await canAccess(db, canonicalOrganizationId, "professional") : false;
+
       const [totalsRows, byDayRows] = await Promise.all([
         db.select({
           eventType: analyticsEvents.eventType,
@@ -1619,14 +1648,14 @@ export const opsRouter = router({
         }).from(analyticsEvents)
           .where(and(entityFilter, gte(analyticsEvents.createdAt, since90)))
           .groupBy(analyticsEvents.eventType),
-        db.select({
+        canSeeDetail ? db.select({
           day: sql<string>`DATE(${analyticsEvents.createdAt})`,
           eventType: analyticsEvents.eventType,
           count: sql<number>`COUNT(*)`,
         }).from(analyticsEvents)
           .where(and(entityFilter, gte(analyticsEvents.createdAt, since90)))
           .groupBy(sql`DATE(${analyticsEvents.createdAt})`, analyticsEvents.eventType)
-          .orderBy(sql`DATE(${analyticsEvents.createdAt})`),
+          .orderBy(sql`DATE(${analyticsEvents.createdAt})`) : Promise.resolve([]),
       ]);
 
       const totals = { businessViewed: 0, serviceClicked: 0, contactClicked: 0 };
@@ -1653,6 +1682,7 @@ export const opsRouter = router({
         organization: org,
         dataStatus: (totalEvents > 0 ? "observed" : "unavailable") as OicDataProvenance,
         reason: totalEvents === 0 ? ("no_activity_recorded_yet" as const) : null,
+        detailLevel: (canSeeDetail ? "full" : "totals_only") as "full" | "totals_only",
         totals: { ...totals, total: totalEvents },
         byDay: Array.from(byDayMap.values()).sort((a, b) => a.day.localeCompare(b.day)),
         generatedAt: new Date().toISOString(),

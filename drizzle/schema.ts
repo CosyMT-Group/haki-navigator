@@ -2552,7 +2552,14 @@ export type InsertOrganizationMembership = typeof organizationMemberships.$infer
 export const organizationSubscriptions = pgTable("organization_subscriptions", {
   id: serial("id").primaryKey(),
   organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-  plan: varchar("plan", { length: 16 }).notNull(), // "trial" | "monthly" | "annual"
+  plan: varchar("plan", { length: 16 }).notNull(), // "trial" | "monthly" | "annual" (billing cadence)
+  // Which organization_plans.slug this row is for -- "organization_intelligence"
+  // for every pre-2026-10-02 row (the only plan this table originally
+  // represented, backfilled via the column default), "professional" for
+  // the HAKI commercial packages Phase 2 generalization. Free text, not a
+  // DB-level FK, matching organization_plans.slug's own free-text-with-
+  // application-level-integrity convention.
+  planSlug: varchar("planSlug", { length: 32 }).notNull().default("organization_intelligence"),
   status: varchar("status", { length: 24 }).notNull().default("pending_payment"), // "active" | "pending_payment" | "expired" | "cancelled"
   amountKsh: integer("amountKsh"), // null for trial
   startedAt: timestamp("startedAt"),
@@ -3802,8 +3809,14 @@ export const businessInquiries = pgTable("business_inquiries", {
   senderPhone: varchar("senderPhone", { length: 64 }),
   subject: varchar("subject", { length: 255 }),
   message: text("message").notNull(),
-  status: text("status").notNull().default("unread"),
+  status: text("status").notNull().default("unread"), // "unread" | "read" | "responded"
   createdAt: timestamp("createdAt").defaultNow(),
+  // Single-reply enquiry response (HAKI commercial packages Phase 2,
+  // 2026-10-02) -- not a full thread, matching the document's own
+  // "organization responds" step without over-building a messaging system.
+  response: text("response"),
+  respondedAt: timestamp("respondedAt"),
+  respondedByUserId: integer("respondedByUserId").references(() => users.id, { onDelete: "set null" }),
 });
 
 export const businessResponses = pgTable("business_responses", {

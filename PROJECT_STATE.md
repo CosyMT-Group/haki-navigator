@@ -503,6 +503,85 @@ Playwright confirms the Polls tab fix live against the running dev server.
 
 ## Active threads (update when you start/finish something large)
 
+- **2026-10-03**: **Entitlements, gated analytics, and a real enquiry flow —
+  Phase 2 of the HAKI commercial packages document** (continuing from Phase
+  1 below). Scoped down from the document's full feature list after 3
+  research agents established ground truth: classification/location are
+  hard-capped at 1-per-org by the data model itself, no photo/media upload
+  pipeline exists, but real analytics (`ops.getOrganizationEngagementIntelligence`/
+  `getOrganizationDemandIntelligence`, genuinely computed from
+  `analytics_events`) and a dormant enquiry backend
+  (`business_inquiries`/`submitInquiry`, zero caller anywhere) both already
+  existed and just needed wiring + gating. Multi-location, multi-category,
+  photos/video, Departments, Products, Certifications, Portfolio, review
+  management, and Sponsored Placement → search ranking remain explicitly
+  out of scope — each needs new tables/infra from scratch.
+  - **`organization_subscriptions` generalized** with a new `planSlug`
+    column (default `"organization_intelligence"`, backward-compatible with
+    every existing row). `requestPaidSubscription` now takes
+    `planSlug: "professional" | "organization_intelligence"` and looks up
+    the real price live from `organization_plans` instead of a hardcoded
+    ternary — single source of truth with `/pricing`. `getMySubscription`'s
+    `activeEntitlement` now resolves to the highest-`sortOrder` active row
+    across all plans (an org could hold both a Professional and an OIC
+    subscription).
+  - **New centralized entitlement service**, `server/lib/entitlements.ts`
+    (`getEffectivePlanSlug`, `canAccess`) — computed live from
+    `organization_subscriptions` on every call, never cached on a mirror
+    column (this session already found and fixed one real bug this exact
+    pattern caused — see the institution-type backfill entry below). New
+    `organizations.getMyEntitlements` procedure exposes it to the client.
+  - **Caught and fixed a regression before it shipped**: generalizing
+    `activeEntitlement` meant it could now resolve to a Professional-only
+    row, which would have silently bypassed `OicShell.tsx`'s paywall (its
+    old check was pure truthiness — "any active subscription" — not "OIC
+    specifically"). Fixed to explicitly check
+    `activeEntitlement?.planSlug === "organization_intelligence"`.
+  - **Real analytics surfaced on the regular dashboard** (previously
+    OIC-only, despite `BusinessDashboard.tsx` being the workspace every
+    plan actually uses): a new "Performance" section calls both `ops.*`
+    procedures. The *procedures themselves* now gate via `canAccess(db,
+    orgId, "professional")` — Starter gets totals only (profile views,
+    contact clicks, category search count), Professional+ gets the daily
+    trend, county split, and top-query breakdown. The detail queries aren't
+    even run for Starter — enforced server-side, not just hidden in the UI.
+  - **Enquiry flow fixed as a real bug, not a new feature**: `submitInquiry`
+    previously swallowed DB insert errors and always returned
+    `{success: true}` — a Honest Data Principle violation. Now throws a
+    real `TRPCError` on genuine failure, and rejects (not silently drops) a
+    6th enquiry from the same sender email to the same business within 24h.
+    Added the missing "Send Enquiry" UI
+    (`client/src/components/SendEnquiryModal.tsx`, new CTA on
+    `BusinessProfile.tsx`) — the mutation existed but had zero callers
+    anywhere. Added the missing reply side: `respondToInquiry` procedure +
+    `response`/`respondedAt`/`respondedByUserId` columns on
+    `business_inquiries`, plus a reply textarea on
+    `BusinessDashboard.tsx`'s existing inquiry list. Enquiry send/receive/
+    reply stays available at every plan tier by deliberate choice — gating
+    a citizen's ability to reach an organization behind that org's payment
+    would work against HAKI's citizen-navigation mission.
+  - **Pricing page's Professional CTA wired to the real flow**: DB row
+    updated (`organization_plans.ctaType`: `"support"` → `"subscribe"`,
+    direct production write, done with the Owner's explicit go-ahead since
+    the sandbox's auto-mode classifier blocks unprompted live DB writes).
+    Clicking it now calls the generalized `requestPaidSubscription`
+    directly from the pricing page — same honest "pending, awaiting manual
+    confirmation" pattern the OIC gate already used. Enterprise/HAKI
+    Intelligence still route to `/support` (sales-led per the document).
+  - **Owner also gave HAKI's real contact details this session**:
+    `info@hakinavigator.com` / `0728538676`, for HAKI's own contact
+    surfaces (not an organization's) — saved to memory; no placeholder
+    HAKI-owned contact info was found anywhere in the app to replace.
+  - Verification: `npm run check` (tsc --noEmit) clean after every chunk.
+    `organizationSelfRegistration.test.ts` / `oicPhase2Shell.test.ts` /
+    `organizationAuthenticationGateway.test.ts` run — 2 tests hit the
+    sandbox's known spurious-timeout issue (60s timeout on DB-heavy tests
+    under parallel load, not a logic failure — see "Verification habits
+    that matter on this repo" below); re-ran both in isolation to confirm.
+  - **Not yet done**: live browser click-through verification of the full
+    Phase 2 flow (subscribe request → enquiry send → reply → Starter vs.
+    Professional+ analytics detail difference); commit.
+
 - **2026-10-02**: **Public `/pricing` page + `organization_plans` table —
   Phase 1 of the Owner's new HAKI commercial packages document** (a 49-
   section master spec: 5-tier staircase Starter → Professional →

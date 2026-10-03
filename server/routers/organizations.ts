@@ -12,8 +12,9 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications, organizationPlans } from "../../drizzle/schema";
+import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications, organizationPlans, organizationMemberships } from "../../drizzle/schema";
 import { ilike, eq, and, isNull, sql, desc, inArray, not, asc } from "drizzle-orm";
+import { getEffectivePlanSlug } from "../lib/entitlements";
 
 export type OrganizationSearchKind = "business" | "government" | "institution";
 
@@ -553,5 +554,35 @@ export const organizationsRouter = router({
     return db.select().from(organizationPlans)
       .where(eq(organizationPlans.isActive, true))
       .orderBy(asc(organizationPlans.sortOrder));
+  }),
+
+  // What tier the caller's organization is actually entitled to right now,
+  // for client code that needs to reason about entitlement without
+  // duplicating the tier-ordering logic living in server/lib/entitlements.ts.
+  getMyEntitlements: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { effectivePlanSlug: "starter", sortOrder: 0 };
+
+    const [viaMembership] = await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(organizationMemberships)
+      .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+      .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+      .limit(1);
+    const profile = viaMembership ?? (await db
+      .select({ organizationId: businessProfiles.organizationId })
+      .from(businessProfiles)
+      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+      .limit(1))[0];
+
+    if (!profile?.organizationId) {
+      return { effectivePlanSlug: "starter", sortOrder: 0 };
+    }
+
+    const effectivePlanSlug = await getEffectivePlanSlug(db, profile.organizationId);
+    const [planRow] = await db.select({ sortOrder: organizationPlans.sortOrder })
+      .from(organizationPlans).where(eq(organizationPlans.slug, effectivePlanSlug)).limit(1);
+
+    return { effectivePlanSlug, sortOrder: planRow?.sortOrder ?? 0 };
   }),
 });

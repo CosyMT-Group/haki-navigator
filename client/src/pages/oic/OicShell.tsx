@@ -347,7 +347,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   // already re-derives "active" against the real expiresAt date, never
   // trusting a stale stored status). The query itself is declared above,
   // before the early returns -- see the comment there.
-  const hasEntitlement = !needsSubscriptionCheck || !!subscriptionData?.activeEntitlement;
+  //
+  // HAKI commercial packages Phase 2 (2026-10-02): organization_subscriptions
+  // now also carries Professional-tier rows, and getMySubscription's
+  // activeEntitlement resolves to the organization's HIGHEST-tier active
+  // row across all plans (so a Professional+Organization-Intelligence
+  // subscriber still correctly shows Organization Intelligence here) --
+  // this gate must keep checking the specific planSlug, not just
+  // truthiness, or an org with an active Professional subscription alone
+  // would wrongly pass the OIC paywall.
+  const hasEntitlement = !needsSubscriptionCheck || subscriptionData?.activeEntitlement?.planSlug === "organization_intelligence";
 
   const navTo = (screen: OicScreen) => {
     const qs = orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : "";

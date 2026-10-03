@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
+import { getEffectivePlanSlug } from "../lib/entitlements";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
 import { normalizeEcosystemKey, getEcosystem } from "../../client/src/lib/ecosystemIntelligence";
@@ -581,6 +582,13 @@ export const businessesRouter = router({
       };
     }),
 
+  // HAKI commercial packages Phase 2 (2026-10-02): fixed to actually fail
+  // when the write fails -- this previously returned {success: true} even
+  // when the DB insert silently threw (error swallowed in the catch
+  // block), telling a citizen their message was sent when it never
+  // reached the organization. Also adds a minimal, real spam guard (a
+  // single count() query against this same table, no new infrastructure)
+  // rather than leaving submission completely unthrottled.
   submitInquiry: publicProcedure
     .input(z.object({
       businessProfileId: z.number(),
@@ -592,20 +600,78 @@ export const businessesRouter = router({
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) {
-        return { success: true, message: "Inquiry sent directly to business." };
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not send your enquiry right now -- please try again." });
+
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const [{ recentCount }] = await db.select({ recentCount: count() })
+        .from(businessInquiries)
+        .where(and(
+          eq(businessInquiries.businessProfileId, input.businessProfileId),
+          eq(businessInquiries.senderEmail, input.senderEmail),
+          gte(businessInquiries.createdAt, since),
+        ));
+      if (Number(recentCount) >= 5) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "You've already sent several enquiries to this organization today. Please wait before sending another." });
       }
 
       try {
         await db.insert(businessInquiries).values({
           ...input,
-          status: "unread"
+          status: "unread",
         } as any);
       } catch (err) {
-        console.warn("[submitInquiry] error:", err);
+        console.error("[submitInquiry] insert failed:", err);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not send your enquiry right now -- please try again." });
       }
 
-      return { success: true, message: "Inquiry sent directly to business." };
+      return { success: true, message: "Your enquiry was sent to the organization." };
+    }),
+
+  // HAKI commercial packages Phase 2 (2026-10-02): closes the loop on the
+  // enquiry flow -- until now an org owner could only passively view a
+  // received inquiry (getMyBusinessDashboard), never answer it. Single
+  // reply per inquiry (not a thread), matching the document's "organization
+  // responds" step without over-building a messaging system.
+  respondToInquiry: protectedProcedure
+    .input(z.object({ inquiryId: z.number(), response: z.string().min(1, "A response is required").max(4000) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [viaMembership] = await db
+        .select({ organizationId: businessProfiles.organizationId })
+        .from(organizationMemberships)
+        .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
+        .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
+        .limit(1);
+      const profile = viaMembership ?? (await db
+        .select({ organizationId: businessProfiles.organizationId })
+        .from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+        .limit(1))[0];
+
+      if (!profile?.organizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You don't manage an organization on HAKI yet." });
+      }
+
+      const [myProfile] = await db.select({ id: businessProfiles.id }).from(businessProfiles)
+        .where(eq(businessProfiles.organizationId, profile.organizationId)).limit(1);
+
+      const [inquiry] = await db.select({ businessProfileId: businessInquiries.businessProfileId })
+        .from(businessInquiries).where(eq(businessInquiries.id, input.inquiryId)).limit(1);
+      if (!inquiry) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!myProfile || inquiry.businessProfileId !== myProfile.id) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This enquiry was not sent to your organization." });
+      }
+
+      const [updated] = await db.update(businessInquiries).set({
+        response: input.response,
+        respondedAt: new Date(),
+        respondedByUserId: ctx.user.id,
+        status: "responded",
+      }).where(eq(businessInquiries.id, input.inquiryId)).returning();
+
+      return { success: true, inquiry: updated };
     }),
 
   submitFeedback: publicProcedure
@@ -1168,12 +1234,29 @@ export const businessesRouter = router({
       .orderBy(desc(organizationSubscriptions.createdAt));
 
     const now = new Date();
-    // The real, current entitlement -- an "active" row whose expiresAt (if
-    // any) hasn't passed. Never trusts the stored status alone: a trial
-    // that expired 40 days ago but was never swept to "expired" by a batch
-    // job must not silently keep granting access just because the row
-    // still says "active".
-    const activeEntitlement = rows.find(r => r.status === "active" && (!r.expiresAt || new Date(r.expiresAt) > now)) ?? null;
+    // The real, current entitlement for THIS row set -- an "active" row
+    // whose expiresAt (if any) hasn't passed. Never trusts the stored
+    // status alone: a trial that expired 40 days ago but was never swept
+    // to "expired" by a batch job must not silently keep granting access
+    // just because the row still says "active".
+    //
+    // HAKI commercial packages Phase 2 (2026-10-02): an organization can
+    // now hold active subscriptions for more than one planSlug at once
+    // (e.g. both Professional and Organization Intelligence) -- OicShell's
+    // own paywall must keep treating only an Organization-Intelligence-or-
+    // higher row as real OIC access, so this resolves to the HIGHEST-TIER
+    // active row (by organization_plans.sortOrder), not just the first
+    // array match, which previously happened to always be correct only
+    // because this table had never represented more than one plan.
+    const active = rows.filter((r: any) => r.status === "active" && (!r.expiresAt || new Date(r.expiresAt) > now));
+    let activeEntitlement: typeof rows[number] | null = null;
+    if (active.length > 0) {
+      const plans = await db.select({ slug: organizationPlans.slug, sortOrder: organizationPlans.sortOrder }).from(organizationPlans);
+      const sortOrderBySlug = new Map<string, number>(plans.map((p: any) => [p.slug, p.sortOrder]));
+      activeEntitlement = active.reduce((best: any, r: any) =>
+        (sortOrderBySlug.get(r.planSlug) ?? 0) > (sortOrderBySlug.get(best.planSlug) ?? 0) ? r : best
+      , active[0]);
+    }
 
     return { hasOrganization: true as const, organizationId: profile.organizationId, subscriptions: rows, activeEntitlement };
   }),
@@ -1210,6 +1293,7 @@ export const businessesRouter = router({
     const [row] = await db.insert(organizationSubscriptions).values({
       organizationId: profile.organizationId,
       plan: "trial",
+      planSlug: "organization_intelligence",
       status: "active",
       amountKsh: null,
       startedAt,
@@ -1226,8 +1310,17 @@ export const businessesRouter = router({
   // Records real intent to subscribe -- never a fabricated successful
   // charge. Kept pending until an admin confirms real payment was received
   // (adminActivateSubscription below).
+  //
+  // HAKI commercial packages Phase 2 (2026-10-02): generalized beyond
+  // Organization Intelligence -- Professional now requests through this
+  // same real "pending -> admin activates" flow rather than routing to
+  // /support. planSlug defaults to "organization_intelligence" so the
+  // pre-existing OIC paywall caller needs no change.
   requestPaidSubscription: protectedProcedure
-    .input(z.object({ plan: z.enum(["monthly", "annual"]) }))
+    .input(z.object({
+      plan: z.enum(["monthly", "annual"]),
+      planSlug: z.enum(["professional", "organization_intelligence"]).default("organization_intelligence"),
+    }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
@@ -1248,15 +1341,20 @@ export const businessesRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "You don't manage an organization on HAKI yet." });
       }
 
-      // Aligned 2026-10-02 to the Organization Intelligence tier's published
-      // price in the HAKI commercial packages document (KSh 14,999/month,
-      // KSh 149,990/year) -- was 5,000/50,000, an earlier placeholder.
-      // Existing pending_payment rows created at the old price are
-      // untouched (they record what was actually requested at the time).
-      const amountKsh = input.plan === "monthly" ? 14999 : 149990;
+      // Price comes from the real organization_plans catalog -- the same
+      // single source of truth the /pricing page reads from -- rather than
+      // a hardcoded ternary that can drift from what's actually displayed.
+      const [planRow] = await db.select({ priceKesMonthly: organizationPlans.priceKesMonthly, priceKesAnnual: organizationPlans.priceKesAnnual })
+        .from(organizationPlans).where(eq(organizationPlans.slug, input.planSlug)).limit(1);
+      const amountKsh = input.plan === "monthly" ? (planRow?.priceKesMonthly ?? null) : (planRow?.priceKesAnnual ?? null);
+      if (amountKsh == null) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This plan isn't available for self-service subscription requests yet." });
+      }
+
       const [row] = await db.insert(organizationSubscriptions).values({
         organizationId: profile.organizationId,
         plan: input.plan,
+        planSlug: input.planSlug,
         status: "pending_payment",
         amountKsh,
         requestedByUserId: ctx.user.id,
