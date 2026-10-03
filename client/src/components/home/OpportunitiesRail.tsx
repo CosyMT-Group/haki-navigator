@@ -26,10 +26,11 @@ export function OpportunitiesRail() {
   const items = stats.opportunities.slice(0, 8);
 
   return (
-    <section aria-labelledby="opportunities-heading" className="container py-10 sm:py-14 border-t border-border/60">
-      <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
+    <section aria-labelledby="opportunities-heading" className="container py-6 sm:py-14 border-t border-border/60">
+      <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5 flex-wrap">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-2">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-1.5 sm:mb-2">
+            <span className="rounded border border-primary/20 bg-primary/10 px-1 py-px text-[9px]" aria-hidden="true">OP</span>
             Opportunities
           </p>
           <h2 id="opportunities-heading" className="font-display text-xl sm:text-2xl font-bold text-foreground">

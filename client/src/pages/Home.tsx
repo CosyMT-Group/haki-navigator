@@ -123,7 +123,7 @@ export default function Home() {
       <TopStrip />
 
       {/* ── Hero: a command console, not a marketing banner ── */}
-      <section className="relative overflow-hidden pt-8 pb-10 sm:pt-12 sm:pb-14 border-b border-border/60">
+      <section className="relative overflow-hidden pt-5 pb-6 sm:pt-12 sm:pb-14 border-b border-border/60">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/4 via-background to-accent/4 pointer-events-none" />
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -131,15 +131,15 @@ export default function Home() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14 items-stretch">
             {/* Left: thesis + console */}
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-primary mb-4">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-primary mb-2.5 sm:mb-4">
                 Human Navigation Infrastructure
               </p>
 
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4 tracking-tight leading-[1.08] max-w-xl">
+              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl">
                 Navigate life's <span className="gradient-text">situations with clarity.</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-7 max-w-lg">
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-4 sm:mb-7 max-w-lg">
                 Complex institutional journeys, turned into clear, verified, step-by-step action plans —
                 for the people navigating them, not the systems that created them.
               </p>
@@ -322,7 +322,7 @@ export default function Home() {
       <OpportunitiesRail />
 
       {/* ── Public Participation (CIPE) & Notice Board Gateway Cards ── */}
-      <section className="container py-10 sm:py-14 border-t border-border/60">
+      <section className="container py-6 sm:py-14 border-t border-border/60">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <HomeCipePanel />
           <HomeNoticePanel />
@@ -333,10 +333,10 @@ export default function Home() {
           section header rather than a separate full-width band -- both
           ultimately point at /navigate, so there's no reason for them to be
           two sections apart. ── */}
-      <section className="container py-10 sm:py-14 border-t border-border/60">
+      <section className="container py-6 sm:py-14 border-t border-border/60">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <div>
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-2">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-1.5 sm:mb-2">
               Featured journeys
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">Step-by-step, verified action plans.</h2>
@@ -414,7 +414,7 @@ export default function Home() {
       </section>
 
       {/* ── Trust strip ── */}
-      <section className="border-t border-border/60 bg-muted/20 py-5">
+      <section className="border-t border-border/60 bg-muted/20 py-3.5 sm:py-5">
         <div className="container flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-5">
           <div className="flex items-center gap-2 shrink-0">
             <Shield className="h-4 w-4 text-primary" />
@@ -436,7 +436,7 @@ export default function Home() {
       </section>
 
       {/* ── Closing ── */}
-      <section className="border-t border-border/60 py-10 sm:py-14">
+      <section className="border-t border-border/60 py-6 sm:py-14">
         <div className="container flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground mb-1.5">

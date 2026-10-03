@@ -27,22 +27,23 @@ export function OrganizationIntelligencePreview() {
   const topOrgs = (topOrgsQuery.data ?? []).filter((org: any) => org.intelligenceScore);
 
   return (
-    <section aria-labelledby="intelligence-heading" className="container py-10 sm:py-14">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-12">
+    <section aria-labelledby="intelligence-heading" className="container py-6 sm:py-14">
+      <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-12">
         {/* Left: framing + real instrument readout */}
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-3">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-2 sm:mb-3">
+            <span className="rounded border border-primary/20 bg-primary/10 px-1 py-px text-[9px]" aria-hidden="true">OR</span>
             HAKI Intelligence
           </p>
           <h2 id="intelligence-heading" className="font-display text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-3">
             The organizations layer, scored in real time.
           </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed mb-6 max-w-md">
+          <p className="text-sm text-muted-foreground leading-relaxed mb-4 sm:mb-6 max-w-md">
             Every verified organization on HAKI carries a live trust score — built from verification status,
             credentials, and real customer interactions, not a self-reported rating.
           </p>
 
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 mb-7 max-w-sm">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:gap-y-5 mb-5 sm:mb-7 max-w-sm">
             {STAT_ITEMS.map(({ key, label }) => (
               <div key={key} className="border-l-2 border-primary/20 pl-3">
                 <dd className="font-mono text-2xl font-bold text-foreground tabular-nums">

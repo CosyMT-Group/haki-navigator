@@ -101,7 +101,7 @@ export function NavigationManifest() {
   ];
 
   return (
-    <section aria-labelledby="manifest-heading" className="container py-6 sm:py-8">
+    <section aria-labelledby="manifest-heading" className="container py-4 sm:py-8">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <p id="manifest-heading" className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
           Direct access — already know where you're headed?
