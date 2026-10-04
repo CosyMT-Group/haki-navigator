@@ -2448,6 +2448,8 @@ export const businessesRouter = router({
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Organization intelligence is temporarily unavailable" });
     }
     let allProfiles: any[];
+    let allNodes: { id: number; slug: string; parentSlug: string | null; label: string }[];
+    let classifications: { organizationId: number | null; taxonomyNodeId: number }[];
     try {
       // Forensic finding: this previously read business_profiles directly
       // with no organizations join and no isActive filter, so its counts
@@ -2464,35 +2466,49 @@ export const businessesRouter = router({
       // endpoint intermittently reading as "stuck"/failing under load.
       // Trimmed to exactly the fields allProfiles/topTrusted/categoryCounts/
       // countyCounts/orgTypeCounts below actually read.
-      const joined = await db
-        .select({
-          organizations: {
-            id: organizations.id,
-            orgType: organizations.orgType,
-            canonicalName: organizations.canonicalName,
-            verificationStatus: organizations.verificationStatus,
-          },
-          business_profiles: {
-            id: businessProfiles.id,
-            organizationId: businessProfiles.organizationId,
-            name: businessProfiles.name,
-            slug: businessProfiles.slug,
-            category: businessProfiles.category,
-            county: businessProfiles.county,
-            rating: businessProfiles.rating,
-            reviewCount: businessProfiles.reviewCount,
-            description: businessProfiles.description,
-            verificationStatus: businessProfiles.verificationStatus,
-            organizationType: businessProfiles.organizationType,
-            ownership: businessProfiles.ownership,
-          },
-        })
-        .from(organizations)
-        .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
-        .where(and(
-          or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
-          or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
-        ));
+      // Perf fix 2: the taxonomy node/classification lookups below don't
+      // depend on this join's result (only the later per-profile loop
+      // combines them), so they were a needless second sequential round
+      // trip to the remote pooler -- measured adding ~10s on top of the
+      // join alone. Fired together instead of awaited back-to-back.
+      const [joined, nodes, classes] = await Promise.all([
+        db
+          .select({
+            organizations: {
+              id: organizations.id,
+              orgType: organizations.orgType,
+              canonicalName: organizations.canonicalName,
+              verificationStatus: organizations.verificationStatus,
+            },
+            business_profiles: {
+              id: businessProfiles.id,
+              organizationId: businessProfiles.organizationId,
+              name: businessProfiles.name,
+              slug: businessProfiles.slug,
+              category: businessProfiles.category,
+              county: businessProfiles.county,
+              rating: businessProfiles.rating,
+              reviewCount: businessProfiles.reviewCount,
+              description: businessProfiles.description,
+              verificationStatus: businessProfiles.verificationStatus,
+              organizationType: businessProfiles.organizationType,
+              ownership: businessProfiles.ownership,
+            },
+          })
+          .from(organizations)
+          .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+          .where(and(
+            or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+            or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+          )),
+        db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug, parentSlug: organizationSectorTaxonomy.parentSlug, label: organizationSectorTaxonomy.label })
+          .from(organizationSectorTaxonomy),
+        db.select({ organizationId: organizationClassifications.organizationId, taxonomyNodeId: organizationClassifications.taxonomyNodeId })
+          .from(organizationClassifications)
+          .where(eq(organizationClassifications.isPrimary, true)),
+      ]);
+      allNodes = nodes;
+      classifications = classes;
       allProfiles = joined.map(({ organizations: org, business_profiles: bp }) => ({
         ...(bp ?? {}),
         id: bp?.id ?? null,
@@ -2515,13 +2531,6 @@ export const businessesRouter = router({
     // above). Rolls each organization up to its top-level sector taxonomy
     // label via organization_classifications instead, so this dashboard
     // agrees with every other sector count on the platform.
-    const [allNodes, classifications] = await Promise.all([
-      db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug, parentSlug: organizationSectorTaxonomy.parentSlug, label: organizationSectorTaxonomy.label })
-        .from(organizationSectorTaxonomy),
-      db.select({ organizationId: organizationClassifications.organizationId, taxonomyNodeId: organizationClassifications.taxonomyNodeId })
-        .from(organizationClassifications)
-        .where(eq(organizationClassifications.isPrimary, true)),
-    ]);
     type TaxonomyNodeRow = { id: number; slug: string; parentSlug: string | null; label: string };
     const nodesBySlug = new Map<string, TaxonomyNodeRow>(allNodes.map((n: TaxonomyNodeRow) => [n.slug, n]));
     const taxonomyIdToSlug = new Map<number, string>(allNodes.map((n: TaxonomyNodeRow) => [n.id, n.slug]));

@@ -2870,7 +2870,20 @@ export default function Emergency() {
   const searchString = useSearch();
   useEffect(() => {
     if (isCatLoading || selectedCategory) return;
-    const scenarioParam = new URLSearchParams(searchString).get("scenario");
+    const params = new URLSearchParams(searchString);
+
+    // Direct category deep link (e.g. from Life Services -> Emergencies,
+    // which already knows the real category id via emergency.listCategories)
+    // -- same selection a citizen gets from tapping the category card
+    // itself, just pre-applied from the URL.
+    const categoryParam = params.get("category");
+    if (categoryParam && categories.some((c) => c.id === categoryParam || c.slug === categoryParam)) {
+      setSelectedCategory(categoryParam);
+      setActiveStep(1);
+      return;
+    }
+
+    const scenarioParam = params.get("scenario");
     if (!scenarioParam) return;
 
     const directEntry = Object.entries(CATEGORY_TO_SCENARIO_KEY).find(([, v]) => v === scenarioParam);
@@ -2888,7 +2901,7 @@ export default function Emergency() {
         return;
       }
     }
-  }, [searchString, isCatLoading, selectedCategory]);
+  }, [searchString, isCatLoading, selectedCategory, categories]);
   // Real, backend-sourced pathway/protocol/checklist preview for this
   // scenario (migration 0055's engine) -- shown alongside the static
   // CATEGORY_GUIDANCE content below, never replacing it: only 6 dimension

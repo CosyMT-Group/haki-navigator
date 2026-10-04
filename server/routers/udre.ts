@@ -700,7 +700,7 @@ export const udreRouter = router({
         { keyword: "explosion", scenarioKey: "explosion" },
         { keyword: "earthquake", scenarioKey: "earthquake" },
         { keyword: "landslide", scenarioKey: "landslide" },
-        { keyword: "road accident", scenarioKey: "road_traffic_accident" },
+        { keyword: "accident", scenarioKey: "road_traffic_accident" },
         // Children & vulnerable persons
         { keyword: "child abuse", scenarioKey: "child_abuse" },
         { keyword: "child labour", scenarioKey: "child_labour" },

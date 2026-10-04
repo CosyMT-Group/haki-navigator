@@ -357,7 +357,8 @@ export const emergencyRouter = router({
       const rows = await db
         .select()
         .from(emergencyContacts)
-        .where(eq(emergencyContacts.isActive, true));
+        .where(eq(emergencyContacts.isActive, true))
+        .orderBy(desc(isNull(emergencyContacts.county)), asc(emergencyContacts.id));
 
       if (input?.category && input.category !== "all") {
         const catKey = input.category.toLowerCase().replace(/^emergency-/, "").replace(/-/g, "_");

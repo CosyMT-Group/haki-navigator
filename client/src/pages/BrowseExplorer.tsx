@@ -114,11 +114,21 @@ type SituationTarget =
  * invents a target: every branch resolves to either a real matched
  * ckm_service or the taxonomy's own already-real exampleQuery-driven
  * guidance link (resolveBrowseDestination). */
-function resolveSituationTarget(node: BrowseCategory, childCount: number, services: readonly MatchedService[]): SituationTarget {
+function resolveSituationTarget(node: BrowseCategory, childCount: number, services: readonly MatchedService[], emergencyIdBySlug: ReadonlyMap<string, string>): SituationTarget {
   if (childCount > 0) return { kind: "area", href: `/browse/${encodeURIComponent(node.slug)}`, guided: false };
 
   const formationHref = BUSINESS_FORMATION_ROUTES[node.slug];
   if (formationHref) return { kind: "service", href: formationHref, guided: true };
+
+  // Emergency situations have a real, tested, hotline-and-workflow
+  // experience at /emergency already -- route straight there (same as
+  // clicking the category card on that page) instead of falling through
+  // to the generic Ask Haki chat, which has no verified content for most
+  // of these exact phrasings and previously dead-ended ("isn't in Haki
+  // Navigator's verified database yet") on e.g. "There has been an
+  // accident", recommending the Legal Aid line instead of an ambulance.
+  const emergencyId = node.parentSlug === "emergencies" ? emergencyIdBySlug.get(node.slug) : undefined;
+  if (emergencyId) return { kind: "service", href: `/emergency?category=${encodeURIComponent(emergencyId)}`, guided: true };
 
   const matches = findMatchingServices(node.label, services);
   if (matches.length === 1) return { kind: "service", href: `/knowledge/services/${matches[0].slug}`, guided: true };
@@ -154,9 +164,9 @@ function AreaTile({ category, childCount }: { category: BrowseCategory; childCou
  * after. Rows are a <Link> (never a synthetic onClick) so modifier-clicks,
  * middle-clicks and "open in new tab" keep working like every other link
  * on this page. */
-function SituationRow({ node, childCount, services }: { node: BrowseCategory; childCount: number; services: readonly MatchedService[] }) {
+function SituationRow({ node, childCount, services, emergencyIdBySlug }: { node: BrowseCategory; childCount: number; services: readonly MatchedService[]; emergencyIdBySlug: ReadonlyMap<string, string> }) {
   const { primary, official } = humanPrimaryLabel(node);
-  const target = resolveSituationTarget(node, childCount, services);
+  const target = resolveSituationTarget(node, childCount, services, emergencyIdBySlug);
   return (
     <Link
       href={target.href}
@@ -179,12 +189,12 @@ function SituationRow({ node, childCount, services }: { node: BrowseCategory; ch
 /** List container for SituationRow -- one bordered surface with hairline
  * dividers between rows, the "panel" the design brief asks for instead of
  * a grid of individually-bordered cards. */
-function SituationList({ nodes, hierarchy, services }: { nodes: BrowseCategory[]; hierarchy: ReturnType<typeof buildBrowseHierarchy>; services: readonly MatchedService[] }) {
+function SituationList({ nodes, hierarchy, services, emergencyIdBySlug }: { nodes: BrowseCategory[]; hierarchy: ReturnType<typeof buildBrowseHierarchy>; services: readonly MatchedService[]; emergencyIdBySlug: ReadonlyMap<string, string> }) {
   return (
     <div role="list" className="overflow-hidden rounded-2xl border border-border divide-y divide-border">
       {nodes.map((node) => (
         <div role="listitem" key={node.slug}>
-          <SituationRow node={node} childCount={(hierarchy.childrenByParent[node.slug] ?? []).length} services={services} />
+          <SituationRow node={node} childCount={(hierarchy.childrenByParent[node.slug] ?? []).length} services={services} emergencyIdBySlug={emergencyIdBySlug} />
         </div>
       ))}
     </div>
@@ -253,6 +263,18 @@ export default function BrowseExplorer() {
   const siblings = category?.parentSlug ? hierarchy.childrenByParent[category.parentSlug] ?? [] : hierarchy.roots;
   const destination = category ? resolveBrowseDestination(category) : null;
   const businessFormationHref = category ? BUSINESS_FORMATION_ROUTES[category.slug] : undefined;
+
+  // Ground truth for routing "emergencies" leaf situations straight into
+  // the real /emergency hotline-and-workflow experience -- fetched live
+  // (never hardcoded) since taxonomy_categories.slug doesn't always match
+  // emergency.listCategories' legacy id 1:1 (e.g. historically
+  // "emergency-breakdown" vs "emergency-road-breakdown").
+  const { data: emergencyCategories } = trpc.emergency.listCategories.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
+  const emergencyIdBySlug = useMemo(
+    () => new Map<string, string>((emergencyCategories ?? []).map((c: any): [string, string] => [c.slug, c.id])),
+    [emergencyCategories]
+  );
+  const emergencyCategoryId = category?.parentSlug === "emergencies" ? emergencyIdBySlug.get(category.slug) : undefined;
   const isLeafCategory = !!category && children.length === 0;
   const categoryHeading = category ? humanPrimaryLabel(category) : null;
 
@@ -492,7 +514,25 @@ export default function BrowseExplorer() {
             is the only option, so it's the primary action here. Reached
             now only via deep link/search; SituationRow sends a no-match
             situation straight here without this extra click. */}
-        {!businessFormationHref && matchedServices.length === 0 && destination?.kind === "guidance" && (
+        {emergencyCategoryId && (
+          <section className="mt-5 max-w-3xl">
+            <Link
+              href={`/emergency?category=${encodeURIComponent(emergencyCategoryId)}`}
+              className="group flex items-center gap-3 rounded-2xl border-2 border-red-500/35 bg-red-500/[0.06] p-4 transition-all hover:border-red-500 hover:bg-red-500/10 sm:gap-4 sm:p-5"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white sm:h-12 sm:w-12">
+                <Zap className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-red-600">Verified · Emergency Hotlines & Guidance</p>
+                <p className="mt-0.5 text-sm font-bold leading-snug text-foreground sm:text-base">Get emergency help now</p>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 text-red-600 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+
+        {!emergencyCategoryId && !businessFormationHref && matchedServices.length === 0 && destination?.kind === "guidance" && (
           <div className="mt-5 max-w-3xl">
             <Button size="lg" className="h-12 text-base" onClick={() => navigate(destination.href)}>
               <Sparkles className="mr-2 h-4 w-4" /> Ask Haki about this
@@ -511,7 +551,7 @@ export default function BrowseExplorer() {
               </div>
             ) : searchResults.data && searchResults.data.length > 0 ? (
               <div className="mt-4">
-                <SituationList nodes={searchResults.data as BrowseCategory[]} hierarchy={hierarchy} services={services} />
+                <SituationList nodes={searchResults.data as BrowseCategory[]} hierarchy={hierarchy} services={services} emergencyIdBySlug={emergencyIdBySlug} />
               </div>
             ) : (
               <div className="mt-4 max-w-xl text-sm text-muted-foreground">
@@ -546,7 +586,7 @@ export default function BrowseExplorer() {
                 What's going on?
               </h2>
               <div className="mt-4">
-                <SituationList nodes={children} hierarchy={hierarchy} services={services} />
+                <SituationList nodes={children} hierarchy={hierarchy} services={services} emergencyIdBySlug={emergencyIdBySlug} />
               </div>
             </section>
           )
