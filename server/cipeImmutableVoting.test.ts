@@ -40,7 +40,7 @@ async function makeTestOrgWithOwner(db: any, name: string) {
     loginMethod: "password",
     passwordHash: await hashPassword("Test-password-123!"),
   }).returning();
-  const [org] = await db.insert(organizations).values({ canonicalName: name, orgType: "business" }).returning();
+  const [org] = await db.insert(organizations).values({ canonicalName: name, orgType: "business", verificationStatus: "verified" }).returning();
   await db.insert(businessProfiles).values({
     organizationId: org.id, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomUUID().slice(0, 6)}`,
     category: "Legal, Professional & Business Services", area: "Nairobi", contactPersonName: name, isActive: true,

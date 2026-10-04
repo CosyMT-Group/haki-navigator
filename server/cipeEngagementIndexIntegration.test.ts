@@ -46,7 +46,7 @@ async function makeTestOrgWithOwner(db: any, name: string) {
     .returning();
   const [org] = await db
     .insert(organizations)
-    .values({ canonicalName: name, orgType: "business" })
+    .values({ canonicalName: name, orgType: "business", verificationStatus: "verified" })
     .returning();
   await db.insert(businessProfiles).values({
     organizationId: org.id,

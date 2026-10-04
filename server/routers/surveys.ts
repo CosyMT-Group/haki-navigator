@@ -91,8 +91,15 @@ export const surveysRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
-      const [org] = await db.select({ canonicalName: organizations.canonicalName }).from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
+      const [org] = await db.select({ canonicalName: organizations.canonicalName, verificationStatus: organizations.verificationStatus }).from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
       if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+      // Governance fix (same as polls.ts createPoll): requireOrgAccess only
+      // checks membership/role, never organization credibility -- gate on
+      // verification, not org type, so legitimate independent research
+      // orgs are unaffected.
+      if (org.verificationStatus !== "verified") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only verified organizations can publish civic surveys. Contact HAKI to verify this organization first." });
+      }
 
       const slug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 8)}`;
       const survey = await db.transaction(async (tx) => {

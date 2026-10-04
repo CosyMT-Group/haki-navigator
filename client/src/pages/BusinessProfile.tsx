@@ -578,10 +578,12 @@ export default function BusinessProfile() {
                 and Notifications are icon-only with a hover tooltip; Search
                 is icon-only and never occupies permanent header width. */}
             <div className="ml-auto flex items-center gap-5 text-sm font-semibold">
-              <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-white">
-                <LineChart className="h-5 w-5" style={{ color: companyColor }} />
-                <span className="hidden lg:inline">View Analytics</span>
-              </Link>
+              {isAuthenticated && (
+                <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-white">
+                  <LineChart className="h-5 w-5" style={{ color: companyColor }} />
+                  <span className="hidden lg:inline">View Analytics</span>
+                </Link>
+              )}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button onClick={() => setActiveTab("ask-haki")} aria-label="Ask HAKI" className="flex items-center hover:text-white">
@@ -598,7 +600,15 @@ export default function BusinessProfile() {
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Notifications</TooltipContent>
               </Tooltip>
-              <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-white"><span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span><span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span><ChevronDown className="h-4 w-4" /></button>
+              <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-white">
+                {isAuthenticated ? (
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span>
+                ) : (
+                  <UserRound className="h-5 w-5" />
+                )}
+                <span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
               <GlobalSearchTrigger iconOnly className="!bg-white/10 !border-white/20 !text-slate-200 hover:!bg-white/20" />
               <Tooltip>
                 <TooltipTrigger asChild>

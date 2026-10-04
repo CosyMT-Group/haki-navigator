@@ -17,6 +17,7 @@ import {
   civicHearingMinutes,
   civicHearingCorrections,
   civicHearingAuditEvents,
+  organizations,
 } from "../../drizzle/schema";
 import { requireOrgAccess } from "../_core/orgAccess";
 import { upsertEngagementIndex } from "./polls";
@@ -80,6 +81,17 @@ export const hearingsRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
+      // Governance fix (same as polls.ts createPoll / surveys.ts
+      // createSurvey): requireOrgAccess only checks membership/role, never
+      // organization credibility. The client's own "Publish Consultation"
+      // copy already tells citizens this is government/regulatory/
+      // university-only -- that promise had no backend enforcement at all
+      // before this check.
+      const [org] = await db.select({ verificationStatus: organizations.verificationStatus }).from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
+      if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+      if (org.verificationStatus !== "verified") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only verified organizations can publish public hearings/consultations. Contact HAKI to verify this organization first." });
+      }
       const slug = `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 8)}`;
       const [created] = await db.insert(civicHearings).values({ ...input, slug, createdByUserId: ctx.user.id, status: "scheduled" }).returning();
       await db.insert(civicHearingAuditEvents).values({ hearingId: created.id, actorUserId: ctx.user.id, actorRole: "editor", eventType: "created", metadata: {} });

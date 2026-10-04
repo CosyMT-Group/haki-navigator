@@ -261,9 +261,15 @@ export async function seedEmergencies(overrideDb?: any) {
       isActive: true,
     },
     {
+      // Fixed a real data-inconsistency bug: the Mental Health Crisis
+      // widget's hint text and every CriticalQuestionToggle/call action in
+      // Emergency.tsx already use "0800 723 253" (the real toll-free
+      // Befrienders Kenya number) -- this seed row still had the old
+      // non-free mobile number, so the Step-1 Contacts card for the exact
+      // same org showed a different number than the widget above it.
       name: "Befrienders Kenya Mental Health Helpline",
-      phone: "+254 722 178 177",
-      altPhone: "+254 736 542 304",
+      phone: "0800 723 253",
+      altPhone: "+254 722 178 177",
       category: "mental_health",
       county: "All Counties",
       description: "Confidential emotional support, suicide prevention, and mental health counseling.",

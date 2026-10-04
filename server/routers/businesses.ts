@@ -2456,8 +2456,37 @@ export const businessesRouter = router({
       // with no profile row, and overcounting pending/unapproved
       // self-registered profiles. Reuses the exact same FULL JOIN +
       // isActive filter those procedures already established as correct.
+      // Perf fix: this previously did a bare select() across the full join,
+      // pulling every column of both tables (21 + 89 = 110 columns,
+      // including large text/json fields never read below) over the wire
+      // from the remote pooler -- measured at 4.1s alone vs 0.2s for the
+      // same join as a plain count(*), and the dominant cost in this
+      // endpoint intermittently reading as "stuck"/failing under load.
+      // Trimmed to exactly the fields allProfiles/topTrusted/categoryCounts/
+      // countyCounts/orgTypeCounts below actually read.
       const joined = await db
-        .select()
+        .select({
+          organizations: {
+            id: organizations.id,
+            orgType: organizations.orgType,
+            canonicalName: organizations.canonicalName,
+            verificationStatus: organizations.verificationStatus,
+          },
+          business_profiles: {
+            id: businessProfiles.id,
+            organizationId: businessProfiles.organizationId,
+            name: businessProfiles.name,
+            slug: businessProfiles.slug,
+            category: businessProfiles.category,
+            county: businessProfiles.county,
+            rating: businessProfiles.rating,
+            reviewCount: businessProfiles.reviewCount,
+            description: businessProfiles.description,
+            verificationStatus: businessProfiles.verificationStatus,
+            organizationType: businessProfiles.organizationType,
+            ownership: businessProfiles.ownership,
+          },
+        })
         .from(organizations)
         .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
         .where(and(
@@ -2486,11 +2515,13 @@ export const businessesRouter = router({
     // above). Rolls each organization up to its top-level sector taxonomy
     // label via organization_classifications instead, so this dashboard
     // agrees with every other sector count on the platform.
-    const allNodes = await db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug, parentSlug: organizationSectorTaxonomy.parentSlug, label: organizationSectorTaxonomy.label })
-      .from(organizationSectorTaxonomy);
-    const classifications = await db.select({ organizationId: organizationClassifications.organizationId, taxonomyNodeId: organizationClassifications.taxonomyNodeId })
-      .from(organizationClassifications)
-      .where(eq(organizationClassifications.isPrimary, true));
+    const [allNodes, classifications] = await Promise.all([
+      db.select({ id: organizationSectorTaxonomy.id, slug: organizationSectorTaxonomy.slug, parentSlug: organizationSectorTaxonomy.parentSlug, label: organizationSectorTaxonomy.label })
+        .from(organizationSectorTaxonomy),
+      db.select({ organizationId: organizationClassifications.organizationId, taxonomyNodeId: organizationClassifications.taxonomyNodeId })
+        .from(organizationClassifications)
+        .where(eq(organizationClassifications.isPrimary, true)),
+    ]);
     type TaxonomyNodeRow = { id: number; slug: string; parentSlug: string | null; label: string };
     const nodesBySlug = new Map<string, TaxonomyNodeRow>(allNodes.map((n: TaxonomyNodeRow) => [n.slug, n]));
     const taxonomyIdToSlug = new Map<number, string>(allNodes.map((n: TaxonomyNodeRow) => [n.id, n.slug]));

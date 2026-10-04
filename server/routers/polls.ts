@@ -970,9 +970,19 @@ Synthesize public sentiment, key drivers (cost of living, transparency), and 3 a
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       const access = await requireOrgAccess(db, ctx.user.id, input.organizationId, "editor");
-      const [org] = await db.select({ canonicalName: organizations.canonicalName, orgType: organizations.orgType })
+      const [org] = await db.select({ canonicalName: organizations.canonicalName, orgType: organizations.orgType, verificationStatus: organizations.verificationStatus })
         .from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
       if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+      // Governance fix: requireOrgAccess only checks membership/role, never
+      // whether the organization itself is a credible publisher of civic
+      // content -- any editor of any newly self-registered, unverified org
+      // could otherwise publish a poll indistinguishable from a real TIFA
+      // Research/Infotrak/government one. Verification (not org type) is
+      // the gate, so legitimate independent research firms stay able to
+      // publish exactly as they do today.
+      if (org.verificationStatus !== "verified") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only verified organizations can publish civic polls. Contact HAKI to verify this organization first." });
+      }
 
       if (input.researchProjectId) {
         const [project] = await db.select({ organizationId: civicResearchProjects.organizationId })
