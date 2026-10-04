@@ -2432,9 +2432,30 @@ export const businessesRouter = router({
     const db = await getDb();
     if (!db) return { totalOrganizations: null, totalVerified: null, totalSectors: null, totalServices: null };
 
+    // Fixed: this previously counted businessProfiles alone (isActive=true),
+    // which silently undercounted the orgType='business' organizations that
+    // have no business_profiles row at all. That's the same divergence
+    // getEcosystemAnalytics/countBusinesses/searchBusinesses already fixed
+    // (see their own comments) -- this hero stats bar was the one query left
+    // behind, which is why it showed a different total/verified count than
+    // the Ecosystem Analytics tab and Sector Analytics Dashboard just below
+    // it on the same page. Reuses the identical full-join + isActive filter.
+    const orgCountConditions = [
+      or(eq(organizations.orgType, "business"), isNotNull(businessProfiles.id)),
+      or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
+    ];
     const [[{ totalOrganizations }], [{ totalVerified }], [{ totalSectors }], [{ totalServices }]] = await Promise.all([
-      db.select({ totalOrganizations: count() }).from(businessProfiles).where(eq(businessProfiles.isActive, true)),
-      db.select({ totalVerified: count() }).from(businessProfiles).where(and(eq(businessProfiles.isActive, true), eq(businessProfiles.verificationStatus, "verified"))),
+      db.select({ totalOrganizations: count() })
+        .from(organizations)
+        .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+        .where(and(...orgCountConditions)),
+      db.select({ totalVerified: count() })
+        .from(organizations)
+        .fullJoin(businessProfiles, eq(businessProfiles.organizationId, organizations.id))
+        .where(and(...orgCountConditions, or(
+          eq(businessProfiles.verificationStatus, "verified"),
+          and(isNull(businessProfiles.id), eq(organizations.verificationStatus, "verified")),
+        ))),
       db.select({ totalSectors: count() }).from(organizationSectorTaxonomy).where(isNull(organizationSectorTaxonomy.parentSlug)),
       db.select({ totalServices: count() }).from(businessServiceOfferings),
     ]);
@@ -2567,17 +2588,32 @@ export const businessesRouter = router({
       orgTypeCounts[type] = (orgTypeCounts[type] || 0) + 1;
     });
 
-    // Top trusted entities
+    // Top trusted entities. Ranked only among organizations with at least
+    // one real, moderated review (businessFeedback-derived reviewCount) --
+    // an org with zero reviews has no CSAT signal to rank on, and including
+    // it here (as this previously did via `rating || 0`, which let a
+    // genuine zero sort to the bottom but still appear) is what let the
+    // frontend's `org.rating || 4.8` fallback paint fabricated 4.8-star
+    // scores onto real, unreviewed companies. Honest fix: not enough real
+    // reviews yet means an honest empty leaderboard, not an invented one.
     const topTrusted = [...allProfiles]
+      .filter(p => (p.reviewCount || 0) > 0)
       .sort((a, b) => (b.rating || 0) - (a.rating || 0))
       .slice(0, 6);
+
+    // Same fix as topTrusted: averaging in every unreviewed org's phantom
+    // zero doesn't produce "average trust rating", it produces a number
+    // that mostly measures what fraction of the ecosystem has no reviews
+    // yet. Average only over organizations with at least one real review;
+    // honestly null (not 0) when nobody has reviewed anyone yet.
+    const reviewedProfiles = allProfiles.filter(p => (p.reviewCount || 0) > 0);
 
     return {
       totalOrganizations: allProfiles.length,
       totalVerified: verifiedProfiles.length,
-      averageRating: allProfiles.length > 0 
-        ? Math.round((allProfiles.reduce((acc, p) => acc + (p.rating || 0), 0) / allProfiles.length) * 10) / 10 
-        : 0,
+      averageRating: reviewedProfiles.length > 0
+        ? Math.round((reviewedProfiles.reduce((acc, p) => acc + (p.rating || 0), 0) / reviewedProfiles.length) * 10) / 10
+        : null,
       digitalMaturityBenchmark: null,
       avgResolutionRate: null,
       categoryCounts,

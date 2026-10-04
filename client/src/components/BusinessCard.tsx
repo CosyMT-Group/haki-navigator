@@ -107,13 +107,19 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
                   <span>Not yet scored</span>
                 </div>
               )}
-              {typeof business.rating === "number" ? (
+              {/* The rating column defaults to 0 in the DB for every org with
+                  no reviews (real("rating").default(0)), so "is it a number"
+                  isn't enough to tell a measured 0.0 apart from "nobody has
+                  rated this yet" -- gate on a real review count instead.
+                  Also fixed a field-name mismatch: the backend sends
+                  reviewCount (no "s"), so this always read undefined ?? 0. */}
+              {typeof business.rating === "number" && (business.reviewCount ?? 0) > 0 ? (
                 <div className="flex items-center md:justify-end gap-1 mt-1">
                   <div className="flex items-center text-amber-400">
                     <Star className="w-3.5 h-3.5 fill-amber-400" />
                   </div>
                   <span className="text-xs font-black text-slate-900">{business.rating.toFixed(1)}</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">({business.reviewsCount ?? 0})</span>
+                  <span className="text-[10px] text-slate-400 font-semibold">({business.reviewCount})</span>
                 </div>
               ) : (
                 <span className="text-[10px] text-slate-400 font-semibold mt-1">No ratings yet</span>

@@ -19,7 +19,13 @@ describe("calculateBusinessIntelligenceScore — no fabricated data", () => {
 
     expect(result.totalInteractions).toBe(0);
     expect(result.explanation).not.toMatch(/\d/); // no fabricated number mentioned
-    expect(result.explanation.toLowerCase()).toContain("no customer interactions recorded yet");
+    // Nothing on file at all (no credentials, no offerings, no interactions)
+    // is a distinct, more honest state than "has credentials but no
+    // interactions yet" -- the explanation says so rather than implying
+    // credentials exist when none were ever recorded.
+    expect(result.explanation.toLowerCase()).toContain("no verified credentials, listed offerings, or customer interactions recorded yet");
+    expect(result.assessmentStatus).toBe("not_yet_assessed");
+    expect(result.overallScore).toBeNull();
   });
 
   it("never claims a manipulation-audit PASS or a fabricated confidence score", () => {

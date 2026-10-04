@@ -1,11 +1,15 @@
 export interface Business360Score {
-  overallScore: number; // 0-100
-  trustScore: number; // 0-100 (20%)
-  customerRelationsScore: number; // 0-100 (20%)
-  serviceDeliveryScore: number; // 0-100 (20%)
-  reliabilityScore: number; // 0-100 (15%)
-  productQualityScore: number; // 0-100 (15%)
-  responseScore: number; // 0-100 (10%)
+  overallScore: number | null; // 0-100, null = no dimension has real data yet
+  // Mirrors the assessmentStatus convention already established in
+  // ops.ts's getTrustProfileForOrganization -- "no evidence yet" must never
+  // be presented the same way as "a real, measured low score."
+  assessmentStatus: "assessed" | "limited_evidence" | "not_yet_assessed";
+  trustScore: number | null; // 0-100 (20%)
+  customerRelationsScore: number | null; // 0-100 (20%)
+  serviceDeliveryScore: number | null; // 0-100 (20%)
+  reliabilityScore: number | null; // 0-100 (15%)
+  productQualityScore: number | null; // 0-100 (15%)
+  responseScore: number | null; // 0-100 (10%)
 
   trustLabel: string;
   trustBadgeColor: string;
@@ -15,7 +19,8 @@ export interface Business360Score {
   breakdown: {
     category: string;
     key: "trustScore" | "customerRelationsScore" | "serviceDeliveryScore" | "reliabilityScore" | "productQualityScore" | "responseScore";
-    score: number;
+    score: number | null;
+    hasData: boolean;
     weight: number;
     description: string;
     factors: string[];
@@ -39,37 +44,65 @@ export interface Business360Score {
   };
 }
 
+const DIMENSION_WEIGHTS = {
+  trustScore: 20,
+  customerRelationsScore: 20,
+  serviceDeliveryScore: 20,
+  reliabilityScore: 15,
+  productQualityScore: 15,
+  responseScore: 10,
+} as const;
+
+/**
+ * Computes an organization's intelligence score from ONLY real, stored
+ * signals. Fixed 2026-10-04: every dimension here used to start from an
+ * arbitrary baseline (40/75/70/75/80/70 points) before any real evidence was
+ * added, so a profile with zero reviews, zero inquiries, and zero verified
+ * credentials still produced a confident-looking 70-91% score — the exact
+ * "fabricated/padded stat" anti-pattern this codebase has already fixed five
+ * other times (FRONTEND_BACKEND_CONNECTION_MATRIX.md). A dimension with no
+ * real signal now returns null and is excluded from the weighted blend
+ * (remaining weights renormalize) rather than padded with a guess. An org
+ * with no real signal anywhere returns overallScore: null, matching the
+ * "not_yet_assessed" honesty convention already used by the Trust tab.
+ */
 export function calculateBusinessIntelligenceScore(
   profile: any,
   feedbackList: any[] = [],
   inquiriesList: any[] = [],
   responsesList: any[] = []
 ): Business360Score {
-  // 1. Trust Score Calculation (20% Weight)
-  let trustPoints = 40;
+  // 1. Trust Score (20% weight) — built only from real, on-file facts:
+  // verification status, claim status, registered credentials, website.
+  // "unverified" is itself real information (we asked, we know the answer),
+  // so this dimension always has data; there is no arbitrary floor anymore.
+  let trustPoints = 0;
+  if (profile.verificationStatus === "verified") trustPoints += 50;
+  else if (profile.verificationStatus === "pending") trustPoints += 20;
 
-  // Verification status
-  if (profile.verificationStatus === "verified") trustPoints += 30;
-  else if (profile.verificationStatus === "pending") trustPoints += 15;
+  if (profile.claimStatus === "verified" || profile.claimStatus === "claimed") trustPoints += 15;
 
-  // Claim status
-  if (profile.claimStatus === "verified" || profile.claimStatus === "claimed") trustPoints += 10;
-
-  // Profile completeness & Credentials
   const licenses = Array.isArray(profile.licenses) ? profile.licenses : [];
   const certs = Array.isArray(profile.certifications) ? profile.certifications : [];
   const accreds = Array.isArray(profile.accreditations) ? profile.accreditations : [];
   const members = Array.isArray(profile.memberships) ? profile.memberships : [];
+  const brandsCount = Array.isArray(profile.brandsCarried) ? profile.brandsCarried.length : 0;
 
   const credentialsCount = licenses.length + certs.length + accreds.length + members.length;
-  trustPoints += Math.min(15, credentialsCount * 3);
+  trustPoints += Math.min(20, credentialsCount * 4);
 
-  if (profile.officialWebsiteVerification || profile.websiteUrl) trustPoints += 5;
+  if (profile.officialWebsiteVerification || profile.websiteUrl) trustPoints += 15;
 
-  const trustScore = Math.min(100, Math.max(30, trustPoints));
+  // A totally untouched profile (no verification attempted, no claim, no
+  // credentials, no website) has earned zero positive signal — that's the
+  // same "nothing recorded yet" state as every other dimension, not a real
+  // measured 0%, so it's excluded from the blend rather than dragging the
+  // overall score to zero.
+  const trustScore: number | null = trustPoints > 0 ? Math.min(100, trustPoints) : null;
 
-  // 2. Customer Relations Score (20% Weight)
-  let customerRelationsPoints = 75;
+  // 2. Customer Relations (20% weight) — only computed when a real review
+  // or a real CSAT metric exists. No default when neither exists.
+  let customerRelationsScore: number | null = null;
   let feedbackResponseRatio: number | null = null;
   if (feedbackList.length > 0) {
     let feedbackSum = 0;
@@ -79,99 +112,133 @@ export function calculateBusinessIntelligenceScore(
       else if (fb.experienceType === "negative") feedbackSum += 35;
       else feedbackSum += ((fb.rating || 4) / 5) * 100;
     });
-    customerRelationsPoints = feedbackSum / feedbackList.length;
-
-    // Bonus for responding to customer feedback
+    let customerRelationsPoints = feedbackSum / feedbackList.length;
     if (responsesList.length > 0) {
       feedbackResponseRatio = Math.min(1, responsesList.length / feedbackList.length);
       customerRelationsPoints += feedbackResponseRatio * 10;
     }
+    customerRelationsScore = Math.min(100, Math.round(customerRelationsPoints));
   } else if (profile.cxMetrics?.csatScore) {
-    customerRelationsPoints = Number(profile.cxMetrics.csatScore);
+    customerRelationsScore = Math.min(100, Math.round(Number(profile.cxMetrics.csatScore)));
   }
-  const customerRelationsScore = Math.min(100, Math.max(40, Math.round(customerRelationsPoints)));
 
-  // 3. Service Delivery Score (20% Weight)
-  let serviceDeliveryPoints = 70;
+  // 3. Service Delivery (20% weight) — only computed when the profile lists
+  // real offerings, a real resolution-rate metric, or real delivery options.
   const servicesCount = Array.isArray(profile.servicesOffered) ? profile.servicesOffered.length : 0;
   const productsCount = Array.isArray(profile.productsOffered) ? profile.productsOffered.length : 0;
   const offeringsTotal = servicesCount + productsCount;
+  const hasDeliveryOptions = Array.isArray(profile.deliveryOptions) && profile.deliveryOptions.length > 0;
+  const hasResolutionRate = profile.cxMetrics?.issueResolutionRate != null && !isNaN(parseFloat(String(profile.cxMetrics.issueResolutionRate)));
 
-  if (offeringsTotal >= 5) serviceDeliveryPoints += 15;
-  else if (offeringsTotal >= 2) serviceDeliveryPoints += 10;
+  let serviceDeliveryScore: number | null = null;
+  if (offeringsTotal > 0 || hasDeliveryOptions || hasResolutionRate) {
+    let serviceDeliveryPoints = 0;
+    if (offeringsTotal >= 5) serviceDeliveryPoints += 55;
+    else if (offeringsTotal >= 2) serviceDeliveryPoints += 40;
+    else if (offeringsTotal >= 1) serviceDeliveryPoints += 25;
+    if (hasDeliveryOptions) serviceDeliveryPoints += 15;
+    if (hasResolutionRate) {
+      const rate = parseFloat(String(profile.cxMetrics.issueResolutionRate));
+      serviceDeliveryPoints = offeringsTotal > 0 || hasDeliveryOptions ? (serviceDeliveryPoints + rate) / 2 : rate;
+    }
+    serviceDeliveryScore = Math.min(100, Math.round(serviceDeliveryPoints));
+  }
 
-  if (profile.cxMetrics?.issueResolutionRate) {
-    const rate = parseFloat(String(profile.cxMetrics.issueResolutionRate));
-    if (!isNaN(rate)) serviceDeliveryPoints = (serviceDeliveryPoints + rate) / 2;
-  }
-  if (profile.deliveryOptions && Array.isArray(profile.deliveryOptions) && profile.deliveryOptions.length > 0) {
-    serviceDeliveryPoints += 5;
-  }
-  const serviceDeliveryScore = Math.min(100, Math.max(45, Math.round(serviceDeliveryPoints)));
-
-  // 4. Product / Service Quality Score (15% Weight)
-  let qualityPoints = 75;
-  if (certs.length > 0) qualityPoints += 15;
-  if (profile.specializations && Array.isArray(profile.specializations) && profile.specializations.length > 0) {
-    qualityPoints += 5;
-  }
+  // 4. Product / Service Quality (15% weight) — only computed from a real
+  // aggregated rating, real certifications, real specializations, or a real
+  // listed brand portfolio.
+  const hasSpecializations = Array.isArray(profile.specializations) && profile.specializations.length > 0;
+  let productQualityScore: number | null = null;
   if (profile.rating) {
-    qualityPoints = Math.round((profile.rating / 5) * 100);
+    productQualityScore = Math.round((profile.rating / 5) * 100);
+  } else if (certs.length > 0 || hasSpecializations || brandsCount > 0) {
+    let qualityPoints = 0;
+    if (certs.length > 0) qualityPoints += 55;
+    if (hasSpecializations) qualityPoints += 25;
+    if (brandsCount > 0) qualityPoints += 20;
+    productQualityScore = Math.min(100, qualityPoints);
   }
-  const productQualityScore = Math.min(100, Math.max(50, Math.round(qualityPoints)));
 
-  // 5. Response & Engagement Score (10% Weight)
-  let responsePoints = 80;
+  // 5. Response & Engagement (10% weight) — only computed from real
+  // inquiries or a real on-file average response time.
+  let responseScore: number | null = null;
   if (inquiriesList.length > 0) {
     const readOrReplied = inquiriesList.filter((i) => i.status !== "unread").length;
     const inquiryRatio = readOrReplied / inquiriesList.length;
-    responsePoints = 60 + inquiryRatio * 40;
+    responseScore = Math.round(60 + inquiryRatio * 40);
   } else if (profile.performanceMetrics?.avgResponseTime) {
     const timeStr = String(profile.performanceMetrics.avgResponseTime).toLowerCase();
-    if (timeStr.includes("min") || timeStr.includes("1 hour") || timeStr.includes("< 2")) responsePoints = 96;
-    else if (timeStr.includes("24") || timeStr.includes("day")) responsePoints = 78;
+    if (timeStr.includes("min") || timeStr.includes("1 hour") || timeStr.includes("< 2")) responseScore = 96;
+    else if (timeStr.includes("24") || timeStr.includes("day")) responseScore = 78;
   }
-  const responseScore = Math.min(100, Math.max(40, Math.round(responsePoints)));
 
-  // 6. Reliability Score (15% Weight)
-  let reliabilityPoints = 70;
+  // 6. Reliability & Standing (15% weight) — only computed when a real
+  // founding year or a real registration status is on file. Previously this
+  // awarded +10 points for a MISSING founding year, which rewarded absence
+  // of data the same as a 2-5 year old verified business.
+  let reliabilityScore: number | null = null;
   const currentYear = new Date().getFullYear();
-  if (profile.yearEstablished) {
-    const age = currentYear - profile.yearEstablished;
-    if (age >= 10) reliabilityPoints += 20;
-    else if (age >= 5) reliabilityPoints += 15;
-    else if (age >= 2) reliabilityPoints += 10;
-  } else {
-    reliabilityPoints += 10;
+  if (profile.yearEstablished || profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") {
+    let reliabilityPoints = 0;
+    if (profile.yearEstablished) {
+      const age = currentYear - profile.yearEstablished;
+      if (age >= 10) reliabilityPoints += 65;
+      else if (age >= 5) reliabilityPoints += 50;
+      else if (age >= 2) reliabilityPoints += 35;
+      else reliabilityPoints += 20;
+    }
+    if (profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") reliabilityPoints += 35;
+    reliabilityScore = Math.min(100, reliabilityPoints);
   }
 
-  if (profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") {
-    reliabilityPoints += 10;
-  }
-  const reliabilityScore = Math.min(100, Math.max(50, Math.round(reliabilityPoints)));
+  // Weighted blend over only the dimensions that have real data —
+  // renormalized so missing dimensions neither inflate nor drag the score.
+  const dimensions: { key: keyof typeof DIMENSION_WEIGHTS; score: number | null }[] = [
+    { key: "trustScore", score: trustScore },
+    { key: "customerRelationsScore", score: customerRelationsScore },
+    { key: "serviceDeliveryScore", score: serviceDeliveryScore },
+    { key: "reliabilityScore", score: reliabilityScore },
+    { key: "productQualityScore", score: productQualityScore },
+    { key: "responseScore", score: responseScore },
+  ];
+  const available = dimensions.filter((d) => d.score != null) as { key: keyof typeof DIMENSION_WEIGHTS; score: number }[];
+  const availableWeightSum = available.reduce((sum, d) => sum + DIMENSION_WEIGHTS[d.key], 0);
+  const overallScore = availableWeightSum > 0
+    ? Math.round(available.reduce((sum, d) => sum + d.score * (DIMENSION_WEIGHTS[d.key] / availableWeightSum), 0))
+    : null;
 
-  // Weighted overall calculation:
-  // Trust (20%) + Customer Relations (20%) + Service Delivery (20%) + Reliability (15%) + Product Quality (15%) + Response (10%)
-  const overallScore = Math.round(
-    trustScore * 0.20 +
-      customerRelationsScore * 0.20 +
-      serviceDeliveryScore * 0.20 +
-      reliabilityScore * 0.15 +
-      productQualityScore * 0.15 +
-      responseScore * 0.10
-  );
+  // Total recorded interactions — no padding. A business with zero real
+  // interactions honestly reports zero, not a fabricated minimum.
+  const reviewSignal = profile.reviewCount ?? feedbackList.length;
+  const totalInteractions = reviewSignal + inquiriesList.length;
 
-  // Determine trust label & color
-  let trustLabel = "Verified Partner";
-  let trustBadgeColor = "bg-emerald-50 text-emerald-800 border-emerald-200";
+  const assessmentStatus: Business360Score["assessmentStatus"] =
+    overallScore == null ? "not_yet_assessed" : totalInteractions > 0 ? "assessed" : "limited_evidence";
 
-  if (overallScore >= 92) {
+  // Trust label & color — only the "assessed" tier (backed by real customer
+  // interactions) uses the confident, evidence-implying labels. Everything
+  // else is framed honestly as what it actually is: a verification fact or
+  // an unassessed listing, never a trust claim we haven't earned.
+  let trustLabel: string;
+  let trustBadgeColor: string;
+  if (assessmentStatus === "not_yet_assessed") {
+    trustLabel = "Not Yet Assessed";
+    trustBadgeColor = "bg-slate-100 text-slate-800 border-slate-300";
+  } else if (assessmentStatus === "limited_evidence") {
+    if (profile.verificationStatus === "verified") {
+      trustLabel = "Verified Organization";
+      trustBadgeColor = "bg-blue-50 text-blue-800 border-blue-200";
+    } else {
+      trustLabel = "Profile Listed";
+      trustBadgeColor = "bg-slate-100 text-slate-800 border-slate-300";
+    }
+  } else if (overallScore! >= 92) {
     trustLabel = "Highly Trusted Business";
     trustBadgeColor = "bg-emerald-100 text-emerald-900 border-emerald-300";
-  } else if (overallScore >= 82) {
+  } else if (overallScore! >= 82) {
     trustLabel = "Verified & Dependable";
     trustBadgeColor = "bg-blue-100 text-blue-900 border-blue-300";
-  } else if (overallScore >= 70) {
+  } else if (overallScore! >= 70) {
     trustLabel = "Established Service Provider";
     trustBadgeColor = "bg-amber-100 text-amber-900 border-amber-300";
   } else {
@@ -179,96 +246,110 @@ export function calculateBusinessIntelligenceScore(
     trustBadgeColor = "bg-slate-100 text-slate-800 border-slate-300";
   }
 
-  // Total recorded interactions — no padding. A business with zero real
-  // interactions honestly reports zero, not a fabricated minimum.
-  const reviewSignal = profile.reviewCount ?? feedbackList.length;
-  const totalInteractions = reviewSignal + inquiriesList.length;
-
   const explanation = totalInteractions > 0
     ? `Based on ${totalInteractions.toLocaleString()} recorded customer interaction${totalInteractions === 1 ? "" : "s"}, verified business credentials, and profile completeness.`
-    : "Based on verified business credentials and profile completeness — no customer interactions recorded yet.";
+    : availableWeightSum > 0
+      ? "Based on verified business credentials and profile completeness — no customer interactions recorded yet."
+      : "No verified credentials, listed offerings, or customer interactions recorded yet.";
 
   const branchCount = Array.isArray(profile.branchLocations) ? profile.branchLocations.length : 0;
-  const brandsCount = Array.isArray(profile.brandsCarried) ? profile.brandsCarried.length : 0;
   const digitalChannelsCount = Array.isArray(profile.digitalChannels) ? profile.digitalChannels.length : 0;
 
-  const breakdown = [
+  const breakdown: Business360Score["breakdown"] = [
     {
       category: "Customer Trust",
-      key: "trustScore" as const,
+      key: "trustScore",
       score: trustScore,
+      hasData: trustScore != null,
       weight: 20,
       description: "Verified statutory licenses, registered business entity status, and credential transparency.",
-      factors: [
-        profile.verificationStatus === "verified" ? "Officially Verified Entity" : "Verification Pending",
-        `${licenses.length} Registered Licenses`,
-        `${certs.length} Quality Certifications`,
-      ],
+      factors: trustScore != null
+        ? [
+            profile.verificationStatus === "verified" ? "Officially Verified Entity" : profile.verificationStatus === "pending" ? "Verification Pending" : "Not Yet Verified",
+            `${licenses.length} Registered Licenses`,
+            `${certs.length} Quality Certifications`,
+          ]
+        : ["No verification, credentials, or claim on file yet"],
     },
     {
       category: "Customer Relations",
-      key: "customerRelationsScore" as const,
+      key: "customerRelationsScore",
       score: customerRelationsScore,
+      hasData: customerRelationsScore != null,
       weight: 20,
       description: "Customer interaction satisfaction, dispute resolution, and feedback sentiment balance.",
-      factors: [
-        `${reviewSignal} Recorded Customer Review${reviewSignal === 1 ? "" : "s"}`,
-        ...(feedbackResponseRatio != null ? [`${Math.round(feedbackResponseRatio * 100)}% of Feedback Responded To`] : []),
-      ],
+      factors: customerRelationsScore != null
+        ? [
+            `${reviewSignal} Recorded Customer Review${reviewSignal === 1 ? "" : "s"}`,
+            ...(feedbackResponseRatio != null ? [`${Math.round(feedbackResponseRatio * 100)}% of Feedback Responded To`] : []),
+          ]
+        : ["No recorded customer feedback yet"],
     },
     {
       category: "Service Delivery",
-      key: "serviceDeliveryScore" as const,
+      key: "serviceDeliveryScore",
       score: serviceDeliveryScore,
+      hasData: serviceDeliveryScore != null,
       weight: 20,
       description: "Timely delivery execution, operational coverage, and service requirement clarity.",
-      factors: [
-        `${offeringsTotal} Active Products & Services`,
-        ...(Array.isArray(profile.deliveryOptions) && profile.deliveryOptions.length > 0 ? ["Delivery Options Listed"] : []),
-      ],
+      factors: serviceDeliveryScore != null
+        ? [
+            `${offeringsTotal} Active Products & Services`,
+            ...(hasDeliveryOptions ? ["Delivery Options Listed"] : []),
+          ]
+        : ["No services or products listed yet"],
     },
     {
       category: "Reliability & Standing",
-      key: "reliabilityScore" as const,
+      key: "reliabilityScore",
       score: reliabilityScore,
+      hasData: reliabilityScore != null,
       weight: 15,
       description: "Company history, active registration standing, and ongoing compliance continuity.",
-      factors: [
-        profile.yearEstablished ? `Established ${profile.yearEstablished} (${currentYear - profile.yearEstablished} yrs)` : "Establishment Year Not On File",
-        ...((profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") ? ["Active Registration Standing"] : []),
-        ...(branchCount > 0 ? [`${branchCount} Branch Location${branchCount === 1 ? "" : "s"} On File`] : []),
-      ],
+      factors: reliabilityScore != null
+        ? [
+            profile.yearEstablished ? `Established ${profile.yearEstablished} (${currentYear - profile.yearEstablished} yrs)` : "Establishment Year Not On File",
+            ...((profile.registrationStatus === "Registered" || profile.registrationStatus === "Active") ? ["Active Registration Standing"] : []),
+            ...(branchCount > 0 ? [`${branchCount} Branch Location${branchCount === 1 ? "" : "s"} On File`] : []),
+          ]
+        : ["No founding year or registration status on file"],
     },
     {
       category: "Product & Service Quality",
-      key: "productQualityScore" as const,
+      key: "productQualityScore",
       score: productQualityScore,
+      hasData: productQualityScore != null,
       weight: 15,
       description: "Quality standardization, brand authenticity, and specialization standards.",
-      factors: [
-        certs.length > 0 ? `${certs.length} Quality Certification${certs.length === 1 ? "" : "s"} On File` : "No Certifications On File",
-        ...(brandsCount > 0 ? [`${brandsCount} Brand${brandsCount === 1 ? "" : "s"} Carried`] : []),
-        ...(Array.isArray(profile.specializations) && profile.specializations.length > 0 ? ["Specializations Listed"] : []),
-      ],
+      factors: productQualityScore != null
+        ? [
+            certs.length > 0 ? `${certs.length} Quality Certification${certs.length === 1 ? "" : "s"} On File` : "No Certifications On File",
+            ...(brandsCount > 0 ? [`${brandsCount} Brand${brandsCount === 1 ? "" : "s"} Carried`] : []),
+            ...(hasSpecializations ? ["Specializations Listed"] : []),
+          ]
+        : ["No certifications, specializations, brands, or rating on file"],
     },
     {
       category: "Response & Engagement",
-      key: "responseScore" as const,
+      key: "responseScore",
       score: responseScore,
+      hasData: responseScore != null,
       weight: 10,
       description: "Customer inquiry response speed, digital availability, and communication frequency.",
-      factors: [
-        ...(profile.performanceMetrics?.avgResponseTime ? [String(profile.performanceMetrics.avgResponseTime)] : []),
-        ...(digitalChannelsCount > 0 ? [`${digitalChannelsCount} Digital Channel${digitalChannelsCount === 1 ? "" : "s"} Listed`] : []),
-        ...(inquiriesList.length > 0 ? [`${inquiriesList.length} Recorded Inquir${inquiriesList.length === 1 ? "y" : "ies"}`] : []),
-      ],
+      factors: responseScore != null
+        ? [
+            ...(profile.performanceMetrics?.avgResponseTime ? [String(profile.performanceMetrics.avgResponseTime)] : []),
+            ...(digitalChannelsCount > 0 ? [`${digitalChannelsCount} Digital Channel${digitalChannelsCount === 1 ? "" : "s"} Listed`] : []),
+            ...(inquiriesList.length > 0 ? [`${inquiriesList.length} Recorded Inquir${inquiriesList.length === 1 ? "y" : "ies"}`] : []),
+          ]
+        : ["No recorded inquiries or response-time data yet"],
     },
   ];
 
   // Business Owner Dashboard Insights — each is conditional on a real signal,
   // never asserted unconditionally regardless of the business's actual data.
   const insights: Business360Score["insights"] = [];
-  if (trustScore >= 70) {
+  if (trustScore != null && trustScore >= 70) {
     insights.push({
       type: "positive",
       title: "Strong Customer Trust & Credentials",
@@ -283,19 +364,30 @@ export function calculateBusinessIntelligenceScore(
       category: "Trust & Verification",
     });
   }
-  insights.push({
-    type: responseScore < 70 ? "negative" : "positive",
-    title: responseScore < 70 ? "Response Performance Needs Attention" : "Strong Response Performance",
-    description:
-      responseScore < 70
-        ? "Replying to customer inquiries promptly will raise your Response score."
-        : "Your current inquiry response pattern is maintaining a healthy Response score.",
-    category: "Communication",
-  });
+  if (responseScore != null) {
+    insights.push({
+      type: responseScore < 70 ? "negative" : "positive",
+      title: responseScore < 70 ? "Response Performance Needs Attention" : "Strong Response Performance",
+      description:
+        responseScore < 70
+          ? "Replying to customer inquiries promptly will raise your Response score."
+          : "Your current inquiry response pattern is maintaining a healthy Response score.",
+      category: "Communication",
+    });
+  } else {
+    insights.push({
+      type: "info",
+      title: "No Response Data Yet",
+      description: "Respond to a customer inquiry to start building a Response & Engagement score.",
+      category: "Communication",
+    });
+  }
   insights.push({
     type: "info",
     title: "Service Delivery SLA Impact",
-    description: `Adding structured requirements and turnaround times for your ${offeringsTotal} offerings will further boost your Service Delivery score.`,
+    description: offeringsTotal > 0
+      ? `Adding structured requirements and turnaround times for your ${offeringsTotal} offerings will further boost your Service Delivery score.`
+      : "Listing your products and services is the first step toward a Service Delivery score.",
     category: "Service Delivery",
   });
 
@@ -314,6 +406,7 @@ export function calculateBusinessIntelligenceScore(
 
   return {
     overallScore,
+    assessmentStatus,
     trustScore,
     customerRelationsScore,
     serviceDeliveryScore,

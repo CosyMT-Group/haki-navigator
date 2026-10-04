@@ -24,7 +24,7 @@ const STAT_ITEMS: Array<{ key: "totalOrganizations" | "totalVerified" | "totalSe
 export function OrganizationIntelligencePreview() {
   const stats = useHomeLiveStats();
   const topOrgsQuery = trpc.businesses.searchBusinesses.useQuery({ verificationStatus: "verified", limit: 6 });
-  const topOrgs = (topOrgsQuery.data ?? []).filter((org: any) => org.intelligenceScore);
+  const topOrgs = (topOrgsQuery.data ?? []).filter((org: any) => org.intelligenceScore?.overallScore != null);
 
   return (
     <section aria-labelledby="intelligence-heading" className="container py-6 sm:py-14">

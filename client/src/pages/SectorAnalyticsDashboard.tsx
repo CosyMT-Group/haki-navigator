@@ -126,7 +126,7 @@ export default function SectorAnalyticsDashboard() {
             <Card className="rounded-3xl border border-border p-6 bg-card space-y-1 shadow-xs">
               <div className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">Average Trust Rating</div>
               <div className="text-3xl font-black text-amber-500 font-display">
-                {analytics ? `${analytics.averageRating} / 5.0` : "Unavailable"}
+                {analytics?.averageRating != null ? `${analytics.averageRating} / 5.0` : "Not yet tracked"}
               </div>
               <p className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1 pt-1">
                 Based on verified community feedback

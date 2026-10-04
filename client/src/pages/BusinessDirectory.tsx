@@ -530,42 +530,49 @@ export default function BusinessDirectory() {
                   <p className="text-xs text-muted-foreground">Ranked by CSAT ratings, verified regulatory licenses, and customer experience</p>
                 </div>
               </div>
-              <div className="divide-y divide-border">
-                {(analytics?.topTrusted || []).map((org, index) => (
-                  <div key={org.id} className="p-4 sm:p-6 flex items-center justify-between gap-4 hover:bg-muted transition-colors">
-                    <div className="flex items-center gap-4">
-                      <span className="w-8 h-8 rounded-full bg-muted text-foreground font-black text-sm flex items-center justify-center shrink-0">
-                        #{index + 1}
-                      </span>
-                      <div className="space-y-0.5">
-                        <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
-                          {org.name}
-                          {org.verificationStatus === "verified" && (
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          )}
-                        </h4>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Badge variant="secondary" className="text-[9px] font-bold uppercase">{org.category}</Badge>
-                          <span>{org.county}</span>
+              {(analytics?.topTrusted || []).length > 0 ? (
+                <div className="divide-y divide-border">
+                  {(analytics?.topTrusted || []).map((org, index) => (
+                    <div key={org.id} className="p-4 sm:p-6 flex items-center justify-between gap-4 hover:bg-muted transition-colors">
+                      <div className="flex items-center gap-4">
+                        <span className="w-8 h-8 rounded-full bg-muted text-foreground font-black text-sm flex items-center justify-center shrink-0">
+                          #{index + 1}
+                        </span>
+                        <div className="space-y-0.5">
+                          <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                            {org.name}
+                            {org.verificationStatus === "verified" && (
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            )}
+                          </h4>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Badge variant="secondary" className="text-[9px] font-bold uppercase">{org.category}</Badge>
+                            <span>{org.county}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <span className="text-sm font-black text-amber-600 flex items-center justify-end gap-1">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" />
-                          {(org.rating || 4.8).toFixed(1)}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground block">{org.reviewCount || 30} reviews</span>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <span className="text-sm font-black text-amber-600 flex items-center justify-end gap-1">
+                            <Star className="w-3.5 h-3.5 fill-amber-400" />
+                            {(org.rating || 0).toFixed(1)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground block">{org.reviewCount} reviews</span>
+                        </div>
+                        <Button asChild size="sm" variant="outline" className="font-bold uppercase tracking-wider text-xs rounded-xl">
+                          <Link href={`/directory/${org.slug}`}>View Profile</Link>
+                        </Button>
                       </div>
-                      <Button asChild size="sm" variant="outline" className="font-bold uppercase tracking-wider text-xs rounded-xl">
-                        <Link href={`/directory/${org.slug}`}>View Profile</Link>
-                      </Button>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-10 text-center space-y-1">
+                  <p className="text-sm font-bold text-foreground">No customer-reviewed organizations yet</p>
+                  <p className="text-xs text-muted-foreground">This leaderboard fills in as real HAKI users leave verified reviews on organization profiles.</p>
+                </div>
+              )}
             </Card>
           </div>
         ) : (

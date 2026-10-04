@@ -1,5 +1,5 @@
 import { getDb } from "../db";
-import { businessProfiles, businessServiceOfferings, businessFeedback, organizations } from "../../drizzle/schema";
+import { businessProfiles, businessServiceOfferings, organizations } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { findLikelyExistingOrganization } from "../lib/organizationDedup";
 
@@ -101,8 +101,6 @@ export const SAMPLE_BUSINESSES = [
       { question: "What is Haki Navigator?", answer: "Haki Navigator is Kenya's comprehensive civic and legal navigation platform that guides citizens and businesses step-by-step through official administrative procedures, statutory public notices, and legal rights." },
       { question: "Is Haki Navigator free to use?", answer: "Yes! Haki Navigator is completely free for all citizens, business owners, and legal aid seekers." }
     ],
-    rating: 5.0,
-    reviewCount: 520
   },
   {
     name: "SafBuild Construction & Supplies",
@@ -174,8 +172,6 @@ export const SAMPLE_BUSINESSES = [
         { question: "Do you deliver materials outside Nairobi?", answer: "Yes, we operate a dedicated fleet delivering across all 47 counties in Kenya." },
         { question: "Can I request custom roofing sheet lengths?", answer: "Absolutely. We provide custom profile length cutting on-site or pre-delivered to your project specs." }
       ],
-      rating: 4.8,
-      reviewCount: 38
     },
     {
       name: "Muthokonjo Paints & Cement Ltd",
@@ -257,8 +253,6 @@ export const SAMPLE_BUSINESSES = [
         { question: "How do I waterproof my house?", answer: "Use Muthokonjo Waterproofing Additive in your cement mortar and coat roof slabs or wet areas with Muthokonjo Liquid Proof Shield." },
         { question: "Do you offer bulk discounts?", answer: "Yes, registered contractors, hardware stores, and real estate developers receive tiered wholesale discounts via our commercial desk." }
       ],
-      rating: 4.6,
-      reviewCount: 820,
       trustScore: 92,
       stats: {
         productCategories: 8,
@@ -362,8 +356,6 @@ export const SAMPLE_BUSINESSES = [
         { question: "How do I register a Lipa Na M-Pesa Till Number for my business?", answer: "Apply online at m-pesaforbusiness.co.ke or visit any Safaricom Care Centre with your Business Registration Certificate, KRA PIN, and Director IDs." },
         { question: "What internet speeds are available for Safaricom Business Fibre?", answer: "Packages range from 20 Mbps up to 1 Gbps dedicated high-speed fiber." }
       ],
-      rating: 4.9,
-      reviewCount: 312
     },
     {
       name: "KCB Bank Kenya Limited",
@@ -431,8 +423,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "What documents are required to open a business account with KCB?", answer: "Certificate of Incorporation/Registration, Business KRA PIN, KRA PINs & IDs of Directors, CR12 form, and Board Resolution." }
       ],
-      rating: 4.8,
-      reviewCount: 180
     },
     {
       name: "Crown Paints Kenya PLC",
@@ -497,8 +487,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "What is the coverage rate for Crown Permacote?", answer: "Crown Permacote covers approximately 12-14 square meters per liter depending on substrate porosity." }
       ],
-      rating: 4.9,
-      reviewCount: 95
     },
     {
       name: "AAR Hospital Kiambu Road",
@@ -559,8 +547,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "Is the emergency department open 24 hours?", answer: "Yes, our Accident & Emergency Trauma Unit is fully staffed with emergency physicians 24 hours a day, 365 days a year." }
       ],
-      rating: 4.9,
-      reviewCount: 142
     },
     {
       name: "Strathmore University",
@@ -619,8 +605,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "When are the intakes for undergraduate programs?", answer: "Strathmore admits students three times a year: January, May, and September intakes." }
       ],
-      rating: 4.9,
-      reviewCount: 210
     },
     {
       name: "Anjarwalla & Khanna (A&K) Advocates",
@@ -680,8 +664,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "Does A&K handle cross-border investments into East Africa?", answer: "Yes, we are the lead legal counsel for major foreign direct investment (FDI) into East and Central Africa." }
       ],
-      rating: 5.0,
-      reviewCount: 48
     },
     {
       name: "Naivas Supermarket",
@@ -748,8 +730,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "How do I join the Naivas Loyalty Reward Program?", answer: "Ask for a Naivas Kikao card at any checkout counter or register instantly on naivas.online." }
       ],
-      rating: 4.8,
-      reviewCount: 420
     },
     {
       name: "Express Kenya Logistics PLC",
@@ -809,8 +789,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "How long does customs clearing take at Mombasa Port?", answer: "Standard clear time is 48-72 hours upon vessel discharge with complete documentation." }
       ],
-      rating: 4.7,
-      reviewCount: 32
     },
     {
       name: "Villa Rosa Kempinski Nairobi",
@@ -870,8 +848,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "What is the capacity of the main ballroom for conferences?", answer: "The Villa Rosa Grand Ballroom accommodates up to 500 delegates theatre style or 350 for banquet dining." }
       ],
-      rating: 4.9,
-      reviewCount: 310
     },
     {
       name: "HassConsult Real Estate",
@@ -930,8 +906,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "How often is the Hass Property Index updated?", answer: "The Hass Property Index is published quarterly providing independent data on property price trends." }
       ],
-      rating: 4.8,
-      reviewCount: 76
     },
     {
       name: "GoodLife Pharmacy",
@@ -999,8 +973,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "Can I upload a prescription photo for delivery?", answer: "Yes! Upload your doctor's prescription on goodlife.co.ke or WhatsApp to +254 717 600 000 for verification and doorstep delivery." }
       ],
-      rating: 4.8,
-      reviewCount: 165
     },
     {
       name: "Triad Architects Limited",
@@ -1060,8 +1032,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "Do you design EDGE green-certified buildings?", answer: "Yes, Triad has accredited EDGE and LEED professionals on staff who design sustainable buildings that reduce energy and water usage by over 20%." }
       ],
-      rating: 5.0,
-      reviewCount: 42
     },
     {
       name: "Kenya Revenue Authority",
@@ -1163,8 +1133,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "How do I apply for a Tax Compliance Certificate (TCC)?", answer: "Log in to your iTax account at itax.kra.go.ke, navigate to Certificates -> Apply for TCC, verify your returns status, and submit. Eligible TCCs generate instantly." }
       ],
-      rating: 4.7,
-      reviewCount: 380
     },
     {
       name: "National Transport and Safety Authority",
@@ -1264,8 +1232,6 @@ export const SAMPLE_BUSINESSES = [
       faqs: [
         { question: "How do I book a motor vehicle inspection?", answer: "Log in to your eCitizen account, select NTSA service, choose Motor Vehicle Inspection, select your preferred station and date, pay the fee, and print your appointment booking slip." }
       ],
-      rating: 4.6,
-      reviewCount: 290
     }
   ];
 
@@ -1304,32 +1270,15 @@ export async function seedBusinesses(overrideDb?: any) {
           organizationId = newOrg!.id;
         }
 
-        const [inserted] = await db.insert(businessProfiles).values({ ...b, organizationId } as any).returning();
-        if (inserted) {
-          // Seed sample feedback/reviews for the business
-          await db.insert(businessFeedback).values([
-            {
-              businessProfileId: inserted.id,
-              authorName: "David Ochieng",
-              rating: 5,
-              experienceType: "positive",
-              feedbackText: `Excellent service from ${b.name}! Prompt response, clear communication, and high professional standards. Highly recommended.`,
-              isPrivateToBusinessOnly: false,
-              moderationStatus: "approved",
-              submittedAt: new Date(Date.now() - 7 * 86400000)
-            },
-            {
-              businessProfileId: inserted.id,
-              authorName: "Wambui Njeri",
-              rating: 5,
-              experienceType: "positive",
-              feedbackText: `Very satisfied with their services in ${b.county}. Efficient staff and clear details on their offerings.`,
-              isPrivateToBusinessOnly: false,
-              moderationStatus: "approved",
-              submittedAt: new Date(Date.now() - 2 * 86400000)
-            }
-          ]);
-        }
+        // Zero-fabrication fix: this used to also insert two synthetic
+        // businessFeedback rows per seeded business -- invented reviewer
+        // names ("David Ochieng", "Wambui Njeri") and templated text,
+        // presented through submitFeedback's real, correctly-computed
+        // aggregate path as if they were genuine customer reviews. A real
+        // business has no way to know a fake person supposedly rated them.
+        // No feedback is seeded now; rating/reviewCount stay at their
+        // honest column default (0) until a real HAKI user submits one.
+        await db.insert(businessProfiles).values({ ...b, organizationId } as any);
       } else {
         // Update existing to ensure rich data
         await db.update(businessProfiles).set(b as any).where(eq(businessProfiles.id, existing.id));
