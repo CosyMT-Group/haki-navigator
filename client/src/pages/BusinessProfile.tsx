@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
 import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
@@ -35,6 +36,7 @@ import {
   CircleHelp,
   Clock3,
   Copy,
+  Eye,
   ExternalLink,
   FileText,
   Globe2,
@@ -47,10 +49,13 @@ import {
   MessageSquare,
   Phone,
   Play,
+  Send,
   Share2,
   ShieldCheck,
   Sparkles,
   Star,
+  UserCheck,
+  UserPlus,
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -125,6 +130,8 @@ export default function BusinessProfile() {
   const [announceTitle, setAnnounceTitle] = useState("");
   const [announceSummary, setAnnounceSummary] = useState("");
   const [announceContent, setAnnounceContent] = useState("");
+  const [announcePriority, setAnnouncePriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
+  const [announceExpiresAt, setAnnounceExpiresAt] = useState("");
   // Shared by both logo renders (header strip + organization card) -- the
   // same URL, so a broken/unreachable image degrades to the same icon
   // placeholder already used for "no logo on file", instead of a browser's
@@ -159,12 +166,14 @@ export default function BusinessProfile() {
     onError: (err) => toast({ title: "Could not submit claim request", description: err.message, variant: "destructive" }),
   });
   const announceMutation = trpc.businesses.publishAnnouncement.useMutation({
-    onSuccess: () => {
-      toast({ title: "Announcement published", description: "Organization members were notified." });
+    onSuccess: (data) => {
+      toast({ title: "Announcement published", description: `Delivered to ${data.deliveryCount} people directly; everyone else can find it on the public announcement board.` });
       setAnnounceOpen(false);
       setAnnounceTitle("");
       setAnnounceSummary("");
       setAnnounceContent("");
+      setAnnouncePriority("normal");
+      setAnnounceExpiresAt("");
       utils.businesses.getBusinessProfile.invalidate({ slug });
     },
     onError: (err) => toast({ title: "Could not publish announcement", description: err.message, variant: "destructive" }),
@@ -258,6 +267,27 @@ export default function BusinessProfile() {
   const ownsThisProfile = Boolean(
     !oicAuthQuery.error && oicAuthQuery.data?.authorized && oicAuthQuery.data.organizationSlug === profileData.slug
   );
+
+  // Follow is the one real, scalable "reach the public" channel for an
+  // organization's updates: push notifications only ever go to members +
+  // explicit followers, never to every citizen (see publishAnnouncement's
+  // reach design) -- everyone else finds announcements by browsing the
+  // public board instead. isFollowing/followerCount come straight off
+  // getBusinessProfile so this costs no extra request.
+  const isFollowing = Boolean(profileData.isFollowing);
+  const followerCount = Number(profileData.followerCount) || 0;
+  const followMutation = trpc.businesses.followBusiness.useMutation({
+    onSuccess: () => utils.businesses.getBusinessProfile.invalidate({ slug }),
+  });
+  const unfollowMutation = trpc.businesses.unfollowBusiness.useMutation({
+    onSuccess: () => utils.businesses.getBusinessProfile.invalidate({ slug }),
+  });
+  const toggleFollow = () => {
+    if (!isAuthenticated) { window.location.href = getLoginUrl(); return; }
+    if (!profileData.id) return;
+    if (isFollowing) unfollowMutation.mutate({ businessProfileId: profileData.id });
+    else followMutation.mutate({ businessProfileId: profileData.id });
+  };
 
   const communication = [
     ...announcements.map((item: any) => ({ ...item, type: "announcement" })),
@@ -670,10 +700,48 @@ export default function BusinessProfile() {
                   </Button>
                 </Link>
               )}
-              {ownsThisProfile && (
-                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-emerald-200 text-xs font-bold text-emerald-700" onClick={() => setAnnounceOpen(true)}>
-                  <Bell className="h-3.5 w-3.5" />
-                  Publish Announcement
+              {ownsThisProfile ? (
+                <>
+                  {/* Reach badges: two distinct, differently-colored signals so
+                      an owner doesn't confuse "how many people we pushed to"
+                      (bounded, deliberate -- members + followers) with "how
+                      many looked at us on the public board" (open-ended,
+                      pull-based). Aggregated across the profile's recent
+                      announcements -- real counts, never fabricated. */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge className="h-8 gap-1.5 rounded-md bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40 px-2.5 font-bold">
+                        <Send className="h-3.5 w-3.5" />
+                        {announcements.reduce((sum: number, a: any) => sum + (a.deliveryCount || 0), 0)} delivered
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>Members, and citizens who follow this organization, notified directly.</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge className="h-8 gap-1.5 rounded-md bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/40 px-2.5 font-bold">
+                        <Eye className="h-3.5 w-3.5" />
+                        {announcements.reduce((sum: number, a: any) => sum + (a.viewsCount || 0), 0)} board views
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>Views from the public organization announcement board.</TooltipContent>
+                  </Tooltip>
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md border-emerald-200 text-xs font-bold text-emerald-700" onClick={() => setAnnounceOpen(true)}>
+                    <Bell className="h-3.5 w-3.5" />
+                    Publish Announcement
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant={isFollowing ? "secondary" : "outline"}
+                  className="h-8 gap-1.5 rounded-md text-xs font-bold"
+                  disabled={followMutation.isPending || unfollowMutation.isPending}
+                  onClick={toggleFollow}
+                >
+                  {isFollowing ? <UserCheck className="h-3.5 w-3.5 text-emerald-600" /> : <UserPlus className="h-3.5 w-3.5" />}
+                  {isFollowing ? "Following" : "Follow"}
+                  {followerCount > 0 && <span className="text-muted-foreground font-normal">· {followerCount}</span>}
                 </Button>
               )}
             </div>
@@ -708,7 +776,57 @@ export default function BusinessProfile() {
         </main>
       </div>
       <Dialog open={claimOpen} onOpenChange={setClaimOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Claim {displayName}</DialogTitle><DialogDescription>Provide official representation details to request management access for this organization profile.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) claimMutation.mutate({ businessProfileId: profileData.id, claimDescription: claimDetails }); }} className="space-y-4"><Textarea value={claimDetails} onChange={(event) => setClaimDetails(event.target.value)} required placeholder="Designation, work email, and organization document reference" /><Button type="submit" disabled={!profileData.id || claimMutation.isPending} className="w-full">{claimMutation.isPending ? "Submitting…" : "Submit verification request"}</Button></form></DialogContent></Dialog>
-      <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>Publish an announcement for {displayName}</DialogTitle><DialogDescription>Organization members are notified through the platform's notification center when this is published.</DialogDescription></DialogHeader><form onSubmit={(event) => { event.preventDefault(); if (profileData.id) announceMutation.mutate({ businessProfileId: profileData.id, title: announceTitle, summary: announceSummary, content: announceContent }); }} className="space-y-3"><Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" /><Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" /><Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" /><Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">{announceMutation.isPending ? "Publishing…" : "Publish announcement"}</Button></form></DialogContent></Dialog>
+      <Dialog open={announceOpen} onOpenChange={setAnnounceOpen}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Publish an announcement for {displayName}</DialogTitle>
+            <DialogDescription>
+              Members and followers are notified directly. Everyone else finds it on the public announcement board — ranked for people in your county first.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!profileData.id) return;
+              announceMutation.mutate({
+                businessProfileId: profileData.id,
+                title: announceTitle,
+                summary: announceSummary,
+                content: announceContent,
+                priority: announcePriority,
+                expiresAt: announceExpiresAt || undefined,
+              });
+            }}
+            className="space-y-3"
+          >
+            <Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" />
+            <Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" />
+            <Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-muted-foreground">Priority</label>
+                <Select value={announcePriority} onValueChange={(val) => setAnnouncePriority(val as typeof announcePriority)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-muted-foreground">Valid until (optional)</label>
+                <Input type="date" value={announceExpiresAt} onChange={(event) => setAnnounceExpiresAt(event.target.value)} className="h-9 text-xs" min={new Date().toISOString().slice(0, 10)} />
+                <p className="text-[10px] text-muted-foreground">Defaults to 21 days — set this for a dated event or offer.</p>
+              </div>
+            </div>
+            <Button type="submit" disabled={!profileData.id || announceMutation.isPending} className="w-full bg-emerald-700 hover:bg-emerald-800">
+              {announceMutation.isPending ? "Publishing…" : "Publish announcement"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
       <SendEnquiryModal open={enquiryOpen} onOpenChange={setEnquiryOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
       <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />

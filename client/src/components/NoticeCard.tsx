@@ -21,6 +21,7 @@ interface NoticeCardProps {
     authorityType?: string;
     county?: string | null;
     locationName?: string | null;
+    boardStatus?: "active" | "inactive" | "upcoming" | "archived";
   };
   onToggleSave?: (id: number) => void;
 }
@@ -106,6 +107,11 @@ export function NoticeCard({ notice, onToggleSave }: NoticeCardProps) {
           <span className={cn("text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md inline-block", theme.badge)}>
             {notice.category}
           </span>
+          {notice.boardStatus === "archived" && (
+            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md inline-block bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              Archived
+            </span>
+          )}
           {notice.sourceName && (
             <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               • {notice.sourceName}

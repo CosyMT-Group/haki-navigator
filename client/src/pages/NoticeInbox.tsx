@@ -72,6 +72,15 @@ export default function NoticeInbox() {
   const [statutoryCategory, setStatutoryCategory] = useState("all");
   const [sourceId, setSourceId] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const [showArchived, setShowArchived] = useState(false);
+
+  // Business tab has two sub-views: "updates" is the personal push feed
+  // (you were notified directly because you're a member or a follower),
+  // "board" is the public pull feed every organization always gets a slot
+  // on, ranked by county match then priority then recency -- see
+  // businesses.listAnnouncementBoard's reach design.
+  const [businessView, setBusinessView] = useState<"updates" | "board">("updates");
+  const [boardPage, setBoardPage] = useState(1);
 
   const { 
     generalNotifications, 
@@ -93,12 +102,26 @@ export default function NoticeInbox() {
     category: statutoryCategory === "all" ? undefined : statutoryCategory,
     sourceId: sourceId === "all" ? undefined : parseInt(sourceId),
     page,
-    limit: 20
+    limit: 20,
+    includeArchived: showArchived,
   });
 
   const utils = trpc.useContext();
   const toggleSave = trpc.notices.toggleSave.useMutation({
     onSuccess: () => utils.notices.listNotices.invalidate()
+  });
+
+  // Public organization announcement board (pull, not push) -- only fetched
+  // when the viewer actually opens that sub-view.
+  const { data: boardData, isLoading: isBoardLoading } = trpc.businesses.listAnnouncementBoard.useQuery(
+    { page: boardPage, limit: 20 },
+    { enabled: activeTab === "business" && businessView === "board" }
+  );
+  const followMutation = trpc.businesses.followBusiness.useMutation({
+    onSuccess: () => utils.businesses.listAnnouncementBoard.invalidate(),
+  });
+  const unfollowMutation = trpc.businesses.unfollowBusiness.useMutation({
+    onSuccess: () => utils.businesses.listAnnouncementBoard.invalidate(),
   });
 
   // A newly published statutory notice should appear without a manual refresh.
@@ -302,8 +325,112 @@ export default function NoticeInbox() {
           <OrganizationAnalyticsDashboard />
         )}
 
-        {/* Search & Status Filters for General & Business Tabs */}
-        {(activeTab === "general" || activeTab === "business") && (
+        {/* Business tab sub-view toggle: personal push feed vs. the public
+            pull board every organization always has a slot on. */}
+        {activeTab === "business" && (
+          <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-border w-fit">
+            {([["updates", "My Updates"], ["board", "Organization Board"]] as const).map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setBusinessView(val)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                  businessView === val ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Public Organization Announcement Board */}
+        {activeTab === "business" && businessView === "board" && (
+          <div className="space-y-3">
+            {isBoardLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => <div key={i} className="h-28 bg-muted animate-pulse rounded-2xl" />)}
+              </div>
+            ) : !boardData || boardData.items.length === 0 ? (
+              <div className="py-16 text-center border rounded-2xl bg-card">
+                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Building2 className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-base font-bold">No organization announcements yet</h3>
+                <p className="text-xs text-muted-foreground mt-1">Organizations that publish updates will appear here, ranked for your area first.</p>
+              </div>
+            ) : (
+              <>
+                {boardData.items.map((item: any) => {
+                  const priorityTheme = item.priority === "urgent"
+                    ? "border-l-red-600"
+                    : item.priority === "high"
+                      ? "border-l-orange-500"
+                      : item.priority === "low"
+                        ? "border-l-slate-300"
+                        : "border-l-amber-500";
+                  return (
+                    <div key={item.id} className={cn("p-3.5 rounded-xl border border-l-4 bg-card flex flex-col sm:flex-row sm:items-start justify-between gap-3", priorityTheme)}>
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <div className="p-2.5 rounded-xl bg-background border shadow-xs flex-shrink-0 mt-0.5">
+                          <Building2 className="w-4 h-4 text-amber-600" />
+                        </div>
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-foreground">{item.businessName}</span>
+                            {item.isVerified && (
+                              <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 gap-1 text-[9px] font-bold py-0 px-1.5">
+                                <ShieldCheck className="w-3 h-3 text-emerald-600" /> Verified
+                              </Badge>
+                            )}
+                            {item.isNearYou && (
+                              <Badge className="bg-sky-500/20 text-sky-700 dark:text-sky-400 border border-sky-500/30 text-[9px] font-bold py-0 px-1.5">Near you</Badge>
+                            )}
+                            {item.priority === "urgent" && (
+                              <Badge variant="destructive" className="text-[9px] uppercase font-bold py-0 px-1.5">Urgent</Badge>
+                            )}
+                            {item.boardStatus === "archived" && (
+                              <Badge className="bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[9px] font-bold py-0 px-1.5">Archived</Badge>
+                            )}
+                          </div>
+                          <h4 className="text-sm font-bold text-foreground line-clamp-1">{item.title}</h4>
+                          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{item.summary}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 self-end sm:self-start flex-shrink-0">
+                        <Button
+                          size="sm"
+                          variant={item.isFollowing ? "secondary" : "outline"}
+                          className="h-8 text-xs font-bold gap-1.5"
+                          disabled={followMutation.isPending || unfollowMutation.isPending}
+                          onClick={() => item.isFollowing
+                            ? unfollowMutation.mutate({ businessProfileId: item.businessProfileId })
+                            : followMutation.mutate({ businessProfileId: item.businessProfileId })}
+                        >
+                          {item.isFollowing ? "Following" : "Follow"}
+                        </Button>
+                        {item.profileSlug && (
+                          <Button size="sm" variant="ghost" className="h-8 text-xs font-semibold gap-1" onClick={() => navigate(`/directory/${item.profileSlug}`)}>
+                            View <ExternalLink className="w-3 h-3" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                {boardData.total > 20 && (
+                  <div className="flex justify-center gap-2 pt-4">
+                    <Button variant="outline" size="sm" disabled={boardPage === 1} onClick={() => setBoardPage((p) => p - 1)}>Previous</Button>
+                    <Button variant="outline" size="sm" disabled={boardPage * 20 >= boardData.total} onClick={() => setBoardPage((p) => p + 1)}>Next</Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Search & Status Filters for General & Business(/My Updates) Tabs */}
+        {(activeTab === "general" || (activeTab === "business" && businessView === "updates")) && (
           <div className="space-y-4">
             {/* List View */}
             {filteredNotifications.length === 0 ? (
@@ -497,6 +624,21 @@ export default function NoticeInbox() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Archived notices are never deleted -- past-deadline notices
+                  get a grace period before leaving this default view (longer
+                  for ones affecting businesses), and stay reachable here. */}
+              <button
+                onClick={() => { setShowArchived((v) => !v); setPage(1); }}
+                className={cn(
+                  "flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors",
+                  showArchived ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                title="Include archived notices"
+              >
+                <Archive className={cn("w-3.5 h-3.5", showArchived && "text-slate-600 dark:text-slate-400")} />
+                Archived
+              </button>
             </div>
 
             {/* Statutory Notices List */}

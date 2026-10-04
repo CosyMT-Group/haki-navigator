@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessFollows, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents, users } from "../../drizzle/schema";
 import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { getEffectivePlanSlug } from "../lib/entitlements";
 import { TRPCError } from "@trpc/server";
@@ -24,6 +24,47 @@ const REQUIREMENT_TYPES = [
   "membership", "payment", "approval", "consent", "certification",
   "previous_action", "other",
 ] as const;
+
+// Organization announcement lifecycle (public board + archive sweep):
+// routine content defaults to a 21-day shelf life before the grace period
+// starts counting down to archive; dated events/offers can override
+// expiresAt explicitly at publish time.
+const DEFAULT_ANNOUNCEMENT_LIFESPAN_DAYS = 21;
+// Grace period after expiresAt before an announcement leaves the default
+// board query -- never deleted, still fetchable with includeArchived:true.
+const ANNOUNCEMENT_ARCHIVE_GRACE_DAYS = 7;
+// Fallback for the (currently empty-in-production) announcements that
+// never got an expiresAt before this column existed.
+const ANNOUNCEMENT_NO_EXPIRY_ARCHIVE_DAYS = 28;
+
+function normalizeCountyForMatch(county: string | null | undefined): string | null {
+  if (!county) return null;
+  return county.trim().toLowerCase().replace(/\s*county$/i, "").replace(/-/g, " ");
+}
+
+// Idempotent, time-based, no cron service required: called at the top of
+// listAnnouncementBoard so archiving self-heals on read instead of needing
+// a scheduled job. Safe to call on every request -- it's a single indexed
+// UPDATE that only ever touches rows crossing the threshold for the first
+// time (archivedAt IS NULL guards re-touching already-archived rows).
+async function sweepAnnouncementArchiving(db: any) {
+  try {
+    await db.execute(sql`
+      UPDATE business_announcements SET "archivedAt" = now()
+      WHERE "archivedAt" IS NULL
+        AND "expiresAt" IS NOT NULL
+        AND "expiresAt" < now() - ${`${ANNOUNCEMENT_ARCHIVE_GRACE_DAYS} days`}::interval
+    `);
+    await db.execute(sql`
+      UPDATE business_announcements SET "archivedAt" = now()
+      WHERE "archivedAt" IS NULL
+        AND "expiresAt" IS NULL
+        AND "publishedAt" < now() - ${`${ANNOUNCEMENT_NO_EXPIRY_ARCHIVE_DAYS} days`}::interval
+    `);
+  } catch (err) {
+    console.warn("[sweepAnnouncementArchiving] failed:", (err as Error).message);
+  }
+}
 
 function buildContactVerification(profile: any) {
   const isVerified = profile.verificationStatus === "verified" || profile.claimStatus === "verified";
@@ -481,10 +522,14 @@ export const businessesRouter = router({
                   imageUrl: businessAnnouncements.imageUrl,
                   websiteUrl: businessAnnouncements.websiteUrl,
                   isVerified: businessAnnouncements.isVerified,
+                  priority: businessAnnouncements.priority,
+                  expiresAt: businessAnnouncements.expiresAt,
+                  deliveryCount: businessAnnouncements.deliveryCount,
+                  viewsCount: businessAnnouncements.viewsCount,
                   publishedAt: businessAnnouncements.publishedAt,
                 })
                 .from(businessAnnouncements)
-                .where(eq(businessAnnouncements.businessProfileId, profile.id))
+                .where(and(eq(businessAnnouncements.businessProfileId, profile.id), isNull(businessAnnouncements.archivedAt)))
                 .orderBy(desc(businessAnnouncements.publishedAt))
                 .limit(3);
             } catch (err) {
@@ -557,6 +602,17 @@ export const businessesRouter = router({
       const intelligenceScore = calculateBusinessIntelligenceScore(profile, reviews, inquiries, responses);
       const { humanJourneys: _humanJourneys, intelligenceMetrics, ...profileWithoutJourneyFields } = profile;
       const { journeyReferrals: _journeyReferrals, journeyReferralsTrend: _journeyReferralsTrend, ...publicIntelligenceMetrics } = intelligenceMetrics ?? {};
+      const [{ value: followerCount }] = await db.select({ value: count() })
+        .from(businessFollows)
+        .where(eq(businessFollows.businessProfileId, profile.id));
+      let isFollowing = false;
+      if (ctx.user) {
+        const [existingFollow] = await db.select({ id: businessFollows.id }).from(businessFollows)
+          .where(and(eq(businessFollows.userId, ctx.user.id), eq(businessFollows.businessProfileId, profile.id)))
+          .limit(1);
+        isFollowing = !!existingFollow;
+      }
+
       const publicProfile = {
         ...profileWithoutJourneyFields,
         ...(Object.keys(publicIntelligenceMetrics).length > 0 ? { intelligenceMetrics: publicIntelligenceMetrics } : {}),
@@ -565,6 +621,8 @@ export const businessesRouter = router({
         announcements,
         governmentRecord,
         operatingJurisdictions,
+        followerCount: Number(followerCount) || 0,
+        isFollowing,
       };
 
       return {
@@ -1422,6 +1480,12 @@ export const businessesRouter = router({
       websiteUrl: z.string().url().optional(),
       contactEmail: z.string().email().optional(),
       contactPhone: z.string().max(64).optional(),
+      priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
+      // Lets an org set a precise end date for a dated event/offer; when
+      // omitted, routine content defaults to a 21-day shelf life (see
+      // DEFAULT_ANNOUNCEMENT_LIFESPAN_DAYS below) before the archive sweep
+      // starts its grace period.
+      expiresAt: z.string().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1441,6 +1505,10 @@ export const businessesRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "You do not have publishing access to this business profile." });
       }
 
+      const resolvedExpiresAt = input.expiresAt
+        ? new Date(input.expiresAt)
+        : new Date(Date.now() + DEFAULT_ANNOUNCEMENT_LIFESPAN_DAYS * 24 * 60 * 60 * 1000);
+
       const [announcement] = await db.insert(businessAnnouncements).values({
         businessProfileId: profile.id,
         businessName: profile.name,
@@ -1454,12 +1522,19 @@ export const businessesRouter = router({
         websiteUrl: input.websiteUrl ?? profile.websiteUrl ?? null,
         contactEmail: input.contactEmail ?? profile.contactEmail ?? null,
         contactPhone: input.contactPhone ?? profile.contactPhone ?? null,
+        priority: input.priority,
+        expiresAt: resolvedExpiresAt,
       } as any).returning();
 
-      // Real recipients only: organization members (0 rows in production
-      // today -- ready for when real orgs onboard, never fabricated) plus
-      // the publisher's own receipt, matching the self-receipt pattern
-      // already established for polls/participation.
+      // Reach design (push vs. board, see listAnnouncementBoard below): the
+      // ONLY recipients that get an actual push notification (and increment
+      // someone's bell badge) are the publisher, organization members, and
+      // explicit followers -- three sets whose combined size is bounded by
+      // real opt-in relationships, never by total user count. Every other
+      // citizen still reaches this announcement through the public board,
+      // which is pull-based (they look, nothing is pushed), so it scales to
+      // any number of organizations publishing on any day without bombarding
+      // anyone's notification feed.
       const recipientUserIds = new Set<number>([ctx.user.id]);
       if (profile.organizationId) {
         const members = await db
@@ -1468,6 +1543,11 @@ export const businessesRouter = router({
           .where(and(eq(organizationMemberships.organizationId, profile.organizationId), eq(organizationMemberships.status, "active")));
         members.forEach((m) => recipientUserIds.add(m.userId));
       }
+      const followers = await db
+        .select({ userId: businessFollows.userId })
+        .from(businessFollows)
+        .where(eq(businessFollows.businessProfileId, profile.id));
+      followers.forEach((f) => recipientUserIds.add(f.userId));
 
       await Promise.all([...recipientUserIds].map((userId) => publishCivicNotification({
         userId,
@@ -1477,9 +1557,150 @@ export const businessesRouter = router({
         body: input.summary,
         entityType: "business_announcement",
         entityId: String(announcement.id),
+        priority: input.priority,
       })));
 
-      return announcement;
+      // Real delivery count, not fabricated -- the size of the push set
+      // actually notified above. Distinct from the board's viewsCount
+      // (pull-side reach, tracked separately via trackAnnouncementEvent).
+      await db.update(businessAnnouncements)
+        .set({ deliveryCount: recipientUserIds.size })
+        .where(eq(businessAnnouncements.id, announcement.id));
+
+      return { ...announcement, deliveryCount: recipientUserIds.size };
+    }),
+
+  // ─── Business Follows ─────────────────────────────────────────────────────
+  followBusiness: protectedProcedure
+    .input(z.object({ businessProfileId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.insert(businessFollows)
+        .values({ userId: ctx.user.id, businessProfileId: input.businessProfileId })
+        .onConflictDoNothing();
+      return { success: true, isFollowing: true };
+    }),
+
+  unfollowBusiness: protectedProcedure
+    .input(z.object({ businessProfileId: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      await db.delete(businessFollows)
+        .where(and(eq(businessFollows.userId, ctx.user.id), eq(businessFollows.businessProfileId, input.businessProfileId)));
+      return { success: true, isFollowing: false };
+    }),
+
+  getFollowStatus: publicProcedure
+    .input(z.object({ businessProfileId: z.number().int() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { isFollowing: false, followerCount: 0 };
+      const [{ value: followerCount }] = await db.select({ value: count() })
+        .from(businessFollows)
+        .where(eq(businessFollows.businessProfileId, input.businessProfileId));
+      let isFollowing = false;
+      if (ctx.user) {
+        const [existing] = await db.select({ id: businessFollows.id }).from(businessFollows)
+          .where(and(eq(businessFollows.userId, ctx.user.id), eq(businessFollows.businessProfileId, input.businessProfileId)))
+          .limit(1);
+        isFollowing = !!existing;
+      }
+      return { isFollowing, followerCount: Number(followerCount) || 0 };
+    }),
+
+  // ─── Public Announcement Board (pull, not push) ──────────────────────────
+  // The actual answer to "how does every organization reach the general
+  // public without bombarding it": nothing is force-fed into anyone's
+  // notification feed here. Every announcement always gets a slot on this
+  // board (ranked, not gated), the same way the existing Gazette/Ministries/
+  // Counties statutory notice board already absorbs volume today -- a
+  // citizen only sees what they scroll to. County match (when the viewer
+  // has one set) is ranked first since it's the one real, already-existing
+  // structured signal connecting a citizen to a nearby organization (see
+  // users.county / businessProfiles.county), ahead of priority and recency.
+  listAnnouncementBoard: publicProcedure
+    .input(z.object({
+      county: z.string().optional(),
+      category: z.string().optional(),
+      page: z.number().min(1).default(1),
+      limit: z.number().min(1).max(50).default(20),
+      includeArchived: z.boolean().default(false),
+    }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { items: [], total: 0 };
+
+      await sweepAnnouncementArchiving(db);
+
+      const viewerCounty = input.county
+        ?? (ctx.user ? (await db.select({ county: users.county }).from(users).where(eq(users.id, ctx.user.id)).limit(1))[0]?.county : null)
+        ?? null;
+
+      const conditions = [input.includeArchived ? undefined : isNull(businessAnnouncements.archivedAt)].filter(Boolean) as any[];
+      if (input.category && input.category !== "all") conditions.push(eq(businessAnnouncements.category, input.category));
+
+      const [{ value: total }] = await db.select({ value: count() })
+        .from(businessAnnouncements)
+        .where(conditions.length ? and(...conditions) : undefined);
+
+      // Normalized county comparison guards against the known "Nairobi" vs
+      // "Nairobi County" / hyphen-vs-space data-quality drift (separate,
+      // already-logged issue) so county ranking degrades gracefully instead
+      // of silently never matching for affected rows.
+      const normalizedViewerCounty = normalizeCountyForMatch(viewerCounty);
+      const priorityRank = sql<number>`CASE ${businessAnnouncements.priority} WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END`;
+      // A bare integer literal in ORDER BY is parsed by Postgres as an
+      // ordinal column-position reference (caught by the smoke test:
+      // "ORDER BY position 0 is not in select list", even parenthesized).
+      // Binding it as a query parameter instead of inline literal text
+      // sidesteps the ambiguity entirely -- a parameter is never an ordinal.
+      const countyRank = normalizedViewerCounty
+        ? sql<number>`CASE WHEN lower(regexp_replace(${businessProfiles.county}, '\\s*county$', '', 'i')) = ${normalizedViewerCounty} THEN 0 ELSE 1 END`
+        : sql<number>`${0}::int`;
+
+      const rows = await db
+        .select({
+          id: businessAnnouncements.id,
+          businessProfileId: businessAnnouncements.businessProfileId,
+          businessName: businessAnnouncements.businessName,
+          businessLogoUrl: businessAnnouncements.businessLogoUrl,
+          isVerified: businessAnnouncements.isVerified,
+          title: businessAnnouncements.title,
+          category: businessAnnouncements.category,
+          summary: businessAnnouncements.summary,
+          priority: businessAnnouncements.priority,
+          publishedAt: businessAnnouncements.publishedAt,
+          expiresAt: businessAnnouncements.expiresAt,
+          archivedAt: businessAnnouncements.archivedAt,
+          viewsCount: businessAnnouncements.viewsCount,
+          deliveryCount: businessAnnouncements.deliveryCount,
+          profileSlug: businessProfiles.slug,
+          county: businessProfiles.county,
+        })
+        .from(businessAnnouncements)
+        .innerJoin(businessProfiles, eq(businessProfiles.id, businessAnnouncements.businessProfileId))
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(countyRank, priorityRank, desc(businessAnnouncements.publishedAt))
+        .limit(input.limit)
+        .offset((input.page - 1) * input.limit);
+
+      let followedIds = new Set<number>();
+      if (ctx.user) {
+        const followed = await db.select({ businessProfileId: businessFollows.businessProfileId })
+          .from(businessFollows)
+          .where(eq(businessFollows.userId, ctx.user.id));
+        followedIds = new Set(followed.map((f) => f.businessProfileId));
+      }
+
+      const items = rows.map((row) => ({
+        ...row,
+        isNearYou: normalizedViewerCounty ? normalizeCountyForMatch(row.county) === normalizedViewerCounty : false,
+        isFollowing: followedIds.has(row.businessProfileId),
+      }));
+
+      return { items, total: Number(total) || 0 };
     }),
 
   respondToFeedback: protectedProcedure

@@ -162,7 +162,15 @@ export async function writeOrganizationCanonicalProfile(
         .from(jurisdictionAdministrativeLevels)
         .where(eq(jurisdictionAdministrativeLevels.code, input.countyCode))
         .limit(1);
-      if (county) { administrativeAreaId = county.id; countyName = county.name; }
+      // jurisdiction_administrative_levels.name is seeded with a " County"
+      // suffix (scripts/seed-all-47-counties.ts: `${COUNTIES[i]} County`) --
+      // fine as a dropdown label, but writing it verbatim here produced
+      // "Nairobi County" alongside the plain "Nairobi" that every other
+      // write path, KENYA_COUNTIES, and the countyCounts/Counties-Covered
+      // stat already use, silently inflating the real 47-county count to
+      // 48+ with a phantom duplicate county. Normalize to the plain form
+      // this org's stored county actually gets compared/grouped against.
+      if (county) { administrativeAreaId = county.id; countyName = county.name.replace(/\s+County$/i, ""); }
     }
     const existingLocation = await tx.select({ id: organizationLocations.id })
       .from(organizationLocations)

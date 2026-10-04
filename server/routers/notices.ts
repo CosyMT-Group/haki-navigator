@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { notices, noticeSources, noticeReads, noticeSaves, noticeVersions, noticeReviewEvents, noticeSubscriptions } from "../../drizzle/schema";
-import { eq, and, desc, count, sql, gte } from "drizzle-orm";
+import { eq, and, desc, count, sql, gte, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { publishCivicNotification } from "../_core/civicNotifications";
 import { dispatchRealtimeFeedEvent } from "../_core/realtimeFeed";
@@ -477,7 +477,7 @@ const FALLBACK_NOTICES = [
 ];
 
 type NoticeBoardCategory = "notices" | "gazette" | "ministries" | "counties" | "agencies" | "state_corps";
-type NoticeBoardStatus = "active" | "inactive" | "upcoming";
+type NoticeBoardStatus = "active" | "inactive" | "upcoming" | "archived";
 
 function classifyNoticeBoardCategory(notice: any): NoticeBoardCategory {
   const source = `${notice.sourceName || ""} ${notice.authorityType || ""}`.toLowerCase();
@@ -491,6 +491,7 @@ function classifyNoticeBoardCategory(notice: any): NoticeBoardCategory {
 }
 
 function getNoticeBoardStatus(notice: any): NoticeBoardStatus {
+  if (notice.archivedAt) return "archived";
   const now = Date.now();
   const publishedAt = new Date(notice.publishedAt || notice.publicationDate || notice.createdAt || now).getTime();
   const deadlineAt = notice.deadlineDate ? new Date(notice.deadlineDate).getTime() : null;
@@ -503,6 +504,47 @@ function withNoticeBoardMeta(notice: any) {
   return { ...notice, boardCategory: classifyNoticeBoardCategory(notice), boardStatus: getNoticeBoardStatus(notice) };
 }
 
+// Archival grace period, not deletion: a government notice past its
+// deadline stays fully visible/accessible (boardStatus "inactive") for
+// DEFAULT_GRACE_DAYS before the sweep below moves it out of the default
+// board query -- longer (BUSINESS_IMPACT_GRACE_DAYS) when it affects
+// businesses specifically (levy/regulation/tender categories, or affected
+// groups mentioning traders/employers/SMEs), since those are exactly the
+// notices a business may still need to act on or reference weeks later.
+// Still never hard-deleted either way -- archived rows remain fetchable
+// with listNotices({ includeArchived: true }).
+const DEFAULT_GRACE_DAYS = 14;
+const BUSINESS_IMPACT_GRACE_DAYS = 30;
+const NO_DEADLINE_ARCHIVE_DAYS = 180;
+const BUSINESS_IMPACT_CATEGORIES = sql`('levy', 'regulation', 'tender', 'county')`;
+const BUSINESS_IMPACT_KEYWORDS = ["%business%", "%trader%", "%sme%", "%employer%", "%enterprise%", "%commerc%"];
+
+async function sweepNoticeArchiving(db: any) {
+  try {
+    const businessImpactFilter = sql`(${notices.category} IN ${BUSINESS_IMPACT_CATEGORIES} OR ${notices.affectedGroups} ILIKE ANY(ARRAY[${sql.join(BUSINESS_IMPACT_KEYWORDS.map((k) => sql`${k}`), sql`, `)}]))`;
+
+    await db.execute(sql`
+      UPDATE notices SET "archivedAt" = now()
+      WHERE "archivedAt" IS NULL AND "isPublished" = true AND "deadlineDate" IS NOT NULL
+        AND "deadlineDate" < now() - ${`${DEFAULT_GRACE_DAYS} days`}::interval
+        AND NOT ${businessImpactFilter}
+    `);
+    await db.execute(sql`
+      UPDATE notices SET "archivedAt" = now()
+      WHERE "archivedAt" IS NULL AND "isPublished" = true AND "deadlineDate" IS NOT NULL
+        AND "deadlineDate" < now() - ${`${BUSINESS_IMPACT_GRACE_DAYS} days`}::interval
+        AND ${businessImpactFilter}
+    `);
+    await db.execute(sql`
+      UPDATE notices SET "archivedAt" = now()
+      WHERE "archivedAt" IS NULL AND "isPublished" = true AND "deadlineDate" IS NULL
+        AND "publishedAt" < now() - ${`${NO_DEADLINE_ARCHIVE_DAYS} days`}::interval
+    `);
+  } catch (err) {
+    console.warn("[sweepNoticeArchiving] failed:", (err as Error).message);
+  }
+}
+
 export const noticesRouter = router({
   getHomeNotices: publicProcedure
     .input(z.object({ includeHistory: z.boolean().optional() }).optional())
@@ -512,10 +554,11 @@ export const noticesRouter = router({
         const db = await getDb();
         const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
         const conditions = includeHistory
-          ? [eq(notices.isPublished, true)]
-          : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo)];
+          ? [eq(notices.isPublished, true), isNull(notices.archivedAt)]
+          : [eq(notices.isPublished, true), gte(notices.publishedAt, twelveHoursAgo), isNull(notices.archivedAt)];
 
         if (db) {
+          await sweepNoticeArchiving(db);
           // Was a plain select from `notices` alone -- classifyNoticeBoardCategory
           // (in withNoticeBoardMeta below) reads notice.sourceName/authorityType
           // to route into ministries/counties/agencies/state_corps, but those
@@ -548,6 +591,7 @@ export const noticesRouter = router({
               supersededById: notices.supersededById,
               isPublished: notices.isPublished,
               publishedAt: notices.publishedAt,
+              archivedAt: notices.archivedAt,
               createdAt: notices.createdAt,
               updatedAt: notices.updatedAt,
               sourceName: noticeSources.name,
@@ -624,14 +668,20 @@ export const noticesRouter = router({
       category: z.string().optional(),
       search: z.string().optional(),
       page: z.number().default(1),
-      limit: z.number().default(20)
+      limit: z.number().default(20),
+      // Never-delete archival: default view excludes archived (expired-plus-
+      // grace-period) notices so the active queue stays readable, but they
+      // remain fully fetchable here -- nothing is ever hard-deleted.
+      includeArchived: z.boolean().default(false),
     }))
     .query(async ({ ctx, input }) => {
       try {
         const db = await getDb();
         if (db) {
+          await sweepNoticeArchiving(db);
           const offset = (input.page - 1) * input.limit;
           const conditions = [eq(notices.isPublished, true)];
+          if (!input.includeArchived) conditions.push(isNull(notices.archivedAt));
 
           if (input.sourceId) {
             conditions.push(eq(notices.sourceId, input.sourceId));
@@ -684,6 +734,7 @@ export const noticesRouter = router({
               supersededById: notices.supersededById,
               isPublished: notices.isPublished,
               publishedAt: notices.publishedAt,
+              archivedAt: notices.archivedAt,
               createdAt: notices.createdAt,
               updatedAt: notices.updatedAt,
               sourceName: noticeSources.shortName,
@@ -714,7 +765,7 @@ export const noticesRouter = router({
           }
 
           return {
-            items: results.map((n: any) => ({
+            items: results.map((n: any) => withNoticeBoardMeta({
               ...n,
               isRead: readSet.has(n.id),
               isSaved: savedSet.has(n.id)
@@ -1001,4 +1052,26 @@ export const noticesRouter = router({
       return [];
     }
   }),
+
+  // Manual override of the time-based sweep -- an admin can pull a notice
+  // out of the active queue early (e.g. a business-impact notice turns out
+  // to be irrelevant sooner than its grace period), or bring one back if it
+  // was archived in error. Never a delete either direction.
+  adminArchiveNotice: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      await db.update(notices).set({ archivedAt: new Date() }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
+
+  adminUnarchiveNotice: adminProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      await db.update(notices).set({ archivedAt: null }).where(eq(notices.id, input.id));
+      return { success: true };
+    }),
 });

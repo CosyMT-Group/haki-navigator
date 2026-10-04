@@ -896,6 +896,17 @@ export const businessAnnouncements = pgTable("business_announcements", {
   websiteUrl: varchar("websiteUrl", { length: 512 }),
   contactEmail: varchar("contactEmail", { length: 320 }),
   contactPhone: varchar("contactPhone", { length: 64 }),
+  // Reach/lifecycle fields (public announcement board + anti-bombardment
+  // design): priority ranks the push tier (member/follower fan-out) and the
+  // board's default sort -- it never gates who the board shows the
+  // announcement to, only the order. expiresAt is when the organization's
+  // own content is considered stale (default +21 days, overridable for a
+  // dated event); archivedAt is a distinct, later point (set by the sweep
+  // in server/routers/businesses.ts, grace period after expiresAt) when it
+  // leaves the default board query. Never hard-deleted either way.
+  priority: varchar("priority", { length: 32 }).default("normal").notNull(), // "low" | "normal" | "high" | "urgent"
+  expiresAt: timestamp("expiresAt"),
+  archivedAt: timestamp("archivedAt"),
 
   // Aggregated Analytics
   deliveryCount: integer("deliveryCount").default(0).notNull(),
@@ -912,6 +923,24 @@ export const businessAnnouncements = pgTable("business_announcements", {
 });
 export type BusinessAnnouncementRow = typeof businessAnnouncements.$inferSelect;
 export type InsertBusinessAnnouncement = typeof businessAnnouncements.$inferInsert;
+
+// ─── Business Follows ──────────────────────────────────────────────────────
+// Explicit opt-in subscription: the one real-reach push channel that scales
+// independently of how many organizations exist, since fan-out size is
+// bounded by how many users actually chose to follow, not by total org
+// count or total citizen count. See notifications architecture notes in
+// server/routers/businesses.ts (publishAnnouncement) for how this is used
+// alongside organization membership and county-ranked public board reach.
+export const businessFollows = pgTable("business_follows", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId").notNull(),
+  businessProfileId: integer("businessProfileId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userBusinessUnique: unique("business_follows_user_business_unique").on(table.userId, table.businessProfileId),
+}));
+export type BusinessFollow = typeof businessFollows.$inferSelect;
+export type InsertBusinessFollow = typeof businessFollows.$inferInsert;
 
 export const organizationAnnouncementEvents = pgTable("organization_announcement_events", {
   id: serial("id").primaryKey(),
@@ -1084,6 +1113,13 @@ export const notices = pgTable("notices", {
   // into production, since keeping them would mean two real-looking but
   // permanently-null, never-populated columns for data the app already
   // computes correctly elsewhere.
+  // archivedAt is different from the above: it IS a genuine stored decision
+  // (never purely derivable from deadlineDate alone, since an admin can
+  // force-archive or un-archive early), set either by an admin override or
+  // by the time-based sweep in server/routers/notices.ts. A notice is never
+  // hard-deleted -- archiving only removes it from the default board query,
+  // it stays fetchable with includeArchived:true.
+  archivedAt: timestamp("archivedAt"),
   createdAt: timestamp("createdAt").defaultNow(),
   updatedAt: timestamp("updatedAt").defaultNow(),
 });
