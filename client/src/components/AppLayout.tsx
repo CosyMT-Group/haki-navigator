@@ -438,7 +438,7 @@ function isHideHeaderRoute(location: string): boolean {
 
 export default function AppLayout({ children, className }: AppLayoutProps) {
   const [location, navigate] = useLocation();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, loading: authLoading, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
   const hideHeader = isHideHeaderRoute(location);
@@ -676,7 +676,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                   </Button>
                 </Link>
 
-                <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} compact />
+                <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} loading={authLoading} compact />
               </div>
             </div>
           ) : (
@@ -768,7 +768,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     </button>
                   </div>
 
-                  <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} />
+                  <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} loading={authLoading} />
 
                   {/* Mobile hamburger */}
                   <Button

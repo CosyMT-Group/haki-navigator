@@ -24,6 +24,12 @@ interface AccountIdentityMenuProps {
   isAuthenticated: boolean;
   onLogout: () => void;
   compact?: boolean;
+  // auth.me's first-ever fetch (a hard page load, no cached session state)
+  // is indistinguishable from "signed out" by isAuthenticated alone --
+  // without this, a real signed-in user briefly/sometimes saw "Sign in"
+  // on every load. While the real answer is still in flight, render a
+  // neutral placeholder instead of asserting a state we don't know yet.
+  loading?: boolean;
 }
 
 function getInitials(name?: string | null) {
@@ -44,7 +50,7 @@ function getSafeBrandColor(value?: string | null) {
  * identity treatment and exposes the existing organization dashboard rather
  * than creating a second session or a parallel organization-account model.
  */
-export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact = false }: AccountIdentityMenuProps) {
+export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact = false, loading = false }: AccountIdentityMenuProps) {
   const ownedOrganization = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, {
     enabled: isAuthenticated,
     staleTime: 5 * 60_000,
@@ -70,6 +76,18 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
     staleTime: 5 * 60_000,
     retry: 0,
   });
+
+  if (!isAuthenticated && loading) {
+    return (
+      <div
+        aria-hidden
+        className={cn(
+          "animate-pulse rounded-xl bg-muted flex-shrink-0",
+          compact ? "h-8 w-16" : "h-9 w-24"
+        )}
+      />
+    );
+  }
 
   if (!isAuthenticated) {
     return (
