@@ -128,7 +128,9 @@ export const situationRouter = router({
             .from(ckmKnowledgeArticles)
             .where(eq(ckmKnowledgeArticles.isActive, true))
             .limit(50);
-        } catch (_) {}
+        } catch (e) {
+          console.error("Error loading knowledge articles and platform data:", e);
+        }
       }
 
       const templatesContext = templates.length > 0
