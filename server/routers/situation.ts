@@ -129,7 +129,7 @@ export const situationRouter = router({
             .where(eq(ckmKnowledgeArticles.isActive, true))
             .limit(50);
         } catch (e) {
-          console.error("Error loading knowledge articles and platform data:", e);
+          console.error("Error loading journey templates and knowledge base:", e);
         }
       }
 
@@ -254,7 +254,9 @@ export const situationRouter = router({
               turnType: aiResponse.turnType,
             },
           ]);
-        } catch (_) {}
+        } catch (e) {
+          console.error("Error saving conversation messages to database:", e);
+        }
       }
 
       return {
