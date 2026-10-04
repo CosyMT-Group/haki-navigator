@@ -545,7 +545,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
   const [locationDescription, setLocationDescription] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
-  const [submitted, setSubmitted] = useState<{ incidentId: number } | null>(null);
+  const [submitted, setSubmitted] = useState<{ incidentId: number; dimensionId: number | null } | null>(null);
   const [showMoreLocation, setShowMoreLocation] = useState(false);
   const [landmark, setLandmark] = useState("");
   const [road, setRoad] = useState("");
@@ -571,7 +571,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
         const result = await retryMutation.mutateAsync({ ...entry.payload, idempotencyKey: entry.idempotencyKey } as any);
         markSubmitted(entry.localId, result.incident.id);
         if (entry.payload.scenarioId === scenario?.id) {
-          setSubmitted({ incidentId: result.incident.id });
+          setSubmitted({ incidentId: result.incident.id, dimensionId: result.dimension?.id ?? null });
           setPendingState("idle");
         }
       } catch (e: any) {
@@ -660,7 +660,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
     try {
       const result = await reportMutation.mutateAsync({ ...payload, idempotencyKey: entry.idempotencyKey } as any);
       markSubmitted(entry.localId, result.incident.id);
-      setSubmitted({ incidentId: result.incident.id });
+      setSubmitted({ incidentId: result.incident.id, dimensionId: result.dimension?.id ?? null });
       setPendingState("idle");
       try {
         const raw = window.localStorage.getItem("haki_emergency_report_refs");
@@ -718,6 +718,7 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
             to track it under your account instead.
           </p>
         )}
+        {scenario && <DigitalOccurrenceBookStep dimensionId={submitted.dimensionId} scenarioKey={scenario.key} />}
       </div>
     );
   }
@@ -816,6 +817,202 @@ function ReportToHakiPanel({ scenarioKey, initialDescription }: { scenarioKey: s
   );
 }
 
+// ─── Digital Occurrence Book — fill it like a station's front desk would
+// ask, submit, get a number back. Drives the already-built, already-
+// researched Institutional Reporting backend (server/institutionalReporting/
+// — getPoliceReportGuidance's sourced matrix, SimulatedPoliceReportingAdapter)
+// which had zero frontend consumer until now. Deliberately does NOT ask for
+// a fresh narrative: "Section 13 — never re-ask the citizen's story" means
+// natureOfOccurrence is built server-side from the incident's own
+// description, exactly like a real station copies from what you already
+// told the officer at the counter, not a second interview from scratch.
+// Mounted in two places: inside ReportToHakiPanel's success state (covers
+// every EmergencyCaseFlow-based scenario — Road Accident, Robbery, Theft,
+// Domestic Violence, Sexual Assault, Child Abuse, FGM — automatically, since
+// eligibility comes from the backend matrix, not a hardcoded per-scenario
+// list here) and inside the Missing Person workflow's own bespoke flow.
+function DigitalOccurrenceBookStep({ dimensionId, scenarioKey }: { dimensionId: number | null; scenarioKey: string }) {
+  const { isAuthenticated } = useAuth();
+  const { data: guidance } = trpc.emergency.getPoliceReportGuidance.useQuery(
+    { scenarioKey }, { enabled: !!scenarioKey },
+  );
+  const [expanded, setExpanded] = useState(false);
+  const [relationship, setRelationship] = useState<"self" | "guardian" | "bystander" | "witness">("self");
+  const [contact, setContact] = useState("");
+  const [affectedPersonDescription, setAffectedPersonDescription] = useState("");
+  const [propertyInvolved, setPropertyInvolved] = useState("");
+  const [injurySustained, setInjurySustained] = useState<boolean | null>(null);
+  const [filedReportId, setFiledReportId] = useState<number | null>(null);
+  const [obResult, setObResult] = useState<{ value: string; provenance?: string } | null>(null);
+  const [rejection, setRejection] = useState<string | null>(null);
+
+  const createMutation = trpc.emergency.createInstitutionalReport.useMutation();
+  const submitMutation = trpc.emergency.submitInstitutionalReport.useMutation();
+  const retryMutation = trpc.emergency.retryInstitutionalReport.useMutation();
+  const referencesQuery = trpc.emergency.listInstitutionalReportsForDimension.useQuery(
+    { dimensionId: dimensionId ?? 0 },
+    { enabled: false },
+  );
+
+  if (!dimensionId || !scenarioKey) return null;
+  const recommended = guidance?.recommendation === "recommended";
+  if (!recommended && !expanded) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        className="text-[11px] font-semibold text-muted-foreground hover:text-primary underline"
+      >
+        File a Digital Occurrence Book anyway
+      </button>
+    );
+  }
+
+  const fileReport = async () => {
+    setRejection(null);
+    try {
+      const report = await createMutation.mutateAsync({
+        dimensionId,
+        institutionType: "police",
+        reporterRelationship: relationship,
+        reporterContact: contact.trim() || undefined,
+        affectedPersonDescription: affectedPersonDescription.trim() || undefined,
+        propertyInvolved: propertyInvolved.trim() || undefined,
+        injurySustained: injurySustained ?? undefined,
+        requestedExplicitly: !recommended,
+      });
+      setFiledReportId(report.id);
+
+      const idempotencyKey = `ob-${report.id}-${Date.now()}`;
+      const submitted = await submitMutation.mutateAsync({ institutionalReportId: report.id, idempotencyKey });
+
+      if (submitted.status === "rejected") {
+        setRejection(submitted.rejectionReason ?? "The digital occurrence book could not be filed.");
+        return;
+      }
+
+      const { data: withRefs } = await referencesQuery.refetch();
+      const obRef = withRefs?.find((r) => r.id === report.id)?.references?.find((ref: any) => ref.referenceType === "OB_NUMBER");
+      if (obRef) {
+        setObResult({ value: obRef.referenceValue, provenance: obRef.provenance ?? undefined });
+        toast.success(`Digital Occurrence Book filed — number ${obRef.referenceValue}`);
+      } else {
+        toast.success("Digital Occurrence Book filed.");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Could not file the Digital Occurrence Book right now.");
+    }
+  };
+
+  const retry = async () => {
+    if (!filedReportId) return;
+    setRejection(null);
+    try {
+      await retryMutation.mutateAsync({ institutionalReportId: filedReportId });
+      await fileReport();
+    } catch (e: any) {
+      toast.error(e?.message || "Could not retry.");
+    }
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <Shield className="h-4 w-4 text-blue-600" /> Digital Occurrence Book
+        </div>
+        <p className="text-xs text-muted-foreground">
+          <button onClick={() => { window.location.href = getLoginUrl(window.location.pathname + window.location.search); }} className="text-primary font-semibold underline inline-flex items-center gap-1">
+            <LogIn className="h-3 w-3" /> Sign in
+          </button>{" "}
+          to file a Digital Occurrence Book HAKI can generate a reference number for.
+        </p>
+      </div>
+    );
+  }
+
+  if (obResult) {
+    return (
+      <div className="rounded-xl bg-blue-500/5 border border-blue-500/30 p-3.5 space-y-2">
+        <div className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+          <CheckCircle2 className="h-4 w-4" /> Digital Occurrence Book filed
+        </div>
+        <p className="font-mono text-sm font-bold text-foreground select-all">{obResult.value}</p>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          This is HAKI's own digital record, not yet an official police OB entry — HAKI has no live integration with
+          the National Police Service's occurrence book system. Quote this number if you contact HAKI about this
+          case, and still present yourself (or this number) at the responsible station when it's safe to do so.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl bg-card border border-border p-3.5 space-y-3">
+      <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+        <Shield className="h-4 w-4 text-blue-600" /> Digital Occurrence Book
+      </div>
+      {guidance && (
+        <p className="text-[11px] text-muted-foreground leading-relaxed">{guidance.rationale}</p>
+      )}
+      <p className="text-[11px] text-muted-foreground">
+        Fill this the way a station's front desk would ask — HAKI generates a reference number when you submit.
+        This is a HAKI digital record, not yet synced to an official police OB.
+      </p>
+      {rejection && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-[11px] text-destructive flex items-center justify-between gap-2">
+          <span>{rejection}</span>
+          <Button size="sm" variant="outline" className="text-[11px] h-6 shrink-0" onClick={retry} disabled={retryMutation.isPending}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select
+          value={relationship}
+          onChange={(e) => setRelationship(e.target.value as typeof relationship)}
+          className="text-xs p-2.5 rounded-lg border bg-background outline-none"
+        >
+          <option value="self">Reporting for myself</option>
+          <option value="guardian">Reporting as a guardian</option>
+          <option value="bystander">Reporting as a bystander</option>
+          <option value="witness">Reporting as a witness</option>
+        </select>
+        <Input
+          type="text"
+          placeholder="Your phone number"
+          value={contact}
+          onChange={(e) => setContact(e.target.value)}
+          className="text-xs p-2.5 rounded-lg border bg-background outline-none"
+        />
+        <Input
+          type="text"
+          placeholder="Affected person (name/description, optional)"
+          value={affectedPersonDescription}
+          onChange={(e) => setAffectedPersonDescription(e.target.value)}
+          className="text-xs p-2.5 rounded-lg border bg-background outline-none sm:col-span-2"
+        />
+        <Input
+          type="text"
+          placeholder="Property involved (optional, e.g. for insurance)"
+          value={propertyInvolved}
+          onChange={(e) => setPropertyInvolved(e.target.value)}
+          className="text-xs p-2.5 rounded-lg border bg-background outline-none sm:col-span-2"
+        />
+      </div>
+      <CriticalQuestionToggle label="Was anyone injured?" value={injurySustained} onChange={setInjurySustained} />
+      <Button
+        onClick={fileReport}
+        disabled={createMutation.isPending || submitMutation.isPending}
+        className="w-full bg-blue-600 text-white hover:bg-blue-700 font-semibold text-xs py-2.5 rounded-xl gap-2"
+      >
+        {(createMutation.isPending || submitMutation.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shield className="h-4 w-4" />}
+        File Digital Occurrence Book
+      </Button>
+    </div>
+  );
+}
+
 // ─── Specialized Interactive Guided Workflow Component: Missing Person ───
 function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: { isMinor?: boolean; personLabel?: string }) {
   const [childName, setChildName] = useState("");
@@ -824,8 +1021,6 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
   const [lastLocation, setLastLocation] = useState("");
   const [photoUploaded, setPhotoUploaded] = useState(false);
   const [photoName, setPhotoName] = useState("");
-  const [obNumber, setObNumber] = useState("");
-  const [obSaved, setObSaved] = useState(false);
   const [alertRadius, setAlertRadius] = useState<"2km" | "5km" | "15km" | "national">("2km");
   const [alertTriggered, setAlertTriggered] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -835,7 +1030,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
   const missingPersonScenario = missingPersonScenarios?.find((s) => s.key === "missing_person");
   const reportIncidentMutation = trpc.emergency.reportIncident.useMutation();
   const reportMissingPersonMutation = trpc.emergency.reportMissingPerson.useMutation();
-  const [caseReference, setCaseReference] = useState<{ incidentId: number; caseId: number } | null>(null);
+  const [caseReference, setCaseReference] = useState<{ incidentId: number; caseId: number; dimensionId: number | null } | null>(null);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
@@ -855,7 +1050,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
       return;
     }
     try {
-      const { subject } = await reportIncidentMutation.mutateAsync({
+      const { subject, dimension } = await reportIncidentMutation.mutateAsync({
         scenarioId: missingPersonScenario.id,
         subjectType: "individual",
         description: clothing ? `Clothing: ${clothing}` : undefined,
@@ -868,7 +1063,7 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
         lastSeenDescription: lastLocation || undefined,
         isMinor,
       });
-      setCaseReference({ incidentId: subject.incidentId, caseId: record.id });
+      setCaseReference({ incidentId: subject.incidentId, caseId: record.id, dimensionId: dimension?.id ?? null });
       toast.success(`Filed with HAKI — case reference #${record.id}`);
     } catch (e: any) {
       toast.error(e?.message || "Could not file this report. Please continue with the alert and OB steps below.");
@@ -1088,39 +1283,25 @@ function MissingChildGuidedWorkflow({ isMinor = true, personLabel = "child" }: {
         </Button>
       </div>
 
-      {/* Step 5: Police OB Number — a personal note, not a police-linked
-          system. HAKI has no integration with police occurrence-book
-          records; this only saves the number for the reporter's own
-          reference on this device. */}
-      <div className="rounded-xl bg-card border border-border p-3.5 space-y-2">
+      {/* Step 5: a real Digital Occurrence Book, generated by HAKI's
+          Institutional Reporting backend once the trackable case above
+          exists (it needs that case's dimensionId) -- replaces the old
+          free-text "type in the number you got at the station" field,
+          which never generated anything and never connected to the real
+          simulated-adapter backend built for exactly this. */}
+      <div className="rounded-xl bg-card border border-border p-3.5 space-y-1.5">
         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Shield className="h-4 w-4 text-blue-600" />
-          Step 5: Note Your Police OB Number
+          Step 5: Digital Occurrence Book
         </div>
-        <p className="text-[11px] text-muted-foreground">
-          This saves the number here for your own reference only — it is not submitted to or synced with police records.
-        </p>
-        <div className="flex gap-2">
-          <Input
-            type="text"
-            placeholder="e.g. OB 24/28/07/2026 - Kilimani Police Station"
-            value={obNumber}
-            onChange={(e) => setObNumber(e.target.value)}
-            className="flex-1 text-xs p-2.5 rounded-lg border bg-background outline-none"
-          />
-          <Button
-            size="sm"
-            onClick={() => {
-              if (obNumber) {
-                setObSaved(true);
-                toast.success("OB number saved here for your reference.");
-              }
-            }}
-            className="bg-blue-600 text-white hover:bg-blue-700 text-xs"
-          >
-            {obSaved ? "Saved" : "Save OB"}
-          </Button>
-        </div>
+        {caseReference ? (
+          <DigitalOccurrenceBookStep dimensionId={caseReference.dimensionId} scenarioKey="missing_person" />
+        ) : (
+          <p className="text-[11px] text-muted-foreground">
+            File the trackable report in Step 3 above first — HAKI needs that case on file before it can generate a
+            Digital Occurrence Book number for it.
+          </p>
+        )}
       </div>
       <FirstAidChecklist scenarioKey="missing_person" />
     </div>
