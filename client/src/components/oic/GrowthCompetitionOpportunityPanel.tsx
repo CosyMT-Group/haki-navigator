@@ -36,7 +36,7 @@ function SectionCard({ icon: Icon, title, children }: { icon: React.ElementType;
     <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
       <CardContent className="p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
+          <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
           <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
         </div>
         {children}
@@ -111,11 +111,11 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
 
   return (
     <div className="space-y-4">
-      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
+      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
         <CardContent className="p-6 space-y-2">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary)" }}>Observed Directory Composition</h2>
+            <Building2 className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
+            <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Observed Directory Composition</h2>
           </div>
           <p className="text-sm text-[var(--oic-text)] leading-relaxed">
             {localPending ? "Checking how many other organizations share this category and county…" : sameCategoryCounty.isError ? (

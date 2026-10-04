@@ -214,7 +214,7 @@ export function IntelligenceExplorerPanel({ organizationId, organizationSlug }: 
       <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Telescope className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
+            <Telescope className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
             <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">Explore a real metric</h2>
           </div>
           <p className="text-xs text-[var(--oic-text-muted)]">

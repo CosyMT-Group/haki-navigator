@@ -30,6 +30,18 @@ import {
 import { cn } from "@/lib/utils";
 import { MetricProvenance } from "./MetricProvenance";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
+import { useOicFocusTarget } from "@/pages/oic/useOicFocus";
+
+// Cross-layer deep-link landing -- see the matching comment in
+// OperationsServiceIntelligencePanel.tsx.
+function FocusTarget({ focusKey, children }: { focusKey: string; children: React.ReactNode }) {
+  const { ref, isFocused } = useOicFocusTarget(focusKey);
+  return (
+    <div ref={ref} className="rounded-2xl transition-shadow" style={isFocused ? { boxShadow: "0 0 0 2px var(--oic-primary)" } : undefined}>
+      {children}
+    </div>
+  );
+}
 
 function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.ElementType; title: string; children: React.ReactNode; provenance?: React.ReactNode }) {
   return (
@@ -37,7 +49,7 @@ function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.
       <CardContent className="p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
+            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
             <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
           </div>
           {provenance}
@@ -177,6 +189,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
         </SectionCard>
       </div>
 
+      <FocusTarget focusKey="trust-signals">
       <SectionCard icon={Bell} title="Recent Trust Signals (30 days)">
         {recentSignals.length === 0 ? (
           <p className="text-xs text-[var(--oic-text-muted)]">No trust signals have been reported for this organization in the last 30 days.</p>
@@ -231,6 +244,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
           </>
         )}
       </SectionCard>
+      </FocusTarget>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard icon={History} title="Status History">

@@ -2,6 +2,16 @@
  * OIC — Executive Command Center (Section 1, the CEO's first screen, per the
  * product/UX reference mock).
  *
+ * Rebuilt per the "Command Center Dossier" design investigation: the lead
+ * surface is now a ranked attention feed, not a flat equal-weight metric
+ * grid -- the dossier's core finding was that the old layout answered "what
+ * are the numbers" when the real executive question is "what changed, and
+ * what needs me right now." Every item in the feed is the exact same real
+ * evidence the panel always computed (see the Signal-building logic below,
+ * unchanged in substance from the prior version), just composed as a door
+ * into its owning layer (via `?focus=`, see useOicFocus.ts) instead of a
+ * dead-end tile.
+ *
  * Assembles real signals from Operations & Service Intelligence
  * (ops.getMyOrganizationOperations), Trust telemetry
  * (ops.getOrganisationTrustProfile), and real per-organization activity
@@ -12,17 +22,16 @@
  * weighing trust vs. operations vs. bottlenecks into one number, and
  * presenting an undisclosed blend would be exactly the fabrication this
  * platform refuses to do (the mock's single 0-100 "pulse" score is
- * illustrative UX, not something HAKI can honestly compute yet).
- * Attention items are framed as what/why-it-matters/potential-action --
- * never a bare number, but also never inventing a "why" beyond what the
- * underlying row actually supports.
+ * illustrative UX, not something HAKI can honestly compute yet). The
+ * headline above the feed is a real, traceable count of real flagged
+ * items -- never a synthesized score standing in for one.
  */
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Gauge, ShieldCheck, Package, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw, Activity } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AttentionCard, type AttentionTone } from "./AttentionCard";
+import { Gauge, ShieldCheck, Package, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw, Activity, Radar } from "lucide-react";
 import { MetricProvenance } from "./MetricProvenance";
 import { OicNotYetConnected } from "./OicNotYetConnected";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
@@ -31,7 +40,7 @@ function Metric({ label, value, sub, provenance }: { label: string; value: React
   return (
     <div>
       <div className="flex items-center gap-1.5">
-        <div className="text-2xl font-black text-[var(--oic-text)]">{value}</div>
+        <div className="text-xl font-black text-[var(--oic-text)]">{value}</div>
         {provenance}
       </div>
       <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">{label}</div>
@@ -40,27 +49,27 @@ function Metric({ label, value, sub, provenance }: { label: string; value: React
   );
 }
 
-// Shaped like the real metric grid + attention card below, not a generic
-// spinner -- so the layout doesn't jump once data arrives.
+// Shaped like the real feed + evidence strip below, not a generic spinner --
+// so the layout doesn't jump once data arrives.
 function OverviewSkeleton() {
   return (
     <div className="space-y-4 animate-pulse">
+      <div className="h-7 w-72 rounded bg-[var(--oic-border)]" />
+      {[1, 2].map((i) => (
+        <Card key={i} className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+          <CardContent className="p-5 h-20" />
+        </Card>
+      ))}
       <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="space-y-2">
-                <div className="h-7 w-14 rounded bg-[var(--oic-border)]" />
+                <div className="h-6 w-14 rounded bg-[var(--oic-border)]" />
                 <div className="h-2.5 w-20 rounded bg-[var(--oic-border)] opacity-60" />
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-6 space-y-3">
-          <div className="h-4 w-40 rounded bg-[var(--oic-border)]" />
-          <div className="h-3 w-full max-w-md rounded bg-[var(--oic-border)] opacity-60" />
         </CardContent>
       </Card>
     </div>
@@ -107,51 +116,108 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
   const { offeringLandscape, geographicOperations, operationalStatus, bottlenecks, insights } = ops.data;
   const { qualityScore, trend, recentSignals, statisticalReliability } = trust.data;
   const engagementObserved = engagement.data?.dataStatus === "observed";
+  const qs = `?org=${encodeURIComponent(organizationSlug)}`;
 
   // Real, evidence-derived signal feed -- what changed, why it matters,
   // what to consider. Each item traces to an actual row; the "why it
   // matters" is a direct, mechanical restatement of that row, never an
-  // invented interpretation.
-  type Signal = { what: string; why: string; action: string; tone: "critical" | "warning" };
+  // invented interpretation. `focus` carries the item into its owning
+  // layer, pre-scoped (see useOicFocus.ts) -- this is the feed's door, not
+  // a dead-end tile.
+  type Signal = { eyebrow: string; what: string; why: string; tone: AttentionTone; icon: React.ElementType; href: string; cta: string };
   const signals: Signal[] = [];
   if (bottlenecks.total > 0) {
     signals.push({
-      what: `${bottlenecks.total} open operational bottleneck(s)`,
-      why: "These are recorded signals at warning severity or higher, on file right now.",
-      action: "Review them on Operations & Service Intelligence.",
+      eyebrow: "Operations",
+      what: `${bottlenecks.total} open operational bottleneck${bottlenecks.total > 1 ? "s" : ""}`,
+      why: "Recorded signals at warning severity or higher, on file right now.",
       tone: "warning",
+      icon: AlertTriangle,
+      href: `/business/intelligence/operations-service-intelligence${qs}&focus=bottlenecks`,
+      cta: "Review the bottlenecks",
     });
   }
   const unreviewedSignals = recentSignals.filter((s) => s.reviewStatus === "pending" || !s.reviewStatus).length;
   if (unreviewedSignals > 0) {
     signals.push({
-      what: `${unreviewedSignals} unreviewed trust signal(s) in the last 30 days`,
+      eyebrow: "Risk & Trust",
+      what: `${unreviewedSignals} unreviewed trust signal${unreviewedSignals > 1 ? "s" : ""} in the last 30 days`,
       why: "Signals awaiting review may indicate a real, unresolved issue.",
-      action: "Review them on Risk, Trust & Organizational Health.",
       tone: "warning",
+      icon: ShieldCheck,
+      href: `/business/intelligence/risk-trust-organizational-health${qs}&focus=trust-signals`,
+      cta: "Review the signals",
     });
   }
   if (trend.direction === "declining") {
     signals.push({
+      eyebrow: "Performance",
       what: "Service completion rate is declining vs. the prior period",
       why: "Measured directly from recorded service-performance periods.",
-      action: "Investigate on Operations & Service Intelligence.",
       tone: "critical",
+      icon: TrendingDown,
+      href: `/business/intelligence/operations-service-intelligence${qs}&focus=performance`,
+      cta: "Investigate the trend",
     });
   }
   if (operationalStatus.dataStatus === "observed" && operationalStatus.status?.operationalStatus && !["open", "operational"].includes(operationalStatus.status.operationalStatus)) {
     signals.push({
+      eyebrow: "Status",
       what: `Operational status is currently "${operationalStatus.status.operationalStatus}"`,
       why: "This is the organization's own last-recorded status.",
-      action: "Confirm this is still accurate.",
       tone: "critical",
+      icon: Activity,
+      href: `/business/intelligence/operations-service-intelligence${qs}&focus=status`,
+      cta: "Confirm this is still accurate",
     });
   }
+  // Rank critical above warning -- the feed's whole point is "what's most
+  // likely to need a decision from you first," not insertion order.
+  signals.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "critical" ? -1 : 1));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
+      {/* Hero: a real, traceable count -- never a synthesized score standing
+          in for one (see this file's header comment and the dossier's
+          Layer-1 boundary note). */}
+      <div className="space-y-1">
+        <h1 className="font-display text-[26px] sm:text-[30px] font-bold leading-tight text-[var(--oic-text)]">
+          {signals.length === 0
+            ? "Nothing needs you right now."
+            : `${signals.length} item${signals.length > 1 ? "s" : ""} need${signals.length === 1 ? "s" : ""} your attention.`}
+        </h1>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          Ranked by what's most likely to need a decision from you — not a blended score. HAKI has no disclosed, defensible way to weigh
+          trust against operations against demand into one number, so it doesn't pretend to.
+        </p>
+      </div>
+
+      {signals.length === 0 ? (
+        <AttentionCard
+          tone="positive"
+          icon={CheckCircle2}
+          eyebrow="All clear"
+          what="No open bottlenecks, no unreviewed signals, and performance isn't declining."
+          why="This reflects every real signal HAKI currently tracks for this organization — it will update the moment something real changes."
+        />
+      ) : (
+        <div className="space-y-3">
+          {signals.map((s, i) => (
+            <AttentionCard key={i} tone={s.tone} icon={s.icon} eyebrow={s.eyebrow} what={s.what} why={s.why} action={{ label: s.cta, href: s.href }} />
+          ))}
+        </div>
+      )}
+
+      {/* Evidence strip: the same core metrics the old layout led with,
+          demoted to supporting context beneath the feed -- still the first
+          thing an executive would want to verify a flagged item against,
+          just no longer competing with it for attention. */}
       <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <Metric
               label="Trust score"
@@ -164,26 +230,23 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
             <Metric
               label="Performance trend"
               value={
-                <span className="inline-flex items-center gap-1 text-xl">
-                  {trend.direction === "improving" && <TrendingUp className="w-5 h-5 text-emerald-500" />}
-                  {trend.direction === "declining" && <TrendingDown className="w-5 h-5 text-red-500" />}
-                  {(trend.direction === "stable" || trend.direction === "insufficient_data") && <Minus className="w-5 h-5 text-[var(--oic-text-muted)]" />}
+                <span className="inline-flex items-center gap-1 text-base">
+                  {trend.direction === "improving" && <TrendingUp className="w-4 h-4 text-emerald-500" />}
+                  {trend.direction === "declining" && <TrendingDown className="w-4 h-4 text-red-500" />}
+                  {(trend.direction === "stable" || trend.direction === "insufficient_data") && <Minus className="w-4 h-4 text-[var(--oic-text-muted)]" />}
                   <span className="capitalize">{trend.direction.replace("_", " ")}</span>
                 </span>
               }
               provenance={<MetricProvenance kind="derived" source="ops_service_performance, last 2 recorded periods" />}
             />
           </div>
-          <p className="text-[10px] text-[var(--oic-text-muted)] opacity-80 pt-4 border-t border-[var(--oic-border)] mt-4">
-            Shown separately, not combined into one score — HAKI does not have a disclosed, defensible way to weigh trust against operations against bottlenecks into a single number yet.
-          </p>
         </CardContent>
       </Card>
 
       <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
+            <Activity className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
             <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">Real Activity (last 90 days)</h2>
           </div>
           {!engagementObserved ? (
@@ -234,45 +297,17 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-6 space-y-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">What Needs Attention</h2>
-          </div>
-          {signals.length === 0 ? (
-            <div className="flex items-center gap-2 text-sm text-[var(--oic-text-muted)]">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              Nothing flagged right now — no open bottlenecks, no unreviewed signals, and performance isn't declining.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {signals.map((s, i) => (
-                <div key={i} className="flex gap-3">
-                  <span className={cn("mt-1.5 h-1.5 w-1.5 rounded-full shrink-0", s.tone === "critical" ? "bg-red-500" : "bg-amber-500")} />
-                  <div>
-                    <p className="text-sm font-bold text-[var(--oic-text)]">{s.what}</p>
-                    <p className="text-xs text-[var(--oic-text-muted)]">{s.why}</p>
-                    <p className="text-xs font-semibold mt-0.5" style={{ color: "var(--oic-primary)" }}>{s.action}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       {insights.length > 0 && (
-        <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
+        <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
           <CardContent className="p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <Gauge className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-              <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary)" }}>Operating Picture</h2>
+              <Radar className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
+              <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Operating Picture</h2>
             </div>
             <ul className="space-y-1.5">
               {insights.map((insight, i) => (
                 <li key={i} className="text-sm text-[var(--oic-text)] leading-relaxed flex gap-2">
-                  <span style={{ color: "var(--oic-primary)" }}>•</span>
+                  <span style={{ color: "var(--oic-primary-fg)" }}>•</span>
                   <span>{insight}</span>
                 </li>
               ))}
@@ -281,17 +316,17 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
         </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Link
-          href={`/business/intelligence/operations-service-intelligence?org=${encodeURIComponent(organizationSlug)}`}
-          className="flex items-center gap-3 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-4 transition-colors hover:border-[var(--oic-primary)]"
+          href={`/business/intelligence/operations-service-intelligence${qs}`}
+          className="flex items-center gap-3 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-4 transition-colors hover:border-[var(--oic-primary-fg)]"
         >
           <Package className="h-4 w-4 text-[var(--oic-text-muted)] shrink-0" />
           <p className="text-xs text-[var(--oic-text-muted)]">Full service, location, and performance detail is on <span className="font-bold text-[var(--oic-text)]">Operations & Service Intelligence</span>.</p>
         </Link>
         <Link
-          href={`/business/intelligence/market-customer-intelligence?org=${encodeURIComponent(organizationSlug)}`}
-          className="flex items-center gap-3 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-4 transition-colors hover:border-[var(--oic-primary)]"
+          href={`/business/intelligence/market-customer-intelligence${qs}`}
+          className="flex items-center gap-3 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-4 transition-colors hover:border-[var(--oic-primary-fg)]"
         >
           <ShieldCheck className="h-4 w-4 text-[var(--oic-text-muted)] shrink-0" />
           <p className="text-xs text-[var(--oic-text-muted)]">Demand, customers, and journey detail is on <span className="font-bold text-[var(--oic-text)]">Market & Customer Intelligence</span>.</p>

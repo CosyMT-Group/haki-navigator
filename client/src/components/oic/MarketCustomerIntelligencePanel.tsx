@@ -49,7 +49,7 @@ function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.
       <CardContent className="p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
+            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
             <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
           </div>
           {provenance}
@@ -171,11 +171,11 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
         </Card>
       ) : (
         <>
-          <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
+          <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
             <CardContent className="p-6 space-y-2">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" style={{ color: "var(--oic-primary)" }} />
-                <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary)" }}>Category Search Demand (90 days)</h2>
+                <TrendingUp className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
+                <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Category Search Demand (90 days)</h2>
               </div>
               <p className="text-sm text-[var(--oic-text)] leading-relaxed">
                 HAKI now records every real directory search that carries a category, industry, county, or free-text query. This is genuine
