@@ -137,32 +137,45 @@ export default function Home() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
-        {/* No wash, no blur, no haze on the photo itself -- it must read
-            100% sharp. The ONLY thing sitting on top of it is a plain
-            opacity gradient (dark fading to fully transparent), which is
-            not a blur/filter, just a tint for the text to sit on -- the
-            photo underneath stays crisp everywhere, including where the
-            tint is strongest. Blue-dark, matching the brand's ink, not the
-            warm amber tried earlier. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.15_0.03_255)]/90 via-[oklch(0.18_0.035_250)]/55 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.13_0.03_255)]/55 via-transparent to-transparent pointer-events-none lg:hidden" />
+        {/* Nothing on top of the photo at all -- no scrim, no wash, no
+            blur. It must read fully clear everywhere, including behind the
+            headline on the left. Legibility for the white text comes from
+            a drop-shadow on the text itself (below), not from darkening
+            the image. */}
 
         <div className="container relative">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14 items-stretch">
             {/* Left: thesis + console */}
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.86_0.09_85)] mb-2.5 sm:mb-4">
+              {/* No scrim anywhere on the photo -- legibility for this
+                  floating text comes entirely from a heavy multi-layer
+                  drop-shadow (tight dark edge + mid + wide halo), strong
+                  enough to hold up against the brightest sky in the photo,
+                  not from darkening the image underneath it. */}
+              <p
+                className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.88_0.1_85)] mb-2.5 sm:mb-4"
+                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 20px rgba(0,0,0,0.6)" }}
+              >
                 Human Navigation Infrastructure
               </p>
 
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl">
+              <h1
+                className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl"
+                style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
+              >
                 Navigate life's{" "}
-                <span className="bg-gradient-to-r from-[oklch(0.86_0.11_85)] to-[oklch(0.96_0.03_95)] bg-clip-text text-transparent">
+                <span
+                  className="text-[oklch(0.80_0.14_80)]"
+                  style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
+                >
                   situations with clarity.
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-white/75 leading-relaxed mb-4 sm:mb-7 max-w-lg">
+              <p
+                className="text-sm sm:text-base text-white leading-relaxed mb-4 sm:mb-7 max-w-lg"
+                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 18px rgba(0,0,0,0.6)" }}
+              >
                 Complex institutional journeys, turned into clear, verified, step-by-step action plans —
                 for the people navigating them, not the systems that created them.
               </p>
@@ -174,7 +187,7 @@ export default function Home() {
                   tint to match; the Navigate button stays the normal solid
                   primary button, since the one real action here still
                   needs to read as a button. */}
-              <div className="rounded-2xl border border-white/25 bg-white/15 shadow-xl shadow-black/30 max-w-xl">
+              <div className="rounded-2xl border border-white/15 bg-black/40 shadow-xl shadow-black/30 max-w-xl">
                 <div className="p-3.5 sm:p-4">
                   <label htmlFor="home-situation-input" className="block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70 mb-2">
                     What do you need to navigate?
@@ -240,7 +253,7 @@ export default function Home() {
                 Same translucent-tint-not-blur treatment as the console, for
                 the same reason: the skyline should read through sharp, not
                 sit behind a flat card or a blurred one. */}
-            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-white/25 bg-white/15 shadow-xl shadow-black/30 p-5">
+            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-white/15 bg-black/40 shadow-xl shadow-black/30 p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 mb-4">
                 Live on HAKI
               </p>
