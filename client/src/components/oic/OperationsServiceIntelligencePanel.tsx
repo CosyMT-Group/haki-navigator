@@ -17,6 +17,14 @@
  * recorded period -- this table is expected to be empty for most
  * organizations right now, so the honest-empty state is the common case,
  * not a bug.
+ *
+ * Executive Intelligence Architecture pass (Phase 3): opens on the single
+ * highest-priority real insight as a stated headline instead of a labeled
+ * card, and gains the same Metric-based evidence strip Layers 1 and 2
+ * already use -- one visual system, not three. The dominant Service
+ * Performance radar (added in the previous pass) is unchanged in both
+ * logic and position. No query, no data shape, and no honest-empty branch
+ * changed; only composition did.
  */
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,6 +48,21 @@ import {
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 import { useOicFocusTarget } from "@/pages/oic/useOicFocus";
+import { Metric } from "./Metric";
+
+function EvidenceStrip({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+      <CardContent className="p-6">
+        <div className="flex items-center gap-2 mb-5">
+          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
+      </CardContent>
+    </Card>
+  );
+}
 
 // Cross-layer deep-link landing (Command Center Dossier, section D): wraps a
 // SectionCard so the Executive Command Center's attention feed can scroll
@@ -158,30 +181,62 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
   const { offeringLandscape, geographicOperations, operationalStatus, servicePerformance, trend, serviceExperience, bottlenecks, insights } = data;
   const latestPeriod = servicePerformance.periods?.[0];
   const radarData = latestPeriod ? buildRadarData(latestPeriod) : [];
+  const [headline, ...supportingInsights] = insights;
 
   return (
-    <div className="space-y-4">
-      {/* I: Operational Insights — summary first, evidence below */}
-      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
-        <CardContent className="p-6 space-y-3">
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Operational Insights</h2>
-          </div>
-          {insights.length === 0 ? (
-            <EmptyNote>No operational signals to summarize yet.</EmptyNote>
-          ) : (
+    <div className="space-y-8">
+      {/* Hero: the single highest-priority real, mechanically-generated
+          insight stated as a headline -- same "signal first" move Layers 1
+          and 2 open on, not a separately-labeled card competing with the
+          dominant surface below for attention. */}
+      <div className="space-y-1">
+        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
+          {headline ?? "No operational signals to summarize yet."}
+        </h1>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          How well this organization is serving the demand it has — its own on-file catalogue, real operational status, and real service-performance telemetry, never simulated.
+        </p>
+      </div>
+
+      <EvidenceStrip>
+        <Metric label="Services & products" value={offeringLandscape.total} sub={`${geographicOperations.total} location(s) on file`} />
+        <Metric
+          label="Operational status"
+          value={operationalStatus.dataStatus === "observed" ? operationalStatus.status.operationalStatus : "—"}
+          sub={operationalStatus.dataStatus === "observed" ? undefined : "not yet recorded"}
+        />
+        <Metric label="Open bottlenecks" value={bottlenecks.total} sub={bottlenecks.total > 0 ? "needs attention" : "none recorded"} />
+        <Metric
+          label="Performance trend"
+          value={
+            <span className="inline-flex items-center gap-1 text-base">
+              {trend.direction === "improving" && <TrendingUp className="w-4 h-4 text-emerald-500" />}
+              {trend.direction === "declining" && <TrendingDown className="w-4 h-4 text-red-500" />}
+              {(trend.direction === "stable" || trend.direction === "insufficient_data") && <Minus className="w-4 h-4 text-[var(--oic-text-muted)]" />}
+              <span className="capitalize">{trend.direction.replace("_", " ")}</span>
+            </span>
+          }
+        />
+      </EvidenceStrip>
+
+      {supportingInsights.length > 0 && (
+        <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
+          <CardContent className="p-6 space-y-3">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
+              <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Also worth knowing</h2>
+            </div>
             <ul className="space-y-1.5">
-              {insights.map((insight, i) => (
+              {supportingInsights.map((insight, i) => (
                 <li key={i} className="text-sm text-[var(--oic-text)] leading-relaxed flex gap-2">
                   <span style={{ color: "var(--oic-primary-fg)" }}>•</span>
                   <span>{insight}</span>
                 </li>
               ))}
             </ul>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Dominant surface: the richest real visual on this screen (the
           performance radar) gets a full-width row of its own, per the
