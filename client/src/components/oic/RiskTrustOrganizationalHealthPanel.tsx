@@ -12,6 +12,11 @@
  * from real signal severity counts over the trailing 30 days (see
  * riskTierFromSignals below) -- a real, traceable calculation, not a
  * fabricated precision score.
+ *
+ * Executive Intelligence Architecture pass (Phase 5): opens on the same
+ * real stated-headline hero and Metric-based evidence strip Layers 1-4
+ * already use. No query, no data shape, and no honest-empty branch
+ * changed -- only composition did.
  */
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,11 +31,27 @@ import {
   Bell,
   MessageSquareWarning,
   RefreshCw,
+  Gauge,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MetricProvenance } from "./MetricProvenance";
+import { Metric } from "./Metric";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import { useOicFocusTarget } from "@/pages/oic/useOicFocus";
+
+function EvidenceStrip({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+      <CardContent className="p-6">
+        <div className="flex items-center gap-2 mb-5">
+          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
+      </CardContent>
+    </Card>
+  );
+}
 
 // Cross-layer deep-link landing -- see the matching comment in
 // OperationsServiceIntelligencePanel.tsx.
@@ -159,7 +180,31 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
+      {/* Hero: a real stated headline, matching Layers 1-4. */}
+      <div className="space-y-1">
+        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
+          {orgScore == null
+            ? "No trust score has been computed for this organization yet."
+            : `Trust score is ${orgScore.toFixed(0)}/100${vsSector ? `, ${vsSector}` : ""}.`}
+        </h1>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to compute a 0-100 risk number yet.
+        </p>
+      </div>
+
+      <EvidenceStrip>
+        <Metric
+          label="Trust score"
+          value={orgScore != null ? orgScore.toFixed(0) : "—"}
+          sub={orgScore == null ? "not yet scored" : "out of 100"}
+          provenance={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}
+        />
+        <Metric label="Risk tier" value={<Badge className={cn("text-[10px] font-black uppercase tracking-wider border px-2 py-0.5", risk.tone)}>{risk.label}</Badge>} sub="trailing 30 days" />
+        <Metric label="Recent signals" value={recentSignals.length} sub="last 30 days" />
+        <Metric label="Negative feedback" value={totalFeedback > 0 ? negativeFeedback : "—"} sub={totalFeedback > 0 ? `of ${totalFeedback} report(s)` : "none on file"} />
+      </EvidenceStrip>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard
           icon={ShieldCheck}
