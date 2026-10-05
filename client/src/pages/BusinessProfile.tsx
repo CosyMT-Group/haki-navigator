@@ -43,6 +43,7 @@ import {
   Landmark,
   LineChart,
   Link2,
+  Linkedin,
   MapPin,
   Megaphone,
   MessageCircle,
@@ -54,9 +55,11 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Twitter,
   UserCheck,
   UserPlus,
   UserRound,
+  Youtube,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -148,7 +151,7 @@ export default function BusinessProfile() {
   // Center (real per-org engagement, not blocking/toasted -- a failed log
   // must never interrupt someone actually calling/visiting a site).
   const trackEventMutation = trpc.analytics.trackEvent.useMutation();
-  const trackContactClick = (method: "phone" | "website" | "directions" | "email") => {
+  const trackContactClick = (method: "phone" | "website" | "directions" | "email" | "whatsapp" | "twitter" | "linkedin" | "youtube") => {
     if (!profileData.id) return;
     trackEventMutation.mutate({
       eventType: "contact_clicked",
@@ -196,6 +199,11 @@ export default function BusinessProfile() {
   const industry = profileData.industry || profileData.category || "Organization";
   const website = safeUrl(profileData.websiteUrl || profileData.website);
   const phone = profileData.contactPhone || profileData.phone;
+  const socialLinks = (profileData.socialLinks ?? {}) as { twitter?: string; youtube?: string; linkedin?: string; whatsapp?: string };
+  const socialTwitter = safeUrl(socialLinks.twitter);
+  const socialYoutube = safeUrl(socialLinks.youtube);
+  const socialLinkedin = safeUrl(socialLinks.linkedin);
+  const socialWhatsapp = socialLinks.whatsapp ? socialLinks.whatsapp.replace(/[^\d+]/g, "") : null;
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
   // An organization's own primaryColor is a real, deliberate branding
@@ -442,6 +450,10 @@ export default function BusinessProfile() {
             {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-10 rounded-md px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
             <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-md bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
             {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
+            {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /></Button></a>}
+            {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="X / Twitter"><Twitter className="h-4 w-4" /></Button></a>}
+            {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="LinkedIn"><Linkedin className="h-4 w-4" /></Button></a>}
+            {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="YouTube"><Youtube className="h-4 w-4" /></Button></a>}
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
             <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
             <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>

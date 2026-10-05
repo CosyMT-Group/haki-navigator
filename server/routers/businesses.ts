@@ -17,6 +17,20 @@ import { writeOrganizationCanonicalProfile } from "../lib/organizationOrchestrat
 // already uses (client/src/lib/ecosystemIntelligence.ts). Never free text.
 const SECONDARY_INDUSTRIES_LIMIT = 4;
 
+// business_profiles.socialLinks has existed since migration as a bare json
+// column (comment: "{ twitter, linkedin, facebook, instagram, whatsapp }")
+// but had zero read or write call sites anywhere in the app -- an org could
+// never actually set these through any form. This is the first real write
+// path for it, reused by updateMyOrganization below. whatsapp is a phone
+// number (click-to-chat), not a URL, so it gets its own validation shape;
+// the rest are platform profile URLs.
+const SOCIAL_LINKS_SCHEMA = z.object({
+  twitter: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+  youtube: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+  linkedin: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+  whatsapp: z.string().trim().min(7, "Enter a valid WhatsApp number").max(20).optional().or(z.literal("")),
+}).partial();
+
 // Gate 13 fix — the real requirement-type vocabulary, matching the
 // checklist's own Part K enumeration.
 const REQUIREMENT_TYPES = [
@@ -1011,6 +1025,121 @@ export const businessesRouter = router({
       };
     }),
 
+  // Admin-only bootstrap for a real gap: an `organizations` row that was
+  // seeded some other way (government/CKM/institution import, or just
+  // `organizations` + `organization_names` with no profile) has no path
+  // today to BECOME a claimable business profile -- registerOrganization
+  // always creates a brand-new `organizations` row (and would correctly
+  // reject this as a duplicate via findLikelyExistingOrganization if
+  // pointed at a name that already exists), and submitClaimRequest can
+  // only claim a `business_profiles` row that already exists. This
+  // mutation creates that missing `business_profiles` row FOR an existing
+  // organizationId -- never a new organizations row -- so the normal
+  // submitClaimRequest -> adminApproveClaim flow can then run unmodified.
+  // Shares the same canonical write path (writeOrganizationCanonicalProfile)
+  // as registerOrganization/updateMyOrganization rather than a third,
+  // competing set of business rules.
+  adminAttachBusinessProfile: adminProcedure
+    .input(z.object({
+      organizationId: z.number().int(),
+      acronym: z.string().trim().max(32).optional(),
+      taxonomyNodeSlug: z.string().trim().max(160).optional(),
+      institutionType: z.string().trim().max(128).optional(),
+      industry: z.string().trim().max(128).optional(),
+      registrationNumber: z.string().trim().max(128).optional(),
+      contactEmail: z.string().trim().email("Enter a valid contact email"),
+      contactPhone: z.string().trim().min(7, "Enter a valid contact phone number").max(20),
+      area: z.string().trim().min(2, "Area/locality is required").max(128),
+      countyCode: z.string().trim().max(16).optional(),
+      town: z.string().trim().max(128).optional(),
+      physicalAddress: z.string().trim().max(2000).optional(),
+      description: z.string().trim().max(2000).optional(),
+      websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      logoUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+    }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+
+      const [org] = await db.select({ id: organizations.id, canonicalName: organizations.canonicalName })
+        .from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
+      if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+
+      const [existingProfile] = await db.select({ id: businessProfiles.id })
+        .from(businessProfiles).where(eq(businessProfiles.organizationId, input.organizationId)).limit(1);
+      if (existingProfile) {
+        throw new TRPCError({ code: "CONFLICT", message: "This organization already has a business profile." });
+      }
+
+      const slugBase = org.canonicalName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "") || "organization";
+      const slug = `${slugBase}-${Date.now().toString(36)}`;
+
+      const { created, writeResult } = await db.transaction(async (tx: any) => {
+        const [createdRow] = await tx.insert(businessProfiles).values({
+          name: org.canonicalName,
+          slug,
+          category: "Other", // corrected below once the real taxonomy path resolves
+          subcategory: null,
+          industry: input.industry || null,
+          registrationNumber: input.registrationNumber || null,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          area: input.area,
+          county: null, // resolved below from countyCode via the real registry
+          town: input.town || null,
+          physicalAddress: input.physicalAddress || null,
+          description: input.description || null,
+          websiteUrl: input.websiteUrl || null,
+          logoUrl: input.logoUrl || null,
+          institutionType: input.institutionType || null,
+          claimStatus: "unclaimed",
+          verificationStatus: "unverified",
+          isActive: true,
+          organizationId: org.id,
+        } as any).returning();
+
+        const result = await writeOrganizationCanonicalProfile(tx, {
+          organizationId: org.id,
+          name: org.canonicalName,
+          acronym: input.acronym,
+          taxonomyNodeSlug: input.taxonomyNodeSlug,
+          institutionTypeLabel: input.institutionType,
+          countyCode: input.countyCode,
+          town: input.town,
+          area: input.area,
+          physicalAddress: input.physicalAddress,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          websiteUrl: input.websiteUrl,
+        }, { isCreate: true });
+
+        if (result.classification || result.location) {
+          const path = result.classification?.path ?? [];
+          await tx.update(businessProfiles).set({
+            category: result.classification?.sectorLabel ?? "Other",
+            subcategory: result.classification?.subcategoryLabel ?? null,
+            sectorCategoryId: path[0]?.id ?? null,
+            sectorSubcategoryId: path[1]?.id ?? null,
+            county: result.location?.countyName ?? null,
+          }).where(eq(businessProfiles.id, createdRow.id));
+        }
+
+        return { created: createdRow, writeResult: result };
+      });
+
+      return {
+        success: true,
+        id: created.id,
+        slug: created.slug,
+        organizationId: created.organizationId,
+        summary: {
+          name: org.canonicalName,
+          classificationPath: writeResult.classification?.path.map((p) => p.label) ?? [],
+          county: writeResult.location?.countyName ?? null,
+        },
+      };
+    }),
+
   // Organization Input Form -> Canonical Database Orchestration: the Edit
   // counterpart to registerOrganization, sharing the exact same canonical
   // mapping via writeOrganizationCanonicalProfile rather than a second,
@@ -1033,6 +1162,7 @@ export const businessesRouter = router({
       physicalAddress: z.string().trim().max(2000).optional(),
       description: z.string().trim().max(2000).optional(),
       websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      socialLinks: SOCIAL_LINKS_SCHEMA.optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1080,6 +1210,10 @@ export const businessesRouter = router({
         if (input.physicalAddress !== undefined) updates.physicalAddress = input.physicalAddress || null;
         if (input.contactEmail !== undefined) updates.contactEmail = input.contactEmail;
         if (input.contactPhone !== undefined) updates.contactPhone = input.contactPhone;
+        if (input.socialLinks !== undefined) {
+          const cleaned = Object.fromEntries(Object.entries(input.socialLinks).filter(([, v]) => Boolean(v)));
+          updates.socialLinks = Object.keys(cleaned).length > 0 ? cleaned : null;
+        }
 
         await tx.update(businessProfiles).set(updates).where(eq(businessProfiles.id, profile.id));
         return result;

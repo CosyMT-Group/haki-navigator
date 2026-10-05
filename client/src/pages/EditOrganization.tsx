@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle } from "lucide-react";
 import { TaxonomyCascadeSelect } from "@/components/TaxonomyCascadeSelect";
 import { OrganizationClassificationEditor } from "@/components/OrganizationClassificationEditor";
 
@@ -26,12 +26,17 @@ type FormState = {
   physicalAddress: string;
   description: string;
   websiteUrl: string;
+  socialTwitter: string;
+  socialYoutube: string;
+  socialLinkedin: string;
+  socialWhatsapp: string;
 };
 
 const EMPTY_FORM: FormState = {
   acronym: "", taxonomyNodeSlug: null, institutionType: "", industry: "",
   registrationNumber: "", contactEmail: "", contactPhone: "",
   area: "", countyCode: "", town: "", physicalAddress: "", description: "", websiteUrl: "",
+  socialTwitter: "", socialYoutube: "", socialLinkedin: "", socialWhatsapp: "",
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -46,6 +51,10 @@ function validate(form: FormState): Partial<Record<keyof FormState, string>> {
   if (form.contactPhone.trim().length < 7) errors.contactPhone = "Enter a valid contact phone number.";
   if (form.area.trim().length < 2) errors.area = "Area/locality is required.";
   if (form.websiteUrl.trim() && !URL_RE.test(form.websiteUrl.trim())) errors.websiteUrl = "Enter a valid URL, including https://.";
+  if (form.socialTwitter.trim() && !URL_RE.test(form.socialTwitter.trim())) errors.socialTwitter = "Enter a valid URL, including https://.";
+  if (form.socialYoutube.trim() && !URL_RE.test(form.socialYoutube.trim())) errors.socialYoutube = "Enter a valid URL, including https://.";
+  if (form.socialLinkedin.trim() && !URL_RE.test(form.socialLinkedin.trim())) errors.socialLinkedin = "Enter a valid URL, including https://.";
+  if (form.socialWhatsapp.trim() && form.socialWhatsapp.trim().length < 7) errors.socialWhatsapp = "Enter a valid WhatsApp number.";
   return errors;
 }
 
@@ -113,6 +122,10 @@ export default function EditOrganization() {
       physicalAddress: p.physicalAddress ?? "",
       description: p.description ?? "",
       websiteUrl: p.websiteUrl ?? "",
+      socialTwitter: p.socialLinks?.twitter ?? "",
+      socialYoutube: p.socialLinks?.youtube ?? "",
+      socialLinkedin: p.socialLinks?.linkedin ?? "",
+      socialWhatsapp: p.socialLinks?.whatsapp ?? "",
     });
     setHydrated(true);
   }, [dashboard.data, hydrated]);
@@ -154,6 +167,12 @@ export default function EditOrganization() {
       physicalAddress: form.physicalAddress.trim() || undefined,
       description: form.description.trim() || undefined,
       websiteUrl: form.websiteUrl.trim() || undefined,
+      socialLinks: {
+        twitter: form.socialTwitter.trim() || undefined,
+        youtube: form.socialYoutube.trim() || undefined,
+        linkedin: form.socialLinkedin.trim() || undefined,
+        whatsapp: form.socialWhatsapp.trim() || undefined,
+      },
     });
   };
 
@@ -345,6 +364,33 @@ export default function EditOrganization() {
               </Field>
               <Field label="Website (optional)" error={touched.websiteUrl ? errors.websiteUrl : undefined}>
                 <Input value={form.websiteUrl} onChange={set("websiteUrl")} onBlur={markTouched("websiteUrl")} placeholder="https://" />
+              </Field>
+            </Section>
+
+            <Section icon={MessageCircle} title="Social Accounts" description="Shown on your public profile. Leave any blank to hide it.">
+              <Field label="X / Twitter (optional)" error={touched.socialTwitter ? errors.socialTwitter : undefined}>
+                <div className="relative">
+                  <Twitter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialTwitter} onChange={set("socialTwitter")} onBlur={markTouched("socialTwitter")} placeholder="https://x.com/yourorg" />
+                </div>
+              </Field>
+              <Field label="YouTube (optional)" error={touched.socialYoutube ? errors.socialYoutube : undefined}>
+                <div className="relative">
+                  <Youtube className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialYoutube} onChange={set("socialYoutube")} onBlur={markTouched("socialYoutube")} placeholder="https://youtube.com/@yourorg" />
+                </div>
+              </Field>
+              <Field label="LinkedIn (optional)" error={touched.socialLinkedin ? errors.socialLinkedin : undefined}>
+                <div className="relative">
+                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialLinkedin} onChange={set("socialLinkedin")} onBlur={markTouched("socialLinkedin")} placeholder="https://linkedin.com/company/yourorg" />
+                </div>
+              </Field>
+              <Field label="WhatsApp number (optional)" error={touched.socialWhatsapp ? errors.socialWhatsapp : undefined} hint="Visitors can tap to start a WhatsApp chat.">
+                <div className="relative">
+                  <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialWhatsapp} onChange={set("socialWhatsapp")} onBlur={markTouched("socialWhatsapp")} placeholder="+254 7XX XXX XXX" />
+                </div>
               </Field>
             </Section>
 
