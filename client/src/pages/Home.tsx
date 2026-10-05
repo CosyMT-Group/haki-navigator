@@ -175,12 +175,16 @@ export default function Home() {
                 for the people navigating them, not the systems that created them.
               </p>
 
-              {/* Command console — unchanged from the standard site card,
-                  just lifted (stronger shadow) so its edge reads clearly
-                  against the skyline instead of the page background. */}
-              <div className="rounded-2xl border border-border bg-card shadow-xl shadow-black/20 max-w-xl">
+              {/* Command console — frosted glass over the photo instead of
+                  an opaque card, so the skyline reads through it rather than
+                  sitting behind a flat white box. Internal text/inputs go
+                  white-on-glass to match; the Navigate button stays the
+                  normal solid primary button, since the one real action
+                  here still needs to read as a button, not part of the
+                  glass. */}
+              <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl shadow-xl shadow-black/30 max-w-xl">
                 <div className="p-3.5 sm:p-4">
-                  <label htmlFor="home-situation-input" className="block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-2">
+                  <label htmlFor="home-situation-input" className="block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70 mb-2">
                     What do you need to navigate?
                   </label>
                   <div className="relative flex items-stretch gap-2">
@@ -191,7 +195,7 @@ export default function Home() {
                       onChange={(e) => setSituationInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
                       placeholder="e.g. My landlord is trying to evict me without notice"
-                      className="w-full bg-muted/50 text-foreground placeholder:text-muted-foreground text-sm outline-none px-3.5 py-2.5 rounded-xl border border-transparent focus:border-primary/40 focus:bg-background focus:ring-2 focus:ring-primary/15 transition-smooth-fast"
+                      className="w-full bg-white/10 text-white placeholder:text-white/50 text-sm outline-none px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-white/40 focus:bg-white/15 focus:ring-2 focus:ring-white/20 transition-smooth-fast"
                     />
                     <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
                     <button
@@ -201,8 +205,8 @@ export default function Home() {
                       className={cn(
                         "shrink-0 rounded-xl border transition-all flex items-center justify-center h-11 w-11 cursor-pointer",
                         isListening
-                          ? "bg-destructive/10 text-destructive border-destructive/30 animate-pulse"
-                          : "bg-muted/50 hover:bg-muted text-muted-foreground border-transparent"
+                          ? "bg-destructive/20 text-red-200 border-destructive/40 animate-pulse"
+                          : "bg-white/10 hover:bg-white/20 text-white/80 border-white/15"
                       )}
                       aria-label="Voice input"
                     >
@@ -218,13 +222,13 @@ export default function Home() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                    <span className="text-[11px] text-muted-foreground mr-0.5">Try:</span>
+                    <span className="text-[11px] text-white/60 mr-0.5">Try:</span>
                     {EXAMPLE_SITUATIONS.map((example) => (
                       <button
                         key={example}
                         type="button"
                         onClick={() => handleAskHaki(example)}
-                        className="rounded-full border border-border/80 bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-primary transition-smooth-fast"
+                        className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/80 hover:border-white/40 hover:bg-white/20 hover:text-white transition-smooth-fast"
                       >
                         {example}
                       </button>
@@ -240,9 +244,12 @@ export default function Home() {
                 the grid) and given five real rows instead of three, so it
                 reads as a complete panel rather than a short card stranded
                 above a block of empty background -- the exact "information
-                left, whitespace right" imbalance this was flagged for. */}
-            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-border bg-card/95 backdrop-blur-sm shadow-xl shadow-black/15 p-5">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-4">
+                left, whitespace right" imbalance this was flagged for.
+                Same frosted-glass treatment as the console, for the same
+                reason: the skyline should read through, not sit behind a
+                flat card. */}
+            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl shadow-xl shadow-black/30 p-5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 mb-4">
                 Live on HAKI
               </p>
               <dl className="space-y-4">
@@ -253,14 +260,14 @@ export default function Home() {
                   { label: "Verified organizations", value: liveStats.totalVerified, Icon: Building2 },
                   { label: "Life service areas", value: liveStats.lifeServiceDomainsCount, Icon: Compass },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-border/50 pb-3 last:border-b-0 last:pb-0">
-                    <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <row.Icon className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden="true" />
+                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-white/15 pb-3 last:border-b-0 last:pb-0">
+                    <dt className="flex items-center gap-2 text-xs text-white/75">
+                      <row.Icon className="h-3.5 w-3.5 shrink-0 text-[oklch(0.82_0.1_85)]" aria-hidden="true" />
                       {row.label}
                     </dt>
-                    <dd className="font-mono text-lg font-bold text-foreground tabular-nums">
+                    <dd className="font-mono text-lg font-bold text-white tabular-nums">
                       {liveStats.isLoading ? (
-                        <span className="inline-block h-5 w-8 rounded skeleton align-middle" />
+                        <span className="inline-block h-5 w-8 rounded-xl bg-white/20 animate-pulse align-middle" />
                       ) : (
                         row.value ?? "—"
                       )}
@@ -270,7 +277,7 @@ export default function Home() {
               </dl>
               <Link
                 href="/notices"
-                className="mt-auto flex items-center gap-1 pt-4 text-xs font-semibold text-primary hover:underline"
+                className="mt-auto flex items-center gap-1 pt-4 text-xs font-semibold text-[oklch(0.84_0.1_85)] hover:text-white"
               >
                 See what's happening <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
