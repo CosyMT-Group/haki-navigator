@@ -137,11 +137,23 @@ export default function Home() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
+        {/* Color-grade wash: the photo's own blue sky otherwise sits as a
+            fourth, unrelated hue family next to the warm strip above and
+            the brand's green/gold/red palette below. A warm overlay-blend
+            wash (not multiply, which would just muddy the blues) pulls the
+            whole photo toward the same amber family as the strip and the
+            headline's gradient-text, without hiding the skyline. */}
+        <div className="absolute inset-0 bg-[oklch(0.70_0.13_60)]/25 mix-blend-overlay pointer-events-none" />
+        {/* Seam blend: continues the strip's warm tone down into the hero
+            for a couple dozen pixels instead of a hard cut between the two. */}
+        <div className="absolute inset-x-0 top-0 h-16 sm:h-24 bg-gradient-to-b from-[oklch(0.74_0.14_55)]/50 to-transparent pointer-events-none" />
         {/* Left-to-right scrim: guarantees contrast for the thesis/console
             over the photo without flattening it on the right, where the
-            live-stats panel carries its own opaque card background. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.14_0.02_255)]/92 via-[oklch(0.16_0.03_250)]/60 to-[oklch(0.16_0.03_250)]/5 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.12_0.02_255)]/55 via-transparent to-transparent pointer-events-none lg:hidden" />
+            live-stats panel carries its own opaque card background. Warm
+            dusk tone (not navy) so it reads as one family with the strip
+            and the brand's gold accent, not a competing blue. */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.16_0.035_50)]/92 via-[oklch(0.20_0.045_55)]/58 to-[oklch(0.20_0.045_55)]/5 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.14_0.035_50)]/55 via-transparent to-transparent pointer-events-none lg:hidden" />
 
         <div className="container relative">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14 items-stretch">
