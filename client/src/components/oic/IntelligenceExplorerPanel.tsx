@@ -9,6 +9,13 @@
  * here that isn't already shown, in less explorable form, somewhere else
  * in the Intelligence Center -- this is a lens on the same canonical data,
  * not a parallel intelligence system.
+ *
+ * Executive Intelligence Architecture pass (Phase 7): this layer's
+ * architecture already matched the reference mock's ambition (Section B
+ * of the dossier marks it "aligned" rather than a gap) -- the only change
+ * here is the same stated-headline hero Layers 1-6 use, replacing a
+ * generic "Explore a real metric" label with a real count. The
+ * selector + dominant-detail/evidence-sidebar layout is unchanged.
  */
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -210,16 +217,23 @@ export function IntelligenceExplorerPanel({ organizationId, organizationSlug }: 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
+      {/* Hero: a real stated headline, matching Layers 1-6. */}
+      <div className="space-y-1">
+        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
+          {metrics.length} real metric{metrics.length === 1 ? "" : "s"} available to explore.
+        </h1>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          Every metric below is the exact same real data shown elsewhere in this Intelligence Center — this is a single filterable lens on it, not a separate system.
+        </p>
+      </div>
+
       <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
         <CardContent className="p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Telescope className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">Explore a real metric</h2>
+            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">Pick a metric</h2>
           </div>
-          <p className="text-xs text-[var(--oic-text-muted)]">
-            Every metric below is the exact same real data shown elsewhere in this Intelligence Center — this is a single filterable lens on it, not a separate system.
-          </p>
           <Select value={selected.key} onValueChange={setSelectedKey}>
             <SelectTrigger className={`w-full sm:w-96 ${DARK_FIELD}`}><SelectValue /></SelectTrigger>
             <SelectContent className={DARK_FIELD}>
