@@ -150,7 +150,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
     );
   }
 
-  const { qualityScore, sectorBenchmark, recentSignals, statusHistory, changeIntelligence, statisticalReliability } = trust.data;
+  const { qualityScore, provisionalQualitySignal, sectorBenchmark, recentSignals, statusHistory, changeIntelligence, statisticalReliability } = trust.data;
   const { serviceExperience } = ops.data;
   const risk = riskTierFromSignals(recentSignals);
 
@@ -184,9 +184,11 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
       {/* Hero: a real stated headline, matching Layers 1-4. */}
       <div className="space-y-1">
         <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {orgScore == null
-            ? "No trust score has been computed for this organization yet."
-            : `Trust score is ${orgScore.toFixed(0)}/100${vsSector ? `, ${vsSector}` : ""}.`}
+          {orgScore != null
+            ? `Trust score is ${orgScore.toFixed(0)}/100${vsSector ? `, ${vsSector}` : ""}.`
+            : provisionalQualitySignal
+              ? `No administrative trust score yet — real citizen feedback averages ${provisionalQualitySignal.avgRating}/5.`
+              : "No trust score has been computed for this organization yet."}
         </h1>
         <p className="text-sm text-[var(--oic-text-muted)]">
           A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to compute a 0-100 risk number yet.
@@ -196,9 +198,13 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
       <EvidenceStrip>
         <Metric
           label="Trust score"
-          value={orgScore != null ? orgScore.toFixed(0) : "—"}
-          sub={orgScore == null ? "not yet scored" : "out of 100"}
-          provenance={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}
+          value={orgScore != null ? orgScore.toFixed(0) : provisionalQualitySignal ? `${provisionalQualitySignal.avgRating}/5` : "—"}
+          sub={orgScore != null ? "out of 100" : provisionalQualitySignal ? `provisional, ${provisionalQualitySignal.totalReports} report(s)` : "not yet scored"}
+          provenance={
+            orgScore != null ? <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />
+            : provisionalQualitySignal ? <MetricProvenance kind="calculated" source="business_feedback (provisional, not administrative)" sample={`${provisionalQualitySignal.totalReports} report(s)`} />
+            : undefined
+          }
         />
         <Metric label="Risk tier" value={<Badge className={cn("text-[10px] font-black uppercase tracking-wider border px-2 py-0.5", risk.tone)}>{risk.label}</Badge>} sub="trailing 30 days" />
         <Metric label="Recent signals" value={recentSignals.length} sub="last 30 days" />
@@ -211,13 +217,21 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
           title="Trust Standing"
           provenance={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}
         >
-          {orgScore == null ? (
-            <p className="text-xs text-[var(--oic-text-muted)]">No trust score has been computed for this organization yet.</p>
-          ) : (
+          {orgScore != null ? (
             <div className="space-y-2">
               <div className="text-3xl font-black text-[var(--oic-text)]">{orgScore.toFixed(0)}<span className="text-sm text-[var(--oic-text-muted)] font-bold"> / 100</span></div>
               {vsSector && <p className="text-xs text-[var(--oic-text-muted)]">{vsSector}{sectorAvg != null && ` (sector average: ${sectorAvg.toFixed(0)})`}</p>}
             </div>
+          ) : provisionalQualitySignal ? (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="text-3xl font-black text-[var(--oic-text)]">{provisionalQualitySignal.avgRating}<span className="text-sm text-[var(--oic-text-muted)] font-bold"> / 5</span></div>
+                <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider">Provisional</Badge>
+              </div>
+              <p className="text-xs text-[var(--oic-text-muted)]">{provisionalQualitySignal.methodology}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--oic-text-muted)]">No trust score has been computed for this organization yet.</p>
           )}
         </SectionCard>
 

@@ -187,6 +187,35 @@ async function computeTrustProfile(
     .where(and(eq(opsQualityScores.entityType, entityType), eq(opsQualityScores.entityId, entityId))).limit(1);
   const qualityScore = qualityRows[0] ?? null;
 
+  // Provisional quality signal -- real win found while auditing live data
+  // for the Executive Intelligence Architecture pass: ops_quality_scores is
+  // the administratively-computed trust score, but has zero rows for every
+  // organization in production (no scoring pipeline has ever run). Rather
+  // than leave "Trust score" permanently blank, derive a disclosed,
+  // honestly-labeled fallback from business_feedback -- real citizen
+  // ratings submitted through the already-live StructuredFeedbackModal on
+  // BusinessProfile.tsx (the same real query getMyOrganizationOperations's
+  // serviceExperience.citizenFeedback already uses, reused here rather than
+  // duplicated). Only computed when entityType is business_profile (the
+  // only entity kind business_feedback's FK actually resolves); never
+  // conflated with or overwriting the real qualityScore above -- the two
+  // stay structurally distinct fields, so a caller can never confuse a
+  // provisional signal for the administrative one.
+  let provisionalQualitySignal: { avgRating: number; totalReports: number; methodology: string } | null = null;
+  if (qualityScore == null && entityType === "business_profile") {
+    const feedbackForSignal = await db.select({ rating: businessFeedback.rating })
+      .from(businessFeedback)
+      .where(and(eq(businessFeedback.businessProfileId, entityId), eq(businessFeedback.moderationStatus, "approved")));
+    if (feedbackForSignal.length > 0) {
+      const sum = feedbackForSignal.reduce((acc, f) => acc + (f.rating ?? 5), 0);
+      provisionalQualitySignal = {
+        avgRating: Number((sum / feedbackForSignal.length).toFixed(1)),
+        totalReports: feedbackForSignal.length,
+        methodology: "Mean of real citizen ratings (business_feedback), unweighted. Not the administratively-computed ops_quality_scores methodology.",
+      };
+    }
+  }
+
   const expAggRows = await db.select({
     totalExperiences: sql<number>`COUNT(*)`,
     avgSatisfaction: sql<number>`AVG(${opsCitizenExperiences.satisfactionScore})`,
@@ -274,7 +303,7 @@ async function computeTrustProfile(
   });
 
   return {
-    entityType, entityId, jurisdictionCode, status, qualityScore, sectorBenchmark,
+    entityType, entityId, jurisdictionCode, status, qualityScore, provisionalQualitySignal, sectorBenchmark,
     performanceHistory, trend: { ...trend, direction: trendDirection },
     experienceAggregates, outcomeDistribution, recentSignals, changeIntelligence, statusHistory,
     statisticalReliability: reliability, generatedAt: new Date().toISOString(),

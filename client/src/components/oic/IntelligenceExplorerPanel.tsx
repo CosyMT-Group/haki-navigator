@@ -65,7 +65,7 @@ export function IntelligenceExplorerPanel({ organizationId, organizationSlug }: 
     if (!ops.data || !trust.data) return [];
     const list: Metric[] = [];
     const { offeringLandscape, geographicOperations, bottlenecks, servicePerformance, trend, serviceExperience } = ops.data;
-    const { qualityScore, recentSignals, experienceAggregates, statisticalReliability, sectorBenchmark } = trust.data;
+    const { qualityScore, provisionalQualitySignal, recentSignals, experienceAggregates, statisticalReliability, sectorBenchmark } = trust.data;
 
     list.push({
       key: "offerings", category: "Catalogue", label: "Services & products on file", value: String(offeringLandscape.total),
@@ -129,13 +129,21 @@ export function IntelligenceExplorerPanel({ organizationId, organizationSlug }: 
     });
 
     list.push({
-      key: "trust-score", category: "Trust", label: "Trust score", value: qualityScore?.score != null ? `${Number(qualityScore.score).toFixed(0)} / 100` : "—",
-      provenance: { kind: "Calculated", source: "ops_quality_scores", confidence: statisticalReliability.replace("_", " ") },
+      key: "trust-score", category: "Trust", label: "Trust score",
+      value: qualityScore?.score != null ? `${Number(qualityScore.score).toFixed(0)} / 100` : provisionalQualitySignal ? `${provisionalQualitySignal.avgRating} / 5 (provisional)` : "—",
+      provenance: qualityScore?.score != null
+        ? { kind: "Calculated", source: "ops_quality_scores", confidence: statisticalReliability.replace("_", " ") }
+        : provisionalQualitySignal
+          ? { kind: "Calculated", source: "business_feedback (provisional, not administrative)", sample: `${provisionalQualitySignal.totalReports} report(s)` }
+          : { kind: "Calculated", source: "ops_quality_scores" },
       detail: (
         <div className="space-y-1">
           <Row label="Organization score" value={qualityScore?.score != null ? Number(qualityScore.score).toFixed(0) : "—"} />
           <Row label="Sector average" value={sectorBenchmark?.sectorAvgScore != null ? Number(sectorBenchmark.sectorAvgScore).toFixed(0) : "—"} />
           <Row label="Sector entities scored" value={String(sectorBenchmark?.sectorEntityCount ?? 0)} />
+          {provisionalQualitySignal && qualityScore?.score == null && (
+            <p className="text-[10px] text-[var(--oic-text-muted)] pt-1 border-t border-[var(--oic-border)]">{provisionalQualitySignal.methodology}</p>
+          )}
         </div>
       ),
     });
