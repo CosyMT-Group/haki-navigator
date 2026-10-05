@@ -25,7 +25,7 @@ import {
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
 import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
-import { NavigationManifest } from "@/components/home/NavigationManifest";
+import { SixPillars } from "@/components/home/SixPillars";
 import { OrganizationIntelligencePreview } from "@/components/home/OrganizationIntelligencePreview";
 import { OpportunitiesRail } from "@/components/home/OpportunitiesRail";
 import { TopStrip } from "@/components/TopStrip";
@@ -122,30 +122,51 @@ export default function Home() {
     <>
       <TopStrip />
 
-      {/* ── Hero: a command console, not a marketing banner ── */}
-      <section className="relative overflow-hidden pt-5 pb-6 sm:pt-12 sm:pb-14 border-b border-border/60">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/4 via-background to-accent/4 pointer-events-none" />
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+      {/* ── Hero: a command console over Nairobi, not a marketing banner.
+          Deliberately its own fixed-contrast "band" independent of the
+          site's light/dark theme (white text, a real Nairobi skyline photo)
+          — a photo can't promise the contrast a flat background token can,
+          so this section opts out of --color-foreground/--color-background
+          for its own text/background only; every section below it returns
+          to the normal themed page. ── */}
+      <section className="relative overflow-hidden min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] flex items-center pt-8 pb-10 sm:pt-14 sm:pb-16 border-b border-border/60">
+        <img
+          src="/images/nairobi-skyline.png"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
+        />
+        {/* Left-to-right scrim: guarantees contrast for the thesis/console
+            over the photo without flattening it on the right, where the
+            live-stats panel carries its own opaque card background. */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.14_0.02_255)]/92 via-[oklch(0.16_0.03_250)]/60 to-[oklch(0.16_0.03_250)]/5 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.12_0.02_255)]/55 via-transparent to-transparent pointer-events-none lg:hidden" />
 
         <div className="container relative">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14 items-stretch">
             {/* Left: thesis + console */}
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-primary mb-2.5 sm:mb-4">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.86_0.09_85)] mb-2.5 sm:mb-4">
                 Human Navigation Infrastructure
               </p>
 
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl">
-                Navigate life's <span className="gradient-text">situations with clarity.</span>
+              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl">
+                Navigate life's{" "}
+                <span className="bg-gradient-to-r from-[oklch(0.86_0.11_85)] to-[oklch(0.96_0.03_95)] bg-clip-text text-transparent">
+                  situations with clarity.
+                </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-4 sm:mb-7 max-w-lg">
+              <p className="text-sm sm:text-base text-white/75 leading-relaxed mb-4 sm:mb-7 max-w-lg">
                 Complex institutional journeys, turned into clear, verified, step-by-step action plans —
                 for the people navigating them, not the systems that created them.
               </p>
 
-              {/* Command console */}
-              <div className="rounded-2xl border border-border bg-card shadow-sm max-w-xl">
+              {/* Command console — unchanged from the standard site card,
+                  just lifted (stronger shadow) so its edge reads clearly
+                  against the skyline instead of the page background. */}
+              <div className="rounded-2xl border border-border bg-card shadow-xl shadow-black/20 max-w-xl">
                 <div className="p-3.5 sm:p-4">
                   <label htmlFor="home-situation-input" className="block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-2">
                     What do you need to navigate?
@@ -208,7 +229,7 @@ export default function Home() {
                 reads as a complete panel rather than a short card stranded
                 above a block of empty background -- the exact "information
                 left, whitespace right" imbalance this was flagged for. */}
-            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-border bg-card/60 p-5">
+            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-border bg-card/95 backdrop-blur-sm shadow-xl shadow-black/15 p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-4">
                 Live on HAKI
               </p>
@@ -246,8 +267,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Navigation Manifest: direct access for people who already know where they're headed ── */}
-      <NavigationManifest />
+      {/* ── Six Pillars: HAKI's top-level shape, for people who already know where they're headed ── */}
+      <SixPillars />
 
       {/* ── Unfinished Task Trail Banner ── */}
       {isAuthenticated && nudgeJourney && (
