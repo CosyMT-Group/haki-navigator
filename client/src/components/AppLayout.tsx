@@ -436,12 +436,29 @@ function isHideHeaderRoute(location: string): boolean {
   return false;
 }
 
+// Real bug found live: the OIC business-intelligence workspace (OicShell)
+// builds its own internal fixed-viewport sidebar (h-screen + overflow-hidden
+// + position:fixed, with a detailed rationale comment in OicShell.tsx about
+// why it has to own the full viewport height) -- but this shell's own footer
+// was still being rendered as a normal DOM sibling right after it, per the
+// general "hideHeader routes keep the footer" rule above. Once the page grew
+// past one viewport, the footer scrolled up underneath the OIC's *fixed*
+// sidebar instead of appearing cleanly below it, overlapping the sidebar's
+// own bottom account chip. Every other hideHeader route (auth pages, a
+// single org's profile) uses normal document flow, so they were never
+// affected -- this is specific to OIC's fixed-sidebar architecture, so the
+// footer suppression is scoped to OIC only, not folded into hideHeader.
+function isHideFooterRoute(location: string): boolean {
+  return location.startsWith("/business/intelligence");
+}
+
 export default function AppLayout({ children, className }: AppLayoutProps) {
   const [location, navigate] = useLocation();
   const { user, isAuthenticated, loading: authLoading, logout } = useAuth();
   const { setAiDockOpen } = useUserPlatform();
   const { unreadGeneralCount, unreadBusinessCount, statutoryUnreadCount } = useNotifications();
   const hideHeader = isHideHeaderRoute(location);
+  const hideFooter = isHideFooterRoute(location);
   const { data: databaseRuntime } = trpc.runtime.databaseStatus.useQuery(undefined, {
     staleTime: 60_000,
     retry: 1,
@@ -1047,6 +1064,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           without it, any page whose content ends near the viewport's bottom
           edge lets that launcher sit directly on top of the Emergency: 999 /
           112 text, hiding the numbers behind the button. */}
+      {!hideFooter && (
       <footer className="border-t border-border/60 bg-muted/30 pt-8 pb-6 lg:pb-28 mt-auto hidden md:block">
         <div className="container space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1097,6 +1115,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
           </p>
         </div>
       </footer>
+      )}
 
       {/* ── Persistent Mobile Bottom Nav ── */}
       <nav
