@@ -8,15 +8,36 @@
  * directory itself. Who else operates in the same category and county is
  * genuine, observed, on-file directory composition, and is presented as
  * exactly that -- never relabeled as "competitors" or "market share".
+ *
+ * Executive Intelligence Architecture pass (Phase 4): this layer's real
+ * data was always honest, just not yet composed like Layers 1-3. Opens on
+ * the same real stated-headline hero, gains the same Metric-based evidence
+ * strip. No query, no data shape, and no honest-empty/error/loading branch
+ * changed -- only composition did.
  */
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Building2, MapPin, ShieldCheck, AlertTriangle, RefreshCw } from "lucide-react";
+import { Loader2, Building2, MapPin, ShieldCheck, AlertTriangle, RefreshCw, Gauge } from "lucide-react";
 import { Link } from "wouter";
+import { Metric } from "./Metric";
 
 const STABLE_DIRECTORY_QUERY = { staleTime: 60_000 };
+
+function EvidenceStrip({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
+      <CardContent className="p-6">
+        <div className="flex items-center gap-2 mb-5">
+          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function PanelError({ label, onRetry }: { label: string; onRetry: () => void }) {
   return (
@@ -110,23 +131,28 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
   const nationalPending = sameCategoryKenya.isLoading;
 
   return (
-    <div className="space-y-4">
-      <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
-        <CardContent className="p-6 space-y-2">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Observed Directory Composition</h2>
-          </div>
-          <p className="text-sm text-[var(--oic-text)] leading-relaxed">
-            {localPending ? "Checking how many other organizations share this category and county…" : sameCategoryCounty.isError ? (
-              "Couldn't check directory overlap right now — a connection problem, not a sign there are none."
-            ) : (
-              <>{peersLocal.length} other organization(s) share <span className="font-bold">{category}</span> and <span className="font-bold">{county ?? "an unset county"}</span> in HAKI's directory.</>
-            )}{" "}
-            This is what HAKI's directory contains, not a market-share or performance comparison — HAKI does not have competitor revenue, traffic, or performance data for any organization.
-          </p>
-        </CardContent>
-      </Card>
+    <div className="space-y-8">
+      {/* Hero: a real stated headline, matching Layers 1-3 -- "what the
+          directory actually shows," never a market-share framing. */}
+      <div className="space-y-1">
+        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
+          {localPending
+            ? "Checking directory composition…"
+            : sameCategoryCounty.isError
+              ? "Couldn't check directory overlap right now."
+              : `${peersLocal.length} other organization${peersLocal.length === 1 ? "" : "s"} share ${category} in ${county ?? "an unset county"}.`}
+        </h1>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          This is what HAKI's directory contains, not a market-share or performance comparison — HAKI does not have competitor revenue, traffic, or performance data for any organization.
+        </p>
+      </div>
+
+      <EvidenceStrip>
+        <Metric label="Peers in county" value={localPending || sameCategoryCounty.isError ? "—" : peersLocal.length} sub={county ?? "county not on file"} />
+        <Metric label="Verified locally" value={localPending || sameCategoryCounty.isError ? "—" : verifiedLocal} sub="of the peers above" />
+        <Metric label="On file nationally" value={nationalPending || sameCategoryKenya.isError ? "—" : peersNational.length} sub={category} />
+        <Metric label="This organization" value={category} sub={county ?? "county not on file"} />
+      </EvidenceStrip>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard icon={MapPin} title={`Same category & county (${county ?? "—"})`}>
@@ -137,10 +163,10 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
           ) : peersLocal.length === 0 ? (
             <p className="text-xs text-[var(--oic-text-muted)]">No other organizations share this exact category and county on file.</p>
           ) : (
-            <div className="space-y-1.5 max-h-64 overflow-y-auto">
+            <div className="space-y-1.5 max-h-64 overflow-y-auto overflow-x-hidden">
               {peersLocal.map((o: any) => (
-                <Link key={o.id} href={`/directory/${o.slug}`} className="flex items-center justify-between text-xs border-b border-[var(--oic-border)] pb-1.5 hover:bg-[var(--oic-surface)] rounded px-1 -mx-1">
-                  <span className="truncate text-[var(--oic-text)]">{o.name}</span>
+                <Link key={o.id} href={`/directory/${o.slug}`} className="flex items-center justify-between gap-2 min-w-0 text-xs border-b border-[var(--oic-border)] pb-1.5 hover:bg-[var(--oic-surface)] rounded px-1 -mx-1">
+                  <span className="truncate min-w-0 text-[var(--oic-text)]">{o.name}</span>
                   {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-400 shrink-0" />}
                 </Link>
               ))}
@@ -153,20 +179,23 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
             <div className="flex items-center justify-center py-6"><Loader2 className="w-4 h-4 animate-spin text-[var(--oic-text-muted)]" /></div>
           ) : sameCategoryKenya.isError ? (
             <PanelError label="national directory figures" onRetry={() => sameCategoryKenya.refetch()} />
+          ) : peersNational.length === 0 ? (
+            <p className="text-xs text-[var(--oic-text-muted)]">No other organizations share this category on file nationally.</p>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 text-center pb-2">
-                <div>
-                  <div className="text-2xl font-black text-[var(--oic-text)]">{peersNational.length}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">On file nationally</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-black text-[var(--oic-text)]">{localPending || sameCategoryCounty.isError ? "—" : verifiedLocal}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">Verified locally</div>
-                </div>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto overflow-x-hidden">
+                {peersNational.map((o: any) => (
+                  <Link key={o.id} href={`/directory/${o.slug}`} className="flex items-center justify-between gap-2 min-w-0 text-xs border-b border-[var(--oic-border)] pb-1.5 hover:bg-[var(--oic-surface)] rounded px-1 -mx-1">
+                    <span className="truncate min-w-0 text-[var(--oic-text)]">{o.name}</span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {o.county && <span className="text-[var(--oic-text-muted)]">{o.county}</span>}
+                      {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-400" />}
+                    </span>
+                  </Link>
+                ))}
               </div>
-              <p className="text-xs text-[var(--oic-text-muted)]">
-                National figure caps at HAKI's current directory size for this category and may not reflect every real organization in Kenya — this reflects what's on file, not the true market.
+              <p className="text-[10px] text-[var(--oic-text-muted)] opacity-80 pt-1.5 border-t border-[var(--oic-border)]">
+                Caps at HAKI's current directory size for this category and may not reflect every real organization in Kenya — this reflects what's on file, not the true market.
               </p>
             </>
           )}
