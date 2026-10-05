@@ -31,23 +31,11 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AttentionCard, type AttentionTone } from "./AttentionCard";
+import { Metric } from "./Metric";
 import { Gauge, ShieldCheck, Package, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw, Activity, Radar } from "lucide-react";
 import { MetricProvenance } from "./MetricProvenance";
 import { OicNotYetConnected } from "./OicNotYetConnected";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-
-function Metric({ label, value, sub, provenance }: { label: string; value: React.ReactNode; sub?: string; provenance?: React.ReactNode }) {
-  return (
-    <div>
-      <div className="flex items-center gap-1.5">
-        <div className="text-xl font-black text-[var(--oic-text)]">{value}</div>
-        {provenance}
-      </div>
-      <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">{label}</div>
-      {sub && <div className="text-[10px] text-[var(--oic-text-muted)] opacity-80">{sub}</div>}
-    </div>
-  );
-}
 
 // Shaped like the real feed + evidence strip below, not a generic spinner --
 // so the layout doesn't jump once data arrives.
