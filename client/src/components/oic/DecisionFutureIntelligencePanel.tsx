@@ -36,6 +36,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Loader2, ArrowRight, CheckCircle2, Eye, Lightbulb, Compass, AlertTriangle, RefreshCw, Plus, Archive, Clock3 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { useOic } from "@/pages/oic/OicShell";
 
 // The shell themes via inline `--oic-*` custom properties on a wrapper div,
 // not a `.dark` class toggle -- so shadcn's `bg-background`/`text-foreground`
@@ -53,6 +54,17 @@ function Layer({ icon: Icon, label, tone }: { icon: React.ElementType; label: st
 }
 
 function RecommendedActionsTab({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
+  // Only the organization's own owner/member can actually publish a
+  // catalogue or location -- there is no "edit someone else's org" flow
+  // anywhere in the app, by design (admin-dev-access is investigative-only).
+  // A real bug found live: these two actions used to link to
+  // /business/dashboard unconditionally, which always resolves to the
+  // *viewer's own* organization -- under admin-dev-access that silently
+  // sent the admin to edit their own business instead of the one they were
+  // investigating. Gate the actionable CTA on viewMode instead of guessing
+  // a target for an org the viewer doesn't manage.
+  const { viewMode } = useOic();
+  const canManage = viewMode === "owner" || viewMode === "member";
   const queryOptions = { staleTime: 60_000 };
   const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, queryOptions);
   const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, queryOptions);
@@ -93,7 +105,7 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
   const { trend, recentSignals } = trust.data;
   const qs = `?org=${encodeURIComponent(organizationSlug)}`;
 
-  type Action = { observed: string; derived?: string; recommendation: string; href: string; cta: string };
+  type Action = { observed: string; derived?: string; recommendation: string; href?: string; cta: string };
   const actions: Action[] = [];
 
   if (bottlenecks.total > 0) {
@@ -126,16 +138,16 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
     actions.push({
       observed: "No services or products are on file.",
       recommendation: "Publish a service or product catalogue — HAKI cannot generate intelligence for offerings that don't exist.",
-      href: "/business/dashboard",
-      cta: "Add offerings",
+      href: canManage ? "/business/dashboard" : undefined,
+      cta: canManage ? "Add offerings" : "Only this organization's own team can do this",
     });
   }
   if (geographicOperations.total === 0) {
     actions.push({
       observed: "No locations are on file.",
       recommendation: "Publish at least one location.",
-      href: "/business/dashboard",
-      cta: "Add a location",
+      href: canManage ? "/business/dashboard" : undefined,
+      cta: canManage ? "Add a location" : "Only this organization's own team can do this",
     });
   }
 
@@ -185,9 +197,13 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
                     <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-400 border-emerald-500/30" />
                     <p className="text-sm font-bold text-[var(--oic-text)] flex-1">{a.recommendation}</p>
                   </div>
-                  <Link href={a.href} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
-                    {a.cta}<ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  {a.href ? (
+                    <Link href={a.href} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
+                      {a.cta}<ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : (
+                    <span className="shrink-0 text-xs text-[var(--oic-text-muted)] italic px-1">{a.cta}</span>
+                  )}
                 </div>
               </CardContent>
             </Card>

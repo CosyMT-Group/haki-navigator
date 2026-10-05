@@ -449,7 +449,15 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                 <DropdownMenuLabel className="truncate">{user?.name || "Account"}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/profile"><User className="mr-2 h-4 w-4" />Profile</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/business/dashboard"><Shield className="mr-2 h-4 w-4" />Organization workspace ({viewMode})</Link></DropdownMenuItem>
+                {/* /business/dashboard always resolves to the signed-in
+                    user's OWN organization -- real bug found live: under
+                    admin-dev-access (investigating someone else's org),
+                    this item silently sent the admin to their own business
+                    instead of the one on screen. Only the real owner/member
+                    has a workspace this link is actually correct for. */}
+                {(viewMode === "owner" || viewMode === "member") && (
+                  <DropdownMenuItem asChild><Link href="/business/dashboard"><Shield className="mr-2 h-4 w-4" />Organization workspace</Link></DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild><Link href="/notices"><Bell className="mr-2 h-4 w-4" />Notifications</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/support"><HelpCircle className="mr-2 h-4 w-4" />Help</Link></DropdownMenuItem>
