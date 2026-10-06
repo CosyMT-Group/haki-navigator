@@ -485,8 +485,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           </div>
 
           {/* A <div>, not <main> -- SidebarInset above already renders a
-              <main>, and nesting two <main> landmarks is invalid HTML. */}
-          <div className="max-w-[1600px] mx-auto w-full px-6 py-8 space-y-4">
+              <main>, and nesting two <main> landmarks is invalid HTML.
+              pb-32 on lg+ (vs. the pb-8 baseline) clears
+              DesktopWorkspaceDock's floating "Ask Haki Guide" launcher
+              (fixed right-4 bottom-20) -- real bug found live: without it,
+              the last card on a page (most visibly Intelligence Explorer's
+              "Data & Evidence" panel) sat flush with the viewport bottom
+              and the launcher covered its Source/Privacy rows. Same
+              reasoning AppLayout's own public footer already uses
+              (lg:pb-28 there) for the same launcher. */}
+          <div className="max-w-[1600px] mx-auto w-full px-6 pt-8 pb-8 lg:pb-32 space-y-4">
             {needsSubscriptionCheck && subscriptionLoading ? (
               <OicSkeleton />
             ) : !hasEntitlement ? (
