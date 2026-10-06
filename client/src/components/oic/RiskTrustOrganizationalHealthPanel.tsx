@@ -93,9 +93,9 @@ function riskTierFromSignals(signals: Signal[]): { tier: "low" | "medium" | "hig
   const recent = signals.filter((s) => s.createdAt && new Date(s.createdAt).getTime() >= thirtyDaysAgo);
   const hasCritical = recent.some((s) => s.severity === "critical" || s.severity === "emergency");
   const hasWarning = recent.some((s) => s.severity === "warning");
-  if (hasCritical) return { tier: "high", label: "High", tone: "bg-red-500/15 text-red-400 border-red-500/30" };
-  if (hasWarning) return { tier: "medium", label: "Medium", tone: "bg-amber-500/15 text-amber-400 border-amber-500/30" };
-  return { tier: "low", label: "Low", tone: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
+  if (hasCritical) return { tier: "high", label: "High", tone: "bg-red-500/15 text-red-700 border-red-500/30" };
+  if (hasWarning) return { tier: "medium", label: "Medium", tone: "bg-amber-500/15 text-amber-700 border-amber-500/30" };
+  return { tier: "low", label: "Low", tone: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" };
 }
 
 // Same three-bucket severity grouping riskTierFromSignals already uses,
@@ -130,7 +130,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
     return (
       <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load risk & trust intelligence right now.</p>
           <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { trust.refetch(); ops.refetch(); }}>
@@ -226,7 +226,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="text-3xl font-black text-[var(--oic-text)]">{provisionalQualitySignal.avgRating}<span className="text-sm text-[var(--oic-text-muted)] font-bold"> / 5</span></div>
-                <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider">Provisional</Badge>
+                <Badge className="bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider">Provisional</Badge>
               </div>
               <p className="text-xs text-[var(--oic-text-muted)]">{provisionalQualitySignal.methodology}</p>
             </div>
@@ -261,7 +261,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
                     <span className="font-bold text-[var(--oic-text)] truncate block">{s.title}</span>
                     <span className="text-[var(--oic-text-muted)]">{s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"} · {s.reviewStatus ?? "pending"} review</span>
                   </div>
-                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/15 text-red-400 border-red-500/30" : s.severity === "warning" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]")}>
+                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/15 text-red-700 border-red-500/30" : s.severity === "warning" ? "bg-amber-500/15 text-amber-700 border-amber-500/30" : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]")}>
                     {s.severity}
                   </Badge>
                 </div>
@@ -290,10 +290,10 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
                         <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.info > 0 ? "bg-[var(--oic-border)] text-[var(--oic-text)]" : "text-[var(--oic-text-muted)]")}>{row.info || "—"}</span>
                       </td>
                       <td className="py-1.5 text-center">
-                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.warning > 0 ? "bg-amber-500/20 text-amber-400" : "text-[var(--oic-text-muted)]")}>{row.warning || "—"}</span>
+                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.warning > 0 ? "bg-amber-500/20 text-amber-700" : "text-[var(--oic-text-muted)]")}>{row.warning || "—"}</span>
                       </td>
                       <td className="py-1.5 text-center">
-                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.high > 0 ? "bg-red-500/20 text-red-400" : "text-[var(--oic-text-muted)]")}>{row.high || "—"}</span>
+                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.high > 0 ? "bg-red-500/20 text-red-700" : "text-[var(--oic-text-muted)]")}>{row.high || "—"}</span>
                       </td>
                     </tr>
                   ))}
@@ -369,7 +369,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
               <div key={i} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-[var(--oic-text)]">{c.changeType}</span>
-                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", c.impact === "critical" ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30")}>{c.impact}</Badge>
+                  <Badge className={cn("text-[9px] shrink-0 ml-2 border", c.impact === "critical" ? "bg-red-500/15 text-red-700 border-red-500/30" : "bg-amber-500/15 text-amber-700 border-amber-500/30")}>{c.impact}</Badge>
                 </div>
                 <p className="text-[var(--oic-text-muted)]">{c.description}</p>
               </div>

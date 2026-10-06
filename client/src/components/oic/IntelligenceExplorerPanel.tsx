@@ -205,7 +205,7 @@ export function IntelligenceExplorerPanel({ organizationId, organizationSlug }: 
     return (
       <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load intelligence to explore right now.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); demand.refetch(); }}>
             <RefreshCw className="w-3.5 h-3.5" />

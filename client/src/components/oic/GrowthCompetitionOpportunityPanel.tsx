@@ -42,7 +42,7 @@ function EvidenceStrip({ children }: { children: React.ReactNode }) {
 function PanelError({ label, onRetry }: { label: string; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 py-4 text-center">
-      <AlertTriangle className="h-4 w-4 text-red-400" />
+      <AlertTriangle className="h-4 w-4 text-red-700" />
       <p className="text-xs text-[var(--oic-text-muted)]">Couldn't load {label} right now — this is a connection problem, not a sign there are none.</p>
       <Button variant="outline" size="sm" className="gap-1.5" onClick={onRetry}>
         <RefreshCw className="w-3 h-3" />
@@ -167,7 +167,7 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
               {peersLocal.map((o: any) => (
                 <Link key={o.id} href={`/directory/${o.slug}`} className="flex items-center justify-between gap-2 min-w-0 text-xs border-b border-[var(--oic-border)] pb-1.5 hover:bg-[var(--oic-surface)] rounded px-1 -mx-1">
                   <span className="truncate min-w-0 text-[var(--oic-text)]">{o.name}</span>
-                  {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-400 shrink-0" />}
+                  {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-700 shrink-0" />}
                 </Link>
               ))}
             </div>
@@ -189,7 +189,7 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
                     <span className="truncate min-w-0 text-[var(--oic-text)]">{o.name}</span>
                     <span className="flex items-center gap-1.5 shrink-0">
                       {o.county && <span className="text-[var(--oic-text-muted)]">{o.county}</span>}
-                      {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-400" />}
+                      {o.verificationStatus === "verified" && <ShieldCheck className="h-3 w-3 text-emerald-700" />}
                     </span>
                   </Link>
                 ))}

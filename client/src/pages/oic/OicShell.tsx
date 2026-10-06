@@ -1,14 +1,15 @@
 /**
  * Organization Intelligence Center (OIC) — shared shell.
  *
- * Command-center shell per the OIC master directive: minimal identity
- * anchor ("[Org] | OIC"), the 7 intelligence areas as a left-hand
- * icon+label navigation rail (collapsible to icon-only, with tooltips when
- * collapsed), and a compact time + user control in the sidebar footer --
- * not a repeated organization name/logo on every screen, not separate
- * permanent buttons cluttering a top bar.
+ * "The Dossier" redesign: a closed briefing-book rail, not a conventional
+ * SaaS sidebar. The 7 intelligence layers render as quiet numbered marks
+ * (01-07) on a slim, icon-only rail -- full labels surface on hover via
+ * tooltip rather than sitting permanently on screen, so the chrome recedes
+ * and the organization's own evidence is what's actually in front of a CEO.
+ * A compact identity mark anchors the rail's top; account controls sit in
+ * its footer -- nowhere else repeats the organization name or a logo.
  *
- * Each of the 7 areas is its own routed page (client/src/pages/oic/*Page.tsx),
+ * Each of the 7 layers is its own routed page (client/src/pages/oic/*Page.tsx),
  * not a tab -- every screen has a real URL
  * (/business/intelligence/<screen>?org=<slug>) that can be linked,
  * bookmarked, and reloaded directly. This file holds everything genuinely
@@ -16,14 +17,16 @@
  * re-derived server-side from ctx.user.id on every load, never trusted
  * from the client), the organization-branded theme, and navigation.
  *
- * Theme: dark, organization-branded on accents only -- the page/card
- * surfaces (--oic-surface/--oic-card/--oic-border/--oic-text/
- * --oic-text-muted, set in oicThemeStyle) are a fixed neutral dark palette
- * reused from this app's own .dark tokens (client/src/index.css), so an
- * organization's brand color (--oic-primary/secondary/accent, still from
- * business_profiles.primaryColor/secondaryColor/accentColor) never has to
- * double as a readable page background. OIC renders dark unconditionally,
- * independent of the rest of the app's light/dark preference.
+ * Theme: a light paper surface, organization-branded on accents only -- the
+ * page/card surfaces (--oic-surface/--oic-card/--oic-border/--oic-text/
+ * --oic-text-muted/--oic-hover, set in oicThemeStyle) are a fixed neutral
+ * palette, so an organization's brand color (--oic-primary/secondary/accent,
+ * still from business_profiles.primaryColor/secondaryColor/accentColor)
+ * never has to double as the page background -- it only ever appears as a
+ * deliberate, sparing accent (see oicTheme.ts's own header comment for why
+ * paper-and-ink reads as the more considered choice here than another dark
+ * dashboard). OIC renders in this palette unconditionally, independent of
+ * the rest of the app's light/dark preference.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -123,9 +126,10 @@ export function useOic(): OicContextValue {
 
 // Pre-authorization screens (loading/sign-in/restricted/admin-picker) render
 // before any organization -- and therefore any org-branded theme -- is
-// resolved. They use fixed dark slate classes directly rather than the
+// resolved. They use fixed warm-stone classes directly rather than the
 // --oic-* vars, which is correct here: there is no brand color to layer
-// accents from yet.
+// accents from yet, but the palette still needs to match the paper surface
+// every authorized screen renders afterward, not flash a different theme.
 
 function AdminOrganizationPicker() {
   const [, navigate] = useLocation();
@@ -136,45 +140,45 @@ function AdminOrganizationPicker() {
   );
 
   return (
-    <Card className="max-w-lg rounded-2xl border-slate-800 bg-slate-900 shadow-xl">
+    <Card className="max-w-lg rounded-2xl border-stone-200 bg-white shadow-sm">
       <CardContent className="p-8 space-y-5">
         {/* Fixed blue, not a token: distinguishes "admin investigating" from
             the amber gating badges below (sign-in/restricted) -- a small,
             deliberate two-tone status system, not off-brand drift. */}
-        <div className="w-16 h-16 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
           <FlaskConical className="w-8 h-8" />
         </div>
         <div className="space-y-2 text-center">
-          <Badge className="bg-blue-500/10 text-blue-300 border border-blue-500/30">Admin investigation</Badge>
-          <h1 className="text-xl font-black text-slate-50">Open an organization's Intelligence Center</h1>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <Badge className="bg-blue-50 text-blue-700 border border-blue-200">Admin investigation</Badge>
+          <h1 className="font-display text-xl font-bold text-stone-900">Open an organization's Intelligence Center</h1>
+          <p className="text-xs text-stone-500 leading-relaxed">
             Search the real directory. Access still requires either real membership/ownership or development access to be explicitly enabled server-side — this does not grant access by itself.
           </p>
         </div>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
           <Input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search organizations (e.g. KCB)"
-            className="pl-9 bg-slate-950 border-slate-800 text-slate-50 placeholder:text-slate-500"
+            className="pl-9 bg-stone-50 border-stone-200 text-stone-900 placeholder:text-stone-400"
           />
         </div>
         {query.trim().length >= 2 && (
           <div className="space-y-1 max-h-72 overflow-y-auto">
-            {results.isLoading && <p className="text-xs text-slate-400 px-1">Searching…</p>}
+            {results.isLoading && <p className="text-xs text-stone-500 px-1">Searching…</p>}
             {!results.isLoading && (results.data?.length ?? 0) === 0 && (
-              <p className="text-xs text-slate-400 px-1">No organizations match "{query}".</p>
+              <p className="text-xs text-stone-500 px-1">No organizations match "{query}".</p>
             )}
             {results.data?.map((org: any) => (
               <button
                 key={org.id}
                 onClick={() => navigate(`/business/intelligence/executive-command-center?org=${encodeURIComponent(org.slug)}`)}
-                className="w-full text-left rounded-lg px-3 py-2 text-sm text-slate-100 hover:bg-slate-800 transition-colors flex items-center justify-between gap-2"
+                className="w-full text-left rounded-lg px-3 py-2 text-sm text-stone-800 hover:bg-stone-100 transition-colors flex items-center justify-between gap-2"
               >
                 <span className="truncate font-semibold">{org.name}</span>
-                <span className="text-[10px] text-slate-500 shrink-0">{org.category}</span>
+                <span className="text-[10px] text-stone-400 shrink-0">{org.category}</span>
               </button>
             ))}
           </div>
@@ -186,8 +190,8 @@ function AdminOrganizationPicker() {
 
 function OicSkeleton() {
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
+    <div className="min-h-screen bg-[oklch(0.975_0.006_85)] flex items-center justify-center">
+      <Loader2 className="w-6 h-6 animate-spin text-stone-400" />
     </div>
   );
 }
@@ -276,16 +280,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center px-6">
-        <Card className="max-w-md rounded-2xl border-slate-800 bg-slate-900 shadow-xl">
+      <div className="min-h-screen bg-[oklch(0.975_0.006_85)] flex items-center justify-center px-6">
+        <Card className="max-w-md rounded-2xl border-stone-200 bg-white shadow-sm">
           <CardContent className="p-8 text-center space-y-5">
-            <div className="w-16 h-16 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
               <Lock className="w-8 h-8" />
             </div>
             <div className="space-y-2">
-              <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/30">Sign-in required</Badge>
-              <h1 className="text-xl font-black text-slate-50">Organization Intelligence Center</h1>
-              <p className="text-xs text-slate-400 leading-relaxed">Sign in with the account that manages your organization to continue.</p>
+              <Badge className="bg-amber-50 text-amber-800 border border-amber-200">Sign-in required</Badge>
+              <h1 className="font-display text-xl font-bold text-stone-900">Organization Intelligence Center</h1>
+              <p className="text-xs text-stone-500 leading-relaxed">Sign in with the account that manages your organization to continue.</p>
             </div>
             <Link href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
               <Button className="w-full">
@@ -301,30 +305,30 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   if (authQuery.isError || !authQuery.data?.authorized) {
     if (isAdmin && !orgSlug) {
       return (
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center px-6">
+        <div className="min-h-screen bg-[oklch(0.975_0.006_85)] flex items-center justify-center px-6">
           <AdminOrganizationPicker />
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center px-6">
-        <Card className="max-w-md rounded-2xl border-slate-800 bg-slate-900 shadow-xl">
+      <div className="min-h-screen bg-[oklch(0.975_0.006_85)] flex items-center justify-center px-6">
+        <Card className="max-w-md rounded-2xl border-stone-200 bg-white shadow-sm">
           <CardContent className="p-8 text-center space-y-5">
-            <div className="w-16 h-16 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
               <Lock className="w-8 h-8" />
             </div>
             <div className="space-y-2">
-              <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/30">Restricted</Badge>
-              <h1 className="text-xl font-black text-slate-50">Organization Intelligence Center</h1>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <Badge className="bg-amber-50 text-amber-800 border border-amber-200">Restricted</Badge>
+              <h1 className="font-display text-xl font-bold text-stone-900">Organization Intelligence Center</h1>
+              <p className="text-xs text-stone-500 leading-relaxed">
                 {isAdmin && orgSlug
                   ? `Not authorized for "${orgSlug}". This requires either a real organization membership/claim, or admin development access (ORGANIZATION_ANALYTICS_DEV_ACCESS) to be explicitly enabled on the server — it is not enabled here.`
                   : "This environment is only available to a verified owner of a claimed organization. You haven't claimed an organization on HAKI yet."}
               </p>
             </div>
             <Link href={isAdmin ? "/business/intelligence/executive-command-center" : "/directory"}>
-              <Button variant="outline" className="w-full border-slate-700 text-slate-200 hover:bg-slate-800">
+              <Button variant="outline" className="w-full border-stone-200 text-stone-700 hover:bg-stone-50">
                 {isAdmin ? "Back to organization search" : "Browse the directory to claim your organization"}
               </Button>
             </Link>
@@ -364,7 +368,8 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   };
 
   const orgInitials = organizationName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  const activeScreenLabel = OIC_SCREENS.find((s) => s.id === activeScreen)?.label ?? "";
+  const activeScreen_ = OIC_SCREENS.find((s) => s.id === activeScreen);
+  const activeIndex = OIC_SCREENS.findIndex((s) => s.id === activeScreen);
 
   return (
     <div style={oicThemeStyle(theme)}>
@@ -379,50 +384,81 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           only SidebarInset below keeps the outer document (and therefore
           the route-transition ancestor) from ever growing past one
           viewport, so the sidebar has nothing to scroll away with. */}
-      <SidebarProvider className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]">
+      {/* defaultOpen={false}: the rail renders icon-only (numbered marks,
+          see below) from first paint -- a CEO's first screen is the
+          evidence, not a label list. Full labels are one click (the mark
+          at the rail's own top) or one hover (tooltip) away, never gone. */}
+      <SidebarProvider defaultOpen={false} className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]">
         <Sidebar collapsible="icon" className="border-r border-[var(--oic-border)] bg-[var(--oic-card)]">
           <SidebarHeader className="border-b border-[var(--oic-border)] px-2 py-3">
             <div className="flex items-center gap-2 px-1">
-              <SidebarTrigger className="shrink-0 text-[var(--oic-text-muted)] hover:text-[var(--oic-text)] hover:bg-white/5" />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <SidebarTrigger className="shrink-0 rounded-lg text-[var(--oic-text-muted)] hover:text-[var(--oic-text)] hover:bg-[var(--oic-hover)]" />
+                </TooltipTrigger>
+                <TooltipContent side="right">Expand</TooltipContent>
+              </Tooltip>
               <span
-                className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-black shrink-0"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold shrink-0"
                 style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
               >
                 {orgInitials || "?"}
               </span>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-black text-[var(--oic-text)] truncate max-w-[140px]">{organizationName}</span>
+                  <span className="font-display text-sm font-bold text-[var(--oic-text)] truncate max-w-[140px]">{organizationName}</span>
                   {viewMode === "admin-dev-access" && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <FlaskConical className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                        <FlaskConical className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                       </TooltipTrigger>
                       <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
                     </Tooltip>
                   )}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">OIC</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--oic-text-muted)]">Intelligence Center</span>
               </div>
             </div>
           </SidebarHeader>
 
-          <SidebarContent className="py-2">
-            <SidebarMenu className="px-2 gap-1">
-              {OIC_SCREENS.map((screen) => {
-                const Icon = screen.icon;
+          <SidebarContent className="py-3">
+            <SidebarMenu className="px-2 gap-0.5">
+              {OIC_SCREENS.map((screen, i) => {
                 const isActive = activeScreen === screen.id;
+                const num = String(i + 1).padStart(2, "0");
+                const ScreenIcon = screen.icon;
                 return (
                   <SidebarMenuItem key={screen.id}>
                     <SidebarMenuButton
                       isActive={isActive}
                       onClick={() => navTo(screen.id)}
-                      tooltip={screen.label}
-                      className="h-9 text-[var(--oic-text-muted)] hover:bg-white/5 hover:text-[var(--oic-text)] data-[active=true]:text-[var(--oic-on-primary)] data-[active=true]:hover:bg-[var(--oic-primary)]"
-                      style={isActive ? { backgroundColor: "var(--oic-primary)" } : undefined}
+                      tooltip={{
+                        children: (
+                          <div className="max-w-[220px] py-0.5">
+                            <div className="flex items-center gap-1.5 font-bold text-xs">
+                              <ScreenIcon className="h-3 w-3 opacity-80" />
+                              {screen.label}
+                            </div>
+                            <p className="text-[11px] opacity-75 mt-1 leading-snug">{screen.description}</p>
+                          </div>
+                        ),
+                      }}
+                      className="h-10 rounded-xl text-[var(--oic-text-muted)] hover:bg-[var(--oic-hover)] hover:text-[var(--oic-text)] data-[active=true]:bg-[var(--oic-hover)] data-[active=true]:text-[var(--oic-text)] group-data-[collapsible=icon]:px-0!"
                     >
-                      <Icon className="h-4 w-4" />
-                      <span>{screen.label}</span>
+                      <span
+                        className="relative flex h-6 w-6 shrink-0 items-center justify-center font-display text-[13px] tabular-nums"
+                        style={{ color: isActive ? "var(--oic-primary-fg)" : undefined, fontWeight: isActive ? 700 : 400 }}
+                      >
+                        {isActive && (
+                          <span
+                            aria-hidden
+                            className="absolute -left-2 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
+                            style={{ backgroundColor: "var(--oic-primary-fg)" }}
+                          />
+                        )}
+                        {num}
+                      </span>
+                      <span className="truncate">{screen.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
@@ -433,7 +469,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           <SidebarFooter className="border-t border-[var(--oic-border)] p-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-white/5 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center">
+                <button className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-[var(--oic-hover)] transition-colors w-full text-left group-data-[collapsible=icon]:justify-center">
                   <Avatar className="h-8 w-8 border border-[var(--oic-border)] shrink-0">
                     <AvatarFallback className="text-xs font-medium bg-transparent text-[var(--oic-text)]">
                       {(user?.name || "U").slice(0, 1).toUpperCase()}
@@ -477,8 +513,15 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             re-breaks the "fixed" sidebar above -- see the comment on
             SidebarProvider). */}
         <SidebarInset className="bg-[var(--oic-surface)] overflow-y-auto overscroll-contain min-h-0">
-          <div className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-[var(--oic-border)] bg-[var(--oic-surface)]/95 backdrop-blur-sm px-4">
-            <span className="text-sm font-bold text-[var(--oic-text)] truncate">{activeScreenLabel}</span>
+          {/* Quiet chapter mark, not a bold app-bar label -- "02 / 07" plus
+              the layer name in small caps reads as a page folio in a bound
+              report, which is the point: this bar orients, it doesn't shout. */}
+          <div className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-[var(--oic-border)] bg-[var(--oic-surface)]/90 backdrop-blur-sm px-6">
+            <span className="font-display text-xs tabular-nums text-[var(--oic-text-muted)]">
+              {String(activeIndex + 1).padStart(2, "0")}<span className="opacity-50"> / 07</span>
+            </span>
+            <span className="h-3 w-px bg-[var(--oic-border)]" />
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--oic-text)] truncate">{activeScreen_?.label}</span>
             <div className="ml-auto flex items-center gap-3">
               <LiveClock />
             </div>
@@ -494,7 +537,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               and the launcher covered its Source/Privacy rows. Same
               reasoning AppLayout's own public footer already uses
               (lg:pb-28 there) for the same launcher. */}
-          <div className="max-w-[1600px] mx-auto w-full px-6 pt-8 pb-8 lg:pb-32 space-y-4">
+          <div className="max-w-[1100px] mx-auto w-full px-6 sm:px-10 pt-10 pb-8 lg:pb-32 space-y-4">
             {needsSubscriptionCheck && subscriptionLoading ? (
               <OicSkeleton />
             ) : !hasEntitlement ? (
@@ -546,10 +589,10 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
   return (
     <div className="max-w-2xl mx-auto py-12 space-y-8 text-center">
       <div className="space-y-2">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-[var(--oic-hover)] flex items-center justify-center">
           <Lock className="w-6 h-6 text-[var(--oic-text-muted)]" />
         </div>
-        <h1 className="text-xl font-black text-[var(--oic-text)]">
+        <h1 className="font-display text-xl font-bold text-[var(--oic-text)]">
           {expiredEntitlement ? "Your access has expired" : hasUsedTrial ? "Subscribe to continue" : "Start your free trial"}
         </h1>
         <p className="text-sm text-[var(--oic-text-muted)] max-w-md mx-auto">
@@ -560,13 +603,13 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
       </div>
 
       {pendingPlan ? (
-        <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-300 font-semibold">
+        <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800 font-semibold">
           Your request for the {pendingPlan.plan === "annual" ? "1 Year" : "1 Month"} plan (KSh {Number(pendingPlan.amountKsh).toLocaleString()}) is recorded and awaiting payment confirmation from the HAKI team.
         </div>
       ) : !hasUsedTrial ? (
         <Button
           size="lg"
-          className="h-12 px-8 font-black uppercase tracking-wider"
+          className="h-12 px-8 font-bold uppercase tracking-wider"
           disabled={startTrialMutation.isPending}
           onClick={() => startTrialMutation.mutate()}
         >
@@ -575,7 +618,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Card className="border-[var(--oic-border)] bg-[var(--oic-card)] rounded-2xl p-6 space-y-3 text-left">
-            <span className="text-xs font-black uppercase tracking-wider text-[var(--oic-text-muted)]">1 Month</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">1 Month</span>
             <div className="text-2xl font-black text-[var(--oic-text)]">KSh 14,999</div>
             <Button
               className="w-full font-bold border-[var(--oic-border)]"
@@ -588,7 +631,7 @@ function SubscriptionGate({ subscriptionData }: { subscriptionData: any }) {
             </Button>
           </Card>
           <Card className="rounded-2xl p-6 space-y-3 text-left" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 12%, var(--oic-card))" }}>
-            <span className="text-xs font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>1 Year</span>
+            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>1 Year</span>
             <div className="text-2xl font-black text-[var(--oic-text)]">KSh 149,990</div>
             <Button
               className="w-full font-bold"

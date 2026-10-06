@@ -101,7 +101,7 @@ function SectionCard({
             className={cn(
               "text-[10px] font-bold uppercase tracking-wider shrink-0",
               provenance.tone === "live"
-                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/30"
                 : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)]"
             )}
           >
@@ -220,22 +220,17 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
       </EvidenceStrip>
 
       {supportingInsights.length > 0 && (
-        <Card className="rounded-2xl border" style={{ borderColor: "var(--oic-primary-fg)", backgroundColor: "color-mix(in srgb, var(--oic-primary) 10%, var(--oic-card))" }}>
-          <CardContent className="p-6 space-y-3">
-            <div className="flex items-center gap-2">
-              <Lightbulb className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-              <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--oic-primary-fg)" }}>Also worth knowing</h2>
-            </div>
-            <ul className="space-y-1.5">
-              {supportingInsights.map((insight, i) => (
-                <li key={i} className="text-sm text-[var(--oic-text)] leading-relaxed flex gap-2">
-                  <span style={{ color: "var(--oic-primary-fg)" }}>•</span>
-                  <span>{insight}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <div className="space-y-3 border-l-2 pl-5" style={{ borderColor: "var(--oic-primary-fg)" }}>
+          <div className="flex items-center gap-2">
+            <Lightbulb className="h-3.5 w-3.5" style={{ color: "var(--oic-primary-fg)" }} />
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--oic-primary-fg)" }}>Also worth knowing</h2>
+          </div>
+          <ul className="space-y-2">
+            {supportingInsights.map((insight, i) => (
+              <li key={i} className="text-[14px] text-[var(--oic-text)] leading-relaxed">{insight}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* Dominant surface: the richest real visual on this screen (the
@@ -331,7 +326,7 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
                 <div key={s.id} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold truncate text-[var(--oic-text)]">{s.title}</span>
-                    <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/10 text-red-400 border border-red-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30")}>
+                    <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/10 text-red-700 border border-red-500/30" : "bg-amber-500/10 text-amber-700 border border-amber-500/30")}>
                       {s.severity}
                     </Badge>
                   </div>

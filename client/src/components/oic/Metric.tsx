@@ -19,10 +19,10 @@ export function Metric({
   return (
     <div>
       <div className="flex items-center gap-1.5">
-        <div className="text-xl font-black text-[var(--oic-text)]">{value}</div>
+        <div className="font-display text-2xl font-bold tabular-nums text-[var(--oic-text)]">{value}</div>
         {provenance}
       </div>
-      <div className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">{label}</div>
+      <div className="text-[10px] uppercase tracking-[0.1em] text-[var(--oic-text-muted)]">{label}</div>
       {sub && <div className="text-[10px] text-[var(--oic-text-muted)] opacity-80">{sub}</div>}
     </div>
   );

@@ -75,29 +75,24 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-// A real, previously-undiagnosed OIC bug, caught live while verifying the
-// Command Center redesign: every screen uses `var(--oic-primary)` directly
-// as TEXT/icon color in several places (section headings, the highlighted
-// insight card, the "Ask HAKI"-style accents) -- correct when an
-// organization has a bright custom brand color, but FALLBACK.primary
-// (#0f172a, a near-black navy, used by every organization that hasn't set
-// its own primaryColor -- the common case per live data) renders as
-// near-invisible near-black-on-near-black text against the OIC's own dark
-// surface. This isn't a hypothetical: confirmed live on East African
-// Breweries' real Command Center ("Operating Picture" heading unreadable).
+// `primaryFg` is the organization's brand color, adjusted specifically for
+// use AS foreground (text/icon/underline/thin accent borders) against the
+// Command Center's own paper surface -- never used as the surface color
+// itself (see OIC_SURFACE below). `primary` stays exactly what it is for use
+// as a SOLID button background (paired with the WCAG-computed `onPrimary`).
 //
-// The fix is a second token, not a change to `primary` itself -- `primary`
-// still needs to stay exactly what it is for use as a SOLID button
-// background (paired with the WCAG-computed `onPrimary`), which works fine
-// even when primary is near-black. `primaryFg` is specifically for primary
-// used AS foreground text/icon/border against the fixed dark OIC surface:
-// same hue, same recognizable brand identity, with lightness and
-// saturation floored only as far as legibility requires.
-function legibleOnDark(hex: string): string {
+// Most organizations' real brand colors (and FALLBACK.primary, #0f172a) are
+// already dark enough to read cleanly as ink on paper and pass through
+// unchanged. The ceiling only engages for the minority with a pale or
+// bright brand color (a light pastel, a saturated yellow) -- capped at 40%
+// lightness with saturation floored just enough that a heavily-darkened hue
+// doesn't go muddy, so the organization's real hue still reads as
+// recognizably theirs, just dark enough to stand on a light page.
+function legibleOnLight(hex: string): string {
   const [h, s, l] = hexToHsl(hex);
-  const flooredL = Math.max(l, 62);
-  const flooredS = l < 62 ? Math.max(s, 35) : s;
-  return hslToHex(h, flooredS, flooredL);
+  const cappedL = Math.min(l, 40);
+  const flooredS = l > 40 ? Math.max(s, 35) : s;
+  return hslToHex(h, flooredS, cappedL);
 }
 
 export function resolveOicTheme(colors: OicOrgColors) {
@@ -110,39 +105,42 @@ export function resolveOicTheme(colors: OicOrgColors) {
     accent,
     onPrimary: contrastTextColor(primary),
     onAccent: contrastTextColor(accent),
-    primaryFg: legibleOnDark(primary),
+    primaryFg: legibleOnLight(primary),
     isCustomBrand: isValidHex(colors.primaryColor) && colors.primaryColor!.toLowerCase() !== FALLBACK.primary,
   };
 }
 
 export type OicTheme = ReturnType<typeof resolveOicTheme>;
 
-// Structural dark-surface tokens for the OIC shell (page background, card
+// Structural surface tokens for the OIC shell (page background, card
 // background, borders, and text) -- deliberately NOT derived from the
-// organization's brand color. The mockup this redesign follows uses brand
-// color sparingly, as an accent against neutral dark surfaces, not as the
-// surface color itself (a light or near-black brand color would otherwise
-// make the whole page unreadable).
+// organization's brand color, so a brand color never has to double as a
+// readable page background.
 //
-// Executive Command Center redesign (see "Command Center Dossier"): these
-// used to be the exact neutral-slate dark values from client/src/index.css's
-// `.dark` (hue 240). That hue is correct for the rest of the app's dark mode,
-// but on OIC it reads as a generic SaaS-dashboard dark, not HAKI's own --
-// nothing here tied it back to HAKI's real brand identity
-// (--color-primary's forest-green hue, 155, same family as business_profiles'
-// own primaryColor default). Shifting hue from 240 -> 155 at the same
-// lightness/chroma keeps every contrast ratio byte-for-byte identical (only
-// the hue angle changed) while making the surface unmistakably HAKI's own
-// dark, not a borrowed one. Same reasoning as the forest-biased neutral in
-// the design dossier: a considered neutral carries a faint bias toward the
-// brand hue; an unconsidered one doesn't.
+// Command Center redesign, round two: the prior version of this file was a
+// conventional dark SaaS-dashboard palette (near-black surface, slate
+// cards). Read in full back-to-back against the brief it was built for --
+// "an executive command environment for CEOs and institutional leaders,"
+// explicitly not "typical SaaS" -- that reads as exactly the generic pattern
+// it was trying to avoid: every analytics dashboard defaults to dark mode
+// with colored alert chips, which makes dark-mode-by-default a trope, not a
+// differentiator. A closed briefing book -- paper, ink, a single quiet
+// accent reserved for the organization's own brand -- reads as considered
+// and expensive in a way a dark dashboard increasingly doesn't.
+// `surface`/`card` are warm, barely-there off-whites (not stark #fff, which
+// reads clinical) with the same faint forest-hue bias (155) the ink tones
+// below carry, so the page is recognizably HAKI's paper, not generic paper.
+// `cardRaised` and the new `hover` wash both use the same hue for the same
+// reason -- an interactive surface should feel cut from the same stock as
+// the page, not borrowed from a neutral gray scale.
 const OIC_SURFACE = {
-  surface: "oklch(0.12 0.015 155)",
-  card: "oklch(0.16 0.015 155)",
-  cardRaised: "oklch(0.19 0.016 155)",
-  border: "oklch(0.24 0.015 155)",
-  text: "oklch(0.94 0.005 155)",
-  textMuted: "oklch(0.62 0.015 155)",
+  surface: "oklch(0.975 0.006 85)",
+  card: "oklch(0.995 0.003 85)",
+  cardRaised: "oklch(0.96 0.008 85)",
+  border: "oklch(0.895 0.008 85)",
+  text: "oklch(0.17 0.014 155)",
+  textMuted: "oklch(0.5 0.015 155)",
+  hover: "oklch(0.17 0.014 155 / 0.045)",
 };
 
 // Semantic status colors -- deliberately NOT derived from the organization's
@@ -150,13 +148,16 @@ const OIC_SURFACE = {
 // never be mistaken for "critical"/"warning"). Fixed across every
 // organization, same role as --color-destructive in the app-wide token set,
 // extended with the full severity ladder OIC's signal data actually uses.
+// Recalibrated as deep, saturated ink tones (not the pale-on-dark tones the
+// previous dark palette needed) -- these need to read as confident color on
+// a light page, closer to a wax-seal red or ochre than a screen alert.
 export const OIC_SEMANTIC = {
-  critical: "oklch(0.68 0.19 25)",
-  criticalSoft: "oklch(0.68 0.19 25 / 0.14)",
-  warning: "oklch(0.76 0.14 75)",
-  warningSoft: "oklch(0.76 0.14 75 / 0.14)",
-  good: "oklch(0.7 0.13 155)",
-  goodSoft: "oklch(0.7 0.13 155 / 0.14)",
+  critical: "oklch(0.5 0.19 25)",
+  criticalSoft: "oklch(0.5 0.19 25 / 0.1)",
+  warning: "oklch(0.48 0.13 70)",
+  warningSoft: "oklch(0.48 0.13 70 / 0.1)",
+  good: "oklch(0.42 0.1 155)",
+  goodSoft: "oklch(0.42 0.1 155 / 0.1)",
 };
 
 // CSS custom properties consumed by every OIC screen's Tailwind arbitrary
@@ -176,6 +177,7 @@ export function oicThemeStyle(theme: OicTheme): React.CSSProperties {
     "--oic-border": OIC_SURFACE.border,
     "--oic-text": OIC_SURFACE.text,
     "--oic-text-muted": OIC_SURFACE.textMuted,
+    "--oic-hover": OIC_SURFACE.hover,
     "--oic-critical": OIC_SEMANTIC.critical,
     "--oic-critical-soft": OIC_SEMANTIC.criticalSoft,
     "--oic-warning": OIC_SEMANTIC.warning,

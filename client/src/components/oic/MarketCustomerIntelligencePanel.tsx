@@ -216,7 +216,7 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
       ) : awaitingData ? (
         <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
           <CardContent className="p-8 space-y-3">
-            <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">Live — awaiting data</Badge>
+            <Badge className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">Live — awaiting data</Badge>
             <p className="text-sm text-[var(--oic-text-muted)] leading-relaxed">
               Real search-demand capture is connected for this category. No directory searches carrying
               "{data.organization.category}" have been recorded in the last 90 days yet — this will populate as

@@ -81,7 +81,7 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
     return (
       <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load intelligence right now.</p>
           <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); }}>
@@ -165,15 +165,15 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
-          <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-400 border-blue-500/30" />
-          <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-400 border-emerald-500/30" />
+          <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
+          <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
         </div>
       </div>
 
       {actions.length === 0 ? (
         <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
           <CardContent className="p-8 flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            <CheckCircle2 className="h-5 w-5 text-emerald-700" />
             <p className="text-sm text-[var(--oic-text)]">No evidence-backed action items right now — nothing flagged across operations or trust.</p>
           </CardContent>
         </Card>
@@ -188,13 +188,13 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
                 </div>
                 {a.derived && (
                   <div className="flex items-start gap-2">
-                    <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-400 border-blue-500/30" />
+                    <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
                     <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.derived}</p>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-4 pt-1">
                   <div className="flex items-start gap-2 min-w-0">
-                    <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-400 border-emerald-500/30" />
+                    <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
                     <p className="text-sm font-bold text-[var(--oic-text)] flex-1">{a.recommendation}</p>
                   </div>
                   {a.href ? (
@@ -260,7 +260,7 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
     return (
       <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-400 mx-auto" />
+          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load the decision journal right now.</p>
           <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem — your past decisions are still there.</p>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => decisionsQuery.refetch()}>
@@ -308,7 +308,7 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
                     <h3 className="text-sm font-black text-[var(--oic-text)]">{d.title}</h3>
                     <p className="text-[10px] text-[var(--oic-text-muted)] mt-0.5">{new Date(d.decidedAt).toLocaleDateString()}</p>
                   </div>
-                  <Badge className={d.status === "outcome_recorded" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]" : "bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px]"}>
+                  <Badge className={d.status === "outcome_recorded" ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 text-[10px]" : "bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px]"}>
                     {d.status === "outcome_recorded" ? <CheckCircle2 className="mr-1 h-3 w-3" /> : <Clock3 className="mr-1 h-3 w-3" />}
                     {d.status === "outcome_recorded" ? "Outcome recorded" : "Open"}
                   </Badge>
