@@ -211,6 +211,13 @@ const LEGACY_ID_MAP: Record<string, string> = {
   "emergency-civil-unrest": "civil_unrest",
   "emergency-other": "other",
   "emergency-child-protection": "child_protection",
+  // Missing entry, found during the redesign audit: without it, the
+  // fallback `row.slug.replace(/^emergency-/, "")` produced the HYPHENATED
+  // "legal-aid" -- which can never match this file's or Emergency.tsx's
+  // underscore-style lookup keys (CATEGORY_GUIDANCE, CATEGORY_TO_SCENARIO_KEY,
+  // CATEGORY_CONTACT_HINTS), even if entries existed for it. Every other
+  // multi-word category here has an explicit entry for exactly this reason.
+  "emergency-legal-aid": "legal_aid",
 };
 
 const DISPLAY_GROUP_MAP: Record<string, string> = {
