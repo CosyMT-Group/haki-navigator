@@ -1175,6 +1175,10 @@ export const businessesRouter = router({
       description: z.string().trim().max(2000).optional(),
       websiteUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
       socialLinks: SOCIAL_LINKS_SCHEMA.optional(),
+      logoUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      primaryColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
+      secondaryColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
+      accentColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1226,6 +1230,10 @@ export const businessesRouter = router({
           const cleaned = Object.fromEntries(Object.entries(input.socialLinks).filter(([, v]) => Boolean(v)));
           updates.socialLinks = Object.keys(cleaned).length > 0 ? cleaned : null;
         }
+        if (input.logoUrl !== undefined) updates.logoUrl = input.logoUrl || null;
+        if (input.primaryColor !== undefined) updates.primaryColor = input.primaryColor || null;
+        if (input.secondaryColor !== undefined) updates.secondaryColor = input.secondaryColor || null;
+        if (input.accentColor !== undefined) updates.accentColor = input.accentColor || null;
 
         await tx.update(businessProfiles).set(updates).where(eq(businessProfiles.id, profile.id));
         return result;

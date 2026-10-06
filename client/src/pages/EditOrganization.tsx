@@ -30,6 +30,10 @@ type FormState = {
   socialYoutube: string;
   socialLinkedin: string;
   socialWhatsapp: string;
+  logoUrl: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
 };
 
 const EMPTY_FORM: FormState = {
@@ -37,10 +41,12 @@ const EMPTY_FORM: FormState = {
   registrationNumber: "", contactEmail: "", contactPhone: "",
   area: "", countyCode: "", town: "", physicalAddress: "", description: "", websiteUrl: "",
   socialTwitter: "", socialYoutube: "", socialLinkedin: "", socialWhatsapp: "",
+  logoUrl: "", primaryColor: "", secondaryColor: "", accentColor: "",
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\/.+/i;
+const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 // Mirrors the server's zod schema in businesses.updateMyOrganization --
 // server is the real authority, this is real-time UX only.
@@ -51,11 +57,87 @@ function validate(form: FormState): Partial<Record<keyof FormState, string>> {
   if (form.contactPhone.trim().length < 7) errors.contactPhone = "Enter a valid contact phone number.";
   if (form.area.trim().length < 2) errors.area = "Area/locality is required.";
   if (form.websiteUrl.trim() && !URL_RE.test(form.websiteUrl.trim())) errors.websiteUrl = "Enter a valid URL, including https://.";
+  if (form.logoUrl.trim() && !URL_RE.test(form.logoUrl.trim())) errors.logoUrl = "Enter a valid URL, including https://.";
+  if (form.primaryColor.trim() && !HEX_RE.test(form.primaryColor.trim())) errors.primaryColor = "Enter a hex color, e.g. #0F172A.";
+  if (form.secondaryColor.trim() && !HEX_RE.test(form.secondaryColor.trim())) errors.secondaryColor = "Enter a hex color, e.g. #1E293B.";
+  if (form.accentColor.trim() && !HEX_RE.test(form.accentColor.trim())) errors.accentColor = "Enter a hex color, e.g. #F59E0B.";
   if (form.socialTwitter.trim() && !URL_RE.test(form.socialTwitter.trim())) errors.socialTwitter = "Enter a valid URL, including https://.";
   if (form.socialYoutube.trim() && !URL_RE.test(form.socialYoutube.trim())) errors.socialYoutube = "Enter a valid URL, including https://.";
   if (form.socialLinkedin.trim() && !URL_RE.test(form.socialLinkedin.trim())) errors.socialLinkedin = "Enter a valid URL, including https://.";
   if (form.socialWhatsapp.trim() && form.socialWhatsapp.trim().length < 7) errors.socialWhatsapp = "Enter a valid WhatsApp number.";
   return errors;
+}
+
+// Real logo -> color extraction (canvas pixel sampling), not a third-party
+// service and no new dependency. Downscales to 48x48 for speed, buckets
+// pixels into coarse RGB buckets (skipping near-white/near-black/near-
+// transparent, which are almost always padding, not the mark's own color)
+// and returns the most frequent buckets as hex -- an honest best-effort
+// "what color is this logo", never a fabricated brand palette. Most image
+// hosts don't send CORS headers, which taints the canvas and makes pixel
+// reads throw a real SecurityError -- that's reported to the caller as
+// `null` (try manually) rather than silently guessing.
+async function extractPaletteFromImage(url: string): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timeout = setTimeout(() => resolve(null), 8000);
+    img.onload = () => {
+      clearTimeout(timeout);
+      try {
+        const size = 48;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0, size, size);
+        const { data } = ctx.getImageData(0, 0, size, size);
+        const buckets = new Map<string, { count: number; r: number; g: number; b: number }>();
+        const step = 32;
+        for (let i = 0; i < data.length; i += 4) {
+          const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+          if (a < 128) continue;
+          const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (lum > 240 || lum < 15) continue; // near-white/near-black padding
+          const key = `${Math.round(r / step)}-${Math.round(g / step)}-${Math.round(b / step)}`;
+          const existing = buckets.get(key);
+          if (existing) { existing.count++; existing.r += r; existing.g += g; existing.b += b; }
+          else buckets.set(key, { count: 1, r, g, b });
+        }
+        const ranked = [...buckets.values()].sort((a, b) => b.count - a.count);
+        if (ranked.length === 0) return resolve(null);
+        const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+        const palette = ranked.slice(0, 3).map((bucket) => {
+          const r = bucket.r / bucket.count, g = bucket.g / bucket.count, b = bucket.b / bucket.count;
+          return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        });
+        resolve(palette);
+      } catch {
+        resolve(null); // tainted canvas (no CORS header on the image host) or decode failure
+      }
+    };
+    img.onerror = () => { clearTimeout(timeout); resolve(null); };
+    img.src = url;
+  });
+}
+
+function ColorField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (hex: string) => void; placeholder: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{label}</label>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          value={HEX_RE.test(value) && value.length === 7 ? value : "#888888"}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+          aria-label={`${label} color picker`}
+        />
+        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-mono" />
+      </div>
+    </div>
+  );
 }
 
 function Field({ label, error, required, children, hint }: { label: string; error?: string; required?: boolean; children: React.ReactNode; hint?: string }) {
@@ -96,6 +178,8 @@ export default function EditOrganization() {
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const [hydrated, setHydrated] = useState(false);
   const [confirmation, setConfirmation] = useState<{ classificationPath: string[]; county: string | null; contactsLinked: number; institutionType: string | null } | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
   const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, { enabled: isAuthenticated });
@@ -126,6 +210,10 @@ export default function EditOrganization() {
       socialYoutube: p.socialLinks?.youtube ?? "",
       socialLinkedin: p.socialLinks?.linkedin ?? "",
       socialWhatsapp: p.socialLinks?.whatsapp ?? "",
+      logoUrl: p.logoUrl ?? "",
+      primaryColor: p.primaryColor ?? "",
+      secondaryColor: p.secondaryColor ?? "",
+      accentColor: p.accentColor ?? "",
     });
     setHydrated(true);
   }, [dashboard.data, hydrated]);
@@ -148,6 +236,25 @@ export default function EditOrganization() {
   const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   const markTouched = (key: keyof FormState) => () => setTouched((prev) => ({ ...prev, [key]: true }));
+
+  const handleExtractColors = async () => {
+    const url = form.logoUrl.trim();
+    if (!url || !URL_RE.test(url)) { setExtractError("Enter a valid logo URL first."); return; }
+    setExtracting(true);
+    setExtractError(null);
+    const palette = await extractPaletteFromImage(url);
+    setExtracting(false);
+    if (!palette) {
+      setExtractError("Couldn't read colors from this image (the host may not allow cross-origin reads). Pick colors manually below instead.");
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      primaryColor: palette[0] ?? prev.primaryColor,
+      secondaryColor: palette[1] ?? prev.secondaryColor,
+      accentColor: palette[2] ?? prev.accentColor,
+    }));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,6 +280,10 @@ export default function EditOrganization() {
         linkedin: form.socialLinkedin.trim() || undefined,
         whatsapp: form.socialWhatsapp.trim() || undefined,
       },
+      logoUrl: form.logoUrl.trim() || undefined,
+      primaryColor: form.primaryColor.trim() || undefined,
+      secondaryColor: form.secondaryColor.trim() || undefined,
+      accentColor: form.accentColor.trim() || undefined,
     });
   };
 
@@ -365,6 +476,56 @@ export default function EditOrganization() {
               <Field label="Website (optional)" error={touched.websiteUrl ? errors.websiteUrl : undefined}>
                 <Input value={form.websiteUrl} onChange={set("websiteUrl")} onBlur={markTouched("websiteUrl")} placeholder="https://" />
               </Field>
+            </Section>
+
+            {/* Branding: a logo URL (no file-upload backend exists in this
+                app yet -- same "paste a URL" pattern RegisterOrganization
+                already uses, zero new infra) plus real brand colors. These
+                colors are what every Organization Intelligence Center
+                screen already reads (oicTheme.ts resolveOicTheme) but,
+                until now, nothing anywhere let an organization actually SET
+                them -- the columns existed and were read, never written.
+                "Extract from logo" is a genuine client-side best-effort
+                (canvas pixel sampling, see extractPaletteFromImage above),
+                not a guess -- and every field stays manually editable
+                whether or not extraction works. */}
+            <Section icon={ShieldCheck} title="Branding" description="Your logo and brand colors -- used across your public profile and Organization Intelligence Center.">
+              <Field label="Logo URL (optional)" error={touched.logoUrl ? errors.logoUrl : undefined} hint="A direct link to your logo image (PNG or SVG with a transparent background works best).">
+                <div className="flex items-start gap-3">
+                  {form.logoUrl.trim() && !errors.logoUrl && (
+                    <img
+                      src={form.logoUrl.trim()}
+                      alt="Logo preview"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-border object-contain bg-muted"
+                      onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }}
+                    />
+                  )}
+                  <div className="flex-1 space-y-2">
+                    <Input value={form.logoUrl} onChange={set("logoUrl")} onBlur={markTouched("logoUrl")} placeholder="https://" />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={extracting || !form.logoUrl.trim()}
+                      onClick={handleExtractColors}
+                      className="text-xs font-bold"
+                    >
+                      {extracting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      {extracting ? "Reading colors…" : "Extract colors from logo"}
+                    </Button>
+                    {extractError && <p className="text-xs font-medium text-amber-600">{extractError}</p>}
+                  </div>
+                </div>
+              </Field>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <ColorField label="Primary" value={form.primaryColor} onChange={(hex) => setForm((p) => ({ ...p, primaryColor: hex }))} placeholder="#0F172A" />
+                <ColorField label="Secondary" value={form.secondaryColor} onChange={(hex) => setForm((p) => ({ ...p, secondaryColor: hex }))} placeholder="#1E293B" />
+                <ColorField label="Accent" value={form.accentColor} onChange={(hex) => setForm((p) => ({ ...p, accentColor: hex }))} placeholder="#F59E0B" />
+              </div>
+              {(errors.primaryColor || errors.secondaryColor || errors.accentColor) && (touched.primaryColor || touched.secondaryColor || touched.accentColor) && (
+                <p className="text-xs font-medium text-rose-600">{errors.primaryColor || errors.secondaryColor || errors.accentColor}</p>
+              )}
             </Section>
 
             <Section icon={MessageCircle} title="Social Accounts" description="Shown on your public profile. Leave any blank to hide it.">

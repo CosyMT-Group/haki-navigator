@@ -77,6 +77,14 @@ export interface EcosystemDefinition {
   // for this ecosystem -- this is how BusinessDirectoryExplore.tsx resolves
   // "which real taxonomy node is this ecosystem" (see ecoTopNode there).
   categoryName: string;
+  // Short, human-facing label for the gateway grid, compact selectors,
+  // and breadcrumbs -- "Government" vs. the canonical `name`/`categoryName`
+  // ("Government, Public Administration & Public Institutions"). Taxonomy
+  // instruction (2026-10-06): display naming must be a presentation-layer
+  // concern, never a reason to rename the real taxonomy. `name`/
+  // `categoryName` stay the database's own label verbatim; `displayName`
+  // is purely a UI convenience computed from it, never written back.
+  displayName: string;
   section: EcosystemSection;
   icon: LucideIcon;
   color: string;
@@ -102,6 +110,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "government", key: "government-public-administration-institutions",
     name: "Government, Public Administration & Public Institutions",
     categoryName: "Government, Public Administration & Public Institutions",
+    displayName: "Government",
     section: "Public & Governance", icon: Landmark,
     color: "bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900 dark:hover:bg-indigo-950/70",
     description: "Ministries, state departments, counties, commissions and public authorities.",
@@ -111,6 +120,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "finance", key: "finance-banking-insurance-capital",
     name: "Finance, Banking, Insurance & Capital",
     categoryName: "Finance, Banking, Insurance & Capital",
+    displayName: "Finance",
     section: "Economy & Enterprise", icon: Banknote,
     color: "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900 dark:hover:bg-emerald-950/70",
     description: "Banks, SACCOs, insurance, capital markets, fintech and payments.",
@@ -120,6 +130,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "agriculture", key: "agriculture-livestock-fisheries-food-systems",
     name: "Agriculture, Livestock, Fisheries & Food Systems",
     categoryName: "Agriculture, Livestock, Fisheries & Food Systems",
+    displayName: "Agriculture",
     section: "Economy & Enterprise", icon: Leaf,
     color: "bg-green-50 text-green-600 border-green-100 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-400 dark:border-green-900 dark:hover:bg-green-950/70",
     description: "Crop, livestock and fisheries production through to food processing and trade.",
@@ -129,6 +140,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "manufacturing", key: "manufacturing-industrial-economy",
     name: "Manufacturing & Industrial Economy",
     categoryName: "Manufacturing & Industrial Economy",
+    displayName: "Manufacturing",
     section: "Economy & Enterprise", icon: Factory,
     color: "bg-sky-50 text-sky-600 border-sky-100 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-900 dark:hover:bg-sky-950/70",
     description: "Industrial processing, chemicals, textiles, electronics and consumer goods manufacturing.",
@@ -138,6 +150,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "trade", key: "trade-commerce-retail-distribution",
     name: "Trade, Commerce, Retail & Distribution",
     categoryName: "Trade, Commerce, Retail & Distribution",
+    displayName: "Trade & Commerce",
     section: "Economy & Enterprise", icon: ShoppingCart,
     color: "bg-pink-50 text-pink-600 border-pink-100 hover:bg-pink-100 dark:bg-pink-950/40 dark:text-pink-400 dark:border-pink-900 dark:hover:bg-pink-950/70",
     description: "Wholesale, retail, e-commerce, import/export and commodity trading.",
@@ -147,6 +160,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "technology", key: "technology-ict-digital-economy",
     name: "Technology, ICT & Digital Economy",
     categoryName: "Technology, ICT & Digital Economy",
+    displayName: "Technology",
     section: "Economy & Enterprise", icon: Cpu,
     color: "bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900 dark:hover:bg-purple-950/70",
     description: "Telecoms, software, IT services, fintech/agritech/healthtech and digital platforms.",
@@ -156,6 +170,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "energy", key: "energy-petroleum-water-utilities",
     name: "Energy, Petroleum, Water & Utilities",
     categoryName: "Energy, Petroleum, Water & Utilities",
+    displayName: "Energy & Utilities",
     section: "Economy & Enterprise", icon: Zap,
     color: "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900 dark:hover:bg-amber-950/70",
     description: "Electricity generation and distribution, petroleum, water supply and waste utilities.",
@@ -165,6 +180,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "construction", key: "construction-engineering-built-environment",
     name: "Construction, Engineering & Built Environment",
     categoryName: "Construction, Engineering & Built Environment",
+    displayName: "Construction & Engineering",
     section: "Economy & Enterprise", icon: HardHat,
     color: "bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900 dark:hover:bg-orange-950/70",
     description: "Contractors, civil/structural engineering, architecture and infrastructure development.",
@@ -174,6 +190,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "real-estate", key: "land-housing-real-estate-property",
     name: "Land, Housing, Real Estate & Property",
     categoryName: "Land, Housing, Real Estate & Property",
+    displayName: "Real Estate & Property",
     section: "Economy & Enterprise", icon: HomeIcon,
     color: "bg-cyan-50 text-cyan-600 border-cyan-100 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:text-cyan-400 dark:border-cyan-900 dark:hover:bg-cyan-950/70",
     description: "Land administration, property development, real estate agencies and housing.",
@@ -183,6 +200,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "transport", key: "transport-logistics-mobility",
     name: "Transport, Logistics & Mobility",
     categoryName: "Transport, Logistics & Mobility",
+    displayName: "Transport & Logistics",
     section: "Economy & Enterprise", icon: Truck,
     color: "bg-teal-50 text-teal-600 border-teal-100 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-900 dark:hover:bg-teal-950/70",
     description: "Road, rail, aviation and maritime transport, freight, logistics and last-mile delivery.",
@@ -192,6 +210,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "healthcare", key: "healthcare-pharmaceuticals-life-sciences",
     name: "Healthcare, Pharmaceuticals & Life Sciences",
     categoryName: "Healthcare, Pharmaceuticals & Life Sciences",
+    displayName: "Healthcare & Life Sciences",
     section: "Knowledge & Human Systems", icon: HeartPulse,
     color: "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/70",
     description: "Hospitals, clinics, pharmaceuticals, diagnostics and health insurance.",
@@ -201,6 +220,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "education", key: "education-training-research-skills",
     name: "Education, Training, Research & Skills",
     categoryName: "Education, Training, Research & Skills",
+    displayName: "Education",
     section: "Knowledge & Human Systems", icon: GraduationCap,
     color: "bg-yellow-50 text-yellow-700 border-yellow-100 hover:bg-yellow-100 dark:bg-yellow-950/40 dark:text-yellow-400 dark:border-yellow-900 dark:hover:bg-yellow-950/70",
     description: "Schools, universities, TVET, vocational training and research institutions.",
@@ -210,6 +230,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "tourism", key: "tourism-hospitality-travel-culture-heritage",
     name: "Tourism, Hospitality, Travel, Culture & Heritage",
     categoryName: "Tourism, Hospitality, Travel, Culture & Heritage",
+    displayName: "Tourism & Hospitality",
     section: "Culture & Consumer Economy", icon: Bed,
     color: "bg-fuchsia-50 text-fuchsia-600 border-fuchsia-100 hover:bg-fuchsia-100 dark:bg-fuchsia-950/40 dark:text-fuchsia-400 dark:border-fuchsia-900 dark:hover:bg-fuchsia-950/70",
     description: "Hotels, tour operators, attractions, heritage sites and events.",
@@ -219,6 +240,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "media", key: "media-communications-creative-economy",
     name: "Media, Communications & Creative Economy",
     categoryName: "Media, Communications & Creative Economy",
+    displayName: "Media & Creative",
     section: "Culture & Consumer Economy", icon: Radio,
     color: "bg-violet-50 text-violet-600 border-violet-100 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-400 dark:border-violet-900 dark:hover:bg-violet-950/70",
     description: "TV, radio, publishing, advertising, film, music and design.",
@@ -228,6 +250,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "professional-services", key: "professional-business-corporate-services",
     name: "Professional, Business & Corporate Services",
     categoryName: "Professional, Business & Corporate Services",
+    displayName: "Professional Services",
     section: "Economy & Enterprise", icon: Briefcase,
     color: "bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900 dark:hover:bg-blue-950/70",
     description: "Accounting, consulting, HR, marketing, procurement and corporate advisory.",
@@ -237,6 +260,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "science", key: "science-innovation-research-knowledge-economy",
     name: "Science, Innovation, Research & Knowledge Economy",
     categoryName: "Science, Innovation, Research & Knowledge Economy",
+    displayName: "Science & Innovation",
     section: "Knowledge & Human Systems", icon: FlaskConical,
     color: "bg-lime-50 text-lime-700 border-lime-100 hover:bg-lime-100 dark:bg-lime-950/40 dark:text-lime-400 dark:border-lime-900 dark:hover:bg-lime-950/70",
     description: "Research institutions, innovation hubs, incubators and technology transfer.",
@@ -246,6 +270,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "mining", key: "mining-minerals-forestry-natural-resources",
     name: "Mining, Minerals, Forestry & Natural Resources",
     categoryName: "Mining, Minerals, Forestry & Natural Resources",
+    displayName: "Natural Resources",
     section: "Economy & Enterprise", icon: Mountain,
     color: "bg-stone-50 text-stone-600 border-stone-100 hover:bg-stone-100 dark:bg-stone-950/40 dark:text-stone-400 dark:border-stone-900 dark:hover:bg-stone-950/70",
     description: "Mining, mineral processing, quarrying, forestry and resource exploration.",
@@ -255,6 +280,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "environment", key: "environment-climate-conservation",
     name: "Environment, Climate & Conservation",
     categoryName: "Environment, Climate & Conservation",
+    displayName: "Environment & Climate",
     section: "Society & Development", icon: Recycle,
     color: "bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900 dark:hover:bg-emerald-950/70",
     description: "Conservation, wildlife, climate action, carbon markets and environmental consulting.",
@@ -264,6 +290,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "legal-security", key: "legal-justice-security-emergency-services",
     name: "Legal, Justice, Security & Emergency Services",
     categoryName: "Legal, Justice, Security & Emergency Services",
+    displayName: "Legal & Security",
     section: "Public & Governance", icon: Scale,
     color: "bg-slate-50 text-slate-600 border-slate-100 hover:bg-slate-100 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-900/70",
     description: "Courts, legal services, police, private security, fire and emergency response.",
@@ -273,6 +300,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "defence", key: "defence-strategic-security",
     name: "Defence & Strategic Security",
     categoryName: "Defence & Strategic Security",
+    displayName: "Defence & Security",
     section: "Public & Governance", icon: Shield,
     color: "bg-zinc-50 text-zinc-700 border-zinc-100 hover:bg-zinc-100 dark:bg-zinc-900/40 dark:text-zinc-300 dark:border-zinc-800 dark:hover:bg-zinc-900/70",
     description: "Military, defence research, border and maritime security institutions.",
@@ -282,6 +310,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "labour", key: "labour-employment-workforce",
     name: "Labour, Employment & Workforce",
     categoryName: "Labour, Employment & Workforce",
+    displayName: "Labour & Employment",
     section: "Society & Development", icon: Users,
     color: "bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900 dark:hover:bg-amber-950/70",
     description: "Trade unions, employer associations, recruitment and workforce development.",
@@ -291,6 +320,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "ngos", key: "ngos-civil-society-humanitarian-development",
     name: "NGOs, Civil Society, Humanitarian & Development",
     categoryName: "NGOs, Civil Society, Humanitarian & Development",
+    displayName: "NGOs & Civil Society",
     section: "Society & Development", icon: HeartHandshake,
     color: "bg-violet-50 text-violet-700 border-violet-100 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900 dark:hover:bg-violet-950/70",
     description: "NGOs, foundations, community-based organizations and humanitarian agencies.",
@@ -300,6 +330,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "social-protection", key: "social-protection-community-human-development",
     name: "Social Protection, Community & Human Development",
     categoryName: "Social Protection, Community & Human Development",
+    displayName: "Social Development",
     section: "Society & Development", icon: HandHelping,
     color: "bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900 dark:hover:bg-rose-950/70",
     description: "Social protection, disability and child services, and community development.",
@@ -309,6 +340,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "sports", key: "sports-recreation-wellness",
     name: "Sports, Recreation & Wellness",
     categoryName: "Sports, Recreation & Wellness",
+    displayName: "Sports & Recreation",
     section: "Culture & Consumer Economy", icon: Trophy,
     color: "bg-orange-50 text-orange-700 border-orange-100 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900 dark:hover:bg-orange-950/70",
     description: "Sports federations, clubs, fitness facilities and sports management.",
@@ -318,6 +350,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "religious", key: "religious-faith-ecosystem",
     name: "Religious & Faith Ecosystem",
     categoryName: "Religious & Faith Ecosystem",
+    displayName: "Faith",
     section: "Society & Development", icon: Sparkles,
     color: "bg-indigo-50 text-indigo-700 border-indigo-100 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900 dark:hover:bg-indigo-950/70",
     description: "Churches, mosques, temples and faith-based organizations.",
@@ -327,6 +360,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "business-associations", key: "business-associations-chambers-professional-bodies",
     name: "Business Associations, Chambers & Professional Bodies",
     categoryName: "Business Associations, Chambers & Professional Bodies",
+    displayName: "Associations",
     section: "Representation & Networks", icon: Handshake,
     color: "bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900 dark:hover:bg-blue-950/70",
     description: "Chambers of commerce, sector/industry associations and professional bodies.",
@@ -336,6 +370,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "international", key: "international-diplomatic-multilateral-ecosystem",
     name: "International, Diplomatic & Multilateral Ecosystem",
     categoryName: "International, Diplomatic & Multilateral Ecosystem",
+    displayName: "International & Diplomatic",
     section: "Representation & Networks", icon: Globe,
     color: "bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900 dark:hover:bg-teal-950/70",
     description: "Embassies, high commissions, UN agencies and multilateral institutions.",
@@ -345,6 +380,7 @@ export const ECOSYSTEMS: EcosystemDefinition[] = [
     id: "consumer-services", key: "consumer-personal-everyday-services",
     name: "Consumer, Personal & Everyday Services",
     categoryName: "Consumer, Personal & Everyday Services",
+    displayName: "Consumer Services",
     section: "Culture & Consumer Economy", icon: ShoppingBag,
     color: "bg-pink-50 text-pink-700 border-pink-100 hover:bg-pink-100 dark:bg-pink-950/40 dark:text-pink-300 dark:border-pink-900 dark:hover:bg-pink-950/70",
     description: "Beauty, personal care, cleaning, repairs and other everyday consumer services.",
@@ -426,7 +462,7 @@ export function buildEcosystemBreadcrumbs(params: {
   const eco = getEcosystem(params.ecosystemKey);
   if (eco) {
     items.push({
-      label: eco.name,
+      label: eco.displayName,
       href: `/directory/explore?ecosystem=${eco.key}`
     });
 

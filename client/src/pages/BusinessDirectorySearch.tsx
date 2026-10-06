@@ -567,7 +567,7 @@ export default function BusinessDirectorySearch() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-                  {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.name} Organizations` : "Organization Directory Explorer"}
+                  {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.displayName} Organizations` : "Organization Directory Explorer"}
                 </h1>
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-50 shrink-0" />
               </div>
@@ -632,7 +632,7 @@ export default function BusinessDirectorySearch() {
 
             {activeEcosystem && (
               <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-extrabold text-xs px-2.5 py-1 rounded-xl gap-1">
-                <span>{activeEcosystem.name}</span>
+                <span>{activeEcosystem.displayName}</span>
                 <button onClick={() => setLocation("/directory/explore")} className="hover:text-primary">
                   <X className="w-3 h-3" />
                 </button>
@@ -780,7 +780,7 @@ export default function BusinessDirectorySearch() {
                     }}
                     className="w-full h-9 px-3 rounded-xl border border-border bg-muted text-xs font-semibold focus:ring-primary cursor-pointer"
                   >
-                    <option value="All">All {activeEcosystem.name} Subcategories</option>
+                    <option value="All">All {activeEcosystem.displayName} Subcategories</option>
                     {realSubcategoryOptions.map((sub) => (
                       <option key={sub.id} value={sub.label}>{sub.label} ({sub.total})</option>
                     ))}

@@ -644,8 +644,8 @@ export default function BusinessDirectory() {
                             )}>
                               <Icon className="w-6 h-6" />
                             </div>
-                            <span className="text-xs font-extrabold tracking-tight line-clamp-2">
-                              {eco.name}
+                            <span className="text-xs font-extrabold tracking-tight line-clamp-2" title={eco.name}>
+                              {eco.displayName}
                             </span>
                             <span className={cn(
                               "text-[10px] font-bold tracking-tight",

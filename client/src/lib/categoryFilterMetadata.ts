@@ -442,31 +442,23 @@ export const CATEGORY_FILTER_REGISTRY: Record<string, CategoryFilterDefinition> 
     ]
   },
 
-  "legal-justice-security-emergency-services": {
-    categoryKey: "legal-justice-security-emergency-services",
-    categoryName: "Legal, Justice, Security & Emergency Services",
-    description: "Law firms, audit practices, consultancy & corporate advisory",
-    filters: [
-      {
-        id: "practiceArea",
-        label: "Practice Specialty",
-        placeholder: "All Practice Areas",
-        options: ["Corporate & Commercial Law", "Dispute Resolution & Litigation", "Real Estate & Conveyancing", "Taxation & Audit Services", "Intellectual Property & Patents", "Constitutional & Public Law", "Labour & Employment"]
-      },
-      {
-        id: "profBody",
-        label: "Professional Membership",
-        placeholder: "All Associations",
-        options: ["Law Society of Kenya (LSK)", "ICPAK (Certified Public Accountants)", "Engineers Board of Kenya (EBK)", "Institute of Certified Secretaries (ICS)"]
-      },
-      {
-        id: "county",
-        label: "Office Location",
-        placeholder: "All Counties",
-        options: ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Nyeri"]
-      }
-    ]
-  },
+  // "legal-justice-security-emergency-services" deliberately has NO entry
+  // here (falls through to the honest empty filter set below). Real bug
+  // found live (taxonomy/navigation audit, 2026-10-06): this used to carry
+  // a hand-authored set ("Practice Specialty", "Professional Membership" —
+  // Law Society of Kenya, ICPAK) that describes law firms and audit
+  // practices only. The real ecosystem (confirmed against
+  // organization_sector_taxonomy) is far broader -- Courts, Judiciary,
+  // Police, Corrections, Prosecution, Private Security, Fire Services,
+  // Ambulance, Disaster Response -- so a user viewing the WHOLE ecosystem
+  // saw filters that only made sense for one narrow slice of it. Removed
+  // rather than replaced with a guessed broader set: the correct
+  // ecosystem-wide filter is the real, already-working, database-derived
+  // Subcategory dropdown (BusinessDirectorySearch.tsx's
+  // realSubcategoryOptions, sourced from this exact taxonomy). Re-adding a
+  // hand-authored set here is only correct for a court/police/fire-specific
+  // REFINEMENT beyond that real subcategory, and should be authored from
+  // actual data dimensions for those specific sub-categories, not guessed.
 
   "transport-logistics-mobility": {
     categoryKey: "transport-logistics-mobility",

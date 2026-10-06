@@ -42,7 +42,11 @@ export function CategoryFilterBar({
   // ECOSYSTEMS definitions) always displays correctly -- currentDef's own
   // categoryName is only meaningful for the 12 ecosystems with an authored
   // filter set; for the other 16 it would otherwise show a raw slug.
-  const displayName = filtersState.categoryName || currentDef.categoryName;
+  const fullEcosystemName = filtersState.categoryName || currentDef.categoryName;
+  // Short display label for this card's own header -- same taxonomy/display
+  // separation as the gateway and Explore pages; falls back to the full
+  // name if this key has no ECOSYSTEMS entry (shouldn't happen for a real key).
+  const shortEcosystemName = activeEco?.displayName ?? fullEcosystemName;
 
   // Calculate active filters count
   const activeCount = 
@@ -81,7 +85,7 @@ export function CategoryFilterBar({
           className="h-9 max-w-xs rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
         >
           {ECOSYSTEMS.map((eco) => (
-            <option key={eco.key} value={eco.key}>{eco.name}</option>
+            <option key={eco.key} value={eco.key}>{eco.displayName}</option>
           ))}
         </select>
       </div>
@@ -96,7 +100,7 @@ export function CategoryFilterBar({
             <ActiveSectorIcon className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-black text-foreground truncate">{displayName}</p>
+            <p className="text-sm font-black text-foreground truncate">{shortEcosystemName}</p>
             <p className="text-[11px] text-muted-foreground font-semibold">Refine by what matters for this sector</p>
           </div>
         </div>
@@ -109,7 +113,7 @@ export function CategoryFilterBar({
             aria-label="Switch ecosystem"
           >
             {ECOSYSTEMS.map((eco) => (
-              <option key={eco.key} value={eco.key}>{eco.name}</option>
+              <option key={eco.key} value={eco.key}>{eco.displayName}</option>
             ))}
           </select>
 

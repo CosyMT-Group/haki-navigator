@@ -131,6 +131,7 @@ export default function BusinessDirectoryExplore() {
   }, [tree, activeEcosystem]);
   const currentNodeSlug = nodeParam || ecoTopNode?.slug || null;
   const currentNode = currentNodeSlug ? nodeBySlug.get(currentNodeSlug) : undefined;
+  const isAtEcosystemRoot = !!ecoTopNode && currentNodeSlug === ecoTopNode.slug;
 
   // Real ancestor chain (root -> ... -> current), walked from the flat tree
   // -- an actual breadcrumb reflecting where the user really is, not the
@@ -283,14 +284,18 @@ export default function BusinessDirectoryExplore() {
             </button>
             {realBreadcrumbs.map((b, idx) => {
               const isLast = idx === realBreadcrumbs.length - 1;
+              // The ecosystem's own top-level crumb uses the short display
+              // name (same reasoning as the page header) -- every deeper
+              // crumb is a real sub-category label, already concise.
+              const crumbLabel = b.slug === ecoTopNode?.slug ? activeEcosystem?.displayName ?? b.label : b.label;
               return (
                 <React.Fragment key={b.slug}>
                   <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   {isLast ? (
-                    <span className="text-foreground font-extrabold shrink-0">{b.label}</span>
+                    <span className="text-foreground font-extrabold shrink-0">{crumbLabel}</span>
                   ) : (
                     <button onClick={() => navigateToNode(b.slug)} className="hover:text-foreground transition-colors shrink-0">
-                      {b.label}
+                      {crumbLabel}
                     </button>
                   )}
                 </React.Fragment>
@@ -322,7 +327,7 @@ export default function BusinessDirectoryExplore() {
             className="h-9 max-w-xs rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             {ECOSYSTEMS.map((eco) => (
-              <option key={eco.id} value={eco.key}>{eco.name}</option>
+              <option key={eco.id} value={eco.key}>{eco.displayName}</option>
             ))}
           </select>
         </div>
@@ -340,11 +345,20 @@ export default function BusinessDirectoryExplore() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
+                    {/* At the ecosystem's own top level, lead with the short
+                        display name (the long canonical taxonomy label reads
+                        as noise in a 24-32px headline) -- the full name is
+                        still right here as a subtitle, never lost. Once
+                        drilled into a real sub-category, that node's own
+                        (already concise) real label is the right headline. */}
                     <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-                      {currentNode?.label ?? activeEcosystem.name}
+                      {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label}
                     </h1>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-50 shrink-0" />
                   </div>
+                  {isAtEcosystemRoot && (
+                    <p className="text-muted-foreground/70 text-[11px] font-semibold mt-0.5">{activeEcosystem.categoryName}</p>
+                  )}
                   <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
                     {currentNode?.description || activeEcosystem.description}
                   </p>
@@ -428,7 +442,7 @@ export default function BusinessDirectoryExplore() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-black text-foreground">
-                    {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} Structure
+                    {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label} Structure
                   </h2>
                   <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground">
                     <HelpCircle className="w-4 h-4" />
@@ -481,7 +495,7 @@ export default function BusinessDirectoryExplore() {
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
-                            Other {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} Organizations
+                            Other {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label} Organizations
                           </h3>
                           <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
                             Classified here directly, no finer category on record yet
@@ -588,7 +602,7 @@ export default function BusinessDirectoryExplore() {
                       onClick={() => navigateToListing(currentNodeSlug)}
                       className="text-primary hover:text-primary/70 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <span>View all {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} organizations</span>
+                      <span>View all {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label} organizations</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
