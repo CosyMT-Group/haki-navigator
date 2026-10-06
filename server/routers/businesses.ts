@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessFollows, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents, users } from "../../drizzle/schema";
-import { eq, and, asc, desc, like, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
+import { eq, and, asc, desc, ilike, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { getEffectivePlanSlug } from "../lib/entitlements";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -182,16 +182,23 @@ export const businessesRouter = router({
         ];
 
           if (input.query) {
+            // Real, high-impact bug found live: this used Postgres's `like`
+            // (case-SENSITIVE), so a search for "kcb" returned zero results
+            // for "KCB Bank Kenya" while "KCB" found it correctly -- the
+            // overwhelming common case of someone typing a lowercase search
+            // term returned nothing for almost every real organization.
+            // `ilike` is the case-insensitive equivalent; same wildcard
+            // pattern, same every other condition, unchanged.
             const q = `%${input.query}%`;
             conditions.push(
               or(
-                like(businessProfiles.name, q),
-                like(businessProfiles.tradingName, q),
-                like(businessProfiles.description, q),
-                like(businessProfiles.category, q),
-                like(businessProfiles.industry, q),
-                like(businessProfiles.subcategory, q),
-                like(organizations.canonicalName, q)
+                ilike(businessProfiles.name, q),
+                ilike(businessProfiles.tradingName, q),
+                ilike(businessProfiles.description, q),
+                ilike(businessProfiles.category, q),
+                ilike(businessProfiles.industry, q),
+                ilike(businessProfiles.subcategory, q),
+                ilike(organizations.canonicalName, q)
               )
             );
           }
@@ -401,12 +408,17 @@ export const businessesRouter = router({
         or(isNull(businessProfiles.id), eq(businessProfiles.isActive, true)),
       ];
       if (input.query) {
+        // Same case-sensitivity fix as searchBusinesses above (ilike, not
+        // like) -- without it, a lowercase query here would report 0 while
+        // searchBusinesses's own fix lets the listing show real rows, the
+        // exact "count trusts one source, listing trusts another" bug class
+        // this comment already names.
         const q = `%${input.query}%`;
         conditions.push(or(
-          like(businessProfiles.name, q), like(businessProfiles.tradingName, q),
-          like(businessProfiles.description, q), like(businessProfiles.category, q),
-          like(businessProfiles.industry, q), like(businessProfiles.subcategory, q),
-          like(organizations.canonicalName, q),
+          ilike(businessProfiles.name, q), ilike(businessProfiles.tradingName, q),
+          ilike(businessProfiles.description, q), ilike(businessProfiles.category, q),
+          ilike(businessProfiles.industry, q), ilike(businessProfiles.subcategory, q),
+          ilike(organizations.canonicalName, q),
         ));
       }
       // Same fix as searchBusinesses -- input.category is a taxonomy label,
