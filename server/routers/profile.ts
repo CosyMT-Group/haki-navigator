@@ -4,6 +4,7 @@ import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { sanitizeUser } from "../_core/password";
+import { invalidateCachedUser } from "../_core/cache";
 
 export const profileRouter = router({
   get: protectedProcedure.query(async ({ ctx }) => {
@@ -25,6 +26,9 @@ export const profileRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       await db.update(users).set(input).where(eq(users.id, ctx.user.id));
+      // Drop the cached auth row so the user sees their own change on the
+      // very next request instead of waiting out TTL.AUTH_USER_MS.
+      await invalidateCachedUser(ctx.user.openId);
       return { success: true };
     }),
 });

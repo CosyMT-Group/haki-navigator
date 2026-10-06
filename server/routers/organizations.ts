@@ -12,87 +12,46 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
+import { cached, invalidate, TTL } from "../_core/cache";
 import { businessProfiles, ckmOrganisations, institutions, organizationSectorTaxonomy, organizationClassifications, organizationPlans, organizationMemberships } from "../../drizzle/schema";
-import { ilike, eq, and, isNull, sql, desc, inArray, not, asc } from "drizzle-orm";
+import { eq, and, isNull, sql, desc, inArray, not, asc } from "drizzle-orm";
 import { getEffectivePlanSlug } from "../lib/entitlements";
 
 export type OrganizationSearchKind = "business" | "government" | "institution";
 
-export interface OrganizationSearchResult {
-  organizationId: number;
-  kind: OrganizationSearchKind;
-  name: string;
-  description: string | null;
-  href: string;
-}
-
 export const organizationsRouter = router({
-  // Real per-type limit, not a single fixed total -- so a query matching
-  // one business and one ministry doesn't let the business crowd out the
-  // government result (or vice versa) before the citizen ever sees it.
-  search: publicProcedure
-    .input(z.object({ query: z.string().trim().min(1), limitPerType: z.number().min(1).max(10).default(5) }))
-    .query(async ({ input }): Promise<OrganizationSearchResult[]> => {
-      const db = await getDb();
-      if (!db) return [];
-      const term = `%${input.query}%`;
-
-      const [bizRows, govRows, instRows] = await Promise.all([
-        db.select({
-          organizationId: businessProfiles.organizationId,
-          name: businessProfiles.name,
-          description: businessProfiles.description,
-          slug: businessProfiles.slug,
-        }).from(businessProfiles)
-          .where(ilike(businessProfiles.name, term))
-          .limit(input.limitPerType),
-
-        db.select({
-          organizationId: ckmOrganisations.organizationId,
-          name: ckmOrganisations.name,
-          description: ckmOrganisations.description,
-          slug: ckmOrganisations.slug,
-        }).from(ckmOrganisations)
-          .where(and(ilike(ckmOrganisations.name, term), eq(ckmOrganisations.isActive, true)))
-          .limit(input.limitPerType),
-
-        // Excludes institutions already merged onto an existing business
-        // (see project_institutions_duplicate memory) -- same left-join
-        // exclusion institutions.listPublic already uses, so a merged
-        // duplicate never appears as a second, phantom search result for
-        // the same real organization.
-        db.select({
-          organizationId: institutions.organizationId,
-          name: institutions.name,
-          description: institutions.description,
-          slug: institutions.slug,
-        }).from(institutions)
-          .leftJoin(businessProfiles, eq(businessProfiles.organizationId, institutions.organizationId))
-          .where(and(ilike(institutions.name, term), isNull(businessProfiles.id)))
-          .limit(input.limitPerType),
-      ]);
-
-      const results: OrganizationSearchResult[] = [];
-      for (const r of bizRows) {
-        if (r.organizationId == null) continue;
-        results.push({ organizationId: r.organizationId, kind: "business", name: r.name, description: r.description, href: `/directory/${r.slug}` });
-      }
-      for (const r of govRows) {
-        if (r.organizationId == null) continue;
-        results.push({ organizationId: r.organizationId, kind: "government", name: r.name, description: r.description, href: `/knowledge/organisations/${r.slug}` });
-      }
-      for (const r of instRows) {
-        if (r.organizationId == null) continue;
-        results.push({ organizationId: r.organizationId, kind: "institution", name: r.name, description: r.description, href: `/institutions/${r.slug}` });
-      }
-      return results;
-    }),
+  // NOTE (scale mission, 2026-10-05): the legacy `search` procedure that used
+  // to live here was retired. It ran three unanchored `ILIKE '%term%'`
+  // queries (business_profiles / ckm_organisations / institutions) and had
+  // been superseded by `searchOrganizations` below, which resolves through
+  // the canonical `organization_names` table with real
+  // exact/prefix/full-text/trigram ranking and proper index support.
+  //
+  // Retired only after confirming, not assuming, that nothing was lost:
+  //   - Zero callers anywhere outside its own test file (UniversalSearch.tsx
+  //     had already been migrated to searchOrganizations).
+  //   - All 3,433 active organizations have at least one organization_names
+  //     row, verified against production -- so the replacement's index path
+  //     covers the entire active set with no organization invisible to it.
+  //   - Every behaviour its tests protected (per-type canonical
+  //     organizationId resolution, correct href routing, no cross-type
+  //     contamination, post-merge phantom-result exclusion, honest empty
+  //     result) was ported to run against searchOrganizations FIRST and
+  //     shown to pass -- see server/organizationsSearch.test.ts.
+  //
+  // Keeping it would have meant maintaining a second, unindexed search path
+  // that no user could reach, which is exactly the duplicate-system problem
+  // the directive forbids.
 
   // The full flat taxonomy (Sector -> Industry -> Sub-industry ->
   // Specialization), shaped for client-side tree-building the same way
   // TaxonomyNav.tsx's buildBrowseHierarchy already consumes a flat
   // slug/parentSlug/label list for the (unrelated) citizen-intent taxonomy.
-  getTaxonomyTree: publicProcedure.query(async () => {
+  // Cached: public reference data, no user-specific content, and every
+  // uncached call costs a ~180 ms round-trip (HAKI_SCALE_ARCHITECTURE.md
+  // §0a). Invalidated by taxonomy/classification writes via
+  // invalidate("taxonomy") -- see mutations further down this router.
+  getTaxonomyTree: publicProcedure.query(async () => cached("taxonomy", "tree", TTL.TAXONOMY_MS, async () => {
     const db = await getDb();
     if (!db) return [];
     return db.select({
@@ -108,7 +67,7 @@ export const organizationsRouter = router({
       .from(organizationSectorTaxonomy)
       .where(eq(organizationSectorTaxonomy.isActive, true))
       .orderBy(organizationSectorTaxonomy.sortOrder, organizationSectorTaxonomy.label);
-  }),
+  })),
 
   // Direct children of one node, for lazy-loading a cascading picker without
   // fetching the whole tree.
@@ -256,39 +215,55 @@ export const organizationsRouter = router({
   // countBySector (which only ever handled the top level).
   getTaxonomyChildrenWithCounts: publicProcedure
     .input(z.object({ parentSlug: z.string().nullable() }))
-    .query(async ({ input }) => {
+    // Cached per parentSlug. This is the measured-worst public read in the
+    // app (was 5272 ms as an N+1, 202 ms after the single-CTE rewrite --
+    // see HAKI_SCALE_ARCHITECTURE.md §10), and it is hit on every cascade
+    // expand, so it is the single highest-value thing to cache here.
+    .query(async ({ input }) => cached("taxonomy", `children:${input.parentSlug ?? "__root__"}`, TTL.TAXONOMY_MS, async () => {
       const db = await getDb();
       if (!db) return [];
-      const childrenResult = await db.execute(sql`
-        SELECT id, slug, label, description, "isLeaf", "sortOrder"
-        FROM organization_sector_taxonomy
-        WHERE ${input.parentSlug === null ? sql`"parentSlug" IS NULL` : sql`"parentSlug" = ${input.parentSlug}`}
-          AND "isActive" = true
-        ORDER BY "sortOrder", label;
+      // Scale fix: this used to be one query for the children, then one
+      // *more* recursive-CTE count query per child (Promise.all over N
+      // children) -- an N+1 that ran on every taxonomy-browse expand. A
+      // single recursive CTE can compute every child's descendant-inclusive
+      // count in the same round-trip: walk the whole subtree once, tag each
+      // descendant row with which top-level child ("root") it fell under,
+      // then aggregate per root. Same correctness property as before (no
+      // slug-prefix matching, each child's count is its own real recursive
+      // descendant set) -- just one query instead of 1+N.
+      const result = await db.execute(sql`
+        WITH RECURSIVE children AS (
+          SELECT id, slug, label, description, "isLeaf", "sortOrder"
+          FROM organization_sector_taxonomy
+          WHERE ${input.parentSlug === null ? sql`"parentSlug" IS NULL` : sql`"parentSlug" = ${input.parentSlug}`}
+            AND "isActive" = true
+        ),
+        descendants AS (
+          SELECT id, slug, slug AS root FROM children
+          UNION ALL
+          SELECT t.id, t.slug, d.root
+          FROM organization_sector_taxonomy t
+          JOIN descendants d ON t."parentSlug" = d.slug
+        ),
+        counts AS (
+          SELECT d.root, count(DISTINCT oc."organizationId")::int AS n
+          FROM descendants d
+          JOIN organization_classifications oc ON oc."taxonomyNodeId" = d.id
+          GROUP BY d.root
+        )
+        SELECT c.id, c.slug, c.label, c.description, c."isLeaf", c."sortOrder",
+               COALESCE(counts.n, 0) AS count
+        FROM children c
+        LEFT JOIN counts ON counts.root = c.slug
+        ORDER BY c."sortOrder", c.label;
       `);
-      const children = (childrenResult.rows ?? childrenResult) as any[];
-      // Each child's count is descendant-inclusive, computed via its own
-      // recursive set -- one query per child (a small, already-fetched
-      // list), never per organization, and never relying on slug-prefix
-      // matching (which would be wrong for siblings sharing a prefix, e.g.
-      // "finance" vs "finance-x").
-      return Promise.all(children.map(async (c) => {
-        const countResult = await db.execute(sql`
-          WITH RECURSIVE d AS (
-            SELECT id, slug FROM organization_sector_taxonomy WHERE slug = ${c.slug}
-            UNION ALL
-            SELECT t.id, t.slug FROM organization_sector_taxonomy t JOIN d ON t."parentSlug" = d.slug
-          )
-          SELECT count(DISTINCT "organizationId")::int AS n FROM organization_classifications WHERE "taxonomyNodeId" IN (SELECT id FROM d);
-        `);
-        return { ...c, count: ((countResult.rows ?? countResult)[0] as { n: number }).n };
-      }));
-    }),
+      return (result.rows ?? result) as any[];
+    })),
 
   // Real, data-driven replacements for what were hardcoded frontend arrays
   // (a 10-of-47 county list duplicated in two files; institution-type/
   // government-level filters with no live backing at all).
-  getCounties: publicProcedure.query(async () => {
+  getCounties: publicProcedure.query(async () => cached("reference", "counties", TTL.REFERENCE_DATA_MS, async () => {
     const db = await getDb();
     if (!db) return [];
     const result = await db.execute(sql`
@@ -299,7 +274,7 @@ export const organizationsRouter = router({
       ORDER BY j.name;
     `);
     return (result.rows ?? result) as Array<{ id: number; code: string; name: string; count: number }>;
-  }),
+  })),
 
   // sectorSlug optionally scopes counts to one taxonomy subtree (descendant-
   // inclusive, same recursive pattern as browseOrganizations/
@@ -311,7 +286,9 @@ export const organizationsRouter = router({
   // before, scoping condition simply doesn't apply).
   getInstitutionTypes: publicProcedure
     .input(z.object({ sectorSlug: z.string().optional() }).optional())
-    .query(async ({ input }) => {
+    // Cache key includes sectorSlug: these counts differ per subtree scope,
+    // so a single shared key would serve one sector's counts for another.
+    .query(async ({ input }) => cached("reference", `institutionTypes:${input?.sectorSlug ?? "all"}`, TTL.REFERENCE_DATA_MS, async () => {
       const db = await getDb();
       if (!db) return [];
       const sectorSlug = input?.sectorSlug;
@@ -333,11 +310,11 @@ export const organizationsRouter = router({
         ORDER BY t."sortOrder";
       `);
       return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
-    }),
+    })),
 
   getGovernmentLevels: publicProcedure
     .input(z.object({ sectorSlug: z.string().optional() }).optional())
-    .query(async ({ input }) => {
+    .query(async ({ input }) => cached("reference", `governmentLevels:${input?.sectorSlug ?? "all"}`, TTL.REFERENCE_DATA_MS, async () => {
       const db = await getDb();
       if (!db) return [];
       const sectorSlug = input?.sectorSlug;
@@ -358,7 +335,7 @@ export const organizationsRouter = router({
         ORDER BY l."sortOrder";
       `);
       return (result.rows ?? result) as Array<{ id: number; code: string; label: string; count: number }>;
-    }),
+    })),
 
   // The unified cascade browse endpoint: every filter (sector node at any
   // depth, institution type, government level, county, free-text query) is
@@ -468,7 +445,7 @@ export const organizationsRouter = router({
   // DISTINCT organizationId from organization_classifications, the same
   // source every other count/listing endpoint in this router already uses,
   // so a sector tile and its own drill-down can never disagree again.
-  countBySector: publicProcedure.query(async () => {
+  countBySector: publicProcedure.query(async () => cached("taxonomy", "countBySector", TTL.TAXONOMY_MS, async () => {
     const db = await getDb();
     if (!db) return [];
     const result = await db.execute(sql`
@@ -486,7 +463,7 @@ export const organizationsRouter = router({
       ORDER BY d."sortOrder", d.label;
     `);
     return (result.rows ?? result) as Array<{ label: string; sortOrder: number; count: number }>;
-  }),
+  })),
   // Get classifications for one canonical organization (admin/owner)
   getOrganizationClassifications: protectedProcedure
     .input(z.object({ organizationId: z.number().int() }))
@@ -539,6 +516,14 @@ export const organizationsRouter = router({
         const keep = primaries[0];
         await db.update(organizationClassifications).set({ isPrimary: false }).where(and(eq(organizationClassifications.organizationId, input.organizationId), not(eq(organizationClassifications.taxonomyNodeId, keep)), eq(organizationClassifications.isPrimary, true)));
       }
+
+      // Classification changes move every descendant-inclusive count that
+      // the taxonomy and reference caches serve, so evict both namespaces
+      // rather than guessing which specific keys moved -- and broadcast it,
+      // so other instances don't keep serving pre-write counts for up to a
+      // full TTL. Correctness over cleverness: these are cheap to refill.
+      await invalidate("taxonomy");
+      await invalidate("reference");
 
       return { success: true };
     }),

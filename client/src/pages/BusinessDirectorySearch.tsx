@@ -155,7 +155,18 @@ export default function BusinessDirectorySearch() {
     setLocation(`/directory/search?${params.toString()}`);
   }
   const [selectedCounty, setSelectedCounty] = useState(countyParam || "All");
-  const [showOnlyVerified, setShowOnlyVerified] = useState(verifiedParam === "false" ? false : true);
+  // Real bug found live: this used to default to true for ANY missing
+  // `verified` param, not just an explicit `verified=true` -- so a plain
+  // search, or drilling into a real taxonomy sub-node, silently hid every
+  // unverified organization with no visible filter explaining the gap (a
+  // live org search for "kcb" returned 0 results purely because of this,
+  // with KCB Bank Kenya's own real profile excluded). BusinessDirectory.tsx's
+  // "Most Trusted"/"Recently Verified" instant filters already pass
+  // `verified=true` explicitly and "New Organizations" already passes
+  // `verified=false` explicitly -- both keep working identically; only the
+  // no-param default (every other entry point: plain search, ecosystem
+  // tiles, taxonomy drill-downs) changes, from implicitly-on to honestly off.
+  const [showOnlyVerified, setShowOnlyVerified] = useState(verifiedParam === "true");
   const [dynamicFilters, setDynamicFilters] = useState<Record<string, string>>({});
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState(["score", "rating", "name", "recent"].includes(sortParam) ? sortParam : "score");
@@ -187,6 +198,23 @@ export default function BusinessDirectorySearch() {
   // business_profiles.institutionType label strings, and when either is
   // selected the real browseOrganizations cascade below takes over as the
   // result source entirely (same precedence as taxonomyNodeParam).
+  // Declared here (above the queries that now gate on it) rather than further
+  // down: `const` is not hoisted, so referencing it from the searchBusinesses
+  // query below would hit a temporal-dead-zone ReferenceError. Its three
+  // inputs are all established by this point.
+  //
+  // Explore's real cascade (any taxonomy depth, all three org types,
+  // descendant-inclusive) -- precise by construction, so when present this
+  // replaces the ecosystem/subcategory text-matching path entirely rather
+  // than being merged alongside it.
+  const useRealCascade = !!taxonomyNodeParam || !!selectedInstitutionTypeCode || !!selectedGovernmentLevelCode;
+
+  // `enabled: !useRealCascade` -- scale fix, not a behaviour change: when the
+  // real cascade is active, displayedOrganizations below is built from
+  // taxonomyNodeResults ONLY and this query's rows are discarded entirely.
+  // It was still running on every cascade render, costing a full round-trip
+  // (~180 ms, see HAKI_SCALE_ARCHITECTURE.md §0a) and ~115 KB of 94-column
+  // rows that were thrown away. Skipping it changes nothing the user sees.
   const { data: serverBusinesses, isLoading, isFetching, isError, refetch } = trpc.businesses.searchBusinesses.useQuery({
     query: debouncedSearch || undefined,
     category: activeEcosystem ? activeEcosystem.categoryName : (categoryParam !== "All" ? categoryParam : undefined),
@@ -194,7 +222,7 @@ export default function BusinessDirectorySearch() {
     county: selectedCounty !== "All" ? selectedCounty : undefined,
     verificationStatus: showOnlyVerified ? "verified" : undefined,
     limit: resultLimit
-  }, { placeholderData: keepPreviousData });
+  }, { placeholderData: keepPreviousData, enabled: !useRealCascade });
 
   // searchBusinesses only ever queries business_profiles -- for sectors that
   // are mostly or entirely government/regulatory bodies (ckm_organisations),
@@ -207,23 +235,41 @@ export default function BusinessDirectorySearch() {
     { enabled: !!activeEcosystem?.categoryName }
   );
 
-  // Explore's real cascade (any taxonomy depth, all three org types,
-  // descendant-inclusive) -- precise by construction, so when present this
-  // replaces the ecosystem/subcategory text-matching path entirely rather
-  // than being merged alongside it. Institution-type/government-level chip
-  // selection triggers the same real cascade (sectorSlug still applies when
-  // present, scoping "all State Corporations" to the active ecosystem/node
-  // rather than the whole platform, same as the chip counts themselves).
-  const useRealCascade = !!taxonomyNodeParam || !!selectedInstitutionTypeCode || !!selectedGovernmentLevelCode;
-  const { data: taxonomyNodeResults } = trpc.organizations.browseOrganizations.useQuery(
+  // Institution-type/government-level chip selection triggers the same real
+  // cascade (sectorSlug still applies when present, scoping "all State
+  // Corporations" to the active ecosystem/node rather than the whole
+  // platform, same as the chip counts themselves). `useRealCascade` is
+  // declared further up, next to the query it now gates.
+  const {
+    data: taxonomyNodeResults,
+    isLoading: cascadeLoading,
+    isFetching: cascadeFetching,
+    isError: cascadeError,
+    refetch: refetchCascade,
+  } = trpc.organizations.browseOrganizations.useQuery(
     {
       sectorSlug: institutionTypeScopeSlug,
       institutionTypeCode: selectedInstitutionTypeCode || undefined,
       governmentLevelCode: selectedGovernmentLevelCode || undefined,
       limit: resultLimit,
     },
-    { enabled: useRealCascade }
+    { enabled: useRealCascade, placeholderData: keepPreviousData }
   );
+
+  // Now that searchBusinesses is skipped in cascade mode, its loading/error
+  // flags are permanently false there -- so the UI must read whichever source
+  // is actually active, or cascade mode would render "no results" while its
+  // own query was still in flight.
+  const resultsLoading = useRealCascade ? cascadeLoading : isLoading;
+  const resultsFetching = useRealCascade ? cascadeFetching : isFetching;
+  const resultsError = useRealCascade ? cascadeError : isError;
+  const retryResults = useRealCascade ? refetchCascade : refetch;
+  // "There might be more" is inferred from the ACTIVE source returning
+  // exactly as many rows as requested -- previously this always consulted
+  // serverBusinesses, which in cascade mode is the wrong source entirely.
+  const activeResultCount = useRealCascade
+    ? (taxonomyNodeResults?.items?.length ?? 0)
+    : (serverBusinesses?.length ?? 0);
   const { data: fullTaxonomyTree } = trpc.organizations.getTaxonomyTree.useQuery(undefined, { enabled: useRealCascade });
   // Real, live-counted 47-county list -- replaces a hardcoded 10-of-47
   // array whose dropdown label claimed "All 47 Counties" while offering
@@ -871,20 +917,20 @@ export default function BusinessDirectorySearch() {
 
           {/* MAIN RESULTS LISTING */}
           <main className="lg:col-span-3 space-y-4">
-            {isLoading ? (
+            {resultsLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="h-36 bg-muted/80 animate-pulse rounded-2xl" />
                 ))}
               </div>
-            ) : isError ? (
+            ) : resultsError ? (
               <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 py-14 text-center px-4">
                 <AlertTriangle className="w-6 h-6 text-destructive" />
                 <div>
                   <p className="text-sm font-medium text-foreground">Couldn't load these results.</p>
                   <p className="text-xs text-muted-foreground mt-0.5">This is a connection problem, not a sign there's nothing here.</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => retryResults()} className="gap-1.5">
                   <RefreshCw className="w-3.5 h-3.5" />
                   Try again
                 </Button>
@@ -916,21 +962,21 @@ export default function BusinessDirectorySearch() {
                 the app does it: getting back exactly as many rows as asked
                 for. Real numbered pages (1 2 3 ...) previously here were
                 pure decoration -- clicking "2" or "3" did nothing at all. */}
-            {!isLoading && !isError && displayedOrganizations.length > 0 && (
+            {!resultsLoading && !resultsError && displayedOrganizations.length > 0 && (
               <div className="flex flex-col items-center gap-3 pt-4 border-t border-border">
                 <div className="text-xs text-muted-foreground font-medium">
                   Showing {displayedOrganizations.length} organization{displayedOrganizations.length === 1 ? "" : "s"}
                 </div>
-                {(serverBusinesses?.length ?? 0) >= resultLimit && (
+                {activeResultCount >= resultLimit && (
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={isFetching}
+                    disabled={resultsFetching}
                     onClick={() => setResultLimit((l) => l + 50)}
                     className="gap-1.5 rounded-xl text-xs font-bold"
                   >
-                    {isFetching && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    {isFetching ? "Loading more…" : "Load more"}
+                    {resultsFetching && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {resultsFetching ? "Loading more…" : "Load more"}
                   </Button>
                 )}
               </div>

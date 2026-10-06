@@ -10,6 +10,7 @@ import { Pool } from "pg";
 import fs from "fs";
 import path from "path";
 import { InsertUser, users } from "../drizzle/schema";
+import { instrumentPool } from "./_core/metrics";
 
 let _db: any = null;
 let _pool: Pool | null = null;
@@ -85,7 +86,11 @@ export async function getDb(): Promise<any> {
             ssl: sslConfig,
           });
           await testPool.query("SELECT 1");
-          _pool = testPool;
+          // Instrumented before drizzle wraps it, so every query drizzle
+          // issues through the pool is timed (see server/_core/metrics.ts).
+          // Purely additive: the wrapper passes through all call shapes and
+          // rethrows unchanged, so it cannot alter query behaviour.
+          _pool = instrumentPool(testPool);
           const dbInstance = drizzlePg(_pool);
           runtimeStatus = { mode: "managed", reason: "ready" };
           console.log(`[Database] Connected to PostgreSQL successfully${attempt > 1 ? ` (attempt ${attempt}/${CONNECT_ATTEMPTS})` : ""}`);

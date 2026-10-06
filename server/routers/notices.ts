@@ -996,7 +996,7 @@ export const noticesRouter = router({
         notes: "Published by admin"
       });
 
-      dispatchRealtimeFeedEvent("notices", {
+      await dispatchRealtimeFeedEvent("notices", {
         id: notice.id,
         title: notice.title ?? notice.headline,
         createdAt: new Date(),

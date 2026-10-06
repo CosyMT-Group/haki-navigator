@@ -6,6 +6,7 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { cachedPerUser, invalidateCachedUser, TTL } from "./cache";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,
@@ -287,7 +288,23 @@ class SDKServer {
 
     const sessionUserId = session.openId;
     const signedInAt = new Date();
-    let user = await db.getUserByOpenId(sessionUserId);
+    // Scale fix: this read ran on EVERY authenticated request, costing a
+    // full ~180 ms database round-trip each time (see
+    // HAKI_SCALE_ARCHITECTURE.md §0a). Cached for a deliberately short
+    // TTL.AUTH_USER_MS.
+    //
+    // Security reasoning, because this is the one cache that touches auth:
+    // the actual trust boundary is `verifySession()` above, which
+    // cryptographically verifies the JWT and is NEVER cached -- a forged,
+    // tampered or expired token is still rejected on every single request.
+    // What's cached is only the user ROW lookup that follows a already-valid
+    // session. The bounded consequence is that a role change or
+    // deactivation can take up to TTL.AUTH_USER_MS to be observed, which is
+    // why that TTL is seconds rather than minutes, and why role-mutating
+    // paths call invalidateCachedUser() to drop it immediately.
+    let user = await cachedPerUser(sessionUserId, "authRow", TTL.AUTH_USER_MS, () =>
+      db.getUserByOpenId(sessionUserId),
+    );
 
     // If user not in DB, sync from OAuth server automatically
     if (!user) {
@@ -311,16 +328,42 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    // Scale fix: this ran unconditionally on every single authenticated
+    // request (tens of millions/day at the directive's 10M-DAU target)
+    // purely to bump a timestamp that doesn't need second-level freshness.
+    // Only write when it's actually gone stale -- durability of
+    // "approximately when was this user last active" doesn't require a
+    // write on every request, just one every LAST_SIGNED_IN_THROTTLE_MS.
+    if (isLastSignedInStale(user.lastSignedIn, signedInAt)) {
+      await db.upsertUser({
+        openId: user.openId,
+        lastSignedIn: signedInAt,
+      });
+      // Essential, not optional: the cached row still carries the OLD
+      // lastSignedIn, so without this eviction every request for the rest of
+      // the cache TTL would see a stale timestamp, judge it stale again, and
+      // re-issue this write -- silently defeating the throttle above. Caught
+      // by `server/authUserCache.test.ts`.
+      await invalidateCachedUser(user.openId);
+    }
 
     return user;
   }
 }
 
 const CRON_OPEN_ID_PREFIX = "cron_";
+export const LAST_SIGNED_IN_THROTTLE_MS = 10 * 60 * 1000; // 10 minutes
+
+/**
+ * Exported as a pure function so it's directly unit-testable without
+ * mocking a full authenticated request (cookie/JWT/session plumbing) --
+ * the scale-sensitive decision is this comparison, not the surrounding
+ * auth flow, which already has its own coverage.
+ */
+export function isLastSignedInStale(lastSignedIn: Date | string | null | undefined, now: Date): boolean {
+  if (!lastSignedIn) return true;
+  return now.getTime() - new Date(lastSignedIn).getTime() > LAST_SIGNED_IN_THROTTLE_MS;
+}
 
 /** Result of `sdk.authenticateRequest`. Cron callbacks set `isCron=true` and `taskUid`; see `references/periodic-updates.md`. */
 export type AuthenticatedUser = User & {

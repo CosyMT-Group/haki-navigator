@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { businessAnnouncements, businessProfiles, organizationAnnouncementEvents, platformNotifications } from "../../drizzle/schema";
 import { dispatchRealtimeNotification } from "../_core/realtimeNotifications";
@@ -100,26 +100,67 @@ async function getAnnouncementDetail(id: number) {
 }
 
 export const notificationsRouter = router({
+  // Scale fix: this used to `SELECT *` every one of the user's notifications
+  // and count them in JavaScript -- transferring the entire history over a
+  // ~180 ms-latency link (HAKI_SCALE_ARCHITECTURE.md §0a) just to produce two
+  // integers. Now a single grouped aggregate returning at most two rows,
+  // backed by a partial index on exactly the unread/unarchived subset.
+  // Counts remain TRUE totals, deliberately uncapped -- regression-tested by
+  // server/notificationArchitectureRepair.test.ts ("unread count stays
+  // correct past the 50-item listNotifications cap").
   getUnreadCounts: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.user) return { general: 0, business: 0, total: 0 };
     const db = await requireDatabase();
-    const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id));
-    const general = rows.filter((row) => row.category === "general" && !row.isRead && !row.isArchived).length;
-    const business = rows.filter((row) => row.category === "business" && !row.isRead && !row.isArchived).length;
+    const rows = await db
+      .select({ category: platformNotifications.category, count: count() })
+      .from(platformNotifications)
+      .where(
+        and(
+          eq(platformNotifications.userId, ctx.user.id),
+          eq(platformNotifications.isRead, false),
+          eq(platformNotifications.isArchived, false),
+        ),
+      )
+      .groupBy(platformNotifications.category);
+
+    let general = 0;
+    let business = 0;
+    for (const row of rows) {
+      const n = Number(row.count) || 0;
+      if (row.category === "business") business += n;
+      // Anything that isn't "business" is treated as general, matching the
+      // previous behaviour and toNotificationItem's own normalization rather
+      // than silently dropping an unexpected category value.
+      else general += n;
+    }
     return { general, business, total: general + business };
   }),
 
   listNotifications: publicProcedure
     .input(z.object({ category: z.enum(["all", "general", "business"]).default("all"), isRead: z.boolean().optional(), limit: z.number().min(1).max(100).default(50) }).optional())
+    // Scale fix: previously this fetched EVERY notification for the user and
+    // then applied category/isRead filters and `.slice(0, limit)` in
+    // JavaScript -- so `limit` had no effect on what the database actually
+    // read or sent. A user with 100k notifications transferred all 100k to
+    // render 50. Filters, ordering and the limit are now all pushed into SQL,
+    // which is also what lets the (userId, createdAt DESC) index do its job.
     .query(async ({ input, ctx }) => {
       if (!ctx.user) return [];
       const db = await requireDatabase();
-      const rows = await db.select().from(platformNotifications).where(eq(platformNotifications.userId, ctx.user.id)).orderBy(desc(platformNotifications.createdAt));
-      return rows
-        .filter((row) => (input?.category ?? "all") === "all" || row.category === input?.category)
-        .filter((row) => input?.isRead === undefined || row.isRead === input.isRead)
-        .slice(0, input?.limit ?? 50)
-        .map(toNotificationItem);
+      const category = input?.category ?? "all";
+
+      const conditions = [eq(platformNotifications.userId, ctx.user.id)];
+      if (category !== "all") conditions.push(eq(platformNotifications.category, category));
+      if (input?.isRead !== undefined) conditions.push(eq(platformNotifications.isRead, input.isRead));
+
+      const rows = await db
+        .select()
+        .from(platformNotifications)
+        .where(and(...conditions))
+        .orderBy(desc(platformNotifications.createdAt))
+        .limit(input?.limit ?? 50);
+
+      return rows.map(toNotificationItem);
     }),
 
   markRead: publicProcedure
@@ -210,7 +251,7 @@ export const notificationsRouter = router({
     const db = await requireDatabase();
     const [created] = await db.insert(platformNotifications).values({ userId: ctx.user.id, category: input.category, notificationType: input.notificationType, title: input.title, body: input.body, isRead: false, isArchived: false, actionUrl: input.actionUrl ?? null, entityType: input.entityType ?? null, entityId: input.entityId ?? null, priority: input.priority }).returning();
     const item = toNotificationItem(created);
-    dispatchRealtimeNotification({ ...item, isArchived: item.isArchived ?? false, createdAt: new Date(item.createdAt), updatedAt: new Date(item.updatedAt) });
+    await dispatchRealtimeNotification({ ...item, isArchived: item.isArchived ?? false, createdAt: new Date(item.createdAt), updatedAt: new Date(item.updatedAt) });
     return item;
   }),
 });

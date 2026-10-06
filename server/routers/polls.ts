@@ -707,7 +707,7 @@ export const pollsRouter = router({
           .set({ totalResponses: sql`${civicPolls.totalResponses} + 1`, updatedAt: new Date() })
           .where(eq(civicPolls.id, canonical.row.id));
 
-        dispatchRealtimeFeedEvent("polls", {
+        await dispatchRealtimeFeedEvent("polls", {
           id: canonical.row.id,
           title: canonical.row.title,
           createdAt: new Date(),

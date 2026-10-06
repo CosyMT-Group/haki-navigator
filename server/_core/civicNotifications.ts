@@ -41,7 +41,7 @@ export async function publishCivicNotification(input: CivicNotificationInput): P
   }).returning();
 
   if (created) {
-    dispatchRealtimeNotification(created);
+    await dispatchRealtimeNotification(created);
   }
 }
 
@@ -58,6 +58,45 @@ export async function publishBroadcastCivicNotification(input: CivicBroadcastInp
   const db = await getDb();
   if (!db) return;
 
+  // Scale fix (HAKI_SCALE_ARCHITECTURE.md §10/§11): this was
+  // `Promise.all(allUsers.map(...))` -- an unbounded fan-out that issued one
+  // insert AND one NOTIFY per user, all at once, inside a single request.
+  // At any real user count that is precisely the "one request spawning
+  // uncontrolled work" the directive forbids: it would saturate the
+  // connection pool, and a 10k-user broadcast would attempt 20k concurrent
+  // database operations.
+  //
+  // Bounded batching is the honest interim fix, not the final one. It caps
+  // concurrent work and lets a broadcast complete predictably, but it is
+  // still synchronous with the caller's request. The correct architecture is
+  // a queued background job (open item 7): enqueue once, let a worker fan
+  // out with retries and idempotency. This change makes the current
+  // behaviour SAFE rather than pretending it is now scalable -- a 1M-user
+  // broadcast still has no business running inside an HTTP request.
+  const BATCH_SIZE = 25;
   const allUsers = await db.select({ id: users.id }).from(users);
-  await Promise.all(allUsers.map((user) => publishCivicNotification({ ...input, userId: user.id })));
+
+  let delivered = 0;
+  let failed = 0;
+  for (let i = 0; i < allUsers.length; i += BATCH_SIZE) {
+    const batch = allUsers.slice(i, i + BATCH_SIZE);
+    // allSettled, not all: one bad recipient (deleted mid-broadcast, say)
+    // must not abort delivery to everyone after them in the list.
+    const outcomes = await Promise.allSettled(
+      batch.map((user) => publishCivicNotification({ ...input, userId: user.id })),
+    );
+    for (const outcome of outcomes) {
+      if (outcome.status === "fulfilled") delivered += 1;
+      else failed += 1;
+    }
+  }
+
+  if (failed > 0) {
+    // Report the real outcome rather than silently succeeding -- the
+    // directive is explicit that an operation must never imply success it
+    // did not achieve.
+    console.warn(
+      `[CivicNotifications] Broadcast "${input.notificationType}" delivered to ${delivered}/${allUsers.length} recipients; ${failed} failed.`,
+    );
+  }
 }

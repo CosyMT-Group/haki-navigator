@@ -15,6 +15,8 @@ import { registerPaymentWebhooks } from "./paymentWebhooks";
 import { registerUssdGateway } from "./ussdGateway";
 import { serveStatic, setupVite } from "./vite";
 import { getDb } from "../db";
+import { getEventBus } from "./eventBus";
+import { ensureCacheInvalidationSubscription } from "./cache";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -43,6 +45,18 @@ async function startServer() {
   // connect/retry/reseed cost synchronously, which reads as "the app is
   // slow" to whoever's first page load happens to trigger it.
   getDb().catch(() => {});
+  // Establish the cross-instance event bus's LISTEN connection at boot, not
+  // lazily on first dispatch -- this is the documented Postgres startup
+  // pattern (LISTEN must be active before anything relies on it), and it
+  // means the health check reflects real connection state from the moment
+  // the process starts handling traffic rather than "not started yet".
+  getEventBus().catch((error) => console.warn("[EventBus] Startup failed, will retry lazily:", (error as Error).message));
+  // Subscribe to cache-invalidation broadcasts at boot. Needed even on an
+  // instance that never writes: it must still receive evictions published by
+  // instances that do, or it would serve pre-write data for a full TTL.
+  ensureCacheInvalidationSubscription().catch((error) =>
+    console.warn("[Cache] Invalidation subscription failed at boot:", (error as Error).message),
+  );
 
   const app = express();
   const server = createServer(app);

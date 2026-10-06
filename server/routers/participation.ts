@@ -255,7 +255,7 @@ export const participationRouter = router({
         .returning();
 
       if (opened) {
-        dispatchRealtimeFeedEvent("pulses", {
+        await dispatchRealtimeFeedEvent("pulses", {
           id: opened.id,
           title: opened.title,
           createdAt: new Date(),

@@ -41,6 +41,31 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
 // ─── Router ───────────────────────────────────────────────────────────────────
 export const adminRouter = router({
 
+  // ── Realtime event bus health (scale directive: §9 OBSERVABILITY) ──────────
+  // Listener/connection health, event latency, and NOTIFY queue usage for the
+  // cross-instance event bus (server/_core/eventBus.ts). Operational
+  // visibility only -- not a product feature, admin-gated.
+  getRealtimeHealth: adminProcedure.query(async () => {
+    const { getRealtimeNotificationsHealth } = await import("../_core/realtimeNotifications");
+    const { getRealtimeFeedHealth } = await import("../_core/realtimeFeed");
+    const [notifications, feed] = await Promise.all([
+      getRealtimeNotificationsHealth(),
+      getRealtimeFeedHealth(),
+    ]);
+    return { notifications, feed };
+  }),
+
+  // ── Performance metrics (scale directive: §9 OBSERVABILITY) ───────────────
+  // Per-procedure latency (approximate P50/P95/P99), error rates, DB query
+  // timing and the slowest observed queries. Admin-gated: this exposes
+  // internal operational detail, not product data. Per-instance and since
+  // process start -- the response says so explicitly rather than implying
+  // cluster-wide totals.
+  getPerformanceMetrics: adminProcedure.query(async () => {
+    const { snapshot } = await import("../_core/metrics");
+    return snapshot();
+  }),
+
   // ── Overview stats ──────────────────────────────────────────────────────────
   getStats: adminProcedure.query(async () => {
     const db = await getDb();

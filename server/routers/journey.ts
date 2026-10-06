@@ -13,6 +13,7 @@ import {
 } from "../../drizzle/schema";
 import { eq, and, desc, like, or, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { invalidateCachedUser } from "../_core/cache";
 
 function generateResumeCode(): string {
   // 6-char alphanumeric, uppercase, no ambiguous chars (0,O,I,1,L)
@@ -536,6 +537,9 @@ export const journeyRouter = router({
       const [user] = await db.select().from(users).where(eq(users.id, ctx.user.id)).limit(1);
       if (user && !user.phoneNumber) {
         await db.update(users).set({ phoneNumber: input.phoneNumber }).where(eq(users.id, ctx.user.id));
+        // Keep the cached auth row consistent with the write (see
+        // server/_core/cache.ts).
+        await invalidateCachedUser(ctx.user.openId);
       }
 
       // Calculate scheduled time (e.g. 24 hours before appointment)

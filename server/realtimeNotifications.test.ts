@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { getDb } from "./db";
+import { platformNotifications } from "../drizzle/schema";
 import { publishCivicNotification } from "./_core/civicNotifications";
 import {
   dispatchRealtimeNotification,
@@ -8,15 +10,41 @@ import {
   subscribeRealtimeNotifications,
 } from "./_core/realtimeNotifications";
 
+/**
+ * These tests exercise the event-bus-backed dispatch path (see
+ * server/_core/eventBus.ts): dispatch now publishes a small {id, userId}
+ * signal and the one process-wide subscriber re-fetches the real row from
+ * the database before fanning out to local listeners -- it no longer
+ * fabricates delivery from whatever object the caller passed in. That's
+ * why these tests persist a real row first and `await` dispatch: on the
+ * local (test-mode/PGlite) transport, awaiting it guarantees delivery has
+ * actually completed, matching how a production Postgres LISTEN/NOTIFY
+ * round-trip is asynchronous by nature.
+ */
 describe("realtime notification dispatchers", () => {
-  it("dispatches only to listeners for the target user and cleans up subscriptions", () => {
+  it("dispatches only to listeners for the target user and cleans up subscriptions", async () => {
+    const db = await getDb();
+    const [rowOne] = await db
+      .insert(platformNotifications)
+      .values({
+        userId: 101,
+        category: "general",
+        notificationType: "test",
+        title: "User one",
+        body: "Only user one should receive this.",
+        isRead: false,
+        isArchived: false,
+        priority: "normal",
+      })
+      .returning();
+
     const userOneEvents: unknown[] = [];
     const userTwoEvents: unknown[] = [];
     const unsubscribeOne = subscribeRealtimeNotifications(101, (event) => userOneEvents.push(event));
     const unsubscribeTwo = subscribeRealtimeNotifications(202, (event) => userTwoEvents.push(event));
 
-    dispatchRealtimeNotification({
-      id: 1,
+    await dispatchRealtimeNotification({
+      id: rowOne.id,
       userId: 101,
       category: "general",
       notificationType: "test",
@@ -25,8 +53,8 @@ describe("realtime notification dispatchers", () => {
       isRead: false,
       isArchived: false,
       priority: "normal",
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: rowOne.createdAt,
+      updatedAt: rowOne.updatedAt,
     });
 
     expect(userOneEvents).toHaveLength(1);
@@ -37,7 +65,7 @@ describe("realtime notification dispatchers", () => {
     unsubscribeTwo();
     expect(getRealtimeListenerCount(101)).toBe(0);
     expect(getRealtimeListenerCount(202)).toBe(0);
-  });
+  }, 45000);
 
   it("dispatches the protected generic notification after durable creation", async () => {
     const received: any[] = [];
