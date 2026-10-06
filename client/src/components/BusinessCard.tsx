@@ -2,7 +2,7 @@ import React from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { 
   MapPin, 
   Store, 
@@ -37,10 +37,36 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
   // own profile route, not the business directory's -- everything else
   // keeps the existing /directory/:slug behavior unchanged.
   const profileHref = business.profileHrefOverride ?? (hasProfile ? `/directory/${business.slug}` : undefined);
+  const [, navigate] = useLocation();
+
+  // Real bug found live: only the title text and the explicit "View
+  // Profile" button were ever clickable -- every other inch of the card
+  // (description, badges, avatar, whitespace) looked interactive (hover
+  // border/shadow) but did nothing when clicked. Making the whole card a
+  // click target is the fix; Quick View stops propagation so it still opens
+  // the modal instead of also navigating.
+  const goToProfile = hasProfile ? () => navigate(profileHref!) : undefined;
+  const cardActivationProps = goToProfile
+    ? {
+        onClick: goToProfile,
+        role: "link" as const,
+        tabIndex: 0,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToProfile(); }
+        },
+      }
+    : {};
 
   if (viewMode === "list") {
     return (
-      <Card className="p-5 rounded-3xl border-slate-200/80 bg-white hover:border-indigo-400 hover:shadow-md transition-all space-y-4">
+      <Card
+        className={cn(
+          "p-5 rounded-3xl border-slate-200/80 bg-white hover:border-indigo-400 hover:shadow-md transition-all space-y-4",
+          hasProfile && "cursor-pointer"
+        )}
+        {...cardActivationProps}
+      >
+
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center font-black text-base shrink-0 shadow-2xs overflow-hidden">
@@ -54,7 +80,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className={cn("text-base sm:text-lg font-black text-slate-900 truncate", hasProfile && "hover:text-indigo-600 transition-colors cursor-pointer")}>
-                  {hasProfile ? <Link href={profileHref!}>{business.tradingName || business.name}</Link> : business.name}
+                  {hasProfile ? <Link href={profileHref!} onClick={(e) => e.stopPropagation()}>{business.tradingName || business.name}</Link> : business.name}
                 </h3>
                 {(business.verificationStatus === "verified" || business.claimStatus === "verified") && (
                   <CheckCircle2 className="w-4 h-4 text-blue-600 fill-blue-50 shrink-0" />
@@ -131,7 +157,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onQuickView(business)}
+                  onClick={(e) => { e.stopPropagation(); onQuickView(business); }}
                   className="h-8 text-xs font-bold rounded-xl border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
                   Quick View
@@ -139,7 +165,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
               )}
               {hasProfile ? (
                 <Button asChild size="sm" className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl cursor-pointer">
-                  <Link href={profileHref!}>
+                  <Link href={profileHref!} onClick={(e) => e.stopPropagation()}>
                     View Profile
                   </Link>
                 </Button>
@@ -160,7 +186,13 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
   }
 
   return (
-    <Card className="group hover:border-indigo-300 transition-all shadow-sm hover:shadow-md border-slate-200 overflow-hidden rounded-3xl bg-white flex flex-col">
+    <Card
+      className={cn(
+        "group hover:border-indigo-300 transition-all shadow-sm hover:shadow-md border-slate-200 overflow-hidden rounded-3xl bg-white flex flex-col",
+        hasProfile && "cursor-pointer"
+      )}
+      {...cardActivationProps}
+    >
       <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -206,7 +238,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           
           <div className="space-y-1">
             {hasProfile ? (
-              <Link href={profileHref!}>
+              <Link href={profileHref!} onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-lg font-black uppercase tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1 cursor-pointer">
                   {business.tradingName || business.name}
                 </h3>
@@ -250,6 +282,7 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
           {hasProfile ? (
             <Link
               href={profileHref!}
+              onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-2 text-indigo-600 group-hover:text-indigo-700 transition-colors"
             >
               View Full Profile & Services

@@ -6,18 +6,7 @@ import {
 import { ECOSYSTEMS } from "@/lib/ecosystemIntelligence";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Filter,
-  RotateCcw,
-  CheckCircle2,
-  ChevronDown,
-  Building2,
-  Landmark,
-  Layers,
-  MapPin,
-  Sparkles,
-  Search
-} from "lucide-react";
+import { RotateCcw, Landmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ActiveFiltersState {
@@ -72,51 +61,61 @@ export function CategoryFilterBar({
     onFilterChange(updated);
   };
 
-  const handleVerifiedToggle = () => {
-    onFilterChange({
-      ...filtersState,
-      verifiedOnly: !filtersState.verifiedOnly
-    });
-  };
+  // Real redundancy found live (user walkthrough, 2026-10-06): this bar's
+  // own "Verification" toggle and the sidebar filter panel further down the
+  // same page both control the exact same `showOnlyVerified` state -- two
+  // separate switches for one setting, each visible at the same time,
+  // reading as "did my click actually do anything?" Verification now lives
+  // in exactly one place (the sidebar); this bar is just the ecosystem
+  // switcher plus whichever domain-specific filters that ecosystem has.
+
+  if (currentDef.filters.length === 0) {
+    // No authored domain filter set for this ecosystem (16 of 28 don't have
+    // one) -- the ecosystem switcher alone doesn't need this much chrome.
+    return (
+      <div className={cn("flex items-center gap-2", className)}>
+        <span className="text-sm text-muted-foreground font-semibold shrink-0">Ecosystem</span>
+        <select
+          value={activeCategoryKey}
+          onChange={(e) => onCategoryChange(e.target.value)}
+          className="h-9 max-w-xs rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
+        >
+          {ECOSYSTEMS.map((eco) => (
+            <option key={eco.key} value={eco.key}>{eco.name}</option>
+          ))}
+        </select>
+      </div>
+    );
+  }
 
   return (
-    <div className={cn("w-full bg-slate-50/70 rounded-xl border border-slate-200/90 shadow-3xs p-2 sm:p-2.5 space-y-1.5 transition-all", className)}>
-      
-      {/* ULTRA-COMPACT HEADER: Active Sector Indicator + Primary Category Switcher + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-200/60 text-[11px]">
-        
-        {/* Left: Domain Context Indicator & Sector Switcher */}
-        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100/80 text-indigo-950 font-black shrink-0 text-[11px]">
-            <ActiveSectorIcon className="w-3 h-3 text-indigo-700 shrink-0" />
-            <span className="truncate">{displayName}</span>
+    <div className={cn("w-full bg-card rounded-2xl border border-border shadow-2xs p-4 sm:p-5 space-y-4", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 text-primary shrink-0">
+            <ActiveSectorIcon className="w-4.5 h-4.5" />
           </div>
-
-          <span className="text-slate-300 hidden sm:inline">•</span>
-
-          {/* Primary Ecosystem Dropdown Switcher -- all 28 real ecosystems,
-              not just the 12 with an authored domain filter set below. */}
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="text-slate-500 font-bold text-[10px] hidden md:inline">Ecosystem:</span>
-            <select
-              value={activeCategoryKey}
-              onChange={(e) => onCategoryChange(e.target.value)}
-              className="h-6 px-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-md text-[10px] font-extrabold text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-3xs"
-            >
-              {ECOSYSTEMS.map((eco) => (
-                <option key={eco.key} value={eco.key}>
-                  {eco.name}
-                </option>
-              ))}
-            </select>
+          <div className="min-w-0">
+            <p className="text-sm font-black text-foreground truncate">{displayName}</p>
+            <p className="text-[11px] text-muted-foreground font-semibold">Refine by what matters for this sector</p>
           </div>
         </div>
 
-        {/* Right: Active Filter Badges & Reset Action */}
-        <div className="flex items-center gap-1.5 ml-auto shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <select
+            value={activeCategoryKey}
+            onChange={(e) => onCategoryChange(e.target.value)}
+            className="h-9 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
+            aria-label="Switch ecosystem"
+          >
+            {ECOSYSTEMS.map((eco) => (
+              <option key={eco.key} value={eco.key}>{eco.name}</option>
+            ))}
+          </select>
+
           {activeCount > 0 && (
-            <Badge className="bg-indigo-600 text-white font-extrabold text-[9px] px-1.5 py-0 rounded-full h-4">
-              {activeCount} Active
+            <Badge className="bg-primary/10 text-primary border border-primary/20 font-extrabold text-xs px-2.5 py-1 rounded-full">
+              {activeCount} active
             </Badge>
           )}
 
@@ -124,33 +123,31 @@ export function CategoryFilterBar({
             variant="ghost"
             size="sm"
             onClick={onReset}
-            className="h-5 px-1.5 text-[10px] font-black text-slate-500 hover:text-slate-900 gap-1 rounded hover:bg-slate-200/60"
-            title="Reset sector filters"
+            className="h-9 px-2.5 text-xs font-bold text-muted-foreground hover:text-foreground gap-1.5 rounded-xl"
           >
-            <RotateCcw className="w-2.5 h-2.5" />
-            <span>Reset</span>
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Reset</span>
           </Button>
         </div>
       </div>
 
-      {/* ULTRA-COMPACT FORM ROW: Dynamic Context-Aware 5-6 Domain Filter Selectors */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {currentDef.filters.map((filter) => {
           const currentValue = filtersState.dynamicValues[filter.id] || "All";
-
+          const isActive = currentValue !== "All" && currentValue !== "";
           return (
-            <div key={filter.id} className="space-y-0.5">
-              <label className="text-[9px] font-black uppercase text-slate-400 tracking-wider truncate block">
+            <div key={filter.id} className="space-y-1.5">
+              <label className="text-[11px] font-bold uppercase text-muted-foreground tracking-wide truncate block">
                 {filter.label}
               </label>
               <select
                 value={currentValue}
                 onChange={(e) => handleDynamicSelectChange(filter.id, e.target.value)}
                 className={cn(
-                  "w-full h-6.5 px-1.5 text-[11px] font-extrabold rounded-md border transition-all cursor-pointer shadow-3xs truncate",
-                  currentValue !== "All" && currentValue !== ""
-                    ? "bg-indigo-50 border-indigo-300 text-indigo-950 font-black ring-1 ring-indigo-300/40"
-                    : "bg-white hover:bg-slate-100/80 border-slate-200/90 text-slate-800"
+                  "w-full h-10 px-3 text-sm font-semibold rounded-xl border transition-colors cursor-pointer truncate focus:outline-none focus:ring-2 focus:ring-primary/30",
+                  isActive
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-background hover:bg-muted border-border text-foreground"
                 )}
               >
                 <option value="All">{filter.placeholder}</option>
@@ -167,27 +164,7 @@ export function CategoryFilterBar({
             </div>
           );
         })}
-
-        {/* Verification Status Quick Toggle inside thin row */}
-        <div className="space-y-0.5 col-span-2 sm:col-span-1">
-          <label className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-            Verification
-          </label>
-          <button
-            onClick={handleVerifiedToggle}
-            className={cn(
-              "w-full h-6.5 px-2 text-[11px] font-extrabold rounded-md border flex items-center justify-center gap-1 transition-all cursor-pointer shadow-3xs",
-              filtersState.verifiedOnly
-                ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
-                : "bg-white hover:bg-slate-100/80 border-slate-200/90 text-slate-800"
-            )}
-          >
-            <CheckCircle2 className={cn("w-3 h-3", filtersState.verifiedOnly ? "text-white" : "text-emerald-600")} />
-            <span>{filtersState.verifiedOnly ? "Verified" : "All Profiles"}</span>
-          </button>
-        </div>
       </div>
-
     </div>
   );
 }

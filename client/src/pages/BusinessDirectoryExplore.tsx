@@ -209,6 +209,17 @@ export default function BusinessDirectoryExplore() {
     return list;
   }, [realSubcategories, categoryQuery]);
 
+  // Real bug found live (user walkthrough, 2026-10-06): sectors where every
+  // child category is still unpopulated (count 0) buried their only real
+  // organizations behind 25+ identical "Not yet available" rows -- the
+  // uncategorized bucket below, often the ONLY row with real data, sat dead
+  // last. Split into what actually has something to show vs. what doesn't,
+  // so real results are never scrolled past dozens of empty placeholders to
+  // reach. Empty rows collapse behind an explicit toggle instead.
+  const [showEmptyCategories, setShowEmptyCategories] = useState(false);
+  const populatedSubcategories = useMemo(() => subcategoriesToDisplay.filter(s => s.count > 0), [subcategoriesToDisplay]);
+  const emptySubcategories = useMemo(() => subcategoriesToDisplay.filter(s => s.count === 0), [subcategoriesToDisplay]);
+
   // Organizations classified directly on the current node (no finer child
   // category on record) -- real, and not represented by any structure row
   // below, so they must stay reachable via the "View all" fallback.
@@ -295,27 +306,25 @@ export default function BusinessDirectoryExplore() {
           </Link>
         </div>
 
-        {/* ECOSYSTEM QUICK SWITCHER TABS */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {ECOSYSTEMS.map((eco) => {
-            const isSelected = activeEcosystem?.key === eco.key;
-            const Icon = eco.icon;
-            return (
-              <button
-                key={eco.id}
-                onClick={() => setLocation(`/directory/explore?ecosystem=${eco.key}`)}
-                className={cn(
-                  "flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-all cursor-pointer shrink-0",
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-card text-foreground border-border hover:bg-muted hover:border-primary/30"
-                )}
-              >
-                <Icon className={cn("w-3.5 h-3.5", isSelected ? "text-primary-foreground" : "text-muted-foreground")} />
-                <span>{eco.name.split("&")[0].trim()}</span>
-              </button>
-            );
-          })}
+        {/* Ecosystem switcher: a dropdown, not a 28-wide row of pill
+            buttons. Found live (user walkthrough, 2026-10-06): a horizontal
+            scrolling tab strip with every ecosystem on it reads as noise on
+            a page whose actual job is showing ONE ecosystem's structure --
+            and it duplicated the breadcrumb/gateway's own navigation. A
+            select keeps "jump to a different ecosystem" reachable without
+            competing with the page's real content for the top of the
+            screen. */}
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground font-semibold shrink-0">Ecosystem</span>
+          <select
+            value={activeEcosystem?.key ?? ""}
+            onChange={(e) => setLocation(`/directory/explore?ecosystem=${e.target.value}`)}
+            className="h-9 max-w-xs rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            {ECOSYSTEMS.map((eco) => (
+              <option key={eco.id} value={eco.key}>{eco.name}</option>
+            ))}
+          </select>
         </div>
 
         {/* ==========================================
@@ -325,16 +334,16 @@ export default function BusinessDirectoryExplore() {
           <div className="space-y-6">
             {/* Header Block */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                  <activeEcosystem.icon className="w-7 h-7" />
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
+                  <activeEcosystem.icon className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+                    <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
                       {currentNode?.label ?? activeEcosystem.name}
                     </h1>
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-50 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-50 shrink-0" />
                   </div>
                   <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
                     {currentNode?.description || activeEcosystem.description}
@@ -418,7 +427,7 @@ export default function BusinessDirectoryExplore() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-black text-foreground">
+                  <h2 className="text-base font-black text-foreground">
                     {(currentNode?.label ?? activeEcosystem.name).split("&")[0].trim()} Structure
                   </h2>
                   <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground">
@@ -449,96 +458,25 @@ export default function BusinessDirectoryExplore() {
 
               {/* STRUCTURE ROW LIST -- driven by real taxonomy children, not a
                   hand-authored static list, so it self-updates as real
-                  organizations are classified. */}
+                  organizations are classified. Real results first (the
+                  uncategorized bucket, then every populated subcategory,
+                  already sorted by count); categories with nothing
+                  classified yet collapse behind an explicit toggle instead
+                  of burying real results under dozens of identical "Not yet
+                  available" rows. */}
               {subcategoriesToDisplay.length > 0 || uncategorizedCount > 0 ? (
                 <div className="bg-card rounded-3xl border border-border shadow-2xs overflow-hidden divide-y divide-border">
-                  {subcategoriesToDisplay.map((sub, idx) => {
-                    const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
-                    const IconComponent = visuals.icon;
-                    const numericCount = sub.count.toLocaleString();
-                    // A real, populated category invites the click (colored
-                    // icon, primary badge, bold "View All/Browse ->"). A
-                    // category with zero classified organizations is shown
-                    // honestly, not hidden -- but must not look identically
-                    // inviting, or a user can't tell "leads somewhere" from
-                    // "doesn't yet" until after the click. Reuses the same
-                    // muted treatment this file already uses for the
-                    // uncategorized-organizations row below, rather than
-                    // introducing a new visual language.
-                    const isEmpty = sub.count === 0;
-
-                    return (
-                      <InteractiveRow
-                        key={sub.id}
-                        onActivate={() => {
-                          // A leaf node has nothing further to drill into --
-                          // go straight to the real organization listing.
-                          // Anything else drills one level deeper within
-                          // Explore, updating the breadcrumb trail. Still
-                          // reachable when empty -- an honest "0 results"
-                          // page, never a disabled dead click.
-                          if (sub.isLeaf) navigateToListing(sub.slug);
-                          else navigateToNode(sub.slug);
-                        }}
-                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
-                      >
-                        {/* Left Group: Icon + Title & Subtitle */}
-                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                          <div className={cn(
-                            "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform",
-                            isEmpty ? "bg-muted text-muted-foreground border-border" : visuals.color
-                          )}>
-                            <IconComponent className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className={cn(
-                              "text-sm sm:text-base font-black transition-colors truncate",
-                              isEmpty ? "text-muted-foreground" : "text-foreground group-hover:text-primary"
-                            )}>
-                              {sub.label}
-                            </h3>
-                            <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
-                              {isEmpty ? "No organizations classified yet" : sub.isLeaf ? "Organizations" : "Further categories inside"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Right Group: Count Badge + View All Link */}
-                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                          <Badge className={cn(
-                            "font-extrabold text-xs px-2.5 py-0.5 rounded-full border",
-                            isEmpty
-                              ? "bg-muted text-muted-foreground border-border"
-                              : "bg-primary/10 hover:bg-primary/15 text-primary border-primary/20"
-                          )}>
-                            {numericCount}
-                          </Badge>
-
-                          {isEmpty ? (
-                            <span className="text-muted-foreground font-bold text-xs sm:text-sm whitespace-nowrap">
-                              Not yet available
-                            </span>
-                          ) : (
-                            <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                              <span>{sub.isLeaf ? "View All" : "Browse"}</span>
-                              <ArrowRight className="w-4 h-4" />
-                            </span>
-                          )}
-                        </div>
-                      </InteractiveRow>
-                    );
-                  })}
-
                   {/* Organizations classified directly on this node but not
                       under any child category -- real, and must stay
-                      reachable rather than silently vanishing from the count. */}
+                      reachable rather than silently vanishing from the count.
+                      Shown first: it's often the only row with real data. */}
                   {uncategorizedCount > 0 && !categoryQuery.trim() && currentNodeSlug && (
                     <InteractiveRow
                       onActivate={() => navigateToListing(currentNodeSlug)}
                       className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-muted text-muted-foreground border-border">
+                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-primary/10 text-primary border-primary/20">
                           <Building2 className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
@@ -551,7 +489,7 @@ export default function BusinessDirectoryExplore() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                        <Badge className="bg-muted hover:bg-border text-foreground border border-border font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                        <Badge className="bg-primary/10 hover:bg-primary/15 text-primary border-primary/20 font-extrabold text-xs px-2.5 py-0.5 rounded-full border">
                           {uncategorizedCount.toLocaleString()}
                         </Badge>
                         <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
@@ -560,6 +498,86 @@ export default function BusinessDirectoryExplore() {
                         </span>
                       </div>
                     </InteractiveRow>
+                  )}
+
+                  {populatedSubcategories.map((sub, idx) => {
+                    const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
+                    const IconComponent = visuals.icon;
+                    return (
+                      <InteractiveRow
+                        key={sub.id}
+                        onActivate={() => {
+                          // A leaf node has nothing further to drill into --
+                          // go straight to the real organization listing.
+                          // Anything else drills one level deeper within
+                          // Explore, updating the breadcrumb trail.
+                          if (sub.isLeaf) navigateToListing(sub.slug);
+                          else navigateToNode(sub.slug);
+                        }}
+                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                          <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
+                            <IconComponent className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
+                              {sub.label}
+                            </h3>
+                            <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
+                              {sub.isLeaf ? "Organizations" : "Further categories inside"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                          <Badge className="font-extrabold text-xs px-2.5 py-0.5 rounded-full border bg-primary/10 hover:bg-primary/15 text-primary border-primary/20">
+                            {sub.count.toLocaleString()}
+                          </Badge>
+                          <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
+                            <span>{sub.isLeaf ? "View All" : "Browse"}</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </span>
+                        </div>
+                      </InteractiveRow>
+                    );
+                  })}
+
+                  {emptySubcategories.length > 0 && (
+                    showEmptyCategories ? (
+                      emptySubcategories.map((sub, idx) => {
+                        const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
+                        const IconComponent = visuals.icon;
+                        return (
+                          <InteractiveRow
+                            key={sub.id}
+                            onActivate={() => { if (sub.isLeaf) navigateToListing(sub.slug); else navigateToNode(sub.slug); }}
+                            className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
+                          >
+                            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                              <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-muted text-muted-foreground border-border">
+                                <IconComponent className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="text-sm sm:text-base font-black text-muted-foreground transition-colors truncate">{sub.label}</h3>
+                                <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">No organizations classified yet</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                              <Badge className="font-extrabold text-xs px-2.5 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">0</Badge>
+                              <span className="text-muted-foreground font-bold text-xs sm:text-sm whitespace-nowrap">Not yet available</span>
+                            </div>
+                          </InteractiveRow>
+                        );
+                      })
+                    ) : (
+                      <button
+                        onClick={() => setShowEmptyCategories(true)}
+                        className="w-full p-4 sm:p-5 flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
+                      >
+                        <span>Show {emptySubcategories.length} categor{emptySubcategories.length === 1 ? "y" : "ies"} not yet populated</span>
+                        <ArrowRight className="w-3.5 h-3.5 rotate-90" />
+                      </button>
+                    )
                   )}
                 </div>
               ) : (

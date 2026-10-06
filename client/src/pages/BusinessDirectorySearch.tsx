@@ -374,7 +374,7 @@ export default function BusinessDirectorySearch() {
           tradingName: it.name,
           category: currentTaxonomyLabel,
           subcategory: it.orgType,
-          verificationStatus: "unverified",
+          verificationStatus: it.verificationStatus ?? "unverified",
           county: null,
           town: null,
           tags: [it.kind],
@@ -566,10 +566,10 @@ export default function BusinessDirectorySearch() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
                   {selectedSubcategory !== "All" ? `${selectedSubcategory} Organizations` : activeEcosystem ? `${activeEcosystem.name} Organizations` : "Organization Directory Explorer"}
                 </h1>
-                <CheckCircle2 className="w-6 h-6 text-emerald-600 fill-emerald-50 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-50 shrink-0" />
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-1 max-w-3xl">
                 {activeEcosystem ? activeEcosystem.description : "Discover and connect with verified public and private organizations, ministries, hospitals, institutions and registered businesses across Kenya."}

@@ -410,7 +410,10 @@ export const organizationsRouter = router({
           (SELECT bp.slug FROM business_profiles bp WHERE bp."organizationId" = o.id LIMIT 1) AS "businessSlug",
           (SELECT c.slug FROM ckm_organisations c WHERE c."organizationId" = o.id LIMIT 1) AS "ckmSlug",
           (SELECT i.slug FROM institutions i WHERE i."organizationId" = o.id LIMIT 1) AS "institutionSlug",
-          (SELECT n."nameText" FROM organization_names n WHERE n."organizationId" = o.id AND n."isPrimary" = true LIMIT 1) AS "primaryName"
+          (SELECT n."nameText" FROM organization_names n WHERE n."organizationId" = o.id AND n."isPrimary" = true LIMIT 1) AS "primaryName",
+          (SELECT bp."verificationStatus" FROM business_profiles bp WHERE bp."organizationId" = o.id LIMIT 1) AS "businessVerificationStatus",
+          (SELECT c."verificationStatus" FROM ckm_organisations c WHERE c."organizationId" = o.id LIMIT 1) AS "ckmVerificationStatus",
+          (SELECT i."isVerified" FROM institutions i WHERE i."organizationId" = o.id LIMIT 1) AS "institutionIsVerified"
         FROM organizations o
         WHERE ${whereClause}
         ORDER BY o."canonicalName"
@@ -420,10 +423,21 @@ export const organizationsRouter = router({
         const kind: OrganizationSearchKind = r.businessSlug ? "business" : r.ckmSlug ? "government" : "institution";
         const slug = r.businessSlug ?? r.ckmSlug ?? r.institutionSlug;
         const href = kind === "business" ? `/directory/${slug}` : kind === "government" ? `/knowledge/organisations/${slug}` : `/institutions/${slug}`;
+        // Each org type tracks verification in its own table/shape (business_
+        // profiles.verificationStatus, ckm_organisations.verificationStatus,
+        // institutions.isVerified) -- real bug found live: the Explore
+        // cascade's listing previously hardcoded every row to "unverified"
+        // regardless of this, so "Verified Entities" always read 0 for any
+        // taxonomy drill-down, even in sectors with real verified orgs.
+        const verificationStatus =
+          kind === "business" ? (r.businessVerificationStatus ?? "unverified")
+          : kind === "government" ? (r.ckmVerificationStatus ?? "unverified")
+          : (r.institutionIsVerified ? "verified" : "unverified");
         return {
           organizationId: r.organizationId, publicId: r.publicId,
           name: r.primaryName ?? r.canonicalName, orgType: r.orgType, kind,
           href: slug ? href : null,
+          verificationStatus,
         };
       });
 
