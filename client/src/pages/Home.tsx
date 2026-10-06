@@ -3,56 +3,30 @@ import { useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
-import { useHomeLiveStats } from "@/hooks/useHomeLiveStats";
 import { Button } from "@/components/ui/button";
-import { DomainBadge, type Domain } from "@/components/DomainBadge";
 import { ProvenanceChip } from "@/components/ProvenanceChip";
 import {
   ArrowRight,
   Shield,
   Compass,
-  ChevronRight,
-  Clock,
   PlayCircle,
   AlertCircle,
-  RefreshCw,
   Mic,
-  Briefcase,
-  Bell,
-  Users,
-  Building2,
+  Search,
 } from "lucide-react";
 import { HomeNoticePanel } from "@/components/HomeNoticePanel";
 import { HomeCipePanel } from "@/components/HomeCipePanel";
 import { JourneyIntentSearch } from "@/components/JourneyIntentSearch";
 import { SixPillars } from "@/components/home/SixPillars";
-import { OrganizationIntelligencePreview } from "@/components/home/OrganizationIntelligencePreview";
-import { OpportunitiesRail } from "@/components/home/OpportunitiesRail";
 import { TopStrip } from "@/components/TopStrip";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-
-const EXAMPLE_SITUATIONS = [
-  "My landlord is trying to evict me without notice",
-  "I need to register my newborn's birth",
-  "I want to start a small business",
-];
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const { activeJourney, setActiveJourney, accessibilitySettings } = useUserPlatform();
   const [, navigate] = useLocation();
   const [situationInput, setSituationInput] = useState("");
-  const liveStats = useHomeLiveStats();
-
-  const templatesQuery = trpc.journey.listTemplates.useQuery({ limit: 6 });
-
-  // Taxonomy-driven domain grid (replaces hardcoded DOMAINS array)
-  const taxonomyQuery = trpc.taxonomy.list.useQuery(
-    { jurisdiction: "KE", parentSlug: null, includeChildren: false },
-    { staleTime: 5 * 60 * 1000 }
-  );
-  const taxonomyDomains = (taxonomyQuery.data ?? []).filter((c: any) => c.journeyDomain);
 
   // Fetch active (unfinished) journeys for the trail nudge banner
   const myJourneysQuery = trpc.journey.myJourneys.useQuery(undefined, {
@@ -122,14 +96,14 @@ export default function Home() {
     <>
       <TopStrip />
 
-      {/* ── Hero: a command console over Nairobi, not a marketing banner.
+      {/* ── Hero: a clean search over Nairobi, not a marketing banner.
           Deliberately its own fixed-contrast "band" independent of the
           site's light/dark theme (white text, a real Nairobi skyline photo)
           — a photo can't promise the contrast a flat background token can,
           so this section opts out of --color-foreground/--color-background
           for its own text/background only; every section below it returns
           to the normal themed page. ── */}
-      <section className="relative overflow-hidden min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] flex items-center pt-8 pb-10 sm:pt-14 sm:pb-16 border-b border-border/60">
+      <section className="relative overflow-hidden min-h-[420px] sm:min-h-[460px] lg:min-h-[500px] flex items-center pt-8 pb-10 sm:pt-14 sm:pb-16">
         <img
           src="/images/nairobi-skyline.png"
           alt=""
@@ -137,155 +111,92 @@ export default function Home() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
-        {/* Nothing on top of the photo at all -- no scrim, no wash, no
-            blur. It must read fully clear everywhere, including behind the
-            headline on the left. Legibility for the white text comes from
-            a drop-shadow on the text itself (below), not from darkening
-            the image. */}
+        {/* The strip above is a separate video with its own warm color --
+            there's a hard cut no matter what sits below it. This is a
+            seam-softener, not a wash: ~20px tall, gone by the time it
+            reaches the headline, so it doesn't touch "100% clear" anywhere
+            that matters. Nothing else sits on the photo: no scrim, no
+            wash, no blur -- legibility for the text below comes entirely
+            from its own drop-shadow. */}
+        <div className="absolute inset-x-0 top-0 h-5 sm:h-6 bg-gradient-to-b from-[oklch(0.72_0.12_55)]/60 to-transparent pointer-events-none" />
 
         <div className="container relative">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14 items-stretch">
-            {/* Left: thesis + console */}
-            <div className="min-w-0">
-              {/* No scrim anywhere on the photo -- legibility for this
-                  floating text comes entirely from a heavy multi-layer
-                  drop-shadow (tight dark edge + mid + wide halo), strong
-                  enough to hold up against the brightest sky in the photo,
-                  not from darkening the image underneath it. */}
-              <p
-                className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.88_0.1_85)] mb-2.5 sm:mb-4"
-                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 20px rgba(0,0,0,0.6)" }}
-              >
-                Human Navigation Infrastructure
-              </p>
+          <div className="max-w-xl">
+            <p
+              className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.88_0.1_85)] mb-2.5 sm:mb-4"
+              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 20px rgba(0,0,0,0.6)" }}
+            >
+              Human Navigation Infrastructure
+            </p>
 
-              <h1
-                className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08] max-w-xl"
+            <h1
+              className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08]"
+              style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
+            >
+              Navigate life's{" "}
+              <span
+                className="text-[oklch(0.80_0.14_80)]"
                 style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
               >
-                Navigate life's{" "}
-                <span
-                  className="text-[oklch(0.80_0.14_80)]"
-                  style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
-                >
-                  situations with clarity.
-                </span>
-              </h1>
+                situations with clarity.
+              </span>
+            </h1>
 
-              <p
-                className="text-sm sm:text-base text-white leading-relaxed mb-4 sm:mb-7 max-w-lg"
-                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 18px rgba(0,0,0,0.6)" }}
-              >
-                Complex institutional journeys, turned into clear, verified, step-by-step action plans —
-                for the people navigating them, not the systems that created them.
-              </p>
+            <p
+              className="text-sm sm:text-base text-white leading-relaxed mb-5 sm:mb-8 max-w-lg"
+              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 18px rgba(0,0,0,0.6)" }}
+            >
+              Complex institutional journeys, turned into clear, verified, step-by-step action plans —
+              for the people navigating them, not the systems that created them.
+            </p>
 
-              {/* Command console — translucent tint over the photo, NOT
-                  blurred: no backdrop-filter here, so the skyline reads
-                  through at full sharpness, just lightly tinted for the
-                  input/chips to sit on. Internal text/inputs go white-on-
-                  tint to match; the Navigate button stays the normal solid
-                  primary button, since the one real action here still
-                  needs to read as a button. */}
-              <div className="rounded-2xl border border-white/15 bg-black/40 shadow-xl shadow-black/30 max-w-xl">
-                <div className="p-3.5 sm:p-4">
-                  <label htmlFor="home-situation-input" className="block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70 mb-2">
-                    What do you need to navigate?
-                  </label>
-                  <div className="relative flex items-stretch gap-2">
-                    <input
-                      id="home-situation-input"
-                      type="text"
-                      value={situationInput}
-                      onChange={(e) => setSituationInput(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
-                      placeholder="e.g. My landlord is trying to evict me without notice"
-                      className="w-full bg-white/10 text-white placeholder:text-white/50 text-sm outline-none px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-white/40 focus:bg-white/15 focus:ring-2 focus:ring-white/20 transition-smooth-fast"
-                    />
-                    <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
-                    <button
-                      type="button"
-                      onClick={toggleVoice}
-                      title={isListening ? "Listening..." : "Voice input"}
-                      className={cn(
-                        "shrink-0 rounded-xl border transition-all flex items-center justify-center h-11 w-11 cursor-pointer",
-                        isListening
-                          ? "bg-destructive/20 text-red-200 border-destructive/40 animate-pulse"
-                          : "bg-white/10 hover:bg-white/20 text-white/80 border-white/15"
-                      )}
-                      aria-label="Voice input"
-                    >
-                      <Mic className="h-4 w-4" />
-                    </button>
-                    <Button
-                      className="shrink-0 gap-1.5 font-semibold px-4 h-11 rounded-xl"
-                      onClick={() => handleAskHaki()}
-                    >
-                      <span className="hidden xs:inline">Navigate</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" />
-                    </Button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                    <span className="text-[11px] text-white/60 mr-0.5">Try:</span>
-                    {EXAMPLE_SITUATIONS.map((example) => (
-                      <button
-                        key={example}
-                        type="button"
-                        onClick={() => handleAskHaki(example)}
-                        className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/80 hover:border-white/40 hover:bg-white/20 hover:text-white transition-smooth-fast"
-                      >
-                        {example}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+            {/* Clean search — one pill, not a boxed console: an icon, an
+                input, the mic, and a send action. Dark translucent (not
+                blurred) so the skyline still reads through it. */}
+            <div
+              className="text-sm font-semibold text-white mb-1"
+              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.9), 0 3px 10px rgba(0,0,0,0.6)" }}
+            >
+              What do you need?
             </div>
-
-            {/* Right: live instrument readout (lg+ only) — real numbers,
-                shared cache with NavigationManifest below via useHomeLiveStats.
-                Stretched to the left column's full height (items-stretch on
-                the grid) and given five real rows instead of three, so it
-                reads as a complete panel rather than a short card stranded
-                above a block of empty background -- the exact "information
-                left, whitespace right" imbalance this was flagged for.
-                Same translucent-tint-not-blur treatment as the console, for
-                the same reason: the skyline should read through sharp, not
-                sit behind a flat card or a blurred one. */}
-            <div className="hidden lg:flex lg:flex-col h-full rounded-2xl border border-white/15 bg-black/40 shadow-xl shadow-black/30 p-5">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 mb-4">
-                Live on HAKI
-              </p>
-              <dl className="space-y-4">
-                {[
-                  { label: "Open opportunities", value: liveStats.opportunitiesCount, Icon: Briefcase },
-                  { label: "Notices on the board", value: liveStats.noticesCount, Icon: Bell },
-                  { label: "Open for participation", value: liveStats.participationCount, Icon: Users },
-                  { label: "Verified organizations", value: liveStats.totalVerified, Icon: Building2 },
-                  { label: "Life service areas", value: liveStats.lifeServiceDomainsCount, Icon: Compass },
-                ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-white/15 pb-3 last:border-b-0 last:pb-0">
-                    <dt className="flex items-center gap-2 text-xs text-white/75">
-                      <row.Icon className="h-3.5 w-3.5 shrink-0 text-[oklch(0.82_0.1_85)]" aria-hidden="true" />
-                      {row.label}
-                    </dt>
-                    <dd className="font-mono text-lg font-bold text-white tabular-nums">
-                      {liveStats.isLoading ? (
-                        <span className="inline-block h-5 w-8 rounded-xl bg-white/20 animate-pulse align-middle" />
-                      ) : (
-                        row.value ?? "—"
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <Link
-                href="/notices"
-                className="mt-auto flex items-center gap-1 pt-4 text-xs font-semibold text-[oklch(0.84_0.1_85)] hover:text-white"
+            <label htmlFor="home-situation-input" className="sr-only">
+              Search, ask or find information
+            </label>
+            <div className="relative flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 shadow-xl shadow-black/30 pl-4 pr-1.5 py-1.5">
+              <Search className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
+              <input
+                id="home-situation-input"
+                type="text"
+                value={situationInput}
+                onChange={(e) => setSituationInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
+                placeholder="Search, ask or find information"
+                className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/50 text-sm outline-none px-2.5 py-2"
+              />
+              <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
+              <button
+                type="button"
+                onClick={toggleVoice}
+                title={isListening ? "Listening..." : "Voice input"}
+                className={cn(
+                  "shrink-0 rounded-full border transition-all flex items-center justify-center h-10 w-10 cursor-pointer",
+                  isListening
+                    ? "bg-destructive/20 text-red-200 border-destructive/40 animate-pulse"
+                    : "bg-white/10 hover:bg-white/20 text-white/80 border-white/15"
+                )}
+                aria-label="Voice input"
               >
-                See what's happening <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </Link>
+                <Mic className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAskHaki()}
+                title="Send"
+                className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-smooth-fast flex items-center justify-center h-10 w-10 cursor-pointer"
+                aria-label="Send"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -360,101 +271,17 @@ export default function Home() {
         </section>
       )}
 
-      {/* ── HAKI Intelligence: the organization scoring layer ── */}
-      <OrganizationIntelligencePreview />
-
-      {/* ── Opportunities ── */}
-      <OpportunitiesRail />
-
-      {/* ── Public Participation (CIPE) & Notice Board Gateway Cards ── */}
+      {/* ── Public Participation (CIPE) & Notice Board Gateway Cards --
+          held here per explicit instruction while the other repeat-of-the-
+          six-pillars sections (HAKI Intelligence, Opportunities rail,
+          Featured Journeys) were removed from this page -- their
+          components, queries, and backend routers are untouched, only the
+          render call here was removed, since other surfaces may still
+          depend on the same data. ── */}
       <section className="container py-6 sm:py-14 border-t border-border/60">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <HomeCipePanel />
           <HomeNoticePanel />
-        </div>
-      </section>
-
-      {/* ── Featured Journeys, with domain filter chips folded into the same
-          section header rather than a separate full-width band -- both
-          ultimately point at /navigate, so there's no reason for them to be
-          two sections apart. ── */}
-      <section className="container py-6 sm:py-14 border-t border-border/60">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-          <div>
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary mb-1.5 sm:mb-2">
-              Featured journeys
-            </p>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">Step-by-step, verified action plans.</h2>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/preventive" className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-smooth-fast">
-              Avoid problems early
-            </Link>
-            <Button variant="outline" size="sm" className="gap-1.5 font-semibold text-xs shrink-0" onClick={() => navigate("/navigate")}>
-              <span>Full library</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 mb-5">
-          {taxonomyQuery.isLoading
-            ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="shrink-0 h-6 w-24 rounded-full skeleton" />)
-            : taxonomyQuery.isError
-            ? (
-                <button onClick={() => taxonomyQuery.refetch()} className="shrink-0 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-                  <RefreshCw className="h-3 w-3" /> Couldn't load domains — retry
-                </button>
-              )
-            : taxonomyDomains.map((cat: any) => (
-                <Link key={cat.slug} href={`/navigate?domain=${cat.journeyDomain}`} className="shrink-0 hover:opacity-80 transition-smooth">
-                  <DomainBadge domain={cat.journeyDomain} size="md" />
-                </Link>
-              ))}
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {templatesQuery.isLoading
-            ? [1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-36 rounded-2xl skeleton" />)
-            : templatesQuery.isError
-            ? (
-                <div className="sm:col-span-2 lg:col-span-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
-                  <p className="text-sm text-muted-foreground">Couldn't load featured journeys right now.</p>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => templatesQuery.refetch()}>
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Try again
-                  </Button>
-                </div>
-              )
-            : (templatesQuery.data ?? []).slice(0, 6).map((template: any) => (
-                <Link
-                  key={template.id}
-                  href={`/journey/template/${template.id}`}
-                  className="group text-left p-4.5 rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <DomainBadge domain={template.domain as Domain} size="sm" />
-                      <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-primary" />
-                        ~{template.estimatedDays} days
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-foreground text-sm leading-snug group-hover:text-primary transition-colors">
-                      {template.title}
-                    </h3>
-                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                      {template.description}
-                    </p>
-                  </div>
-                  <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between text-xs">
-                    <ProvenanceChip tier="official" sourceName="Verified Framework" compact />
-                    <span className="font-semibold text-primary flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                      Launch Router <ChevronRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
         </div>
       </section>
 
