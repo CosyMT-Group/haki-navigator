@@ -388,7 +388,6 @@ export function GlobalSearchTrigger({ iconOnly = false, className }: { iconOnly?
           placeholder="Search HAKI…"
           aria-label="Search across HAKI destinations"
         />
-        <kbd className="hidden lg:inline rounded border border-border/70 bg-background/80 px-1 py-0.5 text-[10px] leading-none ml-auto" aria-label="Control or Command K">⌘K</kbd>
       </form>
 
       <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">

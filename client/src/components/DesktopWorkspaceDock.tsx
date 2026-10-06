@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Compass,
   Sparkles,
@@ -433,20 +434,24 @@ export default function DesktopWorkspaceDock() {
     // only entry point into Ask HAKI that existed at all below 1024px, and
     // it was invisible there. bottom-20 clears the mobile bottom nav
     // (h-16 + border) with room to spare, same offset the desktop button
-    // already used relative to nothing below it.
+    // already used relative to nothing below it. Always rendered here with
+    // no dismiss/hide affordance of its own -- this is the one way in on
+    // mobile, so there's nothing to collapse or minimize away.
     return (
       <div className="fixed right-4 bottom-20 z-30">
-        <Button
-          onClick={() => setAiDockOpen(true)}
-          className="shadow-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2 rounded-full px-4 py-2 text-xs font-semibold"
-          aria-label="Open Ask Haki Context Guide"
-        >
-          <Sparkles className="h-4 w-4 animate-pulse text-amber-300" />
-          <span>Ask Haki Guide</span>
-          <kbd className="hidden xl:inline-block bg-primary-foreground/20 text-primary-foreground rounded px-1.5 py-0.5 text-[10px]">
-            ⌘/
-          </kbd>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              onClick={() => setAiDockOpen(true)}
+              className="shadow-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2 rounded-full px-4 py-2 text-xs font-semibold"
+              aria-label="Open Ask Haki Context Guide"
+            >
+              <Sparkles className="h-4 w-4 animate-pulse text-amber-300" />
+              <span>Ask Haki</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="left">Here to help, whenever you need it.</TooltipContent>
+        </Tooltip>
       </div>
     );
   }
@@ -461,7 +466,7 @@ export default function DesktopWorkspaceDock() {
     return (
       <aside
         tabIndex={-1}
-        aria-label="Ask Haki Guide & Workspace Dock"
+        aria-label="Ask Haki & Workspace Dock"
         className="flex flex-col fixed right-0 top-14 bottom-0 w-80 xl:w-96 bg-card border-l border-border/80 shadow-2xl z-30 transition-all duration-300 overflow-hidden"
       >
         <div className="flex items-center justify-between p-3.5 border-b border-border/60 bg-muted/40">
@@ -490,7 +495,7 @@ export default function DesktopWorkspaceDock() {
 
   return (
     <Sheet open onOpenChange={(open) => setAiDockOpen(open)}>
-      <SheetContent side="bottom" className="h-[85vh] max-h-[85vh] p-0 flex flex-col gap-0" aria-label="Ask Haki Guide & Workspace Dock">
+      <SheetContent side="bottom" className="h-[85vh] max-h-[85vh] p-0 flex flex-col gap-0" aria-label="Ask Haki & Workspace Dock">
         <SheetHeader className="flex-row items-center gap-2 border-b border-border/60 bg-muted/40 p-3.5 space-y-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Compass className="h-4 w-4" />

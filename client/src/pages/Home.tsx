@@ -121,49 +121,35 @@ export default function Home() {
         <div className="absolute inset-x-0 top-0 h-5 sm:h-6 bg-gradient-to-b from-[oklch(0.72_0.12_55)]/60 to-transparent pointer-events-none" />
 
         <div className="container relative">
-          <div className="max-w-xl">
-            <p
-              className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[oklch(0.88_0.1_85)] mb-2.5 sm:mb-4"
-              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 20px rgba(0,0,0,0.6)" }}
-            >
-              Human Navigation Infrastructure
-            </p>
-
+          <div className="max-w-2xl">
+            {/* Dark navy (the logo's own navy, #002B49), one line at every
+                width -- fluid clamp() sizing shrinks it to fit rather than
+                wrapping, instead of a fixed size that would wrap on
+                narrow screens. A light halo-shadow, not a dark one: dark
+                text needs a light glow to stay readable against whatever
+                part of the photo it crosses, the inverse of what the old
+                white headline needed. */}
             <h1
-              className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-4 tracking-tight leading-[1.08]"
-              style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
+              className="font-display font-bold tracking-tight leading-[1.1] whitespace-nowrap mb-5 sm:mb-8"
+              style={{
+                color: "#002B49",
+                fontSize: "clamp(1.05rem, 4.4vw, 3rem)",
+                textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 2px 10px rgba(255,255,255,0.65), 0 1px 1px rgba(255,255,255,0.95)",
+              }}
             >
-              Navigate life's{" "}
-              <span
-                className="text-[oklch(0.80_0.14_80)]"
-                style={{ textShadow: "0 1px 3px rgba(0,0,0,0.95), 0 3px 10px rgba(0,0,0,0.85), 0 10px 32px rgba(0,0,0,0.65)" }}
-              >
-                situations with clarity.
-              </span>
+              Navigate life's situations with clarity.
             </h1>
 
-            <p
-              className="text-sm sm:text-base text-white leading-relaxed mb-5 sm:mb-8 max-w-lg"
-              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 2px 6px rgba(0,0,0,0.85), 0 6px 18px rgba(0,0,0,0.6)" }}
-            >
-              Complex institutional journeys, turned into clear, verified, step-by-step action plans —
-              for the people navigating them, not the systems that created them.
-            </p>
-
             {/* Clean search — one pill, not a boxed console: an icon, an
-                input, the mic, and a send action. Dark translucent (not
-                blurred) so the skyline still reads through it. */}
-            <div
-              className="text-sm font-semibold text-white mb-1"
-              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.9), 0 3px 10px rgba(0,0,0,0.6)" }}
-            >
-              What do you need?
-            </div>
+                input, the mic, and a send action. Logo colors (navy
+                border/text, light-blue fill) -- opaque, so it reads
+                clearly against any part of the photo behind it, not
+                translucent-on-photo like the rest of this page's chrome. */}
             <label htmlFor="home-situation-input" className="sr-only">
               Search, ask or find information
             </label>
-            <div className="relative flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 shadow-xl shadow-black/30 pl-4 pr-1.5 py-1.5">
-              <Search className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
+            <div className="relative flex items-center gap-1.5 rounded-full border-2 pl-4 pr-1.5 py-1.5 shadow-xl shadow-black/30" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
+              <Search className="h-4 w-4 shrink-0" style={{ color: "#002B49" }} aria-hidden="true" />
               <input
                 id="home-situation-input"
                 type="text"
@@ -171,7 +157,8 @@ export default function Home() {
                 onChange={(e) => setSituationInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
                 placeholder="Search, ask or find information"
-                className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/50 text-sm outline-none px-2.5 py-2"
+                className="flex-1 min-w-0 bg-transparent text-sm outline-none px-2.5 py-2"
+                style={{ color: "#002B49" }}
               />
               <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
               <button
@@ -181,9 +168,10 @@ export default function Home() {
                 className={cn(
                   "shrink-0 rounded-full border transition-all flex items-center justify-center h-10 w-10 cursor-pointer",
                   isListening
-                    ? "bg-destructive/20 text-red-200 border-destructive/40 animate-pulse"
-                    : "bg-white/10 hover:bg-white/20 text-white/80 border-white/15"
+                    ? "bg-destructive/15 text-destructive border-destructive/40 animate-pulse"
+                    : "hover:bg-[#002B49]/10 border-transparent"
                 )}
+                style={isListening ? undefined : { color: "#002B49" }}
                 aria-label="Voice input"
               >
                 <Mic className="h-4 w-4" />
