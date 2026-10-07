@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessFollows, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, analyticsEvents, users } from "../../drizzle/schema";
+import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessFollows, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, organizationNames, analyticsEvents, users } from "../../drizzle/schema";
 import { eq, and, asc, desc, ilike, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { getEffectivePlanSlug } from "../lib/entitlements";
 import { TRPCError } from "@trpc/server";
@@ -29,6 +29,9 @@ const SOCIAL_LINKS_SCHEMA = z.object({
   youtube: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
   linkedin: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
   whatsapp: z.string().trim().min(7, "Enter a valid WhatsApp number").max(20).optional().or(z.literal("")),
+  facebook: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+  instagram: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+  tiktok: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
 }).partial();
 
 // Gate 13 fix — the real requirement-type vocabulary, matching the
@@ -50,6 +53,33 @@ const ANNOUNCEMENT_ARCHIVE_GRACE_DAYS = 7;
 // Fallback for the (currently empty-in-production) announcements that
 // never got an expiresAt before this column existed.
 const ANNOUNCEMENT_NO_EXPIRY_ARCHIVE_DAYS = 28;
+
+// Resolves the business profile an edit-capable procedure should act on.
+// Normal path (no targetBusinessProfileId): the caller's own claimed
+// profile, exactly as before. Admin path: a real, always-on production
+// capability (role check only -- unlike resolveOicViewTarget's
+// analytics-only, env-gated "admin-dev-access") so HAKI staff can
+// correct/complete content on ANY organization's profile, including
+// unclaimed reference/benchmark organizations with no owner at all. Never
+// silently falls back to the admin's own profile -- a bad id is a real
+// NOT_FOUND, never someone else's data.
+async function resolveEditableBusinessProfile(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  user: { id: number; role: string },
+  targetBusinessProfileId?: number,
+) {
+  if (targetBusinessProfileId !== undefined) {
+    if (user.role !== "admin") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Only HAKI staff can edit another organization's profile." });
+    }
+    const [profile] = await db.select().from(businessProfiles).where(eq(businessProfiles.id, targetBusinessProfileId)).limit(1);
+    if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Organization not found." });
+    return profile;
+  }
+  const [profile] = await db.select().from(businessProfiles).where(eq(businessProfiles.claimedByUserId, user.id)).limit(1);
+  if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "No organization on file for this account." });
+  return profile;
+}
 
 function normalizeCountyForMatch(county: string | null | undefined): string | null {
   if (!county) return null;
@@ -546,6 +576,7 @@ export const businessesRouter = router({
                   summary: businessAnnouncements.summary,
                   content: businessAnnouncements.content,
                   imageUrl: businessAnnouncements.imageUrl,
+                  videoUrl: businessAnnouncements.videoUrl,
                   websiteUrl: businessAnnouncements.websiteUrl,
                   isVerified: businessAnnouncements.isVerified,
                   priority: businessAnnouncements.priority,
@@ -1179,15 +1210,18 @@ export const businessesRouter = router({
       primaryColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
       secondaryColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
       accentColor: z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "Enter a hex color").optional().or(z.literal("")),
+      // Admin-only: edit a DIFFERENT organization's profile (e.g. an
+      // unclaimed reference organization with no owner to log in as).
+      // Rejected for non-admins by resolveEditableBusinessProfile.
+      targetBusinessProfileId: z.number().int().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      const [profile] = await db.select({ id: businessProfiles.id, organizationId: businessProfiles.organizationId, name: businessProfiles.name })
-        .from(businessProfiles).where(eq(businessProfiles.claimedByUserId, ctx.user.id)).limit(1);
-      if (!profile || !profile.organizationId) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "No organization on file for this account." });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+      if (!profile.organizationId) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "This organization has no canonical record to update." });
       }
 
       const writeResult = await db.transaction(async (tx: any) => {
@@ -1250,15 +1284,126 @@ export const businessesRouter = router({
       };
     }),
 
-  getMyBusinessDashboard: protectedProcedure.query(async ({ ctx }) => {
+  // Real gap found live (taxonomy/branches directive, 2026-10-06):
+  // business_locations already models exactly what a multi-country
+  // organization needs -- locationType (headquarters/branch/regional
+  // office/etc.) and a real `country` column, independent of the parent
+  // profile's own home jurisdiction (see that column's own schema comment)
+  // -- but no mutation anywhere ever wrote a new row into it. An org owner
+  // had a real table ready to hold "we also have an office in Kenya" with
+  // no form that could put one there. getMyBusinessDashboard already reads
+  // this table (`locations`); this is the missing other half.
+  addMyBusinessLocation: protectedProcedure
+    .input(z.object({
+      locationName: z.string().trim().min(1).max(255),
+      locationType: z.enum(["Headquarters", "Branch", "Regional Office", "Project Office", "Manufacturing Facility", "Service Centre", "Other"]).default("Branch"),
+      country: z.string().trim().min(1).max(128),
+      town: z.string().trim().max(128).optional(),
+      county: z.string().trim().max(128).optional(),
+      address: z.string().trim().max(2000).optional(),
+      phone: z.string().trim().max(64).optional(),
+      email: z.string().trim().email("Enter a valid email").max(320).optional().or(z.literal("")),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      const [created] = await db.insert(businessLocations).values({
+        businessProfileId: profile.id,
+        locationName: input.locationName,
+        locationType: input.locationType,
+        country: input.country,
+        town: input.town || null,
+        county: input.county || null,
+        address: input.address || null,
+        phone: input.phone || null,
+        email: input.email || null,
+        verificationStatus: "unverified",
+        isActive: true,
+      }).returning();
+      return created;
+    }),
+
+  deleteMyBusinessLocation: protectedProcedure
+    .input(z.object({ locationId: z.number().int(), targetBusinessProfileId: z.number().int().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+      // Never trust a client-supplied location id -- confirm it genuinely
+      // belongs to the resolved business profile before deleting it.
+      const result = await db.delete(businessLocations)
+        .where(and(eq(businessLocations.id, input.locationId), eq(businessLocations.businessProfileId, profile.id)))
+        .returning({ id: businessLocations.id });
+      if (result.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Location not found for this organization." });
+      return { success: true };
+    }),
+
+  // Same gap as addMyBusinessLocation, for business_service_offerings --
+  // read everywhere (BusinessProfile.tsx, OIC's offeringLandscape, the
+  // Executive Command Center's "no services published" signal) but never
+  // writable by the organization that owns them.
+  addMyBusinessOffering: protectedProcedure
+    .input(z.object({
+      offeringType: z.enum(["product", "service"]).default("service"),
+      offeringName: z.string().trim().min(1).max(255),
+      description: z.string().trim().max(2000).optional(),
+      category: z.string().trim().max(128).optional(),
+      priceRangeLabel: z.string().trim().max(128).optional(),
+      availability: z.string().trim().max(128).optional(),
+      imageUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      const [created] = await db.insert(businessServiceOfferings).values({
+        businessProfileId: profile.id,
+        offeringType: input.offeringType,
+        offeringName: input.offeringName,
+        description: input.description || null,
+        category: input.category || null,
+        priceRangeLabel: input.priceRangeLabel || null,
+        availability: input.availability || null,
+        imageUrl: input.imageUrl || null,
+        isActive: true,
+      }).returning();
+      return created;
+    }),
+
+  deleteMyBusinessOffering: protectedProcedure
+    .input(z.object({ offeringId: z.number().int(), targetBusinessProfileId: z.number().int().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+      const result = await db.delete(businessServiceOfferings)
+        .where(and(eq(businessServiceOfferings.id, input.offeringId), eq(businessServiceOfferings.businessProfileId, profile.id)))
+        .returning({ id: businessServiceOfferings.id });
+      if (result.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Offering not found for this organization." });
+      return { success: true };
+    }),
+
+  getMyBusinessDashboard: protectedProcedure
+    .input(z.object({ targetBusinessProfileId: z.number().int().optional() }).optional())
+    .query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-    const [profile] = await db
-      .select()
-      .from(businessProfiles)
-      .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
-      .limit(1);
+    let profile: typeof businessProfiles.$inferSelect | undefined;
+    if (input?.targetBusinessProfileId !== undefined) {
+      profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+    } else {
+      [profile] = await db
+        .select()
+        .from(businessProfiles)
+        .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
+        .limit(1);
+    }
 
     if (!profile) return null;
 
@@ -1309,6 +1454,12 @@ export const businessesRouter = router({
     // column being touched -- confirmed live: 299 active organizations had
     // a stale/disagreeing legacy column as of 2026-10-02.
     let institutionTypeLabel: string | null = null;
+    // Same reasoning again: business_profiles.acronym is never written by
+    // either registerOrganization or updateMyOrganization (both route the
+    // real value into organization_names as a nameType="acronym" row) --
+    // reading the legacy column here always showed a blank acronym field
+    // on the edit form regardless of what was actually on record.
+    let acronym: string | null = null;
     if (profile.organizationId) {
       const [classification] = await db.select({ slug: organizationSectorTaxonomy.slug })
         .from(organizationClassifications)
@@ -1330,9 +1481,15 @@ export const businessesRouter = router({
         .where(and(eq(organizationInstitutionTypeLinks.organizationId, profile.organizationId), eq(organizationInstitutionTypeLinks.isPrimary, true)))
         .limit(1);
       institutionTypeLabel = institutionType?.label ?? null;
+
+      const [acronymRow] = await db.select({ nameText: organizationNames.nameText })
+        .from(organizationNames)
+        .where(and(eq(organizationNames.organizationId, profile.organizationId), eq(organizationNames.nameType, "acronym")))
+        .limit(1);
+      acronym = acronymRow?.nameText ?? null;
     }
 
-    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode, institutionTypeLabel };
+    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode, institutionTypeLabel, acronym };
   }),
 
   // OIC (Organization Intelligence Center) authorization boundary.
@@ -1631,6 +1788,9 @@ export const businessesRouter = router({
       summary: z.string().trim().min(1),
       content: z.string().trim().min(1),
       imageUrl: z.string().url().optional(),
+      // A short clip URL (hosted elsewhere -- no file-upload backend exists
+      // in this app) for a richer advert/announcement than text alone.
+      videoUrl: z.string().url().optional(),
       websiteUrl: z.string().url().optional(),
       contactEmail: z.string().email().optional(),
       contactPhone: z.string().max(64).optional(),
@@ -1673,6 +1833,7 @@ export const businessesRouter = router({
         summary: input.summary,
         content: input.content,
         imageUrl: input.imageUrl ?? null,
+        videoUrl: input.videoUrl ?? null,
         websiteUrl: input.websiteUrl ?? profile.websiteUrl ?? null,
         contactEmail: input.contactEmail ?? profile.contactEmail ?? null,
         contactPhone: input.contactPhone ?? profile.contactPhone ?? null,

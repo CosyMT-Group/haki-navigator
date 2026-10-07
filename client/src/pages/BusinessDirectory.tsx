@@ -339,10 +339,10 @@ export default function BusinessDirectory() {
                                   <Building2 className="w-4.5 h-4.5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-sm font-bold text-foreground truncate">{org.tradingName || org.name}</span>
+                                  <div className="flex items-start gap-1.5">
+                                    <span className="text-sm font-bold text-foreground break-words">{org.tradingName || org.name}</span>
                                     {org.verificationStatus === "verified" && (
-                                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                      <ShieldCheck className="w-3.5 h-3.5 mt-0.5 text-emerald-600 shrink-0" />
                                     )}
                                   </div>
                                   <div className="text-[11px] text-muted-foreground font-medium truncate">

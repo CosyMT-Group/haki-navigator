@@ -167,7 +167,7 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
                 </Avatar>
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-foreground">{organizationLabel}</p>
+                <p className="break-words text-sm font-bold text-foreground">{organizationLabel}</p>
                 <p className="truncate text-xs text-muted-foreground">Organization identity · {profile?.claimStatus}</p>
               </div>
             </div>

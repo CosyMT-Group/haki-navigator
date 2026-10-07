@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import React, { useEffect, useMemo, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle } from "lucide-react";
+import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle, Facebook, Instagram, Music2, Trash2, Plus, Package } from "lucide-react";
 import { TaxonomyCascadeSelect } from "@/components/TaxonomyCascadeSelect";
 import { OrganizationClassificationEditor } from "@/components/OrganizationClassificationEditor";
 
@@ -30,6 +30,9 @@ type FormState = {
   socialYoutube: string;
   socialLinkedin: string;
   socialWhatsapp: string;
+  socialFacebook: string;
+  socialInstagram: string;
+  socialTiktok: string;
   logoUrl: string;
   primaryColor: string;
   secondaryColor: string;
@@ -41,6 +44,7 @@ const EMPTY_FORM: FormState = {
   registrationNumber: "", contactEmail: "", contactPhone: "",
   area: "", countyCode: "", town: "", physicalAddress: "", description: "", websiteUrl: "",
   socialTwitter: "", socialYoutube: "", socialLinkedin: "", socialWhatsapp: "",
+  socialFacebook: "", socialInstagram: "", socialTiktok: "",
   logoUrl: "", primaryColor: "", secondaryColor: "", accentColor: "",
 };
 
@@ -65,6 +69,9 @@ function validate(form: FormState): Partial<Record<keyof FormState, string>> {
   if (form.socialYoutube.trim() && !URL_RE.test(form.socialYoutube.trim())) errors.socialYoutube = "Enter a valid URL, including https://.";
   if (form.socialLinkedin.trim() && !URL_RE.test(form.socialLinkedin.trim())) errors.socialLinkedin = "Enter a valid URL, including https://.";
   if (form.socialWhatsapp.trim() && form.socialWhatsapp.trim().length < 7) errors.socialWhatsapp = "Enter a valid WhatsApp number.";
+  if (form.socialFacebook.trim() && !URL_RE.test(form.socialFacebook.trim())) errors.socialFacebook = "Enter a valid URL, including https://.";
+  if (form.socialInstagram.trim() && !URL_RE.test(form.socialInstagram.trim())) errors.socialInstagram = "Enter a valid URL, including https://.";
+  if (form.socialTiktok.trim() && !URL_RE.test(form.socialTiktok.trim())) errors.socialTiktok = "Enter a valid URL, including https://.";
   return errors;
 }
 
@@ -171,9 +178,23 @@ function Section({ icon: Icon, title, description, children }: { icon: React.Ele
 }
 
 export default function EditOrganization() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const search = useSearch();
+  // Admin-only: ?org=<slug> edits a DIFFERENT organization's profile --
+  // e.g. an unclaimed reference/benchmark organization with no owner to
+  // log in as. Resolved to a real businessProfileId via the same public
+  // lookup the profile page itself uses, then threaded through every
+  // mutation below as targetBusinessProfileId (rejected server-side for
+  // non-admins by resolveEditableBusinessProfile).
+  const orgSlugParam = useMemo(() => new URLSearchParams(search).get("org")?.trim() || undefined, [search]);
+  const isAdminEditingOther = Boolean(orgSlugParam) && user?.role === "admin";
+  const slugLookup = trpc.businesses.getBusinessProfile.useQuery(
+    { slug: orgSlugParam! },
+    { enabled: Boolean(orgSlugParam) && isAuthenticated },
+  );
+  const targetBusinessProfileId = isAdminEditingOther ? slugLookup.data?.profile?.id : undefined;
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const [hydrated, setHydrated] = useState(false);
@@ -181,8 +202,16 @@ export default function EditOrganization() {
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
 
+  const [locationForm, setLocationForm] = useState({ locationName: "", locationType: "Branch", country: "Kenya", town: "", county: "", address: "", phone: "", email: "" });
+  const [locationFormOpen, setLocationFormOpen] = useState(false);
+  const [offeringForm, setOfferingForm] = useState({ offeringType: "service", offeringName: "", description: "", category: "", priceRangeLabel: "", availability: "", imageUrl: "" });
+  const [offeringFormOpen, setOfferingFormOpen] = useState(false);
+
   const utils = trpc.useUtils();
-  const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(undefined, { enabled: isAuthenticated });
+  const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(
+    orgSlugParam ? { targetBusinessProfileId } : undefined,
+    { enabled: isAuthenticated && (!orgSlugParam || Boolean(targetBusinessProfileId)) },
+  );
   const { data: institutionTypes } = trpc.organizations.getInstitutionTypes.useQuery();
   const { data: counties } = trpc.organizations.getCounties.useQuery();
 
@@ -193,7 +222,7 @@ export default function EditOrganization() {
     if (hydrated || !dashboard.data?.profile) return;
     const p = dashboard.data.profile as any;
     setForm({
-      acronym: p.acronym ?? "",
+      acronym: dashboard.data.acronym ?? "",
       taxonomyNodeSlug: dashboard.data.taxonomyNodeSlug ?? null,
       institutionType: dashboard.data.institutionTypeLabel ?? "",
       industry: p.industry ?? "",
@@ -210,6 +239,9 @@ export default function EditOrganization() {
       socialYoutube: p.socialLinks?.youtube ?? "",
       socialLinkedin: p.socialLinks?.linkedin ?? "",
       socialWhatsapp: p.socialLinks?.whatsapp ?? "",
+      socialFacebook: p.socialLinks?.facebook ?? "",
+      socialInstagram: p.socialLinks?.instagram ?? "",
+      socialTiktok: p.socialLinks?.tiktok ?? "",
       logoUrl: p.logoUrl ?? "",
       primaryColor: p.primaryColor ?? "",
       secondaryColor: p.secondaryColor ?? "",
@@ -229,6 +261,63 @@ export default function EditOrganization() {
     },
     onError: (err) => toast({ title: "Could not save changes", description: err.message, variant: "destructive" }),
   });
+
+  const addLocationMutation = trpc.businesses.addMyBusinessLocation.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setLocationForm({ locationName: "", locationType: "Branch", country: "Kenya", town: "", county: "", address: "", phone: "", email: "" });
+      setLocationFormOpen(false);
+      toast({ title: "Location added" });
+    },
+    onError: (err) => toast({ title: "Could not add location", description: err.message, variant: "destructive" }),
+  });
+  const deleteLocationMutation = trpc.businesses.deleteMyBusinessLocation.useMutation({
+    onSuccess: () => utils.businesses.getMyBusinessDashboard.invalidate(),
+    onError: (err) => toast({ title: "Could not remove location", description: err.message, variant: "destructive" }),
+  });
+
+  const addOfferingMutation = trpc.businesses.addMyBusinessOffering.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setOfferingForm({ offeringType: "service", offeringName: "", description: "", category: "", priceRangeLabel: "", availability: "", imageUrl: "" });
+      setOfferingFormOpen(false);
+      toast({ title: "Offering added" });
+    },
+    onError: (err) => toast({ title: "Could not add offering", description: err.message, variant: "destructive" }),
+  });
+  const deleteOfferingMutation = trpc.businesses.deleteMyBusinessOffering.useMutation({
+    onSuccess: () => utils.businesses.getMyBusinessDashboard.invalidate(),
+    onError: (err) => toast({ title: "Could not remove offering", description: err.message, variant: "destructive" }),
+  });
+
+  const handleAddLocation = () => {
+    if (!locationForm.locationName.trim() || !locationForm.country.trim()) return;
+    addLocationMutation.mutate({
+      locationName: locationForm.locationName.trim(),
+      locationType: locationForm.locationType as any,
+      country: locationForm.country.trim(),
+      town: locationForm.town.trim() || undefined,
+      county: locationForm.county.trim() || undefined,
+      address: locationForm.address.trim() || undefined,
+      phone: locationForm.phone.trim() || undefined,
+      email: locationForm.email.trim() || undefined,
+      targetBusinessProfileId,
+    });
+  };
+
+  const handleAddOffering = () => {
+    if (!offeringForm.offeringName.trim()) return;
+    addOfferingMutation.mutate({
+      offeringType: offeringForm.offeringType as any,
+      offeringName: offeringForm.offeringName.trim(),
+      description: offeringForm.description.trim() || undefined,
+      category: offeringForm.category.trim() || undefined,
+      priceRangeLabel: offeringForm.priceRangeLabel.trim() || undefined,
+      availability: offeringForm.availability.trim() || undefined,
+      imageUrl: offeringForm.imageUrl.trim() || undefined,
+      targetBusinessProfileId,
+    });
+  };
 
   const errors = validate(form);
   const hasErrors = Object.keys(errors).length > 0;
@@ -279,11 +368,15 @@ export default function EditOrganization() {
         youtube: form.socialYoutube.trim() || undefined,
         linkedin: form.socialLinkedin.trim() || undefined,
         whatsapp: form.socialWhatsapp.trim() || undefined,
+        facebook: form.socialFacebook.trim() || undefined,
+        instagram: form.socialInstagram.trim() || undefined,
+        tiktok: form.socialTiktok.trim() || undefined,
       },
       logoUrl: form.logoUrl.trim() || undefined,
       primaryColor: form.primaryColor.trim() || undefined,
       secondaryColor: form.secondaryColor.trim() || undefined,
       accentColor: form.accentColor.trim() || undefined,
+      targetBusinessProfileId,
     });
   };
 
@@ -304,6 +397,20 @@ export default function EditOrganization() {
         <Button onClick={() => (window.location.href = getLoginUrl("/organizations/edit"))} className="h-12 px-8 font-black uppercase tracking-wider">
           Sign in
         </Button>
+      </div>
+    );
+  }
+
+  if (orgSlugParam && dashboard.error) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
+        <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-8 h-8 text-rose-600" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-black uppercase tracking-tight">Can't edit this organization</h1>
+          <p className="text-muted-foreground text-sm">{dashboard.error.message}</p>
+        </div>
       </div>
     );
   }
@@ -377,6 +484,12 @@ export default function EditOrganization() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+      {isAdminEditingOther && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-amber-800">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          Editing on behalf of this organization as HAKI staff — it has no logged-in owner of its own.
+        </div>
+      )}
       <header className="space-y-2">
         <div className="flex items-center gap-2">
           <Building2 className="w-5 h-5 text-primary" />
@@ -466,6 +579,158 @@ export default function EditOrganization() {
               </Field>
             </Section>
 
+            <Section icon={Building2} title="Branches & Locations" description="Other offices your organization operates, beyond the primary address above.">
+              {((dashboard.data?.locations ?? []) as any[]).length === 0 && !locationFormOpen && (
+                <p className="text-sm text-muted-foreground">No additional locations on file yet.</p>
+              )}
+              {((dashboard.data?.locations ?? []) as any[]).map((loc) => (
+                <div key={loc.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-3">
+                  <div className="space-y-0.5 text-sm">
+                    <div className="font-semibold text-foreground">{loc.locationName} <span className="font-normal text-muted-foreground">— {loc.locationType}</span></div>
+                    <div className="text-xs text-muted-foreground">{[loc.town, loc.county, loc.country].filter(Boolean).join(", ")}</div>
+                    {(loc.phone || loc.email) && <div className="text-xs text-muted-foreground">{[loc.phone, loc.email].filter(Boolean).join(" · ")}</div>}
+                  </div>
+                  <Button
+                    type="button" variant="ghost" size="sm"
+                    disabled={deleteLocationMutation.isPending}
+                    onClick={() => deleteLocationMutation.mutate({ locationId: loc.id, targetBusinessProfileId })}
+                    className="shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+
+              {locationFormOpen ? (
+                <div className="space-y-3 rounded-md border border-dashed border-border p-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Location name">
+                      <Input value={locationForm.locationName} onChange={(e) => setLocationForm((p) => ({ ...p, locationName: e.target.value }))} placeholder="e.g. Mombasa Branch" />
+                    </Field>
+                    <Field label="Type">
+                      <select
+                        value={locationForm.locationType}
+                        onChange={(e) => setLocationForm((p) => ({ ...p, locationType: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        {["Headquarters", "Branch", "Regional Office", "Project Office", "Manufacturing Facility", "Service Centre", "Other"].map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Country">
+                      <Input value={locationForm.country} onChange={(e) => setLocationForm((p) => ({ ...p, country: e.target.value }))} placeholder="Kenya" />
+                    </Field>
+                    <Field label="County (optional)">
+                      <Input value={locationForm.county} onChange={(e) => setLocationForm((p) => ({ ...p, county: e.target.value }))} placeholder="e.g. Mombasa" />
+                    </Field>
+                    <Field label="Town (optional)">
+                      <Input value={locationForm.town} onChange={(e) => setLocationForm((p) => ({ ...p, town: e.target.value }))} placeholder="e.g. Nyali" />
+                    </Field>
+                    <Field label="Phone (optional)">
+                      <Input value={locationForm.phone} onChange={(e) => setLocationForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+254 7XX XXX XXX" />
+                    </Field>
+                  </div>
+                  <Field label="Address (optional)">
+                    <Textarea value={locationForm.address} onChange={(e) => setLocationForm((p) => ({ ...p, address: e.target.value }))} className="min-h-14" />
+                  </Field>
+                  <Field label="Email (optional)">
+                    <Input type="email" value={locationForm.email} onChange={(e) => setLocationForm((p) => ({ ...p, email: e.target.value }))} placeholder="branch@organization.com" />
+                  </Field>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" disabled={addLocationMutation.isPending || !locationForm.locationName.trim() || !locationForm.country.trim()} onClick={handleAddLocation} className="font-bold">
+                      {addLocationMutation.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      Add location
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setLocationFormOpen(false)}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" size="sm" onClick={() => setLocationFormOpen(true)} className="font-bold">
+                  <Plus className="w-3.5 h-3.5 mr-1.5" /> Add a location
+                </Button>
+              )}
+            </Section>
+
+            <Section icon={Package} title="Products & Services" description="What your organization offers — shown on your public profile.">
+              {((dashboard.data?.offerings ?? []) as any[]).length === 0 && !offeringFormOpen && (
+                <p className="text-sm text-muted-foreground">No products or services on file yet.</p>
+              )}
+              {((dashboard.data?.offerings ?? []) as any[]).map((off) => (
+                <div key={off.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-3">
+                  <div className="flex items-start gap-3">
+                    {off.imageUrl && (
+                      <img src={off.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-md border border-border object-cover bg-muted" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+                    )}
+                    <div className="space-y-0.5 text-sm">
+                      <div className="font-semibold text-foreground">{off.offeringName} <span className="font-normal text-muted-foreground">— {off.offeringType}</span></div>
+                      {off.description && <div className="text-xs text-muted-foreground">{off.description}</div>}
+                      {(off.category || off.priceRangeLabel) && <div className="text-xs text-muted-foreground">{[off.category, off.priceRangeLabel].filter(Boolean).join(" · ")}</div>}
+                    </div>
+                  </div>
+                  <Button
+                    type="button" variant="ghost" size="sm"
+                    disabled={deleteOfferingMutation.isPending}
+                    onClick={() => deleteOfferingMutation.mutate({ offeringId: off.id, targetBusinessProfileId })}
+                    className="shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+
+              {offeringFormOpen ? (
+                <div className="space-y-3 rounded-md border border-dashed border-border p-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Name">
+                      <Input value={offeringForm.offeringName} onChange={(e) => setOfferingForm((p) => ({ ...p, offeringName: e.target.value }))} placeholder="e.g. Solar installation" />
+                    </Field>
+                    <Field label="Type">
+                      <select
+                        value={offeringForm.offeringType}
+                        onChange={(e) => setOfferingForm((p) => ({ ...p, offeringType: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        <option value="service">Service</option>
+                        <option value="product">Product</option>
+                      </select>
+                    </Field>
+                    <Field label="Category (optional)">
+                      <Input value={offeringForm.category} onChange={(e) => setOfferingForm((p) => ({ ...p, category: e.target.value }))} placeholder="e.g. Renewable Energy" />
+                    </Field>
+                    <Field label="Price range (optional)">
+                      <Input value={offeringForm.priceRangeLabel} onChange={(e) => setOfferingForm((p) => ({ ...p, priceRangeLabel: e.target.value }))} placeholder="e.g. KES 50,000 - 200,000" />
+                    </Field>
+                  </div>
+                  <Field label="Description (optional)">
+                    <Textarea value={offeringForm.description} onChange={(e) => setOfferingForm((p) => ({ ...p, description: e.target.value }))} className="min-h-14" />
+                  </Field>
+                  <Field label="Availability (optional)">
+                    <Input value={offeringForm.availability} onChange={(e) => setOfferingForm((p) => ({ ...p, availability: e.target.value }))} placeholder="e.g. Nationwide, by appointment" />
+                  </Field>
+                  <Field label="Image URL (optional)" hint="A photo of the product or service — shown as a thumbnail on your public profile.">
+                    <div className="flex items-center gap-3">
+                      {offeringForm.imageUrl.trim() && (
+                        <img src={offeringForm.imageUrl.trim()} alt="Preview" className="h-11 w-11 shrink-0 rounded-md border border-border object-cover bg-muted" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+                      )}
+                      <Input value={offeringForm.imageUrl} onChange={(e) => setOfferingForm((p) => ({ ...p, imageUrl: e.target.value }))} placeholder="https://" />
+                    </div>
+                  </Field>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" disabled={addOfferingMutation.isPending || !offeringForm.offeringName.trim()} onClick={handleAddOffering} className="font-bold">
+                      {addOfferingMutation.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      Add offering
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setOfferingFormOpen(false)}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" size="sm" onClick={() => setOfferingFormOpen(true)} className="font-bold">
+                  <Plus className="w-3.5 h-3.5 mr-1.5" /> Add a product or service
+                </Button>
+              )}
+            </Section>
+
             <Section icon={Phone} title="Contact & Digital Presence">
               <Field label="Contact email" required error={touched.contactEmail ? errors.contactEmail : undefined}>
                 <Input type="email" value={form.contactEmail} onChange={set("contactEmail")} onBlur={markTouched("contactEmail")} placeholder="name@organization.com" />
@@ -551,6 +816,24 @@ export default function EditOrganization() {
                 <div className="relative">
                   <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input className="pl-9" value={form.socialWhatsapp} onChange={set("socialWhatsapp")} onBlur={markTouched("socialWhatsapp")} placeholder="+254 7XX XXX XXX" />
+                </div>
+              </Field>
+              <Field label="Facebook (optional)" error={touched.socialFacebook ? errors.socialFacebook : undefined}>
+                <div className="relative">
+                  <Facebook className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialFacebook} onChange={set("socialFacebook")} onBlur={markTouched("socialFacebook")} placeholder="https://facebook.com/yourorg" />
+                </div>
+              </Field>
+              <Field label="Instagram (optional)" error={touched.socialInstagram ? errors.socialInstagram : undefined}>
+                <div className="relative">
+                  <Instagram className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialInstagram} onChange={set("socialInstagram")} onBlur={markTouched("socialInstagram")} placeholder="https://instagram.com/yourorg" />
+                </div>
+              </Field>
+              <Field label="TikTok (optional)" error={touched.socialTiktok ? errors.socialTiktok : undefined}>
+                <div className="relative">
+                  <Music2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input className="pl-9" value={form.socialTiktok} onChange={set("socialTiktok")} onBlur={markTouched("socialTiktok")} placeholder="https://tiktok.com/@yourorg" />
                 </div>
               </Field>
             </Section>

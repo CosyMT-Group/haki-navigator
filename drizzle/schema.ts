@@ -892,6 +892,11 @@ export const businessAnnouncements = pgTable("business_announcements", {
   summary: text("summary").notNull(),
   content: text("content").notNull(),
   imageUrl: varchar("imageUrl", { length: 512 }),
+  // A short clip URL (hosted elsewhere -- same paste-a-URL convention as
+  // logoUrl/imageUrl, no file-upload backend exists in this app) an
+  // organization can attach to an announcement or advert for a richer,
+  // higher-attention post than text + a static image alone.
+  videoUrl: varchar("videoUrl", { length: 512 }),
   attachments: json("attachments"),
   websiteUrl: varchar("websiteUrl", { length: 512 }),
   contactEmail: varchar("contactEmail", { length: 320 }),
@@ -3652,6 +3657,10 @@ export const businessServiceOfferings = pgTable("business_service_offerings", {
   description: text("description"),
   category: varchar("category", { length: 128 }),
   priceRangeLabel: varchar("priceRangeLabel", { length: 128 }),
+  // A product/service photo URL (same paste-a-URL convention as logoUrl --
+  // no file-upload backend exists in this app), shown as a thumbnail on the
+  // public Products & Services card.
+  imageUrl: varchar("imageUrl", { length: 512 }),
   // LEGACY, read-only in practice: a flat, non-jurisdictional string[] of
   // requirement text. Section 7.2 (requirements consolidation) confirmed
   // there is no live write path to this column anywhere in the codebase

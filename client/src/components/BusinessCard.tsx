@@ -78,12 +78,12 @@ export const BusinessCard = React.memo(function BusinessCard({ business, viewMod
             </div>
 
             <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className={cn("text-base sm:text-lg font-black text-slate-900 truncate", hasProfile && "hover:text-indigo-600 transition-colors cursor-pointer")}>
+              <div className="flex items-start gap-2">
+                <h3 className={cn("text-base sm:text-lg font-black text-slate-900 break-words", hasProfile && "hover:text-indigo-600 transition-colors cursor-pointer")}>
                   {hasProfile ? <Link href={profileHref!} onClick={(e) => e.stopPropagation()}>{business.tradingName || business.name}</Link> : business.name}
                 </h3>
                 {(business.verificationStatus === "verified" || business.claimStatus === "verified") && (
-                  <CheckCircle2 className="w-4 h-4 text-blue-600 fill-blue-50 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 text-blue-600 fill-blue-50 shrink-0" />
                 )}
               </div>
 

@@ -91,6 +91,7 @@ type CatalogueOffering = {
   availability: string | null;
   requirements: string[];
   relatedDocuments: string[];
+  imageUrl: string | null;
 };
 
 const readStringList = (value: unknown) => Array.isArray(value)
@@ -129,6 +130,7 @@ export function AdaptiveProductsServicesCatalogue({
     availability: typeof offering.availability === "string" && offering.availability.trim() ? offering.availability : null,
     requirements: readStringList(offering.requirements),
     relatedDocuments: readStringList(offering.relatedDocuments),
+    imageUrl: typeof offering.imageUrl === "string" && offering.imageUrl.trim() ? offering.imageUrl : null,
   })), [offerings]);
 
   const hasProducts = catalogue.some((offering) => offering.type === "product");
@@ -201,7 +203,15 @@ export function AdaptiveProductsServicesCatalogue({
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((offering) => (
-            <Card key={offering.id} className="rounded-2xl border-slate-200 shadow-sm" onClick={() => trackServiceClick(offering.id, offering.name)}>
+            <Card key={offering.id} className="overflow-hidden rounded-2xl border-slate-200 shadow-sm" onClick={() => trackServiceClick(offering.id, offering.name)}>
+              {offering.imageUrl && (
+                <img
+                  src={offering.imageUrl}
+                  alt={offering.name}
+                  className="h-40 w-full object-cover"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                />
+              )}
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>

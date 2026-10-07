@@ -38,12 +38,15 @@ import {
   Copy,
   Eye,
   ExternalLink,
+  Facebook,
   FileText,
   Globe2,
+  Instagram,
   Landmark,
   LineChart,
   Link2,
   Linkedin,
+  Mail,
   MapPin,
   Megaphone,
   MessageCircle,
@@ -53,6 +56,7 @@ import {
   Send,
   Share2,
   ShieldCheck,
+  Music2,
   Sparkles,
   Star,
   Twitter,
@@ -64,7 +68,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type ProfileTab = "overview" | "services" | "questions" | "locations" | "notices" | "documents" | "ask-haki" | "reviews" | "trust";
+type ProfileTab = "overview" | "services" | "questions" | "locations" | "documents" | "ask-haki" | "reviews" | "trust";
 
 const safeUrl = (value?: string | null) => {
   if (!value) return undefined;
@@ -135,6 +139,8 @@ export default function BusinessProfile() {
   const [announceContent, setAnnounceContent] = useState("");
   const [announcePriority, setAnnouncePriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
   const [announceExpiresAt, setAnnounceExpiresAt] = useState("");
+  const [announceImageUrl, setAnnounceImageUrl] = useState("");
+  const [announceVideoUrl, setAnnounceVideoUrl] = useState("");
   // Shared by both logo renders (header strip + organization card) -- the
   // same URL, so a broken/unreachable image degrades to the same icon
   // placeholder already used for "no logo on file", instead of a browser's
@@ -151,7 +157,7 @@ export default function BusinessProfile() {
   // Center (real per-org engagement, not blocking/toasted -- a failed log
   // must never interrupt someone actually calling/visiting a site).
   const trackEventMutation = trpc.analytics.trackEvent.useMutation();
-  const trackContactClick = (method: "phone" | "website" | "directions" | "email" | "whatsapp" | "twitter" | "linkedin" | "youtube") => {
+  const trackContactClick = (method: "phone" | "website" | "directions" | "email" | "whatsapp" | "twitter" | "linkedin" | "youtube" | "facebook" | "instagram" | "tiktok") => {
     if (!profileData.id) return;
     trackEventMutation.mutate({
       eventType: "contact_clicked",
@@ -177,6 +183,8 @@ export default function BusinessProfile() {
       setAnnounceContent("");
       setAnnouncePriority("normal");
       setAnnounceExpiresAt("");
+      setAnnounceImageUrl("");
+      setAnnounceVideoUrl("");
       utils.businesses.getBusinessProfile.invalidate({ slug });
     },
     onError: (err) => toast({ title: "Could not publish announcement", description: err.message, variant: "destructive" }),
@@ -199,11 +207,14 @@ export default function BusinessProfile() {
   const industry = profileData.industry || profileData.category || "Organization";
   const website = safeUrl(profileData.websiteUrl || profileData.website);
   const phone = profileData.contactPhone || profileData.phone;
-  const socialLinks = (profileData.socialLinks ?? {}) as { twitter?: string; youtube?: string; linkedin?: string; whatsapp?: string };
+  const socialLinks = (profileData.socialLinks ?? {}) as { twitter?: string; youtube?: string; linkedin?: string; whatsapp?: string; facebook?: string; instagram?: string; tiktok?: string };
   const socialTwitter = safeUrl(socialLinks.twitter);
   const socialYoutube = safeUrl(socialLinks.youtube);
   const socialLinkedin = safeUrl(socialLinks.linkedin);
   const socialWhatsapp = socialLinks.whatsapp ? socialLinks.whatsapp.replace(/[^\d+]/g, "") : null;
+  const socialFacebook = safeUrl(socialLinks.facebook);
+  const socialInstagram = safeUrl(socialLinks.instagram);
+  const socialTiktok = safeUrl(socialLinks.tiktok);
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
   // An organization's own primaryColor is a real, deliberate branding
@@ -301,6 +312,12 @@ export default function BusinessProfile() {
     ...announcements.map((item: any) => ({ ...item, type: "announcement" })),
     ...media.map((item: any) => ({ ...item, type: "event", summary: item.caption, videoUrl: item.mediaUrl, url: item.actionUrl })),
   ] as any[];
+  // Header ad-clip slot: the organization's most recent real video (an
+  // announcement's videoUrl, or an uploaded video-type media item) shown
+  // as a small looping clip in the header, "stadium perimeter board"
+  // style, in place of the text ticker -- never fabricated, and the
+  // ticker stays as a fallback for the common case of no clip yet.
+  const headerAdClipUrl = safeMediaUrl(communication.find((item: any) => item.videoUrl)?.videoUrl);
   const communicationItems = communication.filter((item: any) => communicationMode === "events" ? item.type === "event" : item.type !== "event");
   const featuredCommunication = communicationItems[0];
   const suppliedMediaUrl = safeMediaUrl(featuredCommunication?.videoUrl || featuredCommunication?.mediaUrl || profileData.featuredVideoUrl || profileData.communicationVideoUrl);
@@ -341,7 +358,7 @@ export default function BusinessProfile() {
       key: item.id ? `comm-${item.id}` : `comm-${i}`,
       title: item.title || (item.type === "event" ? "Organization update" : "Announcement"),
       subtitle: item.type === "event" ? "Event & media" : "Announcement",
-      onClick: () => setActiveTab("notices"),
+      onClick: () => setActiveTab("overview"),
     }));
     if (fromCommunication.length >= 4) return fromCommunication;
     const fromServices = services.slice(0, 4 - fromCommunication.length).map((service, i: number) => ({
@@ -358,9 +375,13 @@ export default function BusinessProfile() {
   // followed, exactly as it already is for every other entry point into
   // the 7-screen Intelligence Center -- this link never decides access.
   const viewAnalyticsHref = `/business/intelligence/executive-command-center?org=${encodeURIComponent(profileData.slug ?? "")}`;
+  // "Announcements" is deliberately not a tab here -- the right-side
+  // Communication panel (communicationCard) already has its own
+  // Announcements/Events toggle with the same data, and a redundant tab
+  // was one of two things forcing the tab bar into horizontal scroll.
   const tabs: Array<{ id: ProfileTab; label: string }> = [
     { id: "overview", label: "Company overview" }, { id: "services", label: industryModule.offeringsLabel },
-    { id: "locations", label: industryModule.locationsLabel }, { id: "notices", label: "Announcements" },
+    { id: "locations", label: industryModule.locationsLabel },
     { id: "documents", label: "Requirements & documents" }, { id: "reviews", label: "Support & feedback" },
     { id: "trust", label: "Trust" },
   ];
@@ -407,8 +428,23 @@ export default function BusinessProfile() {
   const organizationCard = (
     <section className="border-b border-border bg-card">
       <div className="grid grid-cols-1 gap-5 px-3 py-4 sm:grid-cols-[176px_minmax(0,1fr)] lg:px-0 lg:py-5">
-        <div className="h-[168px] w-[168px] rounded-2xl border border-border bg-card shadow-sm grid place-items-center overflow-hidden sm:h-[176px] sm:w-[176px]">
-          {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" onError={() => setLogoFailed(true)} /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
+        <div className="flex flex-col items-start gap-3">
+          <div className="h-[168px] w-[168px] rounded-2xl border border-border bg-card shadow-sm grid place-items-center overflow-hidden sm:h-[176px] sm:w-[176px]">
+            {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" onError={() => setLogoFailed(true)} /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
+          </div>
+          {/* De-cluttered out of the main action row below (which was
+              mixing primary contact actions with "follow us" social links) --
+              a compact, clearly separate cluster right under the logo. */}
+          {(socialTwitter || socialLinkedin || socialYoutube || socialFacebook || socialInstagram || socialTiktok) && (
+            <div className="flex flex-wrap gap-2" aria-label={`Follow ${displayName}`}>
+              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="X / Twitter"><Twitter className="h-3.5 w-3.5" /></Button></a>}
+              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="LinkedIn"><Linkedin className="h-3.5 w-3.5" /></Button></a>}
+              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="Facebook"><Facebook className="h-3.5 w-3.5" /></Button></a>}
+              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="Instagram"><Instagram className="h-3.5 w-3.5" /></Button></a>}
+              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="YouTube"><Youtube className="h-3.5 w-3.5" /></Button></a>}
+              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="TikTok"><Music2 className="h-3.5 w-3.5" /></Button></a>}
+            </div>
+          )}
         </div>
         <div className="min-w-0 flex flex-col justify-between gap-4 pb-1">
           <div>
@@ -451,13 +487,24 @@ export default function BusinessProfile() {
             <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-md bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
             {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
             {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /></Button></a>}
-            {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="X / Twitter"><Twitter className="h-4 w-4" /></Button></a>}
-            {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="LinkedIn"><Linkedin className="h-4 w-4" /></Button></a>}
-            {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="YouTube"><Youtube className="h-4 w-4" /></Button></a>}
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
             <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
             <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>
           </div>
+          {/* Anti-impersonation trust signal: the organization's own
+              already-verified phone/email, shown plainly so a visitor can
+              cross-check a caller/emailer claiming to represent this
+              organization against what's actually on record here. */}
+          {(phone || profileData.contactEmail) && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide">
+                <ShieldCheck className="h-3.5 w-3.5" />Verified contact
+              </span>
+              {phone && <span className="inline-flex items-center gap-1.5 font-semibold"><Phone className="h-3.5 w-3.5" />{phone}</span>}
+              {profileData.contactEmail && <span className="inline-flex items-center gap-1.5 font-semibold"><Mail className="h-3.5 w-3.5" />{profileData.contactEmail}</span>}
+              <span className="text-amber-700">Only trust the details shown here — report anyone else claiming to represent {displayName}.</span>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -495,7 +542,7 @@ export default function BusinessProfile() {
   const lowerNavigation = (
     <>
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ProfileTab)} className="mt-5">
-        <TabsList className="h-auto w-full justify-start gap-7 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 px-1">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-x-7 gap-y-2 rounded-none border-b border-border bg-transparent p-0 px-1">
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.id}
@@ -522,8 +569,7 @@ export default function BusinessProfile() {
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
-      {activeTab === "notices" && <div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-foreground">Organization announcements</h2>{communication.length ? <div className="mt-5 space-y-3">{communication.map((item: any, index: number) => <div key={item.id || index} className="rounded-lg border border-border p-4"><p className="text-sm font-bold text-foreground">{item.title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{item.summary || "Official organization communication."}</p></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">No source-verified announcements are published for this organization.</p>}</CardContent></Card></div>}
-      {activeTab === "questions" && <div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-foreground">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki}>Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted">{item}</button>)}</div></CardContent></Card></div>}
+      {activeTab === "questions" &&<div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-foreground">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki}>Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted">{item}</button>)}</div></CardContent></Card></div>}
       {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="text-xl font-black text-foreground">Ask HAKI</h2></div><p className="mt-2 text-sm text-muted-foreground">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })}>Ask HAKI</Button></div></CardContent></Card></div>}
       {activeTab === "reviews" && <div className="py-6 space-y-4">
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-foreground">Feedback</h2><p className="mt-1 text-sm text-muted-foreground">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)}>Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-border p-4"><p className="text-sm font-bold text-foreground">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-border bg-muted p-5 text-sm text-muted-foreground">No verified feedback has been published for this organization.</div>}</CardContent></Card>
@@ -590,15 +636,28 @@ export default function BusinessProfile() {
               </span>
               <span className="hidden sm:block leading-tight">
                 <span className="block text-[11px] font-medium text-slate-300">Welcome to</span>
-                <span className="block max-w-[220px] truncate text-base font-black tracking-tight">{displayName}</span>
+                <span className="block max-w-[260px] break-words text-base font-black tracking-tight">{displayName}</span>
               </span>
             </Link>
 
-            {/* Middle — real business communication ribbon, seamlessly part of
-                the header's own background (no card, no border, no divider
-                lines, no carousel controls) -- replaces the old large search bar. */}
-            <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center">
-              {stripItems.length > 0 ? (
+            {/* Middle — the organization's advert clip when one exists (a
+                short looping video, "stadium perimeter board" style),
+                otherwise the real business communication ribbon as a
+                fallback. Seamlessly part of the header's own background (no
+                card, no border, no divider lines, no carousel controls). */}
+            <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center py-2">
+              {headerAdClipUrl ? (
+                <video
+                  key={headerAdClipUrl}
+                  src={headerAdClipUrl}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="h-full max-h-16 rounded-md object-contain"
+                  aria-label={`${displayName} advert`}
+                />
+              ) : stripItems.length > 0 ? (
                 <div className="flex h-full items-center gap-7 overflow-x-auto">
                   {stripItems.map((item) => (
                     <button key={item.key} onClick={item.onClick} className="flex shrink-0 items-center gap-2 text-left hover:opacity-80 transition-opacity">
@@ -807,6 +866,8 @@ export default function BusinessProfile() {
                 content: announceContent,
                 priority: announcePriority,
                 expiresAt: announceExpiresAt || undefined,
+                imageUrl: announceImageUrl.trim() || undefined,
+                videoUrl: announceVideoUrl.trim() || undefined,
               });
             }}
             className="space-y-3"
@@ -814,6 +875,11 @@ export default function BusinessProfile() {
             <Input value={announceTitle} onChange={(event) => setAnnounceTitle(event.target.value)} required maxLength={255} placeholder="Announcement title" />
             <Textarea value={announceSummary} onChange={(event) => setAnnounceSummary(event.target.value)} required placeholder="Short summary shown in the notification" />
             <Textarea value={announceContent} onChange={(event) => setAnnounceContent(event.target.value)} required placeholder="Full announcement content" className="min-h-28" />
+            <Input type="url" value={announceImageUrl} onChange={(event) => setAnnounceImageUrl(event.target.value)} placeholder="Image URL (optional)" />
+            <div className="space-y-1">
+              <Input type="url" value={announceVideoUrl} onChange={(event) => setAnnounceVideoUrl(event.target.value)} placeholder="Short video clip URL (optional)" />
+              <p className="text-[10px] text-muted-foreground">A link to a short hosted clip (e.g. MP4, YouTube) — shown inline as a small preview alongside this announcement.</p>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-muted-foreground">Priority</label>

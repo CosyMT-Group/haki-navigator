@@ -103,8 +103,8 @@ export default function InstitutionDirectory() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-sm text-foreground truncate">{inst.name}</p>
+                      <div className="flex items-start gap-2">
+                        <p className="font-semibold text-sm text-foreground break-words">{inst.name}</p>
                         {inst.isVerified && (
                           <Badge variant="secondary" className="gap-1 text-[10px] shrink-0">
                             <ShieldCheck className="w-3 h-3" /> Verified

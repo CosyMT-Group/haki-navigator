@@ -175,10 +175,10 @@ function AdminOrganizationPicker() {
               <button
                 key={org.id}
                 onClick={() => navigate(`/business/intelligence/executive-command-center?org=${encodeURIComponent(org.slug)}`)}
-                className="w-full text-left rounded-lg px-3 py-2 text-sm text-stone-800 hover:bg-stone-100 transition-colors flex items-center justify-between gap-2"
+                className="w-full text-left rounded-lg px-3 py-2 text-sm text-stone-800 hover:bg-stone-100 transition-colors flex items-start justify-between gap-2"
               >
-                <span className="truncate font-semibold">{org.name}</span>
-                <span className="text-[10px] text-stone-400 shrink-0">{org.category}</span>
+                <span className="break-words font-semibold">{org.name}</span>
+                <span className="text-[10px] text-stone-400 shrink-0 mt-0.5">{org.category}</span>
               </button>
             ))}
           </div>
@@ -405,12 +405,12 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                 {orgInitials || "?"}
               </span>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-display text-sm font-bold text-[var(--oic-text)] truncate max-w-[140px]">{organizationName}</span>
+                <div className="flex items-start gap-1.5">
+                  <span className="font-display text-sm font-bold text-[var(--oic-text)] break-words leading-tight">{organizationName}</span>
                   {viewMode === "admin-dev-access" && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <FlaskConical className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                        <FlaskConical className="h-3.5 w-3.5 mt-0.5 text-amber-700 shrink-0" />
                       </TooltipTrigger>
                       <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
                     </Tooltip>
