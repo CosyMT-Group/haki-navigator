@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 export type AttentionTone = "critical" | "warning" | "positive";
 
-const TONE_INK: Record<AttentionTone, string> = {
+export const TONE_INK: Record<AttentionTone, string> = {
   critical: "var(--oic-critical)",
   warning: "var(--oic-warning)",
   positive: "var(--oic-good)",

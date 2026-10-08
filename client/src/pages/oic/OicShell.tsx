@@ -79,6 +79,7 @@ import {
 } from "lucide-react";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 // The seven Organization Intelligence Center sections, aligned to the
 // product/UX reference mock's naming and scope. "Customers & Journeys" is
@@ -384,11 +385,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           only SidebarInset below keeps the outer document (and therefore
           the route-transition ancestor) from ever growing past one
           viewport, so the sidebar has nothing to scroll away with. */}
-      {/* defaultOpen={false}: the rail renders icon-only (numbered marks,
-          see below) from first paint -- a CEO's first screen is the
-          evidence, not a label list. Full labels are one click (the mark
-          at the rail's own top) or one hover (tooltip) away, never gone. */}
-      <SidebarProvider defaultOpen={false} className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]">
+      {/* Command Center redesign, round three: a CEO-grade intelligence
+          product reads its own map on screen, not behind a hover tooltip --
+          the seven layers now render expanded (icon + full label) from
+          first paint. Still collapsible to the icon-only rail via the
+          trigger for screens that want the space back. */}
+      <SidebarProvider
+        defaultOpen={true}
+        style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}
+        className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]"
+      >
         <Sidebar collapsible="icon" className="border-r border-[var(--oic-border)] bg-[var(--oic-card)]">
           <SidebarHeader className="border-b border-[var(--oic-border)] px-2 py-3">
             <div className="flex items-center gap-2 px-1">
@@ -443,22 +449,30 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                           </div>
                         ),
                       }}
-                      className="h-10 rounded-xl text-[var(--oic-text-muted)] hover:bg-[var(--oic-hover)] hover:text-[var(--oic-text)] data-[active=true]:bg-[var(--oic-hover)] data-[active=true]:text-[var(--oic-text)] group-data-[collapsible=icon]:px-0!"
+                      className="h-auto min-h-11 py-2 rounded-xl text-[var(--oic-text-muted)] hover:bg-[var(--oic-hover)] hover:text-[var(--oic-text)] data-[active=true]:bg-[var(--oic-hover)] data-[active=true]:text-[var(--oic-text)] group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8!"
                     >
-                      <span
-                        className="relative flex h-6 w-6 shrink-0 items-center justify-center font-display text-[13px] tabular-nums"
-                        style={{ color: isActive ? "var(--oic-primary-fg)" : undefined, fontWeight: isActive ? 700 : 400 }}
-                      >
+                      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center self-start mt-px">
                         {isActive && (
                           <span
                             aria-hidden
-                            className="absolute -left-2 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
+                            className="absolute -left-2 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
                             style={{ backgroundColor: "var(--oic-primary-fg)" }}
                           />
                         )}
-                        {num}
+                        <ScreenIcon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.25 : 1.75} style={{ color: isActive ? "var(--oic-primary-fg)" : undefined }} />
                       </span>
-                      <span className="truncate">{screen.label}</span>
+                      {/* A <div>, not a <span> -- the sidebar primitive's own
+                          base styles force-truncate a button's LAST CHILD
+                          <span> to a single line ([&>span:last-child]:truncate
+                          in sidebar.tsx), which clipped these long, real
+                          layer names ("Risk, Trust & Organizational Health")
+                          mid-word. A <div> here sidesteps that span-specific
+                          selector entirely, so the label can wrap to two
+                          lines instead -- legible in full beats truncated. */}
+                      <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+                        <span className="whitespace-normal leading-[1.2] text-left" style={{ fontWeight: isActive ? 700 : 500 }}>{screen.label}</span>
+                        <span className="shrink-0 font-display text-[10px] tabular-nums opacity-40 pt-0.5">{num}</span>
+                      </div>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
@@ -537,7 +551,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               and the launcher covered its Source/Privacy rows. Same
               reasoning AppLayout's own public footer already uses
               (lg:pb-28 there) for the same launcher. */}
-          <div className="max-w-[1100px] mx-auto w-full px-6 sm:px-10 pt-10 pb-8 lg:pb-32 space-y-4">
+          {/* The Command Center (the CEO's first screen) is the one layer
+              redesigned into a dense, responsive panel grid -- it alone
+              gets the full-width canvas that composition needs. The other
+              six layers keep their existing considered document-width
+              layout untouched; only this container's max-width branches on
+              activeScreen, nothing about their own internals changes. */}
+          <div className={cn(
+            "mx-auto w-full pt-8 pb-8 lg:pb-32 space-y-5",
+            activeScreen === "executive-command-center" ? "max-w-[1760px] px-4 sm:px-6" : "max-w-[1100px] px-6 sm:px-10 pt-10"
+          )}>
             {needsSubscriptionCheck && subscriptionLoading ? (
               <OicSkeleton />
             ) : !hasEntitlement ? (
