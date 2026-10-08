@@ -1326,6 +1326,43 @@ export const businessesRouter = router({
       return created;
     }),
 
+  updateMyBusinessLocation: protectedProcedure
+    .input(z.object({
+      locationId: z.number().int(),
+      locationName: z.string().trim().min(1).max(255),
+      locationType: z.enum(["Headquarters", "Branch", "Regional Office", "Project Office", "Manufacturing Facility", "Service Centre", "Other"]).default("Branch"),
+      country: z.string().trim().min(1).max(128),
+      town: z.string().trim().max(128).optional(),
+      county: z.string().trim().max(128).optional(),
+      address: z.string().trim().max(2000).optional(),
+      phone: z.string().trim().max(64).optional(),
+      email: z.string().trim().email("Enter a valid email").max(320).optional().or(z.literal("")),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      // Same ownership check as deleteMyBusinessLocation -- never trust a
+      // client-supplied location id to belong to this profile.
+      const [updated] = await db.update(businessLocations)
+        .set({
+          locationName: input.locationName,
+          locationType: input.locationType,
+          country: input.country,
+          town: input.town || null,
+          county: input.county || null,
+          address: input.address || null,
+          phone: input.phone || null,
+          email: input.email || null,
+        })
+        .where(and(eq(businessLocations.id, input.locationId), eq(businessLocations.businessProfileId, profile.id)))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Location not found for this organization." });
+      return updated;
+    }),
+
   deleteMyBusinessLocation: protectedProcedure
     .input(z.object({ locationId: z.number().int(), targetBusinessProfileId: z.number().int().optional() }))
     .mutation(async ({ ctx, input }) => {
@@ -1373,6 +1410,39 @@ export const businessesRouter = router({
         isActive: true,
       }).returning();
       return created;
+    }),
+
+  updateMyBusinessOffering: protectedProcedure
+    .input(z.object({
+      offeringId: z.number().int(),
+      offeringType: z.enum(["product", "service"]).default("service"),
+      offeringName: z.string().trim().min(1).max(255),
+      description: z.string().trim().max(2000).optional(),
+      category: z.string().trim().max(128).optional(),
+      priceRangeLabel: z.string().trim().max(128).optional(),
+      availability: z.string().trim().max(128).optional(),
+      imageUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      const [updated] = await db.update(businessServiceOfferings)
+        .set({
+          offeringType: input.offeringType,
+          offeringName: input.offeringName,
+          description: input.description || null,
+          category: input.category || null,
+          priceRangeLabel: input.priceRangeLabel || null,
+          availability: input.availability || null,
+          imageUrl: input.imageUrl || null,
+        })
+        .where(and(eq(businessServiceOfferings.id, input.offeringId), eq(businessServiceOfferings.businessProfileId, profile.id)))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Offering not found for this organization." });
+      return updated;
     }),
 
   deleteMyBusinessOffering: protectedProcedure

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle, Facebook, Instagram, Music2, Trash2, Plus, Package } from "lucide-react";
+import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle, Facebook, Instagram, Music2, Trash2, Plus, Package, Pencil } from "lucide-react";
 import { TaxonomyCascadeSelect } from "@/components/TaxonomyCascadeSelect";
 import { OrganizationClassificationEditor } from "@/components/OrganizationClassificationEditor";
 
@@ -202,10 +202,18 @@ export default function EditOrganization() {
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
 
-  const [locationForm, setLocationForm] = useState({ locationName: "", locationType: "Branch", country: "Kenya", town: "", county: "", address: "", phone: "", email: "" });
+  const EMPTY_LOCATION_FORM = { locationName: "", locationType: "Branch", country: "Kenya", town: "", county: "", address: "", phone: "", email: "" };
+  const [locationForm, setLocationForm] = useState(EMPTY_LOCATION_FORM);
   const [locationFormOpen, setLocationFormOpen] = useState(false);
-  const [offeringForm, setOfferingForm] = useState({ offeringType: "service", offeringName: "", description: "", category: "", priceRangeLabel: "", availability: "", imageUrl: "" });
+  // null = the open form is adding a new location; a number = it's editing
+  // that existing location's id instead (same form, same submit button,
+  // different mutation underneath -- see handleSubmitLocation).
+  const [editingLocationId, setEditingLocationId] = useState<number | null>(null);
+
+  const EMPTY_OFFERING_FORM = { offeringType: "service", offeringName: "", description: "", category: "", priceRangeLabel: "", availability: "", imageUrl: "" };
+  const [offeringForm, setOfferingForm] = useState(EMPTY_OFFERING_FORM);
   const [offeringFormOpen, setOfferingFormOpen] = useState(false);
+  const [editingOfferingId, setEditingOfferingId] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
   const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(
@@ -265,11 +273,21 @@ export default function EditOrganization() {
   const addLocationMutation = trpc.businesses.addMyBusinessLocation.useMutation({
     onSuccess: () => {
       utils.businesses.getMyBusinessDashboard.invalidate();
-      setLocationForm({ locationName: "", locationType: "Branch", country: "Kenya", town: "", county: "", address: "", phone: "", email: "" });
+      setLocationForm(EMPTY_LOCATION_FORM);
       setLocationFormOpen(false);
       toast({ title: "Location added" });
     },
     onError: (err) => toast({ title: "Could not add location", description: err.message, variant: "destructive" }),
+  });
+  const updateLocationMutation = trpc.businesses.updateMyBusinessLocation.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setLocationForm(EMPTY_LOCATION_FORM);
+      setLocationFormOpen(false);
+      setEditingLocationId(null);
+      toast({ title: "Location updated" });
+    },
+    onError: (err) => toast({ title: "Could not update location", description: err.message, variant: "destructive" }),
   });
   const deleteLocationMutation = trpc.businesses.deleteMyBusinessLocation.useMutation({
     onSuccess: () => utils.businesses.getMyBusinessDashboard.invalidate(),
@@ -279,20 +297,51 @@ export default function EditOrganization() {
   const addOfferingMutation = trpc.businesses.addMyBusinessOffering.useMutation({
     onSuccess: () => {
       utils.businesses.getMyBusinessDashboard.invalidate();
-      setOfferingForm({ offeringType: "service", offeringName: "", description: "", category: "", priceRangeLabel: "", availability: "", imageUrl: "" });
+      setOfferingForm(EMPTY_OFFERING_FORM);
       setOfferingFormOpen(false);
       toast({ title: "Offering added" });
     },
     onError: (err) => toast({ title: "Could not add offering", description: err.message, variant: "destructive" }),
+  });
+  const updateOfferingMutation = trpc.businesses.updateMyBusinessOffering.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setOfferingForm(EMPTY_OFFERING_FORM);
+      setOfferingFormOpen(false);
+      setEditingOfferingId(null);
+      toast({ title: "Offering updated" });
+    },
+    onError: (err) => toast({ title: "Could not update offering", description: err.message, variant: "destructive" }),
   });
   const deleteOfferingMutation = trpc.businesses.deleteMyBusinessOffering.useMutation({
     onSuccess: () => utils.businesses.getMyBusinessDashboard.invalidate(),
     onError: (err) => toast({ title: "Could not remove offering", description: err.message, variant: "destructive" }),
   });
 
-  const handleAddLocation = () => {
+  const handleStartEditLocation = (loc: any) => {
+    setEditingLocationId(loc.id);
+    setLocationForm({
+      locationName: loc.locationName ?? "",
+      locationType: loc.locationType ?? "Branch",
+      country: loc.country ?? "Kenya",
+      town: loc.town ?? "",
+      county: loc.county ?? "",
+      address: loc.address ?? "",
+      phone: loc.phone ?? "",
+      email: loc.email ?? "",
+    });
+    setLocationFormOpen(true);
+  };
+
+  const handleCancelLocationForm = () => {
+    setLocationFormOpen(false);
+    setEditingLocationId(null);
+    setLocationForm(EMPTY_LOCATION_FORM);
+  };
+
+  const handleSubmitLocation = () => {
     if (!locationForm.locationName.trim() || !locationForm.country.trim()) return;
-    addLocationMutation.mutate({
+    const payload = {
       locationName: locationForm.locationName.trim(),
       locationType: locationForm.locationType as any,
       country: locationForm.country.trim(),
@@ -302,12 +351,37 @@ export default function EditOrganization() {
       phone: locationForm.phone.trim() || undefined,
       email: locationForm.email.trim() || undefined,
       targetBusinessProfileId,
-    });
+    };
+    if (editingLocationId !== null) {
+      updateLocationMutation.mutate({ locationId: editingLocationId, ...payload });
+    } else {
+      addLocationMutation.mutate(payload);
+    }
   };
 
-  const handleAddOffering = () => {
+  const handleStartEditOffering = (off: any) => {
+    setEditingOfferingId(off.id);
+    setOfferingForm({
+      offeringType: off.offeringType ?? "service",
+      offeringName: off.offeringName ?? "",
+      description: off.description ?? "",
+      category: off.category ?? "",
+      priceRangeLabel: off.priceRangeLabel ?? "",
+      availability: off.availability ?? "",
+      imageUrl: off.imageUrl ?? "",
+    });
+    setOfferingFormOpen(true);
+  };
+
+  const handleCancelOfferingForm = () => {
+    setOfferingFormOpen(false);
+    setEditingOfferingId(null);
+    setOfferingForm(EMPTY_OFFERING_FORM);
+  };
+
+  const handleSubmitOffering = () => {
     if (!offeringForm.offeringName.trim()) return;
-    addOfferingMutation.mutate({
+    const payload = {
       offeringType: offeringForm.offeringType as any,
       offeringName: offeringForm.offeringName.trim(),
       description: offeringForm.description.trim() || undefined,
@@ -316,7 +390,12 @@ export default function EditOrganization() {
       availability: offeringForm.availability.trim() || undefined,
       imageUrl: offeringForm.imageUrl.trim() || undefined,
       targetBusinessProfileId,
-    });
+    };
+    if (editingOfferingId !== null) {
+      updateOfferingMutation.mutate({ offeringId: editingOfferingId, ...payload });
+    } else {
+      addOfferingMutation.mutate(payload);
+    }
   };
 
   const errors = validate(form);
@@ -590,14 +669,23 @@ export default function EditOrganization() {
                     <div className="text-xs text-muted-foreground">{[loc.town, loc.county, loc.country].filter(Boolean).join(", ")}</div>
                     {(loc.phone || loc.email) && <div className="text-xs text-muted-foreground">{[loc.phone, loc.email].filter(Boolean).join(" · ")}</div>}
                   </div>
-                  <Button
-                    type="button" variant="ghost" size="sm"
-                    disabled={deleteLocationMutation.isPending}
-                    onClick={() => deleteLocationMutation.mutate({ locationId: loc.id, targetBusinessProfileId })}
-                    className="shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      onClick={() => handleStartEditLocation(loc)}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      disabled={deleteLocationMutation.isPending}
+                      onClick={() => deleteLocationMutation.mutate({ locationId: loc.id, targetBusinessProfileId })}
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
 
@@ -638,11 +726,11 @@ export default function EditOrganization() {
                     <Input type="email" value={locationForm.email} onChange={(e) => setLocationForm((p) => ({ ...p, email: e.target.value }))} placeholder="branch@organization.com" />
                   </Field>
                   <div className="flex gap-2">
-                    <Button type="button" size="sm" disabled={addLocationMutation.isPending || !locationForm.locationName.trim() || !locationForm.country.trim()} onClick={handleAddLocation} className="font-bold">
-                      {addLocationMutation.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
-                      Add location
+                    <Button type="button" size="sm" disabled={addLocationMutation.isPending || updateLocationMutation.isPending || !locationForm.locationName.trim() || !locationForm.country.trim()} onClick={handleSubmitLocation} className="font-bold">
+                      {(addLocationMutation.isPending || updateLocationMutation.isPending) ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      {editingLocationId !== null ? "Save changes" : "Add location"}
                     </Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setLocationFormOpen(false)}>Cancel</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={handleCancelLocationForm}>Cancel</Button>
                   </div>
                 </div>
               ) : (
@@ -668,14 +756,23 @@ export default function EditOrganization() {
                       {(off.category || off.priceRangeLabel) && <div className="text-xs text-muted-foreground">{[off.category, off.priceRangeLabel].filter(Boolean).join(" · ")}</div>}
                     </div>
                   </div>
-                  <Button
-                    type="button" variant="ghost" size="sm"
-                    disabled={deleteOfferingMutation.isPending}
-                    onClick={() => deleteOfferingMutation.mutate({ offeringId: off.id, targetBusinessProfileId })}
-                    className="shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      onClick={() => handleStartEditOffering(off)}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      disabled={deleteOfferingMutation.isPending}
+                      onClick={() => deleteOfferingMutation.mutate({ offeringId: off.id, targetBusinessProfileId })}
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
 
@@ -717,11 +814,11 @@ export default function EditOrganization() {
                     </div>
                   </Field>
                   <div className="flex gap-2">
-                    <Button type="button" size="sm" disabled={addOfferingMutation.isPending || !offeringForm.offeringName.trim()} onClick={handleAddOffering} className="font-bold">
-                      {addOfferingMutation.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
-                      Add offering
+                    <Button type="button" size="sm" disabled={addOfferingMutation.isPending || updateOfferingMutation.isPending || !offeringForm.offeringName.trim()} onClick={handleSubmitOffering} className="font-bold">
+                      {(addOfferingMutation.isPending || updateOfferingMutation.isPending) ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      {editingOfferingId !== null ? "Save changes" : "Add offering"}
                     </Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setOfferingFormOpen(false)}>Cancel</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={handleCancelOfferingForm}>Cancel</Button>
                   </div>
                 </div>
               ) : (
