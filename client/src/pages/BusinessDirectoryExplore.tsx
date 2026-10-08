@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import kenyaCoatOfArms from "@/assets/kenya-coat-of-arms.png";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,9 +41,7 @@ import {
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import {
-  ECOSYSTEMS,
   getEcosystem,
-  EcosystemDefinition
 } from "@/lib/ecosystemIntelligence";
 import { RefreshCw, AlertTriangle } from "lucide-react";
 
@@ -311,27 +310,6 @@ export default function BusinessDirectoryExplore() {
           </Link>
         </div>
 
-        {/* Ecosystem switcher: a dropdown, not a 28-wide row of pill
-            buttons. Found live (user walkthrough, 2026-10-06): a horizontal
-            scrolling tab strip with every ecosystem on it reads as noise on
-            a page whose actual job is showing ONE ecosystem's structure --
-            and it duplicated the breadcrumb/gateway's own navigation. A
-            select keeps "jump to a different ecosystem" reachable without
-            competing with the page's real content for the top of the
-            screen. */}
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground font-semibold shrink-0">Ecosystem</span>
-          <select
-            value={activeEcosystem?.key ?? ""}
-            onChange={(e) => setLocation(`/directory/explore?ecosystem=${e.target.value}`)}
-            className="h-9 max-w-xs rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
-          >
-            {ECOSYSTEMS.map((eco) => (
-              <option key={eco.id} value={eco.key}>{eco.displayName}</option>
-            ))}
-          </select>
-        </div>
-
         {/* ==========================================
             SECTION 1: ECOSYSTEM HERO HEADER
            ========================================== */}
@@ -517,6 +495,11 @@ export default function BusinessDirectoryExplore() {
                   {populatedSubcategories.map((sub, idx) => {
                     const visuals = getSubcategoryRowVisuals({ name: sub.label }, idx);
                     const IconComponent = visuals.icon;
+                    // Kenya's actual national emblem for the one node that
+                    // literally IS the government, instead of the generic
+                    // fallback-palette icon it was landing on (it matches
+                    // none of getSubcategoryRowVisuals' keyword rules).
+                    const isGovernmentNode = sub.slug === "government-public-administration";
                     return (
                       <InteractiveRow
                         key={sub.id}
@@ -531,9 +514,15 @@ export default function BusinessDirectoryExplore() {
                         className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
                       >
                         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                          <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
-                            <IconComponent className="w-5 h-5" />
-                          </div>
+                          {isGovernmentNode ? (
+                            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-border bg-card shadow-2xs group-hover:scale-105 transition-transform p-1">
+                              <img src={kenyaCoatOfArms} alt="" className="w-full h-full object-contain" />
+                            </div>
+                          ) : (
+                            <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
+                              <IconComponent className="w-5 h-5" />
+                            </div>
+                          )}
                           <div className="min-w-0">
                             <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
                               {sub.label}
