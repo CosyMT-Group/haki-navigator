@@ -31,9 +31,10 @@ import { Metric } from "./Metric";
 import { MetricProvenance } from "./MetricProvenance";
 import { OicNotYetConnected } from "./OicNotYetConnected";
 import { OIC_SCREENS } from "@/pages/oic/OicShell";
+import { riskTierFromSignals } from "./RiskTrustOrganizationalHealthPanel";
 import {
   ShieldCheck, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw, Activity,
-  ArrowRight, LayoutGrid, ClipboardList, Eye,
+  ArrowRight, LayoutGrid, ClipboardList, Eye, Building2,
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
@@ -47,16 +48,91 @@ function SectionRule({ icon: Icon, children, action }: { icon: React.ElementType
   );
 }
 
-function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
+// A light color wash per panel -- not from the reference images' own
+// colors (studied for composition, not copied for palette) but the same
+// principle they use: varied, legible panel tints instead of a wall of
+// identical white cards, each tint chosen to match what the panel is
+// about (decisions = blue, risk/trust = rose, activity = emerald,
+// insight = amber) rather than assigned decoratively.
+const PANEL_TINT: Record<string, string> = {
+  blue: "border-blue-100 bg-blue-50/50",
+  rose: "border-rose-100 bg-rose-50/40",
+  emerald: "border-emerald-100 bg-emerald-50/40",
+  amber: "border-amber-100 bg-amber-50/40",
+};
+
+function Panel({ className, tint, children }: { className?: string; tint?: keyof typeof PANEL_TINT; children: React.ReactNode }) {
   return (
-    <div className={`rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-5 space-y-4 ${className ?? ""}`}>
+    <div className={`rounded-2xl border p-5 space-y-4 ${tint ? PANEL_TINT[tint] : "border-[var(--oic-border)] bg-[var(--oic-card)]"} ${className ?? ""}`}>
       {children}
     </div>
   );
 }
 
+// A fixed, cycling color per layer-link tile -- purely a visual aid (each
+// of the six tiles reads as distinct at a glance) with no meaning beyond
+// position, the same role color plays across the varied panel cards in
+// the reference compositions this screen was studied from.
+const LAYER_SWATCHES = [
+  { bg: "bg-blue-50", text: "text-blue-600" },
+  { bg: "bg-violet-50", text: "text-violet-600" },
+  { bg: "bg-amber-50", text: "text-amber-600" },
+  { bg: "bg-rose-50", text: "text-rose-600" },
+  { bg: "bg-emerald-50", text: "text-emerald-600" },
+  { bg: "bg-cyan-50", text: "text-cyan-600" },
+];
+
 function EvidenceTile({ children }: { children: React.ReactNode }) {
   return <div className="rounded-xl border border-[var(--oic-border)] bg-[var(--oic-card)] px-4 py-3.5">{children}</div>;
+}
+
+function formatDataAsOf(iso: string): string {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })}, ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+// The organization-identity strip the Command Center was missing entirely
+// -- the shell's sidebar carries a small org chip, but the screen itself
+// never showed who this actually is. Real fields only: logoUrl/industry/
+// category/verificationStatus all come straight from business_profiles via
+// getMyOicAuthorization (threaded through useOic()), nothing invented.
+function OrgIdentityHeader({
+  organizationName, logoUrl, industry, category, verificationStatus, generatedAt,
+}: {
+  organizationName: string;
+  logoUrl: string | null;
+  industry: string | null;
+  category: string | null;
+  verificationStatus: string | null;
+  generatedAt: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] px-5 py-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--oic-border)] bg-white">
+          {logoUrl ? (
+            <img src={logoUrl} alt="" className="h-full w-full object-contain p-1" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+          ) : (
+            <Building2 className="h-5 w-5 text-[var(--oic-text-muted)]" />
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-lg font-bold text-[var(--oic-text)] truncate">{organizationName}</h2>
+            {verificationStatus === "verified" && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                <ShieldCheck className="h-3 w-3" /> Verified organization
+              </span>
+            )}
+          </div>
+          {(industry || category) && (
+            <p className="text-xs text-[var(--oic-text-muted)] truncate">{[industry, category].filter(Boolean).join(" · ")}</p>
+          )}
+        </div>
+      </div>
+      <span className="shrink-0 text-[11px] font-semibold text-[var(--oic-text-muted)] whitespace-nowrap">Data as of {formatDataAsOf(generatedAt)}</span>
+    </div>
+  );
 }
 
 function formatRelative(iso: string | Date): string {
@@ -199,7 +275,17 @@ function OverviewSkeleton() {
 
 const org_query_options = { staleTime: 60_000 };
 
-export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
+export function ExecutiveCommandCenterPanel({
+  organizationId, organizationSlug, organizationName, logoUrl, industry, category, verificationStatus,
+}: {
+  organizationId: number;
+  organizationSlug: string;
+  organizationName: string;
+  logoUrl: string | null;
+  industry: string | null;
+  category: string | null;
+  verificationStatus: string | null;
+}) {
   const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, org_query_options);
   const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, org_query_options);
   const engagement = trpc.ops.getOrganizationEngagementIntelligence.useQuery({ organizationSlug }, org_query_options);
@@ -287,6 +373,13 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
   }
   signals.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "critical" ? -1 : 1));
 
+  // Same mechanical rule the Risk, Trust & Organizational Health layer
+  // uses (imported, not reimplemented) -- a real count-based tier over
+  // recentSignals' own severity/createdAt, which this screen already
+  // fetches. Surfacing it here closes a real gap: the Command Center
+  // previously showed bottleneck/trust-signal COUNTS but never this
+  // disclosed low/medium/high classification of them.
+  const riskTier = riskTierFromSignals(recentSignals);
   const openDecisions = (decisions.data ?? []).filter((d: any) => d.status === "open").slice(0, 4);
   const severityRank: Record<string, number> = { emergency: 0, critical: 1, warning: 2, info: 3 };
   const topTrustSignals = [...recentSignals].sort((a: any, b: any) => (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9)).slice(0, 5);
@@ -294,22 +387,28 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
 
   return (
     <div className="space-y-6">
+      <OrgIdentityHeader
+        organizationName={organizationName}
+        logoUrl={logoUrl}
+        industry={industry}
+        category={category}
+        verificationStatus={verificationStatus}
+        generatedAt={generatedAt}
+      />
+
       {/* Masthead: a real, traceable count -- never a synthesized score
           standing in for one. */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--oic-text-muted)]">Executive Command Center</p>
-          <h1 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.1] tracking-tight text-[var(--oic-text)] text-balance">
-            {signals.length === 0
-              ? "Nothing needs you right now."
-              : `${signals.length} item${signals.length > 1 ? "s" : ""} need${signals.length === 1 ? "s" : ""} your attention.`}
-          </h1>
-          <p className="text-[13px] text-[var(--oic-text-muted)] leading-relaxed">
-            Ranked by what's most likely to need a decision from you — not a blended score. HAKI has no disclosed, defensible way to weigh
-            trust against operations against demand into one number, so it doesn't pretend to.
-          </p>
-        </div>
-        <span className="shrink-0 text-[11px] font-semibold text-[var(--oic-text-muted)] whitespace-nowrap pb-1">Updated {formatRelative(generatedAt)}</span>
+      <div className="max-w-2xl space-y-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--oic-text-muted)]">Executive Command Center</p>
+        <h1 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.1] tracking-tight text-[var(--oic-text)] text-balance">
+          {signals.length === 0
+            ? "Nothing needs you right now."
+            : `${signals.length} item${signals.length > 1 ? "s" : ""} need${signals.length === 1 ? "s" : ""} your attention.`}
+        </h1>
+        <p className="text-[13px] text-[var(--oic-text-muted)] leading-relaxed">
+          Ranked by what's most likely to need a decision from you — not a blended score. HAKI has no disclosed, defensible way to weigh
+          trust against operations against demand into one number, so it doesn't pretend to.
+        </p>
       </div>
 
       {/* Hero row: the one real composite score, next to a dense grid of
@@ -337,7 +436,7 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
           with, as a dense bordered tile strip rather than a hairline row. */}
       <div className="space-y-3">
         <SectionRule icon={Activity}>Evidence snapshot</SectionRule>
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-3">
           <EvidenceTile>
             <Metric
               label="Trust score"
@@ -351,6 +450,14 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
           </EvidenceTile>
           <EvidenceTile>
             <Metric label="Open bottlenecks" value={bottlenecks.total} sub={bottlenecks.total > 0 ? "needs attention" : "none recorded"} provenance={<MetricProvenance kind="observed" source="ops_signals" period="Warning severity or higher" />} />
+          </EvidenceTile>
+          <EvidenceTile>
+            <Metric
+              label="Risk tier"
+              value={<span className="text-base" style={{ color: riskTier.tier === "high" ? "var(--oic-critical)" : riskTier.tier === "medium" ? "var(--oic-warning)" : "var(--oic-good)" }}>{riskTier.label}</span>}
+              sub="trailing 30 days"
+              provenance={<MetricProvenance kind="derived" source="ops_signals severity, same rule as the Risk & Trust layer" period="Trailing 30 days" />}
+            />
           </EvidenceTile>
           <EvidenceTile>
             <Metric
@@ -380,7 +487,7 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
           layer (Decision & Future Intelligence / Risk, Trust & Organizational
           Health). */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <Panel>
+        <Panel tint="blue">
           <SectionRule
             icon={ClipboardList}
             action={<Link href={`/business/intelligence/decision-future-intelligence${qs}`} className="text-[11px] font-semibold text-[var(--oic-text-muted)] hover:text-[var(--oic-text)]">View all</Link>}
@@ -393,20 +500,23 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
             <p className="text-xs text-[var(--oic-text-muted)] py-1">No open decisions logged yet. <Link href={`/business/intelligence/decision-future-intelligence${qs}`} className="font-semibold underline" style={{ color: "var(--oic-primary-fg)" }}>Log one</Link>.</p>
           ) : (
             <ul className="space-y-2.5">
-              {openDecisions.map((d: any) => (
-                <li key={d.id} className="flex items-start justify-between gap-3 rounded-lg hover:bg-[var(--oic-hover)] -mx-2 px-2 py-1.5 transition-colors">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[var(--oic-text)] truncate">{d.title}</p>
-                    <p className="text-[11px] text-[var(--oic-text-muted)] line-clamp-1">{d.reason}</p>
+              {openDecisions.map((d: any, i: number) => (
+                <li key={d.id} className="flex items-start gap-3 rounded-lg hover:bg-white/60 -mx-2 px-2 py-1.5 transition-colors">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">{i + 1}</span>
+                  <div className="min-w-0 flex-1 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[var(--oic-text)] truncate">{d.title}</p>
+                      <p className="text-[11px] text-[var(--oic-text-muted)] line-clamp-1">{d.reason}</p>
+                    </div>
+                    <span className="shrink-0 text-[10px] text-[var(--oic-text-muted)] whitespace-nowrap pt-0.5">{formatRelative(d.decidedAt)}</span>
                   </div>
-                  <span className="shrink-0 text-[10px] text-[var(--oic-text-muted)] whitespace-nowrap pt-0.5">{formatRelative(d.decidedAt)}</span>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel>
+        <Panel tint="rose">
           <SectionRule
             icon={ShieldCheck}
             action={<Link href={`/business/intelligence/risk-trust-organizational-health${qs}`} className="text-[11px] font-semibold text-[var(--oic-text-muted)] hover:text-[var(--oic-text)]">View all</Link>}
@@ -417,18 +527,29 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
             <p className="text-xs text-[var(--oic-text-muted)] py-1">No trust signals recorded in the last 30 days.</p>
           ) : (
             <ul className="space-y-2.5">
-              {topTrustSignals.map((s: any) => (
-                <li key={s.id} className="flex items-start justify-between gap-3 rounded-lg hover:bg-[var(--oic-hover)] -mx-2 px-2 py-1.5 transition-colors">
-                  <div className="min-w-0 flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: TONE_INK[s.severity === "critical" || s.severity === "emergency" ? "critical" : s.severity === "warning" ? "warning" : "positive"] }} />
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[var(--oic-text)] truncate">{s.title}</p>
-                      <p className="text-[11px] text-[var(--oic-text-muted)] capitalize">{s.signalType?.replace(/_/g, " ")} · {s.reviewStatus === "pending" || !s.reviewStatus ? "unreviewed" : s.reviewStatus}</p>
+              {topTrustSignals.map((s: any) => {
+                const sevTone = s.severity === "critical" || s.severity === "emergency" ? "critical" : s.severity === "warning" ? "warning" : "positive";
+                return (
+                  <li key={s.id} className="flex items-start justify-between gap-3 rounded-lg hover:bg-white/60 -mx-2 px-2 py-1.5 transition-colors">
+                    <div className="min-w-0 flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: TONE_INK[sevTone] }} />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--oic-text)] truncate">{s.title}</p>
+                        <p className="text-[11px] text-[var(--oic-text-muted)] capitalize">{s.signalType?.replace(/_/g, " ")} · {s.reviewStatus === "pending" || !s.reviewStatus ? "unreviewed" : s.reviewStatus}</p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="shrink-0 text-[10px] text-[var(--oic-text-muted)] whitespace-nowrap pt-0.5">{formatRelative(s.createdAt)}</span>
-                </li>
-              ))}
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      <span
+                        className="rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide whitespace-nowrap"
+                        style={{ color: TONE_INK[sevTone], backgroundColor: sevTone === "positive" ? "var(--oic-hover)" : `color-mix(in srgb, ${TONE_INK[sevTone]} 12%, transparent)` }}
+                      >
+                        {s.severity}
+                      </span>
+                      <span className="text-[10px] text-[var(--oic-text-muted)] whitespace-nowrap">{formatRelative(s.createdAt)}</span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
@@ -436,7 +557,7 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
 
       {/* Real activity / operating picture. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <Panel>
+        <Panel tint="emerald">
           <SectionRule icon={TrendingUp}>Real activity, last 90 days</SectionRule>
           {!engagementObserved ? (
             <OicNotYetConnected
@@ -473,7 +594,7 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
           )}
         </Panel>
 
-        <Panel>
+        <Panel tint="amber">
           <SectionRule icon={Eye}>Operating picture</SectionRule>
           {insights.length === 0 ? (
             <p className="text-xs text-[var(--oic-text-muted)] py-1">No mechanical insights to report yet.</p>
@@ -496,15 +617,18 @@ export function ExecutiveCommandCenterPanel({ organizationId, organizationSlug }
       <div className="space-y-3">
         <SectionRule icon={LayoutGrid}>Explore the full intelligence map</SectionRule>
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-          {otherLayers.map((layer) => {
+          {otherLayers.map((layer, i) => {
             const LayerIcon = layer.icon;
+            const swatch = LAYER_SWATCHES[i % LAYER_SWATCHES.length];
             return (
               <Link
                 key={layer.id}
                 href={`/business/intelligence/${layer.id}${qs}`}
                 className="group flex flex-col gap-2 rounded-xl border border-[var(--oic-border)] bg-[var(--oic-card)] p-4 hover:bg-[var(--oic-hover)] transition-colors"
               >
-                <LayerIcon className="h-4 w-4 text-[var(--oic-text-muted)] group-hover:text-[var(--oic-text)] transition-colors" strokeWidth={1.75} />
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${swatch.bg}`}>
+                  <LayerIcon className={`h-3.5 w-3.5 ${swatch.text}`} strokeWidth={1.75} />
+                </span>
                 <span className="text-[12px] font-semibold leading-snug text-[var(--oic-text)]">{layer.label}</span>
                 <span className="mt-auto inline-flex items-center gap-1 text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "var(--oic-primary-fg)" }}>
                   Open <ArrowRight className="h-3 w-3" />

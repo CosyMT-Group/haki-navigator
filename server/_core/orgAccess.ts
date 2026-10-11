@@ -112,6 +112,10 @@ export type OicViewTarget = {
   primaryColor: string | null;
   secondaryColor: string | null;
   accentColor: string | null;
+  logoUrl: string | null;
+  industry: string | null;
+  category: string;
+  verificationStatus: string;
 };
 
 /**
@@ -145,6 +149,10 @@ export async function resolveOicViewTarget(
       primaryColor: businessProfiles.primaryColor,
       secondaryColor: businessProfiles.secondaryColor,
       accentColor: businessProfiles.accentColor,
+      logoUrl: businessProfiles.logoUrl,
+      industry: businessProfiles.industry,
+      category: businessProfiles.category,
+      verificationStatus: businessProfiles.verificationStatus,
     })
     .from(businessProfiles)
     .where(eq(businessProfiles.slug, organizationSlug))
@@ -153,9 +161,10 @@ export async function resolveOicViewTarget(
   if (!target) return null;
 
   const colors = { primaryColor: target.primaryColor, secondaryColor: target.secondaryColor, accentColor: target.accentColor };
+  const identity = { logoUrl: target.logoUrl, industry: target.industry, category: target.category, verificationStatus: target.verificationStatus };
 
   if (target.claimedByUserId === user.id) {
-    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "owner", ...colors };
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "owner", ...colors, ...identity };
   }
 
   if (target.organizationId) {
@@ -171,12 +180,12 @@ export async function resolveOicViewTarget(
       )
       .limit(1);
     if (membership) {
-      return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "member", ...colors };
+      return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "member", ...colors, ...identity };
     }
   }
 
   if (user.role === "admin" && ENV.orgAnalyticsDevAccessEnabled) {
-    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "admin-dev-access", ...colors };
+    return { organizationId: target.id, organizationSlug: target.slug, organizationName: target.name, viewMode: "admin-dev-access", ...colors, ...identity };
   }
 
   return null;

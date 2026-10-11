@@ -88,7 +88,7 @@ type Signal = { severity: string | null; createdAt: string | Date | null };
 // is Medium; none is Low. This is a real count-based rule over real rows,
 // the same style of tiering ops.ts already uses (scoreTier) for quality
 // scores, just applied to signal severity instead.
-function riskTierFromSignals(signals: Signal[]): { tier: "low" | "medium" | "high"; label: string; tone: string } {
+export function riskTierFromSignals(signals: Signal[]): { tier: "low" | "medium" | "high"; label: string; tone: string } {
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const recent = signals.filter((s) => s.createdAt && new Date(s.createdAt).getTime() >= thirtyDaysAgo);
   const hasCritical = recent.some((s) => s.severity === "critical" || s.severity === "emergency");

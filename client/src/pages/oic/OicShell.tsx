@@ -115,6 +115,10 @@ type OicContextValue = {
   organizationName: string;
   viewMode: "owner" | "member" | "admin-dev-access";
   theme: OicTheme;
+  logoUrl: string | null;
+  industry: string | null;
+  category: string | null;
+  verificationStatus: string | null;
 };
 
 const OicContext = createContext<OicContextValue | null>(null);
@@ -339,7 +343,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
     );
   }
 
-  const { organizationId, organizationName, organizationSlug, viewMode } = authQuery.data;
+  const { organizationId, organizationName, organizationSlug, viewMode, logoUrl, industry, category, verificationStatus } = authQuery.data;
   // theme is already computed above (before the early returns) from this
   // same authQuery.data, so it's always non-null here in practice -- this
   // check only exists to narrow the type for TypeScript.
@@ -395,34 +399,46 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
         style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}
         className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]"
       >
-        <Sidebar collapsible="icon" className="border-r border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <SidebarHeader className="border-b border-[var(--oic-border)] px-2 py-3">
+        {/* Dark nav rail, light content -- matching the two CEO-dashboard
+            references' composition (a dark navy sidebar against a white
+            page), not the "no dark aesthetic" instruction, which was about
+            the CONTENT/dashboard panels, not the navigation chrome. Fixed
+            slate/sky classes here, deliberately NOT the --oic-* tokens
+            (those stay reserved for the light content area shared by all
+            seven screens) -- a brand color can't be trusted to stay legible
+            as nav chrome (an org's real primaryColor can itself be pale or
+            bright), so the rail uses a fixed, always-legible dark palette
+            with a fixed sky-blue accent; the organization's own brand still
+            appears, just in the content area's hero cards and the circular
+            initials badge below. */}
+        <Sidebar collapsible="icon" className="border-r border-slate-800/60 bg-[#0b1220] [&_[data-sidebar=sidebar]]:bg-[#0b1220]">
+          <SidebarHeader className="border-b border-slate-800/60 px-2 py-3">
             <div className="flex items-center gap-2 px-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <SidebarTrigger className="shrink-0 rounded-lg text-[var(--oic-text-muted)] hover:text-[var(--oic-text)] hover:bg-[var(--oic-hover)]" />
+                  <SidebarTrigger className="shrink-0 rounded-lg text-slate-400 hover:text-white hover:bg-white/5" />
                 </TooltipTrigger>
                 <TooltipContent side="right">Expand</TooltipContent>
               </Tooltip>
               <span
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold shrink-0"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold shrink-0 overflow-hidden"
                 style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
               >
-                {orgInitials || "?"}
+                {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : (orgInitials || "?")}
               </span>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
                 <div className="flex items-start gap-1.5">
-                  <span className="font-display text-sm font-bold text-[var(--oic-text)] break-words leading-tight">{organizationName}</span>
+                  <span className="font-display text-sm font-bold text-white break-words leading-tight">{organizationName}</span>
                   {viewMode === "admin-dev-access" && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <FlaskConical className="h-3.5 w-3.5 mt-0.5 text-amber-700 shrink-0" />
+                        <FlaskConical className="h-3.5 w-3.5 mt-0.5 text-amber-400 shrink-0" />
                       </TooltipTrigger>
                       <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
                     </Tooltip>
                   )}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--oic-text-muted)]">Intelligence Center</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Intelligence Center</span>
               </div>
             </div>
           </SidebarHeader>
@@ -449,17 +465,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                           </div>
                         ),
                       }}
-                      className="h-auto min-h-11 py-2 rounded-xl text-[var(--oic-text-muted)] hover:bg-[var(--oic-hover)] hover:text-[var(--oic-text)] data-[active=true]:bg-[var(--oic-hover)] data-[active=true]:text-[var(--oic-text)] group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8!"
+                      className="h-auto min-h-11 py-2 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white data-[active=true]:bg-sky-400/10 data-[active=true]:text-white group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8!"
                     >
                       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center self-start mt-px">
                         {isActive && (
                           <span
                             aria-hidden
-                            className="absolute -left-2 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
-                            style={{ backgroundColor: "var(--oic-primary-fg)" }}
+                            className="absolute -left-2 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-sky-400 group-data-[collapsible=icon]:hidden"
                           />
                         )}
-                        <ScreenIcon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.25 : 1.75} style={{ color: isActive ? "var(--oic-primary-fg)" : undefined }} />
+                        <ScreenIcon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.25 : 1.75} style={{ color: isActive ? "#38bdf8" : undefined }} />
                       </span>
                       {/* A <div>, not a <span> -- the sidebar primitive's own
                           base styles force-truncate a button's LAST CHILD
@@ -480,18 +495,18 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             </SidebarMenu>
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-[var(--oic-border)] p-2">
+          <SidebarFooter className="border-t border-slate-800/60 p-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-[var(--oic-hover)] transition-colors w-full text-left group-data-[collapsible=icon]:justify-center">
-                  <Avatar className="h-8 w-8 border border-[var(--oic-border)] shrink-0">
-                    <AvatarFallback className="text-xs font-medium bg-transparent text-[var(--oic-text)]">
+                <button className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-white/5 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center">
+                  <Avatar className="h-8 w-8 border border-slate-700 shrink-0">
+                    <AvatarFallback className="text-xs font-medium bg-transparent text-white">
                       {(user?.name || "U").slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <p className="text-xs font-bold text-[var(--oic-text)] truncate leading-none">{user?.name || "Account"}</p>
-                    <p className="text-[10px] text-[var(--oic-text-muted)] truncate mt-1 capitalize">{viewMode.replace("-", " ")}</p>
+                    <p className="text-xs font-bold text-white truncate leading-none">{user?.name || "Account"}</p>
+                    <p className="text-[10px] text-slate-400 truncate mt-1 capitalize">{viewMode.replace("-", " ")}</p>
                   </div>
                 </button>
               </DropdownMenuTrigger>
@@ -566,7 +581,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             ) : !hasEntitlement ? (
               <SubscriptionGate subscriptionData={subscriptionData} />
             ) : (
-              <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme }}>
+              <OicContext.Provider value={{ organizationId, organizationSlug, organizationName, viewMode, theme, logoUrl, industry, category, verificationStatus }}>
                 {children}
               </OicContext.Provider>
             )}

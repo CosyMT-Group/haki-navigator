@@ -1591,7 +1591,7 @@ export const businessesRouter = router({
       if (input?.organizationSlug) {
         const target = await resolveOicViewTarget(db, ctx.user, input.organizationSlug);
         if (!target) {
-          return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null };
+          return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null, logoUrl: null, industry: null, category: null, verificationStatus: null };
         }
         return {
           authorized: true as const,
@@ -1602,24 +1602,29 @@ export const businessesRouter = router({
           primaryColor: target.primaryColor,
           secondaryColor: target.secondaryColor,
           accentColor: target.accentColor,
+          logoUrl: target.logoUrl,
+          industry: target.industry,
+          category: target.category,
+          verificationStatus: target.verificationStatus,
         };
       }
 
+      const identityCols = { id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, primaryColor: businessProfiles.primaryColor, secondaryColor: businessProfiles.secondaryColor, accentColor: businessProfiles.accentColor, logoUrl: businessProfiles.logoUrl, industry: businessProfiles.industry, category: businessProfiles.category, verificationStatus: businessProfiles.verificationStatus };
       const [viaMembership] = await db
-        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, primaryColor: businessProfiles.primaryColor, secondaryColor: businessProfiles.secondaryColor, accentColor: businessProfiles.accentColor })
+        .select(identityCols)
         .from(organizationMemberships)
         .innerJoin(businessProfiles, eq(businessProfiles.organizationId, organizationMemberships.organizationId))
         .where(and(eq(organizationMemberships.userId, ctx.user.id), eq(organizationMemberships.status, "active")))
         .limit(1);
 
       const profile = viaMembership ?? (await db
-        .select({ id: businessProfiles.id, slug: businessProfiles.slug, name: businessProfiles.name, primaryColor: businessProfiles.primaryColor, secondaryColor: businessProfiles.secondaryColor, accentColor: businessProfiles.accentColor })
+        .select(identityCols)
         .from(businessProfiles)
         .where(eq(businessProfiles.claimedByUserId, ctx.user.id))
         .limit(1))[0];
 
       if (!profile) {
-        return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null };
+        return { authorized: false as const, organizationId: null, organizationSlug: null, organizationName: null, viewMode: null, primaryColor: null, secondaryColor: null, accentColor: null, logoUrl: null, industry: null, category: null, verificationStatus: null };
       }
 
       return {
@@ -1631,6 +1636,10 @@ export const businessesRouter = router({
         primaryColor: profile.primaryColor,
         secondaryColor: profile.secondaryColor,
         accentColor: profile.accentColor,
+        logoUrl: profile.logoUrl,
+        industry: profile.industry,
+        category: profile.category,
+        verificationStatus: profile.verificationStatus,
       };
     }),
 
