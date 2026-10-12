@@ -52,7 +52,7 @@ import {
   RefreshCw,
   Loader2
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
   ECOSYSTEMS, 
@@ -67,7 +67,11 @@ import { EmptyStateCard } from "@/components/EmptyStateCard";
 
 export default function BusinessDirectorySearch() {
   const [, setLocation] = useLocation();
-  const searchParams = new URLSearchParams(window.location.search);
+  // Reactive to query-string-only navigation (same pathname), matching the
+  // fix applied to Explore (Gateway Phase 2) for the identical bug -- see
+  // BusinessDirectoryExplore.tsx for the full explanation.
+  const searchString = useSearch();
+  const searchParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
 
   // Read URL params
   const ecoParam = searchParams.get("ecosystem") || "";

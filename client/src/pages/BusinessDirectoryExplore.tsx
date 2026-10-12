@@ -38,14 +38,19 @@ import {
   Leaf,
   Globe
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import {
   getEcosystem,
 } from "@/lib/ecosystemIntelligence";
 import { RefreshCw, AlertTriangle } from "lucide-react";
+import { Panel, MicroPanel } from "@/components/organizations/Panel";
 
-// Module 4 Trending Intelligence Streams
+// Quick Intelligence shortcuts -- previously a full-width 5-tile section
+// repeated identically at the bottom of every single node view regardless
+// of drill depth (real user complaint: "so much repetition"). Now a compact
+// vertical list in the left rail, rendered once per page the same as
+// everything else there, instead of its own large repeating module.
 const TRENDING_STREAMS = [
   { id: "verified", name: "Recently Verified", icon: ShieldCheck, color: "text-emerald-600 bg-emerald-50 border-emerald-200" },
   { id: "viewed", name: "Most Viewed", icon: Sparkles, color: "text-indigo-600 bg-indigo-50 border-indigo-200" },
@@ -109,8 +114,20 @@ export default function BusinessDirectoryExplore() {
   const tree: TaxonomyNode[] = fullTree ?? [];
   const nodeBySlug = useMemo(() => new Map<string, TaxonomyNode>(tree.map((t: TaxonomyNode) => [t.slug, t])), [tree]);
 
-  // Search parameters & states
-  const searchParams = new URLSearchParams(window.location.search);
+  // Search parameters & states -- reactive to query-string-only navigation
+  // (e.g. clicking a structure row while staying on /directory/explore)
+  // via wouter's useSearch(), not a plain window.location.search read.
+  // Real bug found live: window.location.search is read once per render,
+  // but wouter does not re-render this component on a search-only
+  // navigation (same pathname), so every subcategory click updated the URL
+  // while the entire page -- header, stats, breadcrumb, structure list --
+  // stayed frozen on whatever node was active at the previous render,
+  // making drill-down appear completely broken. useSearch() is the same
+  // reactive-query-string pattern already used by Navigate.tsx,
+  // ResourceHub.tsx, Opportunities.tsx, PartnerDirectory.tsx and
+  // UniversalSearch.tsx elsewhere in this app.
+  const searchString = useSearch();
+  const searchParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
   const ecoParam = searchParams.get("ecosystem") || searchParams.get("category") || "";
   const nodeParam = searchParams.get("node") || "";
 
@@ -270,7 +287,7 @@ export default function BusinessDirectoryExplore() {
 
   return (
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 bg-muted/40 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4 bg-muted/40 min-h-screen">
 
         {/* Breadcrumb Navigation Trail -- a real ancestor chain walked from
             the taxonomy tree (root -> ... -> current node), not a hand-
@@ -310,136 +327,166 @@ export default function BusinessDirectoryExplore() {
           </Link>
         </div>
 
-        {/* ==========================================
-            SECTION 1: ECOSYSTEM HERO HEADER
-           ========================================== */}
+        {/* Left rail (identity + stats + filters + quick intelligence) /
+            center column (structure list) -- replaces the previous single
+            scrolling column, where two full-width wrapped pill-button rows
+            (Institution Type, Government Level) plus a 5-tile "Dynamic
+            Intelligence Streams" section repeated identically at every
+            drill depth. Real user complaint: "so much repetition and two
+            levels of filter". Institution Type / Government Level are now
+            compact dropdowns (same pattern as CategoryFilterBar.tsx's house
+            style), shown once in the rail; Quick Intelligence is a compact
+            vertical list in the same rail instead of a large repeating
+            module. Stacks to one column below lg, same as before. */}
         {activeEcosystem && (
-          <div className="space-y-6">
-            {/* Header Block */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                  <activeEcosystem.icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    {/* At the ecosystem's own top level, lead with the short
-                        display name (the long canonical taxonomy label reads
-                        as noise in a 24-32px headline) -- the full name is
-                        still right here as a subtitle, never lost. Once
-                        drilled into a real sub-category, that node's own
-                        (already concise) real label is the right headline. */}
-                    <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-                      {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label}
-                    </h1>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-50 shrink-0" />
-                  </div>
-                  {isAtEcosystemRoot && (
-                    <p className="text-muted-foreground/70 text-[11px] font-semibold mt-0.5">{activeEcosystem.categoryName}</p>
-                  )}
-                  <p className="text-muted-foreground text-xs sm:text-sm font-medium mt-0.5 max-w-2xl">
-                    {currentNode?.description || activeEcosystem.description}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Metric Summary Cards Row -- both numbers are real and directly
-                available (no placeholder/fabricated stat is shown in place
-                of one this page can't yet compute honestly). */}
-            <div className="grid grid-cols-2 gap-3 max-w-md">
-              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{(currentNodeStats?.count ?? 0).toLocaleString()}</div>
-                  <div className="text-[11px] text-muted-foreground font-semibold">Organizations</div>
-                </div>
-              </div>
-
-              <div className="bg-card p-4 rounded-2xl border border-border shadow-2xs flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-lg font-black text-foreground leading-tight">{realSubcategories.length}</div>
-                  <div className="text-[11px] text-muted-foreground font-semibold">Sub-categories</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Institution Type / Government Level -- real chips, scoped to
-                whatever node is currently being viewed, that hand off to
-                Search with the filter pre-applied (same pattern as clicking
-                a structure row below). Only renders when the current scope
-                has real, non-zero data for either dimension. */}
-            {(institutionTypeOptions.length > 0 || governmentLevelOptions.length > 0) && (
-              <div className="space-y-3">
-                {institutionTypeOptions.length > 0 && (
-                  <div className="space-y-1.5">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Browse by Institution Type</h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {institutionTypeOptions.map((t) => (
-                        <button
-                          key={t.code}
-                          type="button"
-                          onClick={() => navigateToInstitutionType(t.code)}
-                          className="h-8 px-3 rounded-full text-xs font-bold border border-border bg-card hover:border-primary/40 hover:text-primary transition-colors"
-                        >
-                          {t.label} ({t.count})
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {governmentLevelOptions.length > 0 && (
-                  <div className="space-y-1.5">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Browse by Government Level</h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {governmentLevelOptions.map((l) => (
-                        <button
-                          key={l.code}
-                          type="button"
-                          onClick={() => navigateToGovernmentLevel(l.code)}
-                          className="h-8 px-3 rounded-full text-xs font-bold border border-border bg-card hover:border-primary/40 hover:text-primary transition-colors"
-                        >
-                          {l.label} ({l.count})
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+          <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4 items-start">
 
             {/* ==========================================
-                SECTION 2: ECOSYSTEM STRUCTURE CONTAINER
+                LEFT RAIL
                ========================================== */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-black text-foreground">
+            <div className="space-y-3 lg:sticky lg:top-[4.5rem]">
+              <Panel>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-2xs">
+                    <activeEcosystem.icon className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      {/* At the ecosystem's own top level, lead with the short
+                          display name (the long canonical taxonomy label reads
+                          as noise in a compact headline) -- the full name is
+                          still right here as a subtitle, never lost. Once
+                          drilled into a real sub-category, that node's own
+                          (already concise) real label is the right headline. */}
+                      <h1 className="text-base font-black text-foreground tracking-tight truncate">
+                        {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label}
+                      </h1>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 fill-emerald-50 shrink-0" />
+                    </div>
+                    {isAtEcosystemRoot && (
+                      <p className="text-muted-foreground/70 text-[10px] font-semibold mt-0.5">{activeEcosystem.categoryName}</p>
+                    )}
+                  </div>
+                </div>
+                <p className="text-muted-foreground text-xs font-medium">
+                  {currentNode?.description || activeEcosystem.description}
+                </p>
+
+                {/* Metric summary -- both numbers real and directly
+                    available (no placeholder/fabricated stat shown in place
+                    of one this page can't yet compute honestly). */}
+                <div className="grid grid-cols-2 gap-2">
+                  <MicroPanel className="flex items-center gap-2 px-3 py-2.5">
+                    <Building2 className="w-4 h-4 text-primary shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-black text-foreground leading-tight">{(currentNodeStats?.count ?? 0).toLocaleString()}</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold truncate">Organizations</div>
+                    </div>
+                  </MicroPanel>
+                  <MicroPanel className="flex items-center gap-2 px-3 py-2.5">
+                    <Layers className="w-4 h-4 text-amber-600 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-black text-foreground leading-tight">{realSubcategories.length}</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold truncate">Sub-categories</div>
+                    </div>
+                  </MicroPanel>
+                </div>
+              </Panel>
+
+              {/* Institution Type / Government Level -- real, scoped to
+                  whatever node is currently being viewed, handing off to
+                  Search with the filter pre-applied (same destination as
+                  clicking a structure row). Compact dropdowns instead of
+                  two full-width wrapped pill-button rows -- matches
+                  CategoryFilterBar.tsx's established compact-filter style.
+                  Only renders when the current scope has real, non-zero data
+                  for either dimension. */}
+              {(institutionTypeOptions.length > 0 || governmentLevelOptions.length > 0) && (
+                <Panel className="space-y-2.5">
+                  <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Filter &amp; Browse</h3>
+                  {institutionTypeOptions.length > 0 && (
+                    <select
+                      defaultValue=""
+                      onChange={(e) => { if (e.target.value) navigateToInstitutionType(e.target.value); }}
+                      className="w-full h-9 px-2.5 text-xs font-semibold bg-card border border-border rounded-lg cursor-pointer focus-visible:ring-primary focus-visible:border-primary"
+                    >
+                      <option value="">Institution Type (All)</option>
+                      {institutionTypeOptions.map((t) => (
+                        <option key={t.code} value={t.code}>{t.label} ({t.count})</option>
+                      ))}
+                    </select>
+                  )}
+                  {governmentLevelOptions.length > 0 && (
+                    <select
+                      defaultValue=""
+                      onChange={(e) => { if (e.target.value) navigateToGovernmentLevel(e.target.value); }}
+                      className="w-full h-9 px-2.5 text-xs font-semibold bg-card border border-border rounded-lg cursor-pointer focus-visible:ring-primary focus-visible:border-primary"
+                    >
+                      <option value="">Government Level (All)</option>
+                      {governmentLevelOptions.map((l) => (
+                        <option key={l.code} value={l.code}>{l.label} ({l.count})</option>
+                      ))}
+                    </select>
+                  )}
+                </Panel>
+              )}
+
+              {/* Quick Intelligence -- was a full-width 5-tile "Dynamic
+                  Intelligence Streams" section repeated identically at the
+                  bottom of every node view; now a compact persistent list in
+                  the rail. Hidden on mobile (stacks below the center column
+                  there, so a permanently-visible rail item isn't as useful)
+                  and shown as a dropdown-free click list instead. */}
+              <Panel className="hidden lg:block space-y-1">
+                <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Quick Intelligence</h3>
+                <div className="space-y-0.5">
+                  {TRENDING_STREAMS.map((stream) => {
+                    const Icon = stream.icon;
+                    return (
+                      <button
+                        key={stream.id}
+                        onClick={() => setLocation(`/directory/search?${activeEcosystem ? `ecosystem=${activeEcosystem.key}&` : ''}filter=${stream.id}`)}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left hover:bg-muted transition-colors cursor-pointer group"
+                      >
+                        <div className={cn("w-6 h-6 rounded-md flex items-center justify-center border shrink-0", stream.color)}>
+                          <Icon className="w-3 h-3" />
+                        </div>
+                        <span className="text-[11px] font-bold text-foreground group-hover:text-primary truncate">{stream.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Panel>
+            </div>
+
+            {/* ==========================================
+                CENTER: STRUCTURE LIST
+               ========================================== */}
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-sm font-black text-foreground truncate">
                     {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label} Structure
                   </h2>
-                  <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground">
-                    <HelpCircle className="w-4 h-4" />
+                  <button title="Organizational taxonomy hierarchy" className="text-muted-foreground hover:text-foreground shrink-0">
+                    <HelpCircle className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Search in Structure */}
-                <div className="relative w-48 sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                {/* Search in Structure -- instant client-side filter, no
+                    debounce needed (filters an already-loaded list). */}
+                <div className="relative w-40 sm:w-56 shrink-0">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                   <Input
                     placeholder="Filter structures..."
                     value={categoryQuery}
                     onChange={(e) => setCategoryQuery(e.target.value)}
-                    className="h-8 pl-8 pr-8 text-xs bg-card border-border rounded-xl"
+                    className="h-8 pl-7 pr-7 text-xs bg-card border-border rounded-lg"
                   />
                   {categoryQuery && (
                     <button
                       onClick={() => setCategoryQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       aria-label="Clear structure filter"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -448,16 +495,17 @@ export default function BusinessDirectoryExplore() {
                 </div>
               </div>
 
-              {/* STRUCTURE ROW LIST -- driven by real taxonomy children, not a
-                  hand-authored static list, so it self-updates as real
+              {/* STRUCTURE ROW GRID -- driven by real taxonomy children, not
+                  a hand-authored static list, so it self-updates as real
                   organizations are classified. Real results first (the
                   uncategorized bucket, then every populated subcategory,
                   already sorted by count); categories with nothing
                   classified yet collapse behind an explicit toggle instead
                   of burying real results under dozens of identical "Not yet
-                  available" rows. */}
+                  available" rows. A 2-column grid on wide screens (was one
+                  full-width stacked list) roughly halves vertical scroll. */}
               {subcategoriesToDisplay.length > 0 || uncategorizedCount > 0 ? (
-                <div className="bg-card rounded-3xl border border-border shadow-2xs overflow-hidden divide-y divide-border">
+                <div className="grid sm:grid-cols-2 gap-2">
                   {/* Organizations classified directly on this node but not
                       under any child category -- real, and must stay
                       reachable rather than silently vanishing from the count.
@@ -465,29 +513,26 @@ export default function BusinessDirectoryExplore() {
                   {uncategorizedCount > 0 && !categoryQuery.trim() && currentNodeSlug && (
                     <InteractiveRow
                       onActivate={() => navigateToListing(currentNodeSlug)}
-                      className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
+                      className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-3 hover:bg-muted/80 hover:border-primary/30 transition-colors cursor-pointer group"
                     >
-                      <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-primary/10 text-primary border-primary/20">
-                          <Building2 className="w-5 h-5" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs bg-primary/10 text-primary border-primary/20">
+                          <Building2 className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
+                          <h3 className="text-xs font-black text-foreground group-hover:text-primary transition-colors truncate">
                             Other {isAtEcosystemRoot ? activeEcosystem.displayName : currentNode?.label} Organizations
                           </h3>
-                          <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
-                            Classified here directly, no finer category on record yet
+                          <p className="text-[11px] text-muted-foreground font-medium line-clamp-1">
+                            Classified here directly
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                        <Badge className="bg-primary/10 hover:bg-primary/15 text-primary border-primary/20 font-extrabold text-xs px-2.5 py-0.5 rounded-full border">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge className="bg-primary/10 hover:bg-primary/15 text-primary border-primary/20 font-extrabold text-[11px] px-2 py-0.5 rounded-full border">
                           {uncategorizedCount.toLocaleString()}
                         </Badge>
-                        <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                          <span>View All</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-primary group-hover:translate-x-1 transition-transform" />
                       </div>
                     </InteractiveRow>
                   )}
@@ -511,35 +556,32 @@ export default function BusinessDirectoryExplore() {
                           if (sub.isLeaf) navigateToListing(sub.slug);
                           else navigateToNode(sub.slug);
                         }}
-                        className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
+                        className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-3 hover:bg-muted/80 hover:border-primary/30 transition-colors cursor-pointer group"
                       >
-                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           {isGovernmentNode ? (
-                            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-border bg-card shadow-2xs group-hover:scale-105 transition-transform p-1">
+                            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-border bg-card shadow-2xs group-hover:scale-105 transition-transform p-1">
                               <img src={kenyaCoatOfArms} alt="" className="w-full h-full object-contain" />
                             </div>
                           ) : (
-                            <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
-                              <IconComponent className="w-5 h-5" />
+                            <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform", visuals.color)}>
+                              <IconComponent className="w-4 h-4" />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <h3 className="text-sm sm:text-base font-black text-foreground group-hover:text-primary transition-colors truncate">
+                            <h3 className="text-xs font-black text-foreground group-hover:text-primary transition-colors truncate">
                               {sub.label}
                             </h3>
-                            <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">
+                            <p className="text-[11px] text-muted-foreground font-medium line-clamp-1">
                               {sub.isLeaf ? "Organizations" : "Further categories inside"}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                          <Badge className="font-extrabold text-xs px-2.5 py-0.5 rounded-full border bg-primary/10 hover:bg-primary/15 text-primary border-primary/20">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge className="font-extrabold text-[11px] px-2 py-0.5 rounded-full border bg-primary/10 hover:bg-primary/15 text-primary border-primary/20">
                             {sub.count.toLocaleString()}
                           </Badge>
-                          <span className="text-primary group-hover:text-primary/70 font-extrabold text-xs sm:text-sm flex items-center gap-1 transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                            <span>{sub.isLeaf ? "View All" : "Browse"}</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-primary group-hover:translate-x-1 transition-transform" />
                         </div>
                       </InteractiveRow>
                     );
@@ -554,28 +596,25 @@ export default function BusinessDirectoryExplore() {
                           <InteractiveRow
                             key={sub.id}
                             onActivate={() => { if (sub.isLeaf) navigateToListing(sub.slug); else navigateToNode(sub.slug); }}
-                            className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-muted/80 transition-colors cursor-pointer group"
+                            className="rounded-xl border border-border bg-card p-3 flex items-center justify-between gap-3 hover:bg-muted/80 transition-colors cursor-pointer group"
                           >
-                            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                              <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs bg-muted text-muted-foreground border-border">
-                                <IconComponent className="w-5 h-5" />
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs bg-muted text-muted-foreground border-border">
+                                <IconComponent className="w-4 h-4" />
                               </div>
                               <div className="min-w-0">
-                                <h3 className="text-sm sm:text-base font-black text-muted-foreground transition-colors truncate">{sub.label}</h3>
-                                <p className="text-xs text-muted-foreground font-medium line-clamp-1 mt-0.5">No organizations classified yet</p>
+                                <h3 className="text-xs font-black text-muted-foreground transition-colors truncate">{sub.label}</h3>
+                                <p className="text-[11px] text-muted-foreground font-medium line-clamp-1">No orgs classified yet</p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                              <Badge className="font-extrabold text-xs px-2.5 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">0</Badge>
-                              <span className="text-muted-foreground font-bold text-xs sm:text-sm whitespace-nowrap">Not yet available</span>
-                            </div>
+                            <Badge className="font-extrabold text-[11px] px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border shrink-0">0</Badge>
                           </InteractiveRow>
                         );
                       })
                     ) : (
                       <button
                         onClick={() => setShowEmptyCategories(true)}
-                        className="w-full p-4 sm:p-5 flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
+                        className="sm:col-span-2 w-full p-3 flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-xl border border-dashed border-border transition-colors cursor-pointer"
                       >
                         <span>Show {emptySubcategories.length} categor{emptySubcategories.length === 1 ? "y" : "ies"} not yet populated</span>
                         <ArrowRight className="w-3.5 h-3.5 rotate-90" />
@@ -584,7 +623,7 @@ export default function BusinessDirectoryExplore() {
                   )}
                 </div>
               ) : (
-                <div className="bg-card rounded-3xl border border-border shadow-2xs p-8 text-center space-y-2">
+                <div className="bg-card rounded-2xl border border-border shadow-2xs p-8 text-center space-y-2">
                   <p className="text-sm font-bold text-foreground">No structure breakdown recorded for this sector yet.</p>
                   {currentNodeSlug && (
                     <button
@@ -597,44 +636,28 @@ export default function BusinessDirectoryExplore() {
                   )}
                 </div>
               )}
+
+              {/* Quick Intelligence, mobile-only fallback (rail version is
+                  hidden below lg) -- compact row strip, not the old 5-tile
+                  card grid. */}
+              <div className="lg:hidden grid grid-cols-5 gap-1.5 pt-1">
+                {TRENDING_STREAMS.map((stream) => {
+                  const Icon = stream.icon;
+                  return (
+                    <button
+                      key={stream.id}
+                      onClick={() => setLocation(`/directory/search?${activeEcosystem ? `ecosystem=${activeEcosystem.key}&` : ''}filter=${stream.id}`)}
+                      title={stream.name}
+                      className={cn("aspect-square rounded-lg flex items-center justify-center border", stream.color)}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
-
-        {/* ==========================================
-            MODULE 4: TRENDING INTELLIGENCE STREAMS
-           ========================================== */}
-        <section className="space-y-4 pt-4 border-t border-border/60">
-          <div>
-            <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-              DYNAMIC INTELLIGENCE STREAMS
-            </h2>
-            <p className="text-sm font-extrabold text-foreground">
-              Real-time Organization Verification & Trust Streams
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {TRENDING_STREAMS.map((stream) => {
-              const Icon = stream.icon;
-              return (
-                <button
-                  key={stream.id}
-                  onClick={() => setLocation(`/directory/search?${activeEcosystem ? `ecosystem=${activeEcosystem.key}&` : ''}filter=${stream.id}`)}
-                  className="p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-2xs text-left space-y-2 cursor-pointer transition-all hover:scale-[1.02]"
-                >
-                  <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", stream.color)}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-black text-foreground block">{stream.name}</span>
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold">Live Stream</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
 
       </div>
 

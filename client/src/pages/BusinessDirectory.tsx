@@ -22,16 +22,17 @@ import {
   BarChart3,
   PieChart,
   Activity,
-  TrendingUp,
   Award,
   Compass,
   Plus,
-  MoreHorizontal
+  MoreHorizontal,
+  Mic
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { Bell } from "lucide-react";
+import { useVoiceDictation } from "@/hooks/useVoiceDictation";
 import { CategoryFilterBar, ActiveFiltersState } from "@/components/CategoryFilterBar";
 import { getCategoryFilterDefinition } from "@/lib/categoryFilterMetadata";
 import { ECOSYSTEMS, ECOSYSTEM_SECTIONS } from "@/lib/ecosystemIntelligence";
@@ -96,8 +97,26 @@ export default function BusinessDirectory() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-  const showSearchDropdown = searchFocused && debouncedSearch.length >= 2;
-  const { data: quickSearchResults, isLoading: quickSearchLoading } = trpc.businesses.searchBusinesses.useQuery(
+  // Progressive from the very first character -- typing "k" shows every
+  // real match starting with/containing "k"; each further keystroke
+  // re-queries (debounced) and narrows to a smaller, still-real set. Was
+  // gated at length >= 2, which meant a single letter showed nothing.
+  const showSearchDropdown = searchFocused && debouncedSearch.length >= 1;
+  const voiceSearch = useVoiceDictation((transcript) => {
+    setSearch(transcript);
+    setSearchFocused(true);
+  });
+  // Cross-type search (business + government + institution) -- was
+  // businesses.searchBusinesses, which only ever reads business_profiles.
+  // Real bug this replaces: typing a real government org's name (e.g.
+  // "Ministry of Health") showed "No matching organizations found" live,
+  // even though pressing Enter and landing on the full Search page DID find
+  // it there (that page merges in ckm/institution results separately) --
+  // live search silently covered less ground than the page it hands off to,
+  // which reads as broken rather than working. organizations.searchOrganizations
+  // is the same ranked (exact/prefix/fuzzy/full-text) engine already used by
+  // UniversalSearch.tsx, covering all three org types in one query.
+  const { data: quickSearchResults, isLoading: quickSearchLoading } = trpc.organizations.searchOrganizations.useQuery(
     { query: debouncedSearch, limit: 6 },
     { enabled: showSearchDropdown }
   );
@@ -195,17 +214,21 @@ export default function BusinessDirectory() {
                 </button>
               </div>
 
-              {/* Secondary destinations: inline text links from tablet up,
-                  collapsed into one overflow menu below that so they never
-                  compete with the toggle/CTA for space on a phone. */}
+              {/* Secondary destination: inline text link from tablet up,
+                  collapsed into an overflow menu below that on a phone.
+                  "All Reports" (/phase5/intelligence) removed from here --
+                  it's an explicitly-labeled "Illustrative Example / Not Yet
+                  Verified" design preview of a feature with no real data
+                  pipeline (mock chart data that ignores its own filters,
+                  fabricated-looking AI summaries) and zero access control,
+                  adding no real value to a citizen looking for a real
+                  organization. Sector Analytics kept -- same real
+                  getEcosystemAnalytics data as the inline Ecosystem
+                  Analytics toggle, genuinely public-facing. */}
               <div className="hidden items-center gap-3 px-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground md:flex">
                 <Link href="/directory/analytics" className="flex items-center gap-1 hover:text-primary">
                   <PieChart className="w-3.5 h-3.5" />
                   Sector Analytics
-                </Link>
-                <Link href="/phase5/intelligence" className="flex items-center gap-1 hover:text-primary">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  All Reports
                 </Link>
               </div>
 
@@ -223,12 +246,6 @@ export default function BusinessDirectory() {
                     <Link href="/directory/analytics" className="flex items-center gap-2 cursor-pointer">
                       <PieChart className="w-3.5 h-3.5" />
                       Sector Analytics
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/phase5/intelligence" className="flex items-center gap-2 cursor-pointer">
-                      <TrendingUp className="w-3.5 h-3.5" />
-                      All Reports
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -274,30 +291,40 @@ export default function BusinessDirectory() {
               photography (right, cropped from the approved reference design). */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
             <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest border border-primary/20">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Organization Intelligence, Verified
-              </div>
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
                 Understand the organizations that shape Kenya
               </h1>
               <p className="text-primary text-sm sm:text-base font-bold tracking-wide">
-                Discover. Understand. Compare. Engage.
+                Discover. Understand. Engage.
               </p>
               <p className="text-muted-foreground text-xs sm:text-sm max-w-lg">
-                Search real, verified organizations across government, business and civil society — by sector, service or location.
+                Search real organizations across government, business and civil society — by sector, service or location.
               </p>
 
               {/* Premium Search Experience -- live, database-backed
-                  search-as-you-type. Real results only: shown below the box
-                  as the user types, distinct from pressing Enter (which goes
-                  to the full search page). No fake/instant suggestions. */}
+                  search-as-you-type (now from the first character, so typing
+                  "k" shows every real match, and each further keystroke
+                  re-filters to a narrower, still-real set -- never a cached
+                  stale list). Voice dictation via useVoiceDictation (same
+                  on-device SpeechRecognition pattern as AppLayout's global
+                  voice navigation, transcript goes into the search box, never
+                  routed or persisted). Real results only: shown below the
+                  box as the user types, distinct from pressing Enter (which
+                  goes to the full search page). No fake/instant suggestions. */}
               <div className="space-y-2 pt-1" ref={searchBoxRef}>
-                <div className="relative group">
-                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <div className={cn(
+                  "relative group rounded-2xl transition-all",
+                  searchFocused ? "ring-2 ring-primary/40 shadow-xl shadow-primary/10" : "shadow-lg"
+                )}>
+                  {/* Soft gradient wash behind the bar -- the "very
+                      beautiful" ask, kept subtle and on-brand (forest-green
+                      hue family, same as .gradient-text) rather than a loud
+                      new accent color. */}
+                  <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-r from-primary/15 via-transparent to-amber-400/10 opacity-70" aria-hidden="true" />
+                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
                   <Input
                     placeholder="Search organizations, sectors, services, counties..."
-                    className="h-16 pl-14 pr-14 bg-card text-foreground placeholder:text-muted-foreground rounded-2xl text-base font-medium shadow-lg border border-border focus-visible:ring-primary focus-visible:border-primary transition-all"
+                    className="relative h-16 pl-14 pr-24 bg-card text-foreground placeholder:text-muted-foreground rounded-2xl text-base font-medium border border-border focus-visible:ring-0 focus-visible:border-primary transition-all"
                     value={search}
                     onFocus={() => setSearchFocused(true)}
                     onChange={(e) => setSearch(e.target.value)}
@@ -309,15 +336,34 @@ export default function BusinessDirectory() {
                       if (e.key === "Escape") setSearchFocused(false);
                     }}
                   />
-                  {search && (
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
+                    {search && (
                       <button
                         onClick={() => setSearch("")}
+                        aria-label="Clear search"
                         className="p-2 text-muted-foreground hover:text-foreground rounded-full"
                       >
                         <X className="w-4 h-4" />
                       </button>
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => voiceSearch.start()}
+                      aria-label="Search by voice"
+                      aria-describedby="hub-voice-search-status"
+                      className={cn(
+                        "p-2.5 rounded-full transition-colors",
+                        voiceSearch.status === "listening" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                      )}
+                    >
+                      <Mic className={cn("w-4.5 h-4.5", voiceSearch.status === "listening" && "animate-pulse")} />
+                    </button>
+                  </div>
+                  <span id="hub-voice-search-status" className="sr-only" aria-live="polite">{voiceSearch.message}</span>
+                  {(voiceSearch.status === "unsupported" || voiceSearch.status === "error") && (
+                    <p role="status" className="absolute right-0 top-full mt-2 z-30 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md dark:border-amber-900 dark:bg-amber-950/80 dark:text-amber-100">
+                      {voiceSearch.message}
+                    </p>
                   )}
 
                   {/* Live results dropdown */}
@@ -328,10 +374,10 @@ export default function BusinessDirectory() {
                       ) : quickSearchResults && quickSearchResults.length > 0 ? (
                         <>
                           <div className="max-h-96 overflow-y-auto divide-y divide-border">
-                            {quickSearchResults.map((org: any) => (
+                            {quickSearchResults.map((org) => (
                               <Link
-                                key={org.id ?? `org-${org.organizationId}`}
-                                href={org.slug ? `/directory/${org.slug}` : "#"}
+                                key={org.organizationId}
+                                href={org.href ?? "#"}
                                 onClick={() => setSearchFocused(false)}
                                 className="flex items-center gap-3 p-3.5 hover:bg-muted transition-colors"
                               >
@@ -339,14 +385,10 @@ export default function BusinessDirectory() {
                                   <Building2 className="w-4.5 h-4.5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-start gap-1.5">
-                                    <span className="text-sm font-bold text-foreground break-words">{org.tradingName || org.name}</span>
-                                    {org.verificationStatus === "verified" && (
-                                      <ShieldCheck className="w-3.5 h-3.5 mt-0.5 text-emerald-600 shrink-0" />
-                                    )}
-                                  </div>
+                                  <span className="text-sm font-bold text-foreground break-words block">{org.name}</span>
                                   <div className="text-[11px] text-muted-foreground font-medium truncate">
-                                    {[org.category, org.county].filter(Boolean).join(" • ") || "Organization"}
+                                    <span className="capitalize">{org.kind}</span>
+                                    {org.matchedOn && ` • matched on ${org.matchedOn.type}: "${org.matchedOn.text}"`}
                                   </div>
                                 </div>
                                 <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -583,22 +625,13 @@ export default function BusinessDirectory() {
                 4. EXPLORE BY ECOSYSTEM
                ========================================== */}
             <section className="space-y-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                    EXPLORE BY ECOSYSTEM
-                  </h2>
-                  <p className="text-sm font-extrabold text-foreground">
-                    Navigate Kenya's 28 Organization Ecosystems
-                  </p>
-                </div>
-                <Link
-                  href="/directory/explore"
-                  className="flex items-center gap-1 self-start text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80 cursor-pointer sm:self-auto"
-                >
-                  Explore All Ecosystems
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                  EXPLORE BY ECOSYSTEM
+                </h2>
+                <p className="text-sm font-extrabold text-foreground">
+                  Navigate Kenya's 27 Organization Ecosystems
+                </p>
               </div>
 
               {/* Ecosystem cards, grouped into the 6 real UI sections from
