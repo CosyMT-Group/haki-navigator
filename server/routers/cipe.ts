@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db";
-import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses } from "../../drizzle/schema";
+import { consultations, cipeDiscussions, cipeMemoranda, cipeAnalyticsDaily, cipeIdentityVerifications, participationResponses, civicPolls } from "../../drizzle/schema";
 import { eq, and, desc, sql, count, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
@@ -1437,7 +1437,20 @@ FORMATTING REQUIREMENTS:
       const cat = (c.category || "").toLowerCase();
       return cat.includes("data") || cat.includes("technology") || cat.includes("regulatory") || cat.includes("tariff");
     }).length;
-    const pollsCount = 4;
+    // Real count of currently open polls, not the fabricated literal "4"
+    // this used to return regardless of actual poll state.
+    let pollsCount = 0;
+    if (db) {
+      try {
+        const [row] = await db
+          .select({ value: count() })
+          .from(civicPolls)
+          .where(eq(civicPolls.status, "active"));
+        pollsCount = Number(row?.value ?? 0);
+      } catch {
+        // honest zero over a broken query
+      }
+    }
 
     return {
       bills: billsCount,

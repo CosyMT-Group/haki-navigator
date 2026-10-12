@@ -6,20 +6,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { GuidedParticipationJourney } from "@/components/GuidedParticipationJourney";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
 import {
   BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle,
   Sparkles, HelpCircle, Send, MessageSquare, ExternalLink, ShieldCheck, Clock,
-  Users, Download, ThumbsUp, ChevronRight, Share2, CornerDownRight, Lightbulb, KeyRound, Fingerprint, Lock,
+  Users, Download, ThumbsUp, ChevronRight, ChevronDown, Share2, CornerDownRight, Lightbulb, KeyRound, Fingerprint, Lock,
   RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { useParticipationTracking } from "@/hooks/useParticipationTracking";
 
 export default function CipeConsultationDetail() {
   const [, params] = useRoute("/cipe/:slug");
   const slug = params?.slug || "";
+  const { markParticipated } = useParticipationTracking();
 
   const { data: consultation, isLoading, isError, refetch } = trpc.cipe.getConsultationBySlug.useQuery(
     { slug },
@@ -245,37 +248,40 @@ export default function CipeConsultationDetail() {
           </div>
         </Card>
 
-        {/* 13-STAGE KNOWLEDGE BEFORE PARTICIPATION WORKSPACE */}
-        <Tabs defaultValue="knowledge" className="space-y-6">
-          <TabsList className="bg-muted p-1.5 rounded-2xl gap-1 flex-wrap h-auto">
-            <TabsTrigger value="knowledge" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <BookOpen className="w-4 h-4 text-blue-600" />
-              1. Issue & Knowledge
-            </TabsTrigger>
-            <TabsTrigger value="laws" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <Scale className="w-4 h-4 text-purple-600" />
-              2. Laws & Documents
-            </TabsTrigger>
-            <TabsTrigger value="ask-haki" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              3. Ask HAKI Assistant
-            </TabsTrigger>
-            <TabsTrigger value="discussions" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <MessageSquare className="w-4 h-4 text-teal-600" />
-              4. Discussions ({discussions?.length || 0})
-            </TabsTrigger>
-            <TabsTrigger value="memoranda" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl">
-              <FileText className="w-4 h-4 text-indigo-600" />
-              5. Submit Memorandum
-            </TabsTrigger>
-            <TabsTrigger value="participate" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl bg-emerald-600 text-white">
-              <CheckCircle2 className="w-4 h-4" />
-              6. Give Feedback
-            </TabsTrigger>
-          </TabsList>
+        {/* ONE continuous page from here down -- no tabs, no sub-panels,
+            no second window. This consultation previously split Issue,
+            Laws, Ask HAKI, Discussions, Memorandum and Give Feedback into
+            6 separate tab panels (with "Give Feedback" itself hiding a
+            further 6-step wizard behind it), so simply participating meant
+            hunting through nested panels. Everything below is now ordinary
+            page content in reading order -- Learn, then (optional) Ask,
+            then the one real call to action (Give Feedback), with the
+            formal-memorandum path folded into a clearly secondary,
+            collapsed-by-default section for the organizations that need
+            it. The jump strip below just scrolls the same page; it never
+            swaps out content the way a tab did. */}
+        <nav className="sticky top-2 z-10 flex gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-border bg-background/95 p-2 backdrop-blur shadow-sm">
+          {[
+            { href: "#learn", label: "1. Learn", icon: BookOpen },
+            { href: "#ask", label: "2. Ask & Discuss", icon: MessageSquare },
+            { href: "#respond", label: "3. Give Feedback", icon: CheckCircle2 },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <item.icon className="w-3.5 h-3.5" />
+              {item.label}
+            </a>
+          ))}
+        </nav>
 
-          {/* STAGE 1: ISSUE & KNOWLEDGE BREAKDOWN */}
-          <TabsContent value="knowledge" className="space-y-6">
+        {/* SECTION 1: LEARN -- merges the old "Issue & Knowledge" and
+            "Laws & Documents" tabs into one scroll section; nothing here
+            was ever two different kinds of content, just two tabs. */}
+        <section id="learn" className="space-y-6 scroll-mt-20">
+            <SectionHeading step={1} icon={BookOpen} color="blue" title="Learn the Issue" subtitle="Read this first -- everything you need to understand before responding." />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Issue & Background */}
               <Card className="border-border">
@@ -384,10 +390,7 @@ export default function CipeConsultationDetail() {
                 </CardContent>
               </Card>
             </div>
-          </TabsContent>
 
-          {/* STAGE 2: LAWS, JOURNEYS & DOCUMENTS */}
-          <TabsContent value="laws" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Relevant Laws */}
               <Card className="border-border">
@@ -441,20 +444,33 @@ export default function CipeConsultationDetail() {
                 </CardContent>
               </Card>
             </div>
-          </TabsContent>
+        </section>
 
-          {/* STAGE 3: ASK HAKI CIVIC INTELLIGENCE AI ASSISTANT (PHASE 6) */}
-          <TabsContent value="ask-haki" className="space-y-6">
-            <Card className="border-amber-200 dark:border-amber-900/60 bg-amber-50/20 dark:bg-amber-950/10">
-              <CardHeader>
-                <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2 text-amber-900 dark:text-amber-200">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Ask HAKI — Civic Intelligence AI Assistant
-                </CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  Have questions about this consultation? Ask HAKI searches the HAKI Knowledge Graph, relevant statutes, and Kenya Law Reports to explain the issue objectively.
-                </CardDescription>
-              </CardHeader>
+        {/* SECTION 2: ASK -- optional. Ask HAKI and Discussions were each
+            their own mandatory top-level tab a visitor had to notice and
+            click into; both are the same real functionality, now inline
+            expand-in-place disclosures instead of separate panels. Ask
+            HAKI starts collapsed (quick AI help, opt-in); Discussions
+            starts open since it's genuinely useful to skim even without
+            posting. */}
+        <section id="ask" className="space-y-4 scroll-mt-20">
+          <SectionHeading step={2} icon={MessageSquare} color="teal" title="Ask Questions" subtitle="Optional. Ask HAKI AI instantly, or post a public question to the issuing authority." />
+
+          <Collapsible>
+            <Card className="border-amber-200 dark:border-amber-900/60 bg-amber-50/20 dark:bg-amber-950/10 overflow-hidden">
+              <CollapsibleTrigger className="w-full flex items-start justify-between gap-3 text-left group cursor-pointer">
+                <CardHeader className="flex-1">
+                  <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <Sparkles className="w-6 h-6 text-amber-500" />
+                    Ask HAKI — Civic Intelligence AI Assistant
+                  </CardTitle>
+                  <CardDescription className="text-muted-foreground">
+                    Have questions about this consultation? Ask HAKI searches the HAKI Knowledge Graph, relevant statutes, and Kenya Law Reports to explain the issue objectively.
+                  </CardDescription>
+                </CardHeader>
+                <ChevronDown className="w-5 h-5 mr-4 mt-5 shrink-0 text-amber-600 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
               <CardContent className="space-y-6">
                 {/* Chat Message Stream */}
                 <div className="space-y-4 max-h-[400px] overflow-y-auto p-4 rounded-2xl bg-card border border-border">
@@ -533,19 +549,23 @@ export default function CipeConsultationDetail() {
                   </Button>
                 </form>
               </CardContent>
+              </CollapsibleContent>
             </Card>
-          </TabsContent>
+          </Collapsible>
 
-          {/* STAGE 4: DISCUSSIONS & CLARIFICATIONS */}
-          <TabsContent value="discussions" className="space-y-6">
-            <Card className="border-border">
-              <CardHeader>
-                <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                  <MessageSquare className="w-5 h-5 text-teal-600" />
-                  Public Discussion & Official Clarifications
-                </CardTitle>
-                <CardDescription>Ask questions directly to the issuing authority or view official responses.</CardDescription>
-              </CardHeader>
+          <Collapsible defaultOpen>
+            <Card className="border-border overflow-hidden">
+              <CollapsibleTrigger className="w-full flex items-start justify-between gap-3 text-left group cursor-pointer">
+                <CardHeader className="flex-1">
+                  <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-teal-600" />
+                    Public Discussion & Official Clarifications ({discussions?.length || 0})
+                  </CardTitle>
+                  <CardDescription>Ask questions directly to the issuing authority or view official responses.</CardDescription>
+                </CardHeader>
+                <ChevronDown className="w-5 h-5 mr-4 mt-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
               <CardContent className="space-y-6">
                 {/* Post a Question */}
                 <form onSubmit={handlePostDiscussion} className="p-4 rounded-2xl bg-muted border border-border space-y-4">
@@ -608,21 +628,44 @@ export default function CipeConsultationDetail() {
                   )}
                 </div>
               </CardContent>
+              </CollapsibleContent>
             </Card>
-          </TabsContent>
+          </Collapsible>
+        </section>
 
-          {/* STAGE 5: SUBMIT FORMAL MEMORANDUM */}
-          <TabsContent value="memoranda" className="space-y-6">
-            <Card className="border-border">
-              <CardHeader>
-                <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-indigo-600" />
-                  Submit Formal Stakeholder Memorandum
-                </CardTitle>
-                <CardDescription>
-                  For NGOs, Professional Bodies, Businesses, Academic Institutions, and Individual Experts submitting comprehensive positions.
-                </CardDescription>
-              </CardHeader>
+        {/* SECTION 3: RESPOND -- the one real call to action on this page.
+            GuidedParticipationJourney is already its own well-orchestrated
+            single-flow wizard (6 short steps, one screen at a time, one
+            final submit); it just used to be buried behind a 6th tab most
+            visitors never reached. Now it's the natural next thing after
+            Learn/Ask, not a destination you have to go looking for. */}
+        <section id="respond" className="space-y-6 scroll-mt-20">
+          <SectionHeading step={3} icon={CheckCircle2} color="emerald" title="Give Your Feedback" subtitle="This is how your voice is formally counted toward this consultation." />
+          <GuidedParticipationJourney consultation={consultation} onComplete={() => markParticipated("consultations", slug)} />
+        </section>
+
+        {/* SECTION 4: FORMAL MEMORANDUM -- advanced path for organizations,
+            professional bodies, and experts. Deliberately secondary
+            (collapsed by default, visually quieter) since the vast
+            majority of citizens want Section 3, not this -- previously
+            this had equal top-level-tab billing with "Give Feedback",
+            which buried the one action most visitors actually need. */}
+        <section className="scroll-mt-20">
+          <Collapsible>
+            <Card className="border-border overflow-hidden">
+              <CollapsibleTrigger className="w-full flex items-start justify-between gap-3 text-left group cursor-pointer">
+                <CardHeader className="flex-1">
+                  <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-muted-foreground">
+                    <FileText className="w-5 h-5 text-indigo-600" />
+                    Advanced: Submit a Formal Memorandum
+                  </CardTitle>
+                  <CardDescription>
+                    For NGOs, Professional Bodies, Businesses, Academic Institutions, and Individual Experts submitting comprehensive positions.
+                  </CardDescription>
+                </CardHeader>
+                <ChevronDown className="w-5 h-5 mr-4 mt-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
               <CardContent>
                 <form onSubmit={handleSubmitMemo} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -728,14 +771,32 @@ export default function CipeConsultationDetail() {
                   />
                 )}
               </CardContent>
+              </CollapsibleContent>
             </Card>
-          </TabsContent>
-
-          {/* STAGE 6: GIVE CITIZEN FEEDBACK */}
-          <TabsContent value="participate" className="space-y-6">
-            <GuidedParticipationJourney consultation={consultation} />
-          </TabsContent>
-        </Tabs>
+          </Collapsible>
+        </section>
       </div>
+  );
+}
+
+function SectionHeading({ step, icon: Icon, color, title, subtitle }: { step: number; icon: React.ComponentType<{ className?: string }>; color: "blue" | "teal" | "emerald"; title: string; subtitle: string }) {
+  const colorClasses = {
+    blue: { badge: "bg-blue-600", icon: "text-blue-600" },
+    teal: { badge: "bg-teal-600", icon: "text-teal-600" },
+    emerald: { badge: "bg-emerald-600", icon: "text-emerald-600" },
+  }[color];
+  return (
+    <div className="flex items-start gap-3">
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-white", colorClasses.badge)}>
+        {step}
+      </span>
+      <div className="min-w-0 space-y-0.5 pt-0.5">
+        <h2 className="flex items-center gap-2 text-lg font-black uppercase tracking-tight text-foreground">
+          <Icon className={cn("w-5 h-5", colorClasses.icon)} />
+          {title}
+        </h2>
+        <p className="text-xs text-muted-foreground">{subtitle}</p>
+      </div>
+    </div>
   );
 }

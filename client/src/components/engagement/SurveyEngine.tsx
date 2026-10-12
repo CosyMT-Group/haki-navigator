@@ -12,6 +12,7 @@ import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
 
 interface SurveyEngineProps {
   surveySlug: string;
+  onSubmitted?: () => void;
 }
 
 type AnswerValue = { answerText?: string; answerChoicesJson?: string[] };
@@ -22,7 +23,7 @@ type AnswerValue = { answerText?: string; answerChoicesJson?: string[] };
  * single-question shape: every question here is answered together and
  * submitted as one civic_survey_responses row (server/routers/surveys.ts).
  */
-export default function SurveyEngine({ surveySlug }: SurveyEngineProps) {
+export default function SurveyEngine({ surveySlug, onSubmitted }: SurveyEngineProps) {
   const { isAuthenticated } = useAuth();
   const [answers, setAnswers] = useState<Record<number, AnswerValue>>({});
   const [receiptCode, setReceiptCode] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export default function SurveyEngine({ surveySlug }: SurveyEngineProps) {
     onSuccess: (res) => {
       setReceiptCode(res.receiptCode);
       toast.success("Survey submitted -- thank you for your response.");
+      onSubmitted?.();
     },
     onError: (err) => toast.error(err.message || "Failed to submit survey."),
   });

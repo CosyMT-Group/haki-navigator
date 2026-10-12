@@ -13,6 +13,7 @@ import ParticipationReceipt from "@/components/engagement/ParticipationReceipt";
 
 interface PetitionEngineProps {
   petitionSlug: string;
+  onSigned?: () => void;
 }
 
 /**
@@ -23,7 +24,7 @@ interface PetitionEngineProps {
  * collection UI is inherently campaign-shaped (live meter + share), unlike
  * any other CIPE domain's UI.
  */
-export default function PetitionEngine({ petitionSlug }: PetitionEngineProps) {
+export default function PetitionEngine({ petitionSlug, onSigned }: PetitionEngineProps) {
   const { isAuthenticated } = useAuth();
   const [comment, setComment] = useState("");
   const [signedReceipt, setSignedReceipt] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export default function PetitionEngine({ petitionSlug }: PetitionEngineProps) {
       setSignedReceipt(res.referenceCode);
       toast.success("Your signature has been recorded.");
       utils.petitions.getPetitionBySlug.invalidate({ slug: petitionSlug });
+      onSigned?.();
     },
     onError: (err) => toast.error(err.message || "Failed to sign petition."),
   });

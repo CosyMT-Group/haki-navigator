@@ -19,6 +19,41 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { cn } from "@/lib/utils";
+import { useParticipationTracking } from "@/hooks/useParticipationTracking";
+
+// Visual identity per segment, used by the panel grid below. Full literal
+// class strings (never interpolated) so Tailwind's scanner can see them.
+const SEGMENT_ACCENTS = {
+  blue: {
+    border: "border-blue-200 dark:border-blue-900",
+    activeState: "data-[state=active]:border-blue-500 data-[state=active]:ring-2 data-[state=active]:ring-blue-500/20",
+    iconBg: "bg-blue-100 dark:bg-blue-950",
+    iconText: "text-blue-600",
+    badgeBg: "bg-blue-600",
+  },
+  purple: {
+    border: "border-purple-200 dark:border-purple-900",
+    activeState: "data-[state=active]:border-purple-500 data-[state=active]:ring-2 data-[state=active]:ring-purple-500/20",
+    iconBg: "bg-purple-100 dark:bg-purple-950",
+    iconText: "text-purple-600",
+    badgeBg: "bg-purple-600",
+  },
+  fuchsia: {
+    border: "border-fuchsia-200 dark:border-fuchsia-900",
+    activeState: "data-[state=active]:border-fuchsia-500 data-[state=active]:ring-2 data-[state=active]:ring-fuchsia-500/20",
+    iconBg: "bg-fuchsia-100 dark:bg-fuchsia-950",
+    iconText: "text-fuchsia-600",
+    badgeBg: "bg-fuchsia-600",
+  },
+  rose: {
+    border: "border-rose-200 dark:border-rose-900",
+    activeState: "data-[state=active]:border-rose-500 data-[state=active]:ring-2 data-[state=active]:ring-rose-500/20",
+    iconBg: "bg-rose-100 dark:bg-rose-950",
+    iconText: "text-rose-600",
+    badgeBg: "bg-rose-600",
+  },
+} as const;
 
 export default function CipeHub() {
   const { user } = useAuth();
@@ -94,6 +129,46 @@ export default function CipeHub() {
   const [selectedPetitionSlug, setSelectedPetitionSlug] = useState<string | null>(null);
   const [selectedPollSlug, setSelectedPollSlug] = useState<string | null>(null);
 
+  // "New for you" badge counts -- real open-item totals minus what this
+  // device has actually recorded participating in (useParticipationTracking),
+  // never a fabricated figure. Recomputes live as items are submitted.
+  const { countNew, markParticipated } = useParticipationTracking();
+  const openConsultationSlugs = (consultations || [])
+    .filter((c: any) => !c.collectionWindowEnd || new Date(c.collectionWindowEnd).getTime() > Date.now())
+    .map((c: any) => c.slug);
+  const openPollSlugs = (polls || [])
+    .filter((p: any) => p.status !== "completed" && p.status !== "closed")
+    .map((p: any) => p.slug);
+  const openSurveySlugs = (surveys || []).filter((s: any) => s.status === "open").map((s: any) => s.slug);
+  const openPetitionSlugs = (petitions || []).filter((p: any) => p.status === "collecting").map((p: any) => p.slug);
+
+  const segments = [
+    {
+      value: "consultations", label: "Consultations", icon: BookOpen, accent: SEGMENT_ACCENTS.blue,
+      description: "Bills, budgets & policy reviews open for comment",
+      openCount: consultations?.length || 0,
+      newCount: countNew("consultations", openConsultationSlugs),
+    },
+    {
+      value: "polls", label: "Polls", icon: Vote, accent: SEGMENT_ACCENTS.purple,
+      description: "Quick opinion polls, answered in under 30 seconds",
+      openCount: polls?.length || 0,
+      newCount: countNew("polls", openPollSlugs),
+    },
+    {
+      value: "surveys", label: "Surveys", icon: ClipboardCheck, accent: SEGMENT_ACCENTS.fuchsia,
+      description: "Multi-question instruments for deeper, structured input",
+      openCount: surveys?.length || 0,
+      newCount: countNew("surveys", openSurveySlugs),
+    },
+    {
+      value: "petitions", label: "Petitions", icon: Users2, accent: SEGMENT_ACCENTS.rose,
+      description: "Citizen-started causes gathering signatures",
+      openCount: petitions?.length || 0,
+      newCount: countNew("petitions", openPetitionSlugs),
+    },
+  ] as const;
+
   return (
 
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
@@ -143,34 +218,62 @@ export default function CipeHub() {
           <StatGroup icon={<ShieldCheck className="w-5 h-5 text-teal-600" />} value="Not yet tracked" label="Knowledge Completion" small />
         </div>
 
-        {/* Main Navigation Tabs */}
+        {/* Segment Panels -- the 4 real participation domains
+            (Consultations/Polls/Surveys/Petitions) each previously lived
+            as an identical thin pill in one flat tab strip alongside
+            Analytics and Institution, with nothing to tell a first-time
+            visitor they're 4 distinct "places" rather than 6 equal-weight
+            menu items. Each is now its own clearly-bordered, colour-coded
+            card with a real open-item count and a "N new" badge (real
+            open count minus what this device has actually participated
+            in, via useParticipationTracking -- never fabricated) that
+            shrinks as you participate. Analytics/Institution are support
+            tools, not participation domains, so they stay as a small
+            secondary row rather than competing for the same visual weight. */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-muted p-1 rounded-2xl gap-1 flex flex-wrap sm:flex-nowrap h-auto sm:h-9">
-            <TabsTrigger value="consultations" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <BookOpen className="w-4 h-4 shrink-0 text-blue-600" />
-              <span className="truncate">Consultations ({consultations?.length || 0})</span>
-            </TabsTrigger>
-            <TabsTrigger value="polls" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none bg-blue-50/50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-              <Vote className="w-4 h-4 shrink-0 text-blue-600" />
-              <span className="truncate">Polls (&lt; 30s)</span>
-            </TabsTrigger>
-            <TabsTrigger value="surveys" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <ClipboardCheck className="w-4 h-4 shrink-0 text-purple-600" />
-              <span className="truncate">Surveys ({surveys?.length || 0})</span>
-            </TabsTrigger>
-            <TabsTrigger value="petitions" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <FileText className="w-4 h-4 shrink-0 text-rose-600" />
-              <span className="truncate">Petitions ({petitions?.length || 0})</span>
-            </TabsTrigger>
-            <TabsTrigger value="analytics" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <BarChart3 className="w-4 h-4 shrink-0 text-emerald-600" />
-              <span className="truncate">Analytics</span>
-            </TabsTrigger>
-            <TabsTrigger value="publish" className="gap-2 font-bold text-xs uppercase tracking-wider rounded-xl flex-1 sm:flex-none">
-              <Building2 className="w-4 h-4 shrink-0 text-amber-600" />
-              <span className="truncate">Institution</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="space-y-3">
+            <TabsList className="h-auto w-full grid grid-cols-2 sm:grid-cols-4 gap-3 bg-transparent p-0">
+              {segments.map((seg) => {
+                const Icon = seg.icon;
+                return (
+                  <TabsTrigger
+                    key={seg.value}
+                    value={seg.value}
+                    className={cn(
+                      "h-auto flex-col items-start justify-start gap-0 rounded-2xl border-2 bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md data-[state=active]:shadow-md data-[state=active]:bg-card",
+                      seg.accent.border,
+                      seg.accent.activeState,
+                    )}
+                  >
+                    <div className="flex w-full items-start justify-between">
+                      <div className={cn("flex h-9 w-9 items-center justify-center rounded-xl", seg.accent.iconBg)}>
+                        <Icon className={cn("w-5 h-5", seg.accent.iconText)} />
+                      </div>
+                      {seg.newCount > 0 && (
+                        <span className={cn("inline-flex items-center justify-center h-5 px-1.5 rounded-full text-[10px] font-black text-white shrink-0", seg.accent.badgeBg)}>
+                          {seg.newCount} new
+                        </span>
+                      )}
+                    </div>
+                    <span className="mt-2.5 text-sm font-black uppercase tracking-wide text-foreground">{seg.label}</span>
+                    <span className="text-[11px] text-muted-foreground leading-snug font-medium normal-case line-clamp-2">{seg.description}</span>
+                    <span className="mt-2 text-[11px] font-bold text-muted-foreground">{seg.openCount} open now</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+
+            <TabsList className="h-auto w-fit flex gap-2 bg-transparent p-0">
+              <TabsTrigger value="analytics" className="h-8 gap-1.5 rounded-full border border-border bg-muted px-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">
+                <BarChart3 className="w-3.5 h-3.5" />
+                Analytics
+              </TabsTrigger>
+              <TabsTrigger value="publish" className="h-8 gap-1.5 rounded-full border border-border bg-muted px-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">
+                <Building2 className="w-3.5 h-3.5" />
+                Institution
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* TAB 1: CONSULTATIONS GRID */}
           <TabsContent value="consultations" className="space-y-6">
@@ -317,7 +420,7 @@ export default function CipeHub() {
             {selectedPollSlug ? (
               <div className="space-y-3">
                 <Button variant="outline" size="sm" onClick={() => setSelectedPollSlug(null)} className="text-xs font-bold">← Back to Polls</Button>
-                <IntelligentPollExperience pollSlug={selectedPollSlug} />
+                <IntelligentPollExperience pollSlug={selectedPollSlug} onCompleted={() => markParticipated("polls", selectedPollSlug)} />
               </div>
             ) : (
               <>
@@ -371,7 +474,7 @@ export default function CipeHub() {
             {selectedSurveySlug ? (
               <div className="space-y-3">
                 <Button variant="outline" size="sm" onClick={() => setSelectedSurveySlug(null)} className="text-xs font-bold">← Back to Surveys</Button>
-                <SurveyEngine surveySlug={selectedSurveySlug} />
+                <SurveyEngine surveySlug={selectedSurveySlug} onSubmitted={() => markParticipated("surveys", selectedSurveySlug)} />
               </div>
             ) : (
               <>
@@ -416,7 +519,7 @@ export default function CipeHub() {
             {selectedPetitionSlug ? (
               <div className="space-y-3">
                 <Button variant="outline" size="sm" onClick={() => setSelectedPetitionSlug(null)} className="text-xs font-bold">← Back to Petitions</Button>
-                <PetitionEngine petitionSlug={selectedPetitionSlug} />
+                <PetitionEngine petitionSlug={selectedPetitionSlug} onSigned={() => markParticipated("petitions", selectedPetitionSlug)} />
               </div>
             ) : (
               <>
