@@ -17,6 +17,17 @@ import { serveStatic, setupVite } from "./vite";
 import { getDb } from "../db";
 import { getEventBus } from "./eventBus";
 import { ensureCacheInvalidationSubscription } from "./cache";
+import { ENV } from "./env";
+
+// Every session cookie is an HMAC-signed JWT keyed on this secret (see
+// sdk.ts's getSessionSecret/signSession/verifySession) -- an unset secret
+// silently signs with an empty key, which is forgeable. Fail loudly instead
+// of starting an app that looks like it has working auth but doesn't.
+if (!ENV.cookieSecret) {
+  throw new Error(
+    "SESSION_SECRET (or JWT_SECRET) is not set. Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\" and set it as SESSION_SECRET.",
+  );
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -126,7 +137,7 @@ async function startServer() {
     serveStatic(app);
   }
 
-  const port = 3000;
+  const port = Number(process.env.PORT) || 3000;
 
   server.listen(port, "0.0.0.0", () => {
     console.log(`Server running on http://0.0.0.0:${port}/`);

@@ -51,7 +51,7 @@ const CURATED_CATEGORY_LABELS = new Set([
 ]);
 
 async function main() {
-  const pool = new Pool({ connectionString: process.env.CANONICAL_DATABASE_URL });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL });
   const db = drizzle(pool);
 
   const rows = await db

@@ -54,7 +54,7 @@ const ACRONYM_FIXUPS: [RegExp, string][] = [
 ];
 
 async function main() {
-  const pool = new Pool({ connectionString: process.env.CANONICAL_DATABASE_URL });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL });
   const db = drizzle(pool);
 
   // Step 1: attribute/classification separation.

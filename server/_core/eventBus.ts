@@ -441,8 +441,14 @@ export async function getEventBus(): Promise<EventBusTransport> {
     // this at module/server-startup time, before any request has forced
     // `getDb()`, would otherwise see the "initializing" placeholder status.
     const status = await resolveDatabaseRuntimeStatus();
-    const dbUrl = process.env.CANONICAL_DATABASE_URL || process.env.DATABASE_URL;
-    const usePostgres = status.mode === "managed" && Boolean(dbUrl) && /^postgres(?:ql)?:\/\//i.test(dbUrl ?? "");
+    // Same resolution as server/db.ts's getDb(): whichever of
+    // DATABASE_URL/CANONICAL_DATABASE_URL actually looks like a Postgres URL
+    // wins, not a plain `||` (a non-Postgres auto-injected DATABASE_URL must
+    // not shadow a valid CANONICAL_DATABASE_URL).
+    const isPgUrl = (u: string | undefined): u is string =>
+      Boolean(u && /^postgres(?:ql)?:\/\//i.test(u));
+    const dbUrl = [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPgUrl);
+    const usePostgres = status.mode === "managed" && isPgUrl(dbUrl);
 
     let instance: EventBusTransport;
     if (usePostgres) {

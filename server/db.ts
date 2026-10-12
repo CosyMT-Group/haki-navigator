@@ -45,9 +45,22 @@ export async function getDb(): Promise<any> {
 
   _initializingPromise = (async () => {
     const isTestMode = process.env.HAKI_TEST_MODE === "true";
-    const dbUrl = isTestMode ? undefined : process.env.CANONICAL_DATABASE_URL || process.env.DATABASE_URL;
+    // DATABASE_URL is the standardized connection string (what drizzle-kit
+    // and every standard Postgres tool read). CANONICAL_DATABASE_URL is kept
+    // as a deprecated alias -- NOT a plain `||` fallback, because some
+    // hosting environments auto-inject their own DATABASE_URL pointing at a
+    // different (and historically non-Postgres) database. Whichever of the
+    // two actually looks like a Postgres URL wins, preferring DATABASE_URL
+    // when both qualify; if neither does, DATABASE_URL is kept so the
+    // existing "skipping non-Postgres URL" warning below still fires.
+    const isPg = (u: string | undefined): u is string =>
+      Boolean(u && /^postgres(?:ql)?:\/\//i.test(u));
+    const dbUrl = isTestMode
+      ? undefined
+      : [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPg)
+        ?? process.env.DATABASE_URL;
 
-    const isPostgresUrl = Boolean(dbUrl && /^postgres(?:ql)?:\/\//i.test(dbUrl));
+    const isPostgresUrl = isPg(dbUrl);
 
     if (isTestMode) {
       console.info("[Database] Test mode uses the isolated embedded fixture database.");

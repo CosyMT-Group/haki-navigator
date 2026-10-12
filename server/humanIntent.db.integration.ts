@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 
-const canonicalDatabaseUrl = process.env.CANONICAL_DATABASE_URL;
+const canonicalDatabaseUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
 if (canonicalDatabaseUrl) process.env.DATABASE_URL = canonicalDatabaseUrl;
 const describeWithCanonicalDatabase = canonicalDatabaseUrl ? describe : describe.skip;
 

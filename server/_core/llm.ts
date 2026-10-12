@@ -213,12 +213,10 @@ const normalizeToolChoice = (
 };
 
 const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+  `${ENV.llmApiBaseUrl.replace(/\/$/, "")}/chat/completions`;
 
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
+  if (!ENV.llmApiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
 };
@@ -271,8 +269,8 @@ const normalizeResponseFormat = ({
 const RETRY_MAX_RETRIES = 4;
 const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
-// Without this, an unreachable or stalled upstream (e.g. forge.manus.im
-// unreachable from a local/offline dev environment) left `fetch` hanging
+// Without this, an unreachable or stalled upstream (e.g. the configured LLM
+// provider unreachable from a local/offline dev environment) left `fetch` hanging
 // forever: no error ever threw, so callers' try/catch fallbacks never ran
 // and the request sat "pending" indefinitely in the UI.
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -369,11 +367,13 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   const payload: Record<string, unknown> = {
     messages: messages.map(normalizeMessage),
+    // Every call site in this codebase was written against a gateway that
+    // defaulted the model server-side -- a real OpenAI-compatible API
+    // requires one on every request, so an unset model here is a hard
+    // error upstream, not a sensible default. LLM_MODEL lets a deployment
+    // point this at whichever model its key has access to.
+    model: model ?? process.env.LLM_MODEL ?? "gpt-4o-mini",
   };
-
-  if (model) {
-    payload.model = model;
-  }
 
   if (tools && tools.length > 0) {
     payload.tools = tools;
@@ -414,7 +414,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${ENV.llmApiKey}`,
     },
     body: JSON.stringify(payload),
   });
@@ -444,12 +444,10 @@ export type ModelsResponse = {
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertApiKey();
 
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
+  const url = `${ENV.llmApiBaseUrl.replace(/\/$/, "")}/models`;
 
   const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
+    headers: { authorization: `Bearer ${ENV.llmApiKey}` },
   });
 
   if (!response.ok) {

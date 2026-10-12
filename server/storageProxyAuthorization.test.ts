@@ -104,7 +104,7 @@ describe("storage-proxy authorization — real HTTP route", () => {
   let server: ReturnType<typeof createServer>;
   let baseUrl: string;
 
-  it("rejects an anonymous HTTP request to /manus-storage/* with 401, before any redirect", async () => {
+  it("rejects an anonymous HTTP request to /storage/* with 401, before any redirect", async () => {
     const app = express();
     registerStorageProxy(app);
     server = createServer(app);
@@ -113,7 +113,7 @@ describe("storage-proxy authorization — real HTTP route", () => {
     if (!address || typeof address === "string") throw new Error("Failed to bind test server");
     baseUrl = `http://127.0.0.1:${address.port}`;
 
-    const res = await fetch(`${baseUrl}/manus-storage/test/whatever.pdf`, { redirect: "manual" });
+    const res = await fetch(`${baseUrl}/storage/test/whatever.pdf`, { redirect: "manual" });
     expect(res.status).toBe(401);
   }, 60000); // pays the one-time PGlite master-reseed cost (see server/db.ts)
 

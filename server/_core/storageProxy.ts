@@ -1,5 +1,4 @@
 import type { Express } from "express";
-import { ENV } from "./env";
 import { createContext } from "./context";
 import { getDb } from "../db";
 import { taskEvidence } from "../../drizzle/schema";
@@ -7,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { assertWorkspaceAccess } from "../routers/founder";
 import type { User } from "../../drizzle/schema";
+import { storageGetSignedUrl } from "../storage";
 
 export type StorageAuthorizationResult =
   | { ok: true }
@@ -17,9 +17,8 @@ export type StorageAuthorizationResult =
  *
  * CLOSED BY DEFAULT: there is currently no legitimate public-asset storage
  * path anywhere in this codebase (business_profiles.logoUrl/coverImageUrl are
- * plain external URL strings, never written via storagePut; imageGeneration.ts's
- * generateImage() has zero callers). The only real, live consumer of storagePut
- * output is server/routers/founder.ts's task_evidence feature, which is
+ * plain external URL strings, never written via storagePut). The only real,
+ * live consumer of storagePut output is server/routers/founder.ts's task_evidence feature, which is
  * confidential-by-default and workspace-scoped. So: a key is only ever
  * authorized if it resolves to a real task_evidence row AND the requesting
  * user has access to that row's workspace (same assertWorkspaceAccess check
@@ -61,7 +60,7 @@ export async function resolveStorageAuthorization(
 }
 
 export function registerStorageProxy(app: Express) {
-  app.get("/manus-storage/*", async (req, res) => {
+  app.get("/storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
     if (!key) {
       res.status(400).send("Missing storage key");
@@ -81,35 +80,8 @@ export function registerStorageProxy(app: Express) {
       return;
     }
 
-    if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-      res.status(500).send("Storage proxy not configured");
-      return;
-    }
-
     try {
-      const forgeUrl = new URL(
-        "v1/storage/presign/get",
-        ENV.forgeApiUrl.replace(/\/+$/, "") + "/",
-      );
-      forgeUrl.searchParams.set("path", key);
-
-      const forgeResp = await fetch(forgeUrl, {
-        headers: { Authorization: `Bearer ${ENV.forgeApiKey}` },
-      });
-
-      if (!forgeResp.ok) {
-        const body = await forgeResp.text().catch(() => "");
-        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
-        res.status(502).send("Storage backend error");
-        return;
-      }
-
-      const { url } = (await forgeResp.json()) as { url: string };
-      if (!url) {
-        res.status(502).send("Empty signed URL from backend");
-        return;
-      }
-
+      const url = await storageGetSignedUrl(key);
       res.set("Cache-Control", "no-store");
       res.redirect(307, url);
     } catch (err) {

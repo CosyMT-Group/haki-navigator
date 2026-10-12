@@ -9,7 +9,6 @@ expertMode = true
 [userenv]
 
 [userenv.shared]
-JWT_SECRET = "use-session-secret-placeholder"
 NODE_ENV = "development"
 
 [workflows]
