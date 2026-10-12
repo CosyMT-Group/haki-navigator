@@ -3,6 +3,30 @@ import { trpc } from "../lib/trpc";
 import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { ShieldCheck, Lock, Smartphone, CheckCircle2, AlertCircle, RefreshCw, KeyRound, Fingerprint, X } from "lucide-react";
 
+// Kenyan mobile numbers are stored/displayed only in +254 form, but
+// citizens overwhelmingly type the familiar 07.../01... local format --
+// accept any of 07XXXXXXXX, 01XXXXXXXX, 7XXXXXXXX/1XXXXXXXX, 254XXXXXXXXX
+// or +254XXXXXXXXX and normalize all of them to the one canonical
+// +254XXXXXXXXX shape before it ever reaches the backend.
+function normalizeKenyanPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  let national: string | null = null;
+  if (digits.length === 10 && (digits.startsWith("07") || digits.startsWith("01"))) {
+    national = digits.slice(1);
+  } else if (digits.length === 9 && (digits.startsWith("7") || digits.startsWith("1"))) {
+    national = digits;
+  } else if (digits.length === 12 && digits.startsWith("254")) {
+    national = digits.slice(3);
+  }
+  if (!national || national.length !== 9) return null;
+  return `+254${national}`;
+}
+
+// Kenyan National ID numbers are numeric, 6-8 digits.
+function isValidNationalId(raw: string): boolean {
+  return /^\d{6,8}$/.test(raw);
+}
+
 interface CipeIdentityVerificationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -90,18 +114,19 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
   const handleRequestOtp = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!nationalId || nationalId.trim().length < 5) {
-      setErrorMsg("Please enter a valid National ID or Passport Number (minimum 5 characters).");
+    if (!isValidNationalId(nationalId)) {
+      setErrorMsg("Enter a valid National ID number (6-8 digits, numbers only).");
       return;
     }
-    if (!phone || phone.trim().length < 8) {
-      setErrorMsg("Please enter a valid Mobile Phone Number.");
+    const normalizedPhone = normalizeKenyanPhone(phone);
+    if (!normalizedPhone) {
+      setErrorMsg("Enter a valid Kenyan mobile number, e.g. 0712345678 or +254712345678.");
       return;
     }
 
     requestOtpMutation.mutate({
       nationalId: nationalId.trim(),
-      phoneNumber: phone.trim(),
+      phoneNumber: normalizedPhone,
       consultationId,
     });
   };
@@ -208,20 +233,22 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  1. National ID or Passport Number <span className="text-rose-500">*</span>
+                  1. National ID Number <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <Fingerprint className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={nationalId}
-                    onChange={(e) => setNationalId(e.target.value)}
+                    onChange={(e) => setNationalId(e.target.value.replace(/\D/g, "").slice(0, 8))}
                     placeholder="e.g. 28475912"
+                    maxLength={8}
                     className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-white"
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Used solely to verify unique Kenyan citizenship or residence.
+                  6-8 digits. Used solely to verify unique Kenyan citizenship or residence.
                 </p>
               </div>
 
@@ -233,14 +260,15 @@ export const CipeIdentityVerificationModal: React.FC<CipeIdentityVerificationMod
                   <Smartphone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="tel"
+                    inputMode="numeric"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, "").slice(0, 13))}
                     placeholder="e.g. 0712345678 or +254712345678"
                     className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-white"
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  An OTP verification code will be dispatched to this mobile line.
+                  Stored and displayed as +254. 07.../01... is converted automatically.
                 </p>
               </div>
 

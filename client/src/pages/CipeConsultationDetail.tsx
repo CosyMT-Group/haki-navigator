@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { GuidedParticipationJourney } from "@/components/GuidedParticipationJourney";
 import { CipeIdentityVerificationModal } from "@/components/CipeIdentityVerificationModal";
 import {
-  ArrowLeft, BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle,
+  BookOpen, Building2, Scale, FileText, CheckCircle2, AlertTriangle,
   Sparkles, HelpCircle, Send, MessageSquare, ExternalLink, ShieldCheck, Clock,
   Users, Download, ThumbsUp, ChevronRight, Share2, CornerDownRight, Lightbulb, KeyRound, Fingerprint, Lock,
   RefreshCw
@@ -27,12 +27,12 @@ export default function CipeConsultationDetail() {
   );
 
   const { data: discussions, isError: isDiscussionsError, refetch: refetchDiscussions } = trpc.cipe.getDiscussions.useQuery(
-    { consultationId: consultation?.id || 101 },
+    { consultationId: consultation?.id ?? 0 },
     { enabled: !!consultation?.id }
   );
 
   const { refetch: refetchMemoranda } = trpc.cipe.getMemoranda.useQuery(
-    { consultationId: consultation?.id || 101 },
+    { consultationId: consultation?.id ?? 0 },
     { enabled: !!consultation?.id }
   );
 
@@ -146,17 +146,6 @@ export default function CipeConsultationDetail() {
     });
   };
 
-  // Feedback Survey State
-  const [ratingVal, setRatingVal] = useState<number>(4);
-  const [feedbackText, setFeedbackText] = useState("");
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
-
-  const handleSurveySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedbackSubmitted(true);
-    toast.success("Thank you! Your verified participation receipt has been registered.");
-  };
-
   if (isLoading) {
     return (
         <div className="max-w-5xl mx-auto px-4 py-12 space-y-6">
@@ -203,57 +192,55 @@ export default function CipeConsultationDetail() {
 
   return (
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-        {/* Navigation Breadcrumb */}
-        <Link href="/cipe">
-          <Button variant="ghost" className="gap-2 font-bold text-xs uppercase tracking-wider text-muted-foreground">
-            <ArrowLeft className="w-4 h-4" />
-            Back to CIPE Hub
-          </Button>
-        </Link>
-
-        {/* Consultation Hero Card — intentionally a fixed dark navy surface
-            regardless of site theme (same pattern as BusinessProfile's org
-            header), not a themed card */}
-        <Card className="border-slate-800 shadow-sm bg-slate-900 text-white overflow-hidden relative">
-          <div className="p-6 md:p-8 space-y-6 relative z-10">
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge className="bg-blue-600 text-white border-none font-bold text-[10px] uppercase">
-                {consultation.category}
-              </Badge>
-              <Badge className="bg-slate-800 text-slate-300 border-slate-700 font-bold text-[10px] uppercase">
-                {consultation.jurisdiction}
-              </Badge>
-              <span className="text-xs text-slate-400 flex items-center gap-1.5 ml-auto">
-                <Clock className="w-4 h-4 text-amber-400" />
-                Closes {new Date(consultation.collectionWindowEnd).toLocaleDateString("en-KE", { month: "long", day: "numeric", year: "numeric" })}
+        {/* Consultation Hero -- compact dark navy surface, fixed regardless
+            of site theme (same pattern as BusinessProfile's org header).
+            The page's own "Back to CIPE Hub" button was removed: AppLayout's
+            breadcrumb (Home > Public Participation) one row up already
+            provides that navigation -- having both was two back-controls
+            for one action. Tightened from a 4-row p-8 card to 3 compact
+            rows (title+badges+deadline, mandate as one line instead of its
+            own boxed panel, stats+status on one thin bottom row). */}
+        <Card className="border-slate-800 shadow-sm bg-slate-900 text-white overflow-hidden">
+          <div className="p-4 md:p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-blue-600 text-white border-none font-bold text-[10px] uppercase">
+                    {consultation.category}
+                  </Badge>
+                  <Badge className="bg-slate-800 text-slate-300 border-slate-700 font-bold text-[10px] uppercase">
+                    {consultation.jurisdiction}
+                  </Badge>
+                </div>
+                <h1 className="text-xl md:text-2xl font-black tracking-tight leading-snug">
+                  {consultation.title}
+                </h1>
+                <p className="text-xs font-semibold text-blue-300 flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5" />
+                  {consultation.verifiedIssuerName}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs text-slate-400 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-400" />
+                Closes {new Date(consultation.collectionWindowEnd).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
               </span>
             </div>
 
-            <div className="space-y-2">
-              <h1 className="text-2xl md:text-3xl font-black tracking-tight leading-snug">
-                {consultation.title}
-              </h1>
-              <p className="text-sm font-semibold text-blue-300 flex items-center gap-2">
-                <Building2 className="w-4 h-4" />
-                {consultation.verifiedIssuerName}
-              </p>
-            </div>
+            <p className="text-[11px] text-slate-400">
+              <span className="font-bold uppercase tracking-wider text-blue-400">Mandate: </span>
+              {consultation.mandateSource}
+            </p>
 
-            <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 text-xs text-slate-300 space-y-1">
-              <span className="font-bold uppercase tracking-wider text-[10px] text-blue-400 block">Statutory Mandate & Authorization</span>
-              <p>{consultation.mandateSource}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-800 text-xs text-slate-400">
-              <div className="flex gap-6">
-                <span><strong className="text-white">{consultation.responseCount}</strong> Citizen Responses</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+              <div className="flex gap-4">
+                <span><strong className="text-white">{consultation.responseCount}</strong> Responses</span>
                 <span><strong className="text-white">{consultation.memorandaCount}</strong> Memoranda</span>
                 <span><strong className="text-white">{consultation.askHakiCount}</strong> AI Queries</span>
               </div>
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                <ShieldCheck className="w-4 h-4" />
-                Knowledge-First Participation Active
-              </div>
+              <span className="flex items-center gap-1.5 text-emerald-400 font-bold uppercase tracking-wider">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Knowledge-First
+              </span>
             </div>
           </div>
         </Card>
@@ -321,11 +308,15 @@ export default function CipeConsultationDetail() {
                 <CardContent className="space-y-4 text-sm leading-relaxed">
                   <div className="p-3.5 rounded-xl bg-muted border border-border space-y-1">
                     <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground">Current Position</h4>
-                    <p className="text-foreground">{consultation.currentPosition}</p>
+                    <p className={consultation.currentPosition ? "text-foreground" : "text-muted-foreground italic"}>
+                      {consultation.currentPosition || "Not yet provided by the issuing authority."}
+                    </p>
                   </div>
                   <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 space-y-1">
                     <h4 className="font-bold text-xs uppercase tracking-wider text-blue-700 dark:text-blue-300">Proposed Statutory Changes</h4>
-                    <p className="text-foreground whitespace-pre-line">{consultation.proposedChanges}</p>
+                    <p className={consultation.proposedChanges ? "text-foreground whitespace-pre-line" : "text-muted-foreground italic"}>
+                      {consultation.proposedChanges || "Not yet provided by the issuing authority."}
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -341,7 +332,9 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-foreground leading-relaxed">
-                  <p>{consultation.whoIsAffected}</p>
+                  <p className={consultation.whoIsAffected ? "" : "text-muted-foreground italic"}>
+                    {consultation.whoIsAffected || "Not yet provided by the issuing authority."}
+                  </p>
                 </CardContent>
               </Card>
 
@@ -353,14 +346,18 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2 text-xs text-foreground">
-                    {consultation.benefits?.map((b: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="text-emerald-600 font-bold">•</span>
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {consultation.benefits?.length ? (
+                    <ul className="space-y-2 text-xs text-foreground">
+                      {consultation.benefits.map((b: string, i: number) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-emerald-600 font-bold">•</span>
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">Not yet provided by the issuing authority.</p>
+                  )}
                 </CardContent>
               </Card>
 
@@ -372,14 +369,18 @@ export default function CipeConsultationDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2 text-xs text-foreground">
-                    {consultation.potentialConcerns?.map((c: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="text-amber-600 font-bold">•</span>
-                        <span>{c}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {consultation.potentialConcerns?.length ? (
+                    <ul className="space-y-2 text-xs text-foreground">
+                      {consultation.potentialConcerns.map((c: string, i: number) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-amber-600 font-bold">•</span>
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">Not yet provided by the issuing authority.</p>
+                  )}
                 </CardContent>
               </Card>
             </div>

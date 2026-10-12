@@ -1494,6 +1494,16 @@ export const consultations = pgTable("consultations", {
   category: varchar("category", { length: 128 }),
   jurisdiction: varchar("jurisdiction", { length: 128 }),
   memorandaCount: integer("memorandaCount").default(0).notNull(),
+  // Real per-consultation content for the "Issue & Knowledge" tab. Before
+  // this, cipe.ts's enrichConsultationFromDbRecord() returned 5 hardcoded
+  // literal strings/arrays for EVERY consultation regardless of content --
+  // nullable here, honest "not yet provided" states shown when unset,
+  // never a fabricated default.
+  currentPosition: text("currentPosition"),
+  proposedChanges: text("proposedChanges"),
+  whoIsAffected: text("whoIsAffected"),
+  benefits: json("benefits").$type<string[]>(),
+  potentialConcerns: json("potentialConcerns").$type<string[]>(),
   // CIPE Six-Domain Architecture (migration 0079): nullable because the 6
   // real consultations that pre-date this column have a free-typed
   // verifiedIssuerId, not a verified organizations.id -- left NULL rather

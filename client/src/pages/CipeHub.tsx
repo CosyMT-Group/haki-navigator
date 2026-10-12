@@ -562,6 +562,11 @@ function ConsultationCard({ item, highlightQuery = "" }: { item: any, highlightQ
             <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 text-muted-foreground">
               {item.jurisdiction || "National"}
             </Badge>
+            {item.dataStatus === "illustrative" && (
+              <Badge variant="outline" className="text-[10px] uppercase font-bold py-0.5 bg-amber-50/50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
+                Test / Illustrative
+              </Badge>
+            )}
             {item.collectionWindowEnd && (
               <span className={`text-[11px] font-semibold flex items-center gap-1 ml-auto ${isClosingSoon ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
                 <Clock className="w-3.5 h-3.5" />

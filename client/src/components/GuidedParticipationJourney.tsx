@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CheckCircle2, AlertCircle, ArrowRight, ArrowLeft, ShieldCheck, HelpCircle,
-  Users, Sliders, FileText, Sparkles, Lock, Building2, Landmark, ListOrdered, Tag, Scale, KeyRound, Fingerprint
+  Users, Sliders, FileText, Sparkles, Lock, Building2, Landmark, ListOrdered, Tag, Scale, Fingerprint
 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -155,14 +155,28 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
       consentGiven: true,
       verificationToken: verifiedIdentity.verificationToken,
       verificationId: verifiedIdentity.verificationId,
-      answers: [
-        { questionId: 1, answerText: overallPosition },
-        { questionId: 2, answerText: participantRole },
-        { questionId: 3, answerText: county },
-        { questionId: 4, answerText: detailedComments }
-      ]
+      answers: buildAnswers(),
     });
   };
+
+  // The 7-step journey collects 9 structured data points, but the Step 7
+  // "Participation Coverage Checklist" previously claimed all 9 were
+  // captured while only 4 (position/role/county/comments) were ever sent
+  // to the backend -- understandingLevel, benefits, challenges, priorities,
+  // and recommendations were silently discarded here. responseAnswers has
+  // no fixed question count (see server/routers/participation.ts
+  // submitResponse), so this was a pure frontend gap, not a backend limit.
+  const buildAnswers = () => [
+    { questionId: 1, answerText: overallPosition },
+    { questionId: 2, answerText: participantRole },
+    { questionId: 3, answerText: county },
+    { questionId: 4, answerText: detailedComments },
+    { questionId: 5, answerText: understandingLevel },
+    { questionId: 6, answerChoicesJson: selectedBenefits },
+    { questionId: 7, answerChoicesJson: selectedChallenges },
+    { questionId: 8, answerChoicesJson: selectedPriorities },
+    { questionId: 9, answerChoicesJson: selectedRecommendations },
+  ];
 
   if (isSubmitted) {
     return (
@@ -237,8 +251,8 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
             Intelligent Guided Participation Journey
           </Badge>
           <div className="text-xs font-bold text-teal-800 dark:text-teal-400 flex items-center gap-1">
-            <span>Step {step} of 7</span>
-            <span className="text-slate-400">({Math.round((step / 7) * 100)}% Complete)</span>
+            <span>Step {step} of 6</span>
+            <span className="text-slate-400">({Math.round((step / 6) * 100)}% Complete)</span>
           </div>
         </div>
 
@@ -246,7 +260,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
         <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
           <div
             className="bg-teal-600 h-full transition-all duration-300 rounded-full"
-            style={{ width: `${(step / 7) * 100}%` }}
+            style={{ width: `${(step / 6) * 100}%` }}
           />
         </div>
       </CardHeader>
@@ -260,7 +274,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 Step 1: Understand Proposal
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Review Key Facts Before Sharing Your Viewpoint
+                Review Key Facts First
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 HAKI ensures every participant is fully informed on what is changing, why, and who is affected before taking a stance.
@@ -317,7 +331,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
               onClick={() => setStep(2)}
               className="w-full h-12 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider gap-2 shadow-sm"
             >
-              I Understand the Proposal — Begin Guided Journey
+              Begin Guided Journey
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
@@ -331,7 +345,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 Step 2: Participant Context
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Which Best Describes Your Perspective?
+                Describe Your Perspective
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Determining your background helps weight civic intelligence insights by stakeholder sector.
@@ -396,7 +410,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 Step 3: Position & Impact Assessment
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Evaluate Position, Understanding, and Impact
+                Position & Understanding
               </h3>
             </div>
 
@@ -545,7 +559,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 Step 4: Priority Values Ranking
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Select Your Top Priorities for This Policy
+                Select Top Priorities
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Choose up to 3 core principles that decision-makers must prioritize in finalizing this regulation.
@@ -602,7 +616,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 Step 5: Guided Recommendations
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                What Specific Improvements Should Be Included?
+                What Should Be Included?
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Select from standard policy safeguards to formulate actionable citizen recommendations.
@@ -641,155 +655,62 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back
               </Button>
               <Button onClick={() => setStep(6)} className="w-2/3 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider gap-2">
-                Continue to Detailed Comments <ArrowRight className="w-4 h-4" />
+                Continue to Comments <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
           </div>
         )}
 
-        {/* STEP 6: Detailed Comments & Specific Amendments */}
+        {/* STEP 6: Comments, then ONE Verify & Submit action -- previously
+            a separate "Review & Confirm Submission" step led into a step 7
+            that itself had two redundant verify entry points (an inline
+            "Verify Identity via OTP" button plus the final submit button,
+            which both just opened the same OTP modal). Collapsed into one
+            step with exactly one action button; the privacy notice that
+            used to sit mid-step-7 now sits directly above that button. */}
         {step === 6 && (
-          <div className="space-y-5 animate-in fade-in duration-200">
+          <form onSubmit={handleFinalSubmit} className="space-y-4 animate-in fade-in duration-200">
             <div className="space-y-1">
               <span className="text-[10px] font-bold text-teal-700 uppercase tracking-widest block">
-                Step 6: Optional Written Feedback
+                Step 6: Comments & Submit
               </span>
               <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Provide Specific Clause Amendments or Personal Context
+                Add Comments & Submit
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                You have completed the structured journey. Optionally elaborate with specific text or lived experience.
-              </p>
             </div>
 
             <div className="space-y-2 p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
               <label className="text-xs font-bold text-slate-900 dark:text-slate-100 block">
-                Additional Comments, Proposed Amendments, or Local Experience (Optional):
+                Additional Comments (Optional)
               </label>
               <Textarea
                 placeholder="Detail specific clauses, local ward conditions, or practical suggestions for the issuing committee..."
                 value={detailedComments}
                 onChange={(e) => setDetailedComments(e.target.value)}
-                className="min-h-[120px] text-xs"
+                className="min-h-[90px] text-xs"
               />
             </div>
 
-            <div className="flex gap-3 pt-2">
-              <Button variant="outline" onClick={() => setStep(5)} className="w-1/3 text-xs font-bold">
-                <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back
-              </Button>
-              <Button onClick={() => setStep(7)} className="w-2/3 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider gap-2">
-                Review & Confirm Submission <ArrowRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              Submitting as <strong className="text-slate-700 dark:text-slate-300">{CONTEXT_ROLES.find(r => r.id === participantRole)?.label}</strong> ({county}) · position{" "}
+              <strong className="text-slate-700 dark:text-slate-300">{overallPosition.replace("_", " ")}</strong> · {selectedPriorities.length} priorit{selectedPriorities.length === 1 ? "y" : "ies"} · {selectedRecommendations.length} recommendation{selectedRecommendations.length === 1 ? "" : "s"}.
+            </p>
 
-        {/* STEP 7: Confidence Summary & Final Verification */}
-        {step === 7 && (
-          <form onSubmit={handleFinalSubmit} className="space-y-6 animate-in fade-in duration-200">
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-teal-700 uppercase tracking-widest block">
-                Step 7: Verification & Final Submission
-              </span>
-              <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                Review Your Participation Summary
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Confirm your response completeness before cryptographic registration into the public participation record.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Participation Coverage Checklist
-              </h4>
-
-              <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200 font-medium">
-                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Proposal Review: Reviewed facts and mandate for <strong>{consultation.verifiedIssuerName}</strong></span>
-                </li>
-                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Participant Context: Registered as <strong>{CONTEXT_ROLES.find(r => r.id === participantRole)?.label}</strong> ({county} County)</span>
-                </li>
-                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Position & Impact: Marked position as <strong>{overallPosition.replace("_", " ").toUpperCase()}</strong></span>
-                </li>
-                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Top Priorities Ranked: <strong>{selectedPriorities.join(", ") || "General Standards"}</strong></span>
-                </li>
-                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Guided Recommendations: <strong>{selectedRecommendations.length}</strong> core safeguards selected</span>
-                </li>
-                {detailedComments ? (
-                  <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Detailed Comments: Written feedback included</span>
-                  </li>
-                ) : (
-                  <li className="flex items-center gap-2 text-slate-400">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Detailed Comments: None (Optional)</span>
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            {/* Identity Verification Status Card */}
-            <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
-                  <Fingerprint className="w-4 h-4 text-emerald-600" />
-                  <span>Participation Identity Status</span>
-                </div>
-                {verifiedIdentity ? (
-                  <Badge className="bg-emerald-600 text-white font-bold text-[10px] uppercase">
-                    Verified ✓
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-[10px] uppercase">
-                    Verification Required
-                  </Badge>
-                )}
+            <div className="flex items-center justify-between p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs">
+              <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                <Fingerprint className="w-4 h-4 text-emerald-600" />
+                <span>Identity</span>
               </div>
-
               {verifiedIdentity ? (
-                <div className="text-xs text-emerald-950 dark:text-emerald-200 space-y-1 bg-white/60 dark:bg-slate-900/60 p-3 rounded-lg border border-emerald-200/50">
-                  <p className="flex justify-between">
-                    <span className="text-slate-500">National ID:</span>
-                    <strong className="font-mono">{verifiedIdentity.maskedNationalId}</strong>
-                  </p>
-                  <p className="flex justify-between">
-                    <span className="text-slate-500">Mobile Phone:</span>
-                    <strong className="font-mono">{verifiedIdentity.maskedPhone}</strong>
-                  </p>
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium pt-1">
-                    ✓ Privacy-preserved zero-knowledge hash registered. One-person one-participation enforced.
-                  </p>
-                </div>
+                <span className="font-mono text-emerald-800 dark:text-emerald-300">{verifiedIdentity.maskedNationalId} · {verifiedIdentity.maskedPhone}</span>
               ) : (
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                    To preserve public participation legal defensibility and audit integrity, official contributions require mobile phone OTP identity verification.
-                  </p>
-                  <Button
-                    type="button"
-                    onClick={() => setIsVerificationModalOpen(true)}
-                    className="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold gap-2 py-2.5 rounded-xl shadow-sm"
-                  >
-                    <KeyRound className="w-4 h-4" />
-                    <span>Verify Identity via OTP</span>
-                  </Button>
-                </div>
+                <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-[10px] uppercase">
+                  Verified on submit
+                </Badge>
               )}
             </div>
 
-            {/* Privacy Notice */}
+            {/* Privacy Notice -- directly above the one action button. */}
             <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-300 space-y-1">
               <p className="font-bold flex items-center gap-1.5">
                 <Lock className="w-4 h-4 text-blue-600" />
@@ -801,7 +722,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="outline" onClick={() => setStep(6)} className="w-1/3 text-xs font-bold">
+              <Button type="button" variant="outline" onClick={() => setStep(5)} className="w-1/3 text-xs font-bold">
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back
               </Button>
               <Button
@@ -809,7 +730,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
                 disabled={submitResponseMutation.isPending}
                 className="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider gap-2 shadow-md"
               >
-                {submitResponseMutation.isPending ? "Submitting..." : (verifiedIdentity ? "Submit Verified Response" : "Verify & Submit Response")}
+                {submitResponseMutation.isPending ? "Submitting..." : "Verify & Submit"}
                 <CheckCircle2 className="w-4 h-4" />
               </Button>
             </div>
@@ -831,12 +752,7 @@ export function GuidedParticipationJourney({ consultation, onComplete }: GuidedP
               consentGiven: true,
               verificationToken: data.verificationToken,
               verificationId: data.verificationId,
-              answers: [
-                { questionId: 1, answerText: overallPosition },
-                { questionId: 2, answerText: participantRole },
-                { questionId: 3, answerText: county },
-                { questionId: 4, answerText: detailedComments }
-              ]
+              answers: buildAnswers(),
             });
           }}
         />

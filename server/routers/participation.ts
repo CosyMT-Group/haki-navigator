@@ -379,6 +379,14 @@ export const participationRouter = router({
       officialMandateUrl: z.string().optional(),
       category: z.string().optional(),
       jurisdiction: z.string().optional(),
+      // Real per-consultation "Issue & Knowledge" content (migration 0102)
+      // -- previously 5 hardcoded literals in cipe.ts's enrichment mapper,
+      // shown identically on every consultation regardless of subject.
+      currentPosition: z.string().optional(),
+      proposedChanges: z.string().optional(),
+      whoIsAffected: z.string().optional(),
+      benefits: z.array(z.string()).optional(),
+      potentialConcerns: z.array(z.string()).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -387,7 +395,10 @@ export const participationRouter = router({
 
       const fieldMap: Record<string, unknown> = {};
       const before: Record<string, unknown> = {};
-      for (const key of ["title", "description", "mandateSource", "officialMandateUrl", "category", "jurisdiction"] as const) {
+      for (const key of [
+        "title", "description", "mandateSource", "officialMandateUrl", "category", "jurisdiction",
+        "currentPosition", "proposedChanges", "whoIsAffected", "benefits", "potentialConcerns",
+      ] as const) {
         if (input[key] !== undefined) { fieldMap[key] = input[key]; before[key] = (consultation as any)[key]; }
       }
       if (Object.keys(fieldMap).length === 0) throw new TRPCError({ code: "BAD_REQUEST", message: "No fields supplied to update." });

@@ -16,8 +16,23 @@ import {
   Square,
   AlertTriangle,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+// Real content for the public "Issue & Knowledge" tab (migration 0102) --
+// before this admin form existed, every consultation showed 5 identical
+// hardcoded literals (see cipe.ts enrichConsultationFromDbRecord) regardless
+// of subject. updateOfficialConsultation already existed on the backend
+// (correction-logged, access-gated) with zero frontend consumers until now.
+const EMPTY_EDIT_FORM = {
+  currentPosition: "",
+  proposedChanges: "",
+  whoIsAffected: "",
+  benefits: "",
+  potentialConcerns: "",
+  reason: "",
+};
 
 export default function AdminOfficialConsultations() {
   const { toast } = useToast();
@@ -31,6 +46,9 @@ export default function AdminOfficialConsultations() {
     mandateSource: "",
     governanceApprovalRef: ""
   });
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM);
 
   const { data: consultations, isLoading, isError, refetch } = trpc.participation.adminListConsultations.useQuery();
 
@@ -59,9 +77,46 @@ export default function AdminOfficialConsultations() {
     onError: (err) => toast({ title: "Could not close consultation", description: err.message, variant: "destructive" }),
   });
 
+  const updateMutation = trpc.participation.updateOfficialConsultation.useMutation({
+    onSuccess: () => {
+      toast({ title: "Consultation content updated" });
+      setEditingId(null);
+      utils.participation.adminListConsultations.invalidate();
+    },
+    onError: (err) => toast({ title: "Could not update consultation", description: err.message, variant: "destructive" }),
+  });
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     createMutation.mutate(formData);
+  };
+
+  const splitLines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+
+  const startEditing = (c: any) => {
+    setEditingId(c.id);
+    setEditForm({
+      currentPosition: c.currentPosition || "",
+      proposedChanges: c.proposedChanges || "",
+      whoIsAffected: c.whoIsAffected || "",
+      benefits: (c.benefits || []).join("\n"),
+      potentialConcerns: (c.potentialConcerns || []).join("\n"),
+      reason: "",
+    });
+  };
+
+  const handleUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingId === null) return;
+    updateMutation.mutate({
+      id: editingId,
+      reason: editForm.reason,
+      currentPosition: editForm.currentPosition || undefined,
+      proposedChanges: editForm.proposedChanges || undefined,
+      whoIsAffected: editForm.whoIsAffected || undefined,
+      benefits: editForm.benefits.trim() ? splitLines(editForm.benefits) : undefined,
+      potentialConcerns: editForm.potentialConcerns.trim() ? splitLines(editForm.potentialConcerns) : undefined,
+    });
   };
 
   return (
@@ -172,6 +227,11 @@ export default function AdminOfficialConsultations() {
                         <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-800 dark:text-blue-400 font-black uppercase text-[10px]">
                           <ShieldCheck className="w-3 h-3 mr-1" /> Official
                         </Badge>
+                        {!c.currentPosition && !c.proposedChanges && (
+                          <Badge variant="outline" className="border-amber-300 text-amber-700 dark:border-amber-800 dark:text-amber-400 font-black uppercase text-[10px]">
+                            Content not yet filled in
+                          </Badge>
+                        )}
                       </div>
                       <h3 className="text-xl font-black uppercase tracking-tight">{c.title}</h3>
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
@@ -179,6 +239,14 @@ export default function AdminOfficialConsultations() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="font-black uppercase tracking-widest text-[10px] h-9"
+                        onClick={() => (editingId === c.id ? setEditingId(null) : startEditing(c))}
+                      >
+                        <Pencil className="w-3 h-3 mr-2" /> {editingId === c.id ? "Close Edit" : "Edit Content"}
+                      </Button>
                       {c.status === 'draft' && (
                         <Button 
                           size="sm" 
@@ -223,6 +291,72 @@ export default function AdminOfficialConsultations() {
                       </div>
                     </div>
                   </div>
+
+                  {editingId === c.id && (
+                    <form onSubmit={handleUpdate} className="p-6 border-t border-border bg-primary/5 space-y-4">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Real content shown on the public "Issue &amp; Knowledge" tab -- leave a field blank to keep showing its honest "not yet provided" state.
+                      </p>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest">Current Position (existing law/status quo)</label>
+                        <Textarea
+                          value={editForm.currentPosition}
+                          onChange={(e) => setEditForm({ ...editForm, currentPosition: e.target.value })}
+                          placeholder="What the law/policy currently says..."
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest">Proposed Statutory Changes</label>
+                        <Textarea
+                          value={editForm.proposedChanges}
+                          onChange={(e) => setEditForm({ ...editForm, proposedChanges: e.target.value })}
+                          placeholder="What is actually changing..."
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest">Who Is Affected</label>
+                        <Textarea
+                          value={editForm.whoIsAffected}
+                          onChange={(e) => setEditForm({ ...editForm, whoIsAffected: e.target.value })}
+                          placeholder="e.g. Small business owners registered for VAT, county government employees..."
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase tracking-widest">Intended Benefits (one per line)</label>
+                          <Textarea
+                            value={editForm.benefits}
+                            onChange={(e) => setEditForm({ ...editForm, benefits: e.target.value })}
+                            placeholder={"Reduced filing time\nLower compliance cost for SMEs"}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase tracking-widest">Potential Concerns (one per line)</label>
+                          <Textarea
+                            value={editForm.potentialConcerns}
+                            onChange={(e) => setEditForm({ ...editForm, potentialConcerns: e.target.value })}
+                            placeholder={"Short transition window\nLimited rural connectivity for e-filing"}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest">Reason for this update (required, audit-logged)</label>
+                        <Input
+                          value={editForm.reason}
+                          onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })}
+                          placeholder="e.g. Filled in real content sourced from the official gazette notice"
+                          required
+                          minLength={3}
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>
+                        <Button type="submit" disabled={updateMutation.isPending}>
+                          {updateMutation.isPending ? "Saving..." : "Save Content"}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
                 </CardContent>
               </Card>
             ))

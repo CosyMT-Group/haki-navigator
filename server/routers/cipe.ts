@@ -575,7 +575,27 @@ function toDemoConsultation(item: any) {
   return { ...item, isDemo: true, dataStatus: "illustrative" as const };
 }
 
-function enrichConsultationFromDbRecord(dbRecord: any) {
+// Real per-consultation response count, grouped in one query rather than
+// N+1 per-row queries -- used by both listConsultations (many rows) and
+// enrichConsultationFromDbRecord (one row, called with a single-id array).
+async function getResponseCounts(db: any, consultationIds: number[]): Promise<Map<number, number>> {
+  const counts = new Map<number, number>();
+  if (consultationIds.length === 0) return counts;
+  try {
+    const rows = await db
+      .select({ consultationId: participationResponses.consultationId, n: count(participationResponses.id) })
+      .from(participationResponses)
+      .where(inArray(participationResponses.consultationId, consultationIds))
+      .groupBy(participationResponses.consultationId);
+    for (const r of rows as any[]) counts.set(r.consultationId, r.n);
+  } catch {
+    // leave empty -- callers fall back to 0 per id, the honest value over a broken query
+  }
+  return counts;
+}
+
+async function enrichConsultationFromDbRecord(dbRecord: any, db: any) {
+  const counts = await getResponseCounts(db, [dbRecord.id]);
   return {
     ...dbRecord,
     dataStatus: dbRecord.isDemo ? "illustrative" as const : "recorded" as const,
@@ -583,11 +603,15 @@ function enrichConsultationFromDbRecord(dbRecord: any) {
     category: dbRecord.category || "General Policy",
     issueSummary: dbRecord.description || "Public consultation on policy proposals.",
     backgroundText: dbRecord.methodologyNotes || "This consultation is conducted pursuant to constitutional public participation requirements.",
-    currentPosition: "Standard regulatory framework currently applies.",
-    proposedChanges: "Proposed statutory adjustments under public review.",
-    whoIsAffected: "Citizens, local communities, and relevant sector stakeholders.",
-    benefits: ["Enhanced governance and transparency", "Citizen-centered public service delivery"],
-    potentialConcerns: ["Implementation timelines", "Administrative compliance costs"],
+    // currentPosition/proposedChanges/whoIsAffected/benefits/potentialConcerns
+    // are real columns on `consultations` (migration 0102) filled in by a
+    // HAKI admin via /admin/consultations -- null/empty until an admin
+    // provides them, never a fabricated default standing in for real content.
+    currentPosition: dbRecord.currentPosition ?? null,
+    proposedChanges: dbRecord.proposedChanges ?? null,
+    whoIsAffected: dbRecord.whoIsAffected ?? null,
+    benefits: dbRecord.benefits ?? [],
+    potentialConcerns: dbRecord.potentialConcerns ?? [],
     relevantLaws: dbRecord.mandateSource ? [{ lawName: dbRecord.mandateSource, summary: "Mandate Source", link: dbRecord.officialMandateUrl || "#" }] : [],
     relevantOrganizations: dbRecord.verifiedIssuerName ? [{ orgName: dbRecord.verifiedIssuerName, role: "Issuing Authority" }] : [],
     relatedJourneys: [],
@@ -597,12 +621,12 @@ function enrichConsultationFromDbRecord(dbRecord: any) {
       { id: 1, questionText: "Overall, to what extent do you support this proposal?", questionType: "rating_1_5", isRequired: true },
       { id: 2, questionText: "What key improvements or safeguards do you recommend?", questionType: "text", isRequired: false }
     ],
-    // responseCount/askHakiCount have no live counting infrastructure wired
-    // to this synchronous mapper yet (would need an async participation_
-    // responses count per item) -- 0 is the honest value, not a plausible-
-    // looking invented number. memorandaCount uses the real column already
-    // spread in from dbRecord above, not hardcoded.
-    responseCount: 0,
+    // responseCount is now a real COUNT over participationResponses (see
+    // getResponseCounts above). askHakiCount has no query log to source it
+    // from yet -- 0 remains the honest value, not a plausible-looking
+    // invented number. memorandaCount uses the real column already spread
+    // in from dbRecord above, not hardcoded.
+    responseCount: counts.get(dbRecord.id) ?? 0,
     askHakiCount: 0,
     createdAt: dbRecord.createdAt ? new Date(dbRecord.createdAt).toISOString() : new Date().toISOString(),
   };
@@ -625,12 +649,13 @@ export const cipeRouter = router({
         try {
           const dbRows = await db.select().from(consultations).where(eq(consultations.mode, "official_consultation"));
           if (dbRows && dbRows.length > 0) {
+            const counts = await getResponseCounts(db, dbRows.map((r: any) => r.id));
             list = dbRows.map((r: any) => ({
               ...r,
               dataStatus: r.isDemo ? "illustrative" as const : "recorded" as const,
               jurisdiction: (r as any).jurisdiction || "national",
               category: (r as any).category || "Policy & Governance",
-              responseCount: 0,
+              responseCount: counts.get(r.id) ?? 0,
               askHakiCount: 0,
               createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString()
             }));
@@ -689,7 +714,7 @@ export const cipeRouter = router({
         try {
           const [dbRecord] = await db.select().from(consultations).where(eq(consultations.slug, input.slug)).limit(1);
           if (dbRecord) {
-            found = enrichConsultationFromDbRecord(dbRecord);
+            found = await enrichConsultationFromDbRecord(dbRecord, db);
           }
         } catch {
           // ignore
@@ -735,7 +760,7 @@ export const cipeRouter = router({
         if (db) {
           try {
             const [dbRecord] = await db.select().from(consultations).where(eq(consultations.id, input.consultationId)).limit(1);
-            if (dbRecord) consultation = enrichConsultationFromDbRecord(dbRecord);
+            if (dbRecord) consultation = await enrichConsultationFromDbRecord(dbRecord, db);
           } catch {
             // fall through to the seed lookup below
           }
@@ -926,8 +951,13 @@ FORMATTING REQUIREMENTS:
   // ── CIPE Participation Identity Verification (CIPE) ─────────────────────
   requestIdentityOtp: publicProcedure
     .input(z.object({
-      nationalId: z.string().min(5, "National ID or Passport must be at least 5 characters"),
-      phoneNumber: z.string().min(8, "Phone number must be at least 8 digits"),
+      // Numeric-only Kenyan National ID (6-8 digits) -- enforced here too,
+      // not just client-side, since the client always normalizes before
+      // calling this. A Kenyan mobile number is 254 + 9 digits once the
+      // client's normalizeKenyanPhone() has run (07.../01.../+254... all
+      // collapse to the same +254XXXXXXXXX shape before it reaches here).
+      nationalId: z.string().regex(/^\d{6,8}$/, "National ID must be 6-8 digits"),
+      phoneNumber: z.string().regex(/^\+?254\d{9}$/, "Phone number must be a valid Kenyan mobile number"),
       consultationId: z.number().optional(),
       sessionToken: z.string().optional()
     }))
