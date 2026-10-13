@@ -608,18 +608,30 @@ export default function BusinessProfile() {
     // treatment, not just centered text inside the box -- and carries the
     // real "Organization" qualifier ("Organization Communication"), same as
     // the banner inside already does.
-    <section className="relative min-h-[286px] rounded-xl border border-border bg-card p-4 pt-6 shadow-sm">
+    // Real feedback, live: organizationCard and communicationCard are two
+    // items in the same CSS grid row (xl:grid-cols-[minmax(0,1fr)_560px]
+    // below) -- grid's default stretch already matches their outer height
+    // automatically, so a fixed min-h here was never what caused the gap.
+    // The real cause: this section's own CONTENT (a fixed h-36 banner) was
+    // shorter than the stretched height the left column's real content
+    // (now taller, with the moved Save/Share/Feedback row and the
+    // description's expand toggle) forces it to. h-full flex flex-col on
+    // the section + flex-1 on the banner/empty-state is what makes the
+    // banner itself grow to fill that real space, instead of leaving it
+    // blank below a short, fixed-height box.
+    <section className="relative flex h-full flex-col rounded-xl border border-border bg-card p-4 pt-6 shadow-sm">
       <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-3 text-sm font-black" style={{ color: companyColor }}>Organization Communication</span>
-      <div className="grid grid-cols-2 rounded-md border border-border p-0.5">
+      <div className="grid shrink-0 grid-cols-2 rounded-md border border-border p-0.5">
         <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
         <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
       </div>
       {featuredCommunication || communicationMediaUrl ? (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-1 flex-col">
           {/* Fixed dark teal->navy gradient, not tokens -- always overlaid with white
               text/captions regardless of site theme, same reasoning as Home.tsx's
-              hero banner and this page's own top strip. */}
-          <div className="relative h-36 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
+              hero banner and this page's own top strip. flex-1 (was a fixed h-36) is
+              what lets this banner itself grow into the reclaimed space. */}
+          <div className="relative min-h-36 flex-1 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
             {communicationMediaUrl ? <video src={communicationMediaUrl} controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
@@ -627,9 +639,9 @@ export default function BusinessProfile() {
               generic placeholder sentence underneath -- both cut. The
               badge + real published date is the real, non-duplicate
               information this row adds. */}
-          <div className="mt-3 flex items-center justify-between gap-4"><div className="flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>{hasFeaturedMedia ? "Featured media" : "Featured update"}</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-muted-foreground">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Open update <ExternalLink className="inline h-4 w-4" /></a>}</div>
+          <div className="mt-3 flex shrink-0 items-center justify-between gap-4"><div className="flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>{hasFeaturedMedia ? "Featured media" : "Featured update"}</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-muted-foreground">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Open update <ExternalLink className="inline h-4 w-4" /></a>}</div>
         </div>
-      ) : <div className="mt-4 grid h-[185px] place-items-center rounded-lg border border-dashed border-border bg-muted px-6 text-center"><div><Play className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 text-sm font-bold text-foreground">No verified {communicationMode === "events" ? "event or media" : "announcement"} is available</p><p className="mt-1 max-w-[260px] text-xs leading-5 text-muted-foreground">This profile will show only organization-scoped, source-verified communications.</p></div></div>}
+      ) : <div className="mt-4 grid flex-1 min-h-[185px] place-items-center rounded-lg border border-dashed border-border bg-muted px-6 text-center"><div><Play className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 text-sm font-bold text-foreground">No verified {communicationMode === "events" ? "event or media" : "announcement"} is available</p><p className="mt-1 max-w-[260px] text-xs leading-5 text-muted-foreground">This profile will show only organization-scoped, source-verified communications.</p></div></div>}
     </section>
   );
 
