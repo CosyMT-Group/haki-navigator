@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
 import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
 import { LeafletLocationsMap } from "@/components/LeafletLocationsMap";
+import { HlsVideo } from "@/components/HlsVideo";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
 import { OrganisationTrustProfile } from "@/components/OrganisationTrustProfile";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
@@ -646,7 +647,7 @@ export default function BusinessProfile() {
                 further down this file) already uses for exactly this kind
                 of real organization video. controls stays so a visitor can
                 still pause or unmute. */}
-            {communicationMediaUrl ? <video key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
@@ -938,7 +939,7 @@ export default function BusinessProfile() {
                 card, no border, no divider lines, no carousel controls). */}
             <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center py-2">
               {headerAdClipUrl ? (
-                <video
+                <HlsVideo
                   key={headerAdClipUrl}
                   src={headerAdClipUrl}
                   autoPlay

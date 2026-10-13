@@ -1468,6 +1468,100 @@ export const businessesRouter = router({
       return { success: true };
     }),
 
+  // Same real gap as offerings/locations had: business_media (the "Events &
+  // ads" tab on the public profile, BusinessProfile.tsx's communicationCard)
+  // was read in getBusinessProfile but had no write path anywhere -- real
+  // content could only ever get in via direct DB seeding. isPublished=true
+  // and verificationStatus="verified" are set directly on insert, the same
+  // trust level offerings already get (an authenticated owner editing their
+  // own profile's own content, not a claim about someone else) -- not a
+  // "pending forever" gate with no real approval flow behind it, which is
+  // the exact bug that left business_locations' own verificationStatus
+  // column permanently stuck on "unverified" for every row (see
+  // addMyBusinessLocation's own history).
+  addMyBusinessMedia: protectedProcedure
+    .input(z.object({
+      mediaType: z.enum(["video", "image", "audio"]).default("video"),
+      title: z.string().trim().min(1).max(255),
+      caption: z.string().trim().max(2000).optional(),
+      mediaUrl: z.string().trim().url("Enter a valid URL, including https://"),
+      thumbnailUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      actionUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      sourceUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      isFeatured: z.boolean().default(false),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      const [created] = await db.insert(businessMedia).values({
+        businessProfileId: profile.id,
+        mediaType: input.mediaType,
+        title: input.title,
+        caption: input.caption || null,
+        mediaUrl: input.mediaUrl,
+        thumbnailUrl: input.thumbnailUrl || null,
+        actionUrl: input.actionUrl || null,
+        sourceUrl: input.sourceUrl || null,
+        isFeatured: input.isFeatured,
+        isPublished: true,
+        verificationStatus: "verified",
+        publishedAt: new Date(),
+      }).returning();
+      return created;
+    }),
+
+  updateMyBusinessMedia: protectedProcedure
+    .input(z.object({
+      mediaId: z.number().int(),
+      mediaType: z.enum(["video", "image", "audio"]).default("video"),
+      title: z.string().trim().min(1).max(255),
+      caption: z.string().trim().max(2000).optional(),
+      mediaUrl: z.string().trim().url("Enter a valid URL, including https://"),
+      thumbnailUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      actionUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      sourceUrl: z.string().trim().url("Enter a valid URL, including https://").optional().or(z.literal("")),
+      isFeatured: z.boolean().default(false),
+      targetBusinessProfileId: z.number().int().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+
+      const [updated] = await db.update(businessMedia)
+        .set({
+          mediaType: input.mediaType,
+          title: input.title,
+          caption: input.caption || null,
+          mediaUrl: input.mediaUrl,
+          thumbnailUrl: input.thumbnailUrl || null,
+          actionUrl: input.actionUrl || null,
+          sourceUrl: input.sourceUrl || null,
+          isFeatured: input.isFeatured,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(businessMedia.id, input.mediaId), eq(businessMedia.businessProfileId, profile.id)))
+        .returning();
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Event/ad not found for this organization." });
+      return updated;
+    }),
+
+  deleteMyBusinessMedia: protectedProcedure
+    .input(z.object({ mediaId: z.number().int(), targetBusinessProfileId: z.number().int().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const profile = await resolveEditableBusinessProfile(db, ctx.user, input.targetBusinessProfileId);
+      const result = await db.delete(businessMedia)
+        .where(and(eq(businessMedia.id, input.mediaId), eq(businessMedia.businessProfileId, profile.id)))
+        .returning({ id: businessMedia.id });
+      if (result.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Event/ad not found for this organization." });
+      return { success: true };
+    }),
+
   getMyBusinessDashboard: protectedProcedure
     .input(z.object({ targetBusinessProfileId: z.number().int().optional() }).optional())
     .query(async ({ ctx, input }) => {
@@ -1520,6 +1614,16 @@ export const businessesRouter = router({
       .where(eq(businessContentProvenance.businessProfileId, profile.id))
       .orderBy(desc(businessContentProvenance.createdAt));
 
+    // Real gap closed alongside addMyBusinessMedia/updateMyBusinessMedia/
+    // deleteMyBusinessMedia below: the owner's own dashboard had no way to
+    // see or manage their "Events & ads" entries (business_media), the
+    // same read-only-forever gap offerings/locations used to have.
+    const media = await db
+      .select()
+      .from(businessMedia)
+      .where(eq(businessMedia.businessProfileId, profile.id))
+      .orderBy(desc(businessMedia.createdAt));
+
     // Edit Organization needs the REAL current classification/location
     // resolved back to a slug/code (not just the legacy free-text/id
     // columns on business_profiles) so TaxonomyCascadeSelect and the real
@@ -1569,7 +1673,7 @@ export const businessesRouter = router({
       acronym = acronymRow?.nameText ?? null;
     }
 
-    return { profile, offerings, locations, documents, feedback, inquiries, provenance, taxonomyNodeSlug, countyCode, institutionTypeLabel, acronym };
+    return { profile, offerings, locations, documents, feedback, inquiries, provenance, media, taxonomyNodeSlug, countyCode, institutionTypeLabel, acronym };
   }),
 
   // OIC (Organization Intelligence Center) authorization boundary.

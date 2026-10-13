@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle, Facebook, Instagram, Music2, Trash2, Plus, Package, Pencil } from "lucide-react";
+import { Building2, Lock, Loader2, CheckCircle2, MapPin, Phone, Layers, ShieldCheck, AlertTriangle, Twitter, Youtube, Linkedin, MessageCircle, Facebook, Instagram, Music2, Trash2, Plus, Package, Pencil, Megaphone } from "lucide-react";
 import { TaxonomyCascadeSelect } from "@/components/TaxonomyCascadeSelect";
 import { OrganizationClassificationEditor } from "@/components/OrganizationClassificationEditor";
 
@@ -215,6 +215,11 @@ export default function EditOrganization() {
   const [offeringFormOpen, setOfferingFormOpen] = useState(false);
   const [editingOfferingId, setEditingOfferingId] = useState<number | null>(null);
 
+  const EMPTY_MEDIA_FORM = { mediaType: "video", title: "", caption: "", mediaUrl: "", thumbnailUrl: "", actionUrl: "", sourceUrl: "", isFeatured: false };
+  const [mediaForm, setMediaForm] = useState(EMPTY_MEDIA_FORM);
+  const [mediaFormOpen, setMediaFormOpen] = useState(false);
+  const [editingMediaId, setEditingMediaId] = useState<number | null>(null);
+
   const utils = trpc.useUtils();
   const dashboard = trpc.businesses.getMyBusinessDashboard.useQuery(
     orgSlugParam ? { targetBusinessProfileId } : undefined,
@@ -318,6 +323,30 @@ export default function EditOrganization() {
     onError: (err) => toast({ title: "Could not remove offering", description: err.message, variant: "destructive" }),
   });
 
+  const addMediaMutation = trpc.businesses.addMyBusinessMedia.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setMediaForm(EMPTY_MEDIA_FORM);
+      setMediaFormOpen(false);
+      toast({ title: "Event/ad published", description: "Live on your public profile's \"Events & ads\" tab now." });
+    },
+    onError: (err) => toast({ title: "Could not publish event/ad", description: err.message, variant: "destructive" }),
+  });
+  const updateMediaMutation = trpc.businesses.updateMyBusinessMedia.useMutation({
+    onSuccess: () => {
+      utils.businesses.getMyBusinessDashboard.invalidate();
+      setMediaForm(EMPTY_MEDIA_FORM);
+      setMediaFormOpen(false);
+      setEditingMediaId(null);
+      toast({ title: "Event/ad updated" });
+    },
+    onError: (err) => toast({ title: "Could not update event/ad", description: err.message, variant: "destructive" }),
+  });
+  const deleteMediaMutation = trpc.businesses.deleteMyBusinessMedia.useMutation({
+    onSuccess: () => utils.businesses.getMyBusinessDashboard.invalidate(),
+    onError: (err) => toast({ title: "Could not remove event/ad", description: err.message, variant: "destructive" }),
+  });
+
   const handleStartEditLocation = (loc: any) => {
     setEditingLocationId(loc.id);
     setLocationForm({
@@ -395,6 +424,47 @@ export default function EditOrganization() {
       updateOfferingMutation.mutate({ offeringId: editingOfferingId, ...payload });
     } else {
       addOfferingMutation.mutate(payload);
+    }
+  };
+
+  const handleStartEditMedia = (m: any) => {
+    setEditingMediaId(m.id);
+    setMediaForm({
+      mediaType: m.mediaType ?? "video",
+      title: m.title ?? "",
+      caption: m.caption ?? "",
+      mediaUrl: m.mediaUrl ?? "",
+      thumbnailUrl: m.thumbnailUrl ?? "",
+      actionUrl: m.actionUrl ?? "",
+      sourceUrl: m.sourceUrl ?? "",
+      isFeatured: Boolean(m.isFeatured),
+    });
+    setMediaFormOpen(true);
+  };
+
+  const handleCancelMediaForm = () => {
+    setMediaFormOpen(false);
+    setEditingMediaId(null);
+    setMediaForm(EMPTY_MEDIA_FORM);
+  };
+
+  const handleSubmitMedia = () => {
+    if (!mediaForm.title.trim() || !mediaForm.mediaUrl.trim()) return;
+    const payload = {
+      mediaType: mediaForm.mediaType as any,
+      title: mediaForm.title.trim(),
+      caption: mediaForm.caption.trim() || undefined,
+      mediaUrl: mediaForm.mediaUrl.trim(),
+      thumbnailUrl: mediaForm.thumbnailUrl.trim() || undefined,
+      actionUrl: mediaForm.actionUrl.trim() || undefined,
+      sourceUrl: mediaForm.sourceUrl.trim() || undefined,
+      isFeatured: mediaForm.isFeatured,
+      targetBusinessProfileId,
+    };
+    if (editingMediaId !== null) {
+      updateMediaMutation.mutate({ mediaId: editingMediaId, ...payload });
+    } else {
+      addMediaMutation.mutate(payload);
     }
   };
 
@@ -824,6 +894,101 @@ export default function EditOrganization() {
               ) : (
                 <Button type="button" variant="outline" size="sm" onClick={() => setOfferingFormOpen(true)} className="font-bold">
                   <Plus className="w-3.5 h-3.5 mr-1.5" /> Add a product or service
+                </Button>
+              )}
+            </Section>
+
+            <Section icon={Megaphone} title="Events & Ads" description={`Announcements, event clips, and promotional media — shown on your public profile's Communication panel and "Events & ads" tab.`}>
+              {((dashboard.data?.media ?? []) as any[]).length === 0 && !mediaFormOpen && (
+                <p className="text-sm text-muted-foreground">No events or ads on file yet.</p>
+              )}
+              {((dashboard.data?.media ?? []) as any[]).map((m) => (
+                <div key={m.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-3">
+                  <div className="flex items-start gap-3">
+                    {m.thumbnailUrl && (
+                      <img src={m.thumbnailUrl} alt="" className="h-12 w-12 shrink-0 rounded-md border border-border object-cover bg-muted" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+                    )}
+                    <div className="space-y-0.5 text-sm">
+                      <div className="font-semibold text-foreground">{m.title} <span className="font-normal text-muted-foreground">— {m.mediaType}</span></div>
+                      {m.caption && <div className="text-xs text-muted-foreground">{m.caption}</div>}
+                      {m.isFeatured && <div className="text-xs font-semibold text-emerald-700">Featured</div>}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      onClick={() => handleStartEditMedia(m)}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button" variant="ghost" size="sm"
+                      disabled={deleteMediaMutation.isPending}
+                      onClick={() => deleteMediaMutation.mutate({ mediaId: m.id, targetBusinessProfileId })}
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+
+              {mediaFormOpen ? (
+                <div className="space-y-3 rounded-md border border-dashed border-border p-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Title">
+                      <Input value={mediaForm.title} onChange={(e) => setMediaForm((p) => ({ ...p, title: e.target.value }))} placeholder="e.g. New branch opening" />
+                    </Field>
+                    <Field label="Type">
+                      <select
+                        value={mediaForm.mediaType}
+                        onChange={(e) => setMediaForm((p) => ({ ...p, mediaType: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        <option value="video">Video</option>
+                        <option value="image">Image</option>
+                        <option value="audio">Audio</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <Field label="Caption (optional)">
+                    <Textarea value={mediaForm.caption} onChange={(e) => setMediaForm((p) => ({ ...p, caption: e.target.value }))} className="min-h-14" />
+                  </Field>
+                  <Field label="Media URL" hint="A direct link to the video/image/audio file — shown on your public profile.">
+                    <Input value={mediaForm.mediaUrl} onChange={(e) => setMediaForm((p) => ({ ...p, mediaUrl: e.target.value }))} placeholder="https://" />
+                  </Field>
+                  <Field label="Thumbnail URL (optional)">
+                    <div className="flex items-center gap-3">
+                      {mediaForm.thumbnailUrl.trim() && (
+                        <img src={mediaForm.thumbnailUrl.trim()} alt="Preview" className="h-11 w-11 shrink-0 rounded-md border border-border object-cover bg-muted" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+                      )}
+                      <Input value={mediaForm.thumbnailUrl} onChange={(e) => setMediaForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} placeholder="https://" />
+                    </div>
+                  </Field>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Action URL (optional)" hint={`Where the "Learn more" link on this item goes.`}>
+                      <Input value={mediaForm.actionUrl} onChange={(e) => setMediaForm((p) => ({ ...p, actionUrl: e.target.value }))} placeholder="https://" />
+                    </Field>
+                    <Field label="Source URL (optional)" hint="Where this media originally came from, if different.">
+                      <Input value={mediaForm.sourceUrl} onChange={(e) => setMediaForm((p) => ({ ...p, sourceUrl: e.target.value }))} placeholder="https://" />
+                    </Field>
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-foreground">
+                    <input type="checkbox" checked={mediaForm.isFeatured} onChange={(e) => setMediaForm((p) => ({ ...p, isFeatured: e.target.checked }))} className="h-4 w-4 rounded border-border" />
+                    Feature this at the top of my Communication panel
+                  </label>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" disabled={addMediaMutation.isPending || updateMediaMutation.isPending || !mediaForm.title.trim() || !mediaForm.mediaUrl.trim()} onClick={handleSubmitMedia} className="font-bold">
+                      {(addMediaMutation.isPending || updateMediaMutation.isPending) ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
+                      {editingMediaId !== null ? "Save changes" : "Publish"}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={handleCancelMediaForm}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" size="sm" onClick={() => setMediaFormOpen(true)} className="font-bold">
+                  <Plus className="w-3.5 h-3.5 mr-1.5" /> Add an event or ad
                 </Button>
               )}
             </Section>
