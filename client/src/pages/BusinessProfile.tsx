@@ -462,17 +462,33 @@ export default function BusinessProfile() {
           </div>
           {/* De-cluttered out of the main action row below (which was
               mixing primary contact actions with "follow us" social links) --
-              a compact, clearly separate cluster right under the logo. */}
+              a compact, clearly separate cluster right under the logo.
+              mt-2 (on top of the parent's own gap-3) gives it real
+              breathing room from the logo instead of sitting flush against
+              it; each icon now fills with that platform's own real brand
+              color instead of generic gray, so the row reads as "which
+              platforms" at a glance. */}
           {(socialTwitter || socialLinkedin || socialYoutube || socialFacebook || socialInstagram || socialTiktok) && (
-            <div className="flex flex-wrap gap-2" aria-label={`Follow ${displayName}`}>
-              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="X / Twitter"><Twitter className="h-3.5 w-3.5" /></Button></a>}
-              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="LinkedIn"><Linkedin className="h-3.5 w-3.5" /></Button></a>}
-              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="Facebook"><Facebook className="h-3.5 w-3.5" /></Button></a>}
-              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="Instagram"><Instagram className="h-3.5 w-3.5" /></Button></a>}
-              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="YouTube"><Youtube className="h-3.5 w-3.5" /></Button></a>}
-              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border text-muted-foreground hover:text-primary" aria-label="TikTok"><Music2 className="h-3.5 w-3.5" /></Button></a>}
+            <div className="mt-2 flex flex-wrap gap-2" aria-label={`Follow ${displayName}`}>
+              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1DA1F2" }} aria-label="X / Twitter"><Twitter className="h-3.5 w-3.5" /></Button></a>}
+              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#0A66C2" }} aria-label="LinkedIn"><Linkedin className="h-3.5 w-3.5" /></Button></a>}
+              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1877F2" }} aria-label="Facebook"><Facebook className="h-3.5 w-3.5" /></Button></a>}
+              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)" }} aria-label="Instagram"><Instagram className="h-3.5 w-3.5" /></Button></a>}
+              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#FF0000" }} aria-label="YouTube"><Youtube className="h-3.5 w-3.5" /></Button></a>}
+              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="TikTok"><Music2 className="h-3.5 w-3.5" /></Button></a>}
             </div>
           )}
+          {/* Save/Share/Leave feedback moved here from the primary action
+              row (right column) -- these are secondary, "about your own
+              relationship to this profile" actions, not primary contact
+              actions, so they sit with the other secondary cluster
+              (social/follow) instead of competing with Call/Enquiry for
+              top billing. */}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("rounded-md text-xs font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-1.5 h-3.5 w-3.5", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
+            <Button variant="outline" size="sm" onClick={copyProfileLink} className="rounded-md border-primary/30 text-xs font-bold text-primary"><Share2 className="mr-1.5 h-3.5 w-3.5" />Share</Button>
+            <Button variant="outline" size="sm" onClick={() => setFeedbackOpen(true)} className="rounded-md border-primary/30 text-xs font-bold text-primary"><MessageSquare className="mr-1.5 h-3.5 w-3.5" />Leave feedback</Button>
+          </div>
         </div>
         <div className="min-w-0 flex flex-col justify-between gap-4 pb-1">
           <div>
@@ -521,15 +537,6 @@ export default function BusinessProfile() {
             {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
             {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /></Button></a>}
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
-            <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
-            <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>
-            {/* Real feedback found live: the trigger for this real popup
-                (StructuredFeedbackModal -> submitFeedback, unchanged) used
-                to live only inside the "Support & feedback" tab -- a
-                visitor had to find and click into that specific tab to
-                ever see it. Always-visible here instead, next to the other
-                primary actions. */}
-            <Button variant="outline" onClick={() => setFeedbackOpen(true)} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MessageSquare className="mr-2 h-4 w-4" />Leave feedback</Button>
           </div>
           {/* Anti-impersonation trust signal: the organization's own
               already-verified phone/email, shown plainly so a visitor can
@@ -542,7 +549,6 @@ export default function BusinessProfile() {
               </span>
               {phone && <span className="inline-flex items-center gap-1.5 font-semibold"><Phone className="h-3.5 w-3.5" />{phone}</span>}
               {profileData.contactEmail && <span className="inline-flex items-center gap-1.5 font-semibold"><Mail className="h-3.5 w-3.5" />{profileData.contactEmail}</span>}
-              <span className="text-amber-700">Only trust the details shown here — report anyone else claiming to represent {displayName}.</span>
             </div>
           )}
         </div>
