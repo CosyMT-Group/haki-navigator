@@ -17,6 +17,12 @@ import { cn } from "@/lib/utils";
 interface ContextualBackButtonProps {
   /** Fallback destination when there is no browser history */
   fallbackHref?: string;
+  /** When set, Back always goes here regardless of browser history --
+   * for contexts where "back" has one real, specific meaning (e.g. the
+   * Organization Intelligence Center's own organization profile) rather
+   * than "wherever the browser happened to come from", which could be an
+   * unrelated page or another OIC layer. */
+  forceHref?: string;
   /** Button label text */
   label?: string;
   /** Additional CSS classes */
@@ -27,6 +33,7 @@ interface ContextualBackButtonProps {
 
 export function ContextualBackButton({
   fallbackHref,
+  forceHref,
   label = "Back",
   className,
   variant = "ghost",
@@ -41,14 +48,16 @@ export function ContextualBackButton({
   }, []);
 
   const handleBack = () => {
-    if (hasHistory) {
+    if (forceHref) {
+      navigate(forceHref);
+    } else if (hasHistory) {
       window.history.back();
     } else if (fallbackHref) {
       navigate(fallbackHref);
     }
   };
 
-  if (!hasHistory && !fallbackHref) return null;
+  if (!forceHref && !hasHistory && !fallbackHref) return null;
 
   return (
     <button

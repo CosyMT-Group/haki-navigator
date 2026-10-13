@@ -2,7 +2,6 @@ import { ContextualBackButton } from "@/components/ContextualBackButton";
 import { shouldShowGlobalNavigationTrail } from "@shared/navigationUtility";
 import { ChevronRight, Home } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { cn } from "@/lib/utils";
 
 type TrailPart = { label: string; href?: string };
 
@@ -52,39 +51,38 @@ function getTrail(path: string): { parts: TrailPart[]; fallback: string } {
 export default function NavigationUtilityBar() {
   const [location] = useLocation();
   if (!shouldShowGlobalNavigationTrail(location)) return null;
+  // The Organization Intelligence Center renders its own back control and
+  // identity bar directly inside its dark sidebar / top bar (OicShell.tsx) --
+  // a second, visually disconnected breadcrumb strip floating above that
+  // shell was real UI debt (two "whose profile is this / how do I leave"
+  // signals competing for the same corner), not a feature. OIC routes opt
+  // out of this global trail entirely rather than approximate it.
+  if (location.startsWith("/business/intelligence")) return null;
   const trail = getTrail(location);
-  // OIC's own layout is a full-bleed dark-sidebar + content shell, not the
-  // centered `.container` every other route sits inside -- the centered
-  // breadcrumb above it read as misaligned, floating independent of the
-  // dark panel's left edge beneath it. Flush left padding here matches
-  // OicShell's own content padding (px-4 sm:px-6) instead. "Home" is also
-  // dropped on these routes: it leaves the Intelligence Center entirely,
-  // which isn't a meaningful "up" step from inside it the way Back is.
-  const isOic = location.startsWith("/business/intelligence");
 
   return (
     <nav className="border-b border-border/50 bg-muted/20" aria-label="Breadcrumb">
-      <div className={cn("flex min-h-10 items-center gap-2 overflow-x-auto py-1.5 text-xs", isOic ? "px-4 sm:px-6" : "container")}>
-        <ContextualBackButton fallbackHref={trail.fallback} className="shrink-0" />
-        <span className="h-4 w-px bg-border/70" aria-hidden="true" />
-        {!isOic && (
+      <div className="flex items-stretch min-h-10">
+        <div className="container flex flex-1 min-w-0 items-center gap-2 overflow-x-auto py-1 text-xs">
+          <ContextualBackButton fallbackHref={trail.fallback} className="shrink-0" />
+          <span className="h-4 w-px bg-border/70" aria-hidden="true" />
           <Link href="/" className="inline-flex shrink-0 items-center gap-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
             <Home className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Home</span>
           </Link>
-        )}
-        {trail.parts.map((part, index) => (
-          <div key={`${part.label}-${index}`} className="inline-flex shrink-0 items-center gap-1.5">
-            {!(isOic && index === 0) && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
-            {part.href ? (
-              <Link href={part.href} className="text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                {part.label}
-              </Link>
-            ) : (
-              <span className="font-medium text-foreground" aria-current="page">{part.label}</span>
-            )}
-          </div>
-        ))}
+          {trail.parts.map((part, index) => (
+            <div key={`${part.label}-${index}`} className="inline-flex shrink-0 items-center gap-1.5">
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {part.href ? (
+                <Link href={part.href} className="text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                  {part.label}
+                </Link>
+              ) : (
+                <span className="font-medium text-foreground" aria-current="page">{part.label}</span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </nav>
   );

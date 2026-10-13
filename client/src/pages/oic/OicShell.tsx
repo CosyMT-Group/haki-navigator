@@ -72,10 +72,13 @@ import {
   FlaskConical,
   User,
   Shield,
+  ShieldCheck,
+  ChevronRight,
   Bell,
   Settings,
   HelpCircle,
   LogOut,
+  ArrowLeft,
 } from "lucide-react";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
 import { useToast } from "@/hooks/use-toast";
@@ -100,20 +103,23 @@ export type OicScreen =
   | "decision-future-intelligence"
   | "intelligence-explorer";
 
-// `label` is deliberately short (1-2 words, matching the reference
-// composition's own abbreviated rail labels) -- it drives the sidebar nav
-// text, the chapter bar, AND the Command Center's "explore the full
-// intelligence map" tile grid, all from this one source. The longer
-// `description` stays full-length for the hover tooltip, where there's
-// room for it.
-export const OIC_SCREENS: Array<{ id: OicScreen; label: string; icon: React.ElementType; description: string }> = [
-  { id: "executive-command-center", label: "Command Center", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
-  { id: "market-customer-intelligence", label: "Market & Customers", icon: TrendingUp, description: "Demand, and how people move from discovery to outcome" },
-  { id: "operations-service-intelligence", label: "Operations", icon: Activity, description: "How well the organization is serving demand" },
-  { id: "growth-competition-opportunity", label: "Growth & Opportunity", icon: Globe2, description: "The organization's position in its sector" },
-  { id: "risk-trust-organizational-health", label: "Risk & Health", icon: ShieldAlert, description: "Trust standing, risk signals, and compliance posture" },
-  { id: "decision-future-intelligence", label: "Decisions & Future", icon: Compass, description: "Observed evidence, derived insight, recommended actions, and the decision journal" },
-  { id: "intelligence-explorer", label: "Explorer", icon: Telescope, description: "Drill into any real metric HAKI has recorded for this organization" },
+// `label` + `question` are the master-task spec's own non-negotiable
+// architecture (its §1/§17): full lens names, each paired with the one-line
+// executive question it answers -- both drive the sidebar nav text AND the
+// Command Center's "explore the full intelligence map" tile grid from this
+// one source. This reverses an earlier round's "shorten to one word to save
+// sidebar width" pass and the "Overview" rename -- the master-task spec is
+// more recent and explicitly marks this list non-negotiable, so it wins;
+// the route ids are untouched (URLs/bookmarks unaffected) either way. The
+// longer `description` stays as the hover-tooltip copy.
+export const OIC_SCREENS: Array<{ id: OicScreen; label: string; question: string; icon: React.ElementType; description: string }> = [
+  { id: "executive-command-center", label: "Command Center", question: "What matters now?", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
+  { id: "market-customer-intelligence", label: "Demand & People", question: "What are people looking for?", icon: TrendingUp, description: "Demand, and how people move from discovery to outcome" },
+  { id: "operations-service-intelligence", label: "Operations", question: "How are we performing?", icon: Activity, description: "How well the organization is serving demand" },
+  { id: "growth-competition-opportunity", label: "Growth", question: "Where are opportunities?", icon: Globe2, description: "The organization's position in its sector" },
+  { id: "risk-trust-organizational-health", label: "Risk", question: "What could impact us?", icon: ShieldAlert, description: "Trust standing, risk signals, and compliance posture" },
+  { id: "decision-future-intelligence", label: "Decisions", question: "What requires my action?", icon: Compass, description: "Observed evidence, derived insight, recommended actions, and the decision journal" },
+  { id: "intelligence-explorer", label: "Intelligence Explorer", question: "Why is this happening?", icon: Telescope, description: "Drill into any real metric HAKI has recorded for this organization" },
 ];
 
 type OicContextValue = {
@@ -208,6 +214,13 @@ function OicSkeleton() {
   );
 }
 
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -215,8 +228,13 @@ function LiveClock() {
     return () => clearInterval(id);
   }, []);
   return (
-    <span className="hidden sm:inline text-xs font-bold tabular-nums text-[var(--oic-text-muted)]">
-      {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+    <span className="hidden sm:flex flex-col items-end leading-tight">
+      <span className="text-xs font-bold tabular-nums text-[var(--oic-text)]">
+        {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+      </span>
+      <span className="text-[10px] tabular-nums text-[var(--oic-text-muted)]">
+        {now.toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short" })}
+      </span>
     </span>
   );
 }
@@ -379,7 +397,6 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
     navigate(`/business/intelligence/${screen}${qs}`);
   };
 
-  const orgInitials = organizationName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const { unreadBusinessCount } = useNotifications();
 
   return (
@@ -400,10 +417,21 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
           the seven layers now render expanded (icon + full label) from
           first paint. Still collapsible to the icon-only rail via the
           trigger for screens that want the space back. */}
+      {/* Round six -- "SaaS top-notch" pass: real feedback, live, was that
+          the sidebar and the content card met in one hard flush vertical
+          line, and the masthead's bottom edge was a thick near-black bar.
+          Both read as abrupt, not considered. Fixed by making both the
+          navigation rail AND the content card genuinely floating,
+          independently-rounded modules on a darker bezel backdrop (the
+          wrapper below, #05070d -- one shade darker than the rail itself,
+          #0b1220, so the rail visibly lifts off it) -- the small reveal
+          gap between them, and each panel's own rounded corner, is what
+          replaces the old hard seam with a soft one, the same "floating
+          card dashboard" language Linear/Vercel-tier products use. */}
       <SidebarProvider
         defaultOpen={true}
-        style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}
-        className="h-screen overflow-hidden bg-[var(--oic-surface)] text-[var(--oic-text)]"
+        style={{ "--sidebar-width": "18rem" } as React.CSSProperties}
+        className="h-screen overflow-hidden bg-[#05070d] text-[var(--oic-text)]"
       >
         {/* Dark nav rail, light content -- matching the two CEO-dashboard
             references' composition (a dark navy sidebar against a white
@@ -416,37 +444,61 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             bright), so the rail uses a fixed, always-legible dark palette
             with a fixed sky-blue accent; the organization's own brand still
             appears, just in the content area's hero cards and the circular
-            initials badge below. */}
-        <Sidebar collapsible="icon" className="border-r border-slate-800/60 bg-[#0b1220] [&_[data-sidebar=sidebar]]:bg-[#0b1220]">
-          <SidebarHeader className="border-b border-slate-800/60 px-2 py-3">
-            <div className="flex items-center gap-2 px-1">
+            initials badge below.
+            variant="inset" is what gives the CONTENT card (SidebarInset
+            below) its own floating margin/rounding/shadow -- the rail
+            itself isn't auto-rounded by that variant (only "floating"
+            does that, and that variant changes other sizing assumptions
+            we don't want), so its own rounded-2xl/shadow is added by hand
+            on the actual visible panel (the nested data-sidebar=sidebar
+            div, reached the same way the background override already
+            did) rather than on this wrapper, which the library instead
+            uses for sizing/positioning only. */}
+        <Sidebar
+          variant="inset"
+          collapsible="icon"
+          className="[&_[data-sidebar=sidebar]]:bg-[#0b1220] [&_[data-sidebar=sidebar]]:rounded-2xl [&_[data-sidebar=sidebar]]:shadow-xl [&_[data-sidebar=sidebar]]:ring-1 [&_[data-sidebar=sidebar]]:ring-white/5"
+        >
+          {/* The organization's identity (logo/name/admin-dev-access flag)
+              lives once, in the top bar (visible on every layer, not just
+              when the sidebar happens to be expanded) -- this header stays
+              generic chrome: the real "leave the Intelligence Center" control
+              (previously a separate light breadcrumb strip floating above
+              this whole shell, disconnected from the dark rail it sat on top
+              of) and a short section title that orients a reader to what
+              the seven items below actually are. */}
+          <SidebarHeader className="border-b border-slate-800/60 px-2 py-3 space-y-2">
+            {/* Collapsed-icon rail is a fixed 3rem (sidebar.tsx's
+                SIDEBAR_WIDTH_ICON) -- minus this header's own px-2 padding,
+                that's 32px of inner width, exactly one h-8 w-8 icon button
+                and no room for two side by side. Real bug found live: at
+                flex-row the back button and the collapse trigger overflowed
+                that 32px and the trigger was clipped off entirely, with no
+                visible way to re-expand. Stacking vertically only in the
+                collapsed state keeps both reachable at every width. */}
+            <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href={`/directory/${organizationSlug}`}
+                    aria-label="Back to organization profile"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">Back to organization profile</TooltipContent>
+              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <SidebarTrigger className="shrink-0 rounded-lg text-slate-400 hover:text-white hover:bg-white/5" />
                 </TooltipTrigger>
-                <TooltipContent side="right">Expand</TooltipContent>
+                <TooltipContent side="right">Collapse</TooltipContent>
               </Tooltip>
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold shrink-0 overflow-hidden"
-                style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
-              >
-                {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : (orgInitials || "?")}
-              </span>
-              <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <div className="flex items-start gap-1.5">
-                  <span className="font-display text-sm font-bold text-white break-words leading-tight">{organizationName}</span>
-                  {viewMode === "admin-dev-access" && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <FlaskConical className="h-3.5 w-3.5 mt-0.5 text-amber-400 shrink-0" />
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Intelligence Center</span>
-              </div>
             </div>
+            <p className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 group-data-[collapsible=icon]:hidden">
+              Intelligence Center
+            </p>
           </SidebarHeader>
 
           <SidebarContent className="py-3">
@@ -471,16 +523,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                           </div>
                         ),
                       }}
-                      className="h-auto min-h-11 py-2 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white data-[active=true]:bg-sky-400/10 data-[active=true]:text-white group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8!"
+                      className="h-auto min-h-11 py-2 rounded-xl text-slate-400 hover:bg-white/5 hover:text-white data-[active=true]:bg-[#c6a15b]/10 data-[active=true]:text-white group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-8!"
                     >
                       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center self-start mt-px">
                         {isActive && (
                           <span
                             aria-hidden
-                            className="absolute -left-2 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-sky-400 group-data-[collapsible=icon]:hidden"
+                            className="absolute -left-2 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-[#c6a15b] group-data-[collapsible=icon]:hidden"
                           />
                         )}
-                        <ScreenIcon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.25 : 1.75} style={{ color: isActive ? "#38bdf8" : undefined }} />
+                        <ScreenIcon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.25 : 1.75} style={{ color: isActive ? "#c6a15b" : undefined }} />
                       </span>
                       {/* A <div>, not a <span> -- the sidebar primitive's own
                           base styles force-truncate a button's LAST CHILD
@@ -489,9 +541,16 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                           layer names ("Risk, Trust & Organizational Health")
                           mid-word. A <div> here sidesteps that span-specific
                           selector entirely, so the label can wrap to two
-                          lines instead -- legible in full beats truncated. */}
+                          lines instead -- legible in full beats truncated.
+                          The `question` line beneath each label is the
+                          master-task spec's own requirement (§17): every
+                          lens names the executive question it answers, not
+                          just a noun. */}
                       <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
-                        <span className="whitespace-normal leading-[1.2] text-left" style={{ fontWeight: isActive ? 700 : 500 }}>{screen.label}</span>
+                        <span className="min-w-0">
+                          <span className="block whitespace-normal leading-[1.2] text-left" style={{ fontWeight: isActive ? 700 : 500 }}>{screen.label}</span>
+                          <span className="block whitespace-normal text-left text-[10.5px] leading-snug opacity-60">{screen.question}</span>
+                        </span>
                         <span className="shrink-0 font-display text-[10px] tabular-nums opacity-40 pt-0.5">{num}</span>
                       </div>
                     </SidebarMenuButton>
@@ -499,6 +558,33 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                 );
               })}
             </SidebarMenu>
+
+            {/* Trust Fabric -- visually set apart (no number mark, a
+                separating rule, a distinct icon) because it is NOT an 8th
+                lens: the master-task spec is explicit that trust is a
+                cross-cutting foundation under all seven, not another
+                routed destination competing with them (§11, §17). It
+                links to the Risk & Trust layer -- the closest existing
+                real trust/evidence destination -- rather than inventing a
+                new route for a page that doesn't otherwise exist. */}
+            <div className="mt-3 px-2 pt-3 border-t border-slate-800/60 group-data-[collapsible=icon]:px-0">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href={`/business/intelligence/risk-trust-organizational-health${orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : ""}`}
+                    className="group/trust flex items-center gap-2.5 rounded-xl px-2 py-2 text-[#c6a15b]/80 hover:bg-[#c6a15b]/5 hover:text-[#c6a15b] transition-colors group-data-[collapsible=icon]:justify-center"
+                  >
+                    <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                      <span className="block text-[13px] font-bold leading-tight">Trust Fabric</span>
+                      <span className="block text-[10.5px] leading-snug opacity-70">Across all layers</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-0 group-hover/trust:opacity-70 transition-opacity group-data-[collapsible=icon]:hidden" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">Trust Fabric — the evidence foundation beneath every lens</TooltipContent>
+              </Tooltip>
+            </div>
           </SidebarContent>
 
           <SidebarFooter className="border-t border-slate-800/60 p-2">
@@ -546,34 +632,101 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             content height, so overflow-y-auto never actually triggers here
             and the scroll bubbles up to the document instead (which is what
             re-breaks the "fixed" sidebar above -- see the comment on
-            SidebarProvider). */}
-        <SidebarInset className="bg-[var(--oic-surface)] overflow-y-auto overscroll-contain min-h-0">
-          {/* The organization's own identity now anchors this bar instead
-              of a "N / 07 LAYER NAME" folio mark -- the sidebar's own
-              active-state highlight already tells you which layer you're
-              on, so repeating it here as text was pure redundancy. This is
-              the one persistent place a CEO sees who they're looking at,
-              their own notifications, and their own account, on every
-              single layer -- not just once on the Command Center. */}
-          <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--oic-border)] bg-[var(--oic-surface)]/90 backdrop-blur-sm px-4 sm:px-6">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold overflow-hidden"
-              style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
-            >
-              {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : (orgInitials || "?")}
-            </span>
-            <div className="min-w-0 flex items-center gap-1.5">
-              <span className="font-display text-sm font-bold text-[var(--oic-text)] truncate">{organizationName}</span>
-              {verificationStatus === "verified" && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 fill-emerald-100" />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Verified organization</TooltipContent>
-                </Tooltip>
+            SidebarProvider).
+            rounded-2xl overrides the library's own default rounded-xl so
+            this card's radius matches the rail's rounded-2xl exactly --
+            the whole point of a floating-panel pair is that their curves
+            read as cut from the same template, not two different ones.
+            overflow-y-auto also clips every child (including the sticky
+            masthead div below) to this radius, so the masthead's own
+            matching rounded-t-2xl (see its own comment) is what makes its
+            top corners curve correctly rather than getting hard-clipped
+            square against a round boundary. */}
+        <SidebarInset className="bg-[var(--oic-surface)] overflow-y-auto overscroll-contain min-h-0 rounded-2xl shadow-xl">
+          {/* The organization's own identity anchors this bar instead of a
+              "N / 07 LAYER NAME" folio mark -- the sidebar's own active-
+              state highlight already tells you which layer you're on, so
+              repeating it here as text was pure redundancy. This is the
+              one persistent place a CEO sees who they're looking at, their
+              own notifications, and their own account, on every layer.
+              Round eight -- real feedback, live, on round seven's flat bar:
+              the reference (media/eic.png) is actually a THREE-ZONE row
+              (greeting left / org identity center, under a small gold
+              HAKI mark / date+account right), not a left-aligned flat
+              strip -- the greeting was living in the Command Center's own
+              page content instead of here, which is why the bar read as
+              wrong against the reference. Moved it into this shared bar
+              (shown only on the Command Center screen -- the other six
+              layers have their own page-level title already) so the whole
+              row now matches the reference's actual composition.
+              Round nine: two real bugs, both from the same cause --
+              `grid-cols-[1fr_auto_1fr]` made the right column match the
+              LEFT column's width exactly, so on every screen where the
+              right column's real content (clock/bell/account) is narrower
+              than the left column's, that extra width just sat empty
+              instead of going to the center -- which is exactly what was
+              squeezing the org name into a truncated ellipsis while real
+              space went unused beside it. `[auto_1fr_auto]` (both outer
+              columns sized to their own real content, center gets
+              everything left over) fixes both at once. Second: the mark
+              above the org name is cropped directly out of the reference
+              image itself (media/eic.png → client/public/oic-mark.png,
+              same technique as the boardroom photo) -- confirmed with the
+              user this is HAKI's own fixed product mark, the same image
+              on every organization's page, not per-organization initials
+              rendered in CSS as the first pass assumed. */}
+          <div className="sticky top-0 z-30 grid grid-cols-[auto_1fr_auto] shrink-0 items-center gap-4 border-b border-[var(--oic-border)] bg-[var(--oic-surface)] px-4 sm:px-6 py-2.5">
+            {/* LEFT -- greeting, Command Center only. */}
+            <div className="min-w-0">
+              {activeScreen === "executive-command-center" && (
+                <>
+                  <p className="font-display text-[15px] font-bold leading-tight text-[var(--oic-text)] whitespace-nowrap">{getGreeting()}, {user?.name || "there"}</p>
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[var(--oic-text-muted)] whitespace-nowrap">
+                    Executive Briefing · {new Date().toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" })}
+                  </p>
+                </>
               )}
             </div>
-            <div className="ml-auto flex items-center gap-1.5 shrink-0">
+
+            {/* CENTER -- round nine, corrected: this is the actual gold
+                monogram graphic from the reference image (media/eic.png),
+                cropped out to client/public/oic-mark.png the same way the
+                boardroom photo was -- not CSS-rendered initials. It's a
+                fixed HAKI product mark (the same image on every
+                organization's page, confirmed by the user), standing on
+                its own with real vertical room above the identity row
+                below it -- mb-1.5 gives it that separation instead of
+                sitting flush on top of the name, which read as cramped. */}
+            <div className="flex min-w-0 flex-col items-center">
+              <img src="/oic-mark.png" alt="HAKI" className="h-6 w-auto mb-1.5 opacity-90" />
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="font-display text-sm font-bold text-[var(--oic-text)] whitespace-nowrap">{organizationName}</span>
+                {verificationStatus === "verified" && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 fill-emerald-100" />
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Verified organization</TooltipContent>
+                  </Tooltip>
+                )}
+                {viewMode === "admin-dev-access" && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <FlaskConical className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Admin dev access — not the real owner</TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
+              {(category || industry) && (
+                <span className="hidden sm:block text-[10.5px] text-[var(--oic-text-muted)] text-center whitespace-nowrap">
+                  {[category, industry].filter(Boolean).join(" · ")}
+                </span>
+              )}
+            </div>
+
+            {/* RIGHT -- date/time, notifications, account. */}
+            <div className="flex items-center justify-end gap-1.5 shrink-0">
               <LiveClock />
               <span className="h-5 w-px bg-[var(--oic-border)] mx-1" />
               <Tooltip>
@@ -585,7 +738,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
                   >
                     <Bell className="h-4 w-4" />
                     {unreadBusinessCount > 0 && (
-                      <span className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white">
+                      <span className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white ring-2 ring-[var(--oic-surface)]">
                         {unreadBusinessCount}
                       </span>
                     )}
@@ -641,6 +794,17 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               narrower document-width container, which was itself part of
               why they read as sparse next to Layer 1 -- see the OIC 7-layer
               redesign plan). */}
+          {/* lg:pr-24 (a fix for the OLD layout's edge-to-edge Evidence
+              Snapshot grid, whose last column sat under the floating "Ask
+              Haki" launcher) is gone -- real bug found live, round nine:
+              it was shrinking EVERY row's right edge, including ones
+              nowhere near the launcher, to 96px short of the masthead's
+              own right edge above it, which is exactly the "wasted space
+              on the right, doesn't flush with the masthead" the content
+              area no longer does. lg:pb-32 alone clears the launcher now
+              (it's a corner button; generous bottom padding on the whole
+              page keeps the last row's vertical position clear of it
+              regardless of horizontal position). */}
           <div className="mx-auto w-full pt-8 pb-8 lg:pb-32 space-y-5 max-w-[1760px] px-4 sm:px-6">
             {needsSubscriptionCheck && subscriptionLoading ? (
               <OicSkeleton />
