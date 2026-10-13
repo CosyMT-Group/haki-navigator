@@ -491,6 +491,11 @@ export default function BusinessProfile() {
                   {profileData.governmentRecord.verificationStatus === "verified" && " — verified"}
                 </Badge>
               )}
+              {profileData.registrationNumber && (
+                <Badge variant="outline" className="h-8 rounded-md border-border bg-muted px-3 text-[11px] font-bold text-muted-foreground">
+                  Reg. No. {profileData.registrationNumber}
+                </Badge>
+              )}
             </div>
             <p className="mt-3 max-w-5xl line-clamp-2 text-[15px] leading-6 text-foreground">{profileData.description || "A verified organization profile. Description and service information will appear when supplied by authoritative sources."}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -518,6 +523,13 @@ export default function BusinessProfile() {
             {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
             <Button variant="outline" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-10 rounded-md px-5 text-sm font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-2 h-4 w-4", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
             <Button variant="outline" onClick={copyProfileLink} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Share2 className="mr-2 h-4 w-4" />Share</Button>
+            {/* Real feedback found live: the trigger for this real popup
+                (StructuredFeedbackModal -> submitFeedback, unchanged) used
+                to live only inside the "Support & feedback" tab -- a
+                visitor had to find and click into that specific tab to
+                ever see it. Always-visible here instead, next to the other
+                primary actions. */}
+            <Button variant="outline" onClick={() => setFeedbackOpen(true)} className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MessageSquare className="mr-2 h-4 w-4" />Leave feedback</Button>
           </div>
           {/* Anti-impersonation trust signal: the organization's own
               already-verified phone/email, shown plainly so a visitor can
@@ -594,25 +606,11 @@ export default function BusinessProfile() {
           either reuses an existing component's real data shape directly or
           falls back to an honest empty state -- never a placeholder count. */}
       {activeTab === "overview" && <div className="space-y-5 py-4">
-        {/* About row -- only the business_profiles fields that are both real
-            columns AND already editable today (EditOrganization.tsx); legal
-            type/"headquarters" are deliberately left out (dead/unedited
-            columns, see the profile-rebuild plan), yearEstablished shown
-            only when actually populated for this org. */}
-        <Card className="rounded-xl border-border shadow-none">
-          <CardContent className="p-5">
-            <h3 className="text-sm font-black text-foreground">About {displayName}</h3>
-            <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {profileData.registrationNumber && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Landmark className="h-3 w-3" />Registration No.</dt><dd className="mt-1 text-xs font-bold text-foreground">{profileData.registrationNumber}</dd></div>}
-              {profileData.yearEstablished && <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Established</dt><dd className="mt-1 text-xs font-bold text-foreground">{profileData.yearEstablished}</dd></div>}
-              {industry && <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Industry</dt><dd className="mt-1 text-xs font-bold text-foreground">{industry}</dd></div>}
-              {address && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><MapPin className="h-3 w-3" />Location</dt><dd className="mt-1 text-xs font-bold text-foreground">{address}</dd></div>}
-              {website && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Globe2 className="h-3 w-3" />Website</dt><dd className="mt-1 truncate text-xs font-bold text-foreground">{website.replace(/^https?:\/\//, "")}</dd></div>}
-            </dl>
-            {profileData.description && <p className="mt-4 text-xs leading-5 text-muted-foreground">{profileData.description}</p>}
-          </CardContent>
-        </Card>
-
+        {/* Real feedback, live: industry/location/website/description were
+            a word-for-word repeat of the header two inches above -- cut
+            entirely rather than kept as a second copy. Registration No.
+            (the one field that WASN'T shown anywhere else) now lives as a
+            badge in the header instead, next to "Verified organization". */}
         {/* Real stat strip -- real counts only, no invented categories or
             percentages. */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -717,8 +715,48 @@ export default function BusinessProfile() {
       {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
       {activeTab === "questions" &&<div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-foreground">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki}>Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted">{item}</button>)}</div></CardContent></Card></div>}
       {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="text-xl font-black text-foreground">Ask HAKI</h2></div><p className="mt-2 text-sm text-muted-foreground">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })}>Ask HAKI</Button></div></CardContent></Card></div>}
+      {/* Real feedback, live: "Support & feedback" was one tab doing two
+          unrelated jobs -- getting help (a real support question) and
+          leaving/reading feedback (social proof for the next visitor).
+          Split into two cards with two different purposes, matching how a
+          KCB or Safaricom customer actually arrives here: either "how do I
+          reach a human" or "what are other people saying." */}
       {activeTab === "reviews" && <div className="py-6 space-y-4">
-        <Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black text-foreground">Feedback</h2><p className="mt-1 text-sm text-muted-foreground">Only submitted and verified feedback is displayed.</p></div><Button onClick={() => setFeedbackOpen(true)}>Leave feedback</Button></div>{reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-border p-4"><p className="text-sm font-bold text-foreground">{review.authorName || "Verified contributor"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-border bg-muted p-5 text-sm text-muted-foreground">No verified feedback has been published for this organization.</div>}</CardContent></Card>
+        <Card className="rounded-xl border-border shadow-none">
+          <CardContent className="p-6">
+            <h2 className="text-xl font-black text-foreground">Get support</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Real, verified channels for reaching {displayName} directly.</p>
+            {(phone || profileData.contactEmail || website || socialWhatsapp || profileData.operatingHours) ? (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="flex items-center gap-3 rounded-lg border border-border p-4 hover:bg-muted"><Phone className="h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">Call</span><span className="block text-[11px] text-muted-foreground">{phone}</span></span></a>}
+                {profileData.contactEmail && <a href={`mailto:${profileData.contactEmail}`} className="flex items-center gap-3 rounded-lg border border-border p-4 hover:bg-muted"><Mail className="h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">Email</span><span className="block text-[11px] text-muted-foreground">{profileData.contactEmail}</span></span></a>}
+                {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")} className="flex items-center gap-3 rounded-lg border border-border p-4 hover:bg-muted"><MessageCircle className="h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">WhatsApp</span><span className="block text-[11px] text-muted-foreground">{socialWhatsapp}</span></span></a>}
+                {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")} className="flex items-center gap-3 rounded-lg border border-border p-4 hover:bg-muted"><Globe2 className="h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">Website</span><span className="block truncate text-[11px] text-muted-foreground">{website.replace(/^https?:\/\//, "")}</span></span></a>}
+                {typeof profileData.operatingHours === "string" && profileData.operatingHours.trim() && <div className="flex items-center gap-3 rounded-lg border border-border p-4 sm:col-span-2"><Clock3 className="h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">Hours</span><span className="block text-[11px] text-muted-foreground">{profileData.operatingHours}</span></span></div>}
+              </div>
+            ) : (
+              <p className="mt-5 text-xs text-muted-foreground">No verified support channels are published for this organization yet.</p>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="rounded-xl border-border shadow-none">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-black text-foreground">Feedback &amp; reviews</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Real, moderated feedback submitted through HAKI.</p>
+              </div>
+              <Button onClick={() => setFeedbackOpen(true)}>Leave feedback</Button>
+            </div>
+            {Number(profileData.reviewCount) > 0 && (
+              <div className="mt-4 flex items-center gap-2">
+                <span className="flex items-center gap-1 text-lg font-black text-foreground"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{Number(profileData.rating).toFixed(1)}</span>
+                <span className="text-xs text-muted-foreground">from {profileData.reviewCount} review{Number(profileData.reviewCount) === 1 ? "" : "s"}</span>
+              </div>
+            )}
+            {reviews.length ? <div className="mt-5 space-y-3">{reviews.map((review: any) => <div key={review.id} className="rounded-lg border border-border p-4"><div className="flex items-center justify-between"><p className="text-sm font-bold text-foreground">{review.authorName || "Verified contributor"}</p>{typeof review.rating === "number" && <span className="flex items-center gap-1 text-xs font-bold text-amber-500"><Star className="h-3 w-3 fill-amber-400" />{review.rating}</span>}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{review.feedbackText || review.comment}</p></div>)}</div> : <div className="mt-5 rounded-lg border border-dashed border-border bg-muted p-5 text-sm text-muted-foreground">No verified feedback has been published for this organization yet.</div>}
+          </CardContent>
+        </Card>
         <Card className="rounded-xl border-border shadow-none">
           <CardContent className="p-6">
             <h2 className="text-xl font-black text-foreground">Evidence & sources</h2>
@@ -750,7 +788,26 @@ export default function BusinessProfile() {
           </CardContent>
         </Card>
       </div>}
-      {activeTab === "trust" && <div className="py-6">
+      {activeTab === "trust" && <div className="py-6 space-y-4">
+        {/* Real feedback, live: for a regulated business (a bank, a
+            telco) or an institution (a university), this is often the
+            single most decision-relevant tab on the whole page -- it
+            deserved more weight than an equal-sized tab among six. The
+            government-registry cross-reference was previously only shown
+            as a small header badge, easy to miss; restated here, at full
+            size, where a visitor specifically looking for verification
+            will actually look. */}
+        {profileData.governmentRecord && (
+          <Card className="rounded-xl border-emerald-200 bg-emerald-50 shadow-none">
+            <CardContent className="flex items-center gap-3 p-5">
+              <ShieldCheck className="h-6 w-6 shrink-0 text-emerald-700" />
+              <div>
+                <p className="text-sm font-black text-emerald-900">Also verified in HAKI's government &amp; regulatory registry</p>
+                <p className="mt-0.5 text-xs text-emerald-700">{profileData.governmentRecord.verificationStatus === "verified" ? "Cross-checked against official government records." : "On file in the registry; cross-check still in progress."}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         {profile?.organizationId ? (
           <OrganisationTrustProfile organizationId={profile.organizationId} entityName={displayName} slug={slug} />
         ) : (
