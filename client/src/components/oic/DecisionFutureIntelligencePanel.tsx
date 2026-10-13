@@ -26,7 +26,6 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +36,7 @@ import { Loader2, ArrowRight, CheckCircle2, Eye, Lightbulb, Compass, AlertTriang
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useOic } from "@/pages/oic/OicShell";
+import { Panel, OicMasthead } from "./OicPanel";
 
 // The shell themes via inline `--oic-*` custom properties on a wrapper div,
 // not a `.dark` class toggle -- so shadcn's `bg-background`/`text-foreground`
@@ -79,25 +79,23 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
 
   if (ops.isError || trust.isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
-          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load intelligence right now.</p>
-          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { ops.refetch(); trust.refetch(); }}>
-            <RefreshCw className="w-3.5 h-3.5" />
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <Panel className="border-red-500/30 text-center">
+        <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
+        <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load intelligence right now.</p>
+        <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
+        <Button variant="outline" size="sm" className="gap-1.5 mx-auto" onClick={() => { ops.refetch(); trust.refetch(); }}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </Panel>
     );
   }
 
   if (!ops.data || !trust.data) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
-      </Card>
+      <Panel>
+        <p className="text-sm text-[var(--oic-text-muted)]">Intelligence isn't available right now — this organization couldn't be resolved.</p>
+      </Panel>
     );
   }
 
@@ -152,61 +150,56 @@ function RecommendedActionsTab({ organizationId, organizationSlug }: { organizat
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: a real stated headline, matching Layers 1-5. */}
-      <div className="space-y-2">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {actions.length === 0 ? "No evidence-backed action items right now." : `${actions.length} evidence-backed action${actions.length === 1 ? "" : "s"} recommended.`}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          <span className="font-bold text-[var(--oic-text)]">Predicted</span> is not shown for this organization. Forecasting requires real historical
+      <OicMasthead
+        eyebrow="Recommended Actions"
+        title={actions.length === 0 ? "No evidence-backed action items right now." : `${actions.length} evidence-backed action${actions.length === 1 ? "" : "s"} recommended.`}
+        subtitle={<><span className="font-bold text-[var(--oic-text)]">Predicted</span> is not shown for this organization. Forecasting requires real historical
           depth this platform doesn't have yet for any organization (no populated time-series snapshots exist) — showing a number here would be
-          fabricated, not intelligence. Everything below is a mechanical, traceable translation of real evidence into next actions.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
-          <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
-          <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
-        </div>
+          fabricated, not intelligence. Everything below is a mechanical, traceable translation of real evidence into next actions.</>}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
+        <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
+        <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
       </div>
 
       {actions.length === 0 ? (
-        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <CardContent className="p-8 flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+        <Panel>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />
             <p className="text-sm text-[var(--oic-text)]">No evidence-backed action items right now — nothing flagged across operations or trust.</p>
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {actions.map((a, i) => (
-            <Card key={i} className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-              <CardContent className="p-5 space-y-3">
+            <Panel key={i} className="space-y-3">
+              <div className="flex items-start gap-2">
+                <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
+                <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.observed}</p>
+              </div>
+              {a.derived && (
                 <div className="flex items-start gap-2">
-                  <Layer icon={Eye} label="Observed" tone="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border-[var(--oic-border)]" />
-                  <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.observed}</p>
+                  <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
+                  <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.derived}</p>
                 </div>
-                {a.derived && (
-                  <div className="flex items-start gap-2">
-                    <Layer icon={Lightbulb} label="Derived" tone="bg-blue-500/15 text-blue-700 border-blue-500/30" />
-                    <p className="text-xs text-[var(--oic-text-muted)] flex-1">{a.derived}</p>
-                  </div>
+              )}
+              <div className="flex items-center justify-between gap-4 pt-1">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
+                  <p className="text-sm font-bold text-[var(--oic-text)] flex-1">{a.recommendation}</p>
+                </div>
+                {a.href ? (
+                  <Link href={a.href} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
+                    {a.cta}<ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                ) : (
+                  <span className="shrink-0 text-xs text-[var(--oic-text-muted)] italic px-1">{a.cta}</span>
                 )}
-                <div className="flex items-center justify-between gap-4 pt-1">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <Layer icon={Compass} label="Recommended" tone="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" />
-                    <p className="text-sm font-bold text-[var(--oic-text)] flex-1">{a.recommendation}</p>
-                  </div>
-                  {a.href ? (
-                    <Link href={a.href} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
-                      {a.cta}<ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  ) : (
-                    <span className="shrink-0 text-xs text-[var(--oic-text-muted)] italic px-1">{a.cta}</span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </Panel>
           ))}
         </div>
       )}
@@ -258,74 +251,67 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
 
   if (decisionsQuery.isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
-          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load the decision journal right now.</p>
-          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem — your past decisions are still there.</p>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => decisionsQuery.refetch()}>
-            <RefreshCw className="w-3.5 h-3.5" />
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <Panel className="border-red-500/30 text-center">
+        <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
+        <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load the decision journal right now.</p>
+        <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem — your past decisions are still there.</p>
+        <Button variant="outline" size="sm" className="gap-1.5 mx-auto" onClick={() => decisionsQuery.refetch()}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </Panel>
     );
   }
 
   const decisions = decisionsQuery.data ?? [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: a real stated headline, matching Layers 1-5. */}
       <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-            {decisions.length === 0 ? "No decisions logged yet." : `${decisions.length} decision${decisions.length === 1 ? "" : "s"} logged.`}
-          </h1>
-          <p className="text-sm text-[var(--oic-text-muted)]">
-            Record what was decided, why, and — once known — what actually happened. Future intelligence can reference this when a similar pattern recurs.
-          </p>
-        </div>
+        <OicMasthead
+          eyebrow="Decision Journal"
+          title={decisions.length === 0 ? "No decisions logged yet." : `${decisions.length} decision${decisions.length === 1 ? "" : "s"} logged.`}
+          subtitle="Record what was decided, why, and — once known — what actually happened. Future intelligence can reference this when a similar pattern recurs."
+        />
         <Button onClick={() => setCreateOpen(true)} className="shrink-0" style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}>
           <Plus className="mr-1.5 h-4 w-4" />Log a decision
         </Button>
       </div>
 
       {decisions.length === 0 ? (
-        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <CardContent className="p-8 flex items-center gap-3">
-            <Archive className="h-5 w-5 text-[var(--oic-text-muted)]" />
+        <Panel>
+          <div className="flex items-center gap-3">
+            <Archive className="h-5 w-5 text-[var(--oic-text-muted)] shrink-0" />
             <p className="text-sm text-[var(--oic-text-muted)]">No decisions have been logged yet. This journal starts empty and grows only from what your organization actually records here.</p>
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {decisions.map((d: any) => (
-            <Card key={d.id} className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-black text-[var(--oic-text)]">{d.title}</h3>
-                    <p className="text-[10px] text-[var(--oic-text-muted)] mt-0.5">{new Date(d.decidedAt).toLocaleDateString()}</p>
-                  </div>
-                  <Badge className={d.status === "outcome_recorded" ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 text-[10px]" : "bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px]"}>
-                    {d.status === "outcome_recorded" ? <CheckCircle2 className="mr-1 h-3 w-3" /> : <Clock3 className="mr-1 h-3 w-3" />}
-                    {d.status === "outcome_recorded" ? "Outcome recorded" : "Open"}
-                  </Badge>
+            <Panel key={d.id} className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-[var(--oic-text)]">{d.title}</h3>
+                  <p className="text-[10px] text-[var(--oic-text-muted)] mt-0.5">{new Date(d.decidedAt).toLocaleDateString()}</p>
                 </div>
-                <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Reason: </span>{d.reason}</p>
-                {d.actionTaken && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Action taken: </span>{d.actionTaken}</p>}
-                {d.expectedOutcome && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Expected outcome: </span>{d.expectedOutcome}</p>}
-                {d.status === "outcome_recorded" ? (
-                  <>
-                    <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Actual outcome: </span>{d.actualOutcome}</p>
-                    {d.lessons && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Lessons: </span>{d.lessons}</p>}
-                  </>
-                ) : (
-                  <Button variant="outline" size="sm" className="text-xs" onClick={() => setOutcomeFor(d.id)}>Record outcome</Button>
-                )}
-              </CardContent>
-            </Card>
+                <Badge className={d.status === "outcome_recorded" ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 text-[10px]" : "bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px]"}>
+                  {d.status === "outcome_recorded" ? <CheckCircle2 className="mr-1 h-3 w-3" /> : <Clock3 className="mr-1 h-3 w-3" />}
+                  {d.status === "outcome_recorded" ? "Outcome recorded" : "Open"}
+                </Badge>
+              </div>
+              <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Reason: </span>{d.reason}</p>
+              {d.actionTaken && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Action taken: </span>{d.actionTaken}</p>}
+              {d.expectedOutcome && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Expected outcome: </span>{d.expectedOutcome}</p>}
+              {d.status === "outcome_recorded" ? (
+                <>
+                  <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Actual outcome: </span>{d.actualOutcome}</p>
+                  {d.lessons && <p className="text-xs text-[var(--oic-text-muted)]"><span className="font-bold text-[var(--oic-text)]">Lessons: </span>{d.lessons}</p>}
+                </>
+              ) : (
+                <Button variant="outline" size="sm" className="text-xs" onClick={() => setOutcomeFor(d.id)}>Record outcome</Button>
+              )}
+            </Panel>
           ))}
         </div>
       )}
@@ -370,17 +356,19 @@ function DecisionJournalTab({ organizationSlug }: { organizationSlug: string }) 
 
 export function DecisionFutureIntelligencePanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
   return (
-    <Tabs defaultValue="actions" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="actions">Recommended Actions</TabsTrigger>
-        <TabsTrigger value="journal">Decision Journal</TabsTrigger>
-      </TabsList>
-      <TabsContent value="actions">
-        <RecommendedActionsTab organizationId={organizationId} organizationSlug={organizationSlug} />
-      </TabsContent>
-      <TabsContent value="journal">
-        <DecisionJournalTab organizationSlug={organizationSlug} />
-      </TabsContent>
-    </Tabs>
+    <div className="space-y-5">
+      <Tabs defaultValue="actions" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="actions">Recommended Actions</TabsTrigger>
+          <TabsTrigger value="journal">Decision Journal</TabsTrigger>
+        </TabsList>
+        <TabsContent value="actions">
+          <RecommendedActionsTab organizationId={organizationId} organizationSlug={organizationSlug} />
+        </TabsContent>
+        <TabsContent value="journal">
+          <DecisionJournalTab organizationSlug={organizationSlug} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

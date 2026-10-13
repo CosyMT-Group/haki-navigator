@@ -22,19 +22,12 @@
  * different questions ("how many people search for this category" vs.
  * "how many people acted on this specific organization's profile").
  *
- * Executive Intelligence Architecture pass (Phase 2, following the Command
- * Center Dossier's own lead): this was the pre-rebuild equal-weight card
- * wall (chosen first because it's the layer with the most genuinely
- * substantive real data -- 327 real search events, 230 real journey
- * outcomes, platform-wide, confirmed live). Each tab now opens on a real
- * headline statement instead of a tile, gives its richest chart a
- * full-width dominant row, and demotes supporting metrics into the same
- * `Metric`-based evidence strip Layer 1 already uses -- one visual system,
- * not two. No query, no data shape, and no honest-empty branch changed;
- * only composition did.
+ * 7-layer redesign pass: recomposed onto the same dense panel-grid language
+ * as Layer 1 (shared OicPanel.tsx primitives) instead of this layer's older
+ * local EvidenceStrip/SectionCard components. No query, no data shape, and
+ * no honest-empty branch changed -- only composition did.
  */
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -47,43 +40,12 @@ import {
   HelpCircle,
   RefreshCw,
   Activity,
-  Gauge,
 } from "lucide-react";
 import { MetricProvenance } from "./MetricProvenance";
 import { OicNotYetConnected } from "./OicNotYetConnected";
 import { Metric } from "./Metric";
+import { Panel, EvidenceTile, SectionRule, OicMasthead } from "./OicPanel";
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-
-function EvidenceStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.ElementType; title: string; children: React.ReactNode; provenance?: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
-          </div>
-          {provenance}
-        </div>
-        {children}
-      </CardContent>
-    </Card>
-  );
-}
 
 function OrganizationEngagementCard({ organizationSlug }: { organizationSlug: string }) {
   const { data, isLoading } = trpc.ops.getOrganizationEngagementIntelligence.useQuery({ organizationSlug }, { staleTime: 60_000 });
@@ -107,19 +69,14 @@ function OrganizationEngagementCard({ organizationSlug }: { organizationSlug: st
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <SectionCard icon={Activity} title="Profile views" provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=business_viewed)" period="Last 90 days" />}>
-          <div className="text-3xl font-black text-[var(--oic-text)]">{data.totals.businessViewed}</div>
-        </SectionCard>
-        <SectionCard icon={Activity} title="Service clicks" provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=service_clicked)" period="Last 90 days" />}>
-          <div className="text-3xl font-black text-[var(--oic-text)]">{data.totals.serviceClicked}</div>
-        </SectionCard>
-        <SectionCard icon={Activity} title="Contact clicks" provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=contact_clicked)" period="Last 90 days" />}>
-          <div className="text-3xl font-black text-[var(--oic-text)]">{data.totals.contactClicked}</div>
-        </SectionCard>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <EvidenceTile><Metric label="Profile views" value={data.totals.businessViewed} provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=business_viewed)" period="Last 90 days" />} /></EvidenceTile>
+        <EvidenceTile><Metric label="Service clicks" value={data.totals.serviceClicked} provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=service_clicked)" period="Last 90 days" />} /></EvidenceTile>
+        <EvidenceTile><Metric label="Contact clicks" value={data.totals.contactClicked} provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=contact_clicked)" period="Last 90 days" />} /></EvidenceTile>
       </div>
       {data.byDay.length > 0 && (
-        <SectionCard icon={TrendingUp} title="Engagement trend (by day)">
+        <div className="space-y-2">
+          <SectionRule icon={TrendingUp}>Engagement trend (by day)</SectionRule>
           <div className="h-32">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.byDay} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -137,7 +94,7 @@ function OrganizationEngagementCard({ organizationSlug }: { organizationSlug: st
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </SectionCard>
+        </div>
       )}
     </div>
   );
@@ -159,8 +116,8 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
 
   if (isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
+      <Panel>
+        <div className="text-center space-y-3 py-4">
           <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load demand intelligence right now.</p>
           <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
@@ -168,16 +125,14 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
     );
   }
 
   if (!data) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Demand intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
-      </Card>
+      <Panel><p className="text-sm text-[var(--oic-text-muted)]">Demand intelligence isn't available right now — this organization couldn't be resolved.</p></Panel>
     );
   }
 
@@ -187,48 +142,42 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
   const topCounty = hasDemand && data.byCounty.length > 0 ? data.byCounty[0] : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: a real stated headline, not a tile -- the same "signal first"
           move Layer 1 opens on, carried to the layer with HAKI's richest
           real demand data. */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {noCategory
-            ? "No category on file yet."
-            : awaitingData
-              ? `No recorded search demand yet for ${data.organization.category}.`
-              : `${data.totalSearches} real search${data.totalSearches === 1 ? "" : "es"} for organizations in ${data.organization.category}, last 90 days.`}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          {noCategory
-            ? "This organization has no category on file, so demand can't be scoped to it yet."
-            : "Genuine directory search demand, not click-through to this specific organization — HAKI does not yet track which organization a searcher ultimately chooses."}
-        </p>
-      </div>
+      <OicMasthead
+        eyebrow="Market & Customer Intelligence · Demand"
+        title={noCategory
+          ? "No category on file yet."
+          : awaitingData
+            ? `No recorded search demand yet for ${data.organization.category}.`
+            : `${data.totalSearches} real search${data.totalSearches === 1 ? "" : "es"} for organizations in ${data.organization.category}, last 90 days.`}
+        subtitle={noCategory
+          ? "This organization has no category on file, so demand can't be scoped to it yet."
+          : "Genuine directory search demand, not click-through to this specific organization — HAKI does not yet track which organization a searcher ultimately chooses."}
+      />
 
       {noCategory ? (
-        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <CardContent className="p-8 space-y-2">
-            <Badge className="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)] text-[10px] font-bold uppercase tracking-wider">Not yet connected</Badge>
-            <p className="text-sm text-[var(--oic-text-muted)]">Adding a category to this organization's profile is what connects it to real search demand.</p>
-          </CardContent>
-        </Card>
+        <Panel className="space-y-2">
+          <Badge className="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)] text-[10px] font-bold uppercase tracking-wider">Not yet connected</Badge>
+          <p className="text-sm text-[var(--oic-text-muted)]">Adding a category to this organization's profile is what connects it to real search demand.</p>
+        </Panel>
       ) : awaitingData ? (
-        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <CardContent className="p-8 space-y-3">
-            <Badge className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">Live — awaiting data</Badge>
-            <p className="text-sm text-[var(--oic-text-muted)] leading-relaxed">
-              Real search-demand capture is connected for this category. No directory searches carrying
-              "{data.organization.category}" have been recorded in the last 90 days yet — this will populate as
-              people search HAKI's directory, not on a fixed schedule.
-            </p>
-          </CardContent>
-        </Card>
+        <Panel className="space-y-3">
+          <Badge className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider">Live — awaiting data</Badge>
+          <p className="text-sm text-[var(--oic-text-muted)] leading-relaxed">
+            Real search-demand capture is connected for this category. No directory searches carrying
+            "{data.organization.category}" have been recorded in the last 90 days yet — this will populate as
+            people search HAKI's directory, not on a fixed schedule.
+          </p>
+        </Panel>
       ) : (
         <>
           {/* Dominant surface: the richest real visual on this layer gets a
               full-width row of its own, not a quarter of a grid cell. */}
-          <SectionCard icon={TrendingUp} title="Demand trend (by day)">
+          <Panel>
+            <SectionRule icon={TrendingUp}>Demand trend (by day)</SectionRule>
             {data.byDay.length === 0 ? (
               <p className="text-xs text-[var(--oic-text-muted)]">Not enough recorded days yet to show a trend.</p>
             ) : (
@@ -250,36 +199,43 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
                 </ResponsiveContainer>
               </div>
             )}
-          </SectionCard>
+          </Panel>
 
           {/* Evidence strip: the same Metric primitive Layer 1 uses, so this
               reads as one system rather than two differently-composed
               layers. Every value here comes straight off the query above --
               no new fetch, just demoted composition. */}
-          <EvidenceStrip>
-            <Metric
-              label="Total searches"
-              value={data.totalSearches}
-              sub={`carrying "${data.organization.category}"`}
-              provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=search)" period="Last 90 days" sample={`${data.totalSearches} search event(s)`} />}
-            />
-            <Metric
-              label="Top search term"
-              value={data.topQueries[0]?.query ?? "—"}
-              sub={data.topQueries[0] ? `${data.topQueries[0].count} occurrence(s)` : "none recorded"}
-            />
-            <Metric
-              label="Leading county"
-              value={topCounty?.county ?? "—"}
-              sub={topCounty ? `${topCounty.count} search(es)` : "no county recorded"}
-            />
-            <Metric label="Counties reached" value={data.byCounty.length} sub="with at least one recorded search" />
-          </EvidenceStrip>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <EvidenceTile>
+              <Metric
+                label="Total searches"
+                value={data.totalSearches}
+                sub={`carrying "${data.organization.category}"`}
+                provenance={<MetricProvenance kind="observed" source="analytics_events (eventType=search)" period="Last 90 days" sample={`${data.totalSearches} search event(s)`} />}
+              />
+            </EvidenceTile>
+            <EvidenceTile>
+              <Metric
+                label="Top search term"
+                value={data.topQueries[0]?.query ?? "—"}
+                sub={data.topQueries[0] ? `${data.topQueries[0].count} occurrence(s)` : "none recorded"}
+              />
+            </EvidenceTile>
+            <EvidenceTile>
+              <Metric
+                label="Leading county"
+                value={topCounty?.county ?? "—"}
+                sub={topCounty ? `${topCounty.count} search(es)` : "no county recorded"}
+              />
+            </EvidenceTile>
+            <EvidenceTile><Metric label="Counties reached" value={data.byCounty.length} sub="with at least one recorded search" /></EvidenceTile>
+          </div>
 
           {/* Supporting detail: the full lists behind the evidence strip's
               headline figures. */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <SectionCard icon={MapPin} title="Demand by county">
+            <Panel>
+              <SectionRule icon={MapPin}>Demand by county</SectionRule>
               {data.byCounty.length === 0 ? (
                 <p className="text-xs text-[var(--oic-text-muted)]">No county was recorded alongside this category's searches yet.</p>
               ) : (
@@ -295,9 +251,10 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
                   </ResponsiveContainer>
                 </div>
               )}
-            </SectionCard>
+            </Panel>
 
-            <SectionCard icon={SearchIcon} title="Top search terms">
+            <Panel>
+              <SectionRule icon={SearchIcon}>Top search terms</SectionRule>
               {data.topQueries.length === 0 ? (
                 <p className="text-xs text-[var(--oic-text-muted)]">No free-text query terms recorded alongside this category yet.</p>
               ) : (
@@ -310,7 +267,7 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
                   ))}
                 </div>
               )}
-            </SectionCard>
+            </Panel>
           </div>
         </>
       )}
@@ -319,9 +276,10 @@ function DemandTab({ organizationSlug }: { organizationSlug: string }) {
           people act on THIS organization's own profile, not the category
           at large. Always shown, including when the layer above is honestly
           empty, since its data source is independent. */}
-      <SectionCard icon={Activity} title="Organization Engagement (real activity on this profile)">
+      <Panel>
+        <SectionRule icon={Activity}>Organization Engagement (real activity on this profile)</SectionRule>
         <OrganizationEngagementCard organizationSlug={organizationSlug} />
-      </SectionCard>
+      </Panel>
     </div>
   );
 }
@@ -344,8 +302,8 @@ function CustomersJourneysTab({ organizationId }: { organizationId: number }) {
 
   if (isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
+      <Panel>
+        <div className="text-center space-y-3 py-4">
           <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
           <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load journey intelligence right now.</p>
           <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
@@ -353,16 +311,14 @@ function CustomersJourneysTab({ organizationId }: { organizationId: number }) {
             <RefreshCw className="w-3.5 h-3.5" />
             Try again
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
     );
   }
 
   if (!data) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Journey intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
-      </Card>
+      <Panel><p className="text-sm text-[var(--oic-text-muted)]">Journey intelligence isn't available right now — this organization couldn't be resolved.</p></Panel>
     );
   }
 
@@ -374,50 +330,47 @@ function CustomersJourneysTab({ organizationId }: { organizationId: number }) {
   const completionRate = totalExp > 0 ? Math.round((completions / totalExp) * 100) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: the real completion rate stated as a sentence, not buried as
           one of three equal-weight cards -- it's the single number on this
           tab an executive would ask for first. */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {totalExp === 0
-            ? "No journey outcomes recorded yet."
-            : `${completionRate}% of real citizen journeys with this organization were completed.`}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          HAKI observes real journey <strong className="text-[var(--oic-text)]">outcomes</strong> (completed, abandoned) and citizen-reported
+      <OicMasthead
+        eyebrow="Market & Customer Intelligence · Customers & Journeys"
+        title={totalExp === 0
+          ? "No journey outcomes recorded yet."
+          : `${completionRate}% of real citizen journeys with this organization were completed.`}
+        subtitle={<>HAKI observes real journey <strong className="text-[var(--oic-text)]">outcomes</strong> (completed, abandoned) and citizen-reported
           satisfaction. It does not yet track every intermediate stage (discovery → understanding → comparison → enquiry) — that would require
-          step-level event capture that doesn't exist on the platform yet. What's shown below is real, not a reconstructed funnel.
-        </p>
-      </div>
+          step-level event capture that doesn't exist on the platform yet. What's shown below is real, not a reconstructed funnel.</>}
+      />
 
       {totalExp === 0 ? (
-        <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-          <CardContent className="p-8">
-            <p className="text-sm text-[var(--oic-text-muted)]">No journey outcomes have been recorded for this organization yet.</p>
-          </CardContent>
-        </Card>
+        <Panel><p className="text-sm text-[var(--oic-text-muted)]">No journey outcomes have been recorded for this organization yet.</p></Panel>
       ) : (
         <>
-          <EvidenceStrip>
-            <Metric
-              label="Completion rate"
-              value={`${completionRate}%`}
-              sub={`${completions} of ${totalExp} journeys`}
-              provenance={<MetricProvenance kind="observed" source="ops_citizen_experiences" sample={`${totalExp} recorded experience(s)`} confidence={statisticalReliability.replace("_", " ")} />}
-            />
-            <Metric label="Abandoned" value={abandonments} sub="journeys not completed" />
-            <Metric label="Avg satisfaction" value={experienceAggregates?.avgSatisfaction != null ? Number(experienceAggregates.avgSatisfaction).toFixed(0) : "—"} sub="citizen-reported" />
-            <Metric label="Avg effort" value={experienceAggregates?.avgEffort != null ? Number(experienceAggregates.avgEffort).toFixed(0) : "—"} sub="citizen-reported" />
-          </EvidenceStrip>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <EvidenceTile>
+              <Metric
+                label="Completion rate"
+                value={`${completionRate}%`}
+                sub={`${completions} of ${totalExp} journeys`}
+                provenance={<MetricProvenance kind="observed" source="ops_citizen_experiences" sample={`${totalExp} recorded experience(s)`} confidence={statisticalReliability.replace("_", " ")} />}
+              />
+            </EvidenceTile>
+            <EvidenceTile><Metric label="Abandoned" value={abandonments} sub="journeys not completed" /></EvidenceTile>
+            <EvidenceTile><Metric label="Avg satisfaction" value={experienceAggregates?.avgSatisfaction != null ? Number(experienceAggregates.avgSatisfaction).toFixed(0) : "—"} sub="citizen-reported" /></EvidenceTile>
+            <EvidenceTile><Metric label="Avg effort" value={experienceAggregates?.avgEffort != null ? Number(experienceAggregates.avgEffort).toFixed(0) : "—"} sub="citizen-reported" /></EvidenceTile>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <SectionCard icon={AlertTriangle} title="Integrity Signals">
+            <Panel>
+              <SectionRule icon={AlertTriangle}>Integrity Signals</SectionRule>
               <div className="text-3xl font-black text-[var(--oic-text)]">{integrityAlerts}</div>
               <p className="text-[10px] uppercase tracking-wider text-[var(--oic-text-muted)]">reports of pressure or unofficial payment requests</p>
-            </SectionCard>
+            </Panel>
 
-            <SectionCard icon={HelpCircle} title="Outcome Breakdown (90 days)">
+            <Panel>
+              <SectionRule icon={HelpCircle}>Outcome Breakdown (90 days)</SectionRule>
               {outcomeDistribution.length === 0 ? (
                 <p className="text-xs text-[var(--oic-text-muted)]">No journey outcomes recorded in the last 90 days.</p>
               ) : (
@@ -429,7 +382,7 @@ function CustomersJourneysTab({ organizationId }: { organizationId: number }) {
                   ))}
                 </div>
               )}
-            </SectionCard>
+            </Panel>
           </div>
         </>
       )}
@@ -439,17 +392,19 @@ function CustomersJourneysTab({ organizationId }: { organizationId: number }) {
 
 export function MarketCustomerIntelligencePanel({ organizationId, organizationSlug }: { organizationId: number; organizationSlug: string }) {
   return (
-    <Tabs defaultValue="demand" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="demand">Demand</TabsTrigger>
-        <TabsTrigger value="customers-journeys">Customers & Journeys</TabsTrigger>
-      </TabsList>
-      <TabsContent value="demand">
-        <DemandTab organizationSlug={organizationSlug} />
-      </TabsContent>
-      <TabsContent value="customers-journeys">
-        <CustomersJourneysTab organizationId={organizationId} />
-      </TabsContent>
-    </Tabs>
+    <div className="space-y-5">
+      <Tabs defaultValue="demand" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="demand">Demand</TabsTrigger>
+          <TabsTrigger value="customers-journeys">Customers & Journeys</TabsTrigger>
+        </TabsList>
+        <TabsContent value="demand">
+          <DemandTab organizationSlug={organizationSlug} />
+        </TabsContent>
+        <TabsContent value="customers-journeys">
+          <CustomersJourneysTab organizationId={organizationId} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

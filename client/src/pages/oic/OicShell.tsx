@@ -79,6 +79,7 @@ import {
 } from "lucide-react";
 import { resolveOicTheme, oicThemeStyle, type OicTheme } from "./oicTheme";
 import { useToast } from "@/hooks/use-toast";
+import { useNotifications } from "@/contexts/NotificationContext";
 import { cn } from "@/lib/utils";
 
 // The seven Organization Intelligence Center sections, aligned to the
@@ -99,14 +100,20 @@ export type OicScreen =
   | "decision-future-intelligence"
   | "intelligence-explorer";
 
+// `label` is deliberately short (1-2 words, matching the reference
+// composition's own abbreviated rail labels) -- it drives the sidebar nav
+// text, the chapter bar, AND the Command Center's "explore the full
+// intelligence map" tile grid, all from this one source. The longer
+// `description` stays full-length for the hover tooltip, where there's
+// room for it.
 export const OIC_SCREENS: Array<{ id: OicScreen; label: string; icon: React.ElementType; description: string }> = [
-  { id: "executive-command-center", label: "Executive Command Center", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
-  { id: "market-customer-intelligence", label: "Market & Customer Intelligence", icon: TrendingUp, description: "Demand, and how people move from discovery to outcome" },
-  { id: "operations-service-intelligence", label: "Operations & Service Intelligence", icon: Activity, description: "How well the organization is serving demand" },
-  { id: "growth-competition-opportunity", label: "Growth, Competition & Opportunity", icon: Globe2, description: "The organization's position in its sector" },
-  { id: "risk-trust-organizational-health", label: "Risk, Trust & Organizational Health", icon: ShieldAlert, description: "Trust standing, risk signals, and compliance posture" },
-  { id: "decision-future-intelligence", label: "Decision & Future Intelligence", icon: Compass, description: "Observed evidence, derived insight, recommended actions, and the decision journal" },
-  { id: "intelligence-explorer", label: "Intelligence Explorer", icon: Telescope, description: "Drill into any real metric HAKI has recorded for this organization" },
+  { id: "executive-command-center", label: "Command Center", icon: LayoutDashboard, description: "What's happening, what changed, what needs attention" },
+  { id: "market-customer-intelligence", label: "Market & Customers", icon: TrendingUp, description: "Demand, and how people move from discovery to outcome" },
+  { id: "operations-service-intelligence", label: "Operations", icon: Activity, description: "How well the organization is serving demand" },
+  { id: "growth-competition-opportunity", label: "Growth & Opportunity", icon: Globe2, description: "The organization's position in its sector" },
+  { id: "risk-trust-organizational-health", label: "Risk & Health", icon: ShieldAlert, description: "Trust standing, risk signals, and compliance posture" },
+  { id: "decision-future-intelligence", label: "Decisions & Future", icon: Compass, description: "Observed evidence, derived insight, recommended actions, and the decision journal" },
+  { id: "intelligence-explorer", label: "Explorer", icon: Telescope, description: "Drill into any real metric HAKI has recorded for this organization" },
 ];
 
 type OicContextValue = {
@@ -373,8 +380,7 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
   };
 
   const orgInitials = organizationName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  const activeScreen_ = OIC_SCREENS.find((s) => s.id === activeScreen);
-  const activeIndex = OIC_SCREENS.findIndex((s) => s.id === activeScreen);
+  const { unreadBusinessCount } = useNotifications();
 
   return (
     <div style={oicThemeStyle(theme)}>
@@ -542,17 +548,81 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
             re-breaks the "fixed" sidebar above -- see the comment on
             SidebarProvider). */}
         <SidebarInset className="bg-[var(--oic-surface)] overflow-y-auto overscroll-contain min-h-0">
-          {/* Quiet chapter mark, not a bold app-bar label -- "02 / 07" plus
-              the layer name in small caps reads as a page folio in a bound
-              report, which is the point: this bar orients, it doesn't shout. */}
-          <div className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-[var(--oic-border)] bg-[var(--oic-surface)]/90 backdrop-blur-sm px-6">
-            <span className="font-display text-xs tabular-nums text-[var(--oic-text-muted)]">
-              {String(activeIndex + 1).padStart(2, "0")}<span className="opacity-50"> / 07</span>
+          {/* The organization's own identity now anchors this bar instead
+              of a "N / 07 LAYER NAME" folio mark -- the sidebar's own
+              active-state highlight already tells you which layer you're
+              on, so repeating it here as text was pure redundancy. This is
+              the one persistent place a CEO sees who they're looking at,
+              their own notifications, and their own account, on every
+              single layer -- not just once on the Command Center. */}
+          <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--oic-border)] bg-[var(--oic-surface)]/90 backdrop-blur-sm px-4 sm:px-6">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold overflow-hidden"
+              style={{ backgroundColor: "var(--oic-primary)", color: "var(--oic-on-primary)" }}
+            >
+              {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : (orgInitials || "?")}
             </span>
-            <span className="h-3 w-px bg-[var(--oic-border)]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--oic-text)] truncate">{activeScreen_?.label}</span>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="min-w-0 flex items-center gap-1.5">
+              <span className="font-display text-sm font-bold text-[var(--oic-text)] truncate">{organizationName}</span>
+              {verificationStatus === "verified" && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 fill-emerald-100" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Verified organization</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            <div className="ml-auto flex items-center gap-1.5 shrink-0">
               <LiveClock />
+              <span className="h-5 w-px bg-[var(--oic-border)] mx-1" />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/notices"
+                    aria-label="Notifications"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[var(--oic-text-muted)] hover:bg-[var(--oic-hover)] hover:text-[var(--oic-text)] transition-colors"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {unreadBusinessCount > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white">
+                        {unreadBusinessCount}
+                      </span>
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Notifications</TooltipContent>
+              </Tooltip>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--oic-hover)] transition-colors" aria-label="Account menu">
+                    <Avatar className="h-7 w-7 border border-[var(--oic-border)] shrink-0">
+                      <AvatarFallback className="text-[11px] font-medium bg-transparent text-[var(--oic-text)]">
+                        {(user?.name || "U").slice(0, 1).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="hidden sm:block text-left leading-tight">
+                      <p className="text-xs font-bold text-[var(--oic-text)] truncate max-w-[120px]">{user?.name || "Account"}</p>
+                      <p className="text-[10px] text-[var(--oic-text-muted)] truncate capitalize">{viewMode.replace("-", " ")}</p>
+                    </div>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate">{user?.name || "Account"}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild><Link href="/profile"><User className="mr-2 h-4 w-4" />Profile</Link></DropdownMenuItem>
+                  {(viewMode === "owner" || viewMode === "member") && (
+                    <DropdownMenuItem asChild><Link href="/business/dashboard"><Shield className="mr-2 h-4 w-4" />Organization workspace</Link></DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem asChild><Link href="/notices"><Bell className="mr-2 h-4 w-4" />Notifications</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/support"><HelpCircle className="mr-2 h-4 w-4" />Help</Link></DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive">
+                    <LogOut className="mr-2 h-4 w-4" />Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
@@ -566,16 +636,12 @@ export function OicShell({ activeScreen, children }: { activeScreen: OicScreen; 
               and the launcher covered its Source/Privacy rows. Same
               reasoning AppLayout's own public footer already uses
               (lg:pb-28 there) for the same launcher. */}
-          {/* The Command Center (the CEO's first screen) is the one layer
-              redesigned into a dense, responsive panel grid -- it alone
-              gets the full-width canvas that composition needs. The other
-              six layers keep their existing considered document-width
-              layout untouched; only this container's max-width branches on
-              activeScreen, nothing about their own internals changes. */}
-          <div className={cn(
-            "mx-auto w-full pt-8 pb-8 lg:pb-32 space-y-5",
-            activeScreen === "executive-command-center" ? "max-w-[1760px] px-4 sm:px-6" : "max-w-[1100px] px-6 sm:px-10 pt-10"
-          )}>
+          {/* All 7 layers now share the Command Center's full-width dense
+              canvas (was Command-Center-only; the other six were stuck on a
+              narrower document-width container, which was itself part of
+              why they read as sparse next to Layer 1 -- see the OIC 7-layer
+              redesign plan). */}
+          <div className="mx-auto w-full pt-8 pb-8 lg:pb-32 space-y-5 max-w-[1760px] px-4 sm:px-6">
             {needsSubscriptionCheck && subscriptionLoading ? (
               <OicSkeleton />
             ) : !hasEntitlement ? (

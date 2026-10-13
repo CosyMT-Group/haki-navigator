@@ -9,35 +9,20 @@
  * genuine, observed, on-file directory composition, and is presented as
  * exactly that -- never relabeled as "competitors" or "market share".
  *
- * Executive Intelligence Architecture pass (Phase 4): this layer's real
- * data was always honest, just not yet composed like Layers 1-3. Opens on
- * the same real stated-headline hero, gains the same Metric-based evidence
- * strip. No query, no data shape, and no honest-empty/error/loading branch
- * changed -- only composition did.
+ * 7-layer redesign pass: recomposed onto the same dense panel-grid language
+ * as Layer 1 (shared OicPanel.tsx primitives) instead of this layer's older,
+ * sparser single-column card stack. No query, no data shape, and no
+ * honest-empty/error/loading branch changed -- only composition did.
  */
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Building2, MapPin, ShieldCheck, AlertTriangle, RefreshCw, Gauge } from "lucide-react";
+import { Loader2, Building2, MapPin, ShieldCheck, AlertTriangle, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { Metric } from "./Metric";
+import { Panel, EvidenceTile, SectionRule, OicMasthead } from "./OicPanel";
 
 const STABLE_DIRECTORY_QUERY = { staleTime: 60_000 };
-
-function EvidenceStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
 
 function PanelError({ label, onRetry }: { label: string; onRetry: () => void }) {
   return (
@@ -49,20 +34,6 @@ function PanelError({ label, onRetry }: { label: string; onRetry: () => void }) 
         Try again
       </Button>
     </div>
-  );
-}
-
-function SectionCard({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-          <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -90,32 +61,28 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
 
   if (profileQuery.isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8">
-          <PanelError label="this organization's profile" onRetry={() => profileQuery.refetch()} />
-        </CardContent>
-      </Card>
+      <Panel>
+        <PanelError label="this organization's profile" onRetry={() => profileQuery.refetch()} />
+      </Panel>
     );
   }
 
   if (!profileQuery.data?.profile) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8">
-          <p className="text-sm text-[var(--oic-text-muted)]">Directory composition isn't available right now — this organization couldn't be resolved.</p>
-        </CardContent>
-      </Card>
+      <Panel>
+        <p className="text-sm text-[var(--oic-text-muted)]">Directory composition isn't available right now — this organization couldn't be resolved.</p>
+      </Panel>
     );
   }
 
+  const profile = profileQuery.data.profile;
+
   if (!category) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8 space-y-2">
-          <Badge className="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)] text-[10px] font-bold uppercase tracking-wider">Not yet connected</Badge>
-          <p className="text-sm text-[var(--oic-text-muted)]">This organization has no category on file yet, so no directory comparison can be computed.</p>
-        </CardContent>
-      </Card>
+      <Panel className="space-y-2">
+        <Badge className="bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)] text-[10px] font-bold uppercase tracking-wider">Not yet connected</Badge>
+        <p className="text-sm text-[var(--oic-text-muted)]">This organization has no category on file yet, so no directory comparison can be computed.</p>
+      </Panel>
     );
   }
 
@@ -131,31 +98,32 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
   const nationalPending = sameCategoryKenya.isLoading;
 
   return (
-    <div className="space-y-8">
-      {/* Hero: a real stated headline, matching Layers 1-3 -- "what the
-          directory actually shows," never a market-share framing. */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {localPending
-            ? "Checking directory composition…"
-            : sameCategoryCounty.isError
-              ? "Couldn't check directory overlap right now."
-              : `${peersLocal.length} other organization${peersLocal.length === 1 ? "" : "s"} share ${category} in ${county ?? "an unset county"}.`}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          This is what HAKI's directory contains, not a market-share or performance comparison — HAKI does not have competitor revenue, traffic, or performance data for any organization.
-        </p>
+    <div className="space-y-5">
+      {/* Hero: a real stated headline -- "what the directory actually
+          shows," never a market-share framing. */}
+      <OicMasthead
+        eyebrow="Growth, Competition & Opportunity"
+        title={localPending
+          ? "Checking directory composition…"
+          : sameCategoryCounty.isError
+            ? "Couldn't check directory overlap right now."
+            : `${peersLocal.length} other organization${peersLocal.length === 1 ? "" : "s"} share ${category} in ${county ?? "an unset county"}.`}
+        subtitle="This is what HAKI's directory contains, not a market-share or performance comparison — HAKI does not have competitor revenue, traffic, or performance data for any organization."
+      />
+
+      {/* 3 tiles -- a 4th "this org's own category" tile would duplicate
+          what the top bar's org identity already shows, and a long
+          category string broke Metric's numeric-value styling (designed
+          for short numbers, not a wrapping sentence). */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <EvidenceTile><Metric label="Peers in county" value={localPending || sameCategoryCounty.isError ? "—" : peersLocal.length} sub={county ?? "county not on file"} /></EvidenceTile>
+        <EvidenceTile><Metric label="Verified locally" value={localPending || sameCategoryCounty.isError ? "—" : verifiedLocal} sub="of the peers above" /></EvidenceTile>
+        <EvidenceTile><Metric label="On file nationally" value={nationalPending || sameCategoryKenya.isError ? "—" : peersNational.length} sub={category} /></EvidenceTile>
       </div>
 
-      <EvidenceStrip>
-        <Metric label="Peers in county" value={localPending || sameCategoryCounty.isError ? "—" : peersLocal.length} sub={county ?? "county not on file"} />
-        <Metric label="Verified locally" value={localPending || sameCategoryCounty.isError ? "—" : verifiedLocal} sub="of the peers above" />
-        <Metric label="On file nationally" value={nationalPending || sameCategoryKenya.isError ? "—" : peersNational.length} sub={category} />
-        <Metric label="This organization" value={category} sub={county ?? "county not on file"} />
-      </EvidenceStrip>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard icon={MapPin} title={`Same category & county (${county ?? "—"})`}>
+        <Panel>
+          <SectionRule icon={MapPin}>Same category &amp; county ({county ?? "—"})</SectionRule>
           {localPending ? (
             <div className="flex items-center justify-center py-6"><Loader2 className="w-4 h-4 animate-spin text-[var(--oic-text-muted)]" /></div>
           ) : sameCategoryCounty.isError ? (
@@ -172,9 +140,10 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
               ))}
             </div>
           )}
-        </SectionCard>
+        </Panel>
 
-        <SectionCard icon={Building2} title={`Same category nationally (${category})`}>
+        <Panel>
+          <SectionRule icon={Building2}>Same category nationally ({category})</SectionRule>
           {nationalPending ? (
             <div className="flex items-center justify-center py-6"><Loader2 className="w-4 h-4 animate-spin text-[var(--oic-text-muted)]" /></div>
           ) : sameCategoryKenya.isError ? (
@@ -199,7 +168,7 @@ export function GrowthCompetitionOpportunityPanel({ organizationSlug }: { organi
               </p>
             </>
           )}
-        </SectionCard>
+        </Panel>
       </div>
 
       <p className="text-[11px] text-[var(--oic-text-muted)] text-center">

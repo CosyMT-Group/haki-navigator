@@ -32,42 +32,12 @@ import { MetricProvenance } from "./MetricProvenance";
 import { OicNotYetConnected } from "./OicNotYetConnected";
 import { OIC_SCREENS } from "@/pages/oic/OicShell";
 import { riskTierFromSignals } from "./RiskTrustOrganizationalHealthPanel";
+import { SectionRule, Panel, PANEL_TINT, EvidenceTile, OicMasthead } from "./OicPanel";
 import {
   ShieldCheck, AlertTriangle, TrendingUp, TrendingDown, Minus, CheckCircle2, RefreshCw, Activity,
   ArrowRight, LayoutGrid, ClipboardList, Eye, Building2,
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-
-function SectionRule({ icon: Icon, children, action }: { icon: React.ElementType; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--oic-border)]">
-      <Icon className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--oic-text-muted)] flex-1">{children}</h2>
-      {action}
-    </div>
-  );
-}
-
-// A light color wash per panel -- not from the reference images' own
-// colors (studied for composition, not copied for palette) but the same
-// principle they use: varied, legible panel tints instead of a wall of
-// identical white cards, each tint chosen to match what the panel is
-// about (decisions = blue, risk/trust = rose, activity = emerald,
-// insight = amber) rather than assigned decoratively.
-const PANEL_TINT: Record<string, string> = {
-  blue: "border-blue-100 bg-blue-50/50",
-  rose: "border-rose-100 bg-rose-50/40",
-  emerald: "border-emerald-100 bg-emerald-50/40",
-  amber: "border-amber-100 bg-amber-50/40",
-};
-
-function Panel({ className, tint, children }: { className?: string; tint?: keyof typeof PANEL_TINT; children: React.ReactNode }) {
-  return (
-    <div className={`rounded-2xl border p-5 space-y-4 ${tint ? PANEL_TINT[tint] : "border-[var(--oic-border)] bg-[var(--oic-card)]"} ${className ?? ""}`}>
-      {children}
-    </div>
-  );
-}
 
 // A fixed, cycling color per layer-link tile -- purely a visual aid (each
 // of the six tiles reads as distinct at a glance) with no meaning beyond
@@ -81,59 +51,6 @@ const LAYER_SWATCHES = [
   { bg: "bg-emerald-50", text: "text-emerald-600" },
   { bg: "bg-cyan-50", text: "text-cyan-600" },
 ];
-
-function EvidenceTile({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl border border-[var(--oic-border)] bg-[var(--oic-card)] px-4 py-3.5">{children}</div>;
-}
-
-function formatDataAsOf(iso: string): string {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })}, ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
-}
-
-// The organization-identity strip the Command Center was missing entirely
-// -- the shell's sidebar carries a small org chip, but the screen itself
-// never showed who this actually is. Real fields only: logoUrl/industry/
-// category/verificationStatus all come straight from business_profiles via
-// getMyOicAuthorization (threaded through useOic()), nothing invented.
-function OrgIdentityHeader({
-  organizationName, logoUrl, industry, category, verificationStatus, generatedAt,
-}: {
-  organizationName: string;
-  logoUrl: string | null;
-  industry: string | null;
-  category: string | null;
-  verificationStatus: string | null;
-  generatedAt: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--oic-border)] bg-[var(--oic-card)] px-5 py-4">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--oic-border)] bg-white">
-          {logoUrl ? (
-            <img src={logoUrl} alt="" className="h-full w-full object-contain p-1" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-          ) : (
-            <Building2 className="h-5 w-5 text-[var(--oic-text-muted)]" />
-          )}
-        </div>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-[var(--oic-text)] truncate">{organizationName}</h2>
-            {verificationStatus === "verified" && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                <ShieldCheck className="h-3 w-3" /> Verified organization
-              </span>
-            )}
-          </div>
-          {(industry || category) && (
-            <p className="text-xs text-[var(--oic-text-muted)] truncate">{[industry, category].filter(Boolean).join(" · ")}</p>
-          )}
-        </div>
-      </div>
-      <span className="shrink-0 text-[11px] font-semibold text-[var(--oic-text-muted)] whitespace-nowrap">Data as of {formatDataAsOf(generatedAt)}</span>
-    </div>
-  );
-}
 
 function formatRelative(iso: string | Date): string {
   const d = new Date(iso);
@@ -276,15 +193,10 @@ function OverviewSkeleton() {
 const org_query_options = { staleTime: 60_000 };
 
 export function ExecutiveCommandCenterPanel({
-  organizationId, organizationSlug, organizationName, logoUrl, industry, category, verificationStatus,
+  organizationId, organizationSlug,
 }: {
   organizationId: number;
   organizationSlug: string;
-  organizationName: string;
-  logoUrl: string | null;
-  industry: string | null;
-  category: string | null;
-  verificationStatus: string | null;
 }) {
   const ops = trpc.ops.getMyOrganizationOperations.useQuery({ organizationSlug }, org_query_options);
   const trust = trpc.ops.getOrganisationTrustProfile.useQuery({ entityType: "business_profile", entityId: organizationId }, org_query_options);
@@ -387,29 +299,19 @@ export function ExecutiveCommandCenterPanel({
 
   return (
     <div className="space-y-6">
-      <OrgIdentityHeader
-        organizationName={organizationName}
-        logoUrl={logoUrl}
-        industry={industry}
-        category={category}
-        verificationStatus={verificationStatus}
-        generatedAt={generatedAt}
-      />
-
       {/* Masthead: a real, traceable count -- never a synthesized score
-          standing in for one. */}
-      <div className="max-w-2xl space-y-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--oic-text-muted)]">Executive Command Center</p>
-        <h1 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.1] tracking-tight text-[var(--oic-text)] text-balance">
-          {signals.length === 0
-            ? "Nothing needs you right now."
-            : `${signals.length} item${signals.length > 1 ? "s" : ""} need${signals.length === 1 ? "s" : ""} your attention.`}
-        </h1>
-        <p className="text-[13px] text-[var(--oic-text-muted)] leading-relaxed">
-          Ranked by what's most likely to need a decision from you — not a blended score. HAKI has no disclosed, defensible way to weigh
-          trust against operations against demand into one number, so it doesn't pretend to.
-        </p>
-      </div>
+          standing in for one. Org identity (logo/name/verified badge) now
+          lives in OicShell's persistent top bar instead of a repeated card
+          here -- same real fields, shown once per session instead of once
+          per layer. */}
+      <OicMasthead
+        eyebrow="Executive Command Center"
+        title={signals.length === 0
+          ? "Nothing needs you right now."
+          : `${signals.length} item${signals.length > 1 ? "s" : ""} need${signals.length === 1 ? "s" : ""} your attention.`}
+        subtitle={<>Ranked by what's most likely to need a decision from you — not a blended score. HAKI has no disclosed, defensible way to weigh
+          trust against operations against demand into one number, so it doesn't pretend to.</>}
+      />
 
       {/* Hero row: the one real composite score, next to a dense grid of
           every real signal that currently needs a decision. */}

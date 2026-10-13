@@ -13,13 +13,12 @@
  * riskTierFromSignals below) -- a real, traceable calculation, not a
  * fabricated precision score.
  *
- * Executive Intelligence Architecture pass (Phase 5): opens on the same
- * real stated-headline hero and Metric-based evidence strip Layers 1-4
- * already use. No query, no data shape, and no honest-empty branch
- * changed -- only composition did.
+ * 7-layer redesign pass: recomposed onto the same dense panel-grid
+ * language as Layer 1/Layer 4 (shared OicPanel.tsx primitives) instead of
+ * this layer's older, sparser card stack. No query, no data shape, and no
+ * honest-empty branch changed -- only composition did.
  */
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,53 +30,23 @@ import {
   Bell,
   MessageSquareWarning,
   RefreshCw,
-  Gauge,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MetricProvenance } from "./MetricProvenance";
 import { Metric } from "./Metric";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import { useOicFocusTarget } from "@/pages/oic/useOicFocus";
-
-function EvidenceStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
+import { Panel, EvidenceTile, SectionRule, OicMasthead } from "./OicPanel";
 
 // Cross-layer deep-link landing -- see the matching comment in
-// OperationsServiceIntelligencePanel.tsx.
+// OperationsServiceIntelligencePanel.tsx. Unchanged: Layer 1's attention
+// feed deep-links here via focusKey="trust-signals".
 function FocusTarget({ focusKey, children }: { focusKey: string; children: React.ReactNode }) {
   const { ref, isFocused } = useOicFocusTarget(focusKey);
   return (
     <div ref={ref} className="rounded-2xl transition-shadow" style={isFocused ? { boxShadow: "0 0 0 2px var(--oic-primary)" } : undefined}>
       {children}
     </div>
-  );
-}
-
-function SectionCard({ icon: Icon, title, children, provenance }: { icon: React.ElementType; title: string; children: React.ReactNode; provenance?: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
-          </div>
-          {provenance}
-        </div>
-        {children}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -107,6 +76,21 @@ function severityBucket(sev: string | null | undefined): "info" | "warning" | "h
   return "info";
 }
 
+// Color intensity scales with the real count (0/1/2/3+) instead of a flat
+// on/off tint -- a genuine heatmap read, still honestly tied to actual
+// numbers (never a fabricated gradient). Fixed Tailwind class strings per
+// tier, not an interpolated arbitrary value, so nothing depends on a
+// dynamic class surviving a CSS build.
+const HEAT_TIERS: Record<"info" | "warning" | "high", [string, string, string, string]> = {
+  info: ["text-[var(--oic-text-muted)]", "bg-[var(--oic-border)] text-[var(--oic-text)]", "bg-slate-400/30 text-[var(--oic-text)]", "bg-slate-500/40 text-[var(--oic-text)]"],
+  warning: ["text-[var(--oic-text-muted)]", "bg-amber-500/15 text-amber-700", "bg-amber-500/30 text-amber-800", "bg-amber-500/50 text-amber-900"],
+  high: ["text-[var(--oic-text-muted)]", "bg-red-500/15 text-red-700", "bg-red-500/35 text-red-800", "bg-red-500/55 text-red-900"],
+};
+function heatCellClass(bucket: "info" | "warning" | "high", count: number): string {
+  const tier = count <= 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3;
+  return HEAT_TIERS[bucket][tier];
+}
+
 const EXPERIENCE_COLORS: Record<string, string> = {
   positive: "#34d399",
   neutral: "#94a3b8",
@@ -128,25 +112,23 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
 
   if (trust.isError || ops.isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
-          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load risk & trust intelligence right now.</p>
-          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { trust.refetch(); ops.refetch(); }}>
-            <RefreshCw className="w-3.5 h-3.5" />
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <Panel className="text-center">
+        <AlertTriangle className="w-6 h-6 text-red-700 mx-auto" />
+        <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load risk & trust intelligence right now.</p>
+        <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { trust.refetch(); ops.refetch(); }}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </Panel>
     );
   }
 
   if (!trust.data || !ops.data) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8"><p className="text-sm text-[var(--oic-text-muted)]">Risk & trust intelligence isn't available right now — this organization couldn't be resolved.</p></CardContent>
-      </Card>
+      <Panel>
+        <p className="text-sm text-[var(--oic-text-muted)]">Risk & trust intelligence isn't available right now — this organization couldn't be resolved.</p>
+      </Panel>
     );
   }
 
@@ -180,43 +162,39 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: a real stated headline, matching Layers 1-4. */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {orgScore != null
-            ? `Trust score is ${orgScore.toFixed(0)}/100${vsSector ? `, ${vsSector}` : ""}.`
-            : provisionalQualitySignal
-              ? `No administrative trust score yet — real citizen feedback averages ${provisionalQualitySignal.avgRating}/5.`
-              : "No trust score has been computed for this organization yet."}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to compute a 0-100 risk number yet.
-        </p>
+      <OicMasthead
+        eyebrow="Risk, Trust & Organizational Health"
+        title={orgScore != null
+          ? `Trust score is ${orgScore.toFixed(0)}/100${vsSector ? `, ${vsSector}` : ""}.`
+          : provisionalQualitySignal
+            ? `No administrative trust score yet — real citizen feedback averages ${provisionalQualitySignal.avgRating}/5.`
+            : "No trust score has been computed for this organization yet."}
+        subtitle="A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to compute a 0-100 risk number yet."
+      />
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <EvidenceTile>
+          <Metric
+            label="Trust score"
+            value={orgScore != null ? orgScore.toFixed(0) : provisionalQualitySignal ? `${provisionalQualitySignal.avgRating}/5` : "—"}
+            sub={orgScore != null ? "out of 100" : provisionalQualitySignal ? `provisional, ${provisionalQualitySignal.totalReports} report(s)` : "not yet scored"}
+            provenance={
+              orgScore != null ? <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />
+              : provisionalQualitySignal ? <MetricProvenance kind="calculated" source="business_feedback (provisional, not administrative)" sample={`${provisionalQualitySignal.totalReports} report(s)`} />
+              : undefined
+            }
+          />
+        </EvidenceTile>
+        <EvidenceTile><Metric label="Risk tier" value={<Badge className={cn("text-[10px] font-black uppercase tracking-wider border px-2 py-0.5", risk.tone)}>{risk.label}</Badge>} sub="trailing 30 days" /></EvidenceTile>
+        <EvidenceTile><Metric label="Recent signals" value={recentSignals.length} sub="last 30 days" /></EvidenceTile>
+        <EvidenceTile><Metric label="Negative feedback" value={totalFeedback > 0 ? negativeFeedback : "—"} sub={totalFeedback > 0 ? `of ${totalFeedback} report(s)` : "none on file"} /></EvidenceTile>
       </div>
 
-      <EvidenceStrip>
-        <Metric
-          label="Trust score"
-          value={orgScore != null ? orgScore.toFixed(0) : provisionalQualitySignal ? `${provisionalQualitySignal.avgRating}/5` : "—"}
-          sub={orgScore != null ? "out of 100" : provisionalQualitySignal ? `provisional, ${provisionalQualitySignal.totalReports} report(s)` : "not yet scored"}
-          provenance={
-            orgScore != null ? <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />
-            : provisionalQualitySignal ? <MetricProvenance kind="calculated" source="business_feedback (provisional, not administrative)" sample={`${provisionalQualitySignal.totalReports} report(s)`} />
-            : undefined
-          }
-        />
-        <Metric label="Risk tier" value={<Badge className={cn("text-[10px] font-black uppercase tracking-wider border px-2 py-0.5", risk.tone)}>{risk.label}</Badge>} sub="trailing 30 days" />
-        <Metric label="Recent signals" value={recentSignals.length} sub="last 30 days" />
-        <Metric label="Negative feedback" value={totalFeedback > 0 ? negativeFeedback : "—"} sub={totalFeedback > 0 ? `of ${totalFeedback} report(s)` : "none on file"} />
-      </EvidenceStrip>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard
-          icon={ShieldCheck}
-          title="Trust Standing"
-          provenance={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}
-        >
+        <Panel>
+          <SectionRule icon={ShieldCheck} action={orgScore != null && <MetricProvenance kind="calculated" source="ops_quality_scores" confidence={statisticalReliability.replace("_", " ")} />}>Trust Standing</SectionRule>
           {orgScore != null ? (
             <div className="space-y-2">
               <div className="text-3xl font-black text-[var(--oic-text)]">{orgScore.toFixed(0)}<span className="text-sm text-[var(--oic-text-muted)] font-bold"> / 100</span></div>
@@ -233,23 +211,21 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
           ) : (
             <p className="text-xs text-[var(--oic-text-muted)]">No trust score has been computed for this organization yet.</p>
           )}
-        </SectionCard>
+        </Panel>
 
-        <SectionCard
-          icon={ShieldAlert}
-          title="Signal-Based Risk Tier"
-          provenance={<MetricProvenance kind="calculated" source="ops_signals severity, trailing 30 days" period="Rule: any critical/emergency signal → High, warning-only → Medium, none → Low" />}
-        >
+        <Panel>
+          <SectionRule icon={ShieldAlert} action={<MetricProvenance kind="calculated" source="ops_signals severity, trailing 30 days" period="Rule: any critical/emergency signal → High, warning-only → Medium, none → Low" />}>Signal-Based Risk Tier</SectionRule>
           <Badge className={cn("text-xs font-black uppercase tracking-wider border px-3 py-1", risk.tone)}>{risk.label} risk</Badge>
           <p className="text-xs text-[var(--oic-text-muted)] mt-2">
             A mechanical tier over real signal severity — not a fabricated precision score. HAKI does not have a disclosed formula to
             compute a 0-100 risk number yet.
           </p>
-        </SectionCard>
+        </Panel>
       </div>
 
       <FocusTarget focusKey="trust-signals">
-      <SectionCard icon={Bell} title="Recent Trust Signals (30 days)">
+      <Panel>
+        <SectionRule icon={Bell}>Recent Trust Signals (30 days)</SectionRule>
         {recentSignals.length === 0 ? (
           <p className="text-xs text-[var(--oic-text-muted)]">No trust signals have been reported for this organization in the last 30 days.</p>
         ) : (
@@ -268,32 +244,31 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
               ))}
             </div>
 
-            {/* Real severity x signalType breakdown of the signals above --
-                a simple colored grid, not a recharts heatmap: current
-                signal volume is too low for a heatmap to be meaningful,
-                so a plain table is the honest presentation. */}
+            {/* Real severity x signalType breakdown of the signals above,
+                as a heatmap grid -- color intensity scales with the real
+                count per cell (0/1/2/3+), never a fabricated gradient. */}
             <div className="pt-3 border-t border-[var(--oic-border)] overflow-x-auto">
-              <table className="w-full text-[10px]">
+              <table className="w-full text-[10px] border-separate border-spacing-1">
                 <thead>
                   <tr className="text-[var(--oic-text-muted)] uppercase tracking-wider">
-                    <th className="text-left font-bold pb-1.5">Signal type</th>
-                    <th className="text-center font-bold pb-1.5">Info</th>
-                    <th className="text-center font-bold pb-1.5">Warning</th>
-                    <th className="text-center font-bold pb-1.5">High</th>
+                    <th className="text-left font-bold pb-1">Signal type</th>
+                    <th className="text-center font-bold pb-1">Info</th>
+                    <th className="text-center font-bold pb-1">Warning</th>
+                    <th className="text-center font-bold pb-1">High</th>
                   </tr>
                 </thead>
                 <tbody>
                   {grid.map((row) => (
-                    <tr key={row.type} className="border-t border-[var(--oic-border)]">
-                      <td className="py-1.5 font-semibold text-[var(--oic-text)] capitalize">{row.type.replace(/_/g, " ")}</td>
-                      <td className="py-1.5 text-center">
-                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.info > 0 ? "bg-[var(--oic-border)] text-[var(--oic-text)]" : "text-[var(--oic-text-muted)]")}>{row.info || "—"}</span>
+                    <tr key={row.type}>
+                      <td className="py-1 pr-2 font-semibold text-[var(--oic-text)] capitalize whitespace-nowrap">{row.type.replace(/_/g, " ")}</td>
+                      <td className="p-0.5">
+                        <span className={cn("flex h-6 w-full items-center justify-center rounded font-bold tabular-nums", heatCellClass("info", row.info))}>{row.info || "—"}</span>
                       </td>
-                      <td className="py-1.5 text-center">
-                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.warning > 0 ? "bg-amber-500/20 text-amber-700" : "text-[var(--oic-text-muted)]")}>{row.warning || "—"}</span>
+                      <td className="p-0.5">
+                        <span className={cn("flex h-6 w-full items-center justify-center rounded font-bold tabular-nums", heatCellClass("warning", row.warning))}>{row.warning || "—"}</span>
                       </td>
-                      <td className="py-1.5 text-center">
-                        <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded font-bold", row.high > 0 ? "bg-red-500/20 text-red-700" : "text-[var(--oic-text-muted)]")}>{row.high || "—"}</span>
+                      <td className="p-0.5">
+                        <span className={cn("flex h-6 w-full items-center justify-center rounded font-bold tabular-nums", heatCellClass("high", row.high))}>{row.high || "—"}</span>
                       </td>
                     </tr>
                   ))}
@@ -302,11 +277,12 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
             </div>
           </>
         )}
-      </SectionCard>
+      </Panel>
       </FocusTarget>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard icon={History} title="Status History">
+        <Panel>
+          <SectionRule icon={History}>Status History</SectionRule>
           {statusHistory.length === 0 ? (
             <p className="text-xs text-[var(--oic-text-muted)]">No operational status changes are on file for this organization.</p>
           ) : (
@@ -319,9 +295,10 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
               ))}
             </div>
           )}
-        </SectionCard>
+        </Panel>
 
-        <SectionCard icon={MessageSquareWarning} title="Complaint & Feedback Analysis">
+        <Panel>
+          <SectionRule icon={MessageSquareWarning}>Complaint &amp; Feedback Analysis</SectionRule>
           {totalFeedback === 0 ? (
             <p className="text-xs text-[var(--oic-text-muted)]">No citizen feedback has been submitted for this organization yet.</p>
           ) : (
@@ -357,10 +334,11 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
               </div>
             </div>
           )}
-        </SectionCard>
+        </Panel>
       </div>
 
-      <SectionCard icon={Bell} title="Jurisdiction-Wide Change Intelligence">
+      <Panel>
+        <SectionRule icon={Bell}>Jurisdiction-Wide Change Intelligence</SectionRule>
         {changeIntelligence.length === 0 ? (
           <p className="text-xs text-[var(--oic-text-muted)]">No jurisdiction-wide regulatory or environmental changes recorded recently.</p>
         ) : (
@@ -379,7 +357,7 @@ export function RiskTrustOrganizationalHealthPanel({ organizationId, organizatio
         <p className="text-[10px] text-[var(--oic-text-muted)] pt-2 border-t border-[var(--oic-border)]">
           This feed is jurisdiction-wide (Kenya), not specific to this organization — HAKI's change-intelligence table has no per-organization linkage yet.
         </p>
-      </SectionCard>
+      </Panel>
     </div>
   );
 }

@@ -18,16 +18,13 @@
  * organizations right now, so the honest-empty state is the common case,
  * not a bug.
  *
- * Executive Intelligence Architecture pass (Phase 3): opens on the single
- * highest-priority real insight as a stated headline instead of a labeled
- * card, and gains the same Metric-based evidence strip Layers 1 and 2
- * already use -- one visual system, not three. The dominant Service
- * Performance radar (added in the previous pass) is unchanged in both
- * logic and position. No query, no data shape, and no honest-empty branch
- * changed; only composition did.
+ * 7-layer redesign pass: recomposed onto the same dense panel-grid language
+ * as Layer 1 (shared OicPanel.tsx primitives: Panel/EvidenceTile/
+ * SectionRule/OrgIdentityHeader/OicMasthead) instead of this layer's older,
+ * sparser card stack. No query, no data shape, no FocusTarget focusKey, and
+ * no honest-empty branch changed; only composition did.
  */
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,26 +46,14 @@ import { cn } from "@/lib/utils";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip } from "recharts";
 import { useOicFocusTarget } from "@/pages/oic/useOicFocus";
 import { Metric } from "./Metric";
-
-function EvidenceStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Gauge className="h-3.5 w-3.5 text-[var(--oic-text-muted)]" />
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--oic-text-muted)]">Evidence</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
+import { Panel, EvidenceTile, SectionRule, OicMasthead } from "./OicPanel";
 
 // Cross-layer deep-link landing (Command Center Dossier, section D): wraps a
-// SectionCard so the Executive Command Center's attention feed can scroll
+// Panel so the Executive Command Center's attention feed can scroll
 // straight to the real evidence behind a flagged item, not just this page in
 // general. Purely a visual/scroll affordance over data this panel already
-// fetches -- no new query.
+// fetches -- no new query. focusKey strings ("performance"/"status"/
+// "bottlenecks") are unchanged -- Layer 1 deep-links to these exact keys.
 function FocusTarget({ focusKey, children }: { focusKey: string; children: React.ReactNode }) {
   const { ref, isFocused } = useOicFocusTarget(focusKey);
   return (
@@ -78,39 +63,18 @@ function FocusTarget({ focusKey, children }: { focusKey: string; children: React
   );
 }
 
-function SectionCard({
-  icon: Icon,
-  title,
-  provenance,
-  children,
-}: {
-  icon: React.ElementType;
-  title: string;
-  provenance: { label: string; tone: "live" | "empty" };
-  children: React.ReactNode;
-}) {
+function ProvenanceBadge({ label, tone }: { label: string; tone: "live" | "empty" }) {
   return (
-    <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--oic-text)]">{title}</h2>
-          </div>
-          <Badge
-            className={cn(
-              "text-[10px] font-bold uppercase tracking-wider shrink-0",
-              provenance.tone === "live"
-                ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/30"
-                : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)]"
-            )}
-          >
-            {provenance.label}
-          </Badge>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
+    <Badge
+      className={cn(
+        "text-[10px] font-bold uppercase tracking-wider shrink-0",
+        tone === "live"
+          ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/30"
+          : "bg-[var(--oic-border)] text-[var(--oic-text-muted)] border border-[var(--oic-border)]"
+      )}
+    >
+      {label}
+    </Badge>
   );
 }
 
@@ -152,85 +116,79 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
 
   if (isError) {
     return (
-      <Card className="rounded-2xl border-red-500/30 bg-[var(--oic-card)]">
-        <CardContent className="p-8 text-center space-y-3">
-          <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
-          <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load Operations & Service intelligence right now.</p>
-          <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
-            <RefreshCw className="w-3.5 h-3.5" />
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <Panel className="text-center space-y-3">
+        <AlertTriangle className="w-6 h-6 text-red-500 mx-auto" />
+        <p className="text-sm text-[var(--oic-text)] font-medium">Couldn't load Operations & Service intelligence right now.</p>
+        <p className="text-xs text-[var(--oic-text-muted)]">This is a connection problem, not a sign there's nothing to show.</p>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => refetch()}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          Try again
+        </Button>
+      </Panel>
     );
   }
 
   if (!data) {
     return (
-      <Card className="rounded-2xl border-[var(--oic-border)] bg-[var(--oic-card)]">
-        <CardContent className="p-8">
-          <p className="text-sm text-[var(--oic-text-muted)]">
-            Operations & Service intelligence isn't available right now — this organization couldn't be resolved.
-          </p>
-        </CardContent>
-      </Card>
+      <Panel>
+        <p className="text-sm text-[var(--oic-text-muted)]">
+          Operations & Service intelligence isn't available right now — this organization couldn't be resolved.
+        </p>
+      </Panel>
     );
   }
 
-  const { offeringLandscape, geographicOperations, operationalStatus, servicePerformance, trend, serviceExperience, bottlenecks, insights } = data;
+  const { offeringLandscape, geographicOperations, operationalStatus, servicePerformance, trend, serviceExperience, bottlenecks, insights, generatedAt } = data;
   const latestPeriod = servicePerformance.periods?.[0];
   const radarData = latestPeriod ? buildRadarData(latestPeriod) : [];
   const [headline, ...supportingInsights] = insights;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Hero: the single highest-priority real, mechanically-generated
-          insight stated as a headline -- same "signal first" move Layers 1
-          and 2 open on, not a separately-labeled card competing with the
+          insight stated as a headline -- same "signal first" move Layers 1,
+          2 and 4 open on, not a separately-labeled card competing with the
           dominant surface below for attention. */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[22px] sm:text-[26px] font-bold leading-tight text-[var(--oic-text)]">
-          {headline ?? "No operational signals to summarize yet."}
-        </h1>
-        <p className="text-sm text-[var(--oic-text-muted)]">
-          How well this organization is serving the demand it has — its own on-file catalogue, real operational status, and real service-performance telemetry, never simulated.
-        </p>
+      <OicMasthead
+        eyebrow="Operations & Service Intelligence"
+        title={headline ?? "No operational signals to summarize yet."}
+        subtitle="How well this organization is serving the demand it has — its own on-file catalogue, real operational status, and real service-performance telemetry, never simulated."
+      />
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <EvidenceTile><Metric label="Services & products" value={offeringLandscape.total} sub={`${geographicOperations.total} location(s) on file`} /></EvidenceTile>
+        <EvidenceTile>
+          <Metric
+            label="Operational status"
+            value={operationalStatus.dataStatus === "observed" ? operationalStatus.status.operationalStatus : "—"}
+            sub={operationalStatus.dataStatus === "observed" ? undefined : "not yet recorded"}
+          />
+        </EvidenceTile>
+        <EvidenceTile><Metric label="Open bottlenecks" value={bottlenecks.total} sub={bottlenecks.total > 0 ? "needs attention" : "none recorded"} /></EvidenceTile>
+        <EvidenceTile>
+          <Metric
+            label="Performance trend"
+            value={
+              <span className="inline-flex items-center gap-1 text-base">
+                {trend.direction === "improving" && <TrendingUp className="w-4 h-4 text-emerald-500" />}
+                {trend.direction === "declining" && <TrendingDown className="w-4 h-4 text-red-500" />}
+                {(trend.direction === "stable" || trend.direction === "insufficient_data") && <Minus className="w-4 h-4 text-[var(--oic-text-muted)]" />}
+                <span className="capitalize">{trend.direction.replace("_", " ")}</span>
+              </span>
+            }
+          />
+        </EvidenceTile>
       </div>
 
-      <EvidenceStrip>
-        <Metric label="Services & products" value={offeringLandscape.total} sub={`${geographicOperations.total} location(s) on file`} />
-        <Metric
-          label="Operational status"
-          value={operationalStatus.dataStatus === "observed" ? operationalStatus.status.operationalStatus : "—"}
-          sub={operationalStatus.dataStatus === "observed" ? undefined : "not yet recorded"}
-        />
-        <Metric label="Open bottlenecks" value={bottlenecks.total} sub={bottlenecks.total > 0 ? "needs attention" : "none recorded"} />
-        <Metric
-          label="Performance trend"
-          value={
-            <span className="inline-flex items-center gap-1 text-base">
-              {trend.direction === "improving" && <TrendingUp className="w-4 h-4 text-emerald-500" />}
-              {trend.direction === "declining" && <TrendingDown className="w-4 h-4 text-red-500" />}
-              {(trend.direction === "stable" || trend.direction === "insufficient_data") && <Minus className="w-4 h-4 text-[var(--oic-text-muted)]" />}
-              <span className="capitalize">{trend.direction.replace("_", " ")}</span>
-            </span>
-          }
-        />
-      </EvidenceStrip>
-
       {supportingInsights.length > 0 && (
-        <div className="space-y-3 border-l-2 pl-5" style={{ borderColor: "var(--oic-primary-fg)" }}>
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-3.5 w-3.5" style={{ color: "var(--oic-primary-fg)" }} />
-            <h2 className="text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--oic-primary-fg)" }}>Also worth knowing</h2>
-          </div>
+        <Panel tint="amber" className="space-y-2.5">
+          <SectionRule icon={Lightbulb}>Also worth knowing</SectionRule>
           <ul className="space-y-2">
             {supportingInsights.map((insight, i) => (
-              <li key={i} className="text-[14px] text-[var(--oic-text)] leading-relaxed">{insight}</li>
+              <li key={i} className="text-[13px] text-[var(--oic-text)] leading-relaxed">{insight}</li>
             ))}
           </ul>
-        </div>
+        </Panel>
       )}
 
       {/* Dominant surface: the richest real visual on this screen (the
@@ -238,46 +196,49 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
           dossier's "different intelligence needs different representation"
           principle -- not a quarter of an equal-weight grid cell. */}
       <FocusTarget focusKey="performance">
-      <SectionCard icon={Gauge} title="Service Performance" provenance={{ label: servicePerformance.dataStatus === "calculated" ? `${servicePerformance.periods.length} period(s)` : "Not yet connected", tone: servicePerformance.dataStatus === "calculated" ? "live" : "empty" }}>
-        {servicePerformance.dataStatus === "unavailable" ? (
-          <EmptyNote>
-            No service performance has been recorded — completion rates, wait times, and SLA compliance
-            are not yet available for this organization.
-          </EmptyNote>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
-            {radarData.length >= 3 ? (
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={radarData}>
-                    <PolarGrid stroke="var(--oic-border)" />
-                    <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "var(--oic-text-muted)" }} />
-                    <PolarRadiusAxis tick={{ fontSize: 9, fill: "var(--oic-text-muted)" }} axisLine={false} />
-                    <Tooltip contentStyle={{ background: "var(--oic-card)", border: "1px solid var(--oic-border)", borderRadius: 8, fontSize: 11, color: "var(--oic-text)" }} />
-                    <Radar dataKey="value" stroke="var(--oic-primary)" fill="var(--oic-primary)" fillOpacity={0.25} />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <EmptyNote>The latest recorded period doesn't have enough scored dimensions yet for a performance radar.</EmptyNote>
-            )}
-            <div className="space-y-3 md:w-48">
-              <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: trend.direction === "improving" ? "#34d399" : trend.direction === "declining" ? "#f87171" : "var(--oic-text-muted)" }}>
-                {trend.direction === "improving" && <TrendingUp className="w-3.5 h-3.5" />}
-                {trend.direction === "declining" && <TrendingDown className="w-3.5 h-3.5" />}
-                {trend.direction === "stable" && <Minus className="w-3.5 h-3.5" />}
-                <span className="capitalize">{trend.direction.replace("_", " ")}</span>
-              </div>
-              {servicePerformance.periods.slice(0, 3).map((p: any, i: number) => (
-                <div key={i} className="flex items-center justify-between text-xs border-b border-[var(--oic-border)] pb-1.5">
-                  <span className="text-[var(--oic-text-muted)]">{p.periodStart ? new Date(p.periodStart).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}</span>
-                  <span className="font-bold text-[var(--oic-text)]">{p.completionRatePct != null ? `${Number(p.completionRatePct).toFixed(0)}%` : "—"}</span>
+        <Panel>
+          <SectionRule icon={Gauge} action={<ProvenanceBadge label={servicePerformance.dataStatus === "calculated" ? `${servicePerformance.periods.length} period(s)` : "Not yet connected"} tone={servicePerformance.dataStatus === "calculated" ? "live" : "empty"} />}>
+            Service Performance
+          </SectionRule>
+          {servicePerformance.dataStatus === "unavailable" ? (
+            <EmptyNote>
+              No service performance has been recorded — completion rates, wait times, and SLA compliance
+              are not yet available for this organization.
+            </EmptyNote>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
+              {radarData.length >= 3 ? (
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart data={radarData}>
+                      <PolarGrid stroke="var(--oic-border)" />
+                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "var(--oic-text-muted)" }} />
+                      <PolarRadiusAxis tick={{ fontSize: 9, fill: "var(--oic-text-muted)" }} axisLine={false} />
+                      <Tooltip contentStyle={{ background: "var(--oic-card)", border: "1px solid var(--oic-border)", borderRadius: 8, fontSize: 11, color: "var(--oic-text)" }} />
+                      <Radar dataKey="value" stroke="var(--oic-primary)" fill="var(--oic-primary)" fillOpacity={0.25} />
+                    </RadarChart>
+                  </ResponsiveContainer>
                 </div>
-              ))}
+              ) : (
+                <EmptyNote>The latest recorded period doesn't have enough scored dimensions yet for a performance radar.</EmptyNote>
+              )}
+              <div className="space-y-3 md:w-48">
+                <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: trend.direction === "improving" ? "#34d399" : trend.direction === "declining" ? "#f87171" : "var(--oic-text-muted)" }}>
+                  {trend.direction === "improving" && <TrendingUp className="w-3.5 h-3.5" />}
+                  {trend.direction === "declining" && <TrendingDown className="w-3.5 h-3.5" />}
+                  {trend.direction === "stable" && <Minus className="w-3.5 h-3.5" />}
+                  <span className="capitalize">{trend.direction.replace("_", " ")}</span>
+                </div>
+                {servicePerformance.periods.slice(0, 3).map((p: any, i: number) => (
+                  <div key={i} className="flex items-center justify-between text-xs border-b border-[var(--oic-border)] pb-1.5">
+                    <span className="text-[var(--oic-text-muted)]">{p.periodStart ? new Date(p.periodStart).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}</span>
+                    <span className="font-bold text-[var(--oic-text)]">{p.completionRatePct != null ? `${Number(p.completionRatePct).toFixed(0)}%` : "—"}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </SectionCard>
+          )}
+        </Panel>
       </FocusTarget>
 
       {/* Attention row: the two cards the Command Center's attention feed
@@ -286,62 +247,71 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
           below. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <FocusTarget focusKey="status">
-        <SectionCard icon={Activity} title="Operational Status" provenance={{ label: operationalStatus.dataStatus === "observed" ? "Recorded" : "Not yet connected", tone: operationalStatus.dataStatus === "observed" ? "live" : "empty" }}>
-          {operationalStatus.dataStatus === "unavailable" ? (
-            <EmptyNote>
-              No operational status has ever been recorded for this organization. HAKI's operational status
-              layer (ops_entity_status) is real and generic, but no status has been submitted for this
-              organization yet.
-            </EmptyNote>
-          ) : (
-            <div className="space-y-2 text-xs text-[var(--oic-text-muted)]">
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--oic-text-muted)]">Status</span>
-                <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalStatus}</span>
+          <Panel>
+            <SectionRule icon={Activity} action={<ProvenanceBadge label={operationalStatus.dataStatus === "observed" ? "Recorded" : "Not yet connected"} tone={operationalStatus.dataStatus === "observed" ? "live" : "empty"} />}>
+              Operational Status
+            </SectionRule>
+            {operationalStatus.dataStatus === "unavailable" ? (
+              <EmptyNote>
+                No operational status has ever been recorded for this organization. HAKI's operational status
+                layer (ops_entity_status) is real and generic, but no status has been submitted for this
+                organization yet.
+              </EmptyNote>
+            ) : (
+              <div className="space-y-2 text-xs text-[var(--oic-text-muted)]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--oic-text-muted)]">Status</span>
+                  <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalStatus}</span>
+                </div>
+                {operationalStatus.status.availabilityPct != null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--oic-text-muted)]">Availability</span>
+                    <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.availabilityPct}%</span>
+                  </div>
+                )}
+                {operationalStatus.status.operationalConfidence != null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--oic-text-muted)]">Confidence</span>
+                    <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalConfidence}%</span>
+                  </div>
+                )}
               </div>
-              {operationalStatus.status.availabilityPct != null && (
-                <div className="flex items-center justify-between">
-                  <span className="text-[var(--oic-text-muted)]">Availability</span>
-                  <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.availabilityPct}%</span>
-                </div>
-              )}
-              {operationalStatus.status.operationalConfidence != null && (
-                <div className="flex items-center justify-between">
-                  <span className="text-[var(--oic-text-muted)]">Confidence</span>
-                  <span className="font-bold text-[var(--oic-text)]">{operationalStatus.status.operationalConfidence}%</span>
-                </div>
-              )}
-            </div>
-          )}
-        </SectionCard>
+            )}
+          </Panel>
         </FocusTarget>
 
         <FocusTarget focusKey="bottlenecks">
-        <SectionCard icon={AlertTriangle} title="Bottlenecks" provenance={{ label: bottlenecks.total > 0 ? `${bottlenecks.total} active` : "None recorded", tone: bottlenecks.total > 0 ? "live" : "empty" }}>
-          {bottlenecks.total === 0 ? (
-            <EmptyNote>No warning-level or higher operational signals are on file for this organization.</EmptyNote>
-          ) : (
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {bottlenecks.list.map((s: any) => (
-                <div key={s.id} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold truncate text-[var(--oic-text)]">{s.title}</span>
-                    <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/10 text-red-700 border border-red-500/30" : "bg-amber-500/10 text-amber-700 border border-amber-500/30")}>
-                      {s.severity}
-                    </Badge>
+          <Panel>
+            <SectionRule icon={AlertTriangle} action={<ProvenanceBadge label={bottlenecks.total > 0 ? `${bottlenecks.total} active` : "None recorded"} tone={bottlenecks.total > 0 ? "live" : "empty"} />}>
+              Bottlenecks
+            </SectionRule>
+            {bottlenecks.total === 0 ? (
+              <EmptyNote>No warning-level or higher operational signals are on file for this organization.</EmptyNote>
+            ) : (
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {bottlenecks.list.map((s: any) => (
+                  <div key={s.id} className="text-xs text-[var(--oic-text-muted)] border-b border-[var(--oic-border)] pb-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold truncate text-[var(--oic-text)]">{s.title}</span>
+                      <Badge className={cn("text-[9px] shrink-0 ml-2", s.severity === "critical" || s.severity === "emergency" ? "bg-red-500/10 text-red-700 border border-red-500/30" : "bg-amber-500/10 text-amber-700 border border-amber-500/30")}>
+                        {s.severity}
+                      </Badge>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </SectionCard>
+                ))}
+              </div>
+            )}
+          </Panel>
         </FocusTarget>
       </div>
 
       {/* Catalogue row: the organization's own on-file data -- real, but
           supporting context rather than attention-worthy on its own. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard icon={Package} title="Service & Offering Landscape" provenance={{ label: offeringLandscape.total > 0 ? "On file" : "Empty", tone: offeringLandscape.total > 0 ? "live" : "empty" }}>
+        <Panel>
+          <SectionRule icon={Package} action={<ProvenanceBadge label={offeringLandscape.total > 0 ? "On file" : "Empty"} tone={offeringLandscape.total > 0 ? "live" : "empty"} />}>
+            Service & Offering Landscape
+          </SectionRule>
           {offeringLandscape.total === 0 ? (
             <EmptyNote>No services or products are published yet.</EmptyNote>
           ) : (
@@ -366,9 +336,12 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
               </div>
             </>
           )}
-        </SectionCard>
+        </Panel>
 
-        <SectionCard icon={MapPin} title="Geographic Operations" provenance={{ label: geographicOperations.total > 0 ? "On file" : "Empty", tone: geographicOperations.total > 0 ? "live" : "empty" }}>
+        <Panel>
+          <SectionRule icon={MapPin} action={<ProvenanceBadge label={geographicOperations.total > 0 ? "On file" : "Empty"} tone={geographicOperations.total > 0 ? "live" : "empty"} />}>
+            Geographic Operations
+          </SectionRule>
           {geographicOperations.total === 0 ? (
             <EmptyNote>No locations are published yet.</EmptyNote>
           ) : (
@@ -384,14 +357,16 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
               ))}
             </div>
           )}
-        </SectionCard>
+        </Panel>
       </div>
 
-      {/* E: Service Experience -- full width, closing the page: two
-          distinct real sources (citizen feedback + platform telemetry)
-          get room to be read as separate signals, not squeezed into a
-          half-grid cell. */}
-      <SectionCard icon={MessageSquare} title="Service Experience" provenance={{ label: serviceExperience.citizenFeedback.total > 0 ? "Recorded" : "Empty", tone: serviceExperience.citizenFeedback.total > 0 ? "live" : "empty" }}>
+      {/* Service Experience -- full width, closing the page: two distinct
+          real sources (citizen feedback + platform telemetry) get room to
+          be read as separate signals, not squeezed into a half-grid cell. */}
+      <Panel>
+        <SectionRule icon={MessageSquare} action={<ProvenanceBadge label={serviceExperience.citizenFeedback.total > 0 ? "Recorded" : "Empty"} tone={serviceExperience.citizenFeedback.total > 0 ? "live" : "empty"} />}>
+          Service Experience
+        </SectionRule>
         {serviceExperience.citizenFeedback.total === 0 ? (
           <EmptyNote>No citizen feedback has been submitted for this organization yet.</EmptyNote>
         ) : (
@@ -413,7 +388,7 @@ export function OperationsServiceIntelligencePanel({ organizationSlug }: { organ
             Platform-wide operational telemetry (ops_citizen_experiences) has no records for this organization yet.
           </p>
         )}
-      </SectionCard>
+      </Panel>
 
       <p className="text-[11px] text-[var(--oic-text-muted)] opacity-80 text-center">
         No simulated data is shown here. Every figure above is either the organization's own on-file catalogue,
