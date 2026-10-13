@@ -556,10 +556,20 @@ export const businessesRouter = router({
               eq(businessMedia.verificationStatus, "verified"),
             ));
 
-            // The deployed legacy feedback table is missing the canonical moderation
-            // columns. Do not expose unmoderated rows or fail profile loading; render the
-            // existing truthful empty state until the managed schema contract is migrated.
-            reviews = [];
+            // Real bug found live: this was hardcoded to [] with a comment claiming the
+            // deployed table was missing moderation columns -- it isn't (moderationStatus/
+            // isPrivateToBusinessOnly have been on business_feedback since the very first
+            // migration, drizzle/migrations/0000_last_clea.sql, and are already queried
+            // elsewhere in this file, e.g. line 826/2867). The submission path
+            // (submitFeedback, below) was always real and already live on this page's
+            // "Leave feedback" button -- only this read was dead, so every real submission
+            // vanished with no way to ever see it again. Same safe filter pattern as the
+            // documents/media queries just above: only approved, not-business-private rows.
+            reviews = await db.select().from(businessFeedback).where(and(
+              eq(businessFeedback.businessProfileId, profile.id),
+              eq(businessFeedback.moderationStatus, "approved"),
+              eq(businessFeedback.isPrivateToBusinessOnly, false),
+            )).orderBy(desc(businessFeedback.submittedAt)).limit(20);
 
             // The optional inquiry table is not present in the managed legacy runtime.
             // Preserve profile availability and use an empty interaction set until its

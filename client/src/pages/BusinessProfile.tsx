@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AdaptiveProductsServicesCatalogue } from "@/components/AdaptiveProductsServicesCatalogue";
 import { OrganizationLocationsNetwork } from "@/components/OrganizationLocationsNetwork";
+import { LeafletLocationsMap } from "@/components/LeafletLocationsMap";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
 import { OrganisationTrustProfile } from "@/components/OrganisationTrustProfile";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
@@ -270,6 +271,33 @@ export default function BusinessProfile() {
     name: offering.offeringName || offering.name || "Verified service",
     detail: offering.description || offering.category || "Details are available in the service catalogue.",
   })), [offerings]);
+
+  // Overview rebuild: a small, curated showcase (3, not the full catalogue)
+  // of real business_service_offerings rows, images included -- unlike
+  // `services` above (which throws imageUrl away for the old text-list
+  // teaser), this keeps every field AdaptiveProductsServicesCatalogue's own
+  // cards use, so Overview's cards look identical to the real ones on the
+  // Services tab instead of a lesser duplicate.
+  const topOfferings = useMemo(() => offerings.slice(0, 3).map((offering: any) => ({
+    id: offering.id,
+    name: offering.offeringName || offering.name || "Verified offering",
+    type: offering.offeringType || offering.type || "service",
+    category: offering.category as string | undefined,
+    description: offering.description as string | undefined,
+    imageUrl: typeof offering.imageUrl === "string" && offering.imageUrl.trim() ? offering.imageUrl : null,
+  })), [offerings]);
+
+  // Same real-location shape OrganizationLocationsNetwork.tsx's own
+  // `mapLocations` builds (id/name/query) -- a small teaser map, not a
+  // second map implementation.
+  const teaserMapLocations = useMemo(() => locations
+    .filter((location: any) => location.address || location.town || location.county)
+    .slice(0, 5)
+    .map((location: any) => ({
+      id: location.id,
+      name: location.locationName || "Location",
+      query: [location.address, location.town, location.county, location.country].filter(Boolean).join(", "),
+    })), [locations]);
 
   const presetQuestions = industryModule.askHakiPresets;
 
@@ -558,13 +586,131 @@ export default function BusinessProfile() {
           ))}
         </TabsList>
       </Tabs>
-      {/* Overview tab, 2 cards not 3 -- a third "Official support channels"
-          card used to repeat the exact same phone/website already shown as
-          prominent Call/Website/Directions buttons in organizationCard at
-          the top of this page; that's the header's job, not this tab's. */}
-      {activeTab === "overview" && <div className="grid grid-cols-1 gap-5 py-4 lg:grid-cols-2">
-        <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><div className="flex items-center justify-between"><h3 className="text-sm font-black text-foreground">Core products & services</h3><button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div><div className="mt-4 space-y-3">{services.length ? services.slice(0, 4).map((service) => <button key={service.name} onClick={() => setActiveTab("services")} className="flex w-full items-start gap-3 text-left"><Building2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: companyColor }} /><span><span className="block text-xs font-bold text-foreground">{service.name}</span><span className="block text-[11px] leading-4 text-muted-foreground">{service.detail}</span></span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></button>) : <p className="text-xs text-muted-foreground">No verified services are available.</p>}</div></CardContent></Card>
+      {/* Overview tab rebuild -- reverse-built from what the 7 OIC executive
+          layers actually read off this organization's own real data
+          (business_service_offerings / business_locations / business_feedback
+          / business_profiles), structurally inspired by media/profile.png but
+          with none of that mockup's invented numbers. Every section below
+          either reuses an existing component's real data shape directly or
+          falls back to an honest empty state -- never a placeholder count. */}
+      {activeTab === "overview" && <div className="space-y-5 py-4">
+        {/* About row -- only the business_profiles fields that are both real
+            columns AND already editable today (EditOrganization.tsx); legal
+            type/"headquarters" are deliberately left out (dead/unedited
+            columns, see the profile-rebuild plan), yearEstablished shown
+            only when actually populated for this org. */}
+        <Card className="rounded-xl border-border shadow-none">
+          <CardContent className="p-5">
+            <h3 className="text-sm font-black text-foreground">About {displayName}</h3>
+            <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {profileData.registrationNumber && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Landmark className="h-3 w-3" />Registration No.</dt><dd className="mt-1 text-xs font-bold text-foreground">{profileData.registrationNumber}</dd></div>}
+              {profileData.yearEstablished && <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Established</dt><dd className="mt-1 text-xs font-bold text-foreground">{profileData.yearEstablished}</dd></div>}
+              {industry && <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Industry</dt><dd className="mt-1 text-xs font-bold text-foreground">{industry}</dd></div>}
+              {address && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><MapPin className="h-3 w-3" />Location</dt><dd className="mt-1 text-xs font-bold text-foreground">{address}</dd></div>}
+              {website && <div><dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Globe2 className="h-3 w-3" />Website</dt><dd className="mt-1 truncate text-xs font-bold text-foreground">{website.replace(/^https?:\/\//, "")}</dd></div>}
+            </dl>
+            {profileData.description && <p className="mt-4 text-xs leading-5 text-muted-foreground">{profileData.description}</p>}
+          </CardContent>
+        </Card>
+
+        {/* Real stat strip -- real counts only, no invented categories or
+            percentages. */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Card className="rounded-xl border-border shadow-none"><CardContent className="p-4 text-center"><p className="text-xl font-black text-foreground">{offerings.length}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Products &amp; services</p></CardContent></Card>
+          <Card className="rounded-xl border-border shadow-none"><CardContent className="p-4 text-center"><p className="text-xl font-black text-foreground">{locations.length}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Locations</p></CardContent></Card>
+          <Card className="rounded-xl border-border shadow-none"><CardContent className="p-4 text-center"><p className="text-xl font-black text-foreground">{documents.length}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Published documents</p></CardContent></Card>
+          <Card className="rounded-xl border-border shadow-none"><CardContent className="p-4 text-center">{Number(profileData.reviewCount) > 0 ? <p className="flex items-center justify-center gap-1 text-xl font-black text-foreground"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{Number(profileData.rating).toFixed(1)}</p> : <p className="text-xl font-black text-muted-foreground">—</p>}<p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{Number(profileData.reviewCount) > 0 ? `${profileData.reviewCount} review${Number(profileData.reviewCount) === 1 ? "" : "s"}` : "No reviews yet"}</p></CardContent></Card>
+        </div>
+
+        {/* Top Products & Services -- a small, curated, real showcase (the
+            literal "place to display some products, not many" ask) --
+            same image-card data AdaptiveProductsServicesCatalogue already
+            renders on the Services tab, just the first 3. */}
+        <Card className="rounded-xl border-border shadow-none">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-foreground">Top products &amp; services</h3>
+              <div className="flex items-center gap-3">
+                {ownsThisProfile && <Link href="/organizations/edit" className="text-xs font-bold text-muted-foreground hover:text-foreground">Manage</Link>}
+                <button onClick={() => setActiveTab("services")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button>
+              </div>
+            </div>
+            {topOfferings.length ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                {topOfferings.map((offering) => (
+                  <button key={offering.id ?? offering.name} onClick={() => setActiveTab("services")} className="overflow-hidden rounded-xl border border-border text-left transition-colors hover:border-foreground/30">
+                    {offering.imageUrl ? (
+                      <img src={offering.imageUrl} alt={offering.name} className="h-28 w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                    ) : (
+                      <div className="flex h-28 w-full items-center justify-center bg-muted"><Building2 className="h-6 w-6 text-muted-foreground" /></div>
+                    )}
+                    <div className="p-3">
+                      <p className="text-xs font-bold text-foreground">{offering.name}</p>
+                      {offering.category && <p className="mt-0.5 text-[11px] text-muted-foreground">{offering.category}</p>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 text-xs text-muted-foreground">
+                No verified products or services are published yet.
+                {ownsThisProfile && <> <Link href="/organizations/edit" className="font-bold underline" style={{ color: companyColor }}>Add your first one</Link>.</>}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Explore Locations teaser -- same real map component and data
+              shape the Locations tab uses, just a small preview here. */}
+          <Card className="overflow-hidden rounded-xl border-border shadow-none">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between"><h3 className="text-sm font-black text-foreground">Explore locations</h3><button onClick={() => setActiveTab("locations")} className="text-xs font-bold" style={{ color: companyColor }}>View all</button></div>
+            </CardContent>
+            {teaserMapLocations.length ? (
+              <LeafletLocationsMap locations={teaserMapLocations} className="h-[220px] w-full" />
+            ) : (
+              <CardContent className="pt-0 pb-5"><p className="text-xs text-muted-foreground">No published locations yet.</p></CardContent>
+            )}
+          </Card>
+
+          {/* Feedback snapshot -- real average + real review count (fixed
+              read, see getBusinessProfile) + the most recent real reviews,
+              with a prominent "Leave feedback" trigger for the EXISTING,
+              unmodified StructuredFeedbackModal/submitFeedback flow --
+              previously only reachable, easy to miss, inside "Support &
+              feedback". */}
+          <Card className="rounded-xl border-border shadow-none">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between"><h3 className="text-sm font-black text-foreground">Feedback</h3><Button size="sm" onClick={() => setFeedbackOpen(true)}>Leave feedback</Button></div>
+              {reviews.length ? (
+                <div className="mt-4 space-y-3">
+                  {reviews.slice(0, 2).map((review: any) => (
+                    <div key={review.id} className="rounded-lg border border-border p-3">
+                      <div className="flex items-center justify-between"><p className="text-xs font-bold text-foreground">{review.authorName || "Verified contributor"}</p><span className="flex items-center gap-0.5 text-xs font-bold text-amber-500"><Star className="h-3 w-3 fill-amber-400" />{review.rating}</span></div>
+                      <p className="mt-1 text-[11px] leading-4 text-muted-foreground line-clamp-2">{review.feedbackText}</p>
+                    </div>
+                  ))}
+                  <button onClick={() => setActiveTab("reviews")} className="text-xs font-bold" style={{ color: companyColor }}>View all feedback</button>
+                </div>
+              ) : (
+                <p className="mt-4 text-xs text-muted-foreground">No published feedback yet. Be the first to share a real experience with {displayName}.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Service guidance -- kept from the prior overview, real
+            requirements-or-generic-fallback content. */}
         <Card className="rounded-xl border-border shadow-none"><CardContent className="p-5"><h3 className="text-sm font-black text-foreground">Service guidance</h3><div className="mt-4 space-y-3">{requirementItems.length ? requirementItems.map((item) => <div key={String(item)} className="flex w-full items-start gap-2 text-left text-xs text-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{String(item)}<ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></div>) : <p className="text-xs leading-5 text-muted-foreground">Use the official channels in this profile to confirm eligibility, documents and service requirements.</p>}</div><button onClick={() => setActiveTab("documents")} className="mt-5 text-xs font-bold" style={{ color: companyColor }}>View requirements</button></CardContent></Card>
+
+        {/* Trust snapshot -- a link into the real Trust tab (OrganisationTrustProfile,
+            already one of the richer tabs) rather than a fabricated CAC/KRA
+            checklist with no real backing anywhere in the schema. */}
+        <button onClick={() => setActiveTab("trust")} className="flex w-full items-center justify-between rounded-xl border border-border p-4 text-left transition-colors hover:border-foreground/30">
+          <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" style={{ color: companyColor }} /><span className="text-xs font-bold text-foreground">View real trust &amp; performance signals</span></span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
       </div>}
       {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
       {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
