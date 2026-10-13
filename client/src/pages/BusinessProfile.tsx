@@ -123,6 +123,7 @@ export default function BusinessProfile() {
   const { toggleSaveItem, isItemSaved } = useUserPlatform();
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   // This page's route auto-hides AppLayout's standard header (see
   // isHideHeaderRoute in AppLayout.tsx) to show per-organization branding --
@@ -513,7 +514,19 @@ export default function BusinessProfile() {
                 </Badge>
               )}
             </div>
-            <p className="mt-3 max-w-5xl line-clamp-2 text-[15px] leading-6 text-foreground">{profileData.description || "A verified organization profile. Description and service information will appear when supplied by authoritative sources."}</p>
+            {/* Real feedback, live: the real description was always
+                truncated at 2 lines with no way to read the rest --
+                a real click-to-expand/collapse toggle instead of
+                permanently cutting it off, same design otherwise. Only
+                shown once there's enough real text that truncation could
+                actually be hiding something. */}
+            <p className={cn("mt-3 max-w-5xl text-[15px] leading-6 text-foreground", !descExpanded && "line-clamp-2")}>{profileData.description || "A verified organization profile. Description and service information will appear when supplied by authoritative sources."}</p>
+            {typeof profileData.description === "string" && profileData.description.length > 140 && (
+              <button onClick={() => setDescExpanded((v) => !v)} className="mt-1 inline-flex items-center gap-1 text-xs font-bold" style={{ color: companyColor }}>
+                {descExpanded ? "Show less" : "Read more"}
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", descExpanded && "rotate-180")} />
+              </button>
+            )}
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4" />Last verified: {profileData.lastVerifiedAt ? new Date(profileData.lastVerifiedAt).toLocaleDateString() : "Verification date not published"}</span>
               <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" />
@@ -531,37 +544,53 @@ export default function BusinessProfile() {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-3 pt-1">
-            {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-10 rounded-md px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
-            <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-md bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
-            {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
-            {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-primary/30 text-primary" aria-label="WhatsApp"><MessageCircle className="h-4 w-4" /></Button></a>}
-            {address && <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button variant="outline" className="h-10 rounded-md border-primary/30 px-5 text-sm font-bold text-primary"><MapPin className="mr-2 h-4 w-4" />Directions</Button></a>}
+          {/* Real feedback, live: redesigned to a flat, border-free pill
+              row -- a mix of solid-filled and bordered buttons read as
+              inconsistent/unfinished. Each action now has its own solid
+              tint instead (WhatsApp in its own real brand green, with a
+              real "WhatsApp" label -- it was icon-only before, the one
+              button in this row with no name on it). "Directions" (a
+              single Maps pin to one address) is now "Our Offices," and
+              genuinely means that: it opens the real Locations tab (every
+              real office this organization has on file), not just one
+              pin -- more honest for a multi-location organization than a
+              single Google Maps link ever was. */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-10 rounded-full px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
+            <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-full bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
+            {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button className="h-10 rounded-full bg-primary/10 px-5 text-sm font-bold text-primary hover:bg-primary/15"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
+            {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button className="h-10 rounded-full px-5 text-sm font-bold text-white hover:opacity-90" style={{ backgroundColor: "#25D366" }}><MessageCircle className="mr-2 h-4 w-4" />WhatsApp</Button></a>}
+            {locations.length > 0 ? (
+              <Button onClick={() => setActiveTab("locations")} className="h-10 rounded-full bg-muted px-5 text-sm font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-2 h-4 w-4" />Our Offices</Button>
+            ) : address && (
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button className="h-10 rounded-full bg-muted px-5 text-sm font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-2 h-4 w-4" />Our Offices</Button></a>
+            )}
           </div>
           {/* Anti-impersonation trust signal: the organization's own
               already-verified phone/email, shown plainly so a visitor can
               cross-check a caller/emailer claiming to represent this
               organization against what's actually on record here.
-              Real feedback, live: these were plain text, not clickable --
-              now real tel:/mailto: links (same trackContactClick signal
-              the header's own Call/Website buttons already fire), each
-              explicitly labeled "Official" so it's unambiguous these are
-              THE verified channels, not just contact info in general. */}
+              Real feedback, live: "Official verified contact" + a per-item
+              "Official" badge said the same word three times for two
+              phone numbers -- one plain-language label ("Official
+              Contacts:") now carries that meaning once. Amber is this
+              product's warning/alert color elsewhere (see OIC_SEMANTIC) --
+              reused here it wrongly implied something needs attention, so
+              swapped for the same neutral card style the rest of this
+              page's real contact info already uses. */}
           {(phone || profileData.contactEmail) && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide">
-                <ShieldCheck className="h-3.5 w-3.5" />Official verified contact
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-border bg-muted px-4 py-2.5 text-xs text-foreground">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-muted-foreground">
+                <ShieldCheck className="h-3.5 w-3.5" style={{ color: companyColor }} />Official contacts:
               </span>
               {phone && (
                 <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
                   <Phone className="h-3.5 w-3.5" />{phone}
-                  <span className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800">Official</span>
                 </a>
               )}
               {profileData.contactEmail && (
                 <a href={`mailto:${profileData.contactEmail}`} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
-                  <Mail className="h-3.5 w-3.5" />{profileData.contactEmail}
-                  <span className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800">Official</span>
+                  <Mail className="h-3.5 w-3.5" />Email: {profileData.contactEmail}
                 </a>
               )}
             </div>
@@ -572,9 +601,16 @@ export default function BusinessProfile() {
   );
 
   const communicationCard = (
-    <section className="min-h-[286px] rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div className="text-center"><h2 className="text-base font-black" style={{ color: companyColor }}>Communication</h2><span className="mt-1 block text-[11px] text-muted-foreground">Organization updates, events and client information</span></div>
-      <div className="mt-4 grid grid-cols-2 rounded-md border border-border p-0.5">
+    // Real feedback, live: the generic subtitle added nothing real, so it's
+    // gone -- the card is pushed up to reclaim that space. The title is now
+    // a label sitting ON the card's own top border (relative + an
+    // absolutely-positioned, card-colored span), a fieldset-legend
+    // treatment, not just centered text inside the box -- and carries the
+    // real "Organization" qualifier ("Organization Communication"), same as
+    // the banner inside already does.
+    <section className="relative min-h-[286px] rounded-xl border border-border bg-card p-4 pt-6 shadow-sm">
+      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-3 text-sm font-black" style={{ color: companyColor }}>Organization Communication</span>
+      <div className="grid grid-cols-2 rounded-md border border-border p-0.5">
         <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
         <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
       </div>
@@ -586,7 +622,12 @@ export default function BusinessProfile() {
           <div className="relative h-36 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
             {communicationMediaUrl ? <video src={communicationMediaUrl} controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
-          <div className="mt-3 flex items-start justify-between gap-4"><div><div className="mb-1.5 flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>{hasFeaturedMedia ? "Featured media" : "Featured update"}</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-muted-foreground">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div><h3 className="text-sm font-black text-foreground">{featuredCommunication?.title || "Published organization update"}</h3><p className="mt-1 text-xs text-muted-foreground">Organization event and media content appears when it is supplied and published.</p></div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Open update <ExternalLink className="inline h-4 w-4" /></a>}</div>
+          {/* Real feedback, live: the title repeated word-for-word right
+              below the banner that already shows it, paired with a
+              generic placeholder sentence underneath -- both cut. The
+              badge + real published date is the real, non-duplicate
+              information this row adds. */}
+          <div className="mt-3 flex items-center justify-between gap-4"><div className="flex items-center gap-2"><span className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-white" style={{ backgroundColor: companyColor }}>{hasFeaturedMedia ? "Featured media" : "Featured update"}</span>{featuredCommunication?.publishedAt && <span className="text-[10px] text-muted-foreground">Published {new Date(featuredCommunication.publishedAt).toLocaleDateString()}</span>}</div>{featuredCommunication?.url && <a href={featuredCommunication.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-sm font-bold" style={{ color: companyColor }}>Open update <ExternalLink className="inline h-4 w-4" /></a>}</div>
         </div>
       ) : <div className="mt-4 grid h-[185px] place-items-center rounded-lg border border-dashed border-border bg-muted px-6 text-center"><div><Play className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 text-sm font-bold text-foreground">No verified {communicationMode === "events" ? "event or media" : "announcement"} is available</p><p className="mt-1 max-w-[260px] text-xs leading-5 text-muted-foreground">This profile will show only organization-scoped, source-verified communications.</p></div></div>}
     </section>
