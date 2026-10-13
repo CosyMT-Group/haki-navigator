@@ -541,14 +541,29 @@ export default function BusinessProfile() {
           {/* Anti-impersonation trust signal: the organization's own
               already-verified phone/email, shown plainly so a visitor can
               cross-check a caller/emailer claiming to represent this
-              organization against what's actually on record here. */}
+              organization against what's actually on record here.
+              Real feedback, live: these were plain text, not clickable --
+              now real tel:/mailto: links (same trackContactClick signal
+              the header's own Call/Website buttons already fire), each
+              explicitly labeled "Official" so it's unambiguous these are
+              THE verified channels, not just contact info in general. */}
           {(phone || profileData.contactEmail) && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
               <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide">
-                <ShieldCheck className="h-3.5 w-3.5" />Verified contact
+                <ShieldCheck className="h-3.5 w-3.5" />Official verified contact
               </span>
-              {phone && <span className="inline-flex items-center gap-1.5 font-semibold"><Phone className="h-3.5 w-3.5" />{phone}</span>}
-              {profileData.contactEmail && <span className="inline-flex items-center gap-1.5 font-semibold"><Mail className="h-3.5 w-3.5" />{profileData.contactEmail}</span>}
+              {phone && (
+                <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
+                  <Phone className="h-3.5 w-3.5" />{phone}
+                  <span className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800">Official</span>
+                </a>
+              )}
+              {profileData.contactEmail && (
+                <a href={`mailto:${profileData.contactEmail}`} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
+                  <Mail className="h-3.5 w-3.5" />{profileData.contactEmail}
+                  <span className="rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800">Official</span>
+                </a>
+              )}
             </div>
           )}
         </div>
