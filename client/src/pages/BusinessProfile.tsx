@@ -60,10 +60,10 @@ import {
   Music2,
   Sparkles,
   Star,
-  Twitter,
   UserCheck,
   UserPlus,
   UserRound,
+  X,
   Youtube,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -457,26 +457,29 @@ export default function BusinessProfile() {
   const organizationCard = (
     <section className="border-b border-border bg-card">
       <div className="grid grid-cols-1 gap-5 px-3 py-4 sm:grid-cols-[176px_minmax(0,1fr)] lg:px-0 lg:py-5">
-        <div className="flex flex-col items-start gap-3">
+        <div className="flex h-full flex-col items-start gap-3">
           <div className="h-[168px] w-[168px] rounded-2xl border border-border bg-card shadow-sm grid place-items-center overflow-hidden sm:h-[176px] sm:w-[176px]">
             {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt={`${displayName} logo`} className="h-full w-full object-contain p-2" onError={() => setLogoFailed(true)} /> : <Building2 aria-label="Organization logo unavailable" className="h-9 w-9" style={{ color: companyColor }} />}
           </div>
           {/* De-cluttered out of the main action row below (which was
               mixing primary contact actions with "follow us" social links) --
               a compact, clearly separate cluster right under the logo.
-              mt-2 (on top of the parent's own gap-3) gives it real
-              breathing room from the logo instead of sitting flush against
-              it; each icon now fills with that platform's own real brand
-              color instead of generic gray, so the row reads as "which
-              platforms" at a glance. */}
+              mt-2 gives it real breathing room from the logo; each icon
+              fills with that platform's own real brand color instead of
+              generic gray, so the row reads as "which platforms" at a
+              glance. Twitter/X uses the real current X branding (a plain
+              black mark, not the old blue bird) -- X is a real lucide
+              export distinct from the Twitter bird icon. Sized down a step
+              (h-7, was h-8) per real feedback: too big next to everything
+              else in this column. */}
           {(socialTwitter || socialLinkedin || socialYoutube || socialFacebook || socialInstagram || socialTiktok) && (
-            <div className="mt-2 flex flex-wrap gap-2" aria-label={`Follow ${displayName}`}>
-              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1DA1F2" }} aria-label="X / Twitter"><Twitter className="h-3.5 w-3.5" /></Button></a>}
-              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#0A66C2" }} aria-label="LinkedIn"><Linkedin className="h-3.5 w-3.5" /></Button></a>}
-              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1877F2" }} aria-label="Facebook"><Facebook className="h-3.5 w-3.5" /></Button></a>}
-              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)" }} aria-label="Instagram"><Instagram className="h-3.5 w-3.5" /></Button></a>}
-              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#FF0000" }} aria-label="YouTube"><Youtube className="h-3.5 w-3.5" /></Button></a>}
-              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button size="icon" className="h-8 w-8 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="TikTok"><Music2 className="h-3.5 w-3.5" /></Button></a>}
+            <div className="mt-2 flex flex-wrap gap-1.5" aria-label={`Follow ${displayName}`}>
+              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="X / Twitter"><X className="h-3 w-3" /></Button></a>}
+              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#0A66C2" }} aria-label="LinkedIn"><Linkedin className="h-3 w-3" /></Button></a>}
+              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1877F2" }} aria-label="Facebook"><Facebook className="h-3 w-3" /></Button></a>}
+              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)" }} aria-label="Instagram"><Instagram className="h-3 w-3" /></Button></a>}
+              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#FF0000" }} aria-label="YouTube"><Youtube className="h-3 w-3" /></Button></a>}
+              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="TikTok"><Music2 className="h-3 w-3" /></Button></a>}
             </div>
           )}
           {/* Save/Share/Leave feedback moved here from the primary action
@@ -484,11 +487,16 @@ export default function BusinessProfile() {
               relationship to this profile" actions, not primary contact
               actions, so they sit with the other secondary cluster
               (social/follow) instead of competing with Call/Enquiry for
-              top billing. */}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("rounded-md text-xs font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-1.5 h-3.5 w-3.5", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
-            <Button variant="outline" size="sm" onClick={copyProfileLink} className="rounded-md border-primary/30 text-xs font-bold text-primary"><Share2 className="mr-1.5 h-3.5 w-3.5" />Share</Button>
-            <Button variant="outline" size="sm" onClick={() => setFeedbackOpen(true)} className="rounded-md border-primary/30 text-xs font-bold text-primary"><MessageSquare className="mr-1.5 h-3.5 w-3.5" />Leave feedback</Button>
+              top billing. mt-auto (the parent is now h-full) pushes this
+              group all the way to the base of the column, so it lines up
+              with the bottom of the Communication card beside it instead
+              of floating right under the social icons. Centered (w-full
+              justify-center, the parent is items-start/left-aligned by
+              default) and sized down a step per real feedback. */}
+          <div className="mt-auto flex w-full flex-wrap justify-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-7 rounded-md px-2.5 text-[11px] font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-1 h-3 w-3", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
+            <Button variant="outline" size="sm" onClick={copyProfileLink} className="h-7 rounded-md border-primary/30 px-2.5 text-[11px] font-bold text-primary"><Share2 className="mr-1 h-3 w-3" />Share</Button>
+            <Button variant="outline" size="sm" onClick={() => setFeedbackOpen(true)} className="h-7 rounded-md border-primary/30 px-2.5 text-[11px] font-bold text-primary"><MessageSquare className="mr-1 h-3 w-3" />Leave feedback</Button>
           </div>
         </div>
         <div className="min-w-0 flex flex-col justify-between gap-4 pb-1">
@@ -632,7 +640,13 @@ export default function BusinessProfile() {
               hero banner and this page's own top strip. flex-1 (was a fixed h-36) is
               what lets this banner itself grow into the reclaimed space. */}
           <div className="relative min-h-36 flex-1 overflow-hidden rounded-lg bg-gradient-to-br from-[#044d44] via-[#0c6b5f] to-[#0a2940] text-white">
-            {communicationMediaUrl ? <video src={communicationMediaUrl} controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+            {/* Real feedback, live: this real event/announcement video
+                wasn't autoplaying -- muted autoplay + loop, same real
+                treatment the header's own ad-clip (headerAdClipUrl,
+                further down this file) already uses for exactly this kind
+                of real organization video. controls stays so a visitor can
+                still pause or unmute. */}
+            {communicationMediaUrl ? <video key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
