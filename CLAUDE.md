@@ -17,6 +17,14 @@ pnpm dev                # http://localhost:3000
 (uses an embedded PGlite fixture database, not your real DATABASE_URL — see
 "Database" below). `pnpm build && pnpm start` runs a production build.
 
+**Running the full `pnpm test` suite needs real free RAM.** It spawns
+parallel worker processes, each booting the app + an in-memory Postgres
+fixture + a full data reseed; on a machine already low on memory it gets
+killed outright or crashes with `ERR_IPC_CHANNEL_CLOSED` partway through
+(a worker's pipe dies) before producing a result — not a code or test
+failure, an environment one. `vitest run --no-file-parallelism` trades
+speed for a much smaller memory footprint if you hit this.
+
 ## Architecture: independently operable, no mandatory vendor
 
 This app does not require any specific hosting platform, and the only
@@ -34,6 +42,15 @@ are signed JWTs (`server/_core/sdk.ts`, using `jose`) stored in an httpOnly
 cookie, keyed on `SESSION_SECRET` — an app-owned secret, not tied to any
 platform account.
 
+**Account recovery for OAuth-created accounts**: checked directly against
+production (read-only) during this pass — 4 real accounts exist with
+`loginMethod="google"` and no `passwordHash` at all. `requestPasswordReset`
+now issues a real reset token for *any* account with that email, not only
+ones that already have a password (`server/routers/localAuth.ts`) — this
+doubles as "set a local password for the first time," so those accounts
+have a real way to keep working even if the legacy OAuth path is ever
+disabled. Covered by `server/localAuthOAuthMigration.test.ts`.
+
 A legacy **optional** external-OAuth sign-in path still exists
 (`server/_core/oauth.ts`, `server/_core/sdk.ts`'s `OAuthService`) for
 Google/Apple/Microsoft sign-in via a hosted OAuth portal. It is inert unless
@@ -43,12 +60,12 @@ explicitly set — the "Continue with Google / Apple / Microsoft" button on
 (`client/src/const.ts`) falls back to the local `/login` page otherwise.
 This talks to a specific RPC contract (`webdev.v1.WebDevAuthPublicService`)
 that only the originating AI-dev platform's auth service implements — it is
-not a generic OAuth2 integration point. **It was kept rather than removed**
-because whether any live user accounts were created through it couldn't be
-verified without direct production database access during this pass (see
-"Known gaps" below) — removing it blind risked locking out real users with
-no password set. If a query confirms zero non-local accounts, this file and
-`server/_core/oauth.ts` can be deleted outright.
+not a generic OAuth2 integration point. **Confirmed kept, not removed**: a
+read-only production query during this pass found 4 real accounts with
+`loginMethod="google"` and no password — this code is genuinely load-bearing
+for those specific accounts today, not just theoretically. It stays until
+every account has a local password (now possible via the recovery path
+above) and/or the operator decides to sunset it deliberately.
 
 Rate limiting on `auth.login`/`auth.register`/`auth.requestPasswordReset`/
 `auth.resetPassword` (10 requests / 15 min per caller) plus a general API
@@ -83,12 +100,22 @@ yourself with your real connection string** — don't rely on the fallback
 alone to protect you, since a plausible-but-wrong Postgres URL in
 `DATABASE_URL` would still win over a correct `CANONICAL_DATABASE_URL`.
 
-The `supabase/migrations/` directory contains historical SQL from when
-Supabase CLI was used to apply migrations against the managed database —
-it's plain SQL, not a dependency on Supabase's auth/storage/realtime/edge
-functions (none of those are used anywhere in this codebase). Row-Level
-Security policies in `drizzle/migrations/*rls*.sql` are standard Postgres
-RLS, portable to any Postgres host.
+Row-Level Security policies in `drizzle/migrations/*rls*.sql` are standard
+Postgres RLS (`ENABLE ROW LEVEL SECURITY` with no policies — a deny-by-default
+posture against Supabase's `anon`/`authenticated` PostgREST roles, which
+this app's own direct `pg` connection never uses), portable to any Postgres
+host. **One migration gotcha**: on a fresh host, make sure the app's
+connecting role is the table owner (or has `BYPASSRLS`) — a non-owner role
+with RLS enabled and zero permissive policies gets silently zero rows back,
+not an error.
+
+An earlier, much larger schema draft lived in `supabase/migrations/` and
+was never part of the live schema — it included a Supabase Auth-coupled
+`auth.uid()` trigger function that would have broken outright on vanilla
+Postgres. Confirmed dead (zero references from `drizzle/migrations/`,
+`package.json`, or any server code) and moved to
+`archives/schema_drafts/supabase_migrations/` in this pass, along with the
+one-off Python/shell scripts that were written to process it.
 
 ### AI assistant features (optional)
 
@@ -136,7 +163,32 @@ it; no `/api/scheduled/*` route exists), `imageGeneration.ts`,
 `voiceTranscription.ts`, and `map.ts` (a server-side geocoding proxy; the
 client-side map was already rebuilt on Leaflet/OSM in an earlier pass).
 Also removed: a weak session secret (`JWT_SECRET = "use-session-secret-placeholder"`)
-that was committed in plaintext in `.replit`'s shared environment block.
+that was committed in plaintext in `.replit`'s shared environment block;
+`server/_core/notification.ts` and its `systemRouter.notifyOwner`
+procedure (another zero-caller Forge-gateway module — pinged the AI-dev
+platform's own project-owner notification service, never called from any
+client); the dead `client/src/components/ManusDialog.tsx` ("Please login
+with Manus to continue" — zero importers); a client-side sessionStorage
+fallback in `main.tsx` that only ever activated inside that platform's own
+preview iframe (reads a `"manus-cookie"` key nothing else ever sets — the
+server-side Bearer-token support it fed stays, since that's a generic,
+useful fallback for cookie-blocked contexts in general, not platform-tied);
+and — the biggest one — the `vite-plugin-manus-runtime` Vite plugin, which
+was unconditionally inlining a **358KB** minified script into every single
+production page load (`index.html`) to power that platform's live-preview
+dev-tools overlay, with no production/dev guard at all. Confirmed via the
+plugin's own source before removing. The debug-log-collector Vite plugin
+alongside it was left alone — it already self-gates to dev-only
+(`if (process.env.NODE_ENV === "production") return html;`), so it has zero
+production footprint.
+
+A critical dependency advisory (`proxy-addr`, IP-spoofing via a transitive
+`express` dependency) was patched via a same-range version bump — zero
+behavior change, confirmed via `pnpm audit`. 87 lower-severity advisories
+remain (mostly in the `streamdown`/`mermaid`/`katex` markdown-rendering
+chain) — a general dependency-hygiene pass, not a platform-independence
+item; left for a dedicated pass since bumping some of those could be a
+breaking major-version change.
 
 ### Deployment
 
@@ -149,13 +201,11 @@ all. See `DEPLOYMENT.md` for the full runbook.
 
 ### Known gaps / external actions still needed
 
-1. **Verify whether any production user accounts were created via the
-   legacy OAuth path** (non-`local_`-prefixed `openId`) before deciding to
-   delete `server/_core/oauth.ts` and the OAuth-sync fallback in
-   `sdk.ts`'s `authenticateRequest`. A direct read-only query against the
-   production database was blocked by this environment's permission
-   classifier during this pass; run it yourself or grant DB access to
-   finish this.
+1. **4 real accounts still sign in only via Google OAuth.** They now have
+   a real "set a local password" path (`/forgot-password` →
+   `requestPasswordReset`), but nothing prompts them to actually use it.
+   Consider a one-time banner/email nudging those specific accounts to set
+   a password before ever fully retiring the OAuth path.
 2. **Rotate the database credential and session secret.** Both were
    pasted into this chat in an earlier turn and must be treated as
    compromised per your own instruction. This requires your Supabase (or

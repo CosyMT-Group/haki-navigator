@@ -40,6 +40,17 @@ any reverse proxy / load balancer that terminates TLS and forwards
 `X-Forwarded-Proto` — the session cookie's `Secure`/`SameSite` logic
 (`server/_core/cookies.ts`) reads that header to detect HTTPS.
 
+**If you deploy behind a reverse proxy/load balancer**, also set Express's
+`trust proxy` (e.g. `app.set("trust proxy", 1)` for exactly one hop, in
+`server/_core/index.ts`) — it is currently unset (`false`), which means
+`req.ip` is always the proxy's own IP, not the real client's. That matters
+because the login/register/password-reset rate limiter
+(`server/_core/index.ts`) keys on `req.ip`: with `trust proxy` off behind a
+proxy, every client behind it shares one rate-limit bucket (one abusive
+client can lock everyone else out); set naively to `true` (trust
+everything), it can be spoofed via `X-Forwarded-For`. Set it to the exact
+number of trusted hops in front of the app, not a blanket `true`.
+
 ## Zero-downtime / rolling deploys
 
 The app is stateless per-instance (sessions are signed JWTs, not

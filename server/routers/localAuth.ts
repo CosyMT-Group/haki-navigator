@@ -116,7 +116,16 @@ export const localAuthProcedures = {
 
       // Always return the same success shape whether or not the account
       // exists -- prevents using this endpoint to enumerate real accounts.
-      if (account && account.passwordHash) {
+      //
+      // Deliberately NOT gated on `account.passwordHash` -- an account
+      // created via external OAuth (loginMethod="google"/etc.) has no
+      // passwordHash at all, and without this path it would have zero
+      // self-service way to ever set one. This doubles as "set a local
+      // password for the first time" for those accounts, which is the
+      // real migration path off OAuth: resetPassword below only ever
+      // writes passwordHash, never touches loginMethod, so once set, the
+      // account can log in with either method going forward.
+      if (account) {
         const { rawToken, tokenHash } = generateResetToken();
         const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
         await db.update(users).set({ passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt }).where(eq(users.id, account.id));
