@@ -219,6 +219,23 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  /* Continuous "NSE ticker" style auto-scroll for a horizontal strip
+     (BusinessProfile's header products/services band). Duration is set
+     per-instance via an inline animation-duration style, not here -- this
+     only owns direction/easing/looping. The track must render its content
+     twice back-to-back for translateX(-50%) to loop with no visible seam.
+     Paused via group-hover (so a visitor can actually read/click an item)
+     and fully disabled below for reduced-motion. */
+  .animate-marquee {
+    animation-name: marquee;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -248,7 +265,8 @@
   .route-feedback-skeleton,
   .route-feedback-content,
   .route-transition,
-  .route-feedback-skeleton .skeleton {
+  .route-feedback-skeleton .skeleton,
+  .animate-marquee {
     animation: none !important;
     transform: none;
   }
@@ -260,7 +278,8 @@
 :root.reduce-motion .route-feedback-skeleton,
 :root.reduce-motion .route-feedback-content,
 :root.reduce-motion .route-transition,
-:root.reduce-motion .route-feedback-skeleton .skeleton {
+:root.reduce-motion .route-feedback-skeleton .skeleton,
+:root.reduce-motion .animate-marquee {
   animation: none !important;
   transform: none;
 }

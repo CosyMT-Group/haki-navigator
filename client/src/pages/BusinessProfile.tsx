@@ -1,16 +1,19 @@
 import React, { useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import { GlobalSearchTrigger } from "@/components/AppLayout";
+import { nanoid } from "nanoid";
 import { trpc } from "@/lib/trpc";
+import { AIChatBox, type Message } from "@/components/AIChatBox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
+import { useNotifications } from "@/contexts/NotificationContext";
 import { getLoginUrl } from "@/const";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,7 +24,6 @@ import { HlsVideo } from "@/components/HlsVideo";
 import { OrganizationDocumentsRepository } from "@/components/OrganizationDocumentsRepository";
 import { OrganisationTrustProfile } from "@/components/OrganisationTrustProfile";
 import { EmptyStateCard } from "@/components/EmptyStateCard";
-import EmergencyModal from "@/components/EmergencyModal";
 import StructuredFeedbackModal from "@/components/StructuredFeedbackModal";
 import SendEnquiryModal from "@/components/SendEnquiryModal";
 import { ContextualBackButton } from "@/components/ContextualBackButton";
@@ -30,7 +32,6 @@ import { resolveIndustryModule } from "@/lib/organizationIndustryModules";
 import {
   Bell,
   Bookmark,
-  AlertTriangle,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -48,6 +49,7 @@ import {
   LineChart,
   Link2,
   Linkedin,
+  LogOut,
   Mail,
   MapPin,
   Megaphone,
@@ -55,6 +57,7 @@ import {
   MessageSquare,
   Phone,
   Play,
+  Search,
   Send,
   Share2,
   ShieldCheck,
@@ -62,15 +65,15 @@ import {
   Sparkles,
   Star,
   UserCheck,
-  UserPlus,
   UserRound,
+  UserPlus,
   X,
   Youtube,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type ProfileTab = "overview" | "services" | "questions" | "locations" | "documents" | "ask-haki" | "reviews" | "trust";
+type ProfileTab = "overview" | "services" | "locations" | "documents" | "reviews" | "trust";
 
 const safeUrl = (value?: string | null) => {
   if (!value) return undefined;
@@ -91,6 +94,19 @@ const readableProfileValue = (value: unknown): string => {
     }
   }
   return "";
+};
+
+const formatRelativeTime = (value: string | Date): string => {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const diff = Date.now() - date.getTime();
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString("en-KE", { day: "numeric", month: "short" });
 };
 
 function ProfileSkeleton() {
@@ -117,25 +133,49 @@ export default function BusinessProfile() {
   const [, params] = useRoute("/directory/:slug");
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const slug = params?.slug ?? "";
   const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
-  const [communicationMode, setCommunicationMode] = useState<"announcements" | "events">("announcements");
-  const { toggleSaveItem, isItemSaved } = useUserPlatform();
+  const [communicationMode, setCommunicationMode] = useState<"announcements" | "events">("events");
+  const { toggleSaveItem, isItemSaved, accessibilitySettings } = useUserPlatform();
+  const { notifications, unreadGeneralCount, unreadBusinessCount, markAsRead } = useNotifications();
+  const unreadNotificationsCount = unreadGeneralCount + unreadBusinessCount;
+  const [notificationsCenterOpen, setNotificationsCenterOpen] = useState(false);
+  const [notificationsFilter, setNotificationsFilter] = useState<"all" | "unread" | "general" | "business">("all");
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  // Quick Edit: the owner-only in-page alternative to navigating to
+  // /organizations/edit for this org's own core profile fields -- real
+  // feedback was explicit that updating information tied to this page
+  // must never leave it. Calls the exact same real mutation
+  // (businesses.updateMyOrganization) EditOrganization.tsx's full page
+  // uses, just scoped to the fields most commonly needed (not full
+  // location/offering catalogue CRUD, which stays on the dedicated page --
+  // reproducing that entire surface as a dialog would be a second,
+  // duplicate implementation, not a quick edit).
+  const [editOrgOpen, setEditOrgOpen] = useState(false);
+  const [editOrgForm, setEditOrgForm] = useState({
+    logoUrl: "", description: "", contactEmail: "", contactPhone: "", websiteUrl: "",
+    twitter: "", linkedin: "", facebook: "", instagram: "", youtube: "", tiktok: "", whatsapp: "",
+  });
   const [claimOpen, setClaimOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
-  // This page's route auto-hides AppLayout's standard header (see
-  // isHideHeaderRoute in AppLayout.tsx) to show per-organization branding --
-  // a deliberate feature, not an oversight. But that means it also opts out
-  // of AppLayout's persistent emergency control, which every other desktop
-  // page has. Reusing the same EmergencyModal component here (not a new
-  // emergency architecture, just making the existing one reachable) closes
-  // that gap.
-  const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [profileSearchQuery, setProfileSearchQuery] = useState("");
   const [claimDetails, setClaimDetails] = useState("");
-  const [question, setQuestion] = useState("");
+  // Real Ask HAKI, not the old broken "ask-haki"/"questions" ProfileTab
+  // states (neither had a visible TabsTrigger -- setActiveTab("ask-haki")
+  // silently switched state with no nav highlight change, landing on a
+  // canned "Question recorded" toast that never called any real backend.
+  // This is the same proven pattern ServiceAskHakiDialog.tsx already uses
+  // for service pages: a real situation.matchSituation mutation (the same
+  // conversational engine Navigate.tsx itself uses) in an AIChatBox, just
+  // scoped to this organization's own name instead of a service name.
+  const [askHakiOpen, setAskHakiOpen] = useState(false);
+  const [askHakiMessages, setAskHakiMessages] = useState<Message[]>([]);
+  const [askHakiLoading, setAskHakiLoading] = useState(false);
+  const [askHakiSessionId] = useState(() => nanoid());
+  const matchSituationMutation = trpc.situation.matchSituation.useMutation();
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [announceTitle, setAnnounceTitle] = useState("");
   const [announceSummary, setAnnounceSummary] = useState("");
@@ -218,6 +258,26 @@ export default function BusinessProfile() {
   const socialFacebook = safeUrl(socialLinks.facebook);
   const socialInstagram = safeUrl(socialLinks.instagram);
   const socialTiktok = safeUrl(socialLinks.tiktok);
+  // Ring layout geometry for the social-icons cluster below: radius is the
+  // exact sum of the icon's own half-width (14px, h-7/w-7) and the center
+  // follow button's own half-width (24px, h-12/w-12 -- bigger than the
+  // icons on purpose, it's the primary action), so the button's edge just
+  // touches each icon's edge per real feedback ("raised a bit, touching
+  // the edges of each social media"). "Raised" comes from the button's own
+  // z-10/shadow-lg/ring-4 halo (below), not extra radius -- that's what
+  // reads as elevated above the ring instead of a bigger gap. Size is
+  // radius + icon half-width, doubled, so the ring's bounding box exactly
+  // contains the icons at their widest extent.
+  const SOCIAL_RING_RADIUS = 38;
+  const SOCIAL_RING_SIZE = (SOCIAL_RING_RADIUS + 14) * 2;
+  const socialIconsRing: { key: string; href: string; bg: string; icon: typeof X; label: string; method: "twitter" | "linkedin" | "facebook" | "instagram" | "youtube" | "tiktok" }[] = [
+    socialTwitter ? { key: "twitter", href: socialTwitter, bg: "#000000", icon: X, label: "X / Twitter", method: "twitter" as const } : null,
+    socialLinkedin ? { key: "linkedin", href: socialLinkedin, bg: "#0A66C2", icon: Linkedin, label: "LinkedIn", method: "linkedin" as const } : null,
+    socialFacebook ? { key: "facebook", href: socialFacebook, bg: "#1877F2", icon: Facebook, label: "Facebook", method: "facebook" as const } : null,
+    socialInstagram ? { key: "instagram", href: socialInstagram, bg: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)", icon: Instagram, label: "Instagram", method: "instagram" as const } : null,
+    socialYoutube ? { key: "youtube", href: socialYoutube, bg: "#FF0000", icon: Youtube, label: "YouTube", method: "youtube" as const } : null,
+    socialTiktok ? { key: "tiktok", href: socialTiktok, bg: "#000000", icon: Music2, label: "TikTok", method: "tiktok" as const } : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null);
   const address = profileData.headquarters || profileData.physicalAddress || profileData.address;
   const userInitials = user?.name?.split(" ").filter(Boolean).map((part: string) => part[0]).join("").slice(0, 2).toUpperCase() || "HN";
   // An organization's own primaryColor is a real, deliberate branding
@@ -316,6 +376,59 @@ export default function BusinessProfile() {
   const ownsThisProfile = Boolean(
     !oicAuthQuery.error && oicAuthQuery.data?.authorized && oicAuthQuery.data.organizationSlug === profileData.slug
   );
+  const openEditOrg = () => {
+    setEditOrgForm({
+      logoUrl: profileData.logoUrl || "",
+      description: profileData.description || "",
+      contactEmail: profileData.contactEmail || "",
+      contactPhone: profileData.contactPhone || "",
+      websiteUrl: profileData.websiteUrl || "",
+      twitter: socialLinks.twitter || "",
+      linkedin: socialLinks.linkedin || "",
+      facebook: socialLinks.facebook || "",
+      instagram: socialLinks.instagram || "",
+      youtube: socialLinks.youtube || "",
+      tiktok: socialLinks.tiktok || "",
+      whatsapp: socialLinks.whatsapp || "",
+    });
+    setEditOrgOpen(true);
+  };
+  const updateOrgMutation = trpc.businesses.updateMyOrganization.useMutation({
+    onSuccess: () => {
+      toast({ title: "Organization updated", description: `${displayName}'s profile has been saved.` });
+      utils.businesses.getBusinessProfile.invalidate({ slug });
+      setEditOrgOpen(false);
+    },
+    onError: (err) => toast({ title: "Couldn't save changes", description: err.message, variant: "destructive" }),
+  });
+  const submitEditOrg = () => {
+    updateOrgMutation.mutate({
+      logoUrl: editOrgForm.logoUrl,
+      description: editOrgForm.description,
+      contactEmail: editOrgForm.contactEmail || undefined,
+      contactPhone: editOrgForm.contactPhone || undefined,
+      websiteUrl: editOrgForm.websiteUrl,
+      socialLinks: {
+        twitter: editOrgForm.twitter,
+        linkedin: editOrgForm.linkedin,
+        facebook: editOrgForm.facebook,
+        instagram: editOrgForm.instagram,
+        youtube: editOrgForm.youtube,
+        tiktok: editOrgForm.tiktok,
+        whatsapp: editOrgForm.whatsapp,
+      },
+      // Real server rule (resolveEditableBusinessProfile,
+      // server/routers/businesses.ts): omitting this edits whichever org
+      // *this user's own account* claimed, regardless of which profile
+      // page they're viewing -- only correct when ownsThisProfile is true.
+      // Otherwise this must be the viewed org's own id, and the server
+      // independently re-checks user.role === "admin" before honoring it
+      // (FORBIDDEN otherwise) -- this client-side admin check is only ever
+      // a UI convenience, never the real access boundary.
+      targetBusinessProfileId: ownsThisProfile ? undefined : profileData.id,
+    });
+  };
+  const canEditThisOrg = ownsThisProfile || user?.role === "admin";
 
   // Follow is the one real, scalable "reach the public" channel for an
   // organization's updates: push notifications only ever go to members +
@@ -342,12 +455,6 @@ export default function BusinessProfile() {
     ...announcements.map((item: any) => ({ ...item, type: "announcement" })),
     ...media.map((item: any) => ({ ...item, type: "event", summary: item.caption, videoUrl: item.mediaUrl, url: item.actionUrl })),
   ] as any[];
-  // Header ad-clip slot: the organization's most recent real video (an
-  // announcement's videoUrl, or an uploaded video-type media item) shown
-  // as a small looping clip in the header, "stadium perimeter board"
-  // style, in place of the text ticker -- never fabricated, and the
-  // ticker stays as a fallback for the common case of no clip yet.
-  const headerAdClipUrl = safeMediaUrl(communication.find((item: any) => item.videoUrl)?.videoUrl);
   const communicationItems = communication.filter((item: any) => communicationMode === "events" ? item.type === "event" : item.type !== "event");
   const featuredCommunication = communicationItems[0];
   const suppliedMediaUrl = safeMediaUrl(featuredCommunication?.videoUrl || featuredCommunication?.mediaUrl || profileData.featuredVideoUrl || profileData.communicationVideoUrl);
@@ -378,11 +485,46 @@ export default function BusinessProfile() {
     { label: "Registration", value: profileData.registrationNo || profileData.registrationNumber || "Not published" },
     { label: "Head office", value: address || "Not published" },
   ];
+  // Header strip, primary content: the organization's own real products &
+  // services (business_service_offerings), as a continuously
+  // auto-scrolling thumbnail strip ("NSE ticker" style) -- replaces the
+  // old video-ad slot, and real feedback was explicit this must drift on
+  // its own, not need a manual drag/scroll. An org can have a real growing
+  // catalogue here (this intentionally doesn't cap the list), so it's a
+  // direct incentive for organizations to keep adding/updating offerings,
+  // unlike a single video clip only one person could ever upload. Falls
+  // back to the announcement/service text ticker below when the org has
+  // no offerings published yet.
+  const headerOfferingsItems = useMemo(() => offerings.map((offering: any, i: number) => ({
+    key: offering.id || `offering-${i}`,
+    name: offering.offeringName || offering.name || "Service",
+    imageUrl: typeof offering.imageUrl === "string" && offering.imageUrl.trim() ? offering.imageUrl : null,
+  })), [offerings]);
+  // The marquee track must render two back-to-back copies for its
+  // translateX(-50%) loop to be seamless -- but a short catalogue (1-3
+  // items) would then loop almost instantly and look broken, so pad with
+  // extra copies until there's a reasonable amount of content, always an
+  // EVEN number of copies so the halfway point is an exact repeat of the
+  // first half.
+  const headerMarqueeItems = useMemo(() => {
+    if (headerOfferingsItems.length === 0) return [];
+    const minCopies = Math.max(2, Math.ceil(8 / headerOfferingsItems.length));
+    const copies = minCopies % 2 === 0 ? minCopies : minCopies + 1;
+    return Array.from({ length: copies }, () => headerOfferingsItems).flat();
+  }, [headerOfferingsItems]);
+  // ~7s of travel per original item, independent of how many padding
+  // copies were added above, so the drift speed feels the same whether an
+  // org has 2 offerings or 20. Slowed from an initial 2.5s/item -- real
+  // feedback was that read as too fast to actually read an item in
+  // passing.
+  const marqueeDurationSec = Math.max((headerMarqueeItems.length / 2) * 7, 28);
   // Top-strip business communication strip -- reuses the same real
   // announcement/media data already fetched above (`communication`), never
   // fabricated content. Falls back to the organization's own real
   // service/offering list when it has no announcements yet, and only shows
-  // a plain empty note if the organization genuinely has neither.
+  // a plain empty note if the organization genuinely has neither. Now the
+  // secondary fallback (headerOfferingsItems above takes priority) --
+  // still used when the org has no offerings published yet.
   const stripItems = useMemo(() => {
     const fromCommunication = communication.slice(0, 4).map((item: any, i: number) => ({
       key: item.id ? `comm-${item.id}` : `comm-${i}`,
@@ -399,6 +541,56 @@ export default function BusinessProfile() {
     }));
     return [...fromCommunication, ...fromServices];
   }, [communication, services, industryModule.offeringsLabel]);
+  // Header search: scoped to this one organization's own already-loaded
+  // real data (offerings/locations/documents/communication) -- never the
+  // site-wide /search page. A visitor on an org's profile is looking for
+  // something about *this* org, not the whole platform, so the panel
+  // searches and jumps straight to the right tab instead of navigating
+  // away. Nothing here is a new query -- every field searched is already
+  // fetched above for the tabs that render it.
+  const profileSearchIndex = useMemo(() => {
+    const items: { key: string; title: string; subtitle: string; tab: ProfileTab }[] = [];
+    offerings.forEach((offering: any, i: number) => items.push({
+      key: `search-offering-${offering.id ?? i}`,
+      title: offering.offeringName || offering.name || "Service",
+      subtitle: [industryModule.offeringsLabel, offering.category].filter(Boolean).join(" · "),
+      tab: "services",
+    }));
+    locations.forEach((location: any, i: number) => items.push({
+      key: `search-location-${location.id ?? i}`,
+      title: location.locationName || "Location",
+      subtitle: [location.address, location.town, location.county].filter(Boolean).join(", ") || "Location",
+      tab: "locations",
+    }));
+    documents.forEach((document: any, i: number) => items.push({
+      key: `search-document-${document.id ?? i}`,
+      title: document.title || "Document",
+      subtitle: document.documentType || "Document",
+      tab: "documents",
+    }));
+    communication.forEach((item: any, i: number) => items.push({
+      key: `search-comm-${item.id ?? i}`,
+      title: item.title || (item.type === "event" ? "Organization update" : "Announcement"),
+      subtitle: item.type === "event" ? "Event & media" : "Announcement",
+      tab: "overview",
+    }));
+    return items;
+  }, [offerings, locations, documents, communication, industryModule.offeringsLabel]);
+  const profileSearchResults = useMemo(() => {
+    const q = profileSearchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return profileSearchIndex.filter((item) => item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q)).slice(0, 8);
+  }, [profileSearchIndex, profileSearchQuery]);
+  // Notification Center: the full, filterable view behind "View all" in
+  // the header bell's quick-peek dropdown -- opens as an in-page dialog,
+  // never a navigation to /notices (real feedback: that was "the same
+  // mistake" as the old search/bell behavior, leaving the profile).
+  const notificationsFiltered = useMemo(() => notifications.filter((item) => {
+    if (notificationsFilter === "unread") return !item.isRead;
+    if (notificationsFilter === "general") return item.category === "general";
+    if (notificationsFilter === "business") return item.category === "business";
+    return true;
+  }), [notifications, notificationsFilter]);
   // View Analytics -- always visible, links to the org currently being
   // viewed. Authorization (sign-in required / restricted / admin dev
   // access) is handled entirely by OicShell itself when the link is
@@ -428,12 +620,66 @@ export default function BusinessProfile() {
       toast({ title: "Copy unavailable", description: "Your browser did not allow copying this profile link." });
     }
   };
+  // Share menu: real per-platform share intents (same URLs the "Share this
+  // profile" sidebar card below already uses, now also reachable from the
+  // primary Share button instead of that button only copying a link).
+  // Instagram has no web share-intent URL for arbitrary external links (its
+  // own platform restriction, not something this app can work around) --
+  // copies the link instead, with a toast that says exactly that rather
+  // than silently doing nothing useful.
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareLinks = {
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${displayName}: ${shareUrl}`)}`,
+    email: `mailto:?subject=${encodeURIComponent(displayName)}&body=${encodeURIComponent(`Check out ${displayName} on HAKI Navigator: ${shareUrl}`)}`,
+    twitter: `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(displayName)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+  };
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const shareNative = async () => {
+    try {
+      await navigator.share({ title: displayName, text: `Check out ${displayName} on HAKI Navigator`, url: shareUrl });
+    } catch {
+      // AbortError on user-cancel is expected and not an error to surface.
+    }
+  };
+  const shareInstagram = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({ title: "Link copied for Instagram", description: "Instagram doesn't support direct link sharing — paste this into your bio, story, or a DM." });
+    } catch {
+      toast({ title: "Copy unavailable", description: "Your browser did not allow copying this profile link." });
+    }
+  };
 
-  const askHaki = () => {
-    const text = question.trim();
-    if (!text) return;
-    setActiveTab("ask-haki");
-    setQuestion(text);
+  const sendAskHakiMessage = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || askHakiLoading) return;
+    const nextMessages: Message[] = [...askHakiMessages, { role: "user", content: trimmed }];
+    setAskHakiMessages(nextMessages);
+    setAskHakiLoading(true);
+    try {
+      const result = await matchSituationMutation.mutateAsync({
+        situationText: `Regarding the organization "${displayName}": ${trimmed}`,
+        sessionId: askHakiSessionId,
+        conversationHistory: nextMessages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+      });
+      const reply = (result as any)?.message ?? "I couldn't find a verified answer to that. Try the official contact details on this page.";
+      setAskHakiMessages((cur) => [...cur, { role: "assistant", content: reply }]);
+    } catch {
+      setAskHakiMessages((cur) => [...cur, { role: "assistant", content: "I couldn't reach HAKI guidance right now. The contact details on this page are still your fastest verified path." }]);
+    } finally {
+      setAskHakiLoading(false);
+    }
+  };
+  // Every "Ask HAKI about X" entry point on this page (header icon, the
+  // catalogue/locations/documents tabs' own prompts) funnels through here
+  // now -- opens the dialog in place, and when called with a specific
+  // question already in mind, asks it immediately instead of just
+  // pre-filling a box the visitor still has to notice and submit.
+  const openAskHaki = (prefill?: string) => {
+    setAskHakiOpen(true);
+    if (prefill && prefill.trim()) sendAskHakiMessage(prefill);
   };
 
   if (profileQuery.isLoading) return <ProfileSkeleton />;
@@ -465,23 +711,109 @@ export default function BusinessProfile() {
           {/* De-cluttered out of the main action row below (which was
               mixing primary contact actions with "follow us" social links) --
               a compact, clearly separate cluster right under the logo.
-              mt-2 gives it real breathing room from the logo; each icon
-              fills with that platform's own real brand color instead of
-              generic gray, so the row reads as "which platforms" at a
-              glance. Twitter/X uses the real current X branding (a plain
-              black mark, not the old blue bird) -- X is a real lucide
-              export distinct from the Twitter bird icon. Sized down a step
-              (h-7, was h-8) per real feedback: too big next to everything
-              else in this column. */}
-          {(socialTwitter || socialLinkedin || socialYoutube || socialFacebook || socialInstagram || socialTiktok) && (
-            <div className="mt-2 flex flex-wrap gap-1.5" aria-label={`Follow ${displayName}`}>
-              {socialTwitter && <a href={socialTwitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="X / Twitter"><X className="h-3 w-3" /></Button></a>}
-              {socialLinkedin && <a href={socialLinkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#0A66C2" }} aria-label="LinkedIn"><Linkedin className="h-3 w-3" /></Button></a>}
-              {socialFacebook && <a href={socialFacebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#1877F2" }} aria-label="Facebook"><Facebook className="h-3 w-3" /></Button></a>}
-              {socialInstagram && <a href={socialInstagram} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("instagram")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)" }} aria-label="Instagram"><Instagram className="h-3 w-3" /></Button></a>}
-              {socialYoutube && <a href={socialYoutube} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("youtube")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#FF0000" }} aria-label="YouTube"><Youtube className="h-3 w-3" /></Button></a>}
-              {socialTiktok && <a href={socialTiktok} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("tiktok")}><Button size="icon" className="h-7 w-7 rounded-full text-white hover:opacity-90" style={{ backgroundColor: "#000000" }} aria-label="TikTok"><Music2 className="h-3 w-3" /></Button></a>}
+              Arranged in a ring (per real feedback: a plain row of icons is
+              just a list) around the one real, meaningful number this page
+              already has for "people who engage with this org": the same
+              real followerCount/isFollowing/toggleFollow getBusinessProfile
+              already returns for the breadcrumb-row Follow button further
+              down -- no new query, no fabricated counter. Each icon keeps
+              that platform's own real brand color; X uses the real current
+              branding (a plain black mark, a distinct lucide export from
+              the old Twitter bird). */}
+          {socialIconsRing.length > 0 && (
+            <div className="relative mx-auto mt-2 shrink-0" style={{ width: SOCIAL_RING_SIZE, height: SOCIAL_RING_SIZE }} aria-label={`${displayName} on social media`}>
+              {/* Each icon's inline style.transform below ("translate(-50%,
+                  -50%) translate(x, y)") is the ONLY translate this element
+                  may carry -- do not also add Tailwind's -translate-x-1/2
+                  -translate-y-1/2 utilities here. Tailwind v4 emits those as
+                  a standalone CSS `translate` property (not folded into
+                  `transform`), and `translate`+`transform` compose rather
+                  than one overriding the other -- real bug found live: it
+                  silently double-applied the -50%/-50% centering offset,
+                  dragging every icon diagonally toward the upper-left by an
+                  extra (14px, 14px), which pushed icons on the ring's top/
+                  left outward (looked fine) and pulled the ring's right/
+                  bottom icons in toward the center button (visibly
+                  overlapping it) -- exact real-feedback symptom was "the
+                  big follower ring overlaps the right two social icons". */}
+              {socialIconsRing.map((item, i) => {
+                const angle = (-90 + (360 / socialIconsRing.length) * i) * (Math.PI / 180);
+                const x = SOCIAL_RING_RADIUS * Math.cos(angle);
+                const y = SOCIAL_RING_RADIUS * Math.sin(angle);
+                const Icon = item.icon;
+                return (
+                  <Tooltip key={item.key}>
+                    <TooltipTrigger asChild>
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackContactClick(item.method)}
+                        // ring-2 ring-card: a thin halo in the card's own
+                        // background color around every icon -- real
+                        // feedback was Facebook/LinkedIn's real brand blues
+                        // (#1877F2 / #0A66C2) read as "almost crashing"
+                        // sitting edge-to-edge with no separation. Brand
+                        // colors stay authentic (not altered); this adds a
+                        // visible boundary between any two adjacent icons
+                        // regardless of how close their hues are, same
+                        // halo technique already used on the center button.
+                        className="absolute left-1/2 top-1/2 grid h-7 w-7 place-items-center rounded-full text-white shadow-sm ring-2 ring-card transition-transform hover:scale-110"
+                        style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, background: item.bg }}
+                        aria-label={item.label}
+                      >
+                        <Icon className="h-3 w-3" />
+                      </a>
+                    </TooltipTrigger>
+                    <TooltipContent>{item.label}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
+              {/* The ring's center: a real, clickable follower count --
+                  "people who click" turned into an actual meaningful
+                  number instead of decoration, and a second real Follow
+                  entry point right where a visitor's eye already lands.
+                  Deliberately the biggest element in the cluster (h-12,
+                  vs h-7 icons) with its own z-index and a ring-4 halo in
+                  the card's own background color -- reads as "raised
+                  above" the icon ring instead of just another node in it,
+                  per real feedback that the two were visually competing. */}
+              <button
+                type="button"
+                onClick={toggleFollow}
+                disabled={followMutation.isPending || unfollowMutation.isPending}
+                className={cn(
+                  "absolute left-1/2 top-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border text-center shadow-lg ring-4 ring-card transition-colors",
+                  isFollowing ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-border bg-card text-foreground hover:border-primary/40 hover:text-primary",
+                )}
+                aria-label={isFollowing ? `Following ${displayName} — ${followerCount} followers, click to unfollow` : `Follow ${displayName} — ${followerCount} followers`}
+                title={isFollowing ? "Following — click to unfollow" : "Follow this organization"}
+              >
+                {isFollowing ? <UserCheck className="h-3.5 w-3.5 text-emerald-600" /> : <UserPlus className="h-3.5 w-3.5" />}
+                <span className="text-[10px] font-black leading-none">{followerCount > 0 ? followerCount : "+"}</span>
+              </button>
             </div>
+          )}
+          {/* A real third-party site can't force-follow a visitor's X/
+              LinkedIn/Facebook/Instagram/YouTube/TikTok account -- each
+              platform requires that visitor's own login/consent there, and
+              most don't expose a public "follow" write API to outside apps
+              at all. This opens every configured profile in its own new
+              tab (one synchronous click handler, so browsers don't treat
+              it as popup spam) so a visitor can manually hit Follow on
+              each in a few seconds instead of hunting the icons one at a
+              time. Only worth offering once there's more than one to
+              open. */}
+          {socialIconsRing.length > 1 && (
+            <button
+              type="button"
+              onClick={() => socialIconsRing.forEach((item) => { window.open(item.href, "_blank", "noopener,noreferrer"); trackContactClick(item.method); })}
+              className="mx-auto flex items-center gap-1 text-[10px] font-bold text-muted-foreground hover:text-primary"
+              title={`Open all ${socialIconsRing.length} social profiles in new tabs to follow`}
+            >
+              <ExternalLink className="h-2.5 w-2.5" />
+              Follow everywhere
+            </button>
           )}
           {/* Save/Share/Leave feedback moved here from the primary action
               row (right column) -- these are secondary, "about your own
@@ -496,7 +828,51 @@ export default function BusinessProfile() {
               default) and sized down a step per real feedback. */}
           <div className="mt-auto flex w-full flex-wrap justify-center gap-1.5">
             <Button variant="outline" size="sm" onClick={() => toggleSaveItem({ id: `business-${slug}`, title: displayName, url: `/directory/${slug}`, type: "organisation" })} className={cn("h-7 rounded-md px-2.5 text-[11px] font-bold", isItemSaved(`business-${slug}`) && "border-amber-300 bg-amber-50 text-amber-800")}><Bookmark className={cn("mr-1 h-3 w-3", isItemSaved(`business-${slug}`) && "fill-current")} />{isItemSaved(`business-${slug}`) ? "Saved" : "Save"}</Button>
-            <Button variant="outline" size="sm" onClick={copyProfileLink} className="h-7 rounded-md border-primary/30 px-2.5 text-[11px] font-bold text-primary"><Share2 className="mr-1 h-3 w-3" />Share</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-7 rounded-md border-primary/30 px-2.5 text-[11px] font-bold text-primary"><Share2 className="mr-1 h-3 w-3" />Share</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="center" className="w-56 bg-popover p-1.5 text-popover-foreground">
+                {canNativeShare && (
+                  <>
+                    <button onClick={shareNative} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs font-bold text-foreground hover:bg-muted">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Share2 className="h-3.5 w-3.5" /></span>
+                      Share via…
+                    </button>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: "#25D366" }}><MessageCircle className="h-3.5 w-3.5" /></span>
+                  WhatsApp
+                </a>
+                <a href={shareLinks.email} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted-foreground/20 text-foreground"><Mail className="h-3.5 w-3.5" /></span>
+                  Email
+                </a>
+                <a href={shareLinks.twitter} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("twitter")} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: "#000000" }}><X className="h-3.5 w-3.5" /></span>
+                  X / Twitter
+                </a>
+                <a href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("facebook")} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: "#1877F2" }}><Facebook className="h-3.5 w-3.5" /></span>
+                  Facebook
+                </a>
+                <a href={shareLinks.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("linkedin")} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: "#0A66C2" }}><Linkedin className="h-3.5 w-3.5" /></span>
+                  LinkedIn
+                </a>
+                <button onClick={shareInstagram} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)" }}><Instagram className="h-3.5 w-3.5" /></span>
+                  Instagram
+                </button>
+                <DropdownMenuSeparator />
+                <button onClick={copyProfileLink} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs font-bold text-foreground hover:bg-muted">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted-foreground/20 text-foreground"><Copy className="h-3.5 w-3.5" /></span>
+                  Copy link
+                </button>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline" size="sm" onClick={() => setFeedbackOpen(true)} className="h-7 rounded-md border-primary/30 px-2.5 text-[11px] font-bold text-primary"><MessageSquare className="mr-1 h-3 w-3" />Leave feedback</Button>
           </div>
         </div>
@@ -564,44 +940,48 @@ export default function BusinessProfile() {
               real office this organization has on file), not just one
               pin -- more honest for a multi-location organization than a
               single Google Maps link ever was. */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-10 rounded-full px-5 text-sm font-bold"><Phone className="mr-2 h-4 w-4" />Call</Button></a>}
-            <Button onClick={() => setEnquiryOpen(true)} className="h-10 rounded-full bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-2 h-4 w-4" />Send Enquiry</Button>
-            {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button className="h-10 rounded-full bg-primary/10 px-5 text-sm font-bold text-primary hover:bg-primary/15"><Globe2 className="mr-2 h-4 w-4" />Website</Button></a>}
-            {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button className="h-10 rounded-full px-5 text-sm font-bold text-white hover:opacity-90" style={{ backgroundColor: "#25D366" }}><MessageCircle className="mr-2 h-4 w-4" />WhatsApp</Button></a>}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")}><Button className="h-9 rounded-full px-4 text-xs font-bold"><Phone className="mr-1.5 h-3.5 w-3.5" />Call</Button></a>}
+            <Button onClick={() => setEnquiryOpen(true)} className="h-9 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle className="mr-1.5 h-3.5 w-3.5" />Send Enquiry</Button>
+            {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")}><Button className="h-9 rounded-full bg-primary/10 px-4 text-xs font-bold text-primary hover:bg-primary/15"><Globe2 className="mr-1.5 h-3.5 w-3.5" />Website</Button></a>}
+            {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")}><Button className="h-9 rounded-full px-4 text-xs font-bold text-white hover:opacity-90" style={{ backgroundColor: "#25D366" }}><MessageCircle className="mr-1.5 h-3.5 w-3.5" />WhatsApp</Button></a>}
             {locations.length > 0 ? (
-              <Button onClick={() => setActiveTab("locations")} className="h-10 rounded-full bg-muted px-5 text-sm font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-2 h-4 w-4" />Our Offices</Button>
+              <Button onClick={() => setActiveTab("locations")} className="h-9 rounded-full bg-muted px-4 text-xs font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-1.5 h-3.5 w-3.5" />Our Offices</Button>
             ) : address && (
-              <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button className="h-10 rounded-full bg-muted px-5 text-sm font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-2 h-4 w-4" />Our Offices</Button></a>
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("directions")}><Button className="h-9 rounded-full bg-muted px-4 text-xs font-bold text-foreground hover:bg-muted/70"><MapPin className="mr-1.5 h-3.5 w-3.5" />Our Offices</Button></a>
             )}
           </div>
           {/* Anti-impersonation trust signal: the organization's own
-              already-verified phone/email, shown plainly so a visitor can
-              cross-check a caller/emailer claiming to represent this
-              organization against what's actually on record here.
-              Real feedback, live: "Official verified contact" + a per-item
-              "Official" badge said the same word three times for two
-              phone numbers -- one plain-language label ("Official
-              Contacts:") now carries that meaning once. Amber is this
-              product's warning/alert color elsewhere (see OIC_SEMANTIC) --
-              reused here it wrongly implied something needs attention, so
-              swapped for the same neutral card style the rest of this
-              page's real contact info already uses. */}
-          {(phone || profileData.contactEmail) && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-border bg-muted px-4 py-2.5 text-xs text-foreground">
-              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-muted-foreground">
+              already-verified contact channels, shown plainly so a visitor
+              can cross-check a caller/emailer claiming to represent this
+              organization against what's actually on record here. Real
+              feedback, live: the bordered-tile-grid version of this (one
+              box per channel, borrowed from "Get support") read as too
+              heavy for a secondary reference strip -- open, horizontal,
+              no per-item boxes, each value kept on one line
+              (whitespace-nowrap) so nothing wraps awkwardly inside a
+              narrow column. Email gets a real Gmail-colored mark (Google's
+              own red, #EA4335) instead of a plain currentColor Mail icon --
+              same "real brand color per channel" treatment every social
+              icon and Share-menu entry on this page already gets. */}
+          {(phone || profileData.contactEmail || website || socialWhatsapp || (typeof profileData.operatingHours === "string" && profileData.operatingHours.trim())) && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5" style={{ color: companyColor }} />Official contacts:
               </span>
-              {phone && (
-                <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
-                  <Phone className="h-3.5 w-3.5" />{phone}
-                </a>
-              )}
+              {phone && <a href={`tel:${phone}`} onClick={() => trackContactClick("phone")} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-foreground hover:underline"><Phone className="h-3.5 w-3.5 shrink-0" style={{ color: companyColor }} />{phone}</a>}
               {profileData.contactEmail && (
-                <a href={`mailto:${profileData.contactEmail}`} className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline">
-                  <Mail className="h-3.5 w-3.5" />Email: {profileData.contactEmail}
+                <a href={`mailto:${profileData.contactEmail}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-foreground hover:underline">
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                    <rect x="2" y="4.5" width="20" height="15" rx="2" fill="white" stroke="#EA4335" strokeWidth="1.6" />
+                    <path d="M3 5.5L12 13L21 5.5" stroke="#EA4335" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {profileData.contactEmail}
                 </a>
               )}
+              {website && <a href={website} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("website")} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-foreground hover:underline"><Globe2 className="h-3.5 w-3.5 shrink-0" style={{ color: companyColor }} />{website.replace(/^https?:\/\//, "")}</a>}
+              {socialWhatsapp && <a href={`https://wa.me/${socialWhatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => trackContactClick("whatsapp")} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-foreground hover:underline"><MessageCircle className="h-3.5 w-3.5 shrink-0" style={{ color: "#25D366" }} />{socialWhatsapp}</a>}
+              {typeof profileData.operatingHours === "string" && profileData.operatingHours.trim() && <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-foreground"><Clock3 className="h-3.5 w-3.5 shrink-0" style={{ color: companyColor }} />{profileData.operatingHours}</span>}
             </div>
           )}
         </div>
@@ -629,10 +1009,10 @@ export default function BusinessProfile() {
     // banner itself grow to fill that real space, instead of leaving it
     // blank below a short, fixed-height box.
     <section className="relative flex h-full flex-col rounded-xl border border-border bg-card p-4 pt-6 shadow-sm">
-      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-3 text-sm font-black" style={{ color: companyColor }}>Organization Communication</span>
+      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-3 text-sm font-black" style={{ color: companyColor }}>{displayName} Communication</span>
       <div className="grid shrink-0 grid-cols-2 rounded-md border border-border p-0.5">
-        <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
         <button onClick={() => setCommunicationMode("events")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "events" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>Events & ads{communication.filter((item: any) => item.type === "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type === "event").length}</span>}</button>
+        <button onClick={() => setCommunicationMode("announcements")} className={cn("relative h-8 rounded-sm text-xs font-bold", communicationMode === "announcements" ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>Announcements{communication.filter((item: any) => item.type !== "event").length > 0 && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] text-white">{communication.filter((item: any) => item.type !== "event").length}</span>}</button>
       </div>
       {featuredCommunication || communicationMediaUrl ? (
         <div className="mt-4 flex flex-1 flex-col">
@@ -661,7 +1041,13 @@ export default function BusinessProfile() {
                 content, not left with blurred or empty bars on the sides --
                 the real tradeoff is cropping, the same one any real ad
                 panel makes. */}
-            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+            {/* No `controls` -- real feedback was explicit this "must never
+                stop": autoplay+loop alone already guarantees that at the
+                video level, but visible native controls let a visitor
+                manually pause it, which contradicts that. Same ambient,
+                ownerless-loop treatment the header's own ad-clip strip
+                already uses. */}
+            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">{displayName} communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
@@ -813,11 +1199,9 @@ export default function BusinessProfile() {
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
       </div>}
-      {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} />}
-      {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
-      {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => { setQuestion(value); setActiveTab("ask-haki"); }} onSelectService={() => setActiveTab("services")} />}
-      {activeTab === "questions" &&<div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><h2 className="text-xl font-black text-foreground">Ask about {displayName}</h2><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={askHaki}>Ask HAKI</Button></div><div className="mt-4 flex flex-wrap gap-2">{presetQuestions.map((item) => <button key={item} onClick={() => setQuestion(item)} className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted">{item}</button>)}</div></CardContent></Card></div>}
-      {activeTab === "ask-haki" && <div className="py-6"><Card className="rounded-xl border-border shadow-none"><CardContent className="p-6"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="text-xl font-black text-foreground">Ask HAKI</h2></div><p className="mt-2 text-sm text-muted-foreground">Questions remain scoped to {displayName}; answers must be supported by available verified profile information.</p><div className="mt-5 flex gap-3"><Input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this organization" /><Button onClick={() => toast({ title: "Question recorded", description: "The profile-specific assistant response is available when verified source content exists." })}>Ask HAKI</Button></div></CardContent></Card></div>}
+      {activeTab === "services" && <AdaptiveProductsServicesCatalogue profile={profile as any} offerings={offerings as any} onAskHaki={(value) => openAskHaki(value)} />}
+      {activeTab === "locations" && <OrganizationLocationsNetwork profile={profile as any} locations={locations as any} onAskHaki={(value) => openAskHaki(value)} onSelectService={() => setActiveTab("services")} />}
+      {activeTab === "documents" && <OrganizationDocumentsRepository profile={profile as any} documents={documents as any} onAskHaki={(value) => openAskHaki(value)} onSelectService={() => setActiveTab("services")} />}
       {/* Real feedback, live: "Support & feedback" was one tab doing two
           unrelated jobs -- getting help (a real support question) and
           leaving/reading feedback (social proof for the next visitor).
@@ -946,30 +1330,52 @@ export default function BusinessProfile() {
               </span>
             </Link>
 
-            {/* Middle — the organization's advert clip when one exists (a
-                short looping video, "stadium perimeter board" style),
-                otherwise the real business communication ribbon as a
-                fallback. Seamlessly part of the header's own background (no
-                card, no border, no divider lines, no carousel controls).
-                This is the organization's own paid ad space -- it's meant
-                to be filled edge-to-edge with real video, not left with
-                dead or blurred bars on the sides, so object-cover (crop to
-                fill) is deliberate here. This flex-1 box already widens on
-                its own (no code change needed) for a logged-out visitor,
-                since View Analytics -- the thing it's leaving room for --
-                simply isn't rendered then. */}
+            {/* Middle — the organization's own real products & services,
+                auto-scrolling on their own ("NSE ticker" style, never a
+                manual drag/scroll), replacing the old single video-ad slot:
+                real ongoing value an organization can keep adding to
+                (upload one offering, it shows here immediately), vs. a
+                video only one person could ever record. Falls back to the
+                announcement/service text ribbon, then a plain empty note,
+                for orgs with no catalogue yet. Seamlessly part of the
+                header's own background (no card, no border, no divider
+                lines). This flex-1 box already widens on its own (no code
+                change needed) for a logged-out visitor, since View
+                Analytics -- the thing it's leaving room for -- simply
+                isn't rendered then. */}
             <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center px-1 py-2">
-              {headerAdClipUrl ? (
-                <HlsVideo
-                  key={headerAdClipUrl}
-                  src={headerAdClipUrl}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="h-full w-full rounded-md object-cover"
-                  aria-label={`${displayName} advert`}
-                />
+              {headerOfferingsItems.length > 0 ? (
+                accessibilitySettings.reducedMotion ? (
+                  // Reduced-motion fallback: same real items, no
+                  // auto-scroll, not duplicated -- manually scrollable
+                  // instead so nothing is actually lost, just the motion.
+                  <div className="flex h-full items-center gap-3 overflow-x-auto no-scrollbar">
+                    {headerOfferingsItems.map((item) => (
+                      <button key={item.key} onClick={() => setCatalogueOpen(true)} className="flex h-full shrink-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors hover:bg-white/10">
+                        <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-white/10">
+                          {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5 opacity-70" />}
+                        </span>
+                        <span className="block max-w-[150px] truncate text-xs font-black">{item.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="group relative h-full w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%-28px),transparent)]">
+                    <div
+                      className="animate-marquee flex h-full items-center gap-3 group-hover:[animation-play-state:paused]"
+                      style={{ animationDuration: `${marqueeDurationSec}s`, width: "max-content" }}
+                    >
+                      {headerMarqueeItems.map((item, i) => (
+                        <button key={`${item.key}-${i}`} onClick={() => setCatalogueOpen(true)} className="flex h-full shrink-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors hover:bg-white/10">
+                          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-white/10">
+                            {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5 opacity-70" />}
+                          </span>
+                          <span className="block max-w-[150px] truncate text-xs font-black">{item.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
               ) : stripItems.length > 0 ? (
                 <div className="flex h-full items-center gap-7 overflow-x-auto">
                   {stripItems.map((item) => (
@@ -983,14 +1389,17 @@ export default function BusinessProfile() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs font-medium text-slate-300">No verified announcements, media, or services are published for {displayName} yet.</p>
+                <p className="text-xs font-medium text-slate-300">No verified products, services, or announcements are published for {displayName} yet.</p>
               )}
             </div>
 
             {/* Right — utility actions, exact order View Analytics → Ask HAKI → Notifications → Sign in → Search.
                 Only View Analytics and Sign in keep visible wording; Ask HAKI
                 and Notifications are icon-only with a hover tooltip; Search
-                is icon-only and never occupies permanent header width. */}
+                is icon-only and never occupies permanent header width.
+                Notifications and Search both pull down an in-page panel
+                (DropdownMenu) instead of navigating away -- neither ever
+                leaves this profile. */}
             <div className="ml-auto flex items-center gap-5 text-sm font-semibold">
               {isAuthenticated && (
                 <Link href={viewAnalyticsHref} className="flex items-center gap-2 hover:text-white">
@@ -1000,38 +1409,112 @@ export default function BusinessProfile() {
               )}
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button onClick={() => setActiveTab("ask-haki")} aria-label="Ask HAKI" className="flex items-center hover:text-white">
+                  <button onClick={() => openAskHaki()} aria-label="Ask HAKI" className="flex items-center hover:text-white">
                     <MessageSquare className="h-5 w-5" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Ask HAKI</TooltipContent>
               </Tooltip>
+              {/* One step, not two: the bell opens the real Notification
+                  Center dialog (below) directly -- real feedback was the
+                  earlier quick-peek-dropdown-then-"View all" flow counted
+                  as two steps to see anything. notifications/unreadCounts
+                  both come from useNotifications(), a real tRPC query
+                  against platformNotifications scoped to ctx.user.id
+                  (server/routers/notifications.ts) -- not mocked. */}
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href="/notices" aria-label="Notifications" className="flex items-center hover:text-white">
+                  <button onClick={() => setNotificationsCenterOpen(true)} aria-label="Notifications" className="relative flex items-center hover:text-white">
                     <Bell className="h-5 w-5" />
-                  </Link>
+                    {unreadNotificationsCount > 0 && (
+                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                        {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+                      </span>
+                    )}
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Notifications</TooltipContent>
               </Tooltip>
-              <button onClick={() => isAuthenticated ? navigate("/profile") : navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-white">
-                {isAuthenticated ? (
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span>
-                ) : (
+              {/* Real feedback, live, two rounds: round 1 found this was a
+                  bare button with a decorative ChevronDown that opened
+                  nothing (just navigated straight to /profile/login) and
+                  swapped in the platform-wide AccountIdentityMenu. Round 2:
+                  that menu's items (Household, Claim/Register an org,
+                  Institution workspace, Administration...) aren't
+                  "of value to [this] organization" -- real feedback was
+                  explicit that a menu reachable from an org's own profile
+                  page should only carry items relevant to being ON that
+                  org's page, and every action here must stay inside this
+                  page, never navigate away. Bespoke, tightly scoped to
+                  that: who's signed in, "Edit this organization" (owners
+                  only, opens the in-page Quick Edit dialog below -- never
+                  /organizations/edit), and Sign out. Sign in is the one
+                  unavoidable exception when logged out -- there's no
+                  session to act within yet. */}
+              {isAuthenticated ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button aria-label="Account menu" className="flex items-center gap-2 hover:text-white">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-[10px] font-black text-white">{userInitials}</span>
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64 bg-popover p-1.5 text-popover-foreground">
+                    <div className="px-2.5 py-2">
+                      <p className="truncate text-sm font-bold text-foreground">{user?.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    {canEditThisOrg && (
+                      <button onClick={openEditOrg} className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-semibold text-foreground hover:bg-muted">
+                        <FileText className="h-4 w-4 text-primary" />
+                        Edit this organization
+                      </button>
+                    )}
+                    <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-semibold text-destructive hover:bg-destructive/10">
+                      <LogOut className="h-4 w-4" />
+                      Sign out
+                    </button>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <button onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} className="flex items-center gap-2 hover:text-white">
                   <UserRound className="h-5 w-5" />
-                )}
-                <span className="hidden lg:inline">{isAuthenticated ? "Profile" : "Sign in"}</span>
-                <ChevronDown className="h-4 w-4" />
-              </button>
-              <GlobalSearchTrigger iconOnly className="!bg-white/10 !border-white/20 !text-slate-200 hover:!bg-white/20" />
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button onClick={() => setEmergencyOpen(true)} aria-label="Emergency contacts" className="flex items-center text-red-300 hover:text-red-200">
-                    <AlertTriangle className="h-5 w-5" />
+                  <span className="hidden lg:inline">Sign in</span>
+                </button>
+              )}
+              <DropdownMenu onOpenChange={(open) => { if (!open) setProfileSearchQuery(""); }}>
+                <DropdownMenuTrigger asChild>
+                  <button aria-label={`Search ${displayName}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-slate-200 transition-colors hover:bg-white/20">
+                    <Search className="h-4 w-4" />
                   </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">Emergency contacts</TooltipContent>
-              </Tooltip>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 bg-popover p-2 text-popover-foreground">
+                  <Input
+                    autoFocus
+                    value={profileSearchQuery}
+                    onChange={(event) => setProfileSearchQuery(event.target.value)}
+                    placeholder={`Search ${displayName}'s products, locations, documents…`}
+                    className="h-8 text-xs"
+                  />
+                  <div className="mt-1.5 max-h-72 overflow-y-auto">
+                    {profileSearchQuery.trim() === "" ? null : profileSearchResults.length === 0 ? (
+                      <p className="px-1.5 py-4 text-center text-xs text-muted-foreground">No matches on this profile for "{profileSearchQuery}".</p>
+                    ) : (
+                      profileSearchResults.map((item) => (
+                        <button
+                          key={item.key}
+                          onClick={() => { setActiveTab(item.tab); setProfileSearchQuery(""); }}
+                          className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2 py-2 text-left hover:bg-muted"
+                        >
+                          <span className="truncate text-xs font-bold text-foreground">{item.title}</span>
+                          <span className="truncate text-[11px] text-muted-foreground">{item.subtitle}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </header>
@@ -1220,7 +1703,201 @@ export default function BusinessProfile() {
       </Dialog>
       <StructuredFeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
       <SendEnquiryModal open={enquiryOpen} onOpenChange={setEnquiryOpen} businessProfileId={profileData.id ?? 0} businessName={displayName} />
-      <EmergencyModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
+      {/* Quick Edit: owner-only, in-page, calls the real
+          businesses.updateMyOrganization mutation (the exact same one
+          EditOrganization.tsx's full page uses) scoped to this org's core
+          profile fields. Deeper structural editing (locations/offerings/
+          media CRUD) stays on the dedicated page -- rebuilding that whole
+          surface as a dialog would be a second, duplicate implementation,
+          not a quick edit. */}
+      <Dialog open={editOrgOpen} onOpenChange={setEditOrgOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
+            <DialogTitle className="flex items-center gap-2 text-lg font-black">
+              <FileText className="h-5 w-5 text-primary" />
+              Edit {displayName}
+            </DialogTitle>
+            <DialogDescription>Saved directly to this organization's live, public profile.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground">Logo URL</label>
+              <Input value={editOrgForm.logoUrl} onChange={(e) => setEditOrgForm((f) => ({ ...f, logoUrl: e.target.value }))} placeholder="https://…" className="h-9 text-sm" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground">Description</label>
+              <Textarea value={editOrgForm.description} onChange={(e) => setEditOrgForm((f) => ({ ...f, description: e.target.value }))} rows={4} className="text-sm" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-muted-foreground">Contact email</label>
+                <Input type="email" value={editOrgForm.contactEmail} onChange={(e) => setEditOrgForm((f) => ({ ...f, contactEmail: e.target.value }))} className="h-9 text-sm" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-muted-foreground">Contact phone</label>
+                <Input value={editOrgForm.contactPhone} onChange={(e) => setEditOrgForm((f) => ({ ...f, contactPhone: e.target.value }))} className="h-9 text-sm" />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground">Website</label>
+              <Input value={editOrgForm.websiteUrl} onChange={(e) => setEditOrgForm((f) => ({ ...f, websiteUrl: e.target.value }))} placeholder="https://…" className="h-9 text-sm" />
+            </div>
+            <div className="space-y-2 border-t border-border pt-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Social &amp; messaging</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <Input value={editOrgForm.whatsapp} onChange={(e) => setEditOrgForm((f) => ({ ...f, whatsapp: e.target.value }))} placeholder="WhatsApp number" className="h-9 text-sm" />
+                <Input value={editOrgForm.twitter} onChange={(e) => setEditOrgForm((f) => ({ ...f, twitter: e.target.value }))} placeholder="X / Twitter URL" className="h-9 text-sm" />
+                <Input value={editOrgForm.linkedin} onChange={(e) => setEditOrgForm((f) => ({ ...f, linkedin: e.target.value }))} placeholder="LinkedIn URL" className="h-9 text-sm" />
+                <Input value={editOrgForm.facebook} onChange={(e) => setEditOrgForm((f) => ({ ...f, facebook: e.target.value }))} placeholder="Facebook URL" className="h-9 text-sm" />
+                <Input value={editOrgForm.instagram} onChange={(e) => setEditOrgForm((f) => ({ ...f, instagram: e.target.value }))} placeholder="Instagram URL" className="h-9 text-sm" />
+                <Input value={editOrgForm.youtube} onChange={(e) => setEditOrgForm((f) => ({ ...f, youtube: e.target.value }))} placeholder="YouTube URL" className="h-9 text-sm" />
+                <Input value={editOrgForm.tiktok} onChange={(e) => setEditOrgForm((f) => ({ ...f, tiktok: e.target.value }))} placeholder="TikTok URL" className="h-9 text-sm" />
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
+            <Button variant="outline" onClick={() => setEditOrgOpen(false)}>Cancel</Button>
+            <Button onClick={submitEditOrg} disabled={updateOrgMutation.isPending} className="shrink-0">
+              {updateOrgMutation.isPending ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {/* Ask HAKI: a real conversation (situation.matchSituation, the same
+          engine ServiceAskHakiDialog.tsx and Navigate.tsx itself use),
+          scoped to this organization by name in the prompt -- opens in
+          place from the header icon or any "Ask about X" entry point
+          elsewhere on this page. Replaces the old "ask-haki"/"questions"
+          tab states, which had no visible nav entry and never called a
+          real backend. */}
+      <Dialog open={askHakiOpen} onOpenChange={setAskHakiOpen}>
+        <DialogContent className="p-0 sm:max-w-2xl" showCloseButton>
+          <DialogHeader className="px-6 pt-6 pr-12">
+            <DialogTitle className="flex items-center gap-2 text-lg font-black">
+              <Sparkles className="h-5 w-5 text-primary" /> Ask about {displayName}
+            </DialogTitle>
+            <DialogDescription>
+              Questions stay scoped to {displayName}; confirm anything critical against the official contact details on this page.
+            </DialogDescription>
+          </DialogHeader>
+          {askHakiMessages.length === 0 && presetQuestions.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-6 pb-1">
+              {presetQuestions.map((item: string) => (
+                <button key={item} onClick={() => sendAskHakiMessage(item)} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted">{item}</button>
+              ))}
+            </div>
+          )}
+          <AIChatBox
+            className="mx-6 mb-6"
+            height="min(58vh, 440px)"
+            messages={askHakiMessages}
+            onSendMessage={sendAskHakiMessage}
+            isLoading={askHakiLoading}
+            placeholder={`Ask about ${displayName}…`}
+            emptyStateMessage={`Ask HAKI a question about ${displayName}.`}
+          />
+        </DialogContent>
+      </Dialog>
+      {/* Products & Services Catalogue: opens directly from the header's
+          auto-scrolling strip -- clicking any item there should show the
+          organization's full real catalogue immediately, not just switch
+          the page's own Services tab out of view below the fold. Reuses
+          AdaptiveProductsServicesCatalogue (the same real component and
+          data the Services tab itself renders -- same search/filtering,
+          requirements panels, Ask HAKI entry point) inside a large dialog
+          instead of a second implementation. */}
+      <Dialog open={catalogueOpen} onOpenChange={setCatalogueOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+          <DialogHeader className="shrink-0 border-b border-border px-6 py-4" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${companyColor} 10%, transparent), transparent)` }}>
+            <DialogTitle className="flex items-center gap-2.5 text-lg font-black text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-sm" style={{ boxShadow: `0 0 0 1.5px ${companyColor}` }}>
+                {profileData.logoUrl && !logoFailed ? <img src={profileData.logoUrl} alt="" className="h-full w-full object-contain p-1" /> : <Building2 className="h-4 w-4" style={{ color: companyColor }} />}
+              </span>
+              Products &amp; services — {displayName}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {offerings.length} verified {offerings.length === 1 ? "offering" : "offerings"} from {displayName}'s own catalogue.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <AdaptiveProductsServicesCatalogue
+              profile={profile as any}
+              offerings={offerings as any}
+              onAskHaki={(value) => { setCatalogueOpen(false); openAskHaki(value); }}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+      {/* Notification Center: the full, filterable view behind the header
+          bell's "View all notifications" -- an in-page dialog, deliberately
+          smaller than the full /notices inbox and scoped to quick triage
+          (filter chips + mark-as-read), never a navigation away from this
+          profile. */}
+      <Dialog open={notificationsCenterOpen} onOpenChange={setNotificationsCenterOpen}>
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+          <DialogHeader className="border-b border-border px-5 py-4">
+            <DialogTitle className="flex items-center gap-2 text-base font-black">
+              <Bell className="h-4 w-4 text-primary" />
+              Notifications
+            </DialogTitle>
+            <DialogDescription className="sr-only">All of your platform notifications, filterable by read status and category.</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-1.5 border-b border-border px-5 py-2.5">
+            {([
+              { key: "all", label: "All" },
+              { key: "unread", label: unreadNotificationsCount > 0 ? `Unread (${unreadNotificationsCount})` : "Unread" },
+              { key: "general", label: "General" },
+              { key: "business", label: "Business" },
+            ] as const).map((chip) => (
+              <button
+                key={chip.key}
+                onClick={() => setNotificationsFilter(chip.key)}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors",
+                  notificationsFilter === chip.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70",
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
+            {unreadNotificationsCount > 0 && (
+              <button onClick={() => markAsRead(undefined, "all")} className="ml-auto shrink-0 text-[11px] font-bold text-primary hover:underline">Mark all read</button>
+            )}
+          </div>
+          <div className="max-h-[60vh] overflow-y-auto">
+            {notificationsFiltered.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-5 py-14 text-center">
+                <Bell className="h-8 w-8 text-muted-foreground/40" />
+                <p className="text-xs font-semibold text-muted-foreground">{notificationsFilter === "all" ? "No notifications yet." : `No ${notificationsFilter} notifications.`}</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {notificationsFiltered.map((item) => {
+                  const priorityDot = item.priority === "urgent" ? "bg-red-500" : item.priority === "high" ? "bg-amber-500" : "bg-primary";
+                  return (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => markAsRead(item.id)}
+                        className={cn("flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted", !item.isRead && "bg-primary/5")}
+                      >
+                        <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", !item.isRead ? priorityDot : "bg-transparent")} />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs font-bold text-foreground">{item.title}</span>
+                            <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{formatRelativeTime(item.createdAt)}</span>
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">{item.body}</span>
+                          <span className="mt-1 inline-block rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{item.category}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -28,6 +28,7 @@ const ChooseBusinessEntity = lazy(() => import("./pages/ChooseBusinessEntity"));
 const BusinessEntityRoute = lazy(() => import("./pages/BusinessEntityRoute"));
 const Opportunities = lazy(() => import("./pages/Opportunities"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Settings = lazy(() => import("./pages/Settings"));
 const Household = lazy(() => import("./pages/Household"));
 const MyJourneys = lazy(() => import("./pages/MyJourneys"));
 const Workspace = lazy(() => import("./pages/Workspace"));
@@ -196,6 +197,7 @@ function Router() {
         {() => <Redirect to="/workspace" />}
       </Route>
       <Route path="/profile" component={Profile} />
+      <Route path="/settings" component={Settings} />
       <Route path="/household" component={Household} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/emergency" component={Emergency} />

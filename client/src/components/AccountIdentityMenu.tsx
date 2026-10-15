@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { Building2, CircleAlert, ExternalLink, FlaskConical, House, LogOut, PlusCircle, ShieldCheck, User, Users } from "lucide-react";
+import { Building2, CircleAlert, ExternalLink, FlaskConical, House, LogOut, PlusCircle, Settings, ShieldCheck, User, Users } from "lucide-react";
 import { Link } from "wouter";
 
 type AccountUser = {
@@ -208,6 +208,9 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
 
         <DropdownMenuItem asChild>
           <Link href="/profile"><User className="mr-2 h-4 w-4" />Personal profile</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/household"><Users className="mr-2 h-4 w-4" />Household</Link>
