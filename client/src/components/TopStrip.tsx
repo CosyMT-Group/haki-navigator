@@ -10,18 +10,22 @@ import { Building2, ShieldCheck } from "lucide-react";
 //     listHomeVideoAds), advancing on the video's own `onEnded` event.
 //  2. A full-width horizontal strip above the hero, taller each pass, with
 //     side columns filling letterbox space around an object-contain clip.
-//  3. This pass: explicit redesign -- "push the video to the right section
-//     in a square kind and below we have information and clickable to view
-//     profile." No longer a standalone strip above the hero; now a compact
-//     square-video card that sits inside the hero's top row, beside the
-//     heading/search (see Home.tsx). A square card is a fundamentally
-//     different shape than the old wide letterbox strip, so object-cover
-//     (not the old object-contain) is the right call here -- cropping a
+//  3. A compact square-video card beside the heading/search, instead of a
+//     standalone strip above the hero. object-cover (not the old
+//     object-contain) is the right call for a square tile -- cropping a
 //     square thumbnail to fill its frame is the normal, expected pattern
-//     for a compact video tile (same as any video platform's own square
-//     preview art), not the "never crop real footage" concern that applied
-//     to the old wide strip. Nothing fabricated: every field below is a
-//     real column this query already returns.
+//     for compact video art, not the "never crop real footage" concern
+//     that applied to the old wide letterbox strip.
+//  4. This pass: the video became a full-height right-hand column next to
+//     a now-taller left column (heading + search + the pillar grid, see
+//     Home.tsx) -- a fixed-aspect square video no longer fills that height
+//     on its own. Card is `h-full flex flex-col`; the video stays a real
+//     square (sized off its own width, not stretched/distorted to fill
+//     leftover height), and the info panel below it grows (`flex-1`,
+//     centered) to absorb whatever vertical space the square doesn't use,
+//     so the card's bottom edge still lines up with the pillar grid's
+//     bottom edge instead of leaving a dead gap. Nothing fabricated:
+//     every field below is a real column this query already returns.
 export function TopStrip() {
   const [, navigate] = useLocation();
   const [index, setIndex] = useState(0);
@@ -57,15 +61,17 @@ export function TopStrip() {
   const advance = () => setIndex((i) => (i + 1) % playlist.length);
 
   return (
-    <div className="w-full max-w-full overflow-hidden rounded-2xl border-2 shadow-xl shadow-black/20" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
+    <div className="flex h-full w-full max-w-full flex-col overflow-hidden rounded-2xl border-2 shadow-xl shadow-black/20" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
       {/* The square video itself -- the only clickable element in the
           card (not the whole card), since a real interactive "View
-          profile" link sits below it. */}
+          profile" link sits below it. shrink-0: its own aspect-square
+          height is sized off the card's width, never compressed or
+          stretched by the flex column around it. */}
       <button
         type="button"
         onClick={() => navigate(current.actionUrl)}
         aria-label={`Watch: ${current.businessName} — ${current.title}, full video`}
-        className="group relative block aspect-square w-full cursor-pointer bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+        className="group relative block aspect-square w-full shrink-0 cursor-pointer bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
       >
         <HlsVideo
           key={current.key}
@@ -95,22 +101,25 @@ export function TopStrip() {
 
       {/* Below the video: whose content this is, and the one action the
           card exists to offer. Real logo, real name, real category --
-          whatever this query already returns, never fabricated. */}
-      <div className="flex items-center gap-2 px-2.5 pt-2">
-        <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-md" style={{ backgroundColor: "#002B49" }}>
-          {current.businessLogoUrl ? (
-            <img src={current.businessLogoUrl} alt="" className="h-full w-full object-contain p-0.5" />
-          ) : (
-            <Building2 className="h-3.5 w-3.5 text-white/80" />
-          )}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-xs font-bold" style={{ color: "#002B49" }}>{current.businessName}</p>
-          {current.businessCategory && <p className="truncate text-[10px] text-[#002B49]/60">{current.businessCategory}</p>}
+          whatever this query already returns, never fabricated. flex-1 +
+          centered: this panel is what grows to fill whatever height the
+          square video doesn't use, instead of a fixed-height block that
+          would leave dead space under it on a tall column. */}
+      <div className="flex flex-1 flex-col justify-center gap-2.5 px-3 py-3">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md" style={{ backgroundColor: "#002B49" }}>
+            {current.businessLogoUrl ? (
+              <img src={current.businessLogoUrl} alt="" className="h-full w-full object-contain p-0.5" />
+            ) : (
+              <Building2 className="h-4 w-4 text-white/80" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold" style={{ color: "#002B49" }}>{current.businessName}</p>
+            {current.businessCategory && <p className="truncate text-[10px] text-[#002B49]/60">{current.businessCategory}</p>}
+          </div>
         </div>
-      </div>
 
-      <div className="px-2.5 pb-2.5 pt-1.5">
         {current.isPlatform ? (
           <button
             type="button"

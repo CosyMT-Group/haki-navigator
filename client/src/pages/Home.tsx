@@ -110,13 +110,25 @@ export default function Home() {
           photo, in the same opaque-pale-navy tile treatment the search
           pill already established for "must read against any part of the
           photo."
-          This pass: explicit "redo the entire top part" feedback -- the
-          video strip used to be its own full-width band ABOVE this
-          section, a separate visual unit with a hard seam against the
-          photo below it. It's now the right-hand element of this same
-          band's top row, beside the heading/search, so the whole top of
-          the page reads as one composition instead of banner-then-hero. ── */}
-      <section className="relative overflow-hidden min-h-[380px] sm:min-h-[420px] lg:min-h-[460px] flex items-center pt-6 pb-6 sm:pt-8 sm:pb-8">
+          This pass: explicit "redo the entire top part" feedback, twice
+          over. First the video strip moved from its own full-width band
+          above this section to sitting beside the heading/search -- but
+          that only matched the SHORT top row, so the six pillars (still
+          full container width below both) had nowhere narrower to go and
+          kept rendering one long row of 6 regardless of the video.
+          Explicit follow-up: the video needs to be a real right-hand
+          column spanning the WHOLE hero's height, with the pillars moved
+          inside the left column below the search -- at that narrower
+          width six tiles genuinely don't fit in one row anymore, so the
+          grid is deliberately 3-across/2-rows now (SixPillars' own
+          `compact` prop), not an accident of cramped space. `lg:items-stretch`
+          (the flex default -- simply not overriding it) is what makes the
+          video column's height match the left column's real content
+          height with no measurement needed; TopStrip fills that with
+          `h-full` and lets its own info panel grow to absorb the
+          difference instead of leaving dead space under a fixed-aspect
+          video. ── */}
+      <section className="relative overflow-hidden min-h-[460px] sm:min-h-[520px] lg:min-h-[560px] flex items-center pt-6 pb-6 sm:pt-8 sm:pb-8">
         <img
           src="/images/nairobi-skyline.png"
           alt=""
@@ -125,18 +137,16 @@ export default function Home() {
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
 
-        <div className="container relative space-y-4 sm:space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-start gap-5 sm:gap-6 lg:gap-8">
-            <div className="max-w-xl flex-1 min-w-0">
+        <div className="container relative">
+          <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 lg:gap-8">
+            <div className="max-w-2xl flex-1 min-w-0 flex flex-col justify-center">
               {/* Dark navy (the logo's own navy, #002B49), one line at every
                   width -- fluid clamp() sizing shrinks it to fit rather than
                   wrapping, instead of a fixed size that would wrap on
                   narrow screens. A light halo-shadow, not a dark one: dark
                   text needs a light glow to stay readable against whatever
                   part of the photo it crosses, the inverse of what the old
-                  white headline needed. Shrunk from a 3rem max -- it no
-                  longer needs to carry the whole hero alone now that the six
-                  pillars share the band with it. */}
+                  white headline needed. */}
               <h1
                 className="font-display font-bold tracking-tight leading-[1.1] whitespace-nowrap mb-3 sm:mb-4"
                 style={{
@@ -153,13 +163,14 @@ export default function Home() {
                   border/text, light-blue fill) -- opaque, so it reads
                   clearly against any part of the photo behind it, not
                   translucent-on-photo like the rest of this page's chrome.
-                  Shrunk to match the smaller heading above it (h-10 -> h-8
-                  buttons, tighter padding). */}
+                  Real feedback, live: grown back up (h-8 -> h-11 buttons,
+                  wider pill) -- restores its presence as the page's
+                  primary action, not a footnote next to the heading. */}
               <label htmlFor="home-situation-input" className="sr-only">
                 Search, ask or find information
               </label>
-              <div className="relative flex items-center gap-1 rounded-full border-2 pl-3.5 pr-1 py-1 shadow-xl shadow-black/30" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
-                <Search className="h-3.5 w-3.5 shrink-0" style={{ color: "#002B49" }} aria-hidden="true" />
+              <div className="relative flex items-center gap-1.5 rounded-full border-2 pl-5 pr-1.5 py-1.5 shadow-xl shadow-black/30" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
+                <Search className="h-5 w-5 shrink-0" style={{ color: "#002B49" }} aria-hidden="true" />
                 <input
                   id="home-situation-input"
                   type="text"
@@ -167,7 +178,7 @@ export default function Home() {
                   onChange={(e) => setSituationInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
                   placeholder="Search, ask or find information"
-                  className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none px-2 py-1.5"
+                  className="flex-1 min-w-0 bg-transparent text-sm sm:text-base outline-none px-2.5 py-2"
                   style={{ color: "#002B49" }}
                 />
                 <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
@@ -176,7 +187,7 @@ export default function Home() {
                   onClick={toggleVoice}
                   title={isListening ? "Listening..." : "Voice input"}
                   className={cn(
-                    "shrink-0 rounded-full border transition-all flex items-center justify-center h-8 w-8 cursor-pointer",
+                    "shrink-0 rounded-full border transition-all flex items-center justify-center h-11 w-11 cursor-pointer",
                     isListening
                       ? "bg-destructive/15 text-destructive border-destructive/40 animate-pulse"
                       : "hover:bg-[#002B49]/10 border-transparent"
@@ -184,38 +195,43 @@ export default function Home() {
                   style={isListening ? undefined : { color: "#002B49" }}
                   aria-label="Voice input"
                 >
-                  <Mic className="h-3.5 w-3.5" />
+                  <Mic className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAskHaki()}
                   title="Send"
-                  className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-smooth-fast flex items-center justify-center h-8 w-8 cursor-pointer"
+                  className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-smooth-fast flex items-center justify-center h-11 w-11 cursor-pointer"
                   aria-label="Send"
                 >
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-5 w-5" />
                 </button>
+              </div>
+
+              {/* Six pillars -- moved inside the left column, directly
+                  below the search, now that the video is a full-height
+                  right column rather than a short top-row element.
+                  Deliberately 3-across/2-rows (SixPillars' `compact`
+                  prop) at this narrower column width -- not the one-row-
+                  of-6 layout, which only ever fit when pillars had the
+                  whole container width to themselves. */}
+              <div className="mt-5 sm:mt-6">
+                <p
+                  className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] mb-2"
+                  style={{ color: "#002B49", textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 1px 6px rgba(255,255,255,0.6)" }}
+                >
+                  Six ways in — go straight to what you need
+                </p>
+                <SixPillars variant="hero" compact />
               </div>
             </div>
 
-            {/* The video-ad card -- square video, real org info, "View
-                profile" CTA -- now sits here, beside the heading/search,
-                instead of its own full-width band above the whole hero. */}
-            <div className="w-full sm:w-64 lg:w-56 xl:w-64 shrink-0 mx-auto sm:mx-0">
+            {/* The video-ad card -- now a true right-hand column spanning
+                the full hero height (lg:items-stretch, the flex default),
+                not just the short heading/search row. */}
+            <div className="w-full sm:w-72 lg:w-64 xl:w-72 shrink-0 mx-auto sm:mx-0">
               <TopStrip />
             </div>
-          </div>
-
-          {/* Six pillars, now sharing the hero band instead of a separate
-              plain section below it. */}
-          <div>
-            <p
-              className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] mb-2"
-              style={{ color: "#002B49", textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 1px 6px rgba(255,255,255,0.6)" }}
-            >
-              Six ways in — go straight to what you need
-            </p>
-            <SixPillars variant="hero" />
           </div>
         </div>
       </section>

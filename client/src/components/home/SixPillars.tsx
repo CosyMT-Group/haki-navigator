@@ -38,6 +38,12 @@ interface Pillar {
   imageGradient: string;
 }
 
+// Real feedback, live: order now matches the header nav's own order
+// (strictHeaderNavLinks in AppLayout.tsx) -- Emergency / Services /
+// Participation / Notices / Organizations / Opportunities -- so the grid
+// reads correctly both as one row of 6 on wide screens AND as two rows of
+// 3 on narrower ones (row 1: Emergency/Services/Participation, row 2:
+// Notices/Organizations/Opportunities), instead of an arbitrary grouping.
 const PILLARS: Pillar[] = [
   {
     key: "emergency",
@@ -60,26 +66,6 @@ const PILLARS: Pillar[] = [
     imageGradient: "linear-gradient(135deg, oklch(0.60 0.17 250), oklch(0.38 0.16 250))",
   },
   {
-    key: "organizations",
-    label: "Organizations",
-    tagline: "Discover organizations, what they do and how to reach them",
-    heroTagline: "Find who to contact, and how",
-    href: "/directory",
-    Icon: Building2,
-    chipClass: "bg-primary text-primary-foreground",
-    imageGradient: "linear-gradient(135deg, oklch(0.55 0.13 160), oklch(0.34 0.11 160))",
-  },
-  {
-    key: "opportunities",
-    label: "Opportunities",
-    tagline: "Find jobs, funding, tenders, training and more",
-    heroTagline: "Jobs, funding, tenders, and training",
-    href: "/opportunities",
-    Icon: Briefcase,
-    chipClass: "bg-[oklch(0.62_0.15_75)] text-white",
-    imageGradient: "linear-gradient(135deg, oklch(0.68 0.16 75), oklch(0.46 0.14 75))",
-  },
-  {
     key: "participation",
     label: "Participation",
     tagline: "Take part in decisions that affect you",
@@ -99,6 +85,26 @@ const PILLARS: Pillar[] = [
     chipClass: "bg-[oklch(0.55_0.11_200)] text-white",
     imageGradient: "linear-gradient(135deg, oklch(0.58 0.11 200), oklch(0.36 0.10 200))",
   },
+  {
+    key: "organizations",
+    label: "Organizations",
+    tagline: "Discover organizations, what they do and how to reach them",
+    heroTagline: "Find who to contact, and how",
+    href: "/directory",
+    Icon: Building2,
+    chipClass: "bg-primary text-primary-foreground",
+    imageGradient: "linear-gradient(135deg, oklch(0.55 0.13 160), oklch(0.34 0.11 160))",
+  },
+  {
+    key: "opportunities",
+    label: "Opportunities",
+    tagline: "Find jobs, funding, tenders, training and more",
+    heroTagline: "Jobs, funding, tenders, and training",
+    href: "/opportunities",
+    Icon: Briefcase,
+    chipClass: "bg-[oklch(0.62_0.15_75)] text-white",
+    imageGradient: "linear-gradient(135deg, oklch(0.68 0.16 75), oklch(0.46 0.14 75))",
+  },
 ];
 
 interface SixPillarsProps {
@@ -110,13 +116,20 @@ interface SixPillarsProps {
   // any part of the photo" reasoning the hero's own search pill already
   // uses, not a new translucent-glass style invented just for this.
   variant?: "default" | "hero";
+  // Real feedback, live: the hero grid used to switch to one row of 6 at
+  // `lg`, which only worked while pillars had the whole container width
+  // to themselves. Now that the video is a real right-hand column next to
+  // them, that width is gone for good at any viewport -- `compact` locks
+  // the grid at 3 columns (2 rows) always, a deliberate layout instead of
+  // an accidental wrap.
+  compact?: boolean;
 }
 
-export function SixPillars({ variant = "default" }: SixPillarsProps) {
+export function SixPillars({ variant = "default", compact = false }: SixPillarsProps) {
   const isHero = variant === "hero";
 
   const grid = (
-    <div className={cn("grid grid-cols-3 lg:grid-cols-6", isHero ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5")}>
+    <div className={cn("grid grid-cols-3", !compact && "lg:grid-cols-6", isHero ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5")}>
       {PILLARS.map((pillar) =>
         isHero ? (
           // Hero tile: a real image area (generated gradient + an

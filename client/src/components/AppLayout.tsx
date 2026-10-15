@@ -79,10 +79,10 @@ export const NAV_CONFIG = [
   { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true },
   { href: "/emergency", label: "Emergency", icon: AlertTriangle, mobilePriority: 2 },
   { href: "/browse", label: "Life Services", icon: Compass, mobilePriority: 3 },
-  { href: "/directory", label: "Organizations", icon: Store, mobilePriority: 4 },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 5 },
-  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 6 },
-  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7 },
+  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 4 },
+  { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 5 },
+  { href: "/directory", label: "Organizations", icon: Store, mobilePriority: 6 },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 7 },
   { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 8 },
 ] as const;
 
@@ -378,26 +378,37 @@ export function GlobalSearchTrigger({ iconOnly = false, className }: { iconOnly?
         <Search className="h-4 w-4" />
       </button>
 
-      {/* Tablet & Desktop Direct Search */}
+      {/* Tablet & Desktop Direct Search -- real feedback, live: kept small
+          and single-word ("Search", not "Search HAKI…") with the mic moved
+          INSIDE the pill on the right instead of as its own separate
+          button beside it, so search-by-typing and search-by-voice read as
+          one combined control, not two adjacent ones. That combo also
+          frees real width back to the nav pills next to it (see the nav's
+          own comment on its width budget). */}
       <form
-        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-36 lg:w-36 xl:w-32 shrink-0"
+        className="hidden sm:flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 pl-2.5 pr-1 py-1 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-28 md:w-32 lg:w-36 shrink-0"
         onSubmit={submitSearch}
         aria-label="Search HAKI destinations"
       >
-        <Search className="h-3.5 w-3.5 shrink-0" />
+        <Search className="h-3 w-3 shrink-0" />
         <input
           ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
-          placeholder="Search HAKI…"
+          placeholder="Search"
           aria-label="Search across HAKI destinations"
         />
+        <button
+          type="button"
+          onClick={voiceNavigation.start}
+          className="shrink-0 flex h-6 w-6 items-center justify-center rounded-full hover:bg-muted"
+          aria-label="Use voice navigation"
+          aria-describedby="voice-navigation-status"
+        >
+          <Mic className={cn("h-3 w-3", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
+        </button>
       </form>
-
-      <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex h-8 w-8 shrink-0" onClick={voiceNavigation.start} aria-label="Use voice navigation" aria-describedby="voice-navigation-status">
-        <Mic className={cn("h-4 w-4", voiceNavigation.status === "listening" && "text-primary animate-pulse")} />
-      </Button>
       <span id="voice-navigation-status" className="sr-only" aria-live="polite">{voiceNavigation.message}</span>
       {hasVoiceNavigationFallback(voiceNavigation.status) && (
         <p role="status" className="absolute right-0 top-10 z-50 w-72 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 shadow-md">
@@ -721,18 +732,48 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                   verification service). Language toggle collapsed from two
                   always-visible buttons to one compact dropdown to save the
                   row the space the relocated nav links now need. */}
-              <div className="container flex h-16 items-center gap-2 sm:gap-3">
+              {/* Real bug found live: this row shared the page body's
+                  `.container` class, whose max-width is hard-capped at
+                  1200px (index.css) -- fine for article-width page
+                  content, but this row packs a logo, six nav pills, search,
+                  language and account into that same budget. The result
+                  was a cascade of width fights (nav pills clipping, then a
+                  search box so squeezed its own "Search" placeholder
+                  rendered as "Searc"): each fix bought space by shaving
+                  the next element, never addressing that the cap itself
+                  was the problem. This row gets its own wider max-width
+                  instead -- same padding scale as `.container` for visual
+                  consistency, just not bound to body-copy width. Doesn't
+                  affect alignment with anything below; the header has
+                  never needed to line up pixel-for-pixel with page
+                  content (Focus Mode's own header already uses a
+                  different width, max-w-7xl, for the same reason). */}
+              <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
                 {/* Logo & Browse */}
-                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  {/* Real feedback, live: the logo used to sit inside a
+                      small pale-tinted, bordered square -- that box muted
+                      it rather than let it read as the brand mark. Logo
+                      now renders directly (no box, no padding), bigger
+                      (h-11 -> h-14) and with its own drop-shadow for more
+                      visual weight ("bolder"); the name next to it grows
+                      to match (text-sm -> text-lg, bold); a vertical
+                      divider after this whole group gives the lockup a
+                      clear boundary of its own instead of blending
+                      straight into Browse/the nav that follows. */}
                   <Link href="/" className="flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
-                      <img src="/haki_logo-Zerobg.png" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
-                    </div>
+                    <img
+                      src="/haki_logo-Zerobg.png"
+                      alt="Haki Navigator Logo"
+                      className="h-14 w-14 shrink-0 object-contain"
+                      style={{ filter: "drop-shadow(0 1px 2px rgba(0,43,73,0.35))" }}
+                    />
                     <div className="hidden sm:block leading-tight">
-                      <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
-                      <span className="block text-[10px] font-medium text-muted-foreground">Human Navigator</span>
+                      <span className="block font-bold text-lg font-display text-foreground">Haki Navigator</span>
+                      <span className="block text-[11px] font-medium text-muted-foreground">Human Navigator</span>
                     </div>
                   </Link>
+                  <div className="h-9 w-px bg-border" aria-hidden="true" />
 
                   {/* Real feedback, live: this used to open its own
                       separate Sheet containing ONLY TaxonomyNav -- a strict
@@ -784,10 +825,17 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     not "broken," on the rare width where it still happens
                     to not quite fit. */}
                 <div className="hidden xl:block relative flex-1 min-w-0">
-                  <nav aria-label="Primary navigation" className="flex items-center gap-0 overflow-x-auto no-scrollbar pr-2">
+                  <nav aria-label="Primary navigation" className="flex items-center gap-2 overflow-x-auto no-scrollbar pr-2">
                     {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Public Participation" ? "Participation" : label;
+                    // Real feedback, live: flattened to near-zero-gap plain
+                    // text last pass to close a width-overflow bug, but
+                    // that read as "a sentence," not six distinct nav
+                    // items. An always-on (not just hover) chip background
+                    // per item is the fix -- each is its own visibly
+                    // bounded unit without paying icon-width back into the
+                    // same overflow budget that caused the last bug.
 
                     if (hasParticipationDropdown) {
                       // The six CIPE domains, in the exact same order/wording
@@ -807,10 +855,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       const participationCount = participationCounts?.polls;
                       return (
                         <div key={href} className={cn(
-                          "rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center shrink-0",
-                          isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                          "rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center shrink-0",
+                          isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted"
                         )}>
-                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className="px-1 py-1.5 inline-flex items-center gap-1 cursor-pointer" title={label}>
+                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className="pl-2.5 pr-1.5 py-1.5 inline-flex items-center gap-1 cursor-pointer" title={label}>
                             <span>{shortLabel}</span>
                             {!!participationCount && (
                               <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
@@ -820,7 +868,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                           </Link>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="pl-0.5 pr-1.5 py-1.5 hover:text-primary text-foreground/60 cursor-pointer inline-flex items-center justify-center" aria-label="Open Public Participation categories">
+                              <button className="pl-0.5 pr-2 py-1.5 hover:text-primary text-foreground/60 cursor-pointer inline-flex items-center justify-center" aria-label="Open Public Participation categories">
                                 <ChevronDown className="w-3 h-3" />
                               </button>
                             </DropdownMenuTrigger>
@@ -849,10 +897,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
                             <button onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} className={cn(
-                              "px-1 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0",
-                              isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+                              "pl-2.5 pr-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0",
+                              isActive(href) ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted"
                             )} title={label}>
-                              <span>{shortLabel}</span>
+                                <span>{shortLabel}</span>
                               <ChevronDown className="w-3 h-3 opacity-70" />
                             </button>
                           </DropdownMenuTrigger>
@@ -895,12 +943,11 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     return (
                       <Link key={href} href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)}>
                         <span className={cn(
-                          "px-1 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0",
+                          "px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0",
                           isEmergency
                             ? "bg-red-600 text-white hover:bg-red-700"
-                            : (isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")
+                            : (isActive(href) ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted")
                         )} title={label}>
-                          {isEmergency && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
                           <span>{shortLabel}</span>
                           {count > 0 && (
                             <span className={cn(
