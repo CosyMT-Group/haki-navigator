@@ -413,6 +413,59 @@ export const businessesRouter = router({
       }
     }),
 
+  // Home page's video-ad strip (TopStrip.tsx): real published video ads
+  // across ALL organizations, not one hardcoded clip. Same real
+  // published+verified gate BusinessProfile.tsx's own "Events & ads" media
+  // query already uses (business_media.isPublished / verificationStatus) --
+  // this is the exact same real data, just aggregated platform-wide instead
+  // of scoped to one org. An org's own uploaded ad showing up here, for
+  // free, the moment it's published and verified, is real incentive to
+  // publish one -- ties directly into Organization Pricing, not a
+  // fabricated "featured advertiser" list.
+  listHomeVideoAds: publicProcedure
+    .input(z.object({ limit: z.number().min(1).max(20).default(10) }).optional())
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      const rows = await db
+        .select({
+          id: businessMedia.id,
+          title: businessMedia.title,
+          mediaUrl: businessMedia.mediaUrl,
+          actionUrl: businessMedia.actionUrl,
+          businessProfileId: businessMedia.businessProfileId,
+          businessName: businessProfiles.tradingName,
+          businessNameFallback: businessProfiles.name,
+          businessSlug: businessProfiles.slug,
+          businessLogoUrl: businessProfiles.logoUrl,
+          businessIndustry: businessProfiles.industry,
+          businessCategory: businessProfiles.category,
+          businessVerificationStatus: businessProfiles.verificationStatus,
+          publishedAt: businessMedia.publishedAt,
+        })
+        .from(businessMedia)
+        .innerJoin(businessProfiles, eq(businessProfiles.id, businessMedia.businessProfileId))
+        .where(and(
+          eq(businessMedia.mediaType, "video"),
+          eq(businessMedia.isPublished, true),
+          eq(businessMedia.verificationStatus, "verified"),
+        ))
+        .orderBy(desc(businessMedia.publishedAt))
+        .limit(input?.limit ?? 10);
+
+      return rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        mediaUrl: r.mediaUrl,
+        actionUrl: r.actionUrl ?? `/directory/${r.businessSlug}`,
+        businessName: r.businessName || r.businessNameFallback,
+        businessSlug: r.businessSlug,
+        businessLogoUrl: r.businessLogoUrl,
+        businessCategory: r.businessIndustry || r.businessCategory,
+        isVerified: r.businessVerificationStatus === "verified",
+      }));
+    }),
+
   // Companion to searchBusinesses, same filter semantics, no limit/offset --
   // backs real database-side pagination (Directory "Load More") instead of
   // the frontend silently capping at whatever the first page returned with

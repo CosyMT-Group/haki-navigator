@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { Building2, CircleAlert, ExternalLink, FlaskConical, House, LogOut, PlusCircle, Settings, ShieldCheck, User, Users } from "lucide-react";
+import { BookOpen, Building2, CircleAlert, ExternalLink, FlaskConical, House, LogOut, PlusCircle, Settings, ShieldCheck, User, Users } from "lucide-react";
 import { Link } from "wouter";
 
 type AccountUser = {
@@ -94,10 +94,10 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
       <Button
         size="sm"
         className={cn(
-          "rounded-xl flex-shrink-0",
+          "rounded-xl flex-shrink-0 h-8 px-3 text-xs",
           compact
-            ? "h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3"
-            : "bg-primary text-primary-foreground hover:bg-primary/90"
+            ? "bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+            : "bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
         )}
         onClick={() => { window.location.href = getLoginUrl(); }}
       >
@@ -211,6 +211,14 @@ export function AccountIdentityMenu({ user, isAuthenticated, onLogout, compact =
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link>
+        </DropdownMenuItem>
+        {/* My Journeys moved here from the main nav's 11-item list (real
+            feedback: that list needed trimming to the 6 real pillars +
+            Knowledge) -- this is a personal, account-scoped workspace item,
+            the same category as Household and Personal profile right next
+            to it, not top-level discovery nav. */}
+        <DropdownMenuItem asChild>
+          <Link href="/my-journeys"><BookOpen className="mr-2 h-4 w-4" />My journeys</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/household"><Users className="mr-2 h-4 w-4" />Household</Link>

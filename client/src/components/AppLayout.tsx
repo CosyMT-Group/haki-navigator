@@ -30,7 +30,6 @@ import {
   Menu,
   User,
   Home,
-  BookOpen,
   Briefcase,
   Users,
   LogOut,
@@ -58,27 +57,33 @@ import DesktopWorkspaceDock from "@/components/DesktopWorkspaceDock";
 import { useUserPlatform } from "@/contexts/UserPlatformContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Bell, Sparkles, Layers, Store } from "lucide-react";
+import { Bell, Store } from "lucide-react";
 import { AccountIdentityMenu } from "@/components/AccountIdentityMenu";
 
 // ─── Navigation Configuration ─────────────────────────────────────────────────
-// This is the exhaustive nav list, rendered in full in the mobile drawer
-// (the 3-bar menu). The compact desktop header band shows a smaller, deliberately
-// curated subset (see `strictHeaderNavLinks` below) rather than this whole list —
-// the two are intentionally different views onto the same destinations, not
-// duplicated sources of truth.
+// Real feedback, live: this used to be an 11-item ad-hoc list that matched
+// neither of the two OTHER already-curated "main 6" sets already living in
+// this codebase (`strictHeaderNavLinks` below, and SixPillars.tsx on Home)
+// -- three different navigation taxonomies for the same site. Trimmed to
+// mirror those same six real pillars (Emergency/Life Services/
+// Organizations/Opportunities/Participation/Notices) + Knowledge, so there
+// is one consistent "main nav" shape across the whole app, not three.
+// Dropped, each with a real remaining access point, not just deleted:
+// Navigate (the hero search on Home + the "Life Services" pillar already
+// cover this), Polls (lives inside Public Participation/cipe itself),
+// Common Situations (redundant with the hero search), My Journeys and
+// Household (personal/account-scoped, moved to AccountIdentityMenu
+// alongside Personal profile and Settings -- the same category of item,
+// not top-level discovery nav).
 export const NAV_CONFIG = [
   { href: "/", label: "Home", icon: Home, mobilePriority: 1, matchExact: true },
-  { href: "/navigate", label: "Navigate", icon: Compass, mobilePriority: 1 },
-  { href: "/directory", label: "Organizations", icon: Store, mobilePriority: 2 },
-  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 3 },
-  { href: "/polls", label: "Polls", icon: Users, mobilePriority: 4 },
-  { href: "/my-journeys", label: "My Journeys", icon: BookOpen, mobilePriority: 4 },
-  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 5 },
+  { href: "/emergency", label: "Emergency", icon: AlertTriangle, mobilePriority: 2 },
+  { href: "/browse", label: "Life Services", icon: Compass, mobilePriority: 3 },
+  { href: "/directory", label: "Organizations", icon: Store, mobilePriority: 4 },
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 5 },
+  { href: "/cipe", label: "Public Participation", icon: Users, mobilePriority: 6 },
   { href: "/notices", label: "Notices", icon: Bell, mobilePriority: 7 },
-  { href: "/intents", label: "Common Situations", icon: Sparkles, mobilePriority: 8 },
-  { href: "/opportunities", label: "Opportunities", icon: Briefcase, mobilePriority: 9 },
-  { href: "/household", label: "Household", icon: Users, mobilePriority: 10 },
+  { href: "/knowledge", label: "Knowledge", icon: MapPin, mobilePriority: 8 },
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_HREFS = ["/", "/navigate", "/cipe", "/polls"] as const;
@@ -375,7 +380,7 @@ export function GlobalSearchTrigger({ iconOnly = false, className }: { iconOnly?
 
       {/* Tablet & Desktop Direct Search */}
       <form
-        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-44 lg:w-60 shrink-0"
+        className="hidden sm:flex items-center gap-2 rounded-full border border-border/60 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors focus-within:border-primary/40 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10 w-32 md:w-36 lg:w-36 xl:w-32 shrink-0"
         onSubmit={submitSearch}
         aria-label="Search HAKI destinations"
       >
@@ -510,7 +515,6 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
   // single page load. Flagged for the backend/migration owner instead.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [browseOpen, setBrowseOpen] = useState(false);
   const { language, setLanguage } = useLanguage();
   const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -616,7 +620,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                   variant="ghost"
                   size="icon"
                   className="h-9 w-9 rounded-xl hover:bg-muted text-foreground cursor-pointer"
-                  onClick={() => setBrowseOpen(true)}
+                  onClick={() => setMobileMenuOpen(true)}
                   aria-label="Open Application Menu"
                   title="Application Navigation Menu"
                 >
@@ -641,7 +645,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                 {/* HAKI Logo */}
                 <Link href="/directory" className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/5 border border-primary/15 p-1 shadow-2xs">
-                    <img src="/haki-logo.svg" alt="Haki Logo" className="h-full w-full object-contain" />
+                    <img src="/haki_logo-Zerobg.png" alt="Haki Logo" className="h-full w-full object-contain" />
                   </div>
                   <div className="hidden sm:block">
                     <span className="font-extrabold text-xs text-foreground block leading-tight">HAKI</span>
@@ -696,138 +700,94 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col w-full border-b border-border/60 bg-background/95 backdrop-blur-md sticky top-0 z-50">
-              {/* Top utility row: Logo, Browse, Search, Account */}
-              <div className="container flex h-14 items-center justify-between gap-2 sm:gap-4">
-                {/* Left: Logo & Browse */}
-                <div className="flex items-center gap-3">
-                  <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
-                      <img src="/haki-logo.svg" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
+            <div className="w-full border-b border-border/60 bg-background/95 backdrop-blur-md sticky top-0 z-50">
+              {/* Real feedback, live: this used to be two stacked rows -- a
+                  logo/Browse/Emergency-icon/search/language/account utility
+                  row, then a SEPARATE full-width band below it (its own
+                  border-t) carrying Emergency/Life Services/Organizations/
+                  Opportunities/Participation/Notices. Explicitly asked to
+                  become one consolidated row -- "handles everything." The
+                  nav band's own per-item rendering (dropdowns, live counts,
+                  Emergency's red pill) is unchanged, just relocated inline
+                  here instead of in a second row. The standalone red
+                  Emergency icon button that lived in the old right utility
+                  group is gone entirely -- "Emergency" already renders its
+                  own red pill with the same AlertTriangle icon below (see
+                  isEmergency), so there's exactly one Emergency entry point
+                  in this header now, not two. Logo grown h-8->h-11 (real
+                  feedback: "bigger"); subtitle "Verified next steps" ->
+                  "Human Navigator" (the real distinction this app actually
+                  carries -- a person-oriented guide, not an automated
+                  verification service). Language toggle collapsed from two
+                  always-visible buttons to one compact dropdown to save the
+                  row the space the relocated nav links now need. */}
+              <div className="container flex h-16 items-center gap-2 sm:gap-3">
+                {/* Logo & Browse */}
+                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                  <Link href="/" className="flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/5 overflow-hidden p-1.5 border border-primary/15 shadow-2xs">
+                      <img src="/haki_logo-Zerobg.png" alt="Haki Navigator Logo" className="h-full w-full object-contain" />
                     </div>
-                    {/* Subtitle used to need xl: (1280px) on top of the
-                        parent's own sm: (640px) gate -- title-with-no-
-                        subtitle for the entire 640-1279px range (every
-                        tablet and most laptops). It's one line of small
-                        text, not something that needs its own breakpoint;
-                        now it just inherits the parent's visibility. */}
                     <div className="hidden sm:block leading-tight">
                       <span className="block font-semibold text-sm font-display text-foreground">Haki Navigator</span>
-                      <span className="block text-[10px] font-medium text-muted-foreground">Verified next steps</span>
+                      <span className="block text-[10px] font-medium text-muted-foreground">Human Navigator</span>
                     </div>
                   </Link>
 
-                  <div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={cn("gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs sm:text-sm font-medium", browseOpen && "bg-muted")}
-                      onClick={() => setBrowseOpen(true)}
-                      aria-expanded={browseOpen}
-                      aria-haspopup="dialog"
-                      aria-label="Browse categories"
-                    >
-                      <Menu className="h-4 w-4" />
-                      <span className="hidden sm:inline">Browse</span>
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Browse drawer */}
-                <Sheet open={browseOpen} onOpenChange={setBrowseOpen}>
-                  <SheetContent side="left" className="w-80 p-0 flex flex-col">
-                    <SheetTitle className="sr-only">Browse Categories</SheetTitle>
-                    <TaxonomyNav onClose={() => setBrowseOpen(false)} />
-                  </SheetContent>
-                </Sheet>
-
-                {/* Right utility group: Emergency, Search, Language Toggle, Account, Mobile menu toggle.
-                    Emergency used to only be prominent on Home (a big red button in its own hero) --
-                    every other page fell back to a small plain-text footer link, a real visibility
-                    drop from what a first-time user's expectations are set to. This is the same
-                    action, just compact enough to live in the persistent header everywhere. */}
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <Button
-                    onClick={() => navigate("/emergency")}
-                    size="icon"
-                    className="bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-2xs h-9 w-9 flex-shrink-0 border border-red-500"
-                    aria-label="Access Emergency Services"
-                  >
-                    <AlertTriangle className="h-4 w-4 text-white animate-pulse" />
-                  </Button>
-
-                  <GlobalSearchTrigger />
-
-                  {/* Full-word Language Toggle (English default / Swahili) translating entire app */}
-                  <div className="flex items-center rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setLanguage("en")}
-                      className={cn(
-                        "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
-                        language === "en" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
-                      )}
-                      aria-label="Switch to English translation"
-                    >
-                      English
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLanguage("sw")}
-                      className={cn(
-                        "px-2 sm:px-2.5 py-1 rounded-md font-medium transition-colors",
-                        language === "sw" ? "bg-background text-foreground shadow-2xs font-semibold" : "text-muted-foreground hover:text-foreground"
-                      )}
-                      aria-label="Badilisha kwenda Swahili"
-                    >
-                      Swahili
-                    </button>
-                  </div>
-
-                  <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} loading={authLoading} />
-
-                  {/* Mobile hamburger */}
+                  {/* Real feedback, live: this used to open its own
+                      separate Sheet containing ONLY TaxonomyNav -- a strict
+                      subset of what the "mobile" hamburger Sheet below
+                      already showed (nav links + TaxonomyNav + Emergency +
+                      account footer, all in one). Two differently-scoped
+                      drawers behind two different triggers read as
+                      "duplicated" -- now this is the single trigger for
+                      that one combined Sheet (mobileMenuOpen). Label hidden
+                      at xl+: that's exactly when the inline nav row also
+                      appears, and the row's own width budget is tight
+                      enough (see the nav's own comment) that "Browse" as a
+                      standing text label wasn't worth the ~45px once the
+                      icon alone still opens the same categories drawer. */}
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="2xl:hidden h-9 w-9 rounded-xl flex-shrink-0"
+                    size="sm"
+                    className={cn("gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs sm:text-sm font-medium shrink-0", mobileMenuOpen && "bg-muted")}
                     onClick={() => setMobileMenuOpen(true)}
-                    aria-label="Open navigation menu"
                     aria-expanded={mobileMenuOpen}
+                    aria-haspopup="dialog"
+                    aria-label="Browse menu"
                   >
                     <Menu className="h-4 w-4" />
+                    <span className="hidden sm:inline xl:hidden">Browse</span>
                   </Button>
                 </div>
-              </div>
 
-              {/* Dedicated full-width navigation band. hidden below md: this
-                  row previously rendered at every width with no breakpoint
-                  gate at all, including true mobile -- where the bottom tab
-                  bar (also md:hidden, i.e. mobile-only) AND the hamburger
-                  menu (2xl:hidden) were ALSO both visible at the same time,
-                  three overlapping navigation surfaces on one phone screen.
-                  This band's own non-wrapping/overflow-x-auto/no-scrollbar
-                  styling is exactly "shrink the desktop row and hide the
-                  scrollbar" rather than a real mobile pattern -- on a real
-                  narrow screen it read as a squeezed, only-some-items-visible
-                  row with no visual hint that the rest are reachable by
-                  scrolling sideways. Below md, the bottom tab bar (4 core
-                  destinations, always visible, never scrolls) and the
-                  hamburger sheet (the complete nav, deliberately built for a
-                  narrow screen) are the two real mobile-appropriate surfaces
-                  this app already has; this band is genuinely redundant with
-                  both of them below that breakpoint, not just visually busy.
-                  No padding of its own -- .container below already carries
-                  the page's standard responsive padding (px-4 sm:px-6 lg:px-8),
-                  and that's what stacks up as you scroll (it's on the scrolled
-                  child, not the scroll viewport), so this band's left/right
-                  edges land exactly where every other section's content does,
-                  at every breakpoint, instead of double-inset relative to it. */}
-              <nav className="hidden md:block w-full border-t border-border/40 bg-muted/30 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary navigation band">
-                <div className="container flex items-center justify-between sm:justify-center gap-1 sm:gap-3 flex-nowrap min-w-max sm:min-w-0">
-                  {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
+                {/* Primary nav -- moved up from the old separate band below
+                    the main row. Real bug found live: at `lg` (1024px) this
+                    row has to fit the logo block + all 6 pills + search/
+                    language/account in `.container`'s hard `max-width:
+                    1200px` (index.css) -- the pills alone needed ~750px
+                    against a shared budget of ~1136px even at the
+                    container's own cap. Every `lg`-and-up width clipped
+                    mid-pill with no scroll affordance (a sliver of the next
+                    pill jammed against the search box, reading as
+                    "overlapping"). Fixed two ways, not one: raised the
+                    breakpoint to `xl` (Browse's drawer is the real nav
+                    surface below that) and shrunk the pills (lighter flat
+                    style, no border/shadow per item) to close almost all of
+                    the gap -- but badge counts are real, live numbers
+                    (unreadGeneralCount, participationCounts.polls) that can
+                    render wider on any given load, so a pixel-exact fit is
+                    never guaranteed long-term. The `overflow-x-auto` is
+                    real horizontal scroll, not a bug, but it needs a
+                    visible affordance -- the fade mask below -- so a
+                    half-cut trailing pill reads as "more here, scroll" and
+                    not "broken," on the rare width where it still happens
+                    to not quite fit. */}
+                <div className="hidden xl:block relative flex-1 min-w-0">
+                  <nav aria-label="Primary navigation" className="flex items-center gap-0 overflow-x-auto no-scrollbar pr-2">
+                    {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
-                    const shortLabel = label === "Business Directory" ? (language === "sw" ? "Saraka" : "Business Directory") : label === "Public Participation" ? (language === "sw" ? "Ushirikiano" : "Public Participation") : label;
+                    const shortLabel = label === "Public Participation" ? "Participation" : label;
 
                     if (hasParticipationDropdown) {
                       // The six CIPE domains, in the exact same order/wording
@@ -847,14 +807,11 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       const participationCount = participationCounts?.polls;
                       return (
                         <div key={href} className={cn(
-                          "rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center bg-background border border-border/60 shadow-2xs shrink-0 overflow-hidden",
-                          isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "ring-1 ring-primary/30 bg-primary/10" : "hover:bg-muted"
+                          "rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center shrink-0",
+                          isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
                         )}>
-                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className={cn(
-                            "px-2 sm:px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer",
-                            isActive(href) ? "bg-primary text-primary-foreground font-semibold" : "text-foreground hover:text-primary"
-                          )} title={label}>
-                            <span className="truncate max-w-[100px] sm:max-w-none">{shortLabel}</span>
+                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className="px-1 py-1.5 inline-flex items-center gap-1 cursor-pointer" title={label}>
+                            <span>{shortLabel}</span>
                             {!!participationCount && (
                               <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
                                 {participationCount}
@@ -863,7 +820,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                           </Link>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="px-1.5 py-1 hover:bg-muted text-foreground/80 hover:text-foreground cursor-pointer border-l border-border/40 inline-flex items-center justify-center" aria-label="Open Public Participation categories">
+                              <button className="pl-0.5 pr-1.5 py-1.5 hover:text-primary text-foreground/60 cursor-pointer inline-flex items-center justify-center" aria-label="Open Public Participation categories">
                                 <ChevronDown className="w-3 h-3" />
                               </button>
                             </DropdownMenuTrigger>
@@ -892,10 +849,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
                             <button onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} className={cn(
-                              "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] bg-background border border-border/60 shadow-2xs cursor-pointer shrink-0",
-                              isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted"
+                              "px-1 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0",
+                              isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
                             )} title={label}>
-                              <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
+                              <span>{shortLabel}</span>
                               <ChevronDown className="w-3 h-3 opacity-70" />
                             </button>
                           </DropdownMenuTrigger>
@@ -938,13 +895,13 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     return (
                       <Link key={href} href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)}>
                         <span className={cn(
-                          "px-2 sm:px-2.5 py-1 rounded-md sm:rounded-lg text-[11px] sm:text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap inline-flex items-center gap-1 hover:scale-[1.02] active:scale-[0.97] shadow-2xs shrink-0",
+                          "px-1 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0",
                           isEmergency
-                            ? "bg-red-600 text-white border border-red-500 hover:bg-red-700"
-                            : cn("bg-background border border-border/60", isActive(href) ? "bg-primary text-primary-foreground font-semibold ring-1 ring-primary/30" : "text-foreground hover:bg-muted")
+                            ? "bg-red-600 text-white hover:bg-red-700"
+                            : (isActive(href) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")
                         )} title={label}>
                           {isEmergency && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
-                          <span className="truncate max-w-[90px] sm:max-w-none">{shortLabel}</span>
+                          <span>{shortLabel}</span>
                           {count > 0 && (
                             <span className={cn(
                               "inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full text-white",
@@ -957,8 +914,46 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       </Link>
                     );
                   })}
+                  </nav>
+                  {/* Fade mask, not a decoration -- the real signal that
+                      there's more nav to scroll to when the row doesn't
+                      fully fit (see the nav's own comment above). Width
+                      matches the nav's own pr-4 so it sits flush over the
+                      reserved edge, not the live content. pointer-events
+                      none so it never blocks clicking a pill underneath. */}
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent" aria-hidden="true" />
                 </div>
-              </nav>
+
+                {/* Search, language, account. Search shrunk to a small
+                    persistent pill (mic still visible) rather than the
+                    icon-only collapse used elsewhere -- real feedback was
+                    explicit "retain small search... with mic on." Language
+                    collapsed from two always-visible buttons into one
+                    compact dropdown to free up room for the nav links this
+                    row now also carries. */}
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto xl:ml-0">
+                  <GlobalSearchTrigger />
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg border-border/60 bg-muted/50 px-2 text-xs font-semibold text-foreground">
+                        {language === "en" ? "EN" : "SW"}
+                        <ChevronDown className="h-3 w-3 opacity-70" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-36">
+                      <DropdownMenuItem onClick={() => setLanguage("en")} className={cn(language === "en" && "font-semibold text-primary")}>
+                        English
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setLanguage("sw")} className={cn(language === "sw" && "font-semibold text-primary")}>
+                        Swahili
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <AccountIdentityMenu user={user} isAuthenticated={isAuthenticated} onLogout={logout} loading={authLoading} />
+                </div>
+              </div>
             </div>
           )}
         </header>
@@ -1013,8 +1008,12 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
 
             <div className="border-t mx-3 my-1" />
 
-            {/* Browse categories */}
-            <TaxonomyNav onClose={() => setMobileMenuOpen(false)} />
+            {/* Browse categories -- "inline" variant (already built for
+                exactly this, just never wired in): no duplicate "Haki
+                Navigator" header/close button of its own, since the
+                combined Sheet's own SheetHeader above already carries
+                both. */}
+            <TaxonomyNav variant="inline" onClose={() => setMobileMenuOpen(false)} />
 
             <div className="border-t mx-3 my-1" />
 

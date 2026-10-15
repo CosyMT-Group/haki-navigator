@@ -94,16 +94,29 @@ export default function Home() {
 
   return (
     <>
-      <TopStrip />
-
       {/* ── Hero: a clean search over Nairobi, not a marketing banner.
           Deliberately its own fixed-contrast "band" independent of the
           site's light/dark theme (white text, a real Nairobi skyline photo)
           — a photo can't promise the contrast a flat background token can,
           so this section opts out of --color-foreground/--color-background
           for its own text/background only; every section below it returns
-          to the normal themed page. ── */}
-      <section className="relative overflow-hidden min-h-[420px] sm:min-h-[460px] lg:min-h-[500px] flex items-center pt-8 pb-10 sm:pt-14 sm:pb-16">
+          to the normal themed page.
+          Real feedback, live: heading + search used to dominate the whole
+          band with nothing else on it, then the six pillars sat in their
+          own plain white section below with a hard cut -- borrowed the
+          organization-profile page's cohesiveness instead (one continuous
+          surface, not header-then-separate-content). Heading and search
+          shrunk to make room; the six pillars now sit directly on the same
+          photo, in the same opaque-pale-navy tile treatment the search
+          pill already established for "must read against any part of the
+          photo."
+          This pass: explicit "redo the entire top part" feedback -- the
+          video strip used to be its own full-width band ABOVE this
+          section, a separate visual unit with a hard seam against the
+          photo below it. It's now the right-hand element of this same
+          band's top row, beside the heading/search, so the whole top of
+          the page reads as one composition instead of banner-then-hero. ── */}
+      <section className="relative overflow-hidden min-h-[380px] sm:min-h-[420px] lg:min-h-[460px] flex items-center pt-6 pb-6 sm:pt-8 sm:pb-8">
         <img
           src="/images/nairobi-skyline.png"
           alt=""
@@ -111,87 +124,101 @@ export default function Home() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
-        {/* The strip above is a separate video with its own warm color --
-            there's a hard cut no matter what sits below it. This is a
-            seam-softener, not a wash: ~20px tall, gone by the time it
-            reaches the headline, so it doesn't touch "100% clear" anywhere
-            that matters. Nothing else sits on the photo: no scrim, no
-            wash, no blur -- legibility for the text below comes entirely
-            from its own drop-shadow. */}
-        <div className="absolute inset-x-0 top-0 h-5 sm:h-6 bg-gradient-to-b from-[oklch(0.72_0.12_55)]/60 to-transparent pointer-events-none" />
 
-        <div className="container relative">
-          <div className="max-w-2xl">
-            {/* Dark navy (the logo's own navy, #002B49), one line at every
-                width -- fluid clamp() sizing shrinks it to fit rather than
-                wrapping, instead of a fixed size that would wrap on
-                narrow screens. A light halo-shadow, not a dark one: dark
-                text needs a light glow to stay readable against whatever
-                part of the photo it crosses, the inverse of what the old
-                white headline needed. */}
-            <h1
-              className="font-display font-bold tracking-tight leading-[1.1] whitespace-nowrap mb-5 sm:mb-8"
-              style={{
-                color: "#002B49",
-                fontSize: "clamp(1.05rem, 4.4vw, 3rem)",
-                textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 2px 10px rgba(255,255,255,0.65), 0 1px 1px rgba(255,255,255,0.95)",
-              }}
-            >
-              Navigate life's situations with clarity.
-            </h1>
+        <div className="container relative space-y-4 sm:space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-5 sm:gap-6 lg:gap-8">
+            <div className="max-w-xl flex-1 min-w-0">
+              {/* Dark navy (the logo's own navy, #002B49), one line at every
+                  width -- fluid clamp() sizing shrinks it to fit rather than
+                  wrapping, instead of a fixed size that would wrap on
+                  narrow screens. A light halo-shadow, not a dark one: dark
+                  text needs a light glow to stay readable against whatever
+                  part of the photo it crosses, the inverse of what the old
+                  white headline needed. Shrunk from a 3rem max -- it no
+                  longer needs to carry the whole hero alone now that the six
+                  pillars share the band with it. */}
+              <h1
+                className="font-display font-bold tracking-tight leading-[1.1] whitespace-nowrap mb-3 sm:mb-4"
+                style={{
+                  color: "#002B49",
+                  fontSize: "clamp(0.9rem, 3.2vw, 2rem)",
+                  textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 2px 10px rgba(255,255,255,0.65), 0 1px 1px rgba(255,255,255,0.95)",
+                }}
+              >
+                Navigate life's situations with clarity.
+              </h1>
 
-            {/* Clean search — one pill, not a boxed console: an icon, an
-                input, the mic, and a send action. Logo colors (navy
-                border/text, light-blue fill) -- opaque, so it reads
-                clearly against any part of the photo behind it, not
-                translucent-on-photo like the rest of this page's chrome. */}
-            <label htmlFor="home-situation-input" className="sr-only">
-              Search, ask or find information
-            </label>
-            <div className="relative flex items-center gap-1.5 rounded-full border-2 pl-4 pr-1.5 py-1.5 shadow-xl shadow-black/30" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
-              <Search className="h-4 w-4 shrink-0" style={{ color: "#002B49" }} aria-hidden="true" />
-              <input
-                id="home-situation-input"
-                type="text"
-                value={situationInput}
-                onChange={(e) => setSituationInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
-                placeholder="Search, ask or find information"
-                className="flex-1 min-w-0 bg-transparent text-sm outline-none px-2.5 py-2"
-                style={{ color: "#002B49" }}
-              />
-              <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
-              <button
-                type="button"
-                onClick={toggleVoice}
-                title={isListening ? "Listening..." : "Voice input"}
-                className={cn(
-                  "shrink-0 rounded-full border transition-all flex items-center justify-center h-10 w-10 cursor-pointer",
-                  isListening
-                    ? "bg-destructive/15 text-destructive border-destructive/40 animate-pulse"
-                    : "hover:bg-[#002B49]/10 border-transparent"
-                )}
-                style={isListening ? undefined : { color: "#002B49" }}
-                aria-label="Voice input"
-              >
-                <Mic className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAskHaki()}
-                title="Send"
-                className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-smooth-fast flex items-center justify-center h-10 w-10 cursor-pointer"
-                aria-label="Send"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              {/* Clean search — one pill, not a boxed console: an icon, an
+                  input, the mic, and a send action. Logo colors (navy
+                  border/text, light-blue fill) -- opaque, so it reads
+                  clearly against any part of the photo behind it, not
+                  translucent-on-photo like the rest of this page's chrome.
+                  Shrunk to match the smaller heading above it (h-10 -> h-8
+                  buttons, tighter padding). */}
+              <label htmlFor="home-situation-input" className="sr-only">
+                Search, ask or find information
+              </label>
+              <div className="relative flex items-center gap-1 rounded-full border-2 pl-3.5 pr-1 py-1 shadow-xl shadow-black/30" style={{ borderColor: "#002B49", backgroundColor: "#EAF4FB" }}>
+                <Search className="h-3.5 w-3.5 shrink-0" style={{ color: "#002B49" }} aria-hidden="true" />
+                <input
+                  id="home-situation-input"
+                  type="text"
+                  value={situationInput}
+                  onChange={(e) => setSituationInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAskHaki()}
+                  placeholder="Search, ask or find information"
+                  className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none px-2 py-1.5"
+                  style={{ color: "#002B49" }}
+                />
+                <JourneyIntentSearch query={situationInput} onSelect={() => setSituationInput("")} />
+                <button
+                  type="button"
+                  onClick={toggleVoice}
+                  title={isListening ? "Listening..." : "Voice input"}
+                  className={cn(
+                    "shrink-0 rounded-full border transition-all flex items-center justify-center h-8 w-8 cursor-pointer",
+                    isListening
+                      ? "bg-destructive/15 text-destructive border-destructive/40 animate-pulse"
+                      : "hover:bg-[#002B49]/10 border-transparent"
+                  )}
+                  style={isListening ? undefined : { color: "#002B49" }}
+                  aria-label="Voice input"
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAskHaki()}
+                  title="Send"
+                  className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-smooth-fast flex items-center justify-center h-8 w-8 cursor-pointer"
+                  aria-label="Send"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
+
+            {/* The video-ad card -- square video, real org info, "View
+                profile" CTA -- now sits here, beside the heading/search,
+                instead of its own full-width band above the whole hero. */}
+            <div className="w-full sm:w-64 lg:w-56 xl:w-64 shrink-0 mx-auto sm:mx-0">
+              <TopStrip />
+            </div>
+          </div>
+
+          {/* Six pillars, now sharing the hero band instead of a separate
+              plain section below it. */}
+          <div>
+            <p
+              className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] mb-2"
+              style={{ color: "#002B49", textShadow: "0 1px 2px rgba(255,255,255,0.9), 0 1px 6px rgba(255,255,255,0.6)" }}
+            >
+              Six ways in — go straight to what you need
+            </p>
+            <SixPillars variant="hero" />
           </div>
         </div>
       </section>
-
-      {/* ── Six Pillars: HAKI's top-level shape, for people who already know where they're headed ── */}
-      <SixPillars />
 
       {/* ── Unfinished Task Trail Banner ── */}
       {isAuthenticated && nudgeJourney && (
