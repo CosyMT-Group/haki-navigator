@@ -21,7 +21,17 @@ export function HlsVideo({ src, ...rest }: HlsVideoProps) {
       return;
     }
     if (Hls.isSupported()) {
-      const hls = new Hls();
+      // Real organization clips can be shot in high-res portrait (e.g.
+      // 1080x1920) -- most of that resolution is wasted when the element
+      // on screen renders much smaller (the header strip is ~64px tall).
+      // capLevelToPlayerSize picks the rendition that actually matches the
+      // displayed size instead of always grabbing the top bitrate, so
+      // loading stays light regardless of how big the source file is.
+      const hls = new Hls({
+        capLevelToPlayerSize: true,
+        maxBufferLength: 15,
+        maxMaxBufferLength: 30,
+      });
       hls.loadSource(src);
       hls.attachMedia(video);
       return () => hls.destroy();

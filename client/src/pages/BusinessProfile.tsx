@@ -945,8 +945,16 @@ export default function BusinessProfile() {
                 short looping video, "stadium perimeter board" style),
                 otherwise the real business communication ribbon as a
                 fallback. Seamlessly part of the header's own background (no
-                card, no border, no divider lines, no carousel controls). */}
-            <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center py-2">
+                card, no border, no divider lines, no carousel controls).
+                object-cover (not contain) is deliberate here: this strip is
+                meant to fill the full width between the logo and the
+                right-side actions -- a real portrait-shot clip gets cropped
+                top/bottom to do that, the same tradeoff any real "perimeter
+                board" ad strip makes. This flex-1 box already widens on its
+                own (no code change needed) for a logged-out visitor, since
+                View Analytics -- the thing it's leaving room for -- simply
+                isn't rendered then. */}
+            <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center px-1 py-2">
               {headerAdClipUrl ? (
                 <HlsVideo
                   key={headerAdClipUrl}
@@ -955,7 +963,7 @@ export default function BusinessProfile() {
                   muted
                   loop
                   playsInline
-                  className="h-full max-h-16 rounded-md object-contain"
+                  className="h-full w-full rounded-md object-cover"
                   aria-label={`${displayName} advert`}
                 />
               ) : stripItems.length > 0 ? (
