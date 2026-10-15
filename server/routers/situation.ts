@@ -129,7 +129,7 @@ export const situationRouter = router({
             .where(eq(ckmKnowledgeArticles.isActive, true))
             .limit(50);
         } catch (e) {
-          console.error("Error loading journey templates and knowledge base:", e);
+          console.error("Error loading journey templates, taxonomy categories, emergency guides, institutions, or knowledge articles:", e);
         }
       }
 
