@@ -647,7 +647,7 @@ export default function BusinessProfile() {
                 further down this file) already uses for exactly this kind
                 of real organization video. controls stays so a visitor can
                 still pause or unmute. */}
-            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-contain" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
