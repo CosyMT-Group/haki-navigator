@@ -647,7 +647,16 @@ export default function BusinessProfile() {
                 further down this file) already uses for exactly this kind
                 of real organization video. controls stays so a visitor can
                 still pause or unmute. */}
-            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="h-full w-full object-contain" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+            {/* Real feedback, live: this video's natural dimensions are
+                portrait (e.g. 1080x1920). A plain h-full/w-full video has
+                no definite ancestor height inside this CSS Grid cell, so
+                the browser's grid sizing pass fell back to the video's own
+                intrinsic aspect ratio -- ballooning this box to ~935px tall
+                and stretching the whole grid row (and everything below it)
+                with it. absolute+inset-0 takes the video out of that
+                content-based sizing pass entirely; it now just fills
+                whatever box the flex layout above gives this banner. */}
+            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="absolute inset-0 h-full w-full object-contain" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
