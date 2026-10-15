@@ -653,10 +653,15 @@ export default function BusinessProfile() {
                 the browser's grid sizing pass fell back to the video's own
                 intrinsic aspect ratio -- ballooning this box to ~935px tall
                 and stretching the whole grid row (and everything below it)
-                with it. absolute+inset-0 takes the video out of that
-                content-based sizing pass entirely; it now just fills
-                whatever box the flex layout above gives this banner. */}
-            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="absolute inset-0 h-full w-full object-contain" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
+                with it. absolute+inset-0 takes it out of that content-based
+                sizing pass entirely; it now just fills whatever box the
+                flex layout above gives this banner. object-cover is
+                deliberate: this space is the organization's own ad
+                real-estate, meant to be filled edge-to-edge with real
+                content, not left with blurred or empty bars on the sides --
+                the real tradeoff is cropping, the same one any real ad
+                panel makes. */}
+            {communicationMediaUrl ? <HlsVideo key={communicationMediaUrl} src={communicationMediaUrl} autoPlay muted loop controls playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" aria-label={`${displayName} featured media`} /> : <div className="grid h-full place-items-center px-7 text-center"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Organization communication</p><p className="mt-2 text-lg font-black">{featuredCommunication?.title}</p></div></div>}
           </div>
           {/* Real feedback, live: the title repeated word-for-word right
               below the banner that already shows it, paired with a
@@ -946,14 +951,13 @@ export default function BusinessProfile() {
                 otherwise the real business communication ribbon as a
                 fallback. Seamlessly part of the header's own background (no
                 card, no border, no divider lines, no carousel controls).
-                object-cover (not contain) is deliberate here: this strip is
-                meant to fill the full width between the logo and the
-                right-side actions -- a real portrait-shot clip gets cropped
-                top/bottom to do that, the same tradeoff any real "perimeter
-                board" ad strip makes. This flex-1 box already widens on its
-                own (no code change needed) for a logged-out visitor, since
-                View Analytics -- the thing it's leaving room for -- simply
-                isn't rendered then. */}
+                This is the organization's own paid ad space -- it's meant
+                to be filled edge-to-edge with real video, not left with
+                dead or blurred bars on the sides, so object-cover (crop to
+                fill) is deliberate here. This flex-1 box already widens on
+                its own (no code change needed) for a logged-out visitor,
+                since View Analytics -- the thing it's leaving room for --
+                simply isn't rendered then. */}
             <div className="mx-auto hidden min-w-0 flex-1 md:flex h-full items-center justify-center px-1 py-2">
               {headerAdClipUrl ? (
                 <HlsVideo
