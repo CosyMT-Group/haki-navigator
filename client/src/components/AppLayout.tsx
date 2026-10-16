@@ -825,7 +825,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     not "broken," on the rare width where it still happens
                     to not quite fit. */}
                 <div className="hidden xl:block relative flex-1 min-w-0">
-                  <nav aria-label="Primary navigation" className="flex items-center gap-2 overflow-x-auto no-scrollbar pr-2">
+                  <nav aria-label="Primary navigation" className="flex items-center gap-1 overflow-x-auto no-scrollbar pr-2">
                     {strictHeaderNavLinks.map(({ href, label, hasDropdown, hasParticipationDropdown }) => {
                     const count = href === "/notices" ? (unreadGeneralCount + statutoryUnreadCount) : href === "/directory" ? unreadBusinessCount : 0;
                     const shortLabel = label === "Public Participation" ? "Participation" : label;
@@ -836,6 +836,15 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     // per item is the fix -- each is its own visibly
                     // bounded unit without paying icon-width back into the
                     // same overflow budget that caused the last bug.
+                    // Explicit follow-up: "make all the navigation items
+                    // of equal size" -- each item's content was previously
+                    // sized to its own label length ("Notices" narrower
+                    // than "Organizations"), which still read as uneven
+                    // next to each other even with matching chip styling.
+                    // Every item (including the two with a trailing
+                    // dropdown chevron) now gets the same fixed w-[112px]
+                    // with centered content, a real uniform segmented-
+                    // control look rather than width-by-content.
 
                     if (hasParticipationDropdown) {
                       // The six CIPE domains, in the exact same order/wording
@@ -855,10 +864,10 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                       const participationCount = participationCounts?.polls;
                       return (
                         <div key={href} className={cn(
-                          "rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center shrink-0",
+                          "w-[112px] justify-center rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center shrink-0",
                           isActive(href) || location.startsWith("/cipe") || location.startsWith("/polls") ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted"
                         )}>
-                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className="pl-2.5 pr-1.5 py-1.5 inline-flex items-center gap-1 cursor-pointer" title={label}>
+                          <Link href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)} className="pl-2 pr-0.5 py-1.5 inline-flex items-center justify-center gap-1 cursor-pointer" title={label}>
                             <span>{shortLabel}</span>
                             {!!participationCount && (
                               <span className="inline-flex items-center justify-center h-3.5 min-w-[14px] px-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white">
@@ -897,7 +906,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                         <DropdownMenu key={href}>
                           <DropdownMenuTrigger asChild>
                             <button onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} className={cn(
-                              "pl-2.5 pr-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0",
+                              "w-[112px] justify-center pl-2 pr-1 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0",
                               isActive(href) ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted"
                             )} title={label}>
                                 <span>{shortLabel}</span>
@@ -943,7 +952,7 @@ export default function AppLayout({ children, className }: AppLayoutProps) {
                     return (
                       <Link key={href} href={href} onMouseEnter={() => prefetchNavDestination(href)} onFocus={() => prefetchNavDestination(href)} onTouchStart={() => prefetchNavDestination(href)}>
                         <span className={cn(
-                          "px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0",
+                          "w-[112px] justify-center px-2 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0",
                           isEmergency
                             ? "bg-red-600 text-white hover:bg-red-700"
                             : (isActive(href) ? "bg-primary/10 text-primary" : "bg-muted/60 text-foreground hover:bg-muted")

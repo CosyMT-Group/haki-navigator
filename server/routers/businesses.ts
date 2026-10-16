@@ -2,7 +2,7 @@ import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import { businessProfiles, businessClaims, businessServiceOfferings, businessFeedback, businessInquiries, businessResponses, businessModerationEvents, businessAnnouncements, businessFollows, businessLocations, businessDocuments, businessMedia, businessContentProvenance, businessOfferingRequirements, ckmOrganisations, jurisdictions, jurisdictionAdministrativeLevels, organizations, organizationJurisdictionalPresences, organizationMemberships, organizationSectorTaxonomy, organizationSubscriptions, organizationPlans, organizationClassifications, organizationInstitutionTypeLinks, organizationInstitutionTypes, organizationNames, analyticsEvents, users } from "../../drizzle/schema";
-import { eq, and, asc, desc, ilike, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
+import { eq, ne, and, asc, desc, ilike, or, gte, lte, isNull, isNotNull, inArray, sql, count } from "drizzle-orm";
 import { getEffectivePlanSlug } from "../lib/entitlements";
 import { TRPCError } from "@trpc/server";
 import { calculateBusinessIntelligenceScore } from "../utils/businessIntelligence";
@@ -449,6 +449,14 @@ export const businessesRouter = router({
           eq(businessMedia.mediaType, "video"),
           eq(businessMedia.isPublished, true),
           eq(businessMedia.verificationStatus, "verified"),
+          // Haki Navigator Technologies Ltd's own listing is a real,
+          // verified directory entry (its "Events & ads" tab shows this
+          // same clip), but the home page's TopStrip already pins Haki's
+          // intro as a dedicated, always-first slot -- this query feeds
+          // the OTHER real-organization ads rotating after it. Without
+          // this exclusion, Haki's own clip would show twice: once as
+          // that pinned slot, once again rotating in from here.
+          ne(businessProfiles.slug, "haki-navigator-technologies-ltd-muuzza1u"),
         ))
         .orderBy(desc(businessMedia.publishedAt))
         .limit(input?.limit ?? 10);
@@ -457,7 +465,20 @@ export const businessesRouter = router({
         id: r.id,
         title: r.title,
         mediaUrl: r.mediaUrl,
-        actionUrl: r.actionUrl ?? `/directory/${r.businessSlug}`,
+        // Real bug found live: this used to fall through to the row's own
+        // `businessMedia.actionUrl` when set, which exists for a different
+        // purpose (a general call-to-action link an org can set on its own
+        // media, sometimes their own external site) -- not what this
+        // endpoint promises. The home video card's button is explicitly
+        // labeled "View profile", so its destination must always be this
+        // org's real internal directory page. One real org ad (LIFCOT) had
+        // an external actionUrl (https://www.life-first.in/solutions) --
+        // wouter's client-side router tried `history.pushState` with that
+        // cross-origin URL, which the browser's same-origin policy
+        // silently rejects (a SecurityError in the console, nothing shown
+        // to the user), so "View profile" did nothing at all, not just
+        // slowly. Always route to the internal profile now.
+        actionUrl: `/directory/${r.businessSlug}`,
         businessName: r.businessName || r.businessNameFallback,
         businessSlug: r.businessSlug,
         businessLogoUrl: r.businessLogoUrl,

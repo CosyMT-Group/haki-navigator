@@ -137,7 +137,17 @@ export default function Home() {
           className="absolute inset-0 h-full w-full object-cover object-[65%_55%]"
         />
 
-        <div className="container relative">
+        {/* Real bug found live: this used the page body's `.container`
+            (max-width: 1200px, index.css), but the header above it now
+            uses its own wider row (max-w-1440px -- see AppLayout.tsx's own
+            comment on why). The header's right edge sat ~71px further
+            right than the hero's, so the video card -- right-aligned
+            within the narrower hero container -- read as floating short
+            of the actual right edge of the page instead of flush against
+            it ("hanging in between"). Matches the header's width here so
+            the two sections, which are explicitly one visual composition,
+            share the same right edge. */}
+        <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 lg:gap-8">
             <div className="max-w-2xl flex-1 min-w-0 flex flex-col justify-center">
               {/* Dark navy (the logo's own navy, #002B49), one line at every
