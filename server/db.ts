@@ -44,7 +44,7 @@ export async function getDb(): Promise<any> {
   }
 
   _initializingPromise = (async () => {
-    const isTestMode = process.env.HAKI_TEST_MODE === "true";
+    const isTestMode = process.env.NODE_ENV !== "production" && process.env.HAKI_TEST_MODE === "true";
     // DATABASE_URL is the standardized connection string (what drizzle-kit
     // and every standard Postgres tool read). CANONICAL_DATABASE_URL is kept
     // as a deprecated alias -- NOT a plain `||` fallback, because some
