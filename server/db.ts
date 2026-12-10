@@ -44,21 +44,45 @@ export async function getDb(): Promise<any> {
   }
 
   _initializingPromise = (async () => {
-    const isTestMode = process.env.HAKI_TEST_MODE === "true";
-    // DATABASE_URL is the standardized connection string (what drizzle-kit
-    // and every standard Postgres tool read). CANONICAL_DATABASE_URL is kept
-    // as a deprecated alias -- NOT a plain `||` fallback, because some
-    // hosting environments auto-inject their own DATABASE_URL pointing at a
-    // different (and historically non-Postgres) database. Whichever of the
-    // two actually looks like a Postgres URL wins, preferring DATABASE_URL
-    // when both qualify; if neither does, DATABASE_URL is kept so the
-    // existing "skipping non-Postgres URL" warning below still fires.
+    const isTestMode = process.env.NODE_ENV !== "production" && process.env.HAKI_TEST_MODE === "true";
     const isPg = (u: string | undefined): u is string =>
       Boolean(u && /^postgres(?:ql)?:\/\//i.test(u));
-    const dbUrl = isTestMode
-      ? undefined
-      : [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPg)
-        ?? process.env.DATABASE_URL;
+
+    // Every non-test application process uses one database URL only:
+    // CANONICAL_DATABASE_URL. Host-injected DATABASE_URL aliases are ignored.
+    const getSupabaseProjectRef = (connectionString: string | undefined): string | null => {
+      if (!connectionString || !isPg(connectionString)) return null;
+      try {
+        const parsed = new URL(connectionString);
+        const direct = parsed.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/i);
+        if (direct) return direct[1];
+        if (parsed.hostname.endsWith(".pooler.supabase.com")) {
+          const username = decodeURIComponent(parsed.username);
+          const pooled = username.match(/^postgres\.([a-z0-9]+)$/i);
+          if (pooled) return pooled[1];
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    };
+
+    let dbUrl: string | undefined;
+    if (isTestMode) {
+      dbUrl = undefined;
+    } else if (process.env.NODE_ENV === "production") {
+      const canonicalUrl = process.env.CANONICAL_DATABASE_URL;
+      const expectedProjectRef = process.env.SUPABASE_PROJECT_REF;
+      const canonicalProjectRef = getSupabaseProjectRef(canonicalUrl);
+       if (!canonicalUrl || !isPg(canonicalUrl) || !expectedProjectRef || canonicalProjectRef !== expectedProjectRef) {
+        runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
+        console.error("[Database] Production requires CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF matching the HAKI Supabase project.");
+        return null;
+      }
+       dbUrl = canonicalUrl;
+    } else {
+      dbUrl = process.env.CANONICAL_DATABASE_URL;
+    }
 
     const isPostgresUrl = isPg(dbUrl);
 
@@ -108,21 +132,9 @@ export async function getDb(): Promise<any> {
           runtimeStatus = { mode: "managed", reason: "ready" };
           console.log(`[Database] Connected to PostgreSQL successfully${attempt > 1 ? ` (attempt ${attempt}/${CONNECT_ATTEMPTS})` : ""}`);
 
-          // Managed database connections are read-only by default at startup. Schema
-          // migrations and canonical seed writes must be explicitly executed in their
-          // own approved workflow, never as a side effect of serving application traffic.
-          if (process.env.DATABASE_AUTOPROVISION === "true") {
-            try {
-              const { autoMigrateDatabase } = await import("./db/autoMigrate");
-              await autoMigrateDatabase(testPool);
-              const { runMasterSeed } = await import("./seeds");
-              await runMasterSeed(dbInstance).catch((e) => console.warn("[Database] Master seed error:", e.message));
-            } catch (e: any) {
-              console.warn("[Database] Auto-provision error:", e?.message || e);
-            }
-          } else {
-            console.info("[Database] Connected to managed PostgreSQL without automatic migrations or seeding.");
-          }
+          // Application startup never migrates or seeds the canonical database.
+          // Schema changes are applied only through the reviewed migration workflow.
+          console.info("[Database] Connected to canonical PostgreSQL without automatic migrations or seeding.");
 
           _db = dbInstance;
           return _db;
@@ -150,11 +162,21 @@ export async function getDb(): Promise<any> {
       runtimeStatus = { mode: "initializing", reason: "connection_unavailable" };
       console.warn(`[Database] PostgreSQL connection unavailable after ${CONNECT_ATTEMPTS} attempts:`, (lastError as Error)?.message);
     } else if (dbUrl) {
-      runtimeStatus = { mode: "initializing", reason: "incompatible_url" };
-      console.warn("[Database] Skipping non-PostgreSQL DATABASE_URL for the PostgreSQL runtime; using embedded fallback.");
+      runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
+      console.error("[Database] CANONICAL_DATABASE_URL must be a PostgreSQL connection string.");
+      return null;
     }
 
-    // Fallback: embedded PGlite in-memory database engine
+    // PGlite is an isolated test fixture only. Every running application
+    // process (development or production) must connect to canonical Supabase
+    // PostgreSQL or refuse to start; no local/embedded fallback is permitted.
+    if (!isTestMode) {
+      runtimeStatus = { mode: "unavailable", reason: "connection_unavailable" };
+      console.error("[Database] Startup refused: canonical PostgreSQL is unavailable. Embedded PGlite fallback is test-only.");
+      return null;
+    }
+
+    // Embedded PGlite is permitted only for explicit unit/integration test mode.
     try {
       console.log("[Database] Initializing embedded PGlite in-memory database fallback...");
       // Canonical Organization Architecture (migration 0070+) added
