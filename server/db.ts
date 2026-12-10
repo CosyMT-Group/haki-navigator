@@ -45,20 +45,56 @@ export async function getDb(): Promise<any> {
 
   _initializingPromise = (async () => {
     const isTestMode = process.env.NODE_ENV !== "production" && process.env.HAKI_TEST_MODE === "true";
-    // DATABASE_URL is the standardized connection string (what drizzle-kit
-    // and every standard Postgres tool read). CANONICAL_DATABASE_URL is kept
-    // as a deprecated alias -- NOT a plain `||` fallback, because some
-    // hosting environments auto-inject their own DATABASE_URL pointing at a
-    // different (and historically non-Postgres) database. Whichever of the
-    // two actually looks like a Postgres URL wins, preferring DATABASE_URL
-    // when both qualify; if neither does, DATABASE_URL is kept so the
-    // existing "skipping non-Postgres URL" warning below still fires.
     const isPg = (u: string | undefined): u is string =>
       Boolean(u && /^postgres(?:ql)?:\/\//i.test(u));
-    const dbUrl = isTestMode
-      ? undefined
-      : [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPg)
+
+    // In production, HAKI must connect to the explicitly configured Supabase
+    // project. Render and other hosts can inject DATABASE_URL for a separate
+    // managed database; never silently prefer that over HAKI's canonical DB.
+    const getSupabaseProjectRef = (connectionString: string | undefined): string | null => {
+      if (!connectionString || !isPg(connectionString)) return null;
+      try {
+        const parsed = new URL(connectionString);
+        const direct = parsed.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/i);
+        if (direct) return direct[1];
+        if (parsed.hostname.endsWith(".pooler.supabase.com")) {
+          const username = decodeURIComponent(parsed.username);
+          const pooled = username.match(/^postgres\.([a-z0-9]+)$/i);
+          if (pooled) return pooled[1];
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    };
+
+    let dbUrl: string | undefined;
+    if (isTestMode) {
+      dbUrl = undefined;
+    } else if (process.env.NODE_ENV === "production") {
+      const canonicalUrl = process.env.CANONICAL_DATABASE_URL;
+      const expectedProjectRef = process.env.SUPABASE_PROJECT_REF;
+      const canonicalProjectRef = getSupabaseProjectRef(canonicalUrl);
+      const injectedDatabaseUrl = process.env.DATABASE_URL;
+      const injectedProjectRef = isPg(injectedDatabaseUrl)
+        ? getSupabaseProjectRef(injectedDatabaseUrl)
+        : null;
+
+      if (!canonicalUrl || !isPg(canonicalUrl) || !expectedProjectRef || canonicalProjectRef !== expectedProjectRef) {
+        runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
+        console.error("[Database] Production requires CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF matching the HAKI Supabase project.");
+        return null;
+      }
+      if (isPg(injectedDatabaseUrl) && injectedProjectRef !== expectedProjectRef) {
+        runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
+        console.error("[Database] Production DATABASE_URL points to a different or unverified PostgreSQL project; refusing to connect.");
+        return null;
+      }
+      dbUrl = canonicalUrl;
+    } else {
+      dbUrl = [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPg)
         ?? process.env.DATABASE_URL;
+    }
 
     const isPostgresUrl = isPg(dbUrl);
 
