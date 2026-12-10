@@ -72,3 +72,32 @@ CREATE TABLE public.phase5_provenance_records (
 -- missing it; exact live row count at audit time was zero.
 ALTER TABLE public.taxonomy_user_pins
   ADD COLUMN "createdAt" timestamp DEFAULT now() NOT NULL;
+
+-- Match HAKI's backend-only access pattern: keep the Data API roles out of
+-- these application tables. The service_role grant is retained for an
+-- authorized server-side Supabase connection; postgres remains the owner.
+ALTER TABLE public.report_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.phase5_analytics_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.phase5_semantic_metrics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.phase5_provenance_records ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL PRIVILEGES ON TABLE
+  public.report_snapshots,
+  public.phase5_analytics_events,
+  public.phase5_semantic_metrics,
+  public.phase5_provenance_records
+FROM anon, authenticated;
+
+GRANT ALL PRIVILEGES ON TABLE
+  public.report_snapshots,
+  public.phase5_analytics_events,
+  public.phase5_semantic_metrics,
+  public.phase5_provenance_records
+TO service_role;
+
+GRANT USAGE, SELECT ON SEQUENCE
+  public.report_snapshots_id_seq,
+  public.phase5_analytics_events_id_seq,
+  public.phase5_semantic_metrics_id_seq,
+  public.phase5_provenance_records_id_seq
+TO service_role;
