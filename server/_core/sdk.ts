@@ -221,6 +221,13 @@ class SDKServer {
         return null;
       }
 
+      // Bind every session to this deployment's configured application ID.
+      // A correctly signed token minted for another app must not authenticate here.
+      if (!ENV.appId || appId !== ENV.appId) {
+        console.warn("[Auth] Session application ID does not match this deployment");
+        return null;
+      }
+
       return {
         openId,
         appId,
