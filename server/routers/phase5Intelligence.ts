@@ -1,4 +1,5 @@
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getDb } from "../db";
 import { eq, sql, desc } from "drizzle-orm";
@@ -23,8 +24,13 @@ export const phase5IntelligenceRouter = router({
     .mutation(async ({ input, ctx }) => {
       try {
         const database = await getDb();
-        if (!database) return { success: true };
-        const inserted = await database.insert(phase5AnalyticsEvents).values({
+        if (!database) {
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: "Organization intelligence event storage is unavailable.",
+          });
+        }
+        const [inserted] = await database.insert(phase5AnalyticsEvents).values({
           tenantId: input.tenantId,
           organizationId: input.organizationId,
           userId: ctx.user?.id || null,
@@ -37,11 +43,22 @@ export const phase5IntelligenceRouter = router({
           provenance: input.provenance,
           confidenceScore: input.confidenceScore,
           idempotencyKey: input.idempotencyKey || null,
-        });
-        return { success: true, eventId: inserted?.insertId || 1 };
+        }).returning({ id: phase5AnalyticsEvents.id });
+        if (!inserted) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "The event was not persisted; no event identifier was returned.",
+          });
+        }
+        return { success: true, eventId: inserted.id };
       } catch (err: any) {
-        // Handle duplicate idempotency gracefully
-        return { success: true, note: "Idempotent or duplicate event ignored" };
+        // Only a PostgreSQL unique-key conflict is an idempotent duplicate.
+        // Missing tables, permission errors and connection failures must surface.
+        const databaseCode = err?.code ?? err?.cause?.code;
+        if (databaseCode === "23505" && input.idempotencyKey) {
+          return { success: true, duplicate: true, note: "Duplicate idempotency key ignored" };
+        }
+        throw err;
       }
     }),
 
@@ -49,7 +66,12 @@ export const phase5IntelligenceRouter = router({
     .input(z.object({ grain: z.string().optional() }).optional())
     .query(async ({ input }) => {
       const database = await getDb();
-      if (!database) return [];
+      if (!database) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Organization intelligence metrics storage is unavailable.",
+        });
+      }
       const metrics = await database.select().from(phase5SemanticMetrics).orderBy(desc(phase5SemanticMetrics.updatedAt));
       if (!metrics || metrics.length === 0) {
         // MASTER/10: no real semantic-metrics data has been computed yet
@@ -89,7 +111,12 @@ export const phase5IntelligenceRouter = router({
     .input(z.object({ targetEntity: z.string(), targetEntityId: z.number() }))
     .query(async ({ input }) => {
       const database = await getDb();
-      if (!database) return [];
+      if (!database) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Organization intelligence provenance storage is unavailable.",
+        });
+      }
       const records = await database
         .select()
         .from(phase5ProvenanceRecords)
