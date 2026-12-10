@@ -21,12 +21,13 @@ describe("runtime database status contract", () => {
     expect(dbSource).toContain("const canonicalUrl = process.env.CANONICAL_DATABASE_URL");
     expect(dbSource).toContain("const expectedProjectRef = process.env.SUPABASE_PROJECT_REF");
     expect(dbSource).toContain("canonicalProjectRef !== expectedProjectRef");
-    expect(dbSource).toContain("injectedProjectRef !== expectedProjectRef");
     expect(dbSource).toContain("Production requires CANONICAL_DATABASE_URL");
     expect(dbSource).toContain("Embedded PGlite fallback is disabled.");
 
     // Schema provisioning is opt-in and never runs as part of production boot.
-    expect(dbSource).toContain('process.env.DATABASE_AUTOPROVISION === "true" && process.env.NODE_ENV !== "production"');
+    expect(dbSource).not.toContain("process.env.DATABASE_URL");
+    expect(dbSource).not.toContain("autoMigrateDatabase");
+    expect(dbSource).toContain("Embedded PGlite fallback is test-only.");
   });
 
   it("shows an accessible, credential-free warning only when the managed database is degraded", () => {
