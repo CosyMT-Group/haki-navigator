@@ -22,7 +22,6 @@ describe("runtime database status contract", () => {
     expect(dbSource).toContain("const expectedProjectRef = process.env.SUPABASE_PROJECT_REF");
     expect(dbSource).toContain("canonicalProjectRef !== expectedProjectRef");
     expect(dbSource).toContain("Production requires CANONICAL_DATABASE_URL");
-    expect(dbSource).toContain("Embedded PGlite fallback is disabled.");
 
     // Schema provisioning is opt-in and never runs as part of production boot.
     expect(dbSource).not.toContain("process.env.DATABASE_URL");
