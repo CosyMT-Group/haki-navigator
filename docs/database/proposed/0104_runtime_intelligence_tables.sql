@@ -65,3 +65,10 @@ CREATE TABLE public.phase5_provenance_records (
   "isFresh" boolean DEFAULT true NOT NULL,
   "verifiedAt" timestamp DEFAULT now() NOT NULL
 );
+
+-- Active taxonomy pin query compatibility:
+-- drizzle/schema.ts declares this non-null timestamp, and the getPins
+-- procedure selects all taxonomy_user_pins columns. The live table is
+-- missing it; exact live row count at audit time was zero.
+ALTER TABLE public.taxonomy_user_pins
+  ADD COLUMN "createdAt" timestamp DEFAULT now() NOT NULL;
