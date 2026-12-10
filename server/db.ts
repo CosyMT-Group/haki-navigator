@@ -111,7 +111,7 @@ export async function getDb(): Promise<any> {
           // Managed database connections are read-only by default at startup. Schema
           // migrations and canonical seed writes must be explicitly executed in their
           // own approved workflow, never as a side effect of serving application traffic.
-          if (process.env.DATABASE_AUTOPROVISION === "true") {
+          if (process.env.DATABASE_AUTOPROVISION === "true" && process.env.NODE_ENV !== "production") {
             try {
               const { autoMigrateDatabase } = await import("./db/autoMigrate");
               await autoMigrateDatabase(testPool);
@@ -120,6 +120,8 @@ export async function getDb(): Promise<any> {
             } catch (e: any) {
               console.warn("[Database] Auto-provision error:", e?.message || e);
             }
+          } else if (process.env.NODE_ENV === "production" && process.env.DATABASE_AUTOPROVISION === "true") {
+            console.error("[Database] DATABASE_AUTOPROVISION is ignored in production. Apply reviewed migrations through the deployment workflow.");
           } else {
             console.info("[Database] Connected to managed PostgreSQL without automatic migrations or seeding.");
           }
@@ -154,7 +156,20 @@ export async function getDb(): Promise<any> {
       console.warn("[Database] Skipping non-PostgreSQL DATABASE_URL for the PostgreSQL runtime; using embedded fallback.");
     }
 
-    // Fallback: embedded PGlite in-memory database engine
+    // Embedded PGlite is strictly a development/test fixture. In production,
+    // silently switching to an empty process-local database can make the app
+    // appear healthy while reads/writes diverge from the authoritative database.
+    // Fail closed instead: the HTTP server performs a startup health gate.
+    if (process.env.NODE_ENV === "production" && !isTestMode) {
+      runtimeStatus = {
+        mode: "unavailable",
+        reason: isPostgresUrl ? "connection_unavailable" : dbUrl ? "incompatible_url" : "connection_unavailable",
+      };
+      console.error("[Database] Production startup refused: authoritative PostgreSQL is unavailable. Embedded PGlite fallback is disabled.");
+      return null;
+    }
+
+    // Embedded PGlite is permitted only for local development and explicit test mode.
     try {
       console.log("[Database] Initializing embedded PGlite in-memory database fallback...");
       // Canonical Organization Architecture (migration 0070+) added
