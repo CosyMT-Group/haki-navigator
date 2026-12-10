@@ -76,29 +76,20 @@ const NOTIFY_PAYLOAD_SOFT_LIMIT_BYTES = 7000; // Postgres hard caps at 8000; sta
  * Resolve a connection string safe for LISTEN -- i.e. not a transaction-mode
  * pooler. Three ways this can be satisfied, in order:
  *
- * 1. `DATABASE_LISTEN_URL` -- explicit opt-in, the documented way to point
- *    this at a direct/session-mode connection when the project's pooler
- *    setup isn't the exact Supabase shape this module knows how to detect.
- * 2. Auto-derived for Supabase's pooler specifically: swapping the
- *    transaction-mode port (6543) for the session-mode port (5432) on the
- *    same pooler host, same credentials -- verified by direct testing
- *    against this project's real database (see module header) to actually
- *    deliver cross-connection NOTIFY, which :6543 does not.
- * 3. Falls back to the original URL with a loud warning -- better to run
- *    degraded-but-visible than to silently pretend this is safe.
+ * 1. For Supabase transaction pooler URLs, derive session mode (5432)
+ *    on the same host and credentials.
+ * 2. For direct/session URLs, reuse the canonical URL unchanged.
+ * 3. Never accept a separately configured DATABASE_LISTEN_URL.
  */
 export function resolveListenSafeUrl(originalUrl: string): { url: string; derivation: "explicit" | "supabase-session-port" | "unverified-fallback" } {
-  const explicit = process.env.DATABASE_LISTEN_URL;
-  if (explicit) return { url: explicit, derivation: "explicit" };
-
-  const isSupabasePooler = originalUrl.includes(".pooler.supabase.com:6543");
+   const isSupabasePooler = originalUrl.includes(".pooler.supabase.com:6543");
   if (isSupabasePooler) {
     return { url: originalUrl.replace(":6543", ":5432"), derivation: "supabase-session-port" };
   }
 
   console.warn(
-    "[EventBus:postgres] Could not confirm the configured database URL is LISTEN-safe (not a transaction-mode pooler). " +
-      "Set DATABASE_LISTEN_URL to a direct/session-mode connection if cross-instance notifications silently stop working under load.",
+    "[EventBus:postgres] Canonical database URL is not a recognized Supabase transaction pooler URL. " +
+      "Reusing the same canonical URL for LISTEN/NOTIFY; use a direct/session-mode canonical URL if LISTEN is unavailable.",
   );
   return { url: originalUrl, derivation: "unverified-fallback" };
 }
@@ -441,13 +432,11 @@ export async function getEventBus(): Promise<EventBusTransport> {
     // this at module/server-startup time, before any request has forced
     // `getDb()`, would otherwise see the "initializing" placeholder status.
     const status = await resolveDatabaseRuntimeStatus();
-    // Same resolution as server/db.ts's getDb(): whichever of
-    // DATABASE_URL/CANONICAL_DATABASE_URL actually looks like a Postgres URL
-    // wins, not a plain `||` (a non-Postgres auto-injected DATABASE_URL must
-    // not shadow a valid CANONICAL_DATABASE_URL).
+    // Use the exact same canonical database URL as Drizzle. Only the
+    // Supabase pooler port may be adapted for LISTEN session state.
+    const dbUrl = process.env.CANONICAL_DATABASE_URL;
     const isPgUrl = (u: string | undefined): u is string =>
       Boolean(u && /^postgres(?:ql)?:\/\//i.test(u));
-    const dbUrl = [process.env.DATABASE_URL, process.env.CANONICAL_DATABASE_URL].find(isPgUrl);
     const usePostgres = status.mode === "managed" && isPgUrl(dbUrl);
 
     let instance: EventBusTransport;
