@@ -68,3 +68,20 @@ The Phase 5 event-write path was hardened in PR #6 to stop returning false succe
 No production schema changes were made during this phase. The proposed SQL is not in `drizzle/migrations/` and is not intended for automatic execution.
 
 **Render sign-off remains blocked** until the migration ledger is reconciled, missing runtime tables/column are tested and repaired through a controlled migration, the UOI model is reconciled with canonical organizations, and CI plus critical end-to-end journeys pass.
+
+## 7. Primitive SQL type differences
+
+A second automated comparison mapped 3,080 declared Drizzle columns across 251 table declarations to live PostgreSQL UDT names. It found **21 primitive type mismatches** across seven columns/tables groups:
+
+| Table | Column(s) | Drizzle declaration | Live PostgreSQL type |
+|---|---|---|---|
+| `human_intents` | `searchTerms`, `metadata` | `json` | `jsonb` |
+| `human_intent_mappings` | `selector` | `json` | `jsonb` |
+| `ckm_entity_performance_rankings` | `specializations` | `json` | `jsonb` |
+| `business_announcements` | `attachments` | `json` | `jsonb` |
+| `national_relationship_graph` | `citizenId`, `intentSlug`, `lifeEventSlug`, `serviceSlug`, `journeySlug`, `institutionKey`, `officeKey`, `documentSlug`, `lawSlug`, `analyticsEvent`, `offlineBundleKey`, `graphVersion` | `varchar` | `text` |
+| `knowledge_governance_logs` | `articleSlug`, `effectiveDate`, `supersededVersion`, `reviewStatus` | `varchar` | `text` |
+
+These mismatches do not all imply immediate query failures: PostgreSQL text/varchar values are largely compatible, and both JSON and JSONB are supported by PostgreSQL. They do mean the declared application schema is not an exact representation of the live schema. The JSON/JSONB differences can affect operator/index behavior and should be aligned deliberately. The text/varchar differences should be reconciled with actual data lengths and intended validation constraints, not fixed by blind casts.
+
+This type check covered primitive Drizzle builder calls; it is not yet a complete comparison of nullability, defaults, check constraints, generated expressions, index definitions or composite foreign keys.
