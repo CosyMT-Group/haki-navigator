@@ -26,7 +26,7 @@ export const phase5IntelligenceRouter = router({
         const database = await getDb();
         if (!database) {
           throw new TRPCError({
-            code: "SERVICE_UNAVAILABLE",
+            code: "INTERNAL_SERVER_ERROR",
             message: "Organization intelligence event storage is unavailable.",
           });
         }
@@ -68,7 +68,7 @@ export const phase5IntelligenceRouter = router({
       const database = await getDb();
       if (!database) {
         throw new TRPCError({
-          code: "SERVICE_UNAVAILABLE",
+          code: "INTERNAL_SERVER_ERROR",
           message: "Organization intelligence metrics storage is unavailable.",
         });
       }
@@ -113,7 +113,7 @@ export const phase5IntelligenceRouter = router({
       const database = await getDb();
       if (!database) {
         throw new TRPCError({
-          code: "SERVICE_UNAVAILABLE",
+          code: "INTERNAL_SERVER_ERROR",
           message: "Organization intelligence provenance storage is unavailable.",
         });
       }
