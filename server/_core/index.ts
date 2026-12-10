@@ -23,10 +23,14 @@ import { ENV } from "./env";
 // sdk.ts's getSessionSecret/signSession/verifySession) -- an unset secret
 // silently signs with an empty key, which is forgeable. Fail loudly instead
 // of starting an app that looks like it has working auth but doesn't.
-if (!ENV.cookieSecret) {
+if (Buffer.byteLength(ENV.cookieSecret, "utf8") < 32) {
   throw new Error(
-    "SESSION_SECRET (or JWT_SECRET) is not set. Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\" and set it as SESSION_SECRET.",
+    "SESSION_SECRET (or JWT_SECRET) must contain at least 32 bytes. Generate a strong secret with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\" and set it as SESSION_SECRET.",
   );
+}
+
+if (!ENV.appId) {
+  throw new Error("VITE_APP_ID is required to bind authenticated sessions to this application.");
 }
 
 function isPortAvailable(port: number): Promise<boolean> {
