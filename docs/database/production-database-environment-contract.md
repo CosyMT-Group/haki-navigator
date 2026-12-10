@@ -15,11 +15,10 @@ Do not put passwords or complete connection strings in source control, issue com
 
 ## Handling Render's `DATABASE_URL`
 
-Some hosts inject `DATABASE_URL` for a separately managed database. HAKI production now:
-- Uses `CANONICAL_DATABASE_URL` as the authoritative application connection.
-- Ignores a non-PostgreSQL injected `DATABASE_URL`.
-- If `DATABASE_URL` is PostgreSQL, verifies that it resolves to the same Supabase project reference. If it is a different or unverified PostgreSQL project, startup is refused.
-- Refuses production startup if `CANONICAL_DATABASE_URL` is missing, is not PostgreSQL, or does not resolve to `SUPABASE_PROJECT_REF`.
+Some hosts inject `DATABASE_URL` for a separately managed database. HAKI application code now ignores that variable in every environment:
+- Uses only `CANONICAL_DATABASE_URL` for the application database in development and production.
+- Ignores host-injected `DATABASE_URL` completely; it is not a fallback, alias, or secondary database target.
+- Refuses application startup if the canonical URL is missing, is not PostgreSQL, or does not resolve to `SUPABASE_PROJECT_REF`.
 
 Accepted Supabase URL forms supported by the resolver:
 - Direct: host `db.lgrcqxsclmxgytifyrew.supabase.co`.
@@ -29,7 +28,9 @@ Accepted Supabase URL forms supported by the resolver:
 
 - Local development keeps the existing `DATABASE_URL` then `CANONICAL_DATABASE_URL` PostgreSQL selection behavior.
 - `drizzle.config.ts` now prefers `CANONICAL_DATABASE_URL` when both are present.
-- Production application startup never auto-runs migrations or seeds. Apply reviewed migrations only through the approved migration workflow after schema-ledger reconciliation and backup/restore verification.
+- Application startup in every environment never auto-runs migrations or seeds.
+- PGlite is restricted to explicit Vitest test mode; application servers have no embedded/local database fallback.
+- The event bus uses the same canonical URL. `DATABASE_LISTEN_URL` is not supported. Apply reviewed migrations only through the approved migration workflow after schema-ledger reconciliation and backup/restore verification.
 
 ## Verification still required
 
