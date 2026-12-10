@@ -29,7 +29,8 @@ describe("production database and authentication hardening contract", () => {
 
   it("does not select or auto-apply remote production migrations from the Drizzle CLI", () => {
     const source = read("drizzle.config.ts");
-    expect(source).toContain("process.env.DRIZZLE_DATABASE_URL || process.env.DATABASE_URL");
+    expect(source).toContain("process.env.DRIZZLE_DATABASE_URL");
+    expect(source).not.toContain("process.env.DATABASE_URL");
     expect(source).not.toContain("CANONICAL_DATABASE_URL");
     expect(source).toContain('["localhost", "127.0.0.1", "::1"].includes(parsedUrl.hostname)');
     expect(source).toContain("Blocked remote Drizzle migration target.");
