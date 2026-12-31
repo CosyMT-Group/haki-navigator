@@ -33,11 +33,13 @@ export function getDatabaseRuntimeStatus(): DatabaseRuntimeStatus {
  * This is used by readiness checks; it never returns connection details.
  */
 export async function checkCanonicalDatabaseConnection(): Promise<boolean> {
-  if (!_pool || runtimeStatus.mode !== "managed") return false;
+  if (!_pool) return false;
   try {
     await _pool.query("SELECT 1");
+    // A later successful probe restores readiness after a transient outage.
+    runtimeStatus = { mode: "managed", reason: "ready" };
     return true;
-  } catch (error) {
+  } catch {
     runtimeStatus = { mode: "unavailable", reason: "connection_unavailable" };
     console.warn("[Database] Readiness query failed; canonical database is unavailable.");
     return false;
