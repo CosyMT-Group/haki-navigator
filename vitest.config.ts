@@ -18,6 +18,9 @@ export default defineConfig({
     testTimeout: 45_000,
     env: {
       HAKI_TEST_MODE: "true",
+      // Deterministic test-only values. Never use these outside Vitest.
+      SESSION_SECRET: "haki-vitest-only-session-secret-32-bytes-minimum",
+      VITE_APP_ID: "haki-navigator-vitest",
     },
   },
 });

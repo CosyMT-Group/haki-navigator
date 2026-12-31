@@ -3,7 +3,7 @@ dotenv.config({ override: true });
 import express from "express";
 import { createServer } from "http";
 import net from "net";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
@@ -14,7 +14,7 @@ import { registerRealtimeFeedStream } from "./realtimeFeed";
 import { registerPaymentWebhooks } from "./paymentWebhooks";
 import { registerUssdGateway } from "./ussdGateway";
 import { serveStatic, setupVite } from "./vite";
-import { getDb } from "../db";
+import { getDb, checkCanonicalDatabaseConnection, getDatabaseRuntimeStatus } from "../db";
 import { getEventBus } from "./eventBus";
 import { ensureCacheInvalidationSubscription } from "./cache";
 import { ENV } from "./env";
@@ -23,10 +23,14 @@ import { ENV } from "./env";
 // sdk.ts's getSessionSecret/signSession/verifySession) -- an unset secret
 // silently signs with an empty key, which is forgeable. Fail loudly instead
 // of starting an app that looks like it has working auth but doesn't.
-if (!ENV.cookieSecret) {
+if (Buffer.byteLength(ENV.cookieSecret, "utf8") < 32) {
   throw new Error(
-    "SESSION_SECRET (or JWT_SECRET) is not set. Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\" and set it as SESSION_SECRET.",
+    "SESSION_SECRET (or JWT_SECRET) must contain at least 32 bytes. Generate a strong secret with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\" and set it as SESSION_SECRET.",
   );
+}
+
+if (!ENV.appId) {
+  throw new Error("VITE_APP_ID is required to bind authenticated sessions to this application.");
 }
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -49,13 +53,15 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
-  // Kick off the DB connection (Postgres pool, or the PGlite fallback +
-  // full re-seed) during boot instead of leaving it lazy. getDb() memoizes
-  // via _initializingPromise either way -- previously the very first
-  // request to touch the database was the one that paid the multi-second
-  // connect/retry/reseed cost synchronously, which reads as "the app is
-  // slow" to whoever's first page load happens to trigger it.
-  getDb().catch(() => {});
+  // Production must never serve traffic without the authoritative PostgreSQL
+  // database. PGlite is an isolated development/test fixture, not a production
+  // failover: serving against it would split writes from canonical HAKI data.
+  const database = await getDb();
+  if (!database) {
+    console.error("[Startup] Refusing to start: authoritative PostgreSQL is unavailable.");
+    process.exit(1);
+  }
+
   // Establish the cross-instance event bus's LISTEN connection at boot, not
   // lazily on first dispatch -- this is the documented Postgres startup
   // pattern (LISTEN must be active before anything relies on it), and it
@@ -70,7 +76,27 @@ async function startServer() {
   );
 
   const app = express();
+  // Trust the first reverse-proxy hop (nginx / Cloud Run) so req.ip reflects
+  // the real client IP from X-Forwarded-For without allowing arbitrary header
+  // spoofing (`trust proxy: true` triggers ERR_ERL_PERMISSIVE_TRUST_PROXY).
+  app.set("trust proxy", 1);
   const server = createServer(app);
+
+  // Liveness only confirms that the process is running. Readiness performs a
+  // real SELECT against the one canonical Supabase PostgreSQL pool.
+  app.get("/health/live", (_req, res) => {
+    res.status(200).json({ status: "live" });
+  });
+  app.get("/health/ready", async (_req, res) => {
+    const databaseReady = await checkCanonicalDatabaseConnection();
+    const runtime = getDatabaseRuntimeStatus();
+    res.status(databaseReady ? 200 : 503).json({
+      status: databaseReady ? "ready" : "not_ready",
+      database: databaseReady ? "connected" : "unavailable",
+      databaseMode: runtime.mode,
+      reason: databaseReady ? "ready" : runtime.reason,
+    });
+  });
   // Payment webhooks MUST be registered before the app-wide json() parser
   // below -- Stripe's signature verification needs the raw request body,
   // and once express.json() has consumed the stream there's no getting it
@@ -94,12 +120,50 @@ async function startServer() {
   // that path *contains* an auth procedure name, rather than an exact
   // match, is what correctly catches auth calls regardless of what else
   // happens to be batched alongside them.
+  const getForwardedClientIp = (forwardedHeader: string | undefined): string | undefined => {
+    if (!forwardedHeader) return undefined;
+    // RFC 7239 lists hops left-to-right; inspect rightmost-first so a trusted
+    // proxy-appended entry takes precedence over any client-supplied prefix.
+    const hops = forwardedHeader.split(",");
+    for (let i = hops.length - 1; i >= 0; i--) {
+      const match = hops[i].match(/(?:^|;)\s*for\s*=\s*"?(\[[^\]]+\]|[^;,\s"]+)"?/i);
+      if (!match) continue;
+      let candidate = match[1].trim();
+      if (candidate.startsWith("[")) {
+        const closingBracket = candidate.indexOf("]");
+        if (closingBracket === -1) continue;
+        candidate = candidate.slice(1, closingBracket);
+      } else if (candidate.includes(":") && candidate.indexOf(":") === candidate.lastIndexOf(":")) {
+        // Strip optional IPv4 :port suffix
+        candidate = candidate.slice(0, candidate.lastIndexOf(":"));
+      }
+      if (net.isIP(candidate)) {
+        return candidate;
+      }
+    }
+    return undefined;
+  };
+  const getRateLimitKey = (req: express.Request): string => {
+    const remoteAddress = req.socket?.remoteAddress;
+    const ip =
+      req.ip && req.ip !== remoteAddress
+        ? req.ip
+        : getForwardedClientIp(
+            Array.isArray(req.headers.forwarded) ? req.headers.forwarded.join(",") : req.headers.forwarded,
+          ) ??
+          req.ip ??
+          remoteAddress ??
+          "unknown";
+    return net.isIP(ip) ? ipKeyGenerator(ip) : ip;
+  };
+
   const AUTH_PATH_FRAGMENTS = ["auth.login", "auth.register", "auth.requestPasswordReset", "auth.resetPassword"];
   const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: getRateLimitKey,
     skip: (req) => !AUTH_PATH_FRAGMENTS.some((f) => req.path.includes(f)),
     message: { error: { message: "Too many attempts. Please wait a few minutes and try again.", code: -32029 } },
   });
@@ -108,6 +172,7 @@ async function startServer() {
     limit: 600,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: getRateLimitKey,
     message: { error: { message: "Too many requests. Please slow down and try again shortly.", code: -32029 } },
   });
   app.use("/api/trpc", authRateLimiter, generalApiRateLimiter);

@@ -1,19 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
-import dotenv from "dotenv";
 
-// Unlike every other test file here, this one talks to the real managed
-// database directly (not the HAKI_TEST_MODE PGlite fallback), so it needs
-// DATABASE_URL (or the deprecated CANONICAL_DATABASE_URL alias) from .env --
-// which a plain `vitest run` never loads on its own (nothing else in this
-// suite needs it, since getDb() forces PGlite in test mode regardless of
-// env). Without this, the test fails with "expected undefined to match
-// /^postgres/" in any environment that doesn't happen to already have the
-// var exported in its shell.
-dotenv.config();
-
-const databaseUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
-const pool = databaseUrl
+// This is an opt-in smoke test against a real managed database. It is
+// intentionally excluded from ordinary unit/integration runs so CI never
+// needs production credentials and local tests cannot accidentally connect
+// to a live project merely because a developer has a populated .env file.
+const runSmokeTest = process.env.RUN_CANONICAL_DATABASE_SMOKE_TEST === "true";
+const databaseUrl = process.env.CANONICAL_DATABASE_URL || process.env.DATABASE_URL;
+const pool = runSmokeTest && databaseUrl
   ? new Pool({
       connectionString: databaseUrl,
       connectionTimeoutMillis: 10_000,
@@ -25,7 +19,7 @@ afterAll(async () => {
   await pool?.end();
 });
 
-describe("canonical Supabase database connection", () => {
+describe.skipIf(!runSmokeTest)("canonical Supabase database connection", () => {
   it("uses a PostgreSQL URL and completes a read-only health query", async () => {
     expect(databaseUrl).toMatch(/^postgres(?:ql)?:\/\//i);
     expect(pool).not.toBeNull();

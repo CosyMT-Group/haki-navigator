@@ -18,16 +18,9 @@ export const ENV = {
   get cookieSecret() {
     return process.env.SESSION_SECRET ?? process.env.JWT_SECRET ?? "";
   },
-  // Not currently read anywhere -- server/db.ts and server/_core/eventBus.ts
-  // each resolve DATABASE_URL vs. the deprecated CANONICAL_DATABASE_URL
-  // alias themselves, preferring whichever one actually looks like a
-  // Postgres URL (a plain `??`/`||` here would let a non-Postgres
-  // auto-injected DATABASE_URL shadow a valid CANONICAL_DATABASE_URL on
-  // hosts that inject their own). Kept only so a future caller doesn't have
-  // to reinvent ENV's getter pattern; mirror db.ts's resolution if you wire
-  // this up rather than reintroducing a plain fallback.
+  // The sole application database connection string.
   get databaseUrl() {
-    return process.env.DATABASE_URL ?? "";
+    return process.env.CANONICAL_DATABASE_URL ?? "";
   },
   // Optional legacy external-OAuth sign-in. Unset = local email/password
   // auth only (see server/routers/localAuth.ts), which is the real,

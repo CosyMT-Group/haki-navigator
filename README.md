@@ -26,7 +26,7 @@ The architecture is **100% frozen**. No new architectural layers, database model
 
 *   **Frontend:** React, TailwindCSS, Vite, Lucide Icons, Radix UI
 *   **Backend:** Node.js, tRPC, Drizzle ORM
-*   **Database:** MySQL / TiDB
+*   **Database:** Supabase-managed PostgreSQL (single canonical project)
 *   **Language:** TypeScript
 
 ## Repository Structure
@@ -56,12 +56,7 @@ pnpm install
 
 ## Database Setup
 
-The canonical schema is always `drizzle/schema.ts`. Never use historical seed scripts to infer the schema.
-
-```bash
-# Push the database schema
-pnpm run db:push
-```
+The canonical application database is the Supabase PostgreSQL project configured through `CANONICAL_DATABASE_URL`. The canonical schema is `drizzle/schema.ts`. Never run schema pushes against production. Use the reviewed migration process only after a verified backup and restore test. The Drizzle CLI is restricted to an isolated local PostgreSQL sandbox via `DRIZZLE_DATABASE_URL`.
 
 ## Seed Scripts
 

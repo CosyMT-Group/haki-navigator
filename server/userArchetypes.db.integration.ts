@@ -2,21 +2,19 @@
  * Volume I Chapter 4 — User Archetype Register
  * Canonical database integration suite.
  *
- * Gate: only runs when DATABASE_URL (or the deprecated CANONICAL_DATABASE_URL
- * alias) is set.
+ * Gate: only runs when CANONICAL_DATABASE_URL is set.
  * Verifies that the deployed database seed matches the shared catalog
  * and that the router returns consistent, non-fabricated results.
  *
  * Run with:
- *   DATABASE_URL="<connection-string>" pnpm test:user-archetypes-db
+ *   CANONICAL_DATABASE_URL="<connection-string>" pnpm test:user-archetypes-db
  */
 import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { USER_ARCHETYPE_CATALOG, USER_ARCHETYPE_GROUPS } from "../shared/userArchetypes";
 
-const canonicalDatabaseUrl = process.env.DATABASE_URL || process.env.CANONICAL_DATABASE_URL;
-if (canonicalDatabaseUrl) process.env.DATABASE_URL = canonicalDatabaseUrl;
+const canonicalDatabaseUrl = process.env.CANONICAL_DATABASE_URL;
 
 const describeWithCanonicalDatabase = canonicalDatabaseUrl ? describe : describe.skip;
 
