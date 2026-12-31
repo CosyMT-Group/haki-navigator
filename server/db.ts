@@ -39,7 +39,7 @@ export async function checkCanonicalDatabaseConnection(): Promise<boolean> {
     return true;
   } catch (error) {
     runtimeStatus = { mode: "unavailable", reason: "connection_unavailable" };
-    console.warn("[Database] Readiness query failed; canonical database is unavailable:", (error as Error).message);
+    console.warn("[Database] Readiness query failed; canonical database is unavailable.");
     return false;
   }
 }
