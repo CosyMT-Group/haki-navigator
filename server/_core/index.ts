@@ -14,7 +14,7 @@ import { registerRealtimeFeedStream } from "./realtimeFeed";
 import { registerPaymentWebhooks } from "./paymentWebhooks";
 import { registerUssdGateway } from "./ussdGateway";
 import { serveStatic, setupVite } from "./vite";
-import { getDb } from "../db";
+import { getDb, checkCanonicalDatabaseConnection, getDatabaseRuntimeStatus } from "../db";
 import { getEventBus } from "./eventBus";
 import { ensureCacheInvalidationSubscription } from "./cache";
 import { ENV } from "./env";
@@ -77,6 +77,22 @@ async function startServer() {
 
   const app = express();
   const server = createServer(app);
+
+  // Liveness only confirms that the process is running. Readiness performs a
+  // real SELECT against the one canonical Supabase PostgreSQL pool.
+  app.get("/health/live", (_req, res) => {
+    res.status(200).json({ status: "live" });
+  });
+  app.get("/health/ready", async (_req, res) => {
+    const databaseReady = await checkCanonicalDatabaseConnection();
+    const runtime = getDatabaseRuntimeStatus();
+    res.status(databaseReady ? 200 : 503).json({
+      status: databaseReady ? "ready" : "not_ready",
+      database: databaseReady ? "connected" : "unavailable",
+      databaseMode: runtime.mode,
+      reason: databaseReady ? "ready" : runtime.reason,
+    });
+  });
   // Payment webhooks MUST be registered before the app-wide json() parser
   // below -- Stripe's signature verification needs the raw request body,
   // and once express.json() has consumed the stream there's no getting it
