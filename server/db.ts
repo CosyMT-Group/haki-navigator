@@ -17,6 +17,11 @@ let _pool: Pool | null = null;
 let _pglite: PGlite | null = null;
 let _initializingPromise: Promise<any> | null = null;
 
+// HAKI has exactly one permitted application database. This immutable project
+// identity prevents a matching-but-wrong SUPABASE_PROJECT_REF setting from
+// silently redirecting the deployed application to another Supabase project.
+export const CANONICAL_SUPABASE_PROJECT_REF = "lgrcqxsclmxgytifyrew";
+
 export type DatabaseRuntimeStatus = {
   mode: "initializing" | "managed" | "embedded" | "unavailable";
   reason: "ready" | "test_fixture" | "incompatible_url" | "connection_unavailable" | "fallback_unavailable";
@@ -93,16 +98,16 @@ export async function getDb(): Promise<any> {
       // identify the same canonical Supabase project. A generic PostgreSQL
       // URL or a different Supabase project is never accepted.
       const canonicalUrl = process.env.CANONICAL_DATABASE_URL;
-      const expectedProjectRef = process.env.SUPABASE_PROJECT_REF;
+      const configuredProjectRef = process.env.SUPABASE_PROJECT_REF;
       const canonicalProjectRef = getSupabaseProjectRef(canonicalUrl);
       if (
         !canonicalUrl ||
         !isPg(canonicalUrl) ||
-        !expectedProjectRef ||
-        canonicalProjectRef !== expectedProjectRef
+        configuredProjectRef !== CANONICAL_SUPABASE_PROJECT_REF ||
+        canonicalProjectRef !== CANONICAL_SUPABASE_PROJECT_REF
       ) {
         runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
-        console.error("[Database] Non-test application processes require CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF matching the configured HAKI Supabase project.");
+        console.error("[Database] Startup refused: CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF must identify HAKI's single approved Supabase project.");
         return null;
       }
       dbUrl = canonicalUrl;
