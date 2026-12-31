@@ -19,9 +19,11 @@ describe("runtime database status contract", () => {
     // Every non-test runtime must use the named canonical Supabase project and reject
     // missing, malformed, or cross-project PostgreSQL connection settings.
     expect(dbSource).toContain("const canonicalUrl = process.env.CANONICAL_DATABASE_URL");
-    expect(dbSource).toContain("const expectedProjectRef = process.env.SUPABASE_PROJECT_REF");
-    expect(dbSource).toContain("canonicalProjectRef !== expectedProjectRef");
-    expect(dbSource).toContain("Non-test application processes require CANONICAL_DATABASE_URL");
+    expect(dbSource).toContain("const configuredProjectRef = process.env.SUPABASE_PROJECT_REF");
+    expect(dbSource).toContain('export const CANONICAL_SUPABASE_PROJECT_REF = "lgrcqxsclmxgytifyrew"');
+    expect(dbSource).toContain("configuredProjectRef !== CANONICAL_SUPABASE_PROJECT_REF");
+    expect(dbSource).toContain("canonicalProjectRef !== CANONICAL_SUPABASE_PROJECT_REF");
+    expect(dbSource).toContain("Startup refused: CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF must identify HAKI");
 
     // Schema provisioning is opt-in and never runs as part of production boot.
     expect(dbSource).not.toContain("process.env.DATABASE_URL");
