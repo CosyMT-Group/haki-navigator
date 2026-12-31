@@ -2,7 +2,7 @@ name: HAKI Navigator CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "security/**", "feat/**"]
   push:
     branches: [main, "security/**"]
 
