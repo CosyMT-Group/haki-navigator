@@ -70,18 +70,24 @@ export async function getDb(): Promise<any> {
     let dbUrl: string | undefined;
     if (isTestMode) {
       dbUrl = undefined;
-    } else if (process.env.NODE_ENV === "production") {
+    } else {
+      // Staging, production and all other deployed/non-test processes must
+      // identify the same canonical Supabase project. A generic PostgreSQL
+      // URL or a different Supabase project is never accepted.
       const canonicalUrl = process.env.CANONICAL_DATABASE_URL;
       const expectedProjectRef = process.env.SUPABASE_PROJECT_REF;
       const canonicalProjectRef = getSupabaseProjectRef(canonicalUrl);
-       if (!canonicalUrl || !isPg(canonicalUrl) || !expectedProjectRef || canonicalProjectRef !== expectedProjectRef) {
+      if (
+        !canonicalUrl ||
+        !isPg(canonicalUrl) ||
+        !expectedProjectRef ||
+        canonicalProjectRef !== expectedProjectRef
+      ) {
         runtimeStatus = { mode: "unavailable", reason: "incompatible_url" };
-        console.error("[Database] Production requires CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF matching the HAKI Supabase project.");
+        console.error("[Database] Non-test application processes require CANONICAL_DATABASE_URL and SUPABASE_PROJECT_REF matching the configured HAKI Supabase project.");
         return null;
       }
-       dbUrl = canonicalUrl;
-    } else {
-      dbUrl = process.env.CANONICAL_DATABASE_URL;
+      dbUrl = canonicalUrl;
     }
 
     const isPostgresUrl = isPg(dbUrl);
